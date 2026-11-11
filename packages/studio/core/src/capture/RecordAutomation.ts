@@ -1,3 +1,4 @@
+import {TrackHeightDefaults} from "../TrackHeightDefaults"
 import {Class, int, isInstanceOf, Option, quantizeCeil, quantizeFloor, SortedSet, Terminable, unitValue, UUID} from "@opendaw/lib-std"
 import {Interpolation, ppqn, PPQN} from "@opendaw/lib-dsp"
 import {Address, Box, BoxGraph} from "@opendaw/lib-box"
@@ -50,7 +51,7 @@ export namespace RecordAutomation {
         if (existing.nonEmpty()) {return existing}
         // The new lane only joins its collection on commit, so take the adapter straight from the box.
         return Option.wrap(project.boxAdapters
-            .adapterFor(tracks.create(TrackType.Value, adapter.field), TrackBoxAdapter))
+            .adapterFor(TrackHeightDefaults.apply(project.userEditingManager.viewStates, tracks.create(TrackType.Value, adapter.field)), TrackBoxAdapter))
     }
 
     const findCurrent = <B extends Box>(boxGraph: BoxGraph, box: Box, clazz: Class<B>): Option<B> =>

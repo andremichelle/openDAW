@@ -14,7 +14,7 @@ import {
     SurgeonModel,
     TrackType
 } from "@opendaw/studio-adapters"
-import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem} from "@opendaw/studio-core"
+import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, TrackHeightDefaults} from "@opendaw/studio-core"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
@@ -123,7 +123,7 @@ export const SurgeonDeviceEditor = ({lifecycle, service, adapter, deviceHost}: C
         const {slot} = namedParameter
         return [tracks.controls(slot.field).isEmpty()
             ? MenuItem.default({label: "Create Automation"}).setTriggerProcedure(() => editing.modify(() => {
-                if (slot.track.isEmpty()) {tracks.create(TrackType.Value, slot.field)}
+                if (slot.track.isEmpty()) {TrackHeightDefaults.apply(project.userEditingManager.viewStates, tracks.create(TrackType.Value, slot.field))}
             }))
             : MenuItem.default({label: "Remove Automation"}).setTriggerProcedure(() => editing.modify(() =>
                 slot.track.ifSome(track => tracks.delete(track))))]
