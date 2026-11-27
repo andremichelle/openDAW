@@ -16,6 +16,7 @@ import {Events, Html} from "@opendaw/lib-dom"
 import {Button} from "@/ui/components/Button"
 import {Colors} from "@opendaw/studio-enums"
 import {PublishMusic} from "@/ui/info-panel/PublishMusic"
+import {PublishOpensound} from "@/ui/info-panel/PublishOpensound"
 import {UploadSoundCloud} from "@/ui/info-panel/UploadSoundCloud"
 import {StageDialog} from "@/stage/StageDialog"
 import {Promises} from "@opendaw/lib-runtime"
@@ -64,6 +65,30 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         await service.projectProfileService.save()
         return service.projectProfileService.getValue()
             .flatMap(current => current.saved() && !current.hasUnsavedChanges() ? Option.wrap(current) : Option.None)
+    }
+    const publishOpensound = async (): Promise<void> => {
+        // a new project is saved first (asks for a name), like the SoundCloud and Stage uploads
+        const saved = await saveBeforeUpload()
+        if (saved.isEmpty()) {return}
+        const stored = PublishOpensound.readToken()
+        const token = stored.isEmpty() ? await PublishOpensound.askToken() : stored
+        if (token.isEmpty()) {return}
+        const progressValue = new DefaultObservableValue(0.0)
+        const dialog = RuntimeNotifier.progress({headline: "Uploading to opensound.io", progress: progressValue})
+        const {status, value: draftUrl, error} = await Promises.tryCatch(PublishOpensound.publish(saved.unwrap(),
+            token.unwrap("token"), progress => progressValue.setValue(progress), message => dialog.message = message))
+        dialog.terminate()
+        if (status === "rejected") {
+            if (PublishOpensound.isUnauthorized(error)) {
+                PublishOpensound.forgetToken()
+                return RuntimeNotifier.info({
+                    headline: "Token Rejected",
+                    message: `opensound.io did not accept your publish token (${String(error)}). Paste a new one next time.`
+                })
+            }
+            return RuntimeNotifier.info({headline: "Could not upload to opensound.io", message: String(error)})
+        }
+        return PublishOpensound.openDraft(draftUrl)
     }
     const coverModel = new MutableObservableOption<ArrayBuffer>(cover.unwrapOrUndefined())
     const buttonPublishText = Inject.value(isDefined(meta.radioToken) ? "Republish" : "Publish")
@@ -182,6 +207,11 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                         }}
                         appearance={{framed: true, color: Colors.green, tooltip: "Publish to your own Stage Website"}}>
                     Stage
+                </Button>
+                <Button lifecycle={lifecycle}
+                        onClick={() => publishOpensound()}
+                        appearance={{framed: true, color: Colors.blue, tooltip: "Upload a draft to opensound.io"}}>
+                    opensound.io
                 </Button>
             </div>
         </div>
