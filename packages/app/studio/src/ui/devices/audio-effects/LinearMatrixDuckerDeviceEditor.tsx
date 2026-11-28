@@ -9,7 +9,7 @@ import {DeviceEditor} from "@/ui/devices/DeviceEditor"
 import {MenuItems} from "@/ui/devices/menu-items"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
-import {SidechainSelector} from "@/ui/devices/SidechainSelector"
+import {SidechainButton} from "@/ui/devices/SidechainButton"
 import {ParameterLabel} from "@/ui/components/ParameterLabel"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {RadioGroup} from "@/ui/components/RadioGroup"
@@ -74,17 +74,17 @@ export const LinearMatrixDuckerDeviceEditor = ({lifecycle, service, adapter, dev
                                                   ]}/>
                                   </AutomationControl>
                               </div>
-                              <div className="column">
+                              <div className="knobs">
                                   {[range, stereo, mix].map(parameter => ControlBuilder.createKnob({
                                       lifecycle, editing, midiLearning, adapter, parameter,
                                       anchor: parameter === range ? 0.5 : 0.0
                                   }))}
-                                  <SidechainSelector lifecycle={lifecycle}
-                                                     editing={editing}
-                                                     rootBoxAdapter={project.rootBoxAdapter}
-                                                     sideChain={adapter.sideChain}
-                                                     deviceHost={deviceHost}
-                                                     label="Sidechain"/>
+                                  <div className="sidechain">
+                                      <SidechainButton sideChain={adapter.sideChain}
+                                                       rootBoxAdapter={project.rootBoxAdapter}
+                                                       deviceHost={deviceHost}
+                                                       editing={editing}/>
+                                  </div>
                               </div>
                           </div>
                       )}

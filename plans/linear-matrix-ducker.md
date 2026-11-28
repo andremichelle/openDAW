@@ -66,7 +66,9 @@ to 0.027) and ISP on white noise (up to 0.017).
 
 The screen keeps the Compactor layout: the scrolling display (-60 to +6 dB) with the draggable threshold line and arrow
 handle (double-click types a value), Attack, Hold and Release as draggable values, and the PEAK/ISP/RMS radio group.
-To fit the 176 px body, Range, Stereo, Mix and the sidechain selector sit in a column beside the screen.
+Range, Stereo and Mix sit beside the screen as knobs in a 2x2 grid, with the Gate's Sidechain button as the fourth
+cell. The device is shown as "Compact Gate" (box, adapter and crate keep the Linear Matrix Ducker name), and it carries
+a "compactor" tag that the device browser and Spotlight search.
 
 ## Verification
 

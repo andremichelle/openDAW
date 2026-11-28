@@ -3,7 +3,7 @@
 component
   @include mixins.Control
   display: grid
-  grid-template-columns: 216px 44px
+  grid-template-columns: 216px auto
   column-gap: 8px
 
   > div.screen
@@ -44,8 +44,14 @@ component
       > label
         height: 18px
 
-  > div.column
+  > div.knobs
     display: grid
-    grid-template-rows: repeat(4, 44px)
-    font-size: 13px
+    grid-template-columns: repeat(2, 52px)
+    grid-template-rows: repeat(2, 1fr)
+    font-size: 17px
     min-height: 0
+
+    > div.sidechain
+      display: flex
+      align-items: center
+      font-size: 13px

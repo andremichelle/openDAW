@@ -373,7 +373,7 @@ export namespace EffectFactories {
     }
 
     export const LinearMatrixDucker: EffectFactory = {
-        defaultName: "Linear Matrix Ducker",
+        defaultName: "Compact Gate",
         defaultIcon: IconSymbol.Compressor,
         briefDescription: "Sidechain Limiter",
         description: "Ducks a signal by its sidechain so both fit under the threshold, a soft clipper without one",
@@ -384,7 +384,7 @@ export namespace EffectFactories {
         boxName: "LinearMatrixDuckerDeviceBox",
         create: ({boxGraph}, hostField, index): LinearMatrixDuckerDeviceBox =>
             LinearMatrixDuckerDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue("Linear Matrix Ducker")
+                box.label.setValue("Compact Gate")
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })
@@ -839,7 +839,7 @@ export namespace EffectFactories {
         Fold,
         Reverb,          // Free Reverb
         Gate,
-        LinearMatrixDucker, // Linear Matrix Ducker
+        LinearMatrixDucker, // Compact Gate
         Maximizer,
         Revamp,
         StereoTool,      // Stereo Tool

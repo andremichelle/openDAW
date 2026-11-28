@@ -1,4 +1,4 @@
-# Linear Matrix Ducker
+# Compact Gate
 
 A sample-accurate sidechain ducker. The level of the sidechain turns the main signal down: at the threshold, the main signal is silent. Without a sidechain, it is a soft clipper.
 
@@ -6,7 +6,7 @@ A sample-accurate sidechain ducker. The level of the sidechain turns the main si
 
 ## 0. Overview
 
-_Linear Matrix Ducker_ is built for mixing a kick against a bass, a vocal against a pad, or any part that must make room for another. Instead of a ratio it uses the sidechain level itself. When the sidechain is at half the threshold, the main signal is at half its level. When the sidechain reaches the threshold, the main signal is silent. When the sidechain is quiet, the main signal passes untouched.
+_Compact Gate_ is built for mixing a kick against a bass, a vocal against a pad, or any part that must make room for another. Instead of a ratio it uses the sidechain level itself. When the sidechain is at half the threshold, the main signal is at half its level. When the sidechain reaches the threshold, the main signal is silent. When the sidechain is quiet, the main signal passes untouched.
 
 As long as the main signal stays below the threshold, the main signal plus the sidechain never pass the threshold. A chain of these devices, each with the previous part as its sidechain, keeps the whole mix under the threshold.
 
