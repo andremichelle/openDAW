@@ -124,9 +124,9 @@ export class RegionClipResolver {
     // Diagnostic only: dump the full track layout into the shipped log buffer immediately before the panic.
     static #reportInvalid(label: string, track: TrackBoxAdapter, regions: ReadonlyArray<AnyRegionBoxAdapter>, index: int): void {
         console.debug(label, {
-            ...RegionClipResolver.describeTrack(track),
             prev: index > 0 ? RegionClipResolver.describeRegion(regions[index - 1], index - 1) : undefined,
-            next: RegionClipResolver.describeRegion(regions[index], index)
+            next: RegionClipResolver.describeRegion(regions[index], index),
+            ...RegionClipResolver.describeTrack(track)
         })
     }
 
