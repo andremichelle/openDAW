@@ -452,7 +452,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
                 box.position.setValue(regionPosition)
                 box.duration.setValue(regionDuration)
                 box.loopDuration.setValue(regionDuration)
-                box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Notes))
+                box.hue.setValue(RegionColorDefaults.forTrack(track.box))
                 box.label.setValue("Captured")
             })
             for (const note of notes) {

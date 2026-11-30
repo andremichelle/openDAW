@@ -76,10 +76,11 @@ export const installRegionContextMenu =
             const region = target.region
             closeWhen(close => region.box.subscribeDeletion(close))
             addItems(
-                ColorMenu.createPalette(hue => {
-                    editing.modify(() => selection.selected().slice().forEach(adapter => adapter.box.hue.setValue(hue)))
-                    RegionColorDefaults.remember(selection.selected(), hue)
-                }, selection.selected().every(adapter => adapter.hue === region.hue) ? region.hue : undefined),
+                ColorMenu.createPalette(hue => editing.modify(() => {
+                    const selected = selection.selected().slice()
+                    selected.forEach(adapter => adapter.box.hue.setValue(hue))
+                    RegionColorDefaults.remember(selected, hue)
+                }), selection.selected().every(adapter => adapter.hue === region.hue) ? region.hue : undefined),
                 MenuItem.default({label: "Delete", shortcut: "⌫"})
                     .setTriggerProcedure(() => editing.modify(() => selection.selected().slice()
                         .forEach(adapter => adapter.box.delete()))),

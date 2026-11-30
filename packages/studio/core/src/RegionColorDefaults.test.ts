@@ -96,15 +96,39 @@ describe("RegionColorDefaults", () => {
         const created = createRegions(tracks, 0)
         const notes = project.boxAdapters.adapterFor(created.notes, NoteRegionBoxAdapter)
         const audio = project.boxAdapters.adapterFor(created.audio, AudioRegionBoxAdapter)
-        RegionColorDefaults.remember([notes], 322)
+        project.editing.modify(() => RegionColorDefaults.remember([notes], 322))
         expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(322)
         expect(RegionColorDefaults.forTrackType(TrackType.Audio)).toBe(200)
         expect(RegionColorDefaults.forTrackType(TrackType.Value)).toBe(156)
-        RegionColorDefaults.remember([notes, audio], 60)
+        project.editing.modify(() => RegionColorDefaults.remember([notes, audio], 60))
         expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(60)
         expect(RegionColorDefaults.forTrackType(TrackType.Audio)).toBe(60)
         expect(RegionColorDefaults.forTrackType(TrackType.Value)).toBe(156)
         expect(createRegions(tracks, 1920).value.hue.getValue()).toBe(156)
+        project.terminate()
+    })
+    it("a track keeps its own picked colour while other tracks of its type take the last picked one", async () => {
+        const {project, notes: first} = await buildProject()
+        const {boxGraph, editing, api, primaryAudioUnitBox} = project
+        const addNotesTrack = () => editing.modify(() => TrackBox.create(boxGraph, UUID.generate(), box => {
+            box.index.setValue(3)
+            box.type.setValue(TrackType.Notes)
+            box.tracks.refer(primaryAudioUnitBox.tracks)
+            box.target.refer(primaryAudioUnitBox)
+        })).unwrap()
+        const second = addNotesTrack()
+        const draw = (track: TrackBox, position: number) =>
+            editing.modify(() => api.createTrackRegion(track, position, 960).unwrap()).unwrap()
+        const pick = (track: TrackBox, position: number, hue: number) => {
+            const region = project.boxAdapters.adapterFor(draw(track, position), NoteRegionBoxAdapter)
+            editing.modify(() => RegionColorDefaults.remember([region], hue))
+        }
+        pick(first, 0, 322)
+        pick(second, 0, 8)
+        expect(draw(first, 1920).hue.getValue()).toBe(322)
+        expect(draw(second, 1920).hue.getValue()).toBe(8)
+        expect(draw(addNotesTrack(), 0).hue.getValue()).toBe(8)
+        expect(editing.modify(() => api.createNoteClip(first, 1)).unwrap().hue.getValue()).toBe(322)
         project.terminate()
     })
     it("an explicit hue still wins over the default", async () => {

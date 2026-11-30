@@ -20,6 +20,7 @@ export const TrackBox: BoxSchema<Pointers> = {
             20: {type: "boolean", name: "enabled", value: true},
             30: {type: "boolean", name: "exclude-piano-mode", value: false},
             40: {type: "int32", name: "value-steps", value: 0, constraints: "non-negative", unit: ""},
+            50: {type: "int32", name: "region-hue", value: -1, constraints: {min: -1, max: 360}, unit: "°"}, // -1: track type default
             31: {type: "int32", name: "height", value: 0, constraints: {min: 0, max: MaxTrackHeight}, unit: "px", deprecated} // per user: ViewStateBox
         }
     }, pointerRules: {accepts: [Pointers.Selection, Pointers.PianoMode, Pointers.MetaData, Pointers.ViewState], mandatory: false}

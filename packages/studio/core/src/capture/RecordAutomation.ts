@@ -100,7 +100,7 @@ export namespace RecordAutomation {
             box.position.setValue(startPos)
             box.duration.setValue(PPQN.SemiQuaver)
             box.loopDuration.setValue(PPQN.SemiQuaver)
-            box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Value))
+            box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
             box.events.refer(collectionBox.owners)
             box.regions.refer(trackBox.regions)
         })

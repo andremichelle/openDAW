@@ -1,5 +1,6 @@
 import {int, Option} from "@opendaw/lib-std"
 import {AnyClipBoxAdapter, AnyRegionBoxAdapter, ColorCodes, TrackType} from "@opendaw/studio-adapters"
+import {TrackBox} from "@opendaw/studio-boxes"
 import {StudioSettings} from "./StudioSettings"
 import {StudioPreferences} from "./StudioPreferences"
 
@@ -24,11 +25,19 @@ export namespace RegionColorDefaults {
     export const forTrackType = (type: TrackType): int =>
         keyOf(type).mapOr(key => StudioPreferences.settings["region-colors"][key], () => ColorCodes.forTrackType(type))
 
+    export const forTrack = (trackBox: TrackBox): int => {
+        const hue = trackBox.regionHue.getValue()
+        return hue >= 0 ? hue : forTrackType(trackBox.type.getValue())
+    }
+
     export const set = (type: TrackType, hue: int): void =>
         keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = Math.round(hue)})
 
     export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void =>
-        adapters.forEach(adapter => adapter.trackBoxAdapter.ifSome(track => set(track.type, hue)))
+        adapters.forEach(adapter => adapter.trackBoxAdapter.ifSome(track => {
+            set(track.type, hue)
+            track.box.regionHue.setValue(Math.round(hue))
+        }))
 
     export const reset = (): void => Types.forEach(type => set(type, ColorCodes.forTrackType(type)))
 }

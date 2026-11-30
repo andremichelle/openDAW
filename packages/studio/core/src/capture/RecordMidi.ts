@@ -111,7 +111,7 @@ export namespace RecordMidi {
                 box.position.setValue(position)
                 box.duration.setValue(duration)
                 box.loopDuration.setValue(duration)
-                box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Notes))
+                box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
                 box.label.setValue(`Take ${takeCount}`)
             })
             capture.addRecordedRegion(regionBox)

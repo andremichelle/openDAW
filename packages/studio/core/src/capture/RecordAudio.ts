@@ -82,7 +82,7 @@ export namespace RecordAudio {
                 box.events.refer(collectionBox.owners)
                 box.regions.refer(trackBox.regions)
                 box.position.setValue(position)
-                box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Audio))
+                box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
                 box.timeBase.setValue(TimeBase.Seconds)
                 box.label.setValue(`Take ${takeNumber}`)
                 box.waveformOffset.setValue(waveformOffset)
