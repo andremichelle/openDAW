@@ -244,9 +244,6 @@ LFOs and the modulation list.
 
 ## 3. Presets
 
-The Sampler presets in the device browser are built from two free sample sets:
-
-- The [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, CC0: mallets,
-  harps, pianos, organs, an ocarina, drum kits and percussion.
-- The [mridangam set](https://github.com/yaxu/mrid) by Arthur Carabott, performed by Harishankar V Menon,
-  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The Sampler presets in the device browser are built from the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, CC0: mallets, harps,
+pianos, organs, an ocarina, drum kits and percussion.
