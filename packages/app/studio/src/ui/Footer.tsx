@@ -1,7 +1,8 @@
 import css from "./Footer.sass?inline"
 import {createElement, Frag, LocalLink, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, isNotNull, Lifecycle, Nullable, Terminator, TimeSpan} from "@opendaw/lib-std"
+import {isDefined, isNotNull, Lifecycle, Nullable, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {Surface} from "@/ui/surface/Surface"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
@@ -60,6 +61,23 @@ export const Footer = ({lifecycle, service}: Construct) => {
                         component.classList.toggle("hidden", state === "off")
                     }),
                     Events.subscribe(component, "click", () => agentConnection.disconnect()))
+            }}/>
+            <FooterItem title="Community" className="community" onInit={({component, value}) => {
+                component.title = "Click to disconnect this browser from the openDAW Community"
+                lifecycle.ownAll(
+                    CommunityConnection.current.catchupAndSubscribe(connection => {
+                        value.textContent = connection.mapOr(({handle}) => `@${handle}`, "")
+                        component.classList.toggle("hidden", connection.isEmpty())
+                    }),
+                    Events.subscribe(component, "click", async () => {
+                        const handle = CommunityConnection.current.mapOr(({handle}) => `@${handle}`, "")
+                        const approved = await RuntimeNotifier.approve({
+                            headline: "Disconnect?",
+                            message: `This browser stops publishing to the openDAW Community as ${handle}. To revoke the token itself, remove it in the community's Settings.`,
+                            approveText: "Disconnect"
+                        })
+                        if (approved) {CommunityConnection.disconnect()}
+                    }))
             }}/>
             <FooterItem className="name" title="Project"
                         onInit={({component, value}) => {

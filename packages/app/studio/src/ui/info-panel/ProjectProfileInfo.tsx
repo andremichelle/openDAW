@@ -91,27 +91,11 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         }
         return PublishCommunity.openDraft(draftUrl)
     }
-    const disconnectCommunity = async (): Promise<void> => {
-        const handle = CommunityConnection.current.mapOr(connection => `@${connection.handle}`, "your account")
-        const approved = await RuntimeNotifier.approve({
-            headline: "Disconnect?",
-            message: `This browser forgets the connection to ${handle} and hides the publish button. To revoke the token itself, remove it in the community's Settings.`,
-            approveText: "Disconnect"
-        })
-        if (approved) {CommunityConnection.disconnect()}
-    }
     const communityButton: HTMLElement = (
         <Button lifecycle={lifecycle}
                 onClick={() => publishCommunity()}
                 appearance={{framed: true, color: Colors.blue, tooltip: "Upload a draft to the openDAW Community"}}>
-            openDAW Community
-        </Button>
-    )
-    const disconnectButton: HTMLElement = (
-        <Button lifecycle={lifecycle}
-                onClick={() => disconnectCommunity()}
-                appearance={{framed: true, color: Colors.gray, tooltip: "Disconnect this browser from the openDAW Community"}}>
-            Disconnect
+            Community
         </Button>
     )
     const coverModel = new MutableObservableOption<ArrayBuffer>(cover.unwrapOrUndefined())
@@ -233,14 +217,12 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                     Stage
                 </Button>
                 {communityButton}
-                {disconnectButton}
             </div>
         </div>
     )
     lifecycle.ownAll(
         CommunityConnection.current.catchupAndSubscribe(connection => {
             communityButton.classList.toggle("hidden", connection.isEmpty())
-            disconnectButton.classList.toggle("hidden", connection.isEmpty())
         }),
         Events.subscribe(form, "keydown", (event: KeyboardEvent) => {
             if (event.code === "Enter" && event.target instanceof HTMLInputElement) {event.target.blur()}
