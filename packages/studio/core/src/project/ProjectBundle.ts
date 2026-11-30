@@ -37,11 +37,13 @@ export namespace ProjectBundle {
         const soundfontFileBoxes = project.boxGraph.boxes().filter(box => box instanceof SoundfontFileBox)
         const wclaps = asDefined(zip.folder(WclapStorage.Folder), "Could not create folder wclap")
         // locally imported WebCLAP bundles (`opfs:` urls) travel with the project, public urls are re-fetched
-        const wclapIds = Array.from(new Set(project.boxGraph.boxes()
+        const localWclapBoxes = project.boxGraph.boxes()
             .filter(WclapBoxes.is)
-            .map(box => box.url.getValue())
-            .filter(WclapStorage.isLocal)
-            .map(WclapStorage.idOf)))
+            .filter(box => WclapStorage.isLocal(box.url.getValue()))
+        const wclapIds = Array.from(new Set(localWclapBoxes.map(box => WclapStorage.idOf(box.url.getValue()))))
+        const wclapPlugins = (id: string) => Array.from(new Map(localWclapBoxes
+            .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
+            .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
         const missingWclaps: Array<string> = []
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
@@ -52,6 +54,8 @@ export namespace ProjectBundle {
                 }
                 const folder = asDefined(wclaps.folder(id), "Could not create folder for wclap bundle")
                 folder.file(WclapStorage.FileName, archive.value, {binary: true})
+                // names for readers of the bundle (the community lists them), openDAW itself ignores the file
+                folder.file(WclapStorage.MetaFileName, JSON.stringify({plugins: wclapPlugins(id)}))
             }),
             ...audioFileBoxes
                 .map(async ({address: {uuid}}, index) => {

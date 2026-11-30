@@ -68,7 +68,22 @@ describe("ProjectBundle with WebCLAP bundles", () => {
     it("includes every stored bundle", async () => {
         const url = await WclapStorage.store(new Uint8Array(64).fill(7).buffer)
         const bundle = await ProjectBundle.encode(await profileWithWclaps([url]), () => {})
-        expect(await wclapEntries(bundle)).toStrictEqual([`${WclapStorage.pathOf(WclapStorage.idOf(url))}`])
+        const id = WclapStorage.idOf(url)
+        expect((await wclapEntries(bundle)).toSorted())
+            .toStrictEqual([`${WclapStorage.Folder}/${id}/${WclapStorage.MetaFileName}`, WclapStorage.pathOf(id)].toSorted())
+    })
+
+    it("names each bundle's plugins in its meta.json", async () => {
+        const url = await WclapStorage.store(new Uint8Array(64).fill(7).buffer)
+        const profile = await profileWithWclaps([url])
+        const device = profile.project.boxGraph.boxes().find(box => box instanceof WclapDeviceBox)
+        if (!(device instanceof WclapDeviceBox)) {return panic("expected a WclapDeviceBox")}
+        const bundle = await ProjectBundle.encode(profile, () => {})
+        const meta = (await JSZip.loadAsync(bundle))
+            .file(`${WclapStorage.Folder}/${WclapStorage.idOf(url)}/${WclapStorage.MetaFileName}`)
+        expect(JSON.parse(await meta!.async("text"))).toStrictEqual({
+            plugins: [{clapId: "uk.co.signalsmith.basics.reverb", name: device.label.getValue()}]
+        })
     })
 
     it("imports a bundle from an .odb as freshly stored", async () => {
@@ -105,6 +120,8 @@ describe("ProjectBundle with WebCLAP bundles", () => {
         const stored = await WclapStorage.store(new Uint8Array(64).fill(7).buffer)
         const missing = await WclapStorage.urlFor(new Uint8Array(64).fill(9).buffer)
         const bundle = await ProjectBundle.encode(await profileWithWclaps([stored, missing]), () => {})
-        expect(await wclapEntries(bundle)).toStrictEqual([`${WclapStorage.pathOf(WclapStorage.idOf(stored))}`])
+        expect((await wclapEntries(bundle)).filter(path => !path.includes(WclapStorage.idOf(missing))).length)
+            .toBe(2)
+        expect((await wclapEntries(bundle)).some(path => path.includes(WclapStorage.idOf(missing)))).toBe(false)
     })
 })
