@@ -3,12 +3,17 @@ import {createElement, PageContext, PageFactory} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Html} from "@opendaw/lib-dom"
 import {network, Promises} from "@opendaw/lib-runtime"
-import {Option, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
+import {isNotNull, Option, Optional, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {ProjectBundle} from "@opendaw/studio-core"
 
 const className = Html.adoptStyleSheet(css, "OpenBundlePage")
 
 const MaxBundleBytes = 1 << 30
+
+const remixSource = (): Optional<string> => {
+    const remixOf = new URLSearchParams(location.search).get("remixOf")
+    return isNotNull(remixOf) && /^[A-Za-z0-9_-]{1,64}$/.test(remixOf) ? remixOf : undefined
+}
 
 const stageSource = async (): Promise<Option<string>> => {
     const result = tryCatch(() => new URL(new URLSearchParams(location.search).get("url") ?? ""))
@@ -28,6 +33,7 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
     const message: HTMLElement = <h5/>
     return (
         <div className={className} onInit={async (_element) => {
+            const remixOf = path.startsWith("/open-stage") ? remixSource() : undefined
             const source = path.startsWith("/open-stage")
                 ? await stageSource()
                 : Option.wrap(`https://api.opendaw.studio/music/uploads/${path.substring(path.lastIndexOf("/") + 1)}/project.odb`)
@@ -47,7 +53,7 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
                     status,
                     value: profile,
                     error
-                } = await Promises.tryCatch(ProjectBundle.decode(service, arrayBuffer))
+                } = await Promises.tryCatch(ProjectBundle.decode(service, arrayBuffer, undefined, remixOf))
                 if (status === "rejected") {
                     return RuntimeNotifier.info({headline: "Could not decode bundle file", message: String(error)})
                 }

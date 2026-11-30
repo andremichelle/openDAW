@@ -1,4 +1,4 @@
-import {asDefined, Exec, isDefined, Option, panic, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {asDefined, Exec, isAbsent, isDefined, Option, panic, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {AudioFileBox, SoundfontFileBox} from "@opendaw/studio-boxes"
 import {SampleLoader, SoundfontLoader} from "@opendaw/studio-adapters"
 import {Promises} from "@opendaw/lib-runtime"
@@ -86,7 +86,8 @@ export namespace ProjectBundle {
 
     export const decode = async (env: ProjectEnv,
                                  arrayBuffer: ArrayBuffer,
-                                 openProfileUUID?: UUID.Bytes): Promise<ProjectProfile> => {
+                                 openProfileUUID?: UUID.Bytes,
+                                 remixOf?: string): Promise<ProjectProfile> => {
         const {status, value: JSZip, error} = await ExternalLib.JSZip()
         if (status === "rejected") {
             console.warn(error)
@@ -99,7 +100,7 @@ export namespace ProjectBundle {
         }
         const bundleUUID = UUID.validateBytes(await asDefined(zip.file("uuid")).async("uint8array"))
         console.debug(UUID.toString(bundleUUID), openProfileUUID ? UUID.toString(openProfileUUID) : "none")
-        if (isDefined(openProfileUUID) && UUID.equals(openProfileUUID, bundleUUID)) {
+        if (isAbsent(remixOf) && isDefined(openProfileUUID) && UUID.equals(openProfileUUID, bundleUUID)) {
             return panic("Project is already open")
         }
         console.debug("loading samples...")
@@ -139,7 +140,10 @@ export namespace ProjectBundle {
         const meta = ProjectMeta.fromJSON(JSON.parse(await asDefined(zip.file(ProjectPaths.ProjectMetaFile)).async("text")))
         const coverFile = zip.file(ProjectPaths.ProjectCoverFile)
         const cover: Option<ArrayBuffer> = Option.wrap(await coverFile?.async("arraybuffer"))
-        return new ProjectProfile(bundleUUID, project, meta, cover)
+        if (isAbsent(remixOf)) {return new ProjectProfile(bundleUUID, project, meta, cover)}
+        meta.remixOf = remixOf
+        delete meta.radioToken
+        return new ProjectProfile(UUID.generate(), project, meta, cover)
     }
 
     const pipeSampleLoaderInto = async (loader: SampleLoader, zip: JSZip): Promise<void> => {
