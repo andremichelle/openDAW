@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-matchering",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "license": "GPL-3.0-or-later",
   "private": true,
   "exports": {
@@ -14,14 +14,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dsp": "^0.0.103-beta.1",
-    "@opendaw/lib-runtime": "^0.0.91-beta.1",
-    "@opendaw/lib-std": "^0.0.90-beta.1"
+    "@opendaw/lib-dsp": "^0.0.103",
+    "@opendaw/lib-runtime": "^0.0.91",
+    "@opendaw/lib-std": "^0.0.90"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-adapters": "^0.5.0",
-    "@opendaw/studio-boxes": "^0.0.125",
+    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-boxes": "^0.0.126",
     "@opendaw/typescript-config": "^0.0.32",
     "vitest": "^3.1.3"
   }

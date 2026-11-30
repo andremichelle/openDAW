@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.84](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-midi@0.0.84-beta.1...@opendaw/lib-midi@0.0.84) (2026-11-30)
+
+**Note:** Version bump only for package @opendaw/lib-midi
+
 ## [0.0.84-beta.1](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-midi@0.0.84-beta.0...@opendaw/lib-midi@0.0.84-beta.1) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/lib-midi

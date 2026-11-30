@@ -1,7 +1,7 @@
 {
   "name": "@opendaw/lab",
   "private": true,
-  "version": "0.0.187",
+  "version": "0.0.188",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -11,16 +11,16 @@
     "lint": "eslint \"src/**/*.ts\""
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.106",
-    "@opendaw/lib-dom": "^0.0.97-beta.1",
-    "@opendaw/lib-dsp": "^0.0.103-beta.1",
-    "@opendaw/lib-jsx": "^0.0.99-beta.1",
-    "@opendaw/lib-runtime": "^0.0.91-beta.1",
-    "@opendaw/lib-std": "^0.0.90-beta.1",
-    "@opendaw/studio-adapters": "^0.5.0",
-    "@opendaw/studio-boxes": "^0.0.125",
-    "@opendaw/studio-core": "^0.4.0",
-    "@opendaw/studio-enums": "^0.1.15"
+    "@opendaw/lib-box": "^0.0.107",
+    "@opendaw/lib-dom": "^0.0.97",
+    "@opendaw/lib-dsp": "^0.0.103",
+    "@opendaw/lib-jsx": "^0.0.99",
+    "@opendaw/lib-runtime": "^0.0.91",
+    "@opendaw/lib-std": "^0.0.90",
+    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-boxes": "^0.0.126",
+    "@opendaw/studio-core": "^0.4.1",
+    "@opendaw/studio-enums": "^0.1.16"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

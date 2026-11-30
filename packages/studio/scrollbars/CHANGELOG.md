@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.10](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scrollbars@0.0.10-beta.1...@opendaw/studio-scrollbars@0.0.10) (2026-11-30)
+
+**Note:** Version bump only for package @opendaw/studio-scrollbars
+
 ## [0.0.10-beta.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scrollbars@0.0.10-beta.0...@opendaw/studio-scrollbars@0.0.10-beta.1) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-scrollbars

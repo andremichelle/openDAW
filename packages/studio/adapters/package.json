@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-adapters",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -25,14 +25,14 @@
     "pregenerate-all-boxes": "npm run build -w @opendaw/studio-forge-boxes && npm run build -w @opendaw/studio-boxes"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.106",
-    "@opendaw/lib-dsp": "^0.0.103-beta.1",
-    "@opendaw/lib-fusion": "^0.0.116",
-    "@opendaw/lib-midi": "^0.0.84-beta.1",
-    "@opendaw/lib-runtime": "^0.0.91-beta.1",
-    "@opendaw/lib-std": "^0.0.90-beta.1",
-    "@opendaw/studio-boxes": "^0.0.125",
-    "@opendaw/studio-enums": "^0.1.15",
+    "@opendaw/lib-box": "^0.0.107",
+    "@opendaw/lib-dsp": "^0.0.103",
+    "@opendaw/lib-fusion": "^0.0.117",
+    "@opendaw/lib-midi": "^0.0.84",
+    "@opendaw/lib-runtime": "^0.0.91",
+    "@opendaw/lib-std": "^0.0.90",
+    "@opendaw/studio-boxes": "^0.0.126",
+    "@opendaw/studio-enums": "^0.1.16",
     "spessasynth_core": "4.4.10"
   },
   "devDependencies": {
