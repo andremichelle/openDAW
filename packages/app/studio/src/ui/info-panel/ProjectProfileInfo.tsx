@@ -200,14 +200,16 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
             </div>
             <div className="label">Upload</div>
             <div className="upload">
-                <Button lifecycle={lifecycle}
-                        onClick={async () => {
-                            const saved = await saveBeforeUpload()
-                            if (saved.nonEmpty()) {await UploadSoundCloud.upload(service, saved.unwrap())}
-                        }}
-                        appearance={{framed: true, color: Colors.orange}}>
-                    SoundCloud
-                </Button>
+                {!location.origin.includes("dev.opendaw.studio") && (
+                    <Button lifecycle={lifecycle}
+                            onClick={async () => {
+                                const saved = await saveBeforeUpload()
+                                if (saved.nonEmpty()) {await UploadSoundCloud.upload(service, saved.unwrap())}
+                            }}
+                            appearance={{framed: true, color: Colors.orange}}>
+                        SoundCloud
+                    </Button>
+                )}
                 <Button lifecycle={lifecycle}
                         onClick={async () => {
                             const saved = await saveBeforeUpload()
