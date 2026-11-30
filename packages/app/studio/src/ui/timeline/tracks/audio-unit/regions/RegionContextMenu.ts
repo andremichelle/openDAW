@@ -11,7 +11,7 @@ import {
     NoteMidiExport,
     TimelineRange
 } from "@opendaw/studio-core"
-import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, Grooves} from "@opendaw/studio-adapters"
+import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, Grooves, TrackType} from "@opendaw/studio-adapters"
 import {RegionCaptureTarget} from "@/ui/timeline/tracks/audio-unit/regions/RegionCapturing.ts"
 import {TimelineBox} from "@opendaw/studio-boxes"
 import {Surface} from "@/ui/surface/Surface.tsx"
@@ -78,6 +78,7 @@ export const installRegionContextMenu =
                 ColorMenu.createPalette(hue => editing.modify(() =>
                     selection.selected().slice().forEach(adapter => adapter.box.hue.setValue(hue))),
                     selection.selected().every(adapter => adapter.hue === region.hue) ? region.hue : undefined),
+                ColorMenu.createDefaultItem(region.trackBoxAdapter.mapOr(track => track.type, TrackType.Undefined), region.hue),
                 MenuItem.default({label: "Delete", shortcut: "⌫"})
                     .setTriggerProcedure(() => editing.modify(() => selection.selected().slice()
                         .forEach(adapter => adapter.box.delete()))),

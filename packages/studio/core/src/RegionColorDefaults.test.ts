@@ -1,0 +1,102 @@
+import {afterEach, describe, expect, it} from "vitest"
+import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {ColorCodes, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioFileBox, TrackBox} from "@opendaw/studio-boxes"
+import {StudioSettingsSchema} from "./StudioSettings"
+import {RegionColorDefaults} from "./RegionColorDefaults"
+import {AudioContentFactory} from "./project/audio/AudioContentFactory"
+import type {ProjectEnv} from "./project/ProjectEnv"
+
+if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
+    Reflect.set(globalThis, "AudioWorkletNode", class {})
+}
+const sampleManager = () => ({
+    getOrCreate: (uuid: UUID.Bytes) => ({
+        get data() {return Option.None}, get peaks() {return Option.None}, get uuid() {return uuid},
+        get state() {return {type: "idle"} as const}, invalidate() {}, subscribe: () => Terminable.Empty
+    }), record: () => {}, invalidate: () => {}, remove: () => {}, register: () => Terminable.Empty
+})
+const env = (): ProjectEnv => ({
+    audioContext: undefined, audioWorklets: undefined, sampleManager: sampleManager(),
+    soundfontManager: undefined, sampleService: undefined, soundfontService: undefined
+}) as unknown as ProjectEnv
+
+const buildProject = async () => {
+    const {Project} = await import("./project/Project")
+    const skeleton = ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false})
+    const {boxGraph, mandatoryBoxes: {primaryAudioUnitBox}} = skeleton
+    boxGraph.beginTransaction()
+    const [notes, audio, value] = [TrackType.Notes, TrackType.Audio, TrackType.Value]
+        .map((type, index) => TrackBox.create(boxGraph, UUID.generate(), box => {
+            box.index.setValue(index)
+            box.type.setValue(type)
+            box.tracks.refer(primaryAudioUnitBox.tracks)
+            box.target.refer(primaryAudioUnitBox)
+        }))
+    boxGraph.endTransaction()
+    return {project: Project.fromSkeleton(env(), skeleton), notes, audio, value}
+}
+
+type Tracks = Awaited<ReturnType<typeof buildProject>>
+
+const createRegions = ({project, notes, audio, value}: Tracks, position: number) => project.editing.modify(() => {
+    const {boxGraph} = project
+    const audioFileBox = AudioFileBox.create(boxGraph, UUID.generate(), box => box.endInSeconds.setValue(1.0))
+    const sample = {uuid: UUID.toString(audioFileBox.address.uuid), name: "test", bpm: 0, duration: 1.0,
+        sample_rate: 44100, origin: "import" as const}
+    return {
+        notes: project.api.createTrackRegion(notes, position, 960).unwrap(),
+        value: project.api.createTrackRegion(value, position, 960).unwrap(),
+        audio: AudioContentFactory.createNotStretchedRegion({boxGraph, targetTrack: audio, audioFileBox, sample, position}),
+        noteClip: project.api.createNoteClip(notes, 0),
+        valueClip: project.api.createValueClip(value, 0)
+    }
+}).unwrap()
+
+afterEach(() => RegionColorDefaults.reset())
+
+describe("RegionColorDefaults", () => {
+    it("falls back to the track type colours when preferences have no entry", () => {
+        const settings = StudioSettingsSchema.parse({})
+        expect(settings["region-colors"]).toEqual({audio: 200, notes: 45, automation: 156})
+        const partial = StudioSettingsSchema.parse({"region-colors": {audio: 8, notes: "bad"}})
+        expect(partial["region-colors"]).toEqual({audio: 8, notes: 45, automation: 156})
+        RegionColorDefaults.Types.forEach(type =>
+            expect(RegionColorDefaults.forTrackType(type)).toBe(ColorCodes.forTrackType(type)))
+        expect(RegionColorDefaults.isFactory()).toBe(true)
+    })
+    it("new regions and clips use the factory colour of their track type", async () => {
+        const tracks = await buildProject()
+        const created = createRegions(tracks, 0)
+        expect(created.notes.hue.getValue()).toBe(45)
+        expect(created.audio.hue.getValue()).toBe(200)
+        expect(created.value.hue.getValue()).toBe(156)
+        expect(created.noteClip.hue.getValue()).toBe(45)
+        expect(created.valueClip.hue.getValue()).toBe(156)
+        tracks.project.terminate()
+    })
+    it("a set default colours new regions of that type only and leaves existing ones untouched", async () => {
+        const tracks = await buildProject()
+        const before = createRegions(tracks, 0)
+        RegionColorDefaults.set(TrackType.Notes, 322)
+        expect(RegionColorDefaults.isFactory()).toBe(false)
+        const after = createRegions(tracks, 1920)
+        expect(after.notes.hue.getValue()).toBe(322)
+        expect(after.noteClip.hue.getValue()).toBe(322)
+        expect(after.audio.hue.getValue()).toBe(200)
+        expect(after.value.hue.getValue()).toBe(156)
+        expect(before.notes.hue.getValue()).toBe(45)
+        expect(before.noteClip.hue.getValue()).toBe(45)
+        RegionColorDefaults.reset()
+        expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(45)
+        expect(after.notes.hue.getValue()).toBe(322)
+        tracks.project.terminate()
+    })
+    it("an explicit hue still wins over the default", async () => {
+        const {project, notes} = await buildProject()
+        RegionColorDefaults.set(TrackType.Notes, 60)
+        const region = project.editing.modify(() => project.api.createTrackRegion(notes, 0, 960, {hue: 8})).unwrap().unwrap()
+        expect(region.hue.getValue()).toBe(8)
+        project.terminate()
+    })
+})

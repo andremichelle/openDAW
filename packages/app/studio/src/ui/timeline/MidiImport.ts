@@ -15,12 +15,12 @@ import {
 } from "@opendaw/lib-std"
 import {BoxEditing} from "@opendaw/lib-box"
 import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {AudioUnitBoxAdapter, ColorCodes, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitBoxAdapter, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {PPQN, ppqn} from "@opendaw/lib-dsp"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {Promises, Wait} from "@opendaw/lib-runtime"
 import {Files} from "@opendaw/lib-dom"
-import {Project} from "@opendaw/studio-core"
+import {Project, RegionColorDefaults} from "@opendaw/studio-core"
 import {ControlType, MidiFile} from "@opendaw/lib-midi"
 
 export namespace MidiImport {
@@ -132,7 +132,7 @@ export namespace MidiImport {
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)
                         box.events.refer(collection.owners)
-                        box.hue.setValue(ColorCodes.forTrackType(TrackType.Notes))
+                        box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Notes))
                         box.label.setValue(isDefined(midiTrack.umpGroup)
                             ? `Grp#${midiTrack.umpGroup} Ch#${channel}`
                             : `Ch#${channel}`)

@@ -1,5 +1,5 @@
 import {ppqn, PPQN, TempoMap, TimeBase} from "@opendaw/lib-dsp"
-import {ColorCodes, Sample, SampleLength, TrackType} from "@opendaw/studio-adapters"
+import {Sample, SampleLength, TrackType} from "@opendaw/studio-adapters"
 import {int, isDefined, panic, UUID} from "@opendaw/lib-std"
 import {
     AudioClipBox,
@@ -15,6 +15,7 @@ import {TransientPlayMode} from "@opendaw/studio-enums"
 import {BoxGraph} from "@opendaw/lib-box"
 import {AudioContentHelpers} from "./AudioContentHelpers"
 import {WarpMarkerTemplate} from "./WarpMarkerTemplate"
+import {RegionColorDefaults} from "../../RegionColorDefaults"
 
 export namespace AudioContentFactory {
     export type Props = {
@@ -93,7 +94,7 @@ export namespace AudioContentFactory {
             box.duration.setValue(durationInSeconds)
             box.loopDuration.setValue(durationInSeconds)
             box.regions.refer(targetTrack.regions)
-            box.hue.setValue(ColorCodes.forTrackType(targetTrack.type.getValue()))
+            box.hue.setValue(RegionColorDefaults.forTrackType(targetTrack.type.getValue()))
             box.label.setValue(props.name ?? name)
             box.file.refer(audioFileBox)
             box.events.refer(collectionBox.owners)
@@ -132,7 +133,7 @@ export namespace AudioContentFactory {
             box.timeBase.setValue(TimeBase.Seconds)
             box.duration.setValue(durationInSeconds)
             box.clips.refer(targetTrack.clips)
-            box.hue.setValue(ColorCodes.forTrackType(targetTrack.type.getValue()))
+            box.hue.setValue(RegionColorDefaults.forTrackType(targetTrack.type.getValue()))
             box.waveformOffset.setValue(props.waveformOffset ?? 0.0)
             box.label.setValue(name)
             box.file.refer(audioFileBox)
@@ -165,7 +166,7 @@ export namespace AudioContentFactory {
             box.loopDuration.setValue(durationInPPQN)
             box.regions.refer(targetTrack.regions)
             box.waveformOffset.setValue(props.waveformOffset ?? 0.0)
-            box.hue.setValue(ColorCodes.forTrackType(targetTrack.type.getValue()))
+            box.hue.setValue(RegionColorDefaults.forTrackType(targetTrack.type.getValue()))
             box.label.setValue(name)
             box.file.refer(audioFileBox)
             box.events.refer(collectionBox.owners)
@@ -194,7 +195,7 @@ export namespace AudioContentFactory {
         return AudioClipBox.create(boxGraph, UUID.generate(), box => {
             box.duration.setValue(durationInPPQN)
             box.clips.refer(targetTrack.clips)
-            box.hue.setValue(ColorCodes.forTrackType(targetTrack.type.getValue()))
+            box.hue.setValue(RegionColorDefaults.forTrackType(targetTrack.type.getValue()))
             box.waveformOffset.setValue(props.waveformOffset ?? 0.0)
             box.label.setValue(name)
             box.file.refer(audioFileBox)

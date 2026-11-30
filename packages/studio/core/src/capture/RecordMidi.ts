@@ -15,10 +15,11 @@ import {
 } from "@opendaw/lib-std"
 import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ColorCodes, NoteSignal, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
+import {NoteSignal, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
 import {Project} from "../project"
 import {ContextClock} from "../io"
 import {Capture} from "./Capture"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {RecordTrack} from "./RecordTrack"
 import {TakePolicy} from "./TakePolicy"
 import {TransportLog} from "./TransportLog"
@@ -110,7 +111,7 @@ export namespace RecordMidi {
                 box.position.setValue(position)
                 box.duration.setValue(duration)
                 box.loopDuration.setValue(duration)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Notes))
+                box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Notes))
                 box.label.setValue(`Take ${takeCount}`)
             })
             capture.addRecordedRegion(regionBox)

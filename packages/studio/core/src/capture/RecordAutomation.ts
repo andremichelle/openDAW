@@ -4,7 +4,6 @@ import {Address, Box, BoxGraph} from "@opendaw/lib-box"
 import {TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
 import {
     AutomatableParameterFieldAdapter,
-    ColorCodes,
     InterpolationFieldAdapter,
     ParameterFieldAdapters,
     ParameterWriteEvent,
@@ -13,6 +12,7 @@ import {
     ValueEventCollectionBoxAdapter
 } from "@opendaw/studio-adapters"
 import {Project} from "../project"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {RegionClipResolver} from "../ui"
 
 export namespace RecordAutomation {
@@ -100,7 +100,7 @@ export namespace RecordAutomation {
             box.position.setValue(startPos)
             box.duration.setValue(PPQN.SemiQuaver)
             box.loopDuration.setValue(PPQN.SemiQuaver)
-            box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
+            box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Value))
             box.events.refer(collectionBox.owners)
             box.regions.refer(trackBox.regions)
         })

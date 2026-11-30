@@ -54,7 +54,6 @@ import {
     AudioUnitFactory,
     AudioUnitGroups,
     CaptureBox,
-    ColorCodes,
     DeviceAccepts,
     Devices,
     DeviceBoxUtils,
@@ -80,6 +79,7 @@ import {
 import {Project} from "./Project"
 import {ProjectModulation} from "./ProjectModulation"
 import {EffectFactory} from "../EffectFactory"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {EffectFactories} from "../EffectFactories"
 import {EffectBox} from "../EffectBox"
 import {AudioContentFactory} from "./audio"
@@ -581,7 +581,7 @@ export class ProjectApi {
         return NoteClipBox.create(boxGraph, UUID.generate(), box => {
             box.index.setValue(clipIndex)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrackType(type))
             box.mute.setValue(false)
             box.duration.setValue(PPQN.Bar)
             box.clips.refer(trackBox.clips)
@@ -661,7 +661,7 @@ export class ProjectApi {
         return ValueClipBox.create(boxGraph, UUID.generate(), box => {
             box.index.setValue(clipIndex)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrackType(type))
             box.mute.setValue(false)
             box.duration.setValue(PPQN.Bar)
             box.events.refer(events.owners)
@@ -681,7 +681,7 @@ export class ProjectApi {
         return NoteRegionBox.create(boxGraph, UUID.generate(), box => {
             box.position.setValue(position)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(trackBox.type.getValue()))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrackType(trackBox.type.getValue()))
             box.mute.setValue(mute ?? false)
             box.duration.setValue(duration)
             box.loopOffset.setValue(loopOffset ?? 0)
@@ -712,7 +712,7 @@ export class ProjectApi {
                     return Option.wrap(NoteRegionBox.create(boxGraph, UUID.generate(), box => {
                         box.position.setValue(startPosition)
                         box.label.setValue(name ?? "")
-                        box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+                        box.hue.setValue(hue ?? RegionColorDefaults.forTrackType(type))
                         box.mute.setValue(false)
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)
@@ -730,7 +730,7 @@ export class ProjectApi {
                     const region = ValueRegionBox.create(boxGraph, UUID.generate(), box => {
                         box.position.setValue(startPosition)
                         box.label.setValue(name ?? "")
-                        box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+                        box.hue.setValue(hue ?? RegionColorDefaults.forTrackType(type))
                         box.mute.setValue(false)
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)
