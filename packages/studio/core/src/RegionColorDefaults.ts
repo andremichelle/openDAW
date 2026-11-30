@@ -33,11 +33,13 @@ export namespace RegionColorDefaults {
     export const set = (type: TrackType, hue: int): void =>
         keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = Math.round(hue)})
 
-    export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void =>
+    export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void => {
+        const rounded = Math.round(hue)
         adapters.forEach(adapter => adapter.trackBoxAdapter.ifSome(track => {
-            set(track.type, hue)
-            track.box.regionHue.setValue(Math.round(hue))
+            set(track.type, rounded)
+            track.box.regionHue.setValue(rounded)
         }))
+    }
 
     export const reset = (): void => Types.forEach(type => set(type, ColorCodes.forTrackType(type)))
 }

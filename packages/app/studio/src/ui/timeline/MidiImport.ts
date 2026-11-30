@@ -132,7 +132,7 @@ export namespace MidiImport {
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)
                         box.events.refer(collection.owners)
-                        box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Notes))
+                        box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
                         box.label.setValue(isDefined(midiTrack.umpGroup)
                             ? `Grp#${midiTrack.umpGroup} Ch#${channel}`
                             : `Ch#${channel}`)

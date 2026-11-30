@@ -6,7 +6,7 @@ New regions and clips are coloured by the type of their track (audio blue, notes
 
 - `StudioSettings` gets a `region-colors` section with `audio`, `notes` and `automation` hues. Missing or invalid values fall back to `ColorCodes.forTrackType`, so older preferences keep today's colours.
 - `TrackBox` gets a `region-hue` field (-1 when no colour was picked on the track). It is saved with the project.
-- `RegionColorDefaults.forTrack` returns the track's `region-hue` when set, else the type default from `forTrackType`. Every site that creates a region or clip on an existing track without a source colour uses `forTrack`: `ProjectApi` (draw, clip creation), `AudioContentFactory` (sample drops), audio/MIDI/automation recording, captured MIDI. MIDI file import and the DAWproject importer fallback create new tracks and use the type default.
+- `RegionColorDefaults.forTrack` returns the track's `region-hue` when set, else the type default from `forTrackType`. Every site that creates a region or clip on an existing track without a source colour uses `forTrack`: `ProjectApi` (draw, clip creation), `AudioContentFactory` (sample drops), audio/MIDI/automation recording, captured MIDI, and MIDI file import (which can reuse an existing track). The DAWproject importer fallback creates new tracks and uses the type default.
 - Regions and clips that copy a colour from a source (duplicate, split, consolidate, convert clip to region, pad to unit) keep copying it. Existing regions never change.
 - The scripting API keeps `ColorCodes.forTrackType`. It runs apart from the studio preferences and stays deterministic.
 
