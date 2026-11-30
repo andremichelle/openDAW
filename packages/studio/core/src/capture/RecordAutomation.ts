@@ -1,6 +1,6 @@
-import {int, Option, quantizeCeil, quantizeFloor, SortedSet, Terminable, unitValue, UUID} from "@opendaw/lib-std"
+import {Class, int, isInstanceOf, Option, quantizeCeil, quantizeFloor, SortedSet, Terminable, unitValue, UUID} from "@opendaw/lib-std"
 import {Interpolation, ppqn, PPQN} from "@opendaw/lib-dsp"
-import {Address} from "@opendaw/lib-box"
+import {Address, Box, BoxGraph} from "@opendaw/lib-box"
 import {TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
 import {
     AutomatableParameterFieldAdapter,
@@ -51,6 +51,32 @@ export namespace RecordAutomation {
         // The new lane only joins its collection on commit, so take the adapter straight from the box.
         return Option.wrap(project.boxAdapters
             .adapterFor(tracks.create(TrackType.Value, adapter.field), TrackBoxAdapter))
+    }
+
+    const findCurrent = <B extends Box>(boxGraph: BoxGraph, box: Box, clazz: Class<B>): Option<B> =>
+        boxGraph.findBox(box.address.uuid).flatMap(found => isInstanceOf(found, clazz) ? Option.wrap(found) : Option.None)
+
+    // Undo restores a deleted take as new instances under the same uuids (1174), a take gone for good ends its recording.
+    const resolve = (
+        {boxGraph, boxAdapters}: Project,
+        activeRecordings: SortedSet<Address, RecordingState>,
+        state: RecordingState
+    ): Option<RecordingState> => {
+        if (state.regionBox.isAttached()) {return Option.wrap(state)}
+        const regionBox = findCurrent(boxGraph, state.regionBox, ValueRegionBox)
+        const collectionBox = findCurrent(boxGraph, state.collectionBox, ValueEventCollectionBox)
+        const lastEventBox = findCurrent(boxGraph, state.lastEventBox, ValueEventBox)
+        const trackBox = regionBox.flatMap(box => box.regions.targetVertex)
+            .flatMap(vertex => isInstanceOf(vertex.box, TrackBox) ? Option.wrap(vertex.box) : Option.None)
+        if (regionBox.isEmpty() || collectionBox.isEmpty() || lastEventBox.isEmpty() || trackBox.isEmpty()) {
+            activeRecordings.removeByKey(state.adapter.address)
+            return Option.None
+        }
+        state.regionBox = regionBox.unwrap()
+        state.collectionBox = collectionBox.unwrap()
+        state.lastEventBox = lastEventBox.unwrap()
+        state.trackBoxAdapter = boxAdapters.adapterFor(trackBox.unwrap(), TrackBoxAdapter)
+        return Option.wrap(state)
     }
 
     const createRegion = (
@@ -300,6 +326,7 @@ export namespace RecordAutomation {
             const at = Math.max(position, writtenAt.unwrapOrElse(position))
             const value = adapter.getUnitValue()
             const existingState = activeRecordings.opt(adapter.address)
+                .flatMap(state => resolve(project, activeRecordings, state))
             if (existingState.isEmpty()) {
                 editing.modify(() => {
                     const trackOpt = findOrCreateTrack(ctx, adapter)
@@ -319,6 +346,7 @@ export namespace RecordAutomation {
         const handlePosition = (): void => {
             if (!engine.isRecording.getValue()) {return}
             if (activeRecordings.size() === 0) {return}
+            for (const state of [...activeRecordings.values()]) {resolve(project, activeRecordings, state)}
             const currentPosition = engine.position.getValue()
             const loopEnabled = timelineBox.loopArea.enabled.getValue()
             const loopFrom = timelineBox.loopArea.from.getValue()
@@ -333,8 +361,9 @@ export namespace RecordAutomation {
             if (activeRecordings.size() === 0) {return}
             const finalPosition = engine.position.getValue()
             editing.modify(() => {
-                for (const state of activeRecordings.values()) {
-                    finalizeState(project, state, finalPosition)
+                for (const state of [...activeRecordings.values()]) {
+                    resolve(project, activeRecordings, state)
+                        .ifSome(current => finalizeState(project, current, finalPosition))
                 }
             })
         }

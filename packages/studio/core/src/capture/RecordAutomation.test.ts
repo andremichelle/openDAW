@@ -742,5 +742,52 @@ describe("RecordAutomation", () => {
             expect(regions().length).toBe(1)
             expect(regions()[0].box.isAttached()).toBe(true)
         })
+
+        it("opens a new take when the parameter is written again after its region and lane were deleted", async () => {
+            const {project, record, seek, write, stop, track, regions, events} = await setup()
+            record(true)
+            write(0.25)
+            seek(PPQN.Quarter)
+            write(0.5)
+            const lane = track().unwrap("no lane").box
+            project.editing.modify(() => {
+                regions().forEach(region => region.box.delete())
+                lane.delete()
+            })
+            expect(track().isEmpty()).toBe(true)
+            seek(PPQN.Bar)
+            expect(() => write(0.75)).not.toThrow()
+            seek(PPQN.Bar + PPQN.Quarter)
+            expect(() => write(0.8)).not.toThrow()
+            expect(regions().length).toBe(1)
+            const recorded = project.boxGraph.boxes().filter(box => box.name === "ValueEventBox").length
+            expect(recorded).toBe(events().length)
+            expect(regions()[0].box.isAttached()).toBe(true)
+            expect(regions()[0].position).toBe(PPQN.Bar)
+            expect(() => stop()).not.toThrow()
+        })
+
+        it("writes into the restored take after the deleted take was restored by undo", async () => {
+            const {project, record, seek, write, stop, regions, events} = await setup()
+            record(true)
+            write(0.25)
+            seek(PPQN.Quarter)
+            write(0.5)
+            const box = regions()[0].box
+            project.editing.mark()
+            project.editing.modify(() => box.delete())
+            project.editing.undo()
+            expect(regions()[0].box).not.toBe(box)
+            seek(PPQN.Bar)
+            write(0.75)
+            expect(regions().length).toBe(1)
+            expect(regions()[0].position).toBe(0)
+            const recorded = project.boxGraph.boxes().filter(box => box.name === "ValueEventBox").length
+            expect(recorded).toBe(events().length)
+            expect(events().map(({position, value}) => [position, value]).at(-1)).toEqual([PPQN.Bar, 0.75])
+            expect(() => stop()).not.toThrow()
+            expect(regions().length).toBe(1)
+            expect(regions()[0].duration).toBe(PPQN.Bar)
+        })
     })
 })
