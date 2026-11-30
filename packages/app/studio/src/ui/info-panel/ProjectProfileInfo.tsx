@@ -84,10 +84,10 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                 CommunityConnection.disconnect()
                 return RuntimeNotifier.info({
                     headline: "Connection Revoked",
-                    message: `The openDAW Community did not accept this browser's connection (${String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
+                    message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
                 })
             }
-            return RuntimeNotifier.info({headline: "Could not upload to the openDAW Community", message: String(error)})
+            return RuntimeNotifier.info({headline: "Upload Failed", message: String(error)})
         }
         return PublishCommunity.openDraft(draftUrl)
     }
@@ -215,7 +215,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                 </div>
             </div>
             <div className="label">Upload</div>
-            <div style={{display: "flex", columnGap: "1em"}}>
+            <div className="upload">
                 <Button lifecycle={lifecycle}
                         onClick={async () => {
                             const saved = await saveBeforeUpload()

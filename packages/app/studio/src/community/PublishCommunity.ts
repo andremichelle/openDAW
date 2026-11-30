@@ -9,14 +9,17 @@ import {
     panic,
     Procedure,
     Progress,
+    Provider,
     RuntimeNotifier,
+    TimeSpan,
     tryCatch
 } from "@opendaw/lib-std"
-import {Promises} from "@opendaw/lib-runtime"
+import {Promises, Wait} from "@opendaw/lib-runtime"
 import {CommunityLink} from "@/community/CommunityLink"
 
 export namespace PublishCommunity {
     const UploadChunkSize = 4 << 20
+    const MaxAttempts = 3
 
     type Answer = { status: int, body: unknown }
 
@@ -50,11 +53,10 @@ export namespace PublishCommunity {
             const before = files.slice(0, index).reduce((sum, [, previous]) => sum + previous.byteLength, 0)
             for (let offset = 0; offset < bytes.byteLength; offset += UploadChunkSize) {
                 const chunk = bytes.slice(offset, offset + UploadChunkSize)
-                await Promises.guardedRetry(() => expectOk(post(
-                        `${apiBase}/api/publish/chunk?upload=${upload}&file=${file}&offset=${offset}`,
-                        chunk, "application/octet-stream", token, apiBase,
-                        loaded => uploadProgress((before + offset + loaded) / total))),
-                    (error, count) => !(error instanceof Unauthorized) && count < 3)
+                await withRetries(() => expectOk(post(
+                    `${apiBase}/api/publish/chunk?upload=${upload}&file=${file}&offset=${offset}`,
+                    chunk, "application/octet-stream", token, apiBase,
+                    loaded => uploadProgress((before + offset + loaded) / total))))
                 uploadProgress((before + offset + chunk.byteLength) / total)
             }
         }
@@ -94,6 +96,15 @@ export namespace PublishCommunity {
     }
 
     export const isUnauthorized = (error: unknown): boolean => error instanceof Unauthorized
+
+    // like Promises.guardedRetry, but a refused token is thrown as it is (guardedRetry wraps every error)
+    const withRetries = async (factory: Provider<Promise<Answer>>, count: int = 1): Promise<Answer> => {
+        const result = await Promises.tryCatch(factory())
+        if (result.status === "resolved") {return result.value}
+        if (result.error instanceof Unauthorized || count >= MaxAttempts) {throw result.error}
+        await Wait.timeSpan(TimeSpan.seconds(1))
+        return withRetries(factory, count + 1)
+    }
 
     const expectOk = async (answer: Promise<Answer>): Promise<Answer> => {
         const {status, body} = await answer

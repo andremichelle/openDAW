@@ -45,5 +45,5 @@ const exchange = async (): Promise<void> => {
 }
 
 export const CommunityConnectPage: PageFactory<StudioService> = () => (
-    <div onInit={() => exchange().catch(error => RuntimeNotifier.info({headline: "Could not connect", message: String(error)}))}/>
+    <div onInit={(_element: HTMLElement) => exchange().catch(error => RuntimeNotifier.info({headline: "Could not connect", message: String(error)}))}/>
 )
