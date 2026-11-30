@@ -176,8 +176,16 @@ export function generateFlattenedDeclarations(options: GeneratorOptions): void {
         })
 
 
+        // Exported declarations of this file by name (a type and its namespace share a name)
+        const localExports = new Map<string, Array<ts.Statement>>()
+        sourceFile.statements.forEach(statement => {
+            const name = hasExportModifier(statement) ? getDeclarationName(statement) : null
+            if (name) {localExports.set(name, [...(localExports.get(name) ?? []), statement])}
+        })
+
         // Find requested exports and collect their type dependencies
         const additionalTypesToFind = new Set<string>()
+        const localTypesToFind: Array<string> = []
 
         sourceFile.statements.forEach(statement => {
             if (hasExportModifier(statement)) {
@@ -185,11 +193,13 @@ export function generateFlattenedDeclarations(options: GeneratorOptions): void {
                 if (name && importNames.has(name)) {
                     exports.set(keyOf(name, statement), { node: statement, sourceFile })
 
-                    // Extract type dependencies that are imported
+                    // Extract type dependencies that are imported or declared in this file
                     const typeRefs = extractTypeReferences(statement)
                     typeRefs.forEach(ref => {
                         if (importedNames.has(ref) && !importNames.has(ref) && !hasName(ref)) {
                             additionalTypesToFind.add(ref)
+                        } else if (localExports.has(ref) && !importNames.has(ref) && !localTypesToFind.includes(ref)) {
+                            localTypesToFind.push(ref)
                         }
                     })
                 }
@@ -233,6 +243,20 @@ export function generateFlattenedDeclarations(options: GeneratorOptions): void {
                 }
             }
         })
+
+        // Types declared in this file that the found exports reference (AudioData = AudioInfo & {...})
+        for (let index = 0; index < localTypesToFind.length; index++) {
+            const name = localTypesToFind[index]
+            for (const statement of localExports.get(name) ?? []) {
+                if (exports.has(keyOf(name, statement))) {continue}
+                exports.set(keyOf(name, statement), { node: statement, sourceFile })
+                extractTypeReferences(statement).forEach(ref => {
+                    if (localExports.has(ref) && !importNames.has(ref) && !localTypesToFind.includes(ref)) {
+                        localTypesToFind.push(ref)
+                    }
+                })
+            }
+        }
 
         // Recursively fetch the additional types we found
         if (additionalTypesToFind.size > 0) {
