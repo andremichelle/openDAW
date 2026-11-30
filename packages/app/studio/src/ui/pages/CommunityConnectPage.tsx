@@ -22,7 +22,7 @@ const exchange = async (): Promise<void> => {
             message: `This link does not come from the openDAW Community. ${TryAgain}`
         })
     }
-    const dialog = RuntimeNotifier.progress({headline: "Connecting to the openDAW Community..."})
+    const dialog = RuntimeNotifier.progress({headline: "Connecting..."})
     const {status, value: connection, error} = await Promises.tryCatch(
         PublishCommunity.connect(from.unwrap("from"), code))
     dialog.terminate()

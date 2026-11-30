@@ -75,7 +75,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         const connection = CommunityConnection.current.unwrapOrNull()
         if (isNull(connection)) {return}
         const progressValue = new DefaultObservableValue(0.0)
-        const dialog = RuntimeNotifier.progress({headline: "Uploading to the openDAW Community", progress: progressValue})
+        const dialog = RuntimeNotifier.progress({headline: "Uploading", progress: progressValue})
         const {status, value: draftUrl, error} = await Promises.tryCatch(PublishCommunity.publish(saved.unwrap(),
             connection, progress => progressValue.setValue(progress), message => dialog.message = message))
         dialog.terminate()
@@ -94,7 +94,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
     const disconnectCommunity = async (): Promise<void> => {
         const handle = CommunityConnection.current.mapOr(connection => `@${connection.handle}`, "your account")
         const approved = await RuntimeNotifier.approve({
-            headline: "Disconnect from the openDAW Community?",
+            headline: "Disconnect?",
             message: `This browser forgets the connection to ${handle} and hides the publish button. To revoke the token itself, remove it in the community's Settings.`,
             approveText: "Disconnect"
         })
