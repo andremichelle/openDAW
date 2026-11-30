@@ -1,4 +1,4 @@
-import {MenuItem, RegionColorDefaults} from "@opendaw/studio-core"
+import {MenuItem} from "@opendaw/studio-core"
 import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 import {Optional, Procedure} from "@opendaw/lib-std"
 
@@ -17,14 +17,4 @@ export namespace ColorMenu {
             label, color: `hsl(${hue}, 75%, 55%)`, checked: currentHue === hue,
             select: () => procedure(hue)
         }))})
-
-    export const createDefaultItem = (type: TrackType, hue: number) =>
-        MenuItem.default({label: "Default Color", hidden: type === TrackType.Undefined})
-            .setRuntimeChildrenProcedure(parent => parent.addMenuItem(
-                MenuItem.default({
-                    label: `Set as Default for ${TrackType.toLabelString(type)} Tracks`,
-                    checked: RegionColorDefaults.forTrackType(type) === hue
-                }).setTriggerProcedure(() => RegionColorDefaults.set(type, hue)),
-                MenuItem.default({label: "Reset Defaults", selectable: !RegionColorDefaults.isFactory()})
-                    .setTriggerProcedure(() => RegionColorDefaults.reset())))
 }

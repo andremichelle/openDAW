@@ -1,5 +1,5 @@
 import {int, Option} from "@opendaw/lib-std"
-import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
+import {AnyClipBoxAdapter, AnyRegionBoxAdapter, ColorCodes, TrackType} from "@opendaw/studio-adapters"
 import {StudioSettings} from "./StudioSettings"
 import {StudioPreferences} from "./StudioPreferences"
 
@@ -27,7 +27,8 @@ export namespace RegionColorDefaults {
     export const set = (type: TrackType, hue: int): void =>
         keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = Math.round(hue)})
 
-    export const isFactory = (): boolean => Types.every(type => forTrackType(type) === ColorCodes.forTrackType(type))
+    export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void =>
+        adapters.forEach(adapter => adapter.trackBoxAdapter.ifSome(track => set(track.type, hue)))
 
     export const reset = (): void => Types.forEach(type => set(type, ColorCodes.forTrackType(type)))
 }

@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {ColorCodes, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioRegionBoxAdapter, ColorCodes, NoteRegionBoxAdapter, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {AudioFileBox, TrackBox} from "@opendaw/studio-boxes"
 import {StudioSettingsSchema} from "./StudioSettings"
 import {RegionColorDefaults} from "./RegionColorDefaults"
@@ -63,7 +63,6 @@ describe("RegionColorDefaults", () => {
         expect(partial["region-colors"]).toEqual({audio: 8, notes: 45, automation: 156})
         RegionColorDefaults.Types.forEach(type =>
             expect(RegionColorDefaults.forTrackType(type)).toBe(ColorCodes.forTrackType(type)))
-        expect(RegionColorDefaults.isFactory()).toBe(true)
     })
     it("new regions and clips use the factory colour of their track type", async () => {
         const tracks = await buildProject()
@@ -79,7 +78,6 @@ describe("RegionColorDefaults", () => {
         const tracks = await buildProject()
         const before = createRegions(tracks, 0)
         RegionColorDefaults.set(TrackType.Notes, 322)
-        expect(RegionColorDefaults.isFactory()).toBe(false)
         const after = createRegions(tracks, 1920)
         expect(after.notes.hue.getValue()).toBe(322)
         expect(after.noteClip.hue.getValue()).toBe(322)
@@ -91,6 +89,23 @@ describe("RegionColorDefaults", () => {
         expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(45)
         expect(after.notes.hue.getValue()).toBe(322)
         tracks.project.terminate()
+    })
+    it("a colour picked for regions becomes the default of their track types", async () => {
+        const tracks = await buildProject()
+        const {project} = tracks
+        const created = createRegions(tracks, 0)
+        const notes = project.boxAdapters.adapterFor(created.notes, NoteRegionBoxAdapter)
+        const audio = project.boxAdapters.adapterFor(created.audio, AudioRegionBoxAdapter)
+        RegionColorDefaults.remember([notes], 322)
+        expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(322)
+        expect(RegionColorDefaults.forTrackType(TrackType.Audio)).toBe(200)
+        expect(RegionColorDefaults.forTrackType(TrackType.Value)).toBe(156)
+        RegionColorDefaults.remember([notes, audio], 60)
+        expect(RegionColorDefaults.forTrackType(TrackType.Notes)).toBe(60)
+        expect(RegionColorDefaults.forTrackType(TrackType.Audio)).toBe(60)
+        expect(RegionColorDefaults.forTrackType(TrackType.Value)).toBe(156)
+        expect(createRegions(tracks, 1920).value.hue.getValue()).toBe(156)
+        project.terminate()
     })
     it("an explicit hue still wins over the default", async () => {
         const {project, notes} = await buildProject()
