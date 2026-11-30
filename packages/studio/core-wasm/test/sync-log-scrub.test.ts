@@ -54,8 +54,9 @@ describe("sync-log scrub", () => {
         const a = new BroadcastChannel("scrub"); const b = new BroadcastChannel("scrub")
         Communicator.executor<Synchronization<BoxIO.TypeMap>>(Messenger.for(b), target)
         const syncSource = new SyncSource(source, Messenger.for(a), true)
-        await tick()
-        engine.bind()
+        const settle = () => syncSource.checksum(source.checksum()) // arrives after every queued update (FIFO)
+        await settle()
+        expect(engine.bind()).toBe(0)
 
         let current = 0
         const stepper = createStepper(source, steps, at => {current = at})
@@ -74,7 +75,7 @@ describe("sync-log scrub", () => {
         // 17 transiently while traversing toward another target.)
         await stepper.whenIdle()
         expect(current).toBe(final)
-        await tick(); await tick() // let the last transaction's engine apply drain
+        await settle()
         const enginePtr3 = engine.checksum_ptr()
         expect(checksum()).toEqual(new Int8Array(memory.buffer, enginePtr3, 32).slice())
         // The engine must match the source at the settled step.

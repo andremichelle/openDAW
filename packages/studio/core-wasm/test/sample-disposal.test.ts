@@ -35,8 +35,6 @@ const loadEngine = async () => {
     return {engine, memory}
 }
 
-const tick = () => new Promise(resolve => setTimeout(resolve))
-
 describe("sample disposal", () => {
     it("frees sample PCM when the AudioFileBoxes are deleted on rewind", async () => {
         const commits = readCommits(new Uint8Array(readFileSync(ODSL)).buffer as ArrayBuffer)
@@ -55,8 +53,9 @@ describe("sample disposal", () => {
         const a = new BroadcastChannel("disposal"); const b = new BroadcastChannel("disposal")
         Communicator.executor<Synchronization<BoxIO.TypeMap>>(Messenger.for(b), target)
         const sync = new SyncSource(source, Messenger.for(a), true)
-        await tick()
-        engine.bind()
+        const settle = () => sync.checksum(source.checksum()) // arrives after every queued update (FIFO)
+        await settle()
+        expect(engine.bind()).toBe(0)
         // Replicate the worklet handshake, allocating real PCM (256 KiB per sample) synchronously.
         const BYTES = 256 * 1024
         const drain = (): number => {
@@ -76,7 +75,7 @@ describe("sample disposal", () => {
         let loadedTotal = 0
         for (let at = 0; at < steps.length; at++) {
             applied[at] = stepForward(source, steps[at])
-            await tick()
+            await settle()
             loadedTotal += drain()
         }
         expect(loadedTotal).toBeGreaterThan(0) // the log really does load samples (the 808 set)
@@ -84,7 +83,7 @@ describe("sample disposal", () => {
         expect(peak - baseline).toBeGreaterThan(loadedTotal * BYTES * 0.9) // the PCM is resident
         for (let at = steps.length; at > 0; at--) {
             stepBackward(source, applied[at - 1])
-            await tick()
+            await settle()
         }
         const rewound = engine.heap_used()
         // After a full rewind every AudioFileBox is gone, so its PCM must be freed: heap returns to ~baseline,
