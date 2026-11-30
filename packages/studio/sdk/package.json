@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-sdk",
-  "version": "0.0.190",
+  "version": "0.0.191",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "publishConfig": {
