@@ -2,6 +2,7 @@ import css from "./ProjectInfo.sass?inline"
 import {
     DefaultObservableValue,
     isDefined,
+    isNull,
     isUndefined,
     Lifecycle,
     MutableObservableOption,
@@ -16,7 +17,8 @@ import {Events, Html} from "@opendaw/lib-dom"
 import {Button} from "@/ui/components/Button"
 import {Colors} from "@opendaw/studio-enums"
 import {PublishMusic} from "@/ui/info-panel/PublishMusic"
-import {PublishOpensound} from "@/ui/info-panel/PublishOpensound"
+import {PublishCommunity} from "@/community/PublishCommunity"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {UploadSoundCloud} from "@/ui/info-panel/UploadSoundCloud"
 import {StageDialog} from "@/stage/StageDialog"
 import {Promises} from "@opendaw/lib-runtime"
@@ -66,30 +68,52 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         return service.projectProfileService.getValue()
             .flatMap(current => current.saved() && !current.hasUnsavedChanges() ? Option.wrap(current) : Option.None)
     }
-    const publishOpensound = async (): Promise<void> => {
+    const publishCommunity = async (): Promise<void> => {
         // a new project is saved first (asks for a name), like the SoundCloud and Stage uploads
         const saved = await saveBeforeUpload()
         if (saved.isEmpty()) {return}
-        const stored = PublishOpensound.readToken()
-        const token = stored.isEmpty() ? await PublishOpensound.askToken() : stored
-        if (token.isEmpty()) {return}
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (isNull(connection)) {return}
         const progressValue = new DefaultObservableValue(0.0)
-        const dialog = RuntimeNotifier.progress({headline: "Uploading to opensound.io", progress: progressValue})
-        const {status, value: draftUrl, error} = await Promises.tryCatch(PublishOpensound.publish(saved.unwrap(),
-            token.unwrap("token"), progress => progressValue.setValue(progress), message => dialog.message = message))
+        const dialog = RuntimeNotifier.progress({headline: "Uploading to the openDAW Community", progress: progressValue})
+        const {status, value: draftUrl, error} = await Promises.tryCatch(PublishCommunity.publish(saved.unwrap(),
+            connection, progress => progressValue.setValue(progress), message => dialog.message = message))
         dialog.terminate()
         if (status === "rejected") {
-            if (PublishOpensound.isUnauthorized(error)) {
-                PublishOpensound.forgetToken()
+            if (PublishCommunity.isUnauthorized(error)) {
+                CommunityConnection.disconnect()
                 return RuntimeNotifier.info({
-                    headline: "Token Rejected",
-                    message: `opensound.io did not accept your publish token (${String(error)}). Paste a new one next time.`
+                    headline: "Connection Revoked",
+                    message: `The openDAW Community did not accept this browser's connection (${String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
                 })
             }
-            return RuntimeNotifier.info({headline: "Could not upload to opensound.io", message: String(error)})
+            return RuntimeNotifier.info({headline: "Could not upload to the openDAW Community", message: String(error)})
         }
-        return PublishOpensound.openDraft(draftUrl)
+        return PublishCommunity.openDraft(draftUrl)
     }
+    const disconnectCommunity = async (): Promise<void> => {
+        const handle = CommunityConnection.current.mapOr(connection => `@${connection.handle}`, "your account")
+        const approved = await RuntimeNotifier.approve({
+            headline: "Disconnect from the openDAW Community?",
+            message: `This browser forgets the connection to ${handle} and hides the publish button. To revoke the token itself, remove it in the community's Settings.`,
+            approveText: "Disconnect"
+        })
+        if (approved) {CommunityConnection.disconnect()}
+    }
+    const communityButton: HTMLElement = (
+        <Button lifecycle={lifecycle}
+                onClick={() => publishCommunity()}
+                appearance={{framed: true, color: Colors.blue, tooltip: "Upload a draft to the openDAW Community"}}>
+            openDAW Community
+        </Button>
+    )
+    const disconnectButton: HTMLElement = (
+        <Button lifecycle={lifecycle}
+                onClick={() => disconnectCommunity()}
+                appearance={{framed: true, color: Colors.gray, tooltip: "Disconnect this browser from the openDAW Community"}}>
+            Disconnect
+        </Button>
+    )
     const coverModel = new MutableObservableOption<ArrayBuffer>(cover.unwrapOrUndefined())
     const buttonPublishText = Inject.value(isDefined(meta.radioToken) ? "Republish" : "Publish")
     const unpublishButton: HTMLElement = (
@@ -208,15 +232,16 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                         appearance={{framed: true, color: Colors.green, tooltip: "Publish to your own Stage Website"}}>
                     Stage
                 </Button>
-                <Button lifecycle={lifecycle}
-                        onClick={() => publishOpensound()}
-                        appearance={{framed: true, color: Colors.blue, tooltip: "Upload a draft to opensound.io"}}>
-                    opensound.io
-                </Button>
+                {communityButton}
+                {disconnectButton}
             </div>
         </div>
     )
     lifecycle.ownAll(
+        CommunityConnection.current.catchupAndSubscribe(connection => {
+            communityButton.classList.toggle("hidden", connection.isEmpty())
+            disconnectButton.classList.toggle("hidden", connection.isEmpty())
+        }),
         Events.subscribe(form, "keydown", (event: KeyboardEvent) => {
             if (event.code === "Enter" && event.target instanceof HTMLInputElement) {event.target.blur()}
         }),

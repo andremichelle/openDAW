@@ -5,8 +5,7 @@
     "CI",
     "BRANCH_NAME",
     "DEPLOY_ENV",
-    "VITE_WCLAP_ORIGIN",
-    "VITE_OPENSOUND_URL"
+    "VITE_WCLAP_ORIGIN"
   ],
   "tasks": {
     "build": {
