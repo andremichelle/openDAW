@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/lib-inference",
-  "version": "0.0.26",
+  "version": "0.0.27",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -21,9 +21,9 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-fusion": "^0.0.115",
-    "@opendaw/lib-runtime": "^0.0.91-beta.0",
-    "@opendaw/lib-std": "^0.0.90-beta.0",
+    "@opendaw/lib-fusion": "^0.0.116",
+    "@opendaw/lib-runtime": "^0.0.91-beta.1",
+    "@opendaw/lib-std": "^0.0.90-beta.1",
     "onnxruntime-web": "^1.25.1"
   },
   "devDependencies": {

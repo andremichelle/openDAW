@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.1.5...@opendaw/studio-core-wasm@0.2.0) (2026-11-30)
+
+### Bug Fixes
+
+- address tuner review and share bounded pitch analysis ([c186891](https://github.com/andremichelle/openDAW/commit/c18689164eaa1dac3fcb64603ab57b261d340dc1))
+
+### Features
+
+- add standalone chromatic tuner device ([db3fc31](https://github.com/andremichelle/openDAW/commit/db3fc318673f2d0749e7d5c511d19f6d906b3eb5))
+
 ## [0.1.5](/compare/@opendaw/studio-core-wasm@0.1.4...@opendaw/studio-core-wasm@0.1.5) (2026-11-20)
 
 **Note:** Version bump only for package @opendaw/studio-core-wasm

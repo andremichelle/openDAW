@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/lib-box-forge",
-  "version": "0.0.107",
+  "version": "0.0.108",
   "private": true,
   "sideEffects": false,
   "license": "AGPL-3.0-or-later",
@@ -16,10 +16,10 @@
     "test": "npm run gen && vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.105",
-    "@opendaw/lib-dom": "^0.0.97-beta.0",
-    "@opendaw/lib-runtime": "^0.0.91-beta.0",
-    "@opendaw/lib-std": "^0.0.90-beta.0",
+    "@opendaw/lib-box": "^0.0.106",
+    "@opendaw/lib-dom": "^0.0.97-beta.1",
+    "@opendaw/lib-runtime": "^0.0.91-beta.1",
+    "@opendaw/lib-std": "^0.0.90-beta.1",
     "ts-morph": "^25.0.1",
     "tsx": "^4.20.3"
   },

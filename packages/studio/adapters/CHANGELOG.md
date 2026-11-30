@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.5.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-adapters@0.4.3...@opendaw/studio-adapters@0.5.0) (2026-11-30)
+
+### Bug Fixes
+
+- address tuner review and share bounded pitch analysis ([c186891](https://github.com/andremichelle/openDAW/commit/c18689164eaa1dac3fcb64603ab57b261d340dc1))
+
+### Features
+
+- add standalone chromatic tuner device ([db3fc31](https://github.com/andremichelle/openDAW/commit/db3fc318673f2d0749e7d5c511d19f6d906b3eb5))
+
 ## [0.4.3](/compare/@opendaw/studio-adapters@0.4.2...@opendaw/studio-adapters@0.4.3) (2026-11-20)
 
 **Note:** Version bump only for package @opendaw/studio-adapters
