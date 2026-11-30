@@ -27,6 +27,7 @@ export type WasmEngineModules = {
 // the engine's panic handler deposits the real message + location into a static buffer first, so attach
 // it before the error leaves the host.
 export const describeEngineTrap = (engine: EngineExports, memory: WebAssembly.Memory, error: unknown): unknown => {
+    console.warn(`[EngineTrap] memory ${(memory.buffer.byteLength / 0x100000).toFixed(1)} MB`)
     const message = tryCatch(() => readPanicMessage(engine, memory))
     if (message.status === "failure" || message.value.length === 0) {return error}
     return new Error(`wasm panic: ${message.value}`, {cause: error})
