@@ -16,7 +16,7 @@ const className = Html.adoptStyleSheet(css, "PreferencePanel")
 type Primitive = boolean | number | string
 
 export type NestedLabels<T> = {
-    [K in keyof T]: T[K] extends Primitive
+    [K in keyof T]?: T[K] extends Primitive
         ? string
         : T[K] extends object
             ? { label: string; fields: NestedLabels<T[K]> }

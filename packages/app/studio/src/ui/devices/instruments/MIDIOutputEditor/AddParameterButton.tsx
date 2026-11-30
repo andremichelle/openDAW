@@ -5,7 +5,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {MIDIOutputParameterBox, TrackBox} from "@opendaw/studio-boxes"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {MIDIOutputDeviceBoxAdapter, TrackType} from "@opendaw/studio-adapters"
-import {Project} from "@opendaw/studio-core"
+import {Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {Icon} from "@/ui/components/Icon"
 
 const className = Html.adoptStyleSheet(css, "AddParameterButton")
@@ -15,7 +15,7 @@ type Construct = {
     adapter: MIDIOutputDeviceBoxAdapter
 }
 
-export const AddParameterButton = ({project: {boxGraph, editing}, adapter}: Construct) => {
+export const AddParameterButton = ({project: {boxGraph, editing, userEditingManager}, adapter}: Construct) => {
     return (
         <div className={className}
              onclick={() => editing.modify(() => {
@@ -32,12 +32,12 @@ export const AddParameterButton = ({project: {boxGraph, editing}, adapter}: Cons
                          box.owner.refer(adapter.box.parameters)
                          box.controller.setValue(nextController)
                      })
-                 TrackBox.create(boxGraph, UUID.generate(), box => {
+                 TrackHeightDefaults.apply(userEditingManager.viewStates, TrackBox.create(boxGraph, UUID.generate(), box => {
                      box.index.setValue(index)
                      box.target.refer(parameter.value)
                      box.type.setValue(TrackType.Value)
                      box.tracks.refer(tracks)
-                 })
+                 }))
              })}><Icon symbol={IconSymbol.Add}/> <span>CC</span></div>
     )
 }

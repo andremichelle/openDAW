@@ -7,7 +7,7 @@ import {AudioUnitType, Colors, IconSymbol, Pointers} from "@opendaw/studio-enums
 import {createElement, DomElement, Frag} from "@opendaw/lib-jsx"
 import {IconCartridge} from "@/ui/components/Icon.tsx"
 import {Html} from "@opendaw/lib-dom"
-import {MenuItem, Project} from "@opendaw/studio-core"
+import {MenuItem, Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {showNewAudioBusOrAuxDialog} from "@/ui/dialogs"
 import {MenuButton} from "@/ui/components/MenuButton"
 
@@ -74,6 +74,7 @@ export const BusOutputSelector = ({lifecycle, project, output, pointer, selectab
                                             assert(project.primaryAudioBusBox.isAttached(), "primaryAudioBusBox not attached")
                                             const audioBusBox = AudioBusFactory.create(project.skeleton,
                                                 name, icon, AudioUnitType.Bus, Colors.orange)
+                                            TrackHeightDefaults.applyBus(project.userEditingManager.viewStates, audioBusBox)
                                             pointer.refer(audioBusBox.input)
                                         }), IconSymbol.AudioBus)),
                                 MenuItem.default({
