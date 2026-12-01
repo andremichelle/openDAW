@@ -11,7 +11,8 @@ component
   flex-direction: column
   border-collapse: collapse
   color: var(--color-bright)
-  min-width: 12em
+  min-width: 132px
+  font-size: 11px
 
   &:after
     content: ""
@@ -28,7 +29,7 @@ component
     background-color: $ACTIVE
 
   &.overflowing
-    max-height: calc(100vh - 1em)
+    max-height: calc(100vh - 11px)
 
     > div.scroll
       display: flex
@@ -40,7 +41,7 @@ component
     pointer-events: all
 
     > div.item
-      flex: 1 0 2.25em
+      flex: 1 0 24px
       display: flex
       pointer-events: inherit
 
@@ -65,19 +66,19 @@ component
       > div.color-palette
         width: 100%
         display: flex
-        column-gap: 10px
-        padding: 6px 0.75em 6px 2.25em
+        column-gap: 9px
+        padding: 5px 8px 5px 24px
 
         > button
           all: unset
           box-sizing: border-box
-          width: 14px
-          height: 14px
-          flex: 0 0 14px
+          width: 12px
+          height: 12px
+          flex: 0 0 12px
           background: var(--swatch-color)
           border: 1px solid transparent
           cursor: pointer
-          border-radius: 3px
+          border-radius: 2px
 
           &[aria-pressed="true"]
             box-shadow: inset 0 0 0 1px var(--color-panel-background)
@@ -90,10 +91,10 @@ component
       > div.header
         width: 100%
         display: flex
-        column-gap: 0.25em
+        column-gap: 2px
         align-items: center
-        padding: 0.5em 0.125em
-        margin: 0.25em 0
+        padding: 5px 1px
+        margin: 2px 0
         white-space: nowrap
         color: color-mix(in srgb, var(--color) 75%, transparent)
         background-color: color-mix(in srgb, var(--color) 5%, transparent)
@@ -105,10 +106,10 @@ component
       > div.input-value
         width: 100%
         display: flex
-        column-gap: 0.25em
+        column-gap: 2px
         align-items: center
-        padding: 0.5em 0.125em
-        margin: 0.25em 0
+        padding: 5px 1px
+        margin: 2px 0
         white-space: nowrap
         color: color-mix(in srgb, var(--color) 75%, transparent)
         background-color: color-mix(in srgb, var(--color) 5%, transparent)
@@ -118,56 +119,56 @@ component
           -webkit-appearance: none
           appearance: none
           flex: 1
-          height: 4px
-          margin: 0 0.5em
+          height: 3px
+          margin: 0 5px
           background: transparent
           cursor: pointer
           border: none
           outline: none
 
           &::-webkit-slider-runnable-track
-            height: 4px
+            height: 3px
             background: color-mix(in srgb, var(--color) 10%, transparent)
             border: none
 
           &::-webkit-slider-thumb
             -webkit-appearance: none
             appearance: none
-            width: 12px
-            height: 12px
+            width: 11px
+            height: 11px
             margin-top: -4px
             background: var(--color)
             border-radius: 50%
             border: none
 
           &::-moz-range-track
-            height: 4px
+            height: 3px
             background: color-mix(in srgb, var(--color) 10%, transparent)
             border: none
 
           &::-moz-range-thumb
-            width: 12px
-            height: 12px
+            width: 11px
+            height: 11px
             background: var(--color)
             border-radius: 50%
             border: none
 
         > div.value
-          min-width: 2em
+          min-width: 22px
           text-align: right
 
         > div.unit
-          min-width: 2em
+          min-width: 22px
           text-align: left
 
       > div.default
         width: 100%
         display: flex
-        column-gap: 0.25em
+        column-gap: 2px
         align-items: center
-        border-radius: 0.25em
-        margin: 0 0.5em
-        padding: 0 0.5em 0 0.25em
+        border-radius: 2px
+        margin: 0 5px
+        padding: 0 5px 0 2px
         white-space: nowrap
 
         &.checked > svg.check-icon
@@ -179,8 +180,8 @@ component
           stroke: currentColor
           stroke-width: 1.5
           stroke-linecap: round
-          width: 1em
-          height: 1em
+          width: 11px
+          height: 11px
 
         > svg.check-icon
           visibility: hidden
@@ -191,7 +192,7 @@ component
         > div.label
           pointer-events: none
           flex: 1
-          margin: 0 3em 0 0.25em
+          margin: 0 33px 0 2px
 
         > div.shortcut
           display: flex
@@ -206,11 +207,11 @@ component
             text-align: center
 
             &:last-child
-              min-width: 1em
+              min-width: 11px
 
     > hr
-      margin: 0.375em 0.75em
-      width: calc(100% - 1.5em)
+      margin: 3px 8px
+      width: calc(100% - 16px)
       height: 0
       border: 0
       border-top: 1px solid rgba(white, 0.07)
@@ -220,7 +221,7 @@ component
     display: none
     align-items: center
     justify-content: center
-    flex: 1 0 1.5em
+    flex: 1 0 16px
     width: 100%
     color: var(--color-gray)
 
