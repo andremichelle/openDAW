@@ -2,6 +2,7 @@ import css from "./ProjectInfo.sass?inline"
 import {
     DefaultObservableValue,
     isDefined,
+    isNull,
     isUndefined,
     Lifecycle,
     MutableObservableOption,
@@ -16,6 +17,8 @@ import {Events, Html} from "@opendaw/lib-dom"
 import {Button} from "@/ui/components/Button"
 import {Colors} from "@opendaw/studio-enums"
 import {PublishMusic} from "@/ui/info-panel/PublishMusic"
+import {PublishCommunity} from "@/community/PublishCommunity"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {UploadSoundCloud} from "@/ui/info-panel/UploadSoundCloud"
 import {StageDialog} from "@/stage/StageDialog"
 import {Promises} from "@opendaw/lib-runtime"
@@ -65,6 +68,36 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         return service.projectProfileService.getValue()
             .flatMap(current => current.saved() && !current.hasUnsavedChanges() ? Option.wrap(current) : Option.None)
     }
+    const publishCommunity = async (): Promise<void> => {
+        // a new project is saved first (asks for a name), like the SoundCloud and Stage uploads
+        const saved = await saveBeforeUpload()
+        if (saved.isEmpty()) {return}
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (isNull(connection)) {return}
+        const progressValue = new DefaultObservableValue(0.0)
+        const dialog = RuntimeNotifier.progress({headline: "Uploading", progress: progressValue})
+        const {status, value: draftUrl, error} = await Promises.tryCatch(PublishCommunity.publish(saved.unwrap(),
+            connection, progress => progressValue.setValue(progress), message => dialog.message = message))
+        dialog.terminate()
+        if (status === "rejected") {
+            if (PublishCommunity.isUnauthorized(error)) {
+                CommunityConnection.disconnect()
+                return RuntimeNotifier.info({
+                    headline: "Connection Revoked",
+                    message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
+                })
+            }
+            return RuntimeNotifier.info({headline: "Upload Failed", message: String(error)})
+        }
+        return PublishCommunity.openDraft(draftUrl)
+    }
+    const communityButton: HTMLElement = (
+        <Button lifecycle={lifecycle}
+                onClick={() => publishCommunity()}
+                appearance={{framed: true, color: Colors.blue, tooltip: "Upload a draft to the openDAW Community"}}>
+            Community
+        </Button>
+    )
     const coverModel = new MutableObservableOption<ArrayBuffer>(cover.unwrapOrUndefined())
     const buttonPublishText = Inject.value(isDefined(meta.radioToken) ? "Republish" : "Publish")
     const unpublishButton: HTMLElement = (
@@ -166,15 +199,17 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                 </div>
             </div>
             <div className="label">Upload</div>
-            <div style={{display: "flex", columnGap: "1em"}}>
-                <Button lifecycle={lifecycle}
-                        onClick={async () => {
-                            const saved = await saveBeforeUpload()
-                            if (saved.nonEmpty()) {await UploadSoundCloud.upload(service, saved.unwrap())}
-                        }}
-                        appearance={{framed: true, color: Colors.orange}}>
-                    SoundCloud
-                </Button>
+            <div className="upload">
+                {!location.origin.includes("dev.opendaw.studio") && (
+                    <Button lifecycle={lifecycle}
+                            onClick={async () => {
+                                const saved = await saveBeforeUpload()
+                                if (saved.nonEmpty()) {await UploadSoundCloud.upload(service, saved.unwrap())}
+                            }}
+                            appearance={{framed: true, color: Colors.orange}}>
+                        SoundCloud
+                    </Button>
+                )}
                 <Button lifecycle={lifecycle}
                         onClick={async () => {
                             const saved = await saveBeforeUpload()
@@ -183,10 +218,14 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                         appearance={{framed: true, color: Colors.green, tooltip: "Publish to your own Stage Website"}}>
                     Stage
                 </Button>
+                {communityButton}
             </div>
         </div>
     )
     lifecycle.ownAll(
+        CommunityConnection.current.catchupAndSubscribe(connection => {
+            communityButton.classList.toggle("hidden", connection.isEmpty())
+        }),
         Events.subscribe(form, "keydown", (event: KeyboardEvent) => {
             if (event.code === "Enter" && event.target instanceof HTMLInputElement) {event.target.blur()}
         }),
