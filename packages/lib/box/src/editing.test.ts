@@ -1515,3 +1515,28 @@ describe("a listener that throws while a transaction finalizes (1367)", () => {
         expect(checksumOf(mirror)).toBe(checksumOf(graph))
     })
 })
+
+// Live error 1367, the trigger: an undo recreated a SelectionBox whose selectable another participant had deleted.
+// Its mandatory pointer named a box that was gone, validation let it through and a pointer listener threw.
+describe("an undo step that recreates a pointer to a box another participant deleted (1367)", () => {
+    it("fails and rolls back instead of leaving a mandatory pointer without a target", () => {
+        const graph = createGraphWithFactory()
+        const editing = new BoxEditing(graph)
+        const {target, second} = editing.modify(() => {
+            const target = MandatoryBox.create(graph, UUID.generate())
+            RefBox.create(graph, UUID.generate(), box => box.target.refer(target))
+            const second = RefBox.create(graph, UUID.generate(), box => box.target.refer(target))
+            return {target, second}
+        }).unwrap()
+        const secondUuid = second.address.uuid
+        editing.modify(() => second.delete())
+        graph.beginTransaction()
+        target.delete()
+        graph.endTransaction()
+        expect(graph.boxes().length).toBe(0)
+        expect(editing.undo()).false
+        expect(graph.inTransaction()).false
+        expect(graph.findBox(secondUuid).isEmpty()).true
+        expect(graph.unresolvablePointers()).toEqual([])
+    })
+})

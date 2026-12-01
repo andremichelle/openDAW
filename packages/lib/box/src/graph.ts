@@ -109,7 +109,8 @@ export class BoxGraph<BoxMap = any> {
         this.#finalizeTransaction()
     }
 
-    endTransaction(): void {
+    // resolvedPointers = true rejects a mandatory pointer naming a box that is gone, a merge may leave those (see unresolvablePointers)
+    endTransaction(resolvedPointers: boolean = false): void {
         assert(this.#inTransaction, "No transaction in progress")
         if (this.#deferredPointerUpdates.length > 0) {
             this.#deferredPointerUpdates.forEach(({pointerField, update}) => {
@@ -119,7 +120,7 @@ export class BoxGraph<BoxMap = any> {
             this.#deferredPointerUpdates.length = 0
         }
         if (!this.#rollingBack && this.#boxFactory.nonEmpty()) {
-            this.#edges.tryValidateAffected().ifSome(error => {
+            this.#edges.tryValidateAffected(resolvedPointers).ifSome(error => {
                 this.#rollback()
                 this.#finalizeTransaction()
                 throw error

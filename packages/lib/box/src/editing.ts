@@ -28,7 +28,7 @@ class Modification {
     constructor(updates: ReadonlyArray<Update>) {this.#updates = updates}
 
     // boxes outside the history that point at a box this step created go with it, else it cannot be unstaged
-    inverse(graph: BoxGraph, outsideHistory: Predicate<Box>): void {
+    inverse(graph: BoxGraph, outsideHistory: Predicate<Box>, resolvedPointers: boolean = false): void {
         graph.beginTransaction()
         const created = UUID.newSet<UUID.Bytes>(uuid => uuid)
         this.#updates.forEach(update => {if (update.type === "new") {created.add(update.uuid)}})
@@ -40,13 +40,13 @@ class Modification {
                 .forEach(source => source.delete()))
         })
         this.#updates.toReversed().forEach(update => update.inverse(graph))
-        graph.endTransaction()
+        graph.endTransaction(resolvedPointers)
     }
 
-    forward(graph: BoxGraph): void {
+    forward(graph: BoxGraph, resolvedPointers: boolean = false): void {
         graph.beginTransaction()
         this.#updates.forEach(update => update.forward(graph))
-        graph.endTransaction()
+        graph.endTransaction(resolvedPointers)
     }
 }
 
@@ -184,7 +184,7 @@ export class BoxEditing implements Editing {
         const reversed = modifications.toReversed()
         const applied: Array<Modification> = []
         for (const step of reversed) {
-            const result = this.#tryStep(() => step.inverse(this.#graph, this.#outsideHistory))
+            const result = this.#tryStep(() => step.inverse(this.#graph, this.#outsideHistory, true))
             if (result.status === "failure") {
                 console.warn(`[BoxEditing] undo step failed and was rolled back`,
                     result.error instanceof Error ? result.error.stack : result.error)
@@ -213,7 +213,7 @@ export class BoxEditing implements Editing {
         const modifications = this.#marked[this.#historyIndex++]
         const applied: Array<Modification> = []
         for (const step of modifications) {
-            const result = this.#tryStep(() => step.forward(this.#graph))
+            const result = this.#tryStep(() => step.forward(this.#graph, true))
             if (result.status === "failure") {
                 console.warn(`[BoxEditing] redo step failed and was rolled back`,
                     result.error instanceof Error ? result.error.stack : result.error)

@@ -123,12 +123,13 @@ export class GraphEdges {
 
     clearAffected(): void {this.#affected.clear()}
 
-    tryValidateAffected(): Option<Error> {
+    // resolved = true also rejects a mandatory pointer naming a box that is gone (undo and redo, 1367)
+    tryValidateAffected(resolved: boolean = false): Option<Error> {
         const map: Func<Vertex, UUID.Bytes> = ({box: {address: {uuid}}}) => uuid
         for (const uuid of this.#affected.values()) {
             const pointers = this.#collectSameBox(this.#requiresTarget, uuid, map)
             for (const pointer of pointers) {
-                if (pointer.isEmpty()) {
+                if (pointer.isEmpty() || (resolved && pointer.targetVertex.isEmpty())) {
                     this.#affected.clear()
                     if (pointer.mandatory) {
                         return Option.wrap(new GraphValidationError(`Pointer ${pointer.toString()} requires an edge.`))
