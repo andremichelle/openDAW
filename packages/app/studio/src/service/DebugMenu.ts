@@ -58,6 +58,8 @@ export const createDebugMenu = (service: StudioService) => MenuItem.default({
         .setTriggerProcedure(() => RouteLocation.get().navigateTo("/performance")),
     MenuItem.default({label: "・ Demo Mode"})
         .setTriggerProcedure(() => RouteLocation.get().navigateTo(DemoModeRoute)),
+    MenuItem.default({label: "・ Statistics"})
+        .setTriggerProcedure(() => RouteLocation.get().navigateTo("/stats")),
     MenuItem.default({
         label: "Throw an error in main-thread 💣",
         separatorBefore: true,
