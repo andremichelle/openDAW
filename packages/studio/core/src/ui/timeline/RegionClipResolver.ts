@@ -121,12 +121,21 @@ export class RegionClipResolver {
         }
     }
 
-    // Diagnostic only: dump the full track layout into the shipped log buffer immediately before the panic.
+    // Diagnostic only: one short line per region, the log buffer cuts every logged object at 4000 characters.
+    static summarizeRegion(region: AnyRegionBoxAdapter, index: int): string {
+        const kind = region.isAudioRegion() ? `audio/${region.box.timeBase.getValue()}` : region.isNoteRegion() ? "note" : "value"
+        const flags = `${region.isSelected ? " selected" : ""}${region.mute ? " mute" : ""}${region.isMirrowed ? " mirrored" : ""}`
+        return `${index} ${UUID.toString(region.uuid).slice(0, 8)} ${kind} ${region.position}+${region.duration} loop ${region.loopOffset}/${region.loopDuration}${flags}`
+    }
+
+    // Diagnostic only: the track around the failing region, so the culprit survives the 4000 characters cut.
     static #reportInvalid(label: string, track: TrackBoxAdapter, regions: ReadonlyArray<AnyRegionBoxAdapter>, index: int): void {
         console.debug(label, {
+            track: UUID.toString(track.uuid), trackType: track.type, listIndex: track.listIndex, count: regions.length, index,
             prev: index > 0 ? RegionClipResolver.describeRegion(regions[index - 1], index - 1) : undefined,
             next: RegionClipResolver.describeRegion(regions[index], index),
-            ...RegionClipResolver.describeTrack(track)
+            regions: regions.slice(Math.max(0, index - 8), index + 9)
+                .map((region, offset) => RegionClipResolver.summarizeRegion(region, Math.max(0, index - 8) + offset))
         })
     }
 

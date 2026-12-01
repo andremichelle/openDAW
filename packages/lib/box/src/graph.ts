@@ -109,7 +109,8 @@ export class BoxGraph<BoxMap = any> {
         this.#finalizeTransaction()
     }
 
-    endTransaction(): void {
+    // resolvedPointers = true rejects a mandatory pointer naming a box that is gone, a merge may leave those (see unresolvablePointers)
+    endTransaction(resolvedPointers: boolean = false): void {
         assert(this.#inTransaction, "No transaction in progress")
         if (this.#deferredPointerUpdates.length > 0) {
             this.#deferredPointerUpdates.forEach(({pointerField, update}) => {
@@ -119,7 +120,7 @@ export class BoxGraph<BoxMap = any> {
             this.#deferredPointerUpdates.length = 0
         }
         if (!this.#rollingBack && this.#boxFactory.nonEmpty()) {
-            this.#edges.tryValidateAffected().ifSome(error => {
+            this.#edges.tryValidateAffected(resolvedPointers).ifSome(error => {
                 this.#rollback()
                 this.#finalizeTransaction()
                 throw error
@@ -364,7 +365,7 @@ export class BoxGraph<BoxMap = any> {
             }))
         this.#pointerTransactionState.clear()
         this.#inTransaction = false
-        if (notified.status === "failure") {throw notified.error}
+        // the changes are in the graph even when a pointer listener threw, so the transaction listeners must see the end (1367)
         while (this.#finalizeTransactionObservers.length > 0) {
             this.#finalizeTransactionObservers.splice(0).forEach(observer => observer())
             if (this.#finalizeTransactionObservers.length > 0) {
@@ -373,6 +374,7 @@ export class BoxGraph<BoxMap = any> {
         }
         this.#transactionListeners.proxy.onEndTransaction(this.#rollingBack)
         this.#rollingBack = false
+        if (notified.status === "failure") {throw notified.error}
     }
 
     #rollback(): void {
