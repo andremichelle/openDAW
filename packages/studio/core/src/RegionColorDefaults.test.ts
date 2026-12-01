@@ -131,6 +131,29 @@ describe("RegionColorDefaults", () => {
         expect(editing.modify(() => api.createNoteClip(first, 1)).unwrap().hue.getValue()).toBe(322)
         project.terminate()
     })
+    it("clearing the tracks of a type lets them follow the type default again", async () => {
+        const {project, notes, audio} = await buildProject()
+        const {boxGraph, editing, api} = project
+        const draw = (track: TrackBox, position: number) =>
+            editing.modify(() => api.createTrackRegion(track, position, 960).unwrap()).unwrap()
+        const picked = project.boxAdapters.adapterFor(draw(notes, 0), NoteRegionBoxAdapter)
+        editing.modify(() => {
+            picked.box.hue.setValue(322)
+            RegionColorDefaults.remember([picked], 322)
+            audio.regionHue.setValue(8)
+        })
+        RegionColorDefaults.set(TrackType.Notes, 60)
+        expect(draw(notes, 1920).hue.getValue()).toBe(322)
+        editing.modify(() => RegionColorDefaults.clearTracks(boxGraph, TrackType.Notes))
+        expect(notes.regionHue.getValue()).toBe(-1)
+        expect(audio.regionHue.getValue()).toBe(8)
+        editing.undo()
+        expect(notes.regionHue.getValue()).toBe(322)
+        editing.redo()
+        expect(draw(notes, 3840).hue.getValue()).toBe(60)
+        expect(picked.hue).toBe(322)
+        project.terminate()
+    })
     it("an explicit hue still wins over the default", async () => {
         const {project, notes} = await buildProject()
         RegionColorDefaults.set(TrackType.Notes, 60)

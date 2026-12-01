@@ -1,4 +1,5 @@
-import {int, Option} from "@opendaw/lib-std"
+import {int, isInstanceOf, Option} from "@opendaw/lib-std"
+import {BoxGraph} from "@opendaw/lib-box"
 import {AnyClipBoxAdapter, AnyRegionBoxAdapter, ColorCodes, TrackType} from "@opendaw/studio-adapters"
 import {TrackBox} from "@opendaw/studio-boxes"
 import {StudioSettings} from "./StudioSettings"
@@ -31,15 +32,17 @@ export namespace RegionColorDefaults {
     }
 
     export const set = (type: TrackType, hue: int): void =>
-        keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = Math.round(hue)})
+        keyOf(type).ifSome(key => {StudioPreferences.settings["region-colors"][key] = hue})
 
-    export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void => {
-        const rounded = Math.round(hue)
+    export const remember = (adapters: ReadonlyArray<AnyRegionBoxAdapter | AnyClipBoxAdapter>, hue: int): void =>
         adapters.forEach(adapter => adapter.trackBoxAdapter.ifSome(track => {
-            set(track.type, rounded)
-            track.box.regionHue.setValue(rounded)
+            set(track.type, hue)
+            track.box.regionHue.setValue(hue)
         }))
-    }
 
     export const reset = (): void => Types.forEach(type => set(type, ColorCodes.forTrackType(type)))
+
+    export const clearTracks = (boxGraph: BoxGraph, type: TrackType): void => boxGraph.boxes().forEach(box => {
+        if (isInstanceOf(box, TrackBox) && box.type.getValue() === type) {box.regionHue.setValue(-1)}
+    })
 }

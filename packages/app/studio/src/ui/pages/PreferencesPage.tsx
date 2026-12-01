@@ -4,7 +4,8 @@ import {StudioService} from "@/service/StudioService.ts"
 import {BackButton} from "@/ui/pages/BackButton"
 import {Files, Html, ShortcutDefinitions} from "@opendaw/lib-dom"
 import {PreferencePanel} from "@/ui/PreferencePanel"
-import {FilePickerAcceptTypes, StudioPreferences} from "@opendaw/studio-core"
+import {FilePickerAcceptTypes, RegionColorDefaults, StudioPreferences} from "@opendaw/studio-core"
+import {TrackType} from "@opendaw/studio-adapters"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Notifier, Objects} from "@opendaw/lib-std"
 import {ShortcutManagerView} from "@/ui/components/ShortcutManagerView"
@@ -22,6 +23,19 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
     const contexts: StudioShortcutManager.ShortcutsMap = {}
     Objects.entries(StudioShortcutManager.Contexts).forEach(([key, shortcuts]) =>
         contexts[key] = ShortcutDefinitions.copy(shortcuts.workingDefinition))
+    const clearTracks = (types: ReadonlyArray<TrackType>) => service.optProject.ifSome(({editing, boxGraph}) =>
+        editing.modify(() => types.forEach(type => RegionColorDefaults.clearTracks(boxGraph, type))))
+    const resetRegionColors = () => service.optProject.match({
+        none: () => RegionColorDefaults.reset(),
+        some: ({editing}) => editing.modify(() => {
+            RegionColorDefaults.reset()
+            clearTracks(RegionColorDefaults.Types)
+        })
+    })
+    lifecycle.ownAll(
+        StudioPreferences.subscribe(() => clearTracks([TrackType.Audio]), "region-colors", "audio"),
+        StudioPreferences.subscribe(() => clearTracks([TrackType.Notes]), "region-colors", "notes"),
+        StudioPreferences.subscribe(() => clearTracks([TrackType.Value]), "region-colors", "automation"))
     return (
         <div className={className}>
             <BackButton lifecycle={lifecycle} service={service}/>
@@ -36,7 +50,8 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
                                      preferences={StudioPreferences}
                                      labels={PreferencesPageLabels.StudioSettingsLabels}
                                      options={PreferencesPageLabels.StudioSettingsOptions}
-                                     dropdowns={PreferencesPageLabels.StudioSettingsDropdowns}/>
+                                     dropdowns={PreferencesPageLabels.StudioSettingsDropdowns}
+                                     actions={{"region-colors": {label: "DEFAULT", run: resetRegionColors}}}/>
                 </section>
                 <section>
                     <div className="header">
