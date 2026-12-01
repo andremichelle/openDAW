@@ -12,10 +12,11 @@ import {
 import {ppqn, RenderQuantum, TimeBase} from "@opendaw/lib-dsp"
 import {Runtime} from "@opendaw/lib-runtime"
 import {AudioFileBox, AudioRegionBox, TrackBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
-import {ColorCodes, SampleLoaderManager, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
+import {SampleLoaderManager, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
 import {Project} from "../project"
 import {RecordingLatency, RecordingSink} from "../io"
 import {Capture} from "./Capture"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {RecordTrack} from "./RecordTrack"
 import {TakePolicy} from "./TakePolicy"
 import {UnstoredRecording} from "../UnstoredRecording"
@@ -81,7 +82,7 @@ export namespace RecordAudio {
                 box.events.refer(collectionBox.owners)
                 box.regions.refer(trackBox.regions)
                 box.position.setValue(position)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Audio))
+                box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
                 box.timeBase.setValue(TimeBase.Seconds)
                 box.label.setValue(`Take ${takeNumber}`)
                 box.waveformOffset.setValue(waveformOffset)

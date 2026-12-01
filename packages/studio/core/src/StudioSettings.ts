@@ -1,9 +1,12 @@
 import {z} from "zod"
 import {ColorSchemes, DefaultColorScheme} from "@opendaw/studio-enums"
+import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 
 export const FpsOptions = [24, 25, 29.97, 30] as const
 export const OverlappingRegionsBehaviourOptions = ["clip", "push-existing", "keep-existing"] as const
 export const WclapZoomOptions = [50, 75, 100, 125] as const
+
+const regionHue = (type: TrackType) => z.number().int().min(0).max(360).catch(ColorCodes.forTrackType(type))
 
 const nearestWclapZoom = (input: unknown): typeof WclapZoomOptions[number] => typeof input === "number"
     ? WclapZoomOptions.reduce((best, value) => Math.abs(value - input) < Math.abs(best - input) ? value : best)
@@ -41,6 +44,15 @@ export const StudioSettingsSchema = z.object({
         "chords": false,
         "clips": true,
         "follow-cursor": false
+    }),
+    "region-colors": z.object({
+        "audio": regionHue(TrackType.Audio),
+        "notes": regionHue(TrackType.Notes),
+        "automation": regionHue(TrackType.Value)
+    }).default({
+        "audio": ColorCodes.forTrackType(TrackType.Audio),
+        "notes": ColorCodes.forTrackType(TrackType.Notes),
+        "automation": ColorCodes.forTrackType(TrackType.Value)
     }),
     "appearance": z.object({
         "color-scheme": z.enum(ColorSchemes).catch(DefaultColorScheme),

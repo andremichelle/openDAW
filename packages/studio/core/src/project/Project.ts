@@ -26,6 +26,7 @@ import {AudioUnitType} from "@opendaw/studio-enums"
 import {BoxEditing, BoxGraph, DeleteUpdate, NewUpdate, PrimitiveUpdate} from "@opendaw/lib-box"
 import type {YSync} from "../ysync/YSync"
 import {RoomOverlaps} from "../ysync/RoomOverlaps"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {WarpMarkerGuard} from "./audio/WarpMarkerGuard"
 import {
     ApparatDeviceBox,
@@ -51,7 +52,6 @@ import {
     BoxAdapters,
     BoxAdaptersContext,
     ClipSequencing,
-    ColorCodes,
     DeviceBoxAdapter,
     DeviceBoxUtils,
     Devices,
@@ -452,7 +452,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
                 box.position.setValue(regionPosition)
                 box.duration.setValue(regionDuration)
                 box.loopDuration.setValue(regionDuration)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Notes))
+                box.hue.setValue(RegionColorDefaults.forTrack(track.box))
                 box.label.setValue("Captured")
             })
             for (const note of notes) {

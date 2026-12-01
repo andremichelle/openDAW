@@ -2,8 +2,11 @@ import {NestedLabels} from "@/ui/PreferencePanel"
 import {FpsOptions, OverlappingRegionsBehaviourOptions, StudioSettings, WclapZoomOptions} from "@opendaw/studio-core"
 import {EngineSettings} from "@opendaw/studio-adapters"
 import {ColorSchemes} from "@opendaw/studio-enums"
+import {ColorMenu} from "@/ui/timeline/ColorMenu"
 
 export namespace PreferencesPageLabels {
+    const RegionColorOptions = ColorMenu.Colors.map(({label, hue}) => ({value: hue, label}))
+
     export const StudioSettingsLabels: NestedLabels<StudioSettings> = {
         "visibility": {
             label: "Visibility",
@@ -26,6 +29,14 @@ export namespace PreferencesPageLabels {
                 "chords": "Show chords track",
                 "clips": "Show clips",
                 "follow-cursor": "Follow cursor"
+            }
+        },
+        "region-colors": {
+            label: "Default Region & Clip Colors",
+            fields: {
+                "audio": "Audio tracks",
+                "notes": "Note tracks",
+                "automation": "Automation tracks"
             }
         },
         "appearance": {
@@ -95,6 +106,11 @@ export namespace PreferencesPageLabels {
     }
 
     export const StudioSettingsOptions = {
+        "region-colors": {
+            "audio": RegionColorOptions,
+            "notes": RegionColorOptions,
+            "automation": RegionColorOptions
+        },
         "time-display": {
             fps: FpsOptions.map(value => ({value, label: `${value}`}))
         },
