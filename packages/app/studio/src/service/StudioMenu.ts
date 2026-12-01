@@ -181,10 +181,6 @@ export const populateStudioMenu = (service: StudioService) => {
                         label: "Storage",
                         icon: IconSymbol.Folder
                     }).setTriggerProcedure(() => RouteLocation.get().navigateTo("/storage")),
-                    MenuItem.default({
-                        label: "Statistics",
-                        icon: IconSymbol.Charts
-                    }).setTriggerProcedure(() => RouteLocation.get().navigateTo("/stats")),
                     createDebugMenu(service),
                     MenuItem.default({
                         label: "Record Studio...",

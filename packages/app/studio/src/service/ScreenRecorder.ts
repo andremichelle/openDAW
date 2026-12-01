@@ -90,6 +90,10 @@ export class ScreenRecorder {
             })
             return
         }
+        if (!this.#recording.getValue() || videoTrack.readyState === "ended") {
+            this.stop()
+            return
+        }
         const recording = new ScreenRecording(videoTrack, audioTrack, codecs.unwrap(), error => {
             console.warn(error)
             this.stop()
