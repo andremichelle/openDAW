@@ -1456,3 +1456,62 @@ describe("pointer hub listeners follow boxes a rollback recreates", () => {
         expect(tracked.size).toBe(1)
     })
 })
+
+// Live error 1367: in a live room an undo step's pointer listener threw while the transaction finalized (a selection
+// whose target another participant deleted), so the transaction listeners never saw its end. The next undo failed
+// inside its transaction, the abort cleared the listeners' pending updates, and the engine mirror lost the first step.
+describe("a listener that throws while a transaction finalizes (1367)", () => {
+    const createMirror = (graph: BoxGraph) => {
+        const mirror = createGraphWithFactory()
+        const pending: Array<Update> = []
+        graph.subscribeToAllUpdatesImmediate({onUpdate: (update: Update) => {pending.push(update)}})
+        graph.subscribeTransaction({
+            onBeginTransaction: () => {},
+            onEndTransaction: (rolledBack: boolean) => {
+                const updates = pending.splice(0)
+                if (rolledBack) {return}
+                mirror.beginTransaction()
+                updates.forEach(update => update.forward(mirror))
+                mirror.endTransaction()
+            }
+        })
+        return mirror
+    }
+    const checksumOf = (graph: BoxGraph): string => Array.from(graph.checksum()).join(",")
+
+    it("keeps the mirror in sync when the next undo step fails inside its transaction", () => {
+        const graph = createGraphWithFactory()
+        const editing = new BoxEditing(graph)
+        const mirror = createMirror(graph)
+        const {mandatory, bar, other} = editing.modify(() => {
+            const mandatory = MandatoryBox.create(graph, UUID.generate())
+            RefBox.create(graph, UUID.generate(), box => box.target.refer(mandatory))
+            const bar = BarBox.create(graph, UUID.generate(), box => box.pointer.refer(mandatory))
+            const other = BarBox.create(graph, UUID.generate())
+            return {mandatory, bar, other}
+        }).unwrap()
+        editing.modify(() => other.bool.setValue(true))
+        editing.modify(() => bar.delete())
+        expect(checksumOf(mirror)).toBe(checksumOf(graph))
+        // another participant deletes the box the second step changed
+        graph.beginTransaction()
+        other.delete()
+        graph.endTransaction()
+        expect(checksumOf(mirror)).toBe(checksumOf(graph))
+        const throwing = {active: true}
+        mandatory.pointerHub.subscribe({
+            onAdded: () => {if (throwing.active) {panic("target of a selection is gone")}},
+            onRemoved: () => {}
+        })
+        // the undo recreates the bar, its pointer listener throws while the transaction finalizes
+        expect(editing.undo()).false
+        throwing.active = false
+        expect(graph.inTransaction()).false
+        expect(graph.findBox(bar.address.uuid).isEmpty()).true
+        expect(checksumOf(mirror)).toBe(checksumOf(graph))
+        // the next undo cannot find the deleted box and aborts its transaction
+        expect(editing.undo()).false
+        expect(graph.inTransaction()).false
+        expect(checksumOf(mirror)).toBe(checksumOf(graph))
+    })
+})

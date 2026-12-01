@@ -364,7 +364,7 @@ export class BoxGraph<BoxMap = any> {
             }))
         this.#pointerTransactionState.clear()
         this.#inTransaction = false
-        if (notified.status === "failure") {throw notified.error}
+        // the changes are in the graph even when a pointer listener threw, so the transaction listeners must see the end (1367)
         while (this.#finalizeTransactionObservers.length > 0) {
             this.#finalizeTransactionObservers.splice(0).forEach(observer => observer())
             if (this.#finalizeTransactionObservers.length > 0) {
@@ -373,6 +373,7 @@ export class BoxGraph<BoxMap = any> {
         }
         this.#transactionListeners.proxy.onEndTransaction(this.#rollingBack)
         this.#rollingBack = false
+        if (notified.status === "failure") {throw notified.error}
     }
 
     #rollback(): void {

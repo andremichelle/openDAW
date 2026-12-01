@@ -3,6 +3,7 @@ import {
     Arrays,
     assert,
     Editing,
+    Exec,
     int,
     Maybe,
     Notifier,
@@ -183,11 +184,12 @@ export class BoxEditing implements Editing {
         const reversed = modifications.toReversed()
         const applied: Array<Modification> = []
         for (const step of reversed) {
-            const result = tryCatch(() => step.inverse(this.#graph, this.#outsideHistory))
+            const result = this.#tryStep(() => step.inverse(this.#graph, this.#outsideHistory))
             if (result.status === "failure") {
                 console.warn(`[BoxEditing] undo step failed and was rolled back`,
                     result.error instanceof Error ? result.error.stack : result.error)
                 if (this.#graph.inTransaction()) {this.#graph.abortTransaction()}
+                if (result.committed) {applied.push(step)}
                 applied.toReversed().forEach(completed => completed.forward(this.#graph))
                 this.#marked.splice(this.#historyIndex, 1)
                 if (this.#savedHistoryIndex > this.#historyIndex) {
@@ -211,11 +213,12 @@ export class BoxEditing implements Editing {
         const modifications = this.#marked[this.#historyIndex++]
         const applied: Array<Modification> = []
         for (const step of modifications) {
-            const result = tryCatch(() => step.forward(this.#graph))
+            const result = this.#tryStep(() => step.forward(this.#graph))
             if (result.status === "failure") {
                 console.warn(`[BoxEditing] redo step failed and was rolled back`,
                     result.error instanceof Error ? result.error.stack : result.error)
                 if (this.#graph.inTransaction()) {this.#graph.abortTransaction()}
+                if (result.committed) {applied.push(step)}
                 applied.toReversed().forEach(completed => completed.inverse(this.#graph, this.#outsideHistory))
                 this.#marked.splice(--this.#historyIndex, 1)
                 if (this.#savedHistoryIndex > this.#historyIndex) {this.#savedHistoryIndex = -1}
@@ -227,6 +230,18 @@ export class BoxEditing implements Editing {
         }
         this.#notifier.notify()
         return true
+    }
+
+    // a step can fail after its transaction committed (a pointer listener threw), then it must be reverted too (1367)
+    #tryStep(exec: Exec): { status: "success" } | { status: "failure", error: unknown, committed: boolean } {
+        const state = {committed: false}
+        const subscription = this.#graph.subscribeTransaction({
+            onBeginTransaction: () => {state.committed = false},
+            onEndTransaction: (rolledBack: boolean) => {state.committed = !rolledBack}
+        })
+        const result = tryCatch(exec)
+        subscription.terminate()
+        return result.status === "success" ? {status: "success"} : {status: "failure", error: result.error, committed: state.committed}
     }
 
     canUndo(): boolean {
