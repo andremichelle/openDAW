@@ -3,11 +3,14 @@ import {isNull, Nullable, Option, tryCatch} from "@opendaw/lib-std"
 export namespace CommunityLink {
     export type Connection = { token: string, apiBase: string, handle: string }
 
-    export const ReleaseOrigin = "https://community.opendaw.studio"
+    // The community moved to opendaw.community. Its former address still answers the API (for connections made
+    // before the move) and forwards every page, so both are accepted: a connection keeps the address it was made with.
+    export const ReleaseOrigin = "https://opendaw.community"
+    export const FormerOrigins: ReadonlyArray<string> = ["https://community.opendaw.studio"]
     export const DevOrigin = "https://localhost:8090"
 
     export const allowedOrigins = (dev: boolean): ReadonlyArray<string> =>
-        dev ? [ReleaseOrigin, DevOrigin] : [ReleaseOrigin]
+        dev ? [ReleaseOrigin, ...FormerOrigins, DevOrigin] : [ReleaseOrigin, ...FormerOrigins]
 
     export const acceptOrigin = (from: Nullable<string>, dev: boolean): Option<string> =>
         isNull(from) ? Option.None : Option.wrap(allowedOrigins(dev).find(origin => origin === from))

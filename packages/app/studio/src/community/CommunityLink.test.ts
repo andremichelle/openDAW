@@ -3,6 +3,9 @@ import {CommunityLink} from "./CommunityLink"
 
 describe("CommunityLink", () => {
     it("accepts the community origin always and localhost only in dev builds", () => {
+        expect(CommunityLink.acceptOrigin("https://opendaw.community", false).unwrapOrNull())
+            .toBe("https://opendaw.community")
+        // the former address: connections made before the move keep working
         expect(CommunityLink.acceptOrigin("https://community.opendaw.studio", false).unwrapOrNull())
             .toBe("https://community.opendaw.studio")
         expect(CommunityLink.acceptOrigin("https://localhost:8090", false).isEmpty()).toBe(true)
@@ -10,7 +13,9 @@ describe("CommunityLink", () => {
     })
     it("refuses every other origin", () => {
         for (const from of ["https://evil.example", "https://community.opendaw.studio.evil.example",
-            "http://community.opendaw.studio", "https://community.opendaw.studio/", "", "javascript:alert(1)"]) {
+            "http://community.opendaw.studio", "https://community.opendaw.studio/", "https://opendaw.community.evil.example",
+            "http://opendaw.community", "https://opendaw.community/", "https://www.opendaw.community", "",
+            "javascript:alert(1)"]) {
             expect(CommunityLink.acceptOrigin(from, true).isEmpty()).toBe(true)
         }
         expect(CommunityLink.acceptOrigin(null, true).isEmpty()).toBe(true)
