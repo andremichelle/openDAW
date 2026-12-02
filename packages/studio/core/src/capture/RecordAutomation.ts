@@ -21,7 +21,6 @@ export namespace RecordAutomation {
         trackBoxAdapter: TrackBoxAdapter
         regionBox: ValueRegionBox
         collectionBox: ValueEventCollectionBox
-        startPosition: ppqn
         floating: boolean
         lastValue: unitValue
         lastRelativePosition: ppqn
@@ -62,7 +61,12 @@ export namespace RecordAutomation {
         activeRecordings: SortedSet<Address, RecordingState>,
         state: RecordingState
     ): Option<RecordingState> => {
-        if (state.regionBox.isAttached()) {return Option.wrap(state)}
+        if (state.regionBox.isAttached()) {
+            state.regionBox.regions.targetVertex.ifSome(vertex => {
+                if (isInstanceOf(vertex.box, TrackBox)) {state.trackBoxAdapter = boxAdapters.adapterFor(vertex.box, TrackBoxAdapter)}
+            })
+            return Option.wrap(state)
+        }
         const regionBox = findCurrent(boxGraph, state.regionBox, ValueRegionBox)
         const collectionBox = findCurrent(boxGraph, state.collectionBox, ValueEventCollectionBox)
         const lastEventBox = findCurrent(boxGraph, state.lastEventBox, ValueEventBox)
@@ -90,6 +94,7 @@ export namespace RecordAutomation {
     ): RecordingState => {
         const {boxGraph} = project
         const trackBox = trackBoxAdapter.box
+        console.debug("[RecordAutomation] take", {parameter: adapter.name, position: startPos})
         project.selection.deselect(
             ...trackBoxAdapter.regions.collection.asArray()
                 .filter(region => region.isSelected)
@@ -130,9 +135,24 @@ export namespace RecordAutomation {
         }
         return {
             adapter, trackBoxAdapter, regionBox, collectionBox,
-            startPosition: startPos, floating, lastValue: value,
+            floating, lastValue: value,
             lastRelativePosition: 0, lastEventBox, lastWriteTime: performance.now()
         }
+    }
+
+    // where the take's content starts on the timeline, it follows the region when an edit trims or moves it
+    const originOf = ({regionBox}: RecordingState): ppqn => regionBox.position.getValue() - regionBox.loopOffset.getValue()
+
+    // the content spans [origin, origin + content), what the region grows over is clipped from its actual end
+    const resize = (state: RecordingState, content: ppqn): void => {
+        const {regionBox} = state
+        const position = regionBox.position.getValue()
+        const origin = originOf(state)
+        const complete = Math.max(position + PPQN.SemiQuaver, origin + content)
+        const oldComplete = position + regionBox.duration.getValue()
+        if (complete > oldComplete) {RegionClipResolver.fromRange(state.trackBoxAdapter, oldComplete, complete)()}
+        regionBox.duration.setValue(complete - position)
+        regionBox.loopDuration.setValue(complete - origin)
     }
 
     const simplifyRecordedEvents = ({boxAdapters}: Project, state: RecordingState): void => {
@@ -175,8 +195,9 @@ export namespace RecordAutomation {
         position: ppqn,
         value: unitValue
     ): void => {
-        if (position < state.startPosition) {return}
-        const relativePosition = Math.trunc(position - state.startPosition)
+        const origin = originOf(state)
+        if (position < origin) {return}
+        const relativePosition = Math.trunc(position - origin)
         if (relativePosition < state.lastRelativePosition) {return}
         const now = performance.now()
         const held = now - state.lastWriteTime > HoldMillis
@@ -209,19 +230,13 @@ export namespace RecordAutomation {
     const finalizeState = (project: Project, state: RecordingState, finalPosition: ppqn): void => {
         const {boxGraph} = project
         if (!state.regionBox.isAttached()) {return}
-        const finalDuration = Math.max(0,
-            quantizeCeil(finalPosition - state.startPosition, PPQN.SemiQuaver))
-        if (finalDuration <= 0) {
+        const origin = originOf(state)
+        const finalDuration = Math.max(0, quantizeCeil(finalPosition - origin, PPQN.SemiQuaver))
+        if (origin + finalDuration <= state.regionBox.position.getValue()) {
             state.regionBox.delete()
             return
         }
-        const oldDuration = state.regionBox.duration.getValue()
-        if (finalDuration > oldDuration) {
-            RegionClipResolver.fromRange(
-                state.trackBoxAdapter,
-                state.startPosition + oldDuration,
-                state.startPosition + finalDuration)()
-        }
+        resize(state, finalDuration)
         if (finalDuration > state.lastRelativePosition) {
             ValueEventBox.create(boxGraph, UUID.generate(), box => {
                 box.position.setValue(finalDuration)
@@ -229,8 +244,6 @@ export namespace RecordAutomation {
                 box.events.refer(state.collectionBox.events)
             })
         }
-        state.regionBox.duration.setValue(finalDuration)
-        state.regionBox.loopDuration.setValue(finalDuration)
         simplifyRecordedEvents(project, state)
     }
 
@@ -242,26 +255,13 @@ export namespace RecordAutomation {
         loopTo: ppqn
     ): void => {
         const editing = project.recordingSession.editing
-        const durationOf = (state: RecordingState): ppqn => Math.max(PPQN.SemiQuaver,
-            quantizeCeil(Math.min(loopEnabled ? loopTo - state.startPosition : Infinity,
-                currentPosition - state.startPosition), PPQN.SemiQuaver))
+        const contentOf = (state: RecordingState): ppqn => Math.max(PPQN.SemiQuaver,
+            quantizeCeil(Math.min(loopEnabled ? loopTo - originOf(state) : Infinity,
+                currentPosition - originOf(state)), PPQN.SemiQuaver))
         const changed = activeRecordings.values().filter(state =>
-            state.regionBox.isAttached() && durationOf(state) !== state.regionBox.duration.getValue())
+            state.regionBox.isAttached() && contentOf(state) !== state.regionBox.loopDuration.getValue())
         if (changed.length === 0) {return}
-        editing.modify(() => {
-            for (const state of changed) {
-                const oldDuration = state.regionBox.duration.getValue()
-                const newDuration = durationOf(state)
-                if (newDuration > oldDuration) {
-                    RegionClipResolver.fromRange(
-                        state.trackBoxAdapter,
-                        state.startPosition + oldDuration,
-                        state.startPosition + newDuration)()
-                }
-                state.regionBox.duration.setValue(newDuration)
-                state.regionBox.loopDuration.setValue(newDuration)
-            }
-        }, false)
+        editing.modify(() => changed.forEach(state => resize(state, contentOf(state))), false)
     }
 
     const handleLoopWrap = (
@@ -273,19 +273,11 @@ export namespace RecordAutomation {
     ): void => {
         const {boxGraph} = project
         const editing = project.recordingSession.editing
+        const closed = activeRecordings.values().filter(state => state.regionBox.isAttached())
         editing.modify(() => {
-            const snapshot = [...activeRecordings.values()]
-            for (const state of snapshot) {
-                if (!state.regionBox.isAttached()) {continue}
-                const finalDuration = Math.max(PPQN.SemiQuaver,
-                    quantizeCeil(loopTo - state.startPosition, PPQN.SemiQuaver))
-                const oldDuration = state.regionBox.duration.getValue()
-                if (finalDuration > oldDuration) {
-                    RegionClipResolver.fromRange(
-                        state.trackBoxAdapter,
-                        state.startPosition + oldDuration,
-                        state.startPosition + finalDuration)()
-                }
+            for (const state of closed) {
+                const finalDuration = Math.max(PPQN.SemiQuaver, quantizeCeil(loopTo - originOf(state), PPQN.SemiQuaver))
+                resize(state, finalDuration)
                 if (finalDuration > state.lastRelativePosition) {
                     ValueEventBox.create(boxGraph, UUID.generate(), box => {
                         box.position.setValue(finalDuration)
@@ -293,10 +285,13 @@ export namespace RecordAutomation {
                         box.events.refer(state.collectionBox.events)
                     })
                 }
-                state.regionBox.duration.setValue(finalDuration)
-                state.regionBox.loopDuration.setValue(finalDuration)
                 simplifyRecordedEvents(project, state)
                 project.selection.deselect(state.regionBox)
+            }
+        }, false)
+        // a track lists the regions of a transaction only once it ends, so the next takes clip what the closing left
+        editing.modify(() => {
+            for (const state of closed) {
                 const newStartPos = quantizeFloor(loopFrom, PPQN.SemiQuaver)
                 const newState = createRegion(
                     ctx, state.trackBoxAdapter, state.adapter, newStartPos,

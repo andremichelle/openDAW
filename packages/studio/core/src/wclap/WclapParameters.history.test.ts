@@ -110,7 +110,7 @@ describe("WebCLAP edits in the plugin's window and the undo history", () => {
             [{id: 1, name: "Grain", module: "", min: 0, max: 1, defaultValue: 0, value: 0.5, flags: 1}])
         const param = () => (device.parameters.pointerHub.incoming()[0].box as WclapParameterBox).value.getValue()
         const blob = () => Array.from(device.pluginState.getValue())
-        return {project, uuid, param, blob}
+        return {project, uuid, param, blob, device}
     }
 
     it("a drag is one step, the save after it joins that step", async () => {
@@ -134,6 +134,31 @@ describe("WebCLAP edits in the plugin's window and the undo history", () => {
         project.editing.redo()
         expect(blob()).toStrictEqual([2])
         expect(param()).toBe(0.75)
+    })
+
+    it("a preset loaded in the plugin's window (#588) is one step with the save after it, an undo restores every value", async () => {
+        const {project, uuid, blob, device} = await setup()
+        WclapParameters.reconcile(project, uuid, [
+            {id: 1, name: "Grain", module: "", min: 0, max: 1, defaultValue: 0, value: 0.5, flags: 1},
+            {id: 2, name: "Pitch", module: "", min: 0, max: 1, defaultValue: 0, value: 0.25, flags: 1}])
+        const value = (id: number) => device.parameters.pointerHub.incoming()
+            .map(({box}) => box).filter((box): box is WclapParameterBox => box instanceof WclapParameterBox)
+            .find(box => box.clapId.getValue() === id)?.value.getValue()
+        WclapStates.store(project, uuid, new Uint8Array([1]).buffer, "own")
+        WclapParameters.apply(project, uuid, 1, 0, 1)
+        WclapParameters.apply(project, uuid, 2, 0, 1)
+        WclapParameters.apply(project, uuid, 1, 0.75, 0)
+        WclapParameters.apply(project, uuid, 2, 0.5, 0)
+        WclapParameters.apply(project, uuid, 1, 0, 2)
+        WclapParameters.apply(project, uuid, 2, 0, 2)
+        WclapStates.store(project, uuid, new Uint8Array([2]).buffer, "params")
+        expect([value(1), value(2)]).toStrictEqual([0.75, 0.5])
+        project.editing.undo()
+        expect(blob()).toStrictEqual([1])
+        expect([value(1), value(2)]).toStrictEqual([0.5, 0.25])
+        project.editing.redo()
+        expect(blob()).toStrictEqual([2])
+        expect([value(1), value(2)]).toStrictEqual([0.75, 0.5])
     })
 
     it("a save in the middle of a drag (the studio saves 250 ms after a page message) keeps the drag one step", async () => {

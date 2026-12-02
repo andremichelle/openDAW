@@ -9,6 +9,7 @@
 // opendaw-commons wclaps/xenon).
 // A glitch effect whose patterns follow the transport, against Glitchfest (test/assets/glitchfest.wasm,
 // opendaw-commons wclaps/glitchfest).
+// A preset loaded inside the plugin, which changes values and asks for a rescan (#588), against test/assets/preset-rescan.c.
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
@@ -62,6 +63,8 @@ const xenonBundle = wasmBundle("xenon.wasm")
 const XENON = "studio.opendaw.commons.xenon"
 const glitchfestBundle = wasmBundle("glitchfest.wasm")
 const GLITCHFEST = "studio.opendaw.commons.glitchfest"
+const presetRescanBundle = wasmBundle("preset-rescan.wasm")
+const PRESET_RESCAN = "test.preset-rescan"
 
 type Host = {
     bridges: WclapBridges
@@ -1596,6 +1599,70 @@ describe("wclap bridge", () => {
             edit(4)
             play(host, handle, 256, saw, {from: BAR + 10 * COLUMN})
             expect(host.reported).toEqual([[4, 0, 1], [4, 0.75, 0], [4, 0, 2]])
+        })
+    })
+
+    describe("a preset loaded inside the plugin (#588)", () => {
+        const uuid = "01020304-0506-0708-090a-0b0c0d0e0f10"
+        const A = 0, B = 1
+        const page = (host: Host, ...bytes: Array<number>): void => host.bridges.receive(uuid, new Uint8Array(bytes).buffer)
+        const knob = (host: Host, value: number): void => {
+            const bytes = new Uint8Array(16)
+            bytes[0] = 2
+            new DataView(bytes.buffer).setFloat64(8, value, true)
+            host.bridges.receive(uuid, bytes.buffer)
+        }
+        const loadState = (host: Host, handle: number, bytes: Uint8Array): void => {
+            const base64 = Buffer.from(bytes).toString("base64")
+            new Uint8Array(host.memory.buffer).set(new TextEncoder().encode(base64), 2048)
+            host.imports.host_wclap_state(handle, 2048, base64.length)
+        }
+
+        it("reports the values a rescan brings as one drag, so the host stores the preset", async () => {
+            const host = createHost(presetRescanBundle)
+            const handle = load(host, PRESET_RESCAN, "preset-rescan")
+            await ready(host, handle)
+            knob(host, 0.3) // the plugin reports its own knob moves, so the bridge never polls it
+            process(host, handle)
+            expect(host.reported).toEqual([[A, 0.3, 0]])
+            host.reported.length = 0
+            page(host, 1)
+            process(host, handle)
+            expect(host.reported).toEqual([[A, 0, 1], [B, 0, 1], [A, 0.75, 0], [B, 0.5, 0], [A, 0, 2], [B, 0, 2]])
+        })
+
+        it("reports nothing for the rescan of a state the host loads, the host's values stay", async () => {
+            const source = createHost(presetRescanBundle)
+            const sourceHandle = load(source, PRESET_RESCAN, "preset-rescan")
+            await ready(source, sourceHandle)
+            page(source, 1)
+            process(source, sourceHandle)
+            source.bridges.saveState(uuid)
+            const saved = source.states[source.states.length - 1]
+            const host = createHost(presetRescanBundle)
+            const handle = load(host, PRESET_RESCAN, "preset-rescan")
+            await ready(host, handle)
+            host.reported.length = 0
+            loadState(host, handle, saved)
+            process(host, handle)
+            expect(host.reported).toEqual([])
+        })
+
+        it("reports nothing while host values wait for the plugin's first process call", async () => {
+            const source = createHost(presetRescanBundle)
+            const sourceHandle = load(source, PRESET_RESCAN, "preset-rescan")
+            await ready(source, sourceHandle)
+            page(source, 1)
+            process(source, sourceHandle)
+            source.bridges.saveState(uuid)
+            const saved = source.states[source.states.length - 1]
+            const host = createHost(presetRescanBundle)
+            const handle = load(host, PRESET_RESCAN, "preset-rescan")
+            loadState(host, handle, saved)
+            host.imports.host_wclap_param(handle, A, FLOAT, 0.75, NaN)
+            host.imports.host_wclap_param(handle, B, FLOAT, 0.5, NaN)
+            await ready(host, handle)
+            expect(host.reported).toEqual([])
         })
     })
 })

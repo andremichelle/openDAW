@@ -1,6 +1,6 @@
-import {Editing, Exec, int, tryCatch, UUID} from "@opendaw/lib-std"
+import {EmptyExec, Editing, Exec, int, tryCatch, UUID} from "@opendaw/lib-std"
 import {PPQN, ppqn} from "@opendaw/lib-dsp"
-import {AnyRegionBoxAdapter, BoxAdapters, TrackBoxAdapter} from "@opendaw/studio-adapters"
+import {AnyRegionBoxAdapter, BoxAdapters, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {RegionModifyStrategies} from "./RegionModifyStrategies"
 import {RegionClipResolver} from "./RegionClipResolver"
 import {RegionKeepExistingResolver} from "./RegionKeepExistingResolver"
@@ -59,13 +59,21 @@ export class RegionOverlapResolver {
                 postProcess()
             })
         } else {
-            // keep-existing
+            // an automation lane belongs to one parameter, there is no lane to move a region to, so it clips
+            const lanes = tracks.filter(track => track.type === TrackType.Value)
+            const onLane = (adapter: AnyRegionBoxAdapter): boolean => lanes.some(lane => lane.listIndex
+                === adapter.trackBoxAdapter.unwrap("trackBoxAdapter").listIndex + deltaIndex)
             const {postProcess, trackResolver} = RegionKeepExistingResolver.fromSelection(
-                tracks, adapters, strategy, deltaIndex, this.#projectApi, this.#boxAdapters)
+                tracks.filter(track => track.type !== TrackType.Value), adapters.filter(adapter => !onLane(adapter)),
+                strategy, deltaIndex, this.#projectApi, this.#boxAdapters)
+            const clip = lanes.length === 0 ? EmptyExec
+                : RegionClipResolver.fromSelection(lanes, adapters.filter(onLane), strategy, deltaIndex).postProcess
             this.#editing.modify(() => {
                 changes(trackResolver)
                 postProcess()
+                clip()
             })
+            RegionClipResolver.validateTracks(lanes)
         }
     }
 
@@ -89,7 +97,7 @@ export class RegionOverlapResolver {
      */
     fromRange(track: TrackBoxAdapter, position: ppqn, complete: ppqn): Exec {
         const behaviour = StudioPreferences.settings.editing["overlapping-regions-behaviour"]
-        if (behaviour === "clip") {
+        if (behaviour === "clip" || (behaviour === "keep-existing" && track.type === TrackType.Value)) {
             const solver = RegionClipResolver.fromRange(track, position, complete)
             return () => {
                 solver()
