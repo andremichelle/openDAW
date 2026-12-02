@@ -64,8 +64,16 @@ export namespace PublishCommunity {
         const {body} = await expectOk(post(`${apiBase}/api/publish/finish`,
             new URLSearchParams({upload}), "application/x-www-form-urlencoded", token, apiBase))
         const url = CommunityLink.readString(body, "url")
-        if (!isDefined(url) || !url.startsWith(`${apiBase}/`)) {
-            return panic("The openDAW Community answered without a draft url")
+        const where = `Open the openDAW Community, find the draft under Drafts in your account menu and finish publishing there.`
+        if (!isDefined(url)) {
+            return panic(`Your track is uploaded, but the openDAW Community sent no link to its draft. ${where}`)
+        }
+        // a link on the address this studio is connected to, or on another of the community's own addresses (it moved
+        // to opendaw.community; connections made before still talk to the former one)
+        const trusted = [apiBase, ...CommunityLink.allowedOrigins(import.meta.env.DEV)]
+        if (!trusted.some(origin => url.startsWith(`${origin}/`))) {
+            return panic(`Your track is uploaded, but the openDAW Community sent a draft link on an address this ` +
+                `studio does not know (${url.split("/").slice(0, 3).join("/")}), so it is not opened. ${where}`)
         }
         return url
     }

@@ -87,7 +87,11 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                     message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
                 })
             }
-            return RuntimeNotifier.info({headline: "Upload Failed", message: String(error)})
+            // the message is a sentence of its own, without the "Error:" a string of the error object would put first
+            return RuntimeNotifier.info({
+                headline: "Upload Failed",
+                message: error instanceof Error ? error.message : String(error)
+            })
         }
         return PublishCommunity.openDraft(draftUrl)
     }
