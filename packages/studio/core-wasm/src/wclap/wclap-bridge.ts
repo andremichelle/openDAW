@@ -35,6 +35,7 @@ const URI_CAPACITY = 2048
 const MIN_INITIAL_PAGES = 256
 const MAX_INITIAL_PAGES = 4096 // 256 MB up front at most, whatever memory.json recommends
 const MAX_PAGES = 16384 // 1 GB, the most an untrusted module may grow to
+const RESCAN_VALUES = 1 // CLAP_PARAM_RESCAN_VALUES
 const SAVE_DELAY_CHUNKS = 40 // ~100 ms of quiet after the last change before the state is saved
 const MAX_PARAM_EVENTS = 128
 const MAX_NOTE_EVENTS = 128
@@ -146,6 +147,7 @@ class Plugin {
     // an undo step of its own. A save after parameter edits joins their step (the plugin's state holds the values).
     stateEdited: boolean = false
     paramsEdited: boolean = false
+    loadingState: boolean = false
     receivedSinceProcess: boolean = false
     flushRequested: boolean = false
     callbackRequested: boolean = false
@@ -412,6 +414,7 @@ export class WclapBridges {
         const {url} = plugin
         const generation = ++plugin.generation
         plugin.loading = true
+        plugin.loadingState = false
         this.#host.sendStatus(plugin.uuid, {state: "loading", message: "", inputs: []})
         const load = this.#module(url)
             .then(({module}) => this.#instantiate(plugin, module, generation))
@@ -428,6 +431,20 @@ export class WclapBridges {
                 this.#host.sendStatus(plugin.uuid, {state: "failed", message: describeError(error), inputs: []})
             })
         this.#host.track(load)
+    }
+
+    // a preset loaded in the plugin reports its values as one drag, a rescan of the host's own load reports nothing
+    #rescan(plugin: Plugin, loaded: Loaded, flags: number): void {
+        const before = new Map(loaded.reported)
+        this.#publishParams(plugin, loaded)
+        if ((flags & RESCAN_VALUES) === 0 || plugin.loadingState || plugin.pendingParams.size > 0) {return}
+        const changed = loaded.paramIds.filter(id => before.has(id) && before.get(id) !== loaded.reported.get(id))
+        if (changed.length === 0) {return}
+        changed.forEach(id => this.#host.sendParam(plugin.uuid, id, 0, 1))
+        changed.forEach(id => this.#host.sendParam(plugin.uuid, id, loaded.paramInfos.get(id)?.value ?? 0, 0))
+        changed.forEach(id => this.#host.sendParam(plugin.uuid, id, 0, 2))
+        plugin.paramsEdited = true
+        plugin.dirtyCountdown = SAVE_DELAY_CHUNKS
     }
 
     #publishParams(plugin: Plugin, loaded: Loaded): void {
@@ -455,7 +472,9 @@ export class WclapBridges {
         plugin.pendingState = null
         if (isNull(bytes) || loaded.state === 0) {return}
         loaded.readSource = {bytes, cursor: 0}
+        plugin.loadingState = true
         const ok = this.#call(loaded, loaded.state + ClapAbi.State.LOAD, loaded.plugin, loaded.istream)
+        plugin.loadingState = false
         loaded.readSource = null
         plugin.knownState = bytes
         if (ok === 0) {
@@ -723,7 +742,7 @@ export class WclapBridges {
                 plugin.stateEdited = true
             }))
         this.#setFn(loaded, paramsExt + ClapAbi.HostParams.RESCAN, trampoline(["i32", "i32"], [],
-            () => {if (plugin.loaded === loaded && !this.#inProcess) {this.#publishParams(plugin, loaded)}}))
+            (_host: number, flags: number) => {if (plugin.loaded === loaded && !this.#inProcess) {this.#rescan(plugin, loaded, flags)}}))
         this.#setFn(loaded, paramsExt + ClapAbi.HostParams.CLEAR, trampoline(["i32", "i32", "i32"], [], () => {}))
         this.#setFn(loaded, paramsExt + ClapAbi.HostParams.REQUEST_FLUSH, trampoline(["i32"], [],
             () => {plugin.flushRequested = true}))
