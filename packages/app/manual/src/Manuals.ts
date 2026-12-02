@@ -84,6 +84,7 @@ export const Manuals: ReadonlyArray<Manual> = [
                 label: "Audio FX",
                 files: [
                     {type: "page", label: "Autotune", path: "/manuals/devices/audio/autotune", icon: IconSymbol.Note},
+                    {type: "page", label: "Compact Gate", path: "/manuals/devices/audio/linear-matrix-ducker", icon: IconSymbol.Compressor},
                     {type: "page", label: "Compressor", path: "/manuals/devices/audio/compressor", icon: IconSymbol.Compressor},
                     {type: "page", label: "Convolver", path: "/manuals/devices/audio/convolver", icon: IconSymbol.Convolver},
                     {type: "page", label: "Corrode", path: "/manuals/devices/audio/corrode", icon: IconSymbol.Noise},
