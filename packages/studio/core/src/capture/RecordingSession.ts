@@ -135,6 +135,7 @@ export class RecordingSession {
         const finish = (): void => {
             if (finished) {return}
             finished = true
+            console.debug("[RecordingSession] stop", {position: engine.position.getValue()})
             take.modify(() => terminator.terminate(), false) // finalizes recording
             if (layer.nonEmpty()) {take.mark()} // in a room every take is its own undo step
             this.#setRecording(false)
@@ -158,6 +159,7 @@ export class RecordingSession {
         )
         this.#countIn = countIn && !engine.isPlaying.getValue()
         this.#startPosition = engine.position.getValue()
+        console.debug("[RecordingSession] start", {position: this.#startPosition, countIn, captures: captures.length})
         return terminator
     }
 
