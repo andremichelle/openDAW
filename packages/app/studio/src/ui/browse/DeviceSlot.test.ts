@@ -181,14 +181,14 @@ describe("DeviceSlot", () => {
         project.terminate()
     })
 
-    it("inserts a chain at the slot and replaces one effect with a chain", async () => {
+    it("inserts a chain at the slot as one FX Bundler and replaces one effect with a chain", async () => {
         const {project, host, chain, effectNames} = await rackSetup()
         project.editing.modify(() =>
             DeviceSlot.placePreset(project, {type: "insert", host, accepts: "audio", index: 1}, chain, "", true))
-        expect(effectNames()).toEqual(["DelayDeviceBox", "CompressorDeviceBox", "GateDeviceBox", "ReverbDeviceBox"])
+        expect(effectNames()).toEqual(["DelayDeviceBox", "AudioFxBundlerBox", "ReverbDeviceBox"])
         project.editing.modify(() =>
             DeviceSlot.placePreset(project, {type: "replace-effect", host, accepts: "audio", index: 0}, chain, "", true))
-        expect(effectNames()).toEqual(["CompressorDeviceBox", "GateDeviceBox", "CompressorDeviceBox", "GateDeviceBox", "ReverbDeviceBox"])
+        expect(effectNames()).toEqual(["AudioFxBundlerBox", "AudioFxBundlerBox", "ReverbDeviceBox"])
     })
 
     it("lists racks only where a whole unit can go", async () => {
@@ -315,10 +315,10 @@ describe("DeviceSlot", () => {
     it("appends an FX Composite entry from a chain preset, a misfit leaves no entry behind", async () => {
         const {project, slot, chain, entryNames} = await entrySetup()
         expect(project.editing.modify(() => DeviceSlot.placePreset(project, slot, chain, "", true)).unwrap()).true
-        expect(entryNames()).toEqual([["CompressorDeviceBox", "GateDeviceBox"]])
+        expect(entryNames()).toEqual([["AudioFxBundlerBox"]])
         const garbage = new Uint8Array(16).buffer
         expect(project.editing.modify(() => DeviceSlot.placePreset(project, slot, garbage, "", true)).unwrap()).false
-        expect(entryNames()).toEqual([["CompressorDeviceBox", "GateDeviceBox"]])
+        expect(entryNames()).toEqual([["AudioFxBundlerBox"]])
     })
 })
 

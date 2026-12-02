@@ -496,6 +496,8 @@ export interface MIDIEffects {
     "Zeitgeist": ZeitgeistEffect
     /** {@link SpielwerkEffect} */
     "Spielwerk": SpielwerkEffect
+    /** {@link MIDIFxBundlerEffect} */
+    "FxBundler": MIDIFxBundlerEffect
 }
 
 /**
@@ -1064,6 +1066,81 @@ export interface FrequencySplitEffect extends AudioEffect {
 }
 
 /**
+ * One mapping of an {@link FxBundlerMacro}: the parameter moves by `min + (max - min) * macro value`, in its normalized
+ * range (-1 to 1), from where its own knob stands. A min above max reverses the direction.
+ * @group Audio Effects
+ */
+export interface FxBundlerMapping {
+    /** Offset at macro value 0 (-1 to 1, default 0) */
+    min: bipolar
+    /** Offset at macro value 1 (-1 to 1, default 0.5) */
+    max: bipolar
+    /** Remove the mapping */
+    remove(): void
+}
+
+/**
+ * A macro of an FX Bundler: one value that moves every mapped parameter inside the bundler
+ * @group Audio Effects
+ */
+export interface FxBundlerMacro {
+    /** Name shown in the bundler */
+    label: string
+    /** Macro value (0 to 1, default 0) */
+    value: unitValue
+    /** The parameters this macro moves */
+    readonly mappings: ReadonlyArray<FxBundlerMapping>
+    /**
+     * Map a parameter of a device inside the bundler
+     * @param target - A device in the bundler's chain, or an inner bundler or its macro, never a device inside that inner bundler
+     * @param parameter - Parameter path, e.g. `"feedback"`
+     * @param range - Offsets at macro 0 and 1 (default 0 and 0.5)
+     * @example
+     * ```ts
+     * const bundler = synth.addAudioEffect("FxBundler")
+     * const delay = bundler.addAudioEffect("Delay")
+     * bundler.addMacro({label: "Space"}).map(delay, "feedback", {min: 0, max: 0.4})
+     * ```
+     */
+    map<T extends Automatable>(target: T, parameter: ParameterPath<T>, range?: Partial<Pick<FxBundlerMapping, "min" | "max">>): FxBundlerMapping
+    /** Remove the macro and its mappings */
+    remove(): void
+}
+
+/**
+ * The macros of an FX Bundler
+ * @group Audio Effects
+ */
+export interface FxBundlerMacros {
+    /** Macros ordered by index */
+    readonly macros: ReadonlyArray<FxBundlerMacro>
+    /** Add a macro */
+    addMacro(props?: Partial<Pick<FxBundlerMacro, "label" | "value">>): FxBundlerMacro
+}
+
+/**
+ * Holds a chain of audio effects as one device, blended with the dry input, with macros
+ * @group Audio Effects
+ */
+export interface AudioFxBundlerEffect extends AudioEffect, AudioEffectHost, FxBundlerMacros {
+    /** Always "FxBundler" */
+    readonly key: "FxBundler"
+    /** Level of the input in dB (default -inf) */
+    dry: float
+    /** Level of the chain in dB (default 0) */
+    wet: float
+}
+
+/**
+ * Holds a chain of MIDI effects as one device, with macros
+ * @group MIDI Effects
+ */
+export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundlerMacros {
+    /** Always "FxBundler" */
+    readonly key: "FxBundler"
+}
+
+/**
  * Audio effect types by key. Use the keys with {@link AudioEffectHost.addAudioEffect}
  * @group Audio Effects
  */
@@ -1114,6 +1191,8 @@ export interface AudioEffects {
     "MidSideSplit": MidSideSplitEffect
     /** {@link FrequencySplitEffect} */
     "FrequencySplit": FrequencySplitEffect
+    /** {@link AudioFxBundlerEffect} */
+    "FxBundler": AudioFxBundlerEffect
 }
 
 /**
@@ -2998,6 +3077,7 @@ export type Automatable =
     | GrooveShuffle
     | AnyModulator
     | Modulation
+    | FxBundlerMacro
 
 // ---------------------------------------------------------------------------------------------------------
 // Audio units

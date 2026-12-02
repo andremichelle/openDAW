@@ -7,6 +7,8 @@ import {
     PlayfieldDeviceBox,
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
@@ -716,6 +718,42 @@ export namespace EffectFactories {
             })
     }
 
+    export const AudioFxBundler: EffectFactory = {
+        defaultName: "FX Bundler",
+        defaultIcon: IconSymbol.Chain,
+        briefDescription: "Bundles effects",
+        description: "Holds a chain of audio effects as one device, with a dry/wet mix and macros",
+        manualPage: DeviceManualUrls.FxBundler,
+        separatorBefore: false,
+        external: false,
+        type: "audio",
+        boxName: "AudioFxBundlerBox",
+        create: ({boxGraph}, hostField, index) =>
+            AudioFxBundlerBox.create(boxGraph, UUID.generate(), box => {
+                box.label.setValue("FX Bundler")
+                box.index.setValue(index)
+                box.host.refer(hostField)
+            })
+    }
+
+    export const MidiFxBundler: EffectFactory = {
+        defaultName: "FX Bundler",
+        defaultIcon: IconSymbol.Chain,
+        briefDescription: "Bundles effects",
+        description: "Holds a chain of MIDI effects as one device, with macros",
+        manualPage: DeviceManualUrls.FxBundler,
+        separatorBefore: false,
+        external: false,
+        type: "midi",
+        boxName: "MidiFxBundlerBox",
+        create: ({boxGraph}, hostField, index) =>
+            MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {
+                box.label.setValue("FX Bundler")
+                box.index.setValue(index)
+                box.host.refer(hostField)
+            })
+    }
+
     // The stereo SPLIT: unlike the plain stack its entries are FIXED — the engine feeds entry 0 the left
     // channel and entry 1 the right, so the two are created here and the UI offers no add / remove.
     export const StereoComposite: EffectFactory = {
@@ -793,6 +831,7 @@ export namespace EffectFactories {
     }
 
     export const MidiNamed = {
+        MidiFxBundler,   // FX Bundler
         Arpeggio,
         ChordKeys,
         Euclid,
@@ -810,6 +849,7 @@ export namespace EffectFactories {
         StereoComposite,      // Stereo Split
         MidSideComposite,     // Mid/Side Split
         FrequencySplit,       // Frequency Split
+        AudioFxBundler,       // FX Bundler
         Autotune,
         Compressor,
         Convolver,

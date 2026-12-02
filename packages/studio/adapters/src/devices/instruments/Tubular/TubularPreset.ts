@@ -3,7 +3,7 @@ import {Int32Field} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {Dx7Sysex} from "./Dx7Sysex"
 
-type VoiceField = Int32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation>
+type VoiceField = Int32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation | Pointers.MacroMapping>
 
 // Moves a 155-byte DX7 voice into and out of a TubularDeviceBox. Box operators are OP1..OP6 (panel order),
 // the voice stores OP6 first. Call `apply` inside `editing.modify` so a load is one undoable transaction.

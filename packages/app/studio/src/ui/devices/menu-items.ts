@@ -9,8 +9,7 @@ import {
     InstrumentCompositeBoxAdapter,
     InstrumentCompositeCellBoxAdapter,
     InstrumentFactories,
-    PlayfieldDeviceBoxAdapter,
-    PresetHeader
+    PlayfieldDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {
     AudioUnitAsLayer, AudioUnitsClipboard, ClipboardManager, DevicesClipboard, EffectBox, EffectFactories, MenuItem, NestedHostExit, PadsClipboard,
@@ -19,13 +18,12 @@ import {
 import {Dialogs} from "@/ui/components/dialogs"
 import {IndexedBox, PrimitiveField, PrimitiveValues, Vertex} from "@opendaw/lib-box"
 import {Editing, int, isDefined, isInstanceOf, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
-import {Promises} from "@opendaw/lib-runtime"
 import {Clipboard} from "@opendaw/lib-dom"
 import {InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {openManual} from "@/ui/manuals"
-import {PresetEffectKind, PresetService} from "@/ui/browse/PresetService"
+import {PresetEffectKind} from "@/ui/browse/PresetService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
@@ -198,7 +196,15 @@ export namespace MenuItems {
                         .filter((box): box is EffectBox => box.tags.deviceType === "audio-effect")
                     const attempt = project.api.wrapEffectsIntoComposite(boxes)
                     if (attempt.isFailure()) {console.debug(attempt.failureReason())}
-                }))
+                })),
+            MenuItem.default({label: "Wrap into FX Bundler"})
+                .setTriggerProcedure(() => {
+                    const boxes = selectedInChain(service, device).map(({box}) => box)
+                        .filter((box): box is EffectBox => box.tags.deviceType === device.type)
+                    editing.modify(() => project.api.wrapEffectsIntoBundler(boxes)).ifSome(attempt => {
+                        if (attempt.isFailure()) {RuntimeNotifier.notify({message: attempt.failureReason(), icon: "Warning"})}
+                    })
+                })
         )
         populatePresetSubmenu(parent, service, host, {kind: "effect-context", device})
         parent.addMenuItem(
@@ -286,29 +292,6 @@ export namespace MenuItems {
                     adapter.type === "audio-effect" || adapter.type === "midi-effect")
                 .toSorted((a, b) => a.indexField.getValue() - b.indexField.getValue()), [])
 
-    const saveSingleOrChain = async (actions: PresetService,
-                                     kind: PresetEffectKind,
-                                     chainKind: PresetHeader.ChainKind,
-                                     kindLabel: string,
-                                     effect: EffectDeviceBoxAdapter): Promise<void> => {
-        const deviceKey = EffectFactories.keyOfBox(effect.box)
-        if (!isDefined(deviceKey)) {return actions.saveAsChainPreset(chainKind, [effect.box as IndexedBox])}
-        const choice = await Promises.tryCatch(RuntimeNotifier.approve({
-            headline: "Save as Effect Chain or Device Preset?",
-            message: `Only one ${kindLabel} effect on this audio unit. `
-                + `Save it as a single device preset or as an Effect Chain?`,
-            approveText: "Effect Chain",
-            cancelText: "Device Preset"
-        }))
-        if (choice.status === "rejected") {return}
-        const effectBox = effect.box as IndexedBox
-        if (choice.value) {
-            await actions.saveAsChainPreset(chainKind, [effectBox])
-        } else {
-            await actions.saveAsSingleEffectPreset(kind, deviceKey, effectBox)
-        }
-    }
-
     const populatePresetSubmenu = (parent: MenuItem,
                                    service: StudioService,
                                    host: DeviceHost,
@@ -342,43 +325,6 @@ export namespace MenuItems {
                         submenu.addMenuItem(MenuItem.default({label: "Save Entire Audio-Unit Chain"})
                             .setTriggerProcedure(() => presets.saveAsRackPreset(instrumentTarget.uuid, [])
                                 .catch(console.warn)))
-                    }
-                    const chainKindCandidates: ReadonlyArray<PresetEffectKind> = context.kind === "effect-context"
-                        ? [context.device.type === "audio-effect" ? "audio-effect" : "midi-effect"]
-                        : ["audio-effect", "midi-effect"]
-                    for (const kind of chainKindCandidates) {
-                        const chainKind = kind === "audio-effect"
-                            ? PresetHeader.ChainKind.Audio
-                            : PresetHeader.ChainKind.Midi
-                        const kindLabel = kind === "audio-effect" ? "Audio" : "MIDI"
-                        if (context.kind === "effect-context") {
-                            const effects = sameKindEffectsInHost(service, host, kind)
-                            const selectable = effects.length >= 2
-                            const label = selectable
-                                ? `Save ${kindLabel} Effect Chain (${effects.length})`
-                                : `Save ${kindLabel} Effect Chain`
-                            submenu.addMenuItem(MenuItem.default({label, selectable})
-                                .setTriggerProcedure(() => presets.saveAsChainPreset(
-                                    chainKind, effects.map(adapter => adapter.box as IndexedBox))
-                                    .catch(console.warn)))
-                        } else {
-                            const effects = allEffectsInHost(service, host, kind)
-                            const selectable = effects.length >= 1
-                            const label = effects.length >= 2
-                                ? `Save ${kindLabel} Effect Chain (${effects.length})`
-                                : `Save ${kindLabel} Effect Chain`
-                            submenu.addMenuItem(MenuItem.default({label, selectable})
-                                .setTriggerProcedure(() => {
-                                    if (effects.length === 1) {
-                                        saveSingleOrChain(presets, kind, chainKind, kindLabel, effects[0])
-                                            .catch(console.warn)
-                                    } else {
-                                        presets.saveAsChainPreset(chainKind,
-                                            effects.map(adapter => adapter.box as IndexedBox))
-                                            .catch(console.warn)
-                                    }
-                                }))
-                        }
                     }
                     const overwrites = overwriteItems(service, host, context, instrumentTarget)
                     submenu.addMenuItem(MenuItem.default({

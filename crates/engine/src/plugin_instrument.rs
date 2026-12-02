@@ -141,7 +141,26 @@ impl PluginInstrument {
         if changed { self.reset(); }
     }
 
+    // the midi effects in the pull chain, from the note source up
+    #[cfg(test)]
+    pub(crate) fn pulled_midi_effects(&self) -> alloc::vec::Vec<[u8; 16]> {
+        let mut uuids = alloc::vec::Vec::new();
+        let mut link = self.pull_chain.clone();
+        while let Some(current) = link {
+            link = match current {
+                PullLink::MidiFx {effect, upstream} => {
+                    uuids.push(effect.box_uuid());
+                    Some((*upstream).clone())
+                }
+                PullLink::PadRoute {upstream, ..} => Some((*upstream).clone()),
+                _ => None
+            };
+        }
+        uuids.reverse();
+        uuids
+    }
     /// The peak/RMS broadcast slot of this instrument's output.
+
     pub(crate) fn meter_slot(&self) -> engine_env::telemetry::BroadcastSlot {
         self.meter.slot()
     }

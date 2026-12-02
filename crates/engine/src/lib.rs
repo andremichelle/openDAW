@@ -480,6 +480,7 @@ use audio_unit::{AudioUnitBinding, Members};
 mod composite;
 mod pad_route;
 mod effect_composite;
+mod fx_bundler;
 
 mod param_automation;
 mod modulation;
@@ -1758,6 +1759,12 @@ struct Engine {
     // `MIDIOutputBox` targets (see `sync_midi_targets`). Shared with the per-unit MidiOut nodes.
     midi_out: midi_output::SharedMidiOut,
     modulators: Rc<RefCell<modulation::ModulatorTable>>,
+    // live FxBundlerMappingBox count, so a project without macros skips the mapping scan
+    macro_mappings: Rc<core::cell::Cell<usize>>,
+    // the knobs of automated or modulated bundler macros, owned by their bundler bindings
+    macro_knobs: Rc<RefCell<Vec<alloc::rc::Weak<param_automation::ParamHandle>>>>,
+    // the macros whose value is being bound right now, a mapping loop from raw data stops at the first repeat
+    binding_macros: Vec<Uuid>,
     // The free-running modulation clock: it integrates while the pulse flow stays continuous and re-anchors
     // to the position's wall-clock seconds on a start, stop or jump.
     modulation_free: f64,
@@ -1837,6 +1844,9 @@ impl Engine {
             broadcasts: broadcast::Broadcasts::default(),
             midi_out: midi_output::shared_midi_out(),
             modulators: Rc::new(RefCell::new(modulation::ModulatorTable::new())),
+            macro_mappings: Rc::new(core::cell::Cell::new(0)),
+            macro_knobs: Rc::new(RefCell::new(Vec::new())),
+            binding_macros: Vec::new(),
             modulation_free: f64::NAN,
             modulation_position: f64::NAN,
             modulation_playing: false,
@@ -2612,6 +2622,7 @@ impl Engine {
         self.observe_midi_outputs();
         // Before the units reconcile: `observe_param` resolves each assignment's source through this table.
         self.observe_modulators();
+        self.observe_macro_mappings();
         self.observe_audio_units();
         self.observe_audio_files();
         self.observe_soundfont_files();
@@ -2661,6 +2672,8 @@ impl Engine {
             modulators.record_history();
             modulators.publish_phases();
         }
+        self.macro_knobs.borrow_mut().retain(|knob| knob.upgrade()
+            .map(|handle| {handle.resolve_split(position, free_running);}).is_some());
         self.modulation_free = free_running + quantum_pulses;
         self.modulation_position = position + if playing {quantum_pulses} else {0.0};
         self.modulation_playing = playing;
@@ -2967,6 +2980,18 @@ impl Engine {
                 Update::Delete {uuid, name, ..} if name == "AudioFileBox" => {
                     unsafe { SAMPLES.get() }.free(*uuid);
                 }
+                _ => {}
+            }
+        }));
+    }
+
+    fn observe_macro_mappings(&mut self) {
+        self.macro_mappings.set(self.graph.find_all_by_name("FxBundlerMappingBox").len());
+        let count = self.macro_mappings.clone();
+        self.graph.subscribe_box_lifecycle(Box::new(move |_graph, update| {
+            match update {
+                Update::New {name, ..} if name == "FxBundlerMappingBox" => count.set(count.get() + 1),
+                Update::Delete {name, ..} if name == "FxBundlerMappingBox" => count.set(count.get().saturating_sub(1)),
                 _ => {}
             }
         }));

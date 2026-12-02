@@ -38,6 +38,7 @@ export namespace DeviceManualUrls {
     export const Waveshaper = "manuals/devices/audio/waveshaper"
     export const Werkstatt = "manuals/devices/audio/werkstatt"
     export const AudioEffectComposite = "manuals/devices/audio/effect-composite"
+    export const FxBundler = "manuals/devices/audio/fx-bundler"
     export const StereoComposite = "manuals/devices/audio/stereo-composite"
     export const MidSideComposite = "manuals/devices/audio/mid-side-composite"
 

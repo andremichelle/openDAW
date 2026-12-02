@@ -13,7 +13,7 @@ import {TrackType} from "../../timeline/TrackType"
 import {AudioUnitBoxAdapter} from "../../audio-unit/AudioUnitBoxAdapter"
 import {SurgeonModel} from "./Surgeon/SurgeonModel"
 
-type ParameterPointers = Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation
+type ParameterPointers = Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation | Pointers.MacroMapping
 type ParameterField = Int32Field<ParameterPointers> | Float32Field<ParameterPointers>
 type PlainField = Int32Field | Float32Field
 

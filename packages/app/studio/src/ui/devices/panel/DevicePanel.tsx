@@ -130,6 +130,9 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             // A composite ENTRY is a host in its own right, but hosts no instrument: its signal comes from the
             // composite. The instrument slot shows the way back out instead (see `updateDom`).
             visitAudioEffectCompositeCellBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
+            // a bundler hosts its chain and no instrument, like a composite entry
+            visitAudioFxBundlerBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
+            visitMidiFxBundlerBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
             visitInstrumentCompositeCellBox: (box: InstrumentCompositeCellBox): Context => ({
                 deviceHost,
                 instrument: project.boxAdapters.adapterFor(box, InstrumentCompositeCellBoxAdapter).input.adapter()

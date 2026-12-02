@@ -4,6 +4,8 @@ import {
     ArpeggioDeviceBox,
     AudioBusBox,
     AudioEffectCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     AudioSinkDeviceBox,
     AutotuneDeviceBox,
     FrequencySplitBox,
@@ -70,6 +72,7 @@ import {
 } from "@opendaw/studio-boxes"
 import {ArpeggioDeviceEditor} from "@/ui/devices/midi-effects/ArpeggioDeviceEditor.tsx"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
+import {FxBundlerDeviceEditor} from "@/ui/devices/fx-bundler/FxBundlerDeviceEditor"
 import {FrequencySplitDeviceEditor} from "@/ui/devices/audio-effects/FrequencySplit/FrequencySplitDeviceEditor"
 import {EffectFactories as CoreEffectFactories} from "@opendaw/studio-core"
 import {
@@ -77,6 +80,8 @@ import {
     ArpeggioDeviceBoxAdapter,
     AudioBusBoxAdapter,
     AudioEffectCompositeBoxAdapter,
+    AudioFxBundlerDeviceBoxAdapter,
+    MidiFxBundlerDeviceBoxAdapter,
     AudioSinkDeviceBoxAdapter,
     AutotuneDeviceBoxAdapter,
     FrequencySplitBoxAdapter,
@@ -260,6 +265,13 @@ export namespace DeviceEditorFactory {
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, WclapMidiEffectBoxAdapter)}
                                    deviceHost={deviceHost}/>
+            ),
+            visitMidiFxBundlerBox: (box: MidiFxBundlerBox) => (
+                <FxBundlerDeviceEditor lifecycle={lifecycle}
+                                       service={service}
+                                       adapter={service.project.boxAdapters.adapterFor(box, MidiFxBundlerDeviceBoxAdapter)}
+                                       deviceHost={deviceHost}
+                                       icon={CoreEffectFactories.MidiNamed.MidiFxBundler.defaultIcon}/>
             ),
             visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => (
                 <ZeitgeistDeviceEditor lifecycle={lifecycle}
@@ -457,6 +469,13 @@ export namespace DeviceEditorFactory {
                                            adapter={service.project.boxAdapters
                                                .adapterFor(box, UnknownAudioEffectDeviceBoxAdapter)}
                                            deviceHost={deviceHost}/>
+            ),
+            visitAudioFxBundlerBox: (box: AudioFxBundlerBox) => (
+                <FxBundlerDeviceEditor lifecycle={lifecycle}
+                                       service={service}
+                                       adapter={service.project.boxAdapters.adapterFor(box, AudioFxBundlerDeviceBoxAdapter)}
+                                       deviceHost={deviceHost}
+                                       icon={CoreEffectFactories.AudioNamed.AudioFxBundler.defaultIcon}/>
             ),
             visitAudioEffectCompositeBox: (box: AudioEffectCompositeBox) => (
                 <AudioEffectCompositeDeviceEditor lifecycle={lifecycle}

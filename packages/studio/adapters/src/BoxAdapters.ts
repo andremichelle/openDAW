@@ -95,6 +95,10 @@ import {
     EuclidDeviceBox,
     PitchDeviceBox,
     AudioEffectCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
+    FxBundlerMacroBox,
+    FxBundlerMappingBox,
     AudioEffectCompositeCellBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
@@ -207,6 +211,10 @@ import {StereoCompositeBoxAdapter} from "./devices/audio-effects/StereoComposite
 import {FrequencySplitBoxAdapter} from "./devices/audio-effects/FrequencySplitBoxAdapter"
 import {MidSideCompositeBoxAdapter} from "./devices/audio-effects/MidSideCompositeBoxAdapter"
 import {AudioEffectCompositeCellBoxAdapter} from "./devices/audio-effects/AudioEffectComposite/AudioEffectCompositeCellBoxAdapter"
+import {AudioFxBundlerDeviceBoxAdapter} from "./devices/fx-bundler/AudioFxBundlerDeviceBoxAdapter"
+import {MidiFxBundlerDeviceBoxAdapter} from "./devices/fx-bundler/MidiFxBundlerDeviceBoxAdapter"
+import {FxBundlerMacroBoxAdapter} from "./devices/fx-bundler/FxBundlerMacroBoxAdapter"
+import {FxBundlerMappingBoxAdapter} from "./devices/fx-bundler/FxBundlerMappingBoxAdapter"
 import {BoxAdaptersContext} from "./BoxAdaptersContext"
 import {BoxAdapter} from "./BoxAdapter"
 import {ZeitgeistDeviceBoxAdapter} from "./devices/midi-effects/ZeitgeistDeviceBoxAdapter"
@@ -408,6 +416,10 @@ export class BoxAdapters implements Terminable {
             visitPlayfieldSampleBox: (box: PlayfieldSampleBox) => new PlayfieldSampleBoxAdapter(this.#context, box),
             visitAudioEffectCompositeBox: (box: AudioEffectCompositeBox) => new AudioEffectCompositeBoxAdapter(this.#context, box),
             visitAudioEffectCompositeCellBox: (box: AudioEffectCompositeCellBox) => new AudioEffectCompositeCellBoxAdapter(this.#context, box),
+            visitAudioFxBundlerBox: (box: AudioFxBundlerBox) => new AudioFxBundlerDeviceBoxAdapter(this.#context, box),
+            visitMidiFxBundlerBox: (box: MidiFxBundlerBox) => new MidiFxBundlerDeviceBoxAdapter(this.#context, box),
+            visitFxBundlerMacroBox: (box: FxBundlerMacroBox) => new FxBundlerMacroBoxAdapter(this.#context, box),
+            visitFxBundlerMappingBox: (box: FxBundlerMappingBox) => new FxBundlerMappingBoxAdapter(this.#context, box),
             visitStereoCompositeBox: (box: StereoCompositeBox) => new StereoCompositeBoxAdapter(this.#context, box),
             visitFrequencySplitBox: (box: FrequencySplitBox) => new FrequencySplitBoxAdapter(this.#context, box),
             visitMidSideCompositeBox: (box: MidSideCompositeBox) => new MidSideCompositeBoxAdapter(this.#context, box),

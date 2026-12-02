@@ -79,6 +79,10 @@ import {AudioEffectCompositeCellBox} from "./audio-effects/AudioEffectCompositeC
 import {StereoCompositeBox} from "./audio-effects/StereoCompositeBox"
 import {FrequencySplitBox} from "./audio-effects/FrequencySplitBox"
 import {MidSideCompositeBox} from "./audio-effects/MidSideCompositeBox"
+import {AudioFxBundlerBox} from "./fx-bundler/AudioFxBundlerBox"
+import {MidiFxBundlerBox} from "./fx-bundler/MidiFxBundlerBox"
+import {FxBundlerMacroBox} from "./fx-bundler/FxBundlerMacroBox"
+import {FxBundlerMappingBox} from "./fx-bundler/FxBundlerMappingBox"
 import {ConvolverDeviceBox} from "./audio-effects/ConvolverDeviceBox"
 import {AudioSinkDeviceBox} from "./audio-effects/AudioSinkDeviceBox"
 
@@ -166,6 +170,10 @@ export const DeviceDefinitions = [
     StereoCompositeBox,
     FrequencySplitBox,
     MidSideCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
+    FxBundlerMacroBox,
+    FxBundlerMappingBox,
     AudioSinkDeviceBox,
     SurgeonDeviceBox
 ]

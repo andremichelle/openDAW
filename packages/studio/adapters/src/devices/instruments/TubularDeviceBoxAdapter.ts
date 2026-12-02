@@ -70,7 +70,7 @@ export namespace Tubular {
     })
 }
 
-type ParameterField = Int32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation>
+type ParameterField = Int32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation | Pointers.MacroMapping>
 
 export class TubularDeviceBoxAdapter implements InstrumentDeviceBoxAdapter {
     readonly type = "instrument"

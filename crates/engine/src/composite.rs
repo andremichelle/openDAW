@@ -21,7 +21,7 @@ use alloc::rc::Rc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
-use abi::{DEVICE_KIND_INSTRUMENT, DEVICE_KIND_MIDI_EFFECT};
+use abi::DEVICE_KIND_INSTRUMENT;
 use bindings::indexed_collection::IndexedCollection;
 use bindings::value_collection::ValueCollection;
 use boxgraph::address::{Address, Uuid};
@@ -297,6 +297,20 @@ impl CompositeBinding {
         }
     }
 
+    pub(crate) fn for_each_member(&mut self, visit: &mut dyn FnMut(&mut Member)) {
+        for member in &mut self.unit_midi_members { visit(member); }
+        for child in &mut self.members {
+            match &mut child.body {
+                ChildBody::Slot {cluster, ..} => cluster.for_each_member(visit),
+                ChildBody::Nested {binding} => binding.for_each_member(visit),
+                ChildBody::NestedCell {binding, audio, ..} => {
+                    binding.for_each_member(visit);
+                    for member in audio.iter_mut() { visit(member); }
+                }
+            }
+        }
+    }
+
     /// Visit every layer's MIDI Output (recursing into nested composites), for the unit's CC automation re-bind.
     pub(crate) fn for_each_midi_out(&mut self, visit: &mut dyn FnMut(&mut MidiOutDevice)) {
         for child in &mut self.members {
@@ -318,9 +332,7 @@ impl CompositeBinding {
                 ChildBody::Nested {binding} => binding.for_each_sidechain(visit),
                 ChildBody::NestedCell {binding, audio, ..} => {
                     binding.for_each_sidechain(visit);
-                    for member in audio.iter_mut() {
-                        if let Some(sidechain) = &mut member.sidechain { visit(sidechain); }
-                    }
+                    for member in audio.iter_mut() { crate::audio_unit::visit_member_sidechains(member, visit); }
                 }
             }
         }
@@ -796,16 +808,13 @@ impl Engine {
                     let mut midi_pool: BTreeMap<Uuid, Member> = BTreeMap::new();
                     let mut midi_members: Vec<Member> = Vec::new();
                     for midi_uuid in midi_uuids.iter().copied() {
-                        let midi_device = self.graph.find_box(&midi_uuid).and_then(|device_box| self.device_for_type(&device_box.name));
-                        if let Some(midi_device) = midi_device.filter(|device| device.kind == DEVICE_KIND_MIDI_EFFECT) {
-                            midi_members.push(self.take_or_build_midi(&mut midi_pool, midi_uuid, midi_device, invalidate, &rewire));
+                        if let Some(member) = self.take_or_build_midi_member(&mut midi_pool, midi_uuid, invalidate, &rewire) {
+                            midi_members.push(member);
                         }
                     }
                     let mut fold: Vec<Rc<PluginMidiEffect>> = unit_midi.to_vec();
-                    for member in midi_members.iter().filter(|member| self.device_enabled(member.uuid)) {
-                        if let crate::audio_unit::ProcHandle::Midi(effect) = &member.proc {
-                            fold.push(effect.clone());
-                        }
+                    for member in &midi_members {
+                        self.enabled_midi_effects(member, &mut fold);
                     }
                     let binding = self.build_composite(track_sets, nested_uuid, &nested_spec, signal, invalidate, midi_members, fold);
                     let (audio, edges, output, output_node) = self.wire_cell_audio(&mut BTreeMap::new(), &audio_uuids, binding.sum_buffer.clone(), binding.sum_id, signal, invalidate, &rewire);
@@ -1079,6 +1088,7 @@ impl Engine {
             match &member.proc {
                 crate::audio_unit::ProcHandle::Audio(node) => node.borrow_mut().set_audio_source(output.clone()),
                 crate::audio_unit::ProcHandle::EffectComposite(effect_binding) => effect_binding.set_audio_source(output.clone()),
+                crate::audio_unit::ProcHandle::FxBundler(bundler) => bundler.set_audio_source(output.clone()),
                 crate::audio_unit::ProcHandle::Sink(sink) => sink.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => {}
             }

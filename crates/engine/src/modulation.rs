@@ -445,7 +445,39 @@ impl BoundModulation {
     }
 }
 
-pub(crate) type ModulationChain = Rc<[BoundModulation]>;
+// an FX Bundler macro mapping, `min + (max - min) * value` in the parameter's normalized range
+pub(crate) struct BoundMapping {
+    pub(crate) value: Rc<Cell<f32>>,
+    pub(crate) value_handle: Option<crate::param_automation::ParamHandle>,
+    pub(crate) min: Rc<Cell<f32>>,
+    pub(crate) max: Rc<Cell<f32>>
+}
+
+impl BoundMapping {
+    fn offset_at(&self, automation_position: f64, modulation_position: f64, quanta_back: usize) -> f32 {
+        let value = match &self.value_handle {
+            Some(handle) => {
+                let (value, kind, modulation) = handle.resolve_lagged(&crate::playhead_history::Lagged {
+                    automation: automation_position, modulation: modulation_position, quanta_back});
+                crate::audio_unit::params::host_float(value, kind, modulation, &math::value_mapping::Linear::unipolar())
+            }
+            None => self.value.get()
+        };
+        let min = self.min.get();
+        min + (self.max.get() - min) * value
+    }
+}
+
+pub(crate) enum BoundTerm {
+    Assignment(BoundModulation),
+    Mapping(BoundMapping)
+}
+
+impl From<BoundModulation> for BoundTerm {
+    fn from(assignment: BoundModulation) -> Self {BoundTerm::Assignment(assignment)}
+}
+
+pub(crate) type ModulationChain = Rc<[BoundTerm]>;
 
 /// NaN, not 0.0, when nothing contributes: a zero sum would still send the parameter down the device's
 /// modulated path, where the mapping round-trip can shift it by a float epsilon.
@@ -467,12 +499,24 @@ pub(crate) fn modulation_sum_lagged(chain: Option<&ModulationChain>, automation_
     };
     let mut sum = 0.0;
     let mut contributes = false;
-    for bound in chain.iter() {
-        if !bound.enabled.get() || !bound.modulator.enabled.get() {
-            continue;
+    for term in chain.iter() {
+        match term {
+            BoundTerm::Assignment(bound) => {
+                if !bound.enabled.get() || !bound.modulator.enabled.get() {
+                    continue;
+                }
+                sum += bound.depth_at(automation_position, position) * bound.modulator.value_lagged(quanta_back);
+                contributes = true;
+            }
+            BoundTerm::Mapping(mapping) => {
+                // a zero offset leaves the parameter on its unmodulated path, bit-identical to an unmapped one
+                let offset = mapping.offset_at(automation_position, position, quanta_back);
+                if offset != 0.0 {
+                    sum += offset;
+                    contributes = true;
+                }
+            }
         }
-        sum += bound.depth_at(automation_position, position) * bound.modulator.value_lagged(quanta_back);
-        contributes = true;
     }
     if contributes {sum} else {f32::NAN}
 }
@@ -1062,12 +1106,12 @@ mod tests {
     #[test]
     fn the_sum_is_nan_until_something_actually_contributes() {
         let state = Rc::new(ModulatorState::of(ModulatorKind::Lfo(lfo(SHAPE_SQUARE, ONE_BAR))));
-        let bound = |depth: f32, enabled: bool| BoundModulation {
+        let bound = |depth: f32, enabled: bool| BoundTerm::from(BoundModulation {
             modulator: state.clone(),
             depth: Rc::new(Cell::new(depth)),
             depth_handle: None,
             enabled: Rc::new(Cell::new(enabled))
-        };
+        });
         assert!(modulation_sum(None, 0.0).is_nan(), "no chain at all");
         let chain: ModulationChain = Rc::from(Vec::new());
         assert!(modulation_sum(Some(&chain), 0.0).is_nan(), "an empty chain");
@@ -1079,6 +1123,22 @@ mod tests {
         state.enabled.set(true);
         let chain: ModulationChain = Rc::from(alloc::vec![bound(0.5, true), bound(-0.125, true)]);
         assert!((modulation_sum(Some(&chain), 0.0).unwrap_or(0.0) - 0.375).abs() < 1.0e-6, "depths sum");
+    }
+
+    #[test]
+    fn a_macro_mapping_offsets_from_min_to_max_and_reverses() {
+        let mapping = |value: f32, min: f32, max: f32| BoundTerm::Mapping(BoundMapping {
+            value: Rc::new(Cell::new(value)), value_handle: None,
+            min: Rc::new(Cell::new(min)), max: Rc::new(Cell::new(max))
+        });
+        let sum = |terms: alloc::vec::Vec<BoundTerm>| modulation_sum(Some(&Rc::from(terms)), 0.0);
+        assert_eq!(sum(alloc::vec![mapping(0.0, 0.1, 0.5)]), 0.1, "macro at 0 adds min");
+        assert_eq!(sum(alloc::vec![mapping(1.0, 0.1, 0.5)]), 0.5, "macro at 1 adds max");
+        assert!((sum(alloc::vec![mapping(0.5, 0.1, 0.5)]) - 0.3).abs() < 1.0e-6, "linear in between");
+        assert_eq!(sum(alloc::vec![mapping(1.0, 0.5, -0.5)]), -0.5, "min above max reverses");
+        assert!(sum(alloc::vec![mapping(0.0, 0.0, 0.5)]).is_nan(), "a zero offset does not modulate at all");
+        assert!((sum(alloc::vec![mapping(1.0, 0.0, 0.25), mapping(1.0, 0.0, 0.25)]) - 0.5).abs() < 1.0e-6,
+            "mappings of several macros add up");
     }
 
     trait OrZero {fn unwrap_or(self, fallback: f32) -> f32;}

@@ -4,6 +4,8 @@ import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
     ArpeggioDeviceBox,
     AudioEffectCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     AudioEffectCompositeCellBox,
     AudioSinkDeviceBox,
     AutotuneDeviceBox,
@@ -42,13 +44,14 @@ import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
     | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EuclidDeviceBox | VelocityDeviceBox | ZeitgeistDeviceBox
-    | SpielwerkDeviceBox
+    | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | CrusherDeviceBox | DattorroReverbDeviceBox
     | DelayDeviceBox | FoldDeviceBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox | WaveshaperDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
+    | AudioFxBundlerBox
 
 export namespace DeviceBoxes {
     const STEREO_ENTRY_COUNT = 2
@@ -64,7 +67,8 @@ export namespace DeviceBoxes {
         Euclid: "Euclid",
         Velocity: "Velocity",
         Zeitgeist: "Zeitgeist",
-        Spielwerk: "Spielwerk"
+        Spielwerk: "Spielwerk",
+        FxBundler: "FX Bundler"
     }
 
     export const AudioEffectLabels: Record<keyof AudioEffects, string> = {
@@ -72,7 +76,8 @@ export namespace DeviceBoxes {
         DattorroReverb: "Dattorro Reverb", Delay: "Delay", Fold: "Fold", Gate: "Gate", Maximizer: "Maximizer",
         NeuralAmp: "Tone3000", Revamp: "Revamp", Reverb: "Reverb", StereoTool: "Stereo Tool", Tidal: "Tidal",
         Vocoder: "Vocoder", Waveshaper: "Waveshaper", Werkstatt: "Werkstatt", Composite: "FX Composite",
-        StereoSplit: "Stereo Split", MidSideSplit: "Mid/Side Split", FrequencySplit: "Frequency Split", Sink: "Sink"
+        StereoSplit: "Stereo Split", MidSideSplit: "Mid/Side Split", FrequencySplit: "Frequency Split", Sink: "Sink",
+        FxBundler: "FX Bundler"
     }
 
     export const midiEffectKeyOf = (boxName: string): keyof MIDIEffects => {
@@ -86,6 +91,7 @@ export namespace DeviceBoxes {
             case "VelocityDeviceBox": return "Velocity"
             case "ZeitgeistDeviceBox": return "Zeitgeist"
             case "SpielwerkDeviceBox": return "Spielwerk"
+            case "MidiFxBundlerBox": return "FxBundler"
             default: return panic(`Unknown midi-effect box '${boxName}'`)
         }
     }
@@ -115,6 +121,7 @@ export namespace DeviceBoxes {
             case "MidSideCompositeBox": return "MidSideSplit"
             case "FrequencySplitBox": return "FrequencySplit"
             case "AudioSinkDeviceBox": return "Sink"
+            case "AudioFxBundlerBox": return "FxBundler"
             default: return panic(`Unknown audio-effect box '${boxName}'`)
         }
     }
@@ -151,7 +158,7 @@ export namespace DeviceBoxes {
 
     export const isMIDIEffectBox = (boxName: string): boolean =>
         ["ArpeggioDeviceBox", "PitchDeviceBox", "NoteFilterDeviceBox", "ScaleMatrixDeviceBox", "ChordKeysDeviceBox", "EuclidDeviceBox", "VelocityDeviceBox", "ZeitgeistDeviceBox",
-            "SpielwerkDeviceBox"]
+            "SpielwerkDeviceBox", "MidiFxBundlerBox"]
             .includes(boxName)
 
     export const isAudioEffectBox = (boxName: string): boolean =>
@@ -159,7 +166,7 @@ export namespace DeviceBoxes {
             "DattorroReverbDeviceBox", "DelayDeviceBox", "FoldDeviceBox", "GateDeviceBox", "MaximizerDeviceBox",
             "NeuralAmpDeviceBox", "RevampDeviceBox", "ReverbDeviceBox", "StereoToolDeviceBox", "TidalDeviceBox",
             "VocoderDeviceBox", "WaveshaperDeviceBox", "WerkstattDeviceBox", "AudioEffectCompositeBox",
-            "StereoCompositeBox", "MidSideCompositeBox", "FrequencySplitBox", "AudioSinkDeviceBox"].includes(boxName)
+            "StereoCompositeBox", "MidSideCompositeBox", "FrequencySplitBox", "AudioSinkDeviceBox", "AudioFxBundlerBox"].includes(boxName)
 
     export const isInstrumentBox = (boxName: string): boolean =>
         ["VaporisateurDeviceBox", "PlayfieldDeviceBox", "NanoDeviceBox", "SamplerDeviceBox", "SoundfontDeviceBox",
@@ -190,6 +197,12 @@ export namespace DeviceBoxes {
                     box.index.setValue(index)
                     box.host.refer(host)
                     box.version.setValue(1)
+                })
+            case "FxBundler":
+                return MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {
+                    box.label.setValue(label)
+                    box.index.setValue(index)
+                    box.host.refer(host)
                 })
             case "Pitch":
                 return PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
@@ -387,6 +400,12 @@ export namespace DeviceBoxes {
                 })
             case "Werkstatt":
                 return WerkstattDeviceBox.create(boxGraph, UUID.generate(), box => {
+                    box.label.setValue(label)
+                    box.index.setValue(index)
+                    box.host.refer(host)
+                })
+            case "FxBundler":
+                return AudioFxBundlerBox.create(boxGraph, UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

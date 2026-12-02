@@ -1,0 +1,186 @@
+@use "@/mixins"
+@use "@/ui/devices/instruments/SamplerDeviceEditor/shared"
+
+component
+  display: grid
+  grid-template-rows: 22px minmax(0, 1fr) 22px
+  row-gap: 4px
+  min-width: 244px
+  @include mixins.Control
+  width: max-content
+  font-size: 9px
+
+  &.midi
+    grid-template-rows: 22px minmax(0, 1fr)
+
+  > .chain
+    display: flex
+    align-items: center
+    column-gap: 2px
+    padding: 2px 3px
+    border-radius: 2px
+    background-color: rgba(black, 0.2)
+
+    &.insert-into
+      outline: 1px dashed var(--color-red)
+      outline-offset: 1px
+
+    > .icons
+      display: flex
+      align-items: center
+      column-gap: 2px
+      min-height: 18px
+      font-size: 16px
+
+      > .icon
+        display: flex
+        cursor: grab
+
+        > svg
+          padding: 1px
+          border-radius: 2px
+          color: rgba(black, 0.9)
+          background-color: var(--color-blue)
+
+        &.midi > svg
+          background-color: var(--color-orange)
+
+        &.disabled > svg
+          opacity: 0.35
+
+        &.dragging
+          opacity: 0.4
+
+        &.insert-before
+          box-shadow: -2px 0 0 var(--color-red)
+
+        &.insert-after
+          box-shadow: 2px 0 0 var(--color-red)
+
+
+    > .add
+      display: flex
+      align-items: center
+      justify-content: center
+      width: 18px
+      height: 18px
+      font-size: 12px
+      color: var(--color-shadow)
+      cursor: pointer
+
+  > .macros
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 44px 44px 18px 8px
+    grid-template-rows: 16px minmax(0, 1fr)
+    min-height: 0
+    position: relative
+    color: var(--color-dark)
+    --color: var(--color-cream)
+    @include shared.group-body
+
+    > .label
+      @include shared.group-label
+
+      &.value
+        padding: 0 0.5em
+        text-align: right
+
+    > .rows
+      grid-column: 1 / -1
+      --name-inset: 12px
+      row-gap: 4px
+      @include shared.list-rows
+      padding: 4px 8px 4px 0
+      mask-image: linear-gradient(to bottom, transparent, black 4px, black calc(100% - 8px), transparent)
+
+      > .macro, > .mapping
+        flex: 0 0 18px
+        height: 18px
+        display: grid
+        grid-template-columns: minmax(0, 1fr) 44px 44px 18px
+        align-items: center
+
+        > .name, > .target
+          overflow: hidden
+          white-space: nowrap
+          text-overflow: ellipsis
+
+        > .name
+          display: flex
+          align-items: center
+          column-gap: 2px
+          padding: 0 4px 0 0
+          color: var(--color-green)
+
+          > .fold
+            display: flex
+            width: 10px
+            font-size: 10px
+            cursor: pointer
+
+        &.minimized > .name > .fold
+          transform: rotate(-90deg)
+
+        > .target
+          padding: 0 4px 0 var(--name-inset)
+          color: var(--color-dark)
+
+        > label.value
+          @include shared.value-label
+          font-size: 9px
+          line-height: 18px
+          padding: 0 0.5em
+
+        > .remove
+          display: flex
+          justify-content: center
+          font-size: 12px
+          color: var(--color-shadow)
+          cursor: pointer
+
+      > .macro label:not(.name)
+        grid-column: 2 / 4
+        justify-self: end
+        font-size: 9px
+
+      > .hint
+        padding: 0 4px
+        white-space: nowrap
+        color: var(--color-shadow)
+
+      > .add, > .add-parameter
+        flex: 0 0 18px
+        display: flex
+        align-items: center
+        color: var(--color-shadow)
+
+        .add-label
+          margin-right: 4px
+
+        svg
+          font-size: 10px
+
+      > .add
+        justify-content: flex-end
+        color: var(--color-green)
+
+      > .add-parameter
+        padding-left: var(--name-inset)
+
+  > .mix
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr)
+    align-items: center
+    column-gap: 4px
+    padding: 3px 0 0 4px
+    border-top: 1px solid color-mix(in srgb, var(--color) 60%, transparent)
+
+    > .name
+      line-height: 18px
+      color: var(--color-shadow)
+
+    label
+      font-size: 9px
+      justify-self: start
+      justify-content: flex-start
+      text-align: left

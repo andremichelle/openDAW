@@ -69,7 +69,7 @@ export class NeonDeviceBoxAdapter implements InstrumentDeviceBoxAdapter {
 
     #wrapParameters(box: NeonDeviceBox) {
         const VoiceModes = [VoicingMode.Monophonic, VoicingMode.Polyphonic]
-        const czValue = (field: Float32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation>, name: string) =>
+        const czValue = (field: Float32Field<Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation | Pointers.MacroMapping>, name: string) =>
             this.#parametric.createParameter(field, ValueMapping.linear(0, 99),
                 StringMapping.numeric({unit: "", fractionDigits: 0}), name)
         return {

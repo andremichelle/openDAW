@@ -10,7 +10,8 @@ import {
     VelocityDeviceBox,
     ZeitgeistDeviceBox,
     UnknownMidiEffectDeviceBox,
-    WclapMidiEffectBox
+    WclapMidiEffectBox,
+    MidiFxBundlerBox
 } from "@opendaw/studio-boxes"
 import {Box} from "@opendaw/lib-box"
 import {asInstanceOf, bipolar, float, int, Nullable, panic, unitValue} from "@opendaw/lib-std"
@@ -34,10 +35,13 @@ import {
     ScriptSample,
     SpielwerkEffect,
     VelocityEffect,
-    ZeitgeistEffect, UnsupportedMIDIEffect
+    ZeitgeistEffect, UnsupportedMIDIEffect,
+    AnyMIDIEffect, FxBundlerMacro, MIDIFxBundlerEffect
 } from "../../Api"
 import {Context} from "../Context"
-import {EffectDeviceBox, EffectFacade} from "./EffectChain"
+import {EffectChain, EffectDeviceBox, EffectFacade} from "./EffectChain"
+import {DeviceBoxes} from "./DeviceBoxes"
+import {FxBundlerMacros} from "./FxBundlerMacros"
 import {Facades} from "../Facades"
 import {Facade, Props} from "../Common"
 import {GrooveImpls} from "../Grooves"
@@ -50,7 +54,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
 }
 
 export type AnyMIDIEffectImpl = ArpeggioEffectImpl | PitchEffectImpl | NoteFilterEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
-    | EuclidEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | UnsupportedMIDIEffectImpl
+    | EuclidEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
 
@@ -246,6 +250,29 @@ export class SpielwerkEffectImpl extends MIDIEffectFacade<SpielwerkDeviceBox> im
     sample(label: string): ScriptSample {return this.#script.sample(label)}
 }
 
+export class MIDIFxBundlerImpl extends MIDIEffectFacade<MidiFxBundlerBox> implements MIDIFxBundlerEffect {
+    readonly key = "FxBundler" as const
+    readonly #chain: EffectChain<AnyMIDIEffectImpl>
+
+    constructor(context: Context, box: MidiFxBundlerBox) {
+        super(context, box)
+        this.#chain = new EffectChain<AnyMIDIEffectImpl>(context, box.midiEffects, box => MIDIEffectImpls.wrap(context, box))
+    }
+
+    get midiEffects(): ReadonlyArray<AnyMIDIEffect> {return this.#chain.list()}
+    get macros(): ReadonlyArray<FxBundlerMacro> {return FxBundlerMacros.list(this.context, this.box)}
+
+    addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
+        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        return this.#chain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
+            props, index) as unknown as MIDIEffects[K]
+    }
+
+    addMacro(props?: Partial<Pick<FxBundlerMacro, "label" | "value">>): FxBundlerMacro {
+        return FxBundlerMacros.add(this.context, this.box, props)
+    }
+}
+
 export namespace MIDIEffectImpls {
     export const wrap = (context: Context, box: Box): AnyMIDIEffectImpl => context.facade(box, () => {
         if (box instanceof ArpeggioDeviceBox) {return new ArpeggioEffectImpl(context, box)}
@@ -257,6 +284,7 @@ export namespace MIDIEffectImpls {
         if (box instanceof VelocityDeviceBox) {return new VelocityEffectImpl(context, box)}
         if (box instanceof ZeitgeistDeviceBox) {return new ZeitgeistEffectImpl(context, box)}
         if (box instanceof SpielwerkDeviceBox) {return new SpielwerkEffectImpl(context, box)}
+        if (box instanceof MidiFxBundlerBox) {return new MIDIFxBundlerImpl(context, box)}
         if (MIDIEffectImpls.isUnsupportedBox(box)) {return new UnsupportedMIDIEffectImpl(context, box)}
         return panic(`${box.name} is not a supported midi-effect`)
     }) as AnyMIDIEffectImpl
@@ -264,7 +292,7 @@ export namespace MIDIEffectImpls {
     export const isBox = (box: Box): box is MIDIEffectBox =>
         box instanceof ArpeggioDeviceBox || box instanceof PitchDeviceBox || box instanceof VelocityDeviceBox
         || box instanceof NoteFilterDeviceBox || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof EuclidDeviceBox || box instanceof ZeitgeistDeviceBox
-        || box instanceof SpielwerkDeviceBox
+        || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 
     export const isUnsupportedBox = (box: Box): box is UnsupportedMIDIEffectBox =>
         box instanceof WclapMidiEffectBox || box instanceof UnknownMidiEffectDeviceBox

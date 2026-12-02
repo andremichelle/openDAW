@@ -12,7 +12,7 @@ import {TrackType} from "../../timeline/TrackType"
 import {AudioUnitBoxAdapter} from "../../audio-unit/AudioUnitBoxAdapter"
 import {DeviceManualUrls} from "../../DeviceManualUrls"
 
-type ParameterPointers = Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation
+type ParameterPointers = Pointers.Automation | Pointers.MIDIControl | Pointers.Modulation | Pointers.MacroMapping
 
 export class GuitarDeviceBoxAdapter implements InstrumentDeviceBoxAdapter {
     static readonly Modes: ReadonlyArray<string> = ["Chords", "Keys"]

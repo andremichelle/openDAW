@@ -19,12 +19,14 @@ import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {
     AudioBusBox,
     AudioFileBox,
+    AudioFxBundlerBox,
     AudioUnitBox,
     BoxIO,
     BoxVisitor,
     CaptureAudioBox,
     CaptureMidiBox,
     InstrumentCompositeCellBox,
+    MidiFxBundlerBox,
     SoundfontFileBox,
     TrackBox
 } from "@opendaw/studio-boxes"
@@ -285,6 +287,33 @@ export namespace PresetDecoder {
             : sourceAudioUnit.midiEffects
         const effects = IndexedBox.collectIndexedBoxes(sourceField)
         if (effects.length === 0) {return Attempts.err("Preset contains no effects of the requested kind")}
+        if (effects.length > 1) {
+            // a chain preset arrives as one FX Bundler holding the chain
+            IndexedBox.collectIndexedBoxes(targetField)
+                .filter(box => box.index.getValue() >= insertIndex)
+                .forEach(box => box.index.setValue(box.index.getValue() + 1))
+            const graph = targetField.box.graph
+            const chain: Field<EffectPointerType> = kind === PresetHeader.ChainKind.Audio
+                ? AudioFxBundlerBox.create(graph, UUID.generate(), box => {
+                    box.host.targetAddress = Option.wrap(targetField.address)
+                    box.index.setValue(insertIndex)
+                    box.label.setValue("FX Bundler")
+                }).audioEffects
+                : MidiFxBundlerBox.create(graph, UUID.generate(), box => {
+                    box.host.targetAddress = Option.wrap(targetField.address)
+                    box.index.setValue(insertIndex)
+                    box.label.setValue("FX Bundler")
+                }).midiEffects
+            return insertEffects(sourceAudioUnit, effects, chain, 0, kind)
+        }
+        return insertEffects(sourceAudioUnit, effects, targetField, insertIndex, kind)
+    }
+
+    const insertEffects = (sourceAudioUnit: AudioUnitBox,
+                           effects: ReadonlyArray<IndexedBox>,
+                           targetField: Field<EffectPointerType>,
+                           insertIndex: int,
+                           kind: PresetHeader.ChainKind): Attempt<void, string> => {
         const targetFieldAddress = targetField.address
         const hostPointerType: Pointers = kind === PresetHeader.ChainKind.Audio
             ? Pointers.AudioEffectHost

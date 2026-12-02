@@ -25,6 +25,8 @@ import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {
     AudioClipBox,
     AudioEffectCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     AudioEffectCompositeCellBox,
     AudioRegionBox,
     AudioUnitBox,
@@ -55,6 +57,7 @@ import {
     AudioUnitGroups,
     CaptureBox,
     DeviceAccepts,
+    DeviceHost,
     Devices,
     DeviceBoxUtils,
     EffectPointerType,
@@ -82,6 +85,7 @@ import {EffectFactory} from "../EffectFactory"
 import {RegionColorDefaults} from "../RegionColorDefaults"
 import {EffectFactories} from "../EffectFactories"
 import {EffectBox} from "../EffectBox"
+import {EffectChains} from "../EffectChains"
 import {AudioContentFactory} from "./audio"
 import {NoteMidiExport} from "./NoteMidiExport"
 import {AudioWavExport} from "./AudioWavExport"
@@ -387,6 +391,34 @@ export class ProjectApi {
         return Attempts.ok(composite)
     }
 
+    // re-hosts by pointer, nothing is copied: automation lanes keep their targets
+    wrapEffectsIntoBundler(effects: ReadonlyArray<EffectBox>): Attempt<AudioFxBundlerBox | MidiFxBundlerBox, string> {
+        if (effects.length === 0) {return Attempts.err("No effects to wrap")}
+        const audio = effects[0].tags.deviceType === "audio-effect"
+        if (!effects.every(box => box.tags.deviceType === effects[0].tags.deviceType)) {
+            return Attempts.err("Audio and MIDI effects cannot be wrapped together")
+        }
+        const host = effects[0].host.targetVertex.unwrap("effect.host")
+        if (!effects.every(box => box.host.targetVertex.mapOr(vertex => vertex === host, false))) {
+            return Attempts.err("The effects are not in the same chain")
+        }
+        const chainField = DeviceHost.chainFieldOf(
+            this.#project.boxAdapters.adapterFor(effects[0], Devices.isEffect).deviceHost(), audio ? "audio" : "midi")
+        if (chainField.isEmpty()) {return Attempts.err("The effects have no host")}
+        const index = Math.min(...effects.map(box => box.index.getValue()))
+        const factory = audio ? EffectFactories.AudioNamed.AudioFxBundler : EffectFactories.MidiNamed.MidiFxBundler
+        const bundler = factory.create(this.#project, chainField.unwrap(), index)
+        if (bundler instanceof AudioFxBundlerBox) {
+            this.moveEffects(bundler.audioEffects, effects, 0)
+            return Attempts.ok(bundler)
+        }
+        if (bundler instanceof MidiFxBundlerBox) {
+            this.moveEffects(bundler.midiEffects, effects, 0)
+            return Attempts.ok(bundler)
+        }
+        return Attempts.err("Unknown bundler")
+    }
+
     pasteAudioUnitAsLayer(composite: InstrumentCompositeBox, data: ArrayBufferLike,
                           notes: AudioUnitAsLayer.Notes = "append"): Attempt<CompositeLayerProduct<InstrumentBox>, string> {
         return AudioUnitAsLayer.paste(this.#project, composite, data, notes)
@@ -474,7 +506,7 @@ export class ProjectApi {
     }
 
     moveEffects(targetField: Field<EffectPointerType>, boxes: ReadonlyArray<EffectBox>, insertIndex: int): void {
-        if (boxes.length === 0) {return}
+        if (boxes.length === 0 || EffectChains.wouldCycle(targetField, boxes)) {return}
         const movedSet = new Set<Box>(boxes)
         // The chains the boxes currently live in, captured BEFORE re-homing so they can be reindexed afterwards.
         const sourceFields = new Set<Field<EffectPointerType>>()
@@ -489,6 +521,7 @@ export class ProjectApi {
             if (field === targetField) {return}
             IndexedBox.collectIndexedBoxes(field).forEach((box, index) => box.index.setValue(index))
         })
+        EffectChains.removeStrayMappings(boxes)
     }
 
     createNoteTrack(audioUnitBox: AudioUnitBox, insertIndex: int = Number.MAX_SAFE_INTEGER): TrackBox {

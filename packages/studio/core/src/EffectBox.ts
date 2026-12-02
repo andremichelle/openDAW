@@ -35,7 +35,10 @@ import {
     WaveshaperDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
-    ZeitgeistDeviceBox
+    ZeitgeistDeviceBox,
+    FrequencySplitBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox
 } from "@opendaw/studio-boxes"
 
 export type EffectBox =
@@ -46,3 +49,4 @@ export type EffectBox =
     | TunerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CrusherDeviceBox | CorrodeDeviceBox | FoldDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox
     | WaveshaperDeviceBox | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
+    | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox

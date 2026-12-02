@@ -28,7 +28,8 @@ import {
     WerkstattDeviceBox,
     ModularDeviceBox,
     UnknownAudioEffectDeviceBox,
-    WclapDeviceBox
+    WclapDeviceBox,
+    AudioFxBundlerBox
 } from "@opendaw/studio-boxes"
 import {Box, Field, IndexedBox, PointerField} from "@opendaw/lib-box"
 import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
@@ -71,7 +72,8 @@ import {
     TidalEffect,
     VocoderEffect,
     WaveshaperEffect,
-    WerkstattEffect, UnsupportedAudioEffect
+    WerkstattEffect, UnsupportedAudioEffect,
+    AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
@@ -83,6 +85,7 @@ import {AudioEffectBox, DeviceBoxes} from "./DeviceBoxes"
 import {Guard} from "../Guard"
 import {AudioUnitImpls} from "../AudioUnits"
 import {Sends} from "../Sends"
+import {FxBundlerMacros} from "./FxBundlerMacros"
 
 export abstract class AudioEffectFacade<B extends EffectDeviceBox = EffectDeviceBox> extends EffectFacade<B> {
     abstract readonly key: keyof AudioEffects | UnsupportedAudioEffect["key"]
@@ -622,6 +625,32 @@ export class FrequencySplitEffectImpl extends AudioEffectFacade<FrequencySplitBo
     get entries(): ReadonlyArray<AudioEffectCompositeEntry> {return listEntries(this.context, this.box.entries)}
 }
 
+export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> implements AudioFxBundlerEffect {
+    readonly key = "FxBundler" as const
+    declare dry: float
+    declare wet: float
+    readonly #chain: EffectChain<AnyAudioEffectImpl>
+
+    constructor(context: Context, box: AudioFxBundlerBox) {
+        super(context, box)
+        this.bind({dry: box.dry, wet: box.wet})
+        this.#chain = new EffectChain<AnyAudioEffectImpl>(context, box.audioEffects, box => AudioEffectImpls.wrap(context, box))
+    }
+
+    get audioEffects(): ReadonlyArray<AnyAudioEffect> {return this.#chain.list()}
+    get macros(): ReadonlyArray<FxBundlerMacro> {return FxBundlerMacros.list(this.context, this.box)}
+
+    addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
+        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        return this.#chain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
+            props, index) as unknown as AudioEffects[K]
+    }
+
+    addMacro(props?: Partial<Pick<FxBundlerMacro, "label" | "value">>): FxBundlerMacro {
+        return FxBundlerMacros.add(this.context, this.box, props)
+    }
+}
+
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
         if (box instanceof AutotuneDeviceBox) {return new AutotuneEffectImpl(context, box)}
@@ -647,6 +676,7 @@ export namespace AudioEffectImpls {
         if (box instanceof StereoCompositeBox) {return new StereoSplitEffectImpl(context, box)}
         if (box instanceof MidSideCompositeBox) {return new MidSideSplitEffectImpl(context, box)}
         if (box instanceof FrequencySplitBox) {return new FrequencySplitEffectImpl(context, box)}
+        if (box instanceof AudioFxBundlerBox) {return new AudioFxBundlerImpl(context, box)}
         if (AudioEffectImpls.isUnsupportedBox(box)) {return new UnsupportedAudioEffectImpl(context, box)}
         return panic(`${box.name} is not a supported audio-effect`)
     }) as AnyAudioEffectImpl

@@ -1,10 +1,12 @@
 import css from "./SidechainButton.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {Editing, isDefined, Option} from "@opendaw/lib-std"
-import {Address, PointerField} from "@opendaw/lib-box"
+import {Address, PointerField, StringField} from "@opendaw/lib-box"
 import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter, DeviceHost, LabeledAudioOutput, RootBoxAdapter} from "@opendaw/studio-adapters"
+import {
+    AudioEffectCompositeCellBoxAdapter, AudioFxBundlerDeviceBoxAdapter, DeviceHost, FxBundler, LabeledAudioOutput, RootBoxAdapter
+} from "@opendaw/studio-adapters"
 import {MenuItem} from "@opendaw/studio-core"
 import {MenuButton} from "@/ui/components/MenuButton"
 
@@ -31,12 +33,20 @@ export const SidechainButton = (construct: Construct) => {
     )
 }
 
-// Every composite this device is nested inside, innermost first. A device in entry A of composite C
-// may sidechain off C's INPUT (the signal entering C), and off an OUTER composite's input if C nests.
-const enclosingCompositesOf = (host: DeviceHost): ReadonlyArray<AudioCompositeAdapter> =>
-    host.asCompositeCell().mapOr(cell => host instanceof AudioEffectCompositeCellBoxAdapter
-        ? [host.compositeDevice(), ...enclosingCompositesOf(cell.deviceHost())]
-        : enclosingCompositesOf(cell.deviceHost()), [])
+type EnclosingInput = { readonly labelField: StringField, readonly address: Address }
+
+// The input of every composite and audio bundler this device is nested inside, innermost first. A device in
+// entry A of composite C may sidechain off C's INPUT (the signal entering C), and off an OUTER one's input.
+const enclosingInputsOf = (host: DeviceHost): ReadonlyArray<EnclosingInput> => {
+    if (host instanceof AudioFxBundlerDeviceBoxAdapter) {
+        return [{labelField: host.labelField, address: host.inputTapField.address}, ...enclosingInputsOf(host.deviceHost())]
+    }
+    if (FxBundler.isBundler(host)) {return enclosingInputsOf(host.deviceHost())}
+    return host.asCompositeCell().mapOr(cell => host instanceof AudioEffectCompositeCellBoxAdapter
+        ? [{labelField: host.compositeDevice().labelField, address: host.compositeDevice().inputField.address},
+            ...enclosingInputsOf(cell.deviceHost())]
+        : enclosingInputsOf(cell.deviceHost()), [])
+}
 
 // The label of the source a sidechain pointer targets, as the picker names it ("" when unset or unknown)
 export const resolveSidechainLabel = (sideChain: PointerField<Pointers.SideChain>,
@@ -50,10 +60,10 @@ export const resolveSidechainLabel = (sideChain: PointerField<Pointers.SideChain
             }
             return Option.None
         }
-        const composite = (isDefined(deviceHost) ? enclosingCompositesOf(deviceHost) : [])
-            .find(entry => entry.inputField.address.equals(address))
-        return isDefined(composite)
-            ? `${composite.labelField.getValue()} Input`
+        const enclosing = (isDefined(deviceHost) ? enclosingInputsOf(deviceHost) : [])
+            .find(entry => entry.address.equals(address))
+        return isDefined(enclosing)
+            ? `${enclosing.labelField.getValue()} Input`
             : find(rootBoxAdapter.labeledAudioOutputs()).unwrapOrElse("")
     }, "")
 
@@ -61,8 +71,8 @@ export const resolveSidechainLabel = (sideChain: PointerField<Pointers.SideChain
 export const populateSidechainMenu = (parent: MenuItem, {sideChain, rootBoxAdapter, editing, deviceHost}: Construct): void => {
     const isSelected = (address: Address) =>
         sideChain.targetAddress.mapOr(other => other.equals(address), false)
-    const enclosingComposites = (): ReadonlyArray<AudioCompositeAdapter> =>
-        isDefined(deviceHost) ? enclosingCompositesOf(deviceHost) : []
+    const enclosingInputs = (): ReadonlyArray<EnclosingInput> =>
+        isDefined(deviceHost) ? enclosingInputsOf(deviceHost) : []
     const createSelectableItem = (output: LabeledAudioOutput): MenuItem => {
         if (output.children().nonEmpty()) {
             return MenuItem.default({label: output.label})
@@ -86,13 +96,12 @@ export const populateSidechainMenu = (parent: MenuItem, {sideChain, rootBoxAdapt
     // Scoped source: the input of each composite this device is inside. Offered ONLY here, so a device
     // outside the composite never sees it — the whole point of the input tap (its buffer identity survives
     // replacing the plugin before the composite, so the detection follows the live input).
-    const composites = enclosingComposites()
-    if (composites.length > 0) {
+    const inputs = enclosingInputs()
+    if (inputs.length > 0) {
         parent.addMenuItem(MenuItem.header({label: "Composite Input", icon: IconSymbol.OpenDAW, color: Colors.blue}))
-        for (const composite of composites) {
-            const address = composite.inputField.address
+        for (const {labelField, address} of inputs) {
             parent.addMenuItem(MenuItem.default({
-                label: `${composite.labelField.getValue()} Input`,
+                label: `${labelField.getValue()} Input`,
                 checked: isSelected(address)
             }).setTriggerProcedure(() => editing.modify(() =>
                 sideChain.targetAddress = Option.wrap(address))))

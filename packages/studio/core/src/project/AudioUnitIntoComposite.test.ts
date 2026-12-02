@@ -3,7 +3,7 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Grooves, InstrumentCompositeBoxAdapter, InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
 import {
-    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, DelayDeviceBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox,
+    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, DelayDeviceBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox,
     NoteRegionBox, PitchDeviceBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, TrackType} from "@opendaw/studio-adapters"
@@ -397,6 +397,49 @@ describe("paste an audio unit as a layer with grooves", () => {
         const entry = AudioUnitsClipboard.copyEntry(boxAdapters.adapterFor(source, AudioUnitBoxAdapter)).unwrap("copy")
         expect(project.editing.modify(() => api.pasteAudioUnitAsPad(playfield, 36, entry.data)).unwrap().isFailure()).toBe(true)
         expect(PlayfieldPads.padsOf(playfield)).toHaveLength(0)
+        project.terminate()
+    })
+})
+
+describe("wrap effects into an FX Bundler", () => {
+    const setup = async () => {
+        const project = await createProject()
+        const {api} = project
+        const boxes = project.editing.modify(() => {
+            const {audioUnitBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
+            const pitchA = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
+            const pitchB = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
+            const [delayA, delayB, delayC] = [0, 1, 2].map(() =>
+                api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox)
+            return {audioUnitBox, pitchA, pitchB, delayA, delayB, delayC}
+        }).unwrap()
+        return {project, ...boxes}
+    }
+
+    it("puts audio effects into an audio bundler at the position of the first one and keeps their order", async () => {
+        const {project, audioUnitBox, delayA, delayB, delayC} = await setup()
+        const bundler = project.editing.modify(() => project.api.wrapEffectsIntoBundler([delayC, delayB]).result()).unwrap()
+        expect(bundler).toBeInstanceOf(AudioFxBundlerBox)
+        if (!(bundler instanceof AudioFxBundlerBox)) {return}
+        const top = audioUnitBox.audioEffects.pointerHub.incoming().map(pointer => pointer.box)
+        expect(top.length).toBe(2)
+        expect([delayA.index.getValue(), bundler.index.getValue()]).toStrictEqual([0, 1])
+        expect(delayB.host.targetAddress.unwrap().toString()).toBe(bundler.audioEffects.address.toString())
+        expect([delayB.index.getValue(), delayC.index.getValue()], "chain order kept").toStrictEqual([0, 1])
+        project.editing.undo()
+        expect(audioUnitBox.audioEffects.pointerHub.incoming().length, "undo restores the chain").toBe(3)
+        project.terminate()
+    })
+
+    it("puts MIDI effects into a MIDI bundler and refuses a mix of kinds", async () => {
+        const {project, pitchA, pitchB, delayA} = await setup()
+        const {api} = project
+        expect(project.editing.modify(() => api.wrapEffectsIntoBundler([pitchA, delayA]).isFailure()).unwrap()).toBe(true)
+        expect(project.editing.modify(() => api.wrapEffectsIntoBundler([]).isFailure()).unwrap()).toBe(true)
+        const bundler = project.editing.modify(() => api.wrapEffectsIntoBundler([pitchA, pitchB]).result()).unwrap()
+        expect(bundler).toBeInstanceOf(MidiFxBundlerBox)
+        if (!(bundler instanceof MidiFxBundlerBox)) {return}
+        expect(bundler.midiEffects.pointerHub.incoming().length).toBe(2)
         project.terminate()
     })
 })
