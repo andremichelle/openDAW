@@ -31,11 +31,11 @@ Each row in the list is one parallel layer. A layer is a full serial effect chai
 Every layer shows, from left to right:
 
 - **Number** — its position in the list (1, 2, 3 …). Order is purely for your arrangement; since the layers sum in parallel, reordering them does not change the sound.
-- **Device icons** — the effects currently in the layer, in chain order. An empty layer shows an empty slot.
+- **Device line** — the effects of the layer as icons, in chain order. An empty layer shows an empty line.
 - **Peak meter** — the layer's output level, after its own gain, pan and mute.
 - **Channel controls** — gain, pan, mute and solo (see below).
 
-Drag a layer by its icon area to reorder it.
+Drag a layer by its number to reorder it.
 
 ---
 
@@ -63,7 +63,7 @@ You can also move existing effects into layers by drag and drop (see section 7).
 
 ## 4. Editing a Layer
 
-Click a layer to enter it. The device panel then shows that layer's serial chain on its own, and the header shows the composite's name as a **back** button with an arrow. Add devices with the **+** buttons, remove, reorder and edit them inside the layer just like in any other effect chain, then click the back button to return to the composite.
+Click a layer's device line to enter it, or click one of its icons to enter it with that device selected. The device panel then shows that layer's serial chain on its own, and the header shows the composite's name as a **back** button with an arrow. Add devices with the **+** buttons, remove, reorder and edit them inside the layer just like in any other effect chain, then click the back button to return to the composite.
 
 ---
 
@@ -87,12 +87,10 @@ Set Dry and Wet to taste for parallel-processing blends (for example, a low Wet 
 
 ## 7. Drag & Drop
 
-Existing effects can be dragged in and out of the composite:
-
-- **An existing effect onto a layer** — moves that effect out of wherever it was and into the layer.
-- **An effect onto the back button (inside a layer)** — moves the effect out of the layer and onto the parent chain, next to the composite.
-
-To move an effect between two layers, move it out to the parent chain and then into the other layer.
+- **An effect onto a layer's line** goes in at the red marker. Drag it from the device browser, from any chain or from another line.
+- **An icon out of a line** moves that effect: into another layer, onto any chain in the device panel, or into an FX Bundler. Hold Alt to copy it instead.
+- **An effect between the layers** creates a new layer holding it, where the red line shows. Above the first and below the last layer works too. Everywhere outside the lines counts, the line jumps to the next gap at the middle of each row.
+- **A layer by its number** moves it to the gap the red line shows.
 
 ---
 

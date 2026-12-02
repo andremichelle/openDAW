@@ -6,6 +6,8 @@ import {
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
+import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
+import {DeviceLineDnD} from "@/ui/devices/DeviceLineDnD"
 
 export namespace InstrumentCompositeLayerDnD {
     type HandleConstruct = {
@@ -27,49 +29,28 @@ export namespace InstrumentCompositeLayerDnD {
     type TargetConstruct = {
         element: HTMLElement
         project: Project
-        composite: InstrumentCompositeBoxAdapter
         layer: InstrumentCompositeCellBoxAdapter
-        getIndex: Provider<int>
+        line: HTMLElement
     }
 
-    export const installTarget = ({element, project, composite, layer, getIndex}: TargetConstruct): Subscription =>
+    // an instrument dropped on a layer's middle replaces it, an effect beside the line joins its chain
+    export const installTarget = ({element, project, layer, line}: TargetConstruct): Subscription =>
         DragAndDrop.installTarget(element, {
             drag: (event: DragEvent, data: AnyDragData): boolean => {
-                if (data.type === "composite-entry") {
-                    if (data.composite !== UUID.toString(composite.uuid) || data.index === getIndex()) {return false}
-                    CompositeRows.mark(element, data.index < getIndex() ? "insert-after" : "insert-before")
-                    return true
-                }
-                if (isDefined(layerFactoryOf(data))) {
-                    const zone = CompositeRows.zoneOf(event, element)
-                    CompositeRows.mark(element, zone === "before" ? "insert-before" : zone === "after" ? "insert-after" : "drop-target")
-                    return true
-                }
-                if (acceptsEffect(project, layer, data)) {
-                    CompositeRows.mark(element, "drop-target")
-                    return true
-                }
-                return false
+                const takes = (isDefined(layerFactoryOf(data)) && CompositeRows.zoneOf(event, element) === "onto")
+                    || (acceptsEffect(project, layer, data) && !DeviceLineDnD.over(event, line))
+                CompositeRows.mark(element, takes ? "drop-target" : null)
+                return takes
             },
             drop: (event: DragEvent, data: AnyDragData): void => {
                 CompositeRows.mark(element, null)
                 const {editing, api} = project
-                if (data.type === "composite-entry") {
-                    event.preventDefault()
-                    editing.modify(() => api.moveCompositeLayer(composite.box, data.index, getIndex()))
-                    return
-                }
                 const factory = layerFactoryOf(data)
                 if (isDefined(factory)) {
-                    event.preventDefault()
-                    const zone = CompositeRows.zoneOf(event, element)
-                    editing.modify(() => zone === "onto"
-                        ? api.setLayerInstrument(layer.box, factory)
-                        : api.createCompositeLayer(composite.box, factory, undefined, zone === "before" ? getIndex() : getIndex() + 1))
+                    editing.modify(() => api.setLayerInstrument(layer.box, factory))
                     return
                 }
-                if (!acceptsEffect(project, layer, data) || (data.type !== "audio-effect" && data.type !== "midi-effect")) {return}
-                event.preventDefault()
+                if (data.type !== "audio-effect" && data.type !== "midi-effect") {return}
                 const field = DeviceHost.chainFieldOf(layer, data.type === "audio-effect" ? "audio" : "midi").unwrap("layer chain")
                 const insertIndex = field.pointerHub.incoming().length
                 if (data.uuids === null) {
@@ -86,29 +67,23 @@ export namespace InstrumentCompositeLayerDnD {
             leave: () => CompositeRows.mark(element, null)
         })
 
-    type AppendConstruct = {
-        element: HTMLElement
-        project: Project
-        composite: InstrumentCompositeBoxAdapter
-    }
-
-    export const installAppendTarget = ({element, project, composite}: AppendConstruct): Subscription =>
-        DragAndDrop.installTarget(element, {
-            drag: (event: DragEvent, data: AnyDragData): boolean => {
-                const accepts = !CompositeRows.overRow(event) && isDefined(layerFactoryOf(data))
-                element.classList.toggle("insert-append", accepts)
-                return accepts
-            },
-            drop: (event: DragEvent, data: AnyDragData): void => {
-                element.classList.remove("insert-append")
-                const factory = layerFactoryOf(data)
-                if (CompositeRows.overRow(event) || !isDefined(factory)) {return}
-                event.preventDefault()
-                project.editing.modify(() => project.api.createCompositeLayer(composite.box, factory))
-            },
-            enter: () => {},
-            leave: () => element.classList.remove("insert-append")
-        })
+    // between the layers: an instrument makes a new layer, a dragged number moves its layer
+    export const gaps = (project: Project, composite: InstrumentCompositeBoxAdapter): CompositeEntryList.Gaps => ({
+        accepts: data => (data.type === "composite-entry" && data.composite === UUID.toString(composite.uuid))
+            || isDefined(layerFactoryOf(data)),
+        claimed: (event, data, row) =>
+            isDefined(layerFactoryOf(data)) && isDefined(row) && CompositeRows.zoneOf(event, row) === "onto",
+        idle: (data, index) => data.type === "composite-entry" && (index === data.index || index === data.index + 1),
+        drop: (_event, data, index) => {
+            const {editing, api} = project
+            if (data.type === "composite-entry") {
+                editing.modify(() => api.moveCompositeLayer(composite.box, data.index, index > data.index ? index - 1 : index))
+                return
+            }
+            const factory = layerFactoryOf(data)
+            if (isDefined(factory)) {editing.modify(() => api.createCompositeLayer(composite.box, factory, undefined, index))}
+        }
+    })
 
     const layerFactoryOf = (data: AnyDragData): Optional<InstrumentFactory> => {
         if (data.type !== "instrument" || !isDefined(data.device)) {return undefined}

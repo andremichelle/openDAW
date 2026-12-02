@@ -13,56 +13,24 @@ component
   &.dragging
     opacity: 0.4
 
-  &.insert-before
-    box-shadow: inset 0 2px 0 var(--color-blue)
-
-  &.insert-after
-    box-shadow: inset 0 -2px 0 var(--color-blue)
-
   .index
     font-size: 0.625em
     min-width: 1.25em
     margin-right: 0.5em
     text-align: right
     opacity: 0.4
+    cursor: grab
 
-  .icons
+  .line
     flex: 1 0 auto
     min-width: 5em
-    min-height: 20px
-    display: flex
-    align-items: center
-    column-gap: 2px
-    font-size: 16px
-    cursor: grab
-    padding: 1px 2px
-    border-radius: 2px
-    background-color: rgba(black, 0.2)
-
-    &:hover
-      background-color: rgba(255, 255, 255, 0.03)
-
-    > svg
-      padding: 1px
-      border-radius: 2px
-      color: rgba(black, 0.9)
-      opacity: 0.9
-      background-color: var(--color-blue)
-
-      &.midi-effect
-        background-color: var(--color-orange)
-
-      &.instrument
-        background-color: var(--color-green)
 
   &.fixed .index
+    cursor: default
     width: 4.5em
     min-width: 4.5em
     text-align: left
     white-space: nowrap
-
-  &.fixed .icons
-    cursor: default
 
   .channel-mix
     display: flex

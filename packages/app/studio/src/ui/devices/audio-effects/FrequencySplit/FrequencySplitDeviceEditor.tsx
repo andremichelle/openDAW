@@ -88,7 +88,8 @@ export const FrequencySplitDeviceEditor = ({lifecycle, service, adapter, deviceH
                                                       watch={update => adapter.entries.subscribe({
                                                           onAdd: update, onRemove: update, onReorder: update
                                                       })}
-                                                      footer={Option.None}/>
+                                                      footer={Option.None}
+                                                      gaps={Option.None}/>
                               </div>
                               <div className="mix">
                                   {ControlBuilder.createKnob({

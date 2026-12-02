@@ -14,50 +14,6 @@ component
     grid-template-rows: 22px minmax(0, 1fr)
 
   > .chain
-    display: flex
-    align-items: center
-    column-gap: 2px
-    padding: 2px 3px
-    border-radius: 2px
-    background-color: rgba(black, 0.2)
-
-    &.insert-into
-      outline: 1px dashed var(--color-red)
-      outline-offset: 1px
-
-    > .icons
-      display: flex
-      align-items: center
-      column-gap: 2px
-      min-height: 18px
-      font-size: 16px
-
-      > .icon
-        display: flex
-        cursor: grab
-
-        > svg
-          padding: 1px
-          border-radius: 2px
-          color: rgba(black, 0.9)
-          background-color: var(--color-blue)
-
-        &.midi > svg
-          background-color: var(--color-orange)
-
-        &.disabled > svg
-          opacity: 0.35
-
-        &.dragging
-          opacity: 0.4
-
-        &.insert-before
-          box-shadow: -2px 0 0 var(--color-red)
-
-        &.insert-after
-          box-shadow: 2px 0 0 var(--color-red)
-
-
     > .add
       display: flex
       align-items: center

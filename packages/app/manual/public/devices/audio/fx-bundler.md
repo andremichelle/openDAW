@@ -30,10 +30,12 @@ Example uses:
 The top line shows the devices inside the bundler as icons, in chain order. The device grows wider when more icons need
 the space.
 
-- **Click an icon** to open the chain in the device panel. The header then shows the bundler's name with a **back**
-  button. Add, remove, reorder and edit the devices there like in any chain.
-- **Drag an icon** to reorder it, or drop it on another chain to move it there.
-- **Drop a device** from the browser or another chain onto the line to insert it at that position.
+- **Click the line** to open the chain in the device panel, or click an icon to open it with that device selected. The
+  header then shows the bundler's name with a **back** button. Add, remove, reorder and edit the devices there like in
+  any chain.
+- **Drag an icon** to reorder it, or drop it on another chain, a composite layer or another bundler to move it there.
+  Hold Alt to copy it instead.
+- **Drop a device** from the browser or another chain onto the line to insert it at the red marker.
 - **+** at the end of the line adds a device.
 
 A disabled device inside the bundler is skipped, exactly as in any chain.

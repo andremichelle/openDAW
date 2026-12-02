@@ -74,7 +74,7 @@ Each band has its own small channel strip, matching a track header:
 
 ## 5. Editing a Band
 
-Click a band to enter it. The device panel then shows that band's chain on its own, with the composite's name as a **back** button in the header. Add, remove, reorder and edit devices inside the band like any other effect chain, then click the back button to return.
+Click a band's device line to enter it, or click one of its icons to enter it with that device selected. The device panel then shows that band's chain on its own, with the composite's name as a **back** button in the header. Add, remove, reorder and edit devices inside the band like any other effect chain, then click the back button to return.
 
 ---
 
@@ -96,8 +96,9 @@ By default Wet is at 0 dB.
 
 ## 8. Drag & Drop
 
-- **An existing effect onto a band** — moves that effect into that band's chain. Because the bands are fixed, a drop never creates a new band, it always goes into the band you drop on.
-- **An effect onto the back button (inside a band)** — moves the effect out of the band and onto the parent chain, next to the composite.
+- **An effect onto a band's line** goes in at the red marker. Drag it from the device browser, from any chain or from another line.
+- **An icon out of a line** moves that effect: into another band, onto any chain in the device panel, or into an FX Bundler. Hold Alt to copy it instead.
+- **An effect onto a band outside its line** adds it at the end of that band's chain. The bands are fixed, so a drop never creates a new one.
 
 ---
 

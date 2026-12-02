@@ -44,9 +44,9 @@ export const InstrumentCompositeDeviceEditor = ({lifecycle, service, adapter, de
                                                   watch={update => adapter.cells.subscribe({
                                                       onAdd: update, onRemove: update, onReorder: update
                                                   })}
-                                                  footer={footer}/>
+                                                  footer={footer}
+                                                  gaps={Option.wrap(InstrumentCompositeLayerDnD.gaps(project, adapter))}/>
                           )
-                          lifecycle.own(InstrumentCompositeLayerDnD.installAppendTarget({element: list, project, composite: adapter}))
                           return <div className={className}>{list}</div>
                       }}
                       populateMeter={() => (
