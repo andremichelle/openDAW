@@ -4,12 +4,13 @@ import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {PluginPackages} from "../../core/src/plugins/PluginPackages"
 import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
+import {createVelocity} from "./helpers/velocity-box"
 import {buildEffectProject, peakOf, renderEffect} from "./helpers/effect-harness"
 import {loadFullEngine, PLUGINS_DIST} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -32,6 +33,54 @@ const INSTRUMENT = `class Processor {
         for (let i = block.s0; i < block.s1; i++) { l[i] += level; r[i] += level }
     }
 }`
+
+// an instrument whose output level is the velocity of its sounding notes
+const LEVEL_OF_VELOCITY = INSTRUMENT.replace("noteOn(pitch, velocity, cent, id) { this.voices.set(id, pitch) }",
+    "noteOn(pitch, velocity, cent, id) { this.voices.set(id, velocity * 1000) }")
+
+// a held note of velocity 0.8 through Velocity, its magnet at 0.9 with full strength, into the instrument
+const velocityProject = () => {
+    const {boxGraph: source, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
+        ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
+    source.beginTransaction()
+    const unit = AudioUnitBox.create(source, UUID.generate(), box => {
+        box.collection.refer(rootBox.audioUnits)
+        box.output.refer(primaryAudioBusBox.input)
+        box.index.setValue(1)
+    })
+    const apparat = ApparatDeviceBox.create(source, UUID.generate(), box => {
+        box.host.refer(unit.input)
+        box.code.setValue("// @apparat js 1 1\n" + LEVEL_OF_VELOCITY)
+    })
+    createVelocity(source, unit.midiEffects, {magnetPosition: 0.9, magnetStrength: 1.0, randomAmount: 0.0, offset: 0.0, mix: 1.0})
+    const track = TrackBox.create(source, UUID.generate(), box => {
+        box.type.setValue(TrackType.Notes)
+        box.enabled.setValue(true)
+        box.index.setValue(0)
+        box.target.refer(unit)
+        box.tracks.refer(unit.tracks)
+    })
+    const events = NoteEventCollectionBox.create(source, UUID.generate())
+    NoteEventBox.create(source, UUID.generate(), box => {
+        box.events.refer(events.events)
+        box.position.setValue(0)
+        box.duration.setValue(200_000)
+        box.pitch.setValue(60)
+        box.velocity.setValue(0.8)
+    })
+    NoteRegionBox.create(source, UUID.generate(), box => {
+        box.regions.refer(track.regions)
+        box.events.refer(events.owners)
+        box.position.setValue(0)
+        box.duration.setValue(200_000)
+        box.loopDuration.setValue(200_000)
+    })
+    source.endTransaction()
+    new Function(ScriptCompiler.wrap(
+        {headerTag: "apparat", registryName: "apparatProcessors", functionName: "apparat"},
+        UUID.toString(apparat.address.uuid), 1, LEVEL_OF_VELOCITY))()
+    return source
+}
 
 // Euclid playing three lanes into the instrument, every lane hits on the first step
 const euclidProject = () => {
@@ -63,7 +112,8 @@ const PLUGINS = [
         createFold(source, unit.audioEffects, {drive: 30.0, overSampling: 0, volume: 0.0}))},
     {file: "opendaw.waveshaper-1.0.0.odplug", boxType: "WaveshaperDeviceBox", peak: 0.3, project: () => buildEffectProject(0.3, (source, unit) =>
         createWaveshaper(source, unit.audioEffects, {equation: "tanh", inputGain: 12.0, outputGain: 0.0, mix: 1.0}))},
-    {file: "opendaw.euclid-1.0.0.odplug", boxType: "EuclidDeviceBox", peak: 0.3, project: euclidProject}
+    {file: "opendaw.euclid-1.0.0.odplug", boxType: "EuclidDeviceBox", peak: 0.3, project: euclidProject},
+    {file: "opendaw.velocity-1.0.0.odplug", boxType: "VelocityDeviceBox", peak: 0.85, project: velocityProject}
 ]
 
 describe("a plugin from its .odplug", () => {

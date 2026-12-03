@@ -356,27 +356,6 @@ export interface ChordKeysEffect extends MIDIEffect {
 }
 
 /**
- * Reshapes note velocities
- * @group MIDI Effects
- */
-export interface VelocityEffect extends MIDIEffect {
-    /** Always "Velocity" */
-    readonly key: "Velocity"
-    /** Velocity all notes are pulled towards (0.0 to 1.0, default 0.5) */
-    magnetPosition: unitValue
-    /** Pull strength (0.0 to 1.0, default 0.0) */
-    magnetStrength: unitValue
-    /** Random seed (default 2048) */
-    randomSeed: int
-    /** Random amount (0.0 to 1.0, default 0.0) */
-    randomAmount: unitValue
-    /** Constant offset (-1.0 to 1.0, default 0.0) */
-    offset: bipolar
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: unitValue
-}
-
-/**
  * Shuffle / swing
  * @group MIDI Effects
  */
@@ -411,8 +390,6 @@ export interface MIDIEffects extends PluginMIDIEffects {
     "ScaleMatrix": ScaleMatrixEffect
     /** {@link ChordKeysEffect} */
     "ChordKeys": ChordKeysEffect
-    /** {@link VelocityEffect} */
-    "Velocity": VelocityEffect
     /** {@link ZeitgeistEffect} */
     "Zeitgeist": ZeitgeistEffect
     /** {@link SpielwerkEffect} */

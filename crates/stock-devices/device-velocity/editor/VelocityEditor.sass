@@ -1,7 +1,7 @@
-@use "@/mixins"
-
 component
-  @include mixins.ControlLayout(3)
+  display: grid
+  grid-template: repeat(3, 3.5em) / repeat(3, 3.5em)
+  row-gap: 0.25em
   grid-auto-flow: column
 
   > div.header
@@ -28,3 +28,11 @@ component
         position: absolute
         background-color: rgba(black, 0.4)
         box-shadow: 0 1px 1px 0 rgba(white, 0.1)
+    > .magnet
+      color: var(--color-green)
+
+    > .random
+      color: var(--color-orange)
+
+    > .offset
+      color: var(--color-yellow)

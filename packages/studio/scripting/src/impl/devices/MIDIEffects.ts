@@ -5,7 +5,6 @@ import {
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
     SpielwerkDeviceBox,
-    VelocityDeviceBox,
     ZeitgeistDeviceBox,
     UnknownMidiEffectDeviceBox,
     WclapMidiEffectBox,
@@ -28,7 +27,6 @@ import {
     ScriptParameter,
     ScriptSample,
     SpielwerkEffect,
-    VelocityEffect,
     ZeitgeistEffect, UnsupportedMIDIEffect,
     AnyMIDIEffect, FxBundlerMacro, MIDIFxBundlerEffect
 } from "../../Api"
@@ -49,7 +47,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
 }
 
 export type AnyMIDIEffectImpl = ArpeggioEffectImpl | PitchEffectImpl | NoteFilterEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
-    | AnyPluginMIDIEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
+    | AnyPluginMIDIEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
 
@@ -155,24 +153,6 @@ export class ChordKeysEffectImpl extends MIDIEffectFacade<ChordKeysDeviceBox> im
     }
 }
 
-export class VelocityEffectImpl extends MIDIEffectFacade<VelocityDeviceBox> implements VelocityEffect {
-    readonly key = "Velocity" as const
-    declare magnetPosition: unitValue
-    declare magnetStrength: unitValue
-    declare randomSeed: int
-    declare randomAmount: unitValue
-    declare offset: bipolar
-    declare mix: unitValue
-
-    constructor(context: Context, box: VelocityDeviceBox) {
-        super(context, box)
-        this.bind({
-            magnetPosition: box.magnetPosition, magnetStrength: box.magnetStrength, randomSeed: box.randomSeed,
-            randomAmount: box.randomAmount, offset: box.offset, mix: box.mix
-        })
-    }
-}
-
 export class ZeitgeistEffectImpl extends MIDIEffectFacade<ZeitgeistDeviceBox> implements ZeitgeistEffect {
     readonly key = "Zeitgeist" as const
 
@@ -234,7 +214,6 @@ export namespace MIDIEffectImpls {
             const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
         }
-        if (box instanceof VelocityDeviceBox) {return new VelocityEffectImpl(context, box)}
         if (box instanceof ZeitgeistDeviceBox) {return new ZeitgeistEffectImpl(context, box)}
         if (box instanceof SpielwerkDeviceBox) {return new SpielwerkEffectImpl(context, box)}
         if (box instanceof MidiFxBundlerBox) {return new MIDIFxBundlerImpl(context, box)}
@@ -243,7 +222,7 @@ export namespace MIDIEffectImpls {
     }) as AnyMIDIEffectImpl
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
-        box instanceof ArpeggioDeviceBox || box instanceof PitchDeviceBox || box instanceof VelocityDeviceBox
+        box instanceof ArpeggioDeviceBox || box instanceof PitchDeviceBox
         || box instanceof NoteFilterDeviceBox || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof ZeitgeistDeviceBox
         || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox

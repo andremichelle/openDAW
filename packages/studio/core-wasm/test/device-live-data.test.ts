@@ -4,7 +4,8 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox, VelocityDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -151,9 +152,7 @@ describe("device live data", () => {
         })
         unitA.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
         const vaporisateur = VaporisateurDeviceBox.create(source, UUID.generate(), box => {box.host.refer(unitA.input)})
-        const velocity = VelocityDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unitA.midiEffects); box.index.setValue(0)
-        })
+        const velocity = createVelocity(source, unitA.midiEffects)
         // Unit B: a Playfield pad (its Nano's voice positions at [1001], the pad's peaks at its bare address).
         const unitB = AudioUnitBox.create(source, UUID.generate(), box => {
             box.collection.refer(rootBox.audioUnits); box.output.refer(primaryAudioBusBox.input); box.index.setValue(2)

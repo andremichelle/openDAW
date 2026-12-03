@@ -39,7 +39,6 @@ import {
     TidalDeviceBox,
     SpielwerkDeviceBox,
     TunerDeviceBox,
-    VelocityDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
@@ -165,8 +164,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "VelocityDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            VelocityDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "VelocityDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Velocity")
                 box.index.setValue(index)
                 box.host.refer(hostField)

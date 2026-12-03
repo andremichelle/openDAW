@@ -1,6 +1,7 @@
 {
     "id": "opendaw.velocity",
     "key": "Velocity",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Velocity",
     "icon": "Velocity",
@@ -12,5 +13,6 @@
         "dynamics"
     ],
     "boxType": "VelocityDeviceBox",
-    "module": "device_velocity.wasm"
+    "module": "device_velocity.wasm",
+    "editor": "editor.js"
 }

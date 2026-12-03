@@ -5,8 +5,9 @@ import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
 import {
     ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox,
-    NanoDeviceBox, PlayfieldDeviceBox, TrackBox, VelocityDeviceBox, ZeitgeistDeviceBox
+    NanoDeviceBox, PlayfieldDeviceBox, TrackBox, ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
+import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -40,12 +41,7 @@ const renderLeft = async (pads: ReadonlyArray<{note: number, panning: number}>, 
             box.gate.setValue(0.5)
         })
     } else if (fx === "stateless") {
-        VelocityDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.midiEffects)
-            box.index.setValue(0)
-            box.randomAmount.setValue(0.8)
-            box.randomSeed.setValue(1234)
-        })
+        createVelocity(source, unit.midiEffects, {randomAmount: 0.8, randomSeed: 1234})
         const groove = GrooveShuffleBox.create(source, UUID.generate(), box => {
             box.label.setValue("Shuffle")
             box.duration.setValue(480)

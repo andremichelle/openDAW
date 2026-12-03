@@ -19,7 +19,7 @@ import {
 } from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
 import {NoteRegionBox} from "@opendaw/studio-boxes"
-import {Colors, Pointers} from "@opendaw/studio-enums"
+import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
 import {ParameterToggleButton} from "@/ui/devices/ParameterToggleButton"
@@ -41,6 +41,7 @@ import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
+import {Icon} from "@/ui/components/Icon"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
 
@@ -126,6 +127,7 @@ export namespace PluginEditorContexts {
                         paint({context, devicePixelRatio, width: actualWidth, height: actualHeight})))
                     return {element, update: painter.requestUpdate}
                 },
+                icon: name => (<Icon symbol={IconSymbol.fromName(name)}/>),
                 parameterLabel: parameter => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                                        tracks={unit().tracks} parameter={parameter}>
@@ -219,6 +221,7 @@ export namespace PluginEditorContexts {
             theme: {
                 color: (name, opacity) => (isDefined(opacity) ? Colors[name].opacity(opacity) : Colors[name]).toString(),
                 display: opacity => DisplayPaint.strokeStyle(opacity),
+                grid: opacity => DisplayPaint.gridStyle(opacity),
                 font: (size, bold) => `${bold === true ? "bold " : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },
             edit: (procedure, mark) => {editing.modify(procedure, mark)},

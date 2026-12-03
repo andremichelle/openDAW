@@ -21,6 +21,15 @@ describe("plugin editors", () => {
         expect(code).toContain("component>div.controls")
         expect(code).not.toContain("@opendaw/lib-dsp")
     }, 60000)
+    it("builds Velocity's editor.js against the shared libraries alone, its sass inside", async () => {
+        const outDir = mkdtempSync(path.join(tmpdir(), "plugin-editors-"))
+        await buildEditors(outDir)
+        const code = readFileSync(path.join(outDir, "opendaw.velocity", "editor.js"), "utf8")
+        const imports = Array.from(code.matchAll(/from\s*["']([^"']+)["']/g), match => match[1])
+        expect(imports.every(name => SharedModules.includes(name))).toBe(true)
+        expect(code).toContain("component>div.header")
+        expect(code).toContain("magnetPosition")
+    }, 60000)
     it("builds Waveshaper's editor.js with lib-dsp's transfer functions inside", async () => {
         const outDir = mkdtempSync(path.join(tmpdir(), "plugin-editors-"))
         await buildEditors(outDir)

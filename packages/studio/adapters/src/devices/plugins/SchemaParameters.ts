@@ -101,7 +101,7 @@ export namespace SchemaParameters {
         }
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
-            return intMapping(schema.constraints).map((valueMapping): Description => ({
+            return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
             }))
@@ -128,16 +128,14 @@ export namespace SchemaParameters {
     const floatFormat = (constraints: Float32Field["constraints"], unit: string,
                          parameter: Optional<ParameterSchema>): StringMapping<number> => {
         const fractionDigits = parameter?.fractionDigits
-        if (constraints === "unipolar" || constraints === "bipolar") {
-            return StringMapping.percent({bipolar: constraints === "bipolar", fractionDigits: fractionDigits ?? 0})
-        }
+        if (constraints === "unipolar" || constraints === "bipolar") {return StringMapping.percent({fractionDigits: fractionDigits ?? 0})}
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1})
     }
 
-    const intMapping = (constraints: Int32Field["constraints"]): Option<ValueMapping<number>> => {
+    const intMapping = (constraints: Int32Field["constraints"], parameter: Optional<ParameterSchema>): Option<ValueMapping<number>> => {
         const kind = Constraints.int32Kind(constraints)
         switch (kind.type) {
-            case "open": return Option.None
+            case "open": return Option.wrap(parameter?.range).map(({min, max}) => ValueMapping.linearInteger(min, max))
             case "length": return Option.wrap(ValueMapping.linearInteger(0, kind.length - 1))
             case "values": return Option.wrap(ValueMapping.values(kind.values))
             case "range": return Option.wrap(ValueMapping.linearInteger(kind.min, kind.max))

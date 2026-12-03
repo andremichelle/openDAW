@@ -60,6 +60,8 @@ describe("SchemaParameters", () => {
         expect(number("Mix").valueMapping.y(1.0)).toBeCloseTo(1.0)
         expect(number("Pan").valueMapping.y(0.0)).toBeCloseTo(-1.0)
         expect(number("Pan").anchor).toBe(0.5)
+        expect(number("Pan").stringMapping.x(-0.5)).toEqual(StringMapping.percent().x(-0.5))
+        expect(number("Pan").stringMapping.x(-0.5).value).toBe("-50")
         expect(number("Level").valueMapping.y(1.0)).toBeCloseTo(0.0)
         expect(number("Oversampling").valueMapping.y(1.0)).toBe(2)
         expect(number("Oversampling").stringMapping.x(1).value).toBe("4x")
@@ -83,7 +85,7 @@ describe("SchemaParameters", () => {
         expect(steps.stringMapping.x(7)).toEqual(StringMapping.numeric({unit: "st", fractionDigits: 0}).x(7))
     })
 
-    it("maps the remaining constraint kinds and curves, skips reserved keys and open integers", () => {
+    it("maps the remaining constraint kinds and curves, skips reserved keys and open integers without a range", () => {
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()
         const descriptions = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
@@ -100,6 +102,10 @@ describe("SchemaParameters", () => {
                         unit: "", parameter: {curve: {type: "center", center: 10}}
                     },
                     13: {type: "int32", name: "open", pointerRules: Automatable, constraints: "any", unit: ""},
+                    16: {
+                        type: "int32", name: "seed", pointerRules: Automatable, constraints: "any", unit: "",
+                        parameter: {range: {min: 0, max: 65535}}
+                    },
                     14: {type: "int32", name: "rate", pointerRules: Automatable, constraints: {values: [1, 2, 4]}, unit: ""},
                     15: {
                         type: "int32", name: "mode", pointerRules: Automatable, constraints: {length: 2}, unit: "",
@@ -110,12 +116,14 @@ describe("SchemaParameters", () => {
         }))
         graph.endTransaction()
         const numbers = new Map(descriptions.flatMap(description => description.type === "number" ? [[description.name, description]] : []))
-        expect(Array.from(numbers.keys())).toEqual(["Level", "Squared", "Centered", "Rate", "Mode"])
+        expect(Array.from(numbers.keys())).toEqual(["Level", "Squared", "Centered", "Rate", "Mode", "Seed"])
         const at = (name: string, unit: number): number => numbers.get(name)?.valueMapping.y(unit) ?? NaN
         expect(at("Level", 1.0)).toBe(ValueMapping.DefaultDecibel.y(1.0))
         expect(at("Squared", 0.5)).toBe(ValueMapping.power(2, 0, 100).y(0.5))
         expect(at("Centered", 0.5)).toBeCloseTo(10)
         expect(at("Rate", 1.0)).toBe(4)
+        expect(at("Seed", 1.0)).toBe(65535)
+        expect(at("Seed", 0.5)).toBe(ValueMapping.linearInteger(0, 65535).y(0.5))
         expect(numbers.get("Mode")?.stringMapping.x(1)).toEqual(StringMapping.indices("x", ["Off", "On"]).x(1))
     })
 })

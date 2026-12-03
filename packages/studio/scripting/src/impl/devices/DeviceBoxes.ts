@@ -30,7 +30,6 @@ import {
     StereoCompositeBox,
     StereoToolDeviceBox,
     TidalDeviceBox,
-    VelocityDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
     RootBox,
@@ -40,7 +39,7 @@ import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | VelocityDeviceBox | ZeitgeistDeviceBox
+    | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
@@ -233,7 +232,7 @@ export namespace DeviceBoxes {
                     DeviceFields.typed(box, "seed", Int32Field).setValue(Math.floor(Math.random() * 0x7FFF0000))
                 })
             case "Velocity":
-                return VelocityDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "VelocityDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

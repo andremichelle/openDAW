@@ -65,7 +65,6 @@ import {
     KorpusDeviceBox,
     GuitarDeviceBox,
     VaporisateurDeviceBox,
-    VelocityDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
@@ -137,7 +136,6 @@ import {
     KorpusDeviceBoxAdapter,
     GuitarDeviceBoxAdapter,
     VaporisateurDeviceBoxAdapter,
-    VelocityDeviceBoxAdapter,
     VocoderDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter,
     ZeitgeistDeviceBoxAdapter
@@ -199,12 +197,6 @@ export namespace DeviceEditorFactory {
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ChordKeysDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )),
-            visitVelocityDeviceBox: (box: VelocityDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/VelocityDeviceEditor"), ({VelocityDeviceEditor}) => (
-                <VelocityDeviceEditor lifecycle={lifecycle}
-                                      service={service}
-                                      adapter={service.project.boxAdapters.adapterFor(box, VelocityDeviceBoxAdapter)}
-                                      deviceHost={deviceHost}/>
             )),
             visitWclapMidiEffectBox: (box: WclapMidiEffectBox) => (
                 <WclapDeviceEditor lifecycle={lifecycle}

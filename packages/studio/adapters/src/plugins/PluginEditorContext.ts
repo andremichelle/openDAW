@@ -98,6 +98,8 @@ export namespace PluginEditorContext {
         dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
                  options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
         canvas(paint: Procedure<Canvas>): Display
+        // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
+        icon(name: string): HTMLElement
         // a parameter's framed value: drag to change, its automation and MIDI learn menu
         parameterLabel(parameter: AutomatableParameterFieldAdapter<number>): HTMLElement
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
@@ -182,6 +184,8 @@ export namespace PluginEditorContext {
         color(name: keyof typeof Colors, opacity?: number): string
         // the display's stroke colour
         display(opacity?: number): string
+        // the display's grid colour
+        grid(opacity?: number): string
         // a CSS font for a canvas: the house font at `size` pixels
         font(size: number, bold?: boolean): string
     }

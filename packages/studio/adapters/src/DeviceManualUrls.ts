@@ -10,7 +10,6 @@ export namespace DeviceManualUrls {
     export const ScaleMatrix = "manuals/devices/midi/scale-matrix"
     export const ChordKeys = "manuals/devices/midi/chord-keys"
     export const Spielwerk = "manuals/devices/midi/spielwerk"
-    export const Velocity = "manuals/devices/midi/velocity"
     export const Zeitgeist = "manuals/devices/midi/zeitgeist"
 
     // Audio Effects

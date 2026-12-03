@@ -129,7 +129,6 @@ import {
     KorpusDeviceBox,
     GuitarDeviceBox,
     VaporisateurDeviceBox,
-    VelocityDeviceBox,
     VocoderDeviceBox,
     WarpMarkerBox,
     WerkstattDeviceBox,
@@ -238,7 +237,6 @@ import {AutotuneDeviceBoxAdapter} from "./devices/audio-effects/AutotuneDeviceBo
 import {CrusherDeviceBoxAdapter} from "./devices/audio-effects/CrusherDeviceBoxAdapter"
 import {CorrodeDeviceBoxAdapter} from "./devices/audio-effects/CorrodeDeviceBoxAdapter"
 import {MIDIOutputDeviceBoxAdapter} from "./devices/instruments/MIDIOutputDeviceBoxAdapter"
-import {VelocityDeviceBoxAdapter} from "./devices/midi-effects/VelocityDeviceBoxAdapter"
 import {TidalDeviceBoxAdapter} from "./devices/audio-effects/TidalDeviceBoxAdapter"
 import {TunerDeviceBoxAdapter} from "./devices/audio-effects/TunerDeviceBoxAdapter"
 import {VocoderDeviceBoxAdapter} from "./devices/audio-effects/VocoderDeviceBoxAdapter"
@@ -438,7 +436,6 @@ export class BoxAdapters implements Terminable {
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
             visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
             visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box),
-            visitVelocityDeviceBox: (box: VelocityDeviceBox) => new VelocityDeviceBoxAdapter(this.#context, box),
             visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => new ZeitgeistDeviceBoxAdapter(this.#context, box)
         }), `Could not find factory for ${unknownBox}`)
     }

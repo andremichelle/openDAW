@@ -41,7 +41,6 @@ import {AutotuneDeviceBox} from "./audio-effects/AutotuneDeviceBox"
 import {CrusherDeviceBox} from "./audio-effects/CrusherDeviceBox"
 import {CorrodeDeviceBox} from "./audio-effects/CorrodeDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
-import {VelocityDeviceBox} from "./midi-effects/VelocityDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
 import {TidalDeviceBox} from "./audio-effects/TidalDeviceBox"
@@ -99,7 +98,6 @@ export const DeviceDefinitions = [
     CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     ConvolverDeviceBox,
-    VelocityDeviceBox,
     TidalDeviceBox,
     RevampDeviceBox,
     ReverbDeviceBox,

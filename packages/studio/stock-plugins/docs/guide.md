@@ -68,9 +68,10 @@ of fields, each with a numeric key, a name, a type, a default and constraints.
 5. **A field becomes a parameter** (automatable, shown as a knob or a switch) when its pointer rules accept
    `Automation`. Its range comes from its constraints, its unit from `unit`.
 6. **`parameter`** refines how a parameter shows: `name`, `curve` (`power` with an `exponent`, or `center` with a
-   `center` value), `labels` for stepped values, `fractionDigits`, `anchor` (where a bipolar knob grows from), `unit`
-   (the unit shown, when it differs from the field's) and `description` (the documentation of the field for scripts
-   and the SDK).
+   `center` value), `labels` for stepped values, `off` (the integer shown and typed as "Off"), `offset` (added to an
+   integer to show it, 1 shows 0 as "1"), `range` (the knob's `min` and `max` of an integer that takes any value),
+   `fractionDigits`, `anchor` (where a bipolar knob grows from), `unit` (the unit shown, when it differs from the
+   field's) and `description` (the documentation of the field for scripts and the SDK).
 7. **A string field chosen from a list** names its choices in `values` and documents itself in `description`. Scripts
    accept only those values, the editor offers them with `ui.dropDown`.
 
