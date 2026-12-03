@@ -19,9 +19,11 @@ import {
     WASM_DEVICE_CHANNEL,
     WASM_ENGINE_PROCESSOR_NAME,
     WASM_SYNC_CHANNEL,
+    WASM_WORKER_CHANNEL,
     WasmDeviceProtocol,
     WasmEngineAttachment,
-    WasmSyncProtocol
+    WasmSyncProtocol,
+    WasmWorkerProtocol
 } from "./protocol"
 export type WasmEngineUrls = {
     // The prebuilt realtime worklet module (this package's dist/wasm-processor.js), served by the host.
@@ -112,9 +114,22 @@ export namespace WasmEngine {
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
             fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> =>
                 fetchDeviceModule(wasmUrl, boxType, extraDevices),
-            connectWorker: (boxType: string, index: number, port: MessagePort): Promise<void> =>
-                jobWorkers.unwrap("WasmEngine.install").connect(boxType, index, port)
+            requestWorker: (boxType: string, index: number): void => {
+                jobWorkers.unwrap("WasmEngine.install").open(boxType, index).then(
+                    port => workers.workerConnected(boxType, index, port),
+                    (reason: unknown) => workers.workerFailed(boxType, index,
+                        reason instanceof Error ? reason.message : String(reason)))
+            }
         })
+        const workers = Communicator.sender<WasmWorkerProtocol>(messenger.channel(WASM_WORKER_CHANNEL),
+            dispatcher => new class implements WasmWorkerProtocol {
+                workerConnected(boxType: string, index: number, port: MessagePort): void {
+                    dispatcher.dispatchAndForget(this.workerConnected, boxType, index, port)
+                }
+                workerFailed(boxType: string, index: number, reason: string): void {
+                    dispatcher.dispatchAndForget(this.workerFailed, boxType, index, reason)
+                }
+            })
         const sender = Communicator.sender<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL),
             dispatcher => new class implements WasmSyncProtocol {
                 applyUpdates(bytes: ArrayBuffer): void {

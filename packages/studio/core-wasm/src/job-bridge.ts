@@ -1,20 +1,34 @@
-import {Arrays, EmptyExec, Exec, int, isDefined, MutableObservableOption, Option, Procedure, Terminable} from "@opendaw/lib-std"
+import {Arrays, Exec, int, isDefined, MutableObservableOption, Option, Procedure, Provider, Terminable, tryCatch} from "@opendaw/lib-std"
 import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
 import {decodeUtf8} from "./utf8"
 import type {BridgeImports} from "./device-linker"
 
-// connects `port` to worker `index` of the plugin realizing `boxType`, rejects with the reason it cannot
-export type ConnectJobWorker = (boxType: string, index: int, port: MessagePort) => Promise<void>
+// asks for worker `index` of the plugin realizing `boxType`, answered with `connected` or `failed` (an audio worklet
+// cannot create a channel, whoever can creates it and hands over one end)
+export type RequestJobWorker = (boxType: string, index: int) => void
 
 export type JobEngine = {
     job_owner(): number
     jobs_take_released(): number
 }
 
+const reasonOf = (reason: unknown): string => reason instanceof Error ? reason.message : String(reason)
+
 const PENDING = -1
 const FAILED = -2
 
-type Connection = { readonly name: string, readonly port: MessagePort, broken: boolean }
+// the job imports of a host without plugin workers: every job is refused, a device does the work itself
+export const RefusedJobImports: BridgeImports = {
+    host_job_submit: (): number => 0,
+    host_job_poll: (): number => FAILED
+}
+
+type Connection = {
+    readonly name: string
+    port: Option<MessagePort>
+    readonly queue: Array<WasmProtocol.Call>
+    broken: boolean
+}
 
 type Job = {
     readonly owner: number
@@ -27,11 +41,12 @@ type Job = {
 
 // Worker jobs of device plugins: a device hands bytes to one of its plugin's workers and polls once per block. The
 // result is copied into the region the device reserved when the poll reports it done, so a device that died never
-// has its memory written. The workers answer over ports of their own, the main thread is not in the path.
+// has its memory written. The workers answer over ports of their own, the main thread is not in the path. Neither
+// import throws into the engine, a failure is reported and the device sees a refused or failed job.
 export class JobBridges implements Terminable {
     readonly #memory: WebAssembly.Memory
     readonly #engine: MutableObservableOption<JobEngine> = new MutableObservableOption()
-    readonly #connect: ConnectJobWorker
+    readonly #request: RequestJobWorker
     readonly #report: Procedure<string>
     readonly #connections: Map<string, Connection> = new Map()
     readonly #jobs: Map<int, Job> = new Map()
@@ -39,10 +54,10 @@ export class JobBridges implements Terminable {
     #ids: int = 0
 
     constructor(memory: WebAssembly.Memory,
-                connect: ConnectJobWorker,
+                request: RequestJobWorker,
                 report: Procedure<string>) {
         this.#memory = memory
-        this.#connect = connect
+        this.#request = request
         this.#report = report
     }
 
@@ -51,12 +66,32 @@ export class JobBridges implements Terminable {
     // the imports of the device module realizing `boxType`
     importsFor(boxType: string): BridgeImports {
         return {
-            host_job_submit: (worker: number, methodPtr: number, methodLength: number, inputPtr: number,
-                              inputLength: number, outputPtr: number, outputCapacity: number): number =>
-                this.#submit(boxType, worker >>> 0, methodPtr >>> 0, methodLength >>> 0, inputPtr >>> 0,
-                    inputLength >>> 0, outputPtr >>> 0, outputCapacity >>> 0),
-            host_job_poll: (job: number): number => this.#poll(job >>> 0)
+            host_job_submit: (worker: number, methodPtr: number, methodLength: number, partsPtr: number,
+                              partsCount: number, outputPtr: number, outputCapacity: number): number =>
+                this.#guarded(0, () => this.#submit(boxType, worker >>> 0, methodPtr >>> 0, methodLength >>> 0,
+                    partsPtr >>> 0, partsCount >>> 0, outputPtr >>> 0, outputCapacity >>> 0)),
+            host_job_poll: (job: number): number => this.#guarded(FAILED, () => this.#poll(job >>> 0))
         }
+    }
+
+    // the port to worker `index` of the plugin realizing `boxType`, its queued jobs go out now
+    connected(boxType: string, index: int, port: MessagePort): void {
+        const connection = this.#connections.get(`${boxType}#${index}`)
+        if (!isDefined(connection) || connection.broken) {
+            port.close()
+            return
+        }
+        connection.port = Option.wrap(port)
+        port.onmessage = (event: MessageEvent<WasmProtocol.FromWorker>) => this.#receive(connection, event.data)
+        const queued = [...connection.queue]
+        Arrays.clear(connection.queue)
+        queued.forEach(call => port.postMessage(call, [call.input]))
+    }
+
+    // worker `index` of the plugin realizing `boxType` is not available
+    failed(boxType: string, index: int, reason: string): void {
+        const connection = this.#connections.get(`${boxType}#${index}`)
+        if (isDefined(connection)) {this.#break(connection, reason)}
     }
 
     // drops the jobs of device instances that died, after each block
@@ -84,25 +119,51 @@ export class JobBridges implements Terminable {
     }
 
     terminate(): void {
-        this.#connections.forEach(connection => connection.port.close())
+        this.#connections.forEach(connection => connection.port.ifSome(port => port.close()))
         this.#connections.clear()
         this.#jobs.clear()
         this.#notify()
     }
 
-    #submit(boxType: string, worker: int, methodPtr: number, methodLength: number, inputPtr: number,
-            inputLength: number, outputPtr: number, outputCapacity: number): number {
+    #submit(boxType: string, worker: int, methodPtr: number, methodLength: number, partsPtr: number,
+            partsCount: number, outputPtr: number, outputCapacity: number): number {
         this.releaseDead()
         const owner = this.#engine.unwrap("engine").job_owner()
         const connection = this.#connection(boxType, worker)
         if (connection.broken) {return 0}
         const method = decodeUtf8(new Uint8Array(this.#memory.buffer, methodPtr, methodLength))
-        const input = new Uint8Array(this.#memory.buffer, inputPtr, inputLength).slice().buffer
+        const input = this.#join(partsPtr, partsCount)
         const id = ++this.#ids
         this.#jobs.set(id, {owner, output: outputPtr, capacity: outputCapacity, connection, result: Option.None, failed: false})
         const call: WasmProtocol.Call = {type: "call", id, method, input, maxResultBytes: outputCapacity}
-        connection.port.postMessage(call, [input])
+        if (connection.port.isEmpty()) {
+            connection.queue.push(call)
+        } else {
+            connection.port.unwrap().postMessage(call, [input])
+        }
         return id
+    }
+
+    #guarded(refused: number, call: Provider<number>): number {
+        const result = tryCatch(call)
+        if (result.status === "success") {return result.value}
+        this.#report(`worker job refused: ${reasonOf(result.error)}`)
+        return refused
+    }
+
+    // the input slices (pointer and length pairs) joined into one buffer the worker gets
+    #join(partsPtr: number, partsCount: number): ArrayBuffer {
+        const parts = new Uint32Array(this.#memory.buffer, partsPtr, partsCount * 2).slice()
+        let length = 0
+        for (let index = 0; index < partsCount; index++) {length += parts[index * 2 + 1]}
+        const joined = new Uint8Array(length)
+        let offset = 0
+        for (let index = 0; index < partsCount; index++) {
+            const partLength = parts[index * 2 + 1]
+            joined.set(new Uint8Array(this.#memory.buffer, parts[index * 2], partLength), offset)
+            offset += partLength
+        }
+        return joined.buffer
     }
 
     #poll(id: int): number {
@@ -121,12 +182,10 @@ export class JobBridges implements Terminable {
         const key = `${boxType}#${worker}`
         const existing = this.#connections.get(key)
         if (isDefined(existing)) {return existing}
-        const channel = new MessageChannel()
-        const connection: Connection = {name: key, port: channel.port1, broken: false}
+        const connection: Connection = {name: key, port: Option.None, queue: [], broken: false}
         this.#connections.set(key, connection)
-        channel.port1.onmessage = (event: MessageEvent<WasmProtocol.FromWorker>) => this.#receive(connection, event.data)
-        this.#connect(boxType, worker, channel.port2).then(EmptyExec,
-            (reason: unknown) => this.#break(connection, reason instanceof Error ? reason.message : String(reason)))
+        const requested = tryCatch(() => this.#request(boxType, worker))
+        if (requested.status === "failure") {this.#break(connection, reasonOf(requested.error))}
         return connection
     }
 
@@ -148,6 +207,7 @@ export class JobBridges implements Terminable {
 
     #break(connection: Connection, reason: string): void {
         connection.broken = true
+        Arrays.clear(connection.queue)
         this.#report(`worker ${connection.name} is not available: ${reason}`)
         this.#jobs.forEach(job => {if (job.connection === connection) {job.failed = true}})
         this.#notify()

@@ -61,11 +61,13 @@ import {JobBridges} from "./job-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
 import {
     WASM_DEVICE_CHANNEL,
+    WASM_WORKER_CHANNEL,
     WASM_ENGINE_PROCESSOR_NAME,
     WASM_SYNC_CHANNEL,
     WasmDeviceProtocol,
     WasmEngineAttachment,
-    WasmSyncProtocol
+    WasmSyncProtocol,
+    WasmWorkerProtocol
 } from "./protocol"
 import {createEngineMemory} from "./engine-modules"
 import {registerEncodedBoxSchema} from "./device-linker"
@@ -185,14 +187,20 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                 fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>> {
                     return dispatcher.dispatchAndReturn(this.fetchDevice, boxType)
                 }
-                connectWorker(boxType: string, index: number, port: MessagePort): Promise<void> {
-                    return dispatcher.dispatchAndReturn(this.connectWorker, boxType, index, port)
+                requestWorker(boxType: string, index: number): void {
+                    dispatcher.dispatchAndForget(this.requestWorker, boxType, index)
                 }
             })
         this.#fetchDevice = boxType => devices.fetchDevice(boxType)
         this.#jobs = this.#terminator.own(new JobBridges(this.#memory,
-            (boxType, index, port) => devices.connectWorker(boxType, index, port),
+            (boxType, index) => devices.requestWorker(boxType, index),
             message => this.#engineToClient.log(message)))
+        this.#terminator.own(Communicator.executor<WasmWorkerProtocol>(messenger.channel(WASM_WORKER_CHANNEL), {
+            workerConnected: (boxType: string, index: number, port: MessagePort): void =>
+                this.#jobs.connected(boxType, index, port),
+            workerFailed: (boxType: string, index: number, reason: string): void =>
+                this.#jobs.failed(boxType, index, reason)
+        }))
         const {engine, scriptBridges, link} = instantiateWasmEngine({engineModule, deviceModules, deviceBoxTypes, composites, effectComposites},
             this.#memory, sampleRate, this.#engineToClient, this.#wclap, () => this.#broadcaster ?? null, this.#jobs)
         this.#engine = engine

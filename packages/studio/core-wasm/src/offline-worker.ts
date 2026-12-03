@@ -54,7 +54,7 @@ import {
 import {EngineExports, settleCompensation, takeNotices, takeReportMessage} from "./engine-exports"
 import {createEngineMemory, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {JobBridges} from "./job-bridge"
-import {JobWorkers} from "./job-workers"
+import {answerJobRequests, JobWorkers} from "./job-workers"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WasmMidiDrain} from "./midi-drain"
 import {QuantumStepper} from "./quantum-stepper"
@@ -215,7 +215,7 @@ Communicator.executor<OfflineEngineProtocol>(
             }
             // an offline render starts the plugin workers it needs itself, its own instances
             const jobWorkers = new JobWorkers(variant.wasmUrl, variant.jobWorkerUrl ?? null)
-            const jobs = new JobBridges(memory, (boxType, index, port) => jobWorkers.connect(boxType, index, port),
+            const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs),
                 message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
                 createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs)

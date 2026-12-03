@@ -25,10 +25,17 @@ export interface WasmSyncProtocol {
 // worklet -> main: the bytes of a device module the engine met without a linked device, null when none realizes it
 export interface WasmDeviceProtocol {
     fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>>
-    // worklet -> main: let worker `index` of the plugin realizing `boxType` serve `port`, rejects with the reason it cannot
-    connectWorker(boxType: string, index: number, port: MessagePort): Promise<void>
+    // worklet -> main: asks for worker `index` of the plugin realizing `boxType`, answered through WasmWorkerProtocol
+    requestWorker(boxType: string, index: number): void
+}
+
+// main -> worklet: a port to a plugin worker (an audio worklet cannot create channels), or why there is none
+export interface WasmWorkerProtocol {
+    workerConnected(boxType: string, index: number, port: MessagePort): void
+    workerFailed(boxType: string, index: number, reason: string): void
 }
 
 export const WASM_ENGINE_PROCESSOR_NAME = "engine-wasm-processor"
 export const WASM_SYNC_CHANNEL = "engine-sync-bytes"
 export const WASM_DEVICE_CHANNEL = "engine-device-modules"
+export const WASM_WORKER_CHANNEL = "engine-device-workers"

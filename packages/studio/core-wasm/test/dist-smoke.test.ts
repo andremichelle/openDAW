@@ -20,9 +20,11 @@ describe("dist smoke", () => {
         expect(typeof api.WasmEngine.install).toBe("function")
         expect(typeof api.loadEngineModules).toBe("function")
     })
-    it("every device table entry has its built plugin (and vice versa)", async () => {
+    it("every device table entry and plugin worker has its built module (and vice versa)", async () => {
         const {DEVICES} = await import(path.join(dist, "index.js"))
-        const tableFiles = DEVICES.map((device: { url: string }) => path.basename(device.url)).sort()
+        const {PluginCatalogue} = await import("@opendaw/studio-adapters")
+        const workerFiles: Array<string> = PluginCatalogue.stock.flatMap(({workers}: { workers?: ReadonlyArray<string> }) => workers ?? [])
+        const tableFiles = [...DEVICES.map((device: { url: string }) => path.basename(device.url)), ...workerFiles].sort()
         const {readdirSync} = await import("node:fs")
         const builtFiles = readdirSync(path.join(dist, "wasm/plugins")).filter(name => name.endsWith(".wasm")).sort()
         expect(builtFiles).toEqual(tableFiles)

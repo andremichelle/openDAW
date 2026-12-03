@@ -51,6 +51,12 @@ RUSTFLAGS="$SIMD" cargo rustc -p engine --release --target "$TARGET" -- \
 RUSTFLAGS="$SIMD" cargo build -p stretch-wasm --release --target "$TARGET"
 # opendrum_wasm.wasm  renders one openDrum hit for the device editors' displays. Standalone like stretch_wasm.
 RUSTFLAGS="$SIMD" cargo build -p opendrum-wasm --release --target "$TARGET"
+# Plugin WORKER modules (a manifest's `workers`): standalone like stretch_wasm, they run in a worker, never in the
+# worklet, and are copied next to the device plugins.
+WORKER_CRATES="convolver-worker"
+for crate in $WORKER_CRATES; do
+  RUSTFLAGS="$SIMD" cargo build -p "$crate" --release --target "$TARGET"
+done
 for crate in $DEVICE_CRATES; do
   RUSTFLAGS="$PIC_RUSTFLAGS" cargo "+$DEVICE_TOOLCHAIN" build -p "$crate" --release --target "$TARGET" -Zbuild-std=core
 done
@@ -62,7 +68,8 @@ done
 
 # Module basenames (crate '-' -> '_') plus the engine host.
 DEVICE_MODULES=$(echo "$DEVICE_CRATES" | tr '-' '_')
-MODULES="engine stretch_wasm opendrum_wasm $DEVICE_MODULES"
+WORKER_MODULES=$(echo "$WORKER_CRATES" | tr '-' '_')
+MODULES="engine stretch_wasm opendrum_wasm $DEVICE_MODULES $WORKER_MODULES"
 
 # Size-optimise each module with binaryen's wasm-opt (Homebrew: `brew install binaryen`, CI: binaryen GitHub release).
 # GUARDED: if it is not installed the build still works, just larger. The devices are PIC side modules (a
@@ -91,5 +98,5 @@ fi
 DIST="$ROOT/packages/studio/core-wasm/dist"
 mkdir -p "$DIST/wasm/plugins"
 cp "$OUT/engine.wasm" "$OUT/stretch_wasm.wasm" "$OUT/opendrum_wasm.wasm" "$DIST/wasm/"
-for module in $DEVICE_MODULES; do cp "$OUT/$module.wasm" "$DIST/wasm/plugins/"; done
+for module in $DEVICE_MODULES $WORKER_MODULES; do cp "$OUT/$module.wasm" "$DIST/wasm/plugins/"; done
 echo "built: engine.wasm + stretch_wasm.wasm + stock devices + werkstatt/apparat/spielwerk"

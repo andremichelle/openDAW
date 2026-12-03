@@ -12,5 +12,8 @@
         "space"
     ],
     "boxType": "ConvolverDeviceBox",
-    "module": "device_convolver.wasm"
+    "module": "device_convolver.wasm",
+    "workers": [
+        "convolver_worker.wasm"
+    ]
 }

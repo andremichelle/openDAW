@@ -8,6 +8,7 @@
 // Type-only (erased at compile time), so the linker stays runtime-independent of the module table while an
 // effect-composite registration keeps ONE definition.
 import type {EffectCompositeSpec} from "./engine-modules"
+import {RefusedJobImports} from "./job-bridge"
 import {BoxSchema, PointerTypes, SchemaEncoding} from "@opendaw/lib-box"
 
 export const DEVICE_STACK_SIZE = 256 * 1024 // talc-allocated stack handed to each loaded device
@@ -152,7 +153,7 @@ export const linkDevice = (engine: LinkerEngine, memory: WebAssembly.Memory, tab
         if (typeof fn !== "function") {throw new Error(`engine is missing the device host export '${name}'`)}
         env[name] = fn
     }
-    Object.assign(env, bridgeImports)
+    Object.assign(env, RefusedJobImports, bridgeImports)
     const device = new WebAssembly.Instance(module, {env: env as WebAssembly.ModuleImports}).exports as unknown as DeviceExports
     device.__wasm_apply_data_relocs?.()
     device.__wasm_call_ctors?.()

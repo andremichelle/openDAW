@@ -1,6 +1,7 @@
-import {Arrays, int, isDefined, isNull, Nullable, Procedure, Terminable} from "@opendaw/lib-std"
+import {Arrays, int, isDefined, isNull, Nullable, Procedure, Provider, Terminable} from "@opendaw/lib-std"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
+import type {JobBridges, RequestJobWorker} from "./job-bridge"
 
 // the url of worker `index` of the plugin realizing `boxType`, null when the plugin has none
 export const workerModuleUrl = (base: string, boxType: string, index: int): Nullable<string> =>
@@ -25,6 +26,13 @@ export class JobWorkers implements Terminable {
     constructor(base: string, scriptUrl: Nullable<string>) {
         this.#base = base
         this.#scriptUrl = scriptUrl
+    }
+
+    // a port served by worker `index` of the plugin realizing `boxType`, rejects with the reason there is none
+    async open(boxType: string, index: int): Promise<MessagePort> {
+        const channel = new MessageChannel()
+        await this.connect(boxType, index, channel.port1)
+        return channel.port2
     }
 
     // resolves when the worker serves `port`, rejects with the reason it does not
@@ -81,3 +89,11 @@ export class JobWorkers implements Terminable {
         return running
     }
 }
+
+const reasonOf = (reason: unknown): string => reason instanceof Error ? reason.message : String(reason)
+
+// answers the requests of bridges in the same scope (a worker can create channels, an audio worklet cannot)
+export const answerJobRequests = (workers: JobWorkers, bridges: Provider<JobBridges>): RequestJobWorker =>
+    (boxType, index) => workers.open(boxType, index).then(
+        port => bridges().connected(boxType, index, port),
+        (reason: unknown) => bridges().failed(boxType, index, reasonOf(reason)))
