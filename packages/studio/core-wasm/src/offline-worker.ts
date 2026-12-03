@@ -421,6 +421,8 @@ Communicator.executor<OfflineEngineProtocol>(
             // above, and a per-second `setTimeout(0)` yield would cost more than the render itself (~4ms
             // clamped, ×60 — measured as 260ms of a 297ms empty render).
             settle(engineState)
+            // the settle quanta let devices hand work to their plugin workers, the render starts when it is done
+            await engineState.jobs.settled()
             return engineState.stepper.step(numSamples, outputChannels => {
                 renderQuantum(engineState, outputChannels)
                 stateSender.tryWrite()
@@ -440,8 +442,11 @@ Communicator.executor<OfflineEngineProtocol>(
             engine.running = true
             await Wait.timeSpan(TimeSpan.seconds(0))
             settle(engine)
+            await engine.jobs.settled()
             let endedInSilence = false
             while (engine.running && engine.totalFrames < maxFrames) {
+                // a job a device submitted in the last block is taken over in this one, as in every render
+                if (engine.jobs.running > 0) {await engine.jobs.settled()}
                 const outputChannels: Float32Array[] = Arrays.create(() => new Float32Array(RenderQuantum), numberOfChannels)
                 renderQuantum(engine, outputChannels)
                 const start = trimStart(engine)

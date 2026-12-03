@@ -13,6 +13,9 @@ import {WclapBridges, WclapHostCallbacks} from "../../src/wclap/wclap-bridge"
 import {linkDevice, registerComposite, registerEffectComposite} from "../../src/device-linker"
 import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS} from "../../src/engine-modules"
 import {EngineExports, withUnsignedPointers} from "../../src/engine-exports"
+import {JobBridges} from "../../src/job-bridge"
+import {workerModuleUrl} from "../../src/job-workers"
+import {WasmProtocol, WasmRuntime} from "@opendaw/lib-wasm-worker"
 
 const DIST = path.resolve(__dirname, "../../dist")
 
@@ -35,6 +38,8 @@ export type FullEngine = {
     namBridges: NamBridges
     scriptBridges: ScriptBridges
     wclapBridges: WclapBridges
+    // the worker jobs of device plugins, served in-process from the built worker modules when `jobs` is on
+    jobBridges: JobBridges
     deviceBuilds(): number
     // Feed a synthetic sample to every load the engine has queued (on seeing an AudioFileBox), so sample-based
     // devices (a Playfield slot) are AUDIBLE in tests. Returns how many it satisfied. The real loader fetches +
@@ -52,7 +57,8 @@ export const loadFullEngine = async (sampleRate = 48000,
                                      wclap: Partial<WclapHostCallbacks> = {},
                                      extraDevices: ReadonlyArray<{file: string, boxType: string}> = [],
                                      composites: ReadonlyArray<CompositeSpec> = COMPOSITES,
-                                     onDemand: ReadonlySet<string> = new Set()): Promise<FullEngine> => {
+                                     onDemand: ReadonlySet<string> = new Set(),
+                                     jobs = false): Promise<FullEngine> => {
     const memory = new WebAssembly.Memory({initial: 256})
     const table = new WebAssembly.Table({initial: 512, element: "anyfunc"})
     const engineModule = await WebAssembly.compile(readFileSync(engineWasmPath))
@@ -83,11 +89,28 @@ export const loadFullEngine = async (sampleRate = 48000,
     })
     wclapBridges.attachEngine(engine) // as instantiateWasmEngine does: the bridge resolves the slots' samples
     const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
+    // a plugin worker in this thread: the worker module from dist runs in a WasmRuntime behind a channel
+    const jobBridges: JobBridges = new JobBridges(memory, (boxType, index) => {
+        const url = workerModuleUrl(DIST, boxType, index)
+        if (url === null) {
+            setTimeout(() => jobBridges.failed(boxType, index, "the plugin has no such worker"))
+            return
+        }
+        const module = new WebAssembly.Module(readFileSync(url))
+        const channel = new MessageChannel()
+        const listeners: Array<(message: WasmProtocol.ToWorker) => void> = []
+        new WasmRuntime({post: (message, transfer) => channel.port1.postMessage(message, transfer), listen: listener => listeners.push(listener)})
+        channel.port1.onmessage = (event: MessageEvent<WasmProtocol.ToWorker>) => listeners.forEach(listener => listener(event.data))
+        listeners.forEach(listener => listener({type: "init", module}))
+        setTimeout(() => jobBridges.connected(boxType, index, channel.port2))
+    }, message => console.warn(message))
+    jobBridges.attachEngine(engine)
+    const importsFor = (boxType: string) => jobs ? {...bridgeImports, ...jobBridges.importsFor(boxType)} : bridgeImports
 
     for (const {file, boxType} of [...DEVICES.filter(({boxType}) => !onDemand.has(boxType))
         .map(({file, boxType}) => ({file: path.join(DIST, file), boxType})), ...extraDevices]) {
         const module = await WebAssembly.compile(readFileSync(file))
-        linkDevice(engine, memory, table, module, boxType, sampleRate, bridgeImports)
+        linkDevice(engine, memory, table, module, boxType, sampleRate, importsFor(boxType))
     }
     for (const composite of composites) {
         registerComposite(engine, memory, composite)
@@ -132,6 +155,6 @@ export const loadFullEngine = async (sampleRate = 48000,
         return satisfied
     }
     const link = (module: WebAssembly.Module, boxType: string): void =>
-        linkDevice(engine, memory, table, module, boxType, sampleRate, bridgeImports)
-    return {engine, memory, namBridges, scriptBridges, wclapBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts, link}
+        linkDevice(engine, memory, table, module, boxType, sampleRate, importsFor(boxType))
+    return {engine, memory, namBridges, scriptBridges, wclapBridges, jobBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts, link}
 }

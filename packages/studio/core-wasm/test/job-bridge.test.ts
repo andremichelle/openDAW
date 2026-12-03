@@ -65,9 +65,9 @@ const host = (request?: RequestJobWorker): Host => {
         view.set(input.slice(0, split), 2048)
         view.set(input.slice(split), 3072)
         new Uint32Array(memory.buffer, 512, 4).set([2048, split, 3072, input.length - split])
-        return submitImport(worker, 1024, method.length, 512, 2, output, capacity)
+        return Number(submitImport(worker, 1024, method.length, 512, 2, output, capacity))
     }
-    const poll = (job: number): number => pollImport(job)
+    const poll = (job: number): number => Number(pollImport(job))
     const bytes = (pointer: number, length: number) => Array.from(new Uint8Array(memory.buffer, pointer, length))
     return {memory, bridges, owner, released, reports, submit, poll, bytes}
 }
