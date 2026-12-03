@@ -409,6 +409,8 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                 return `${device} listens to ${this.#labelOf(notice.source)}, which it feeds. This sidechain is a feedback loop.`
             case "non-finite":
                 return `${device} was reset because its output overflowed in a feedback loop.`
+            case "plugin-non-finite":
+                return `${device} produced invalid output and was reset.`
         }
     }
 

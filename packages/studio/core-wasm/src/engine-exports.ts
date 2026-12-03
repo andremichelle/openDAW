@@ -279,7 +279,7 @@ export const takeNotices = (exports: EngineExports, memory: WebAssembly.Memory):
     return lines.flatMap((line): ReadonlyArray<EngineNotice> => {
         const [type, device, source] = line.split("\t")
         if (type === "sidechain-loop") {return [{type, device, source}]}
-        if (type === "non-finite") {return [{type, device}]}
+        if (type === "non-finite" || type === "plugin-non-finite") {return [{type, device}]}
         return []
     })
 }
