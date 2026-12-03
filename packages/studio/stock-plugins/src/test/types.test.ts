@@ -70,7 +70,7 @@ describe("plugin types", () => {
             },
             tags: {"device-type": "instrument"}
         }
-        const text = renderTypes({id: "acme.toy", version: "1.0.0", description: "A toy"}, schema)
+        const text = renderTypes({id: "acme.toy", version: "1.0.0", description: "A toy", boxType: "ToyDeviceBox"}, [schema])
         expect(text).toContain("export interface ToyDeviceBox extends InstrumentDeviceSchemaBox")
         expect(text).toContain("/** cutoff: 20 to 20000 Hz, default 1000 */")
         expect(text).toContain("readonly envelope: ToyDeviceBoxEnvelope")
@@ -93,11 +93,11 @@ describe("plugin types", () => {
             16: {type: "matrix", name: "grid"},
             17: {type: "boolean", name: "flag", deprecated: true}
         }
-        const midi = renderTypes({id: "acme.midi", version: "1.0.0", description: "Notes"},
-            {class: {name: "MidiDeviceBox", fields}, tags: {"device-type": "midi-effect"}})
+        const midi = renderTypes({id: "acme.midi", version: "1.0.0", description: "Notes", boxType: "MidiDeviceBox"},
+            [{class: {name: "MidiDeviceBox", fields}, tags: {"device-type": "midi-effect"}}])
         expect(midi).toContain("export interface MidiDeviceBox extends EffectDeviceSchemaBox")
-        const text = renderTypes({id: "acme.util", version: "1.0.0", description: "A utility"},
-            {class: {name: "util-device", fields}})
+        const text = renderTypes({id: "acme.util", version: "1.0.0", description: "A utility", boxType: "util-device"},
+            [{class: {name: "util-device", fields}}])
         expect(text).toContain("export interface UtilDevice extends DeviceSchemaBox")
         expect(text).toContain("/** mode: 0 to 3, default 0 */")
         expect(text).toContain("/** gain: decibel dB */")
@@ -109,6 +109,20 @@ describe("plugin types", () => {
         expect(text).toContain('/** shape: default "a" (one of "a", "b") */')
         expect(text).toContain('/** The curve (one of "x") */')
         expect(text).not.toContain("flag")
+    })
+    it("types the plugin's other boxes on SchemaBox and refuses a list without the device box", () => {
+        const manifest = {id: "acme.lanes", version: "1.0.0", description: "Lanes", boxType: "LanesDeviceBox"}
+        const text = renderTypes(manifest, [
+            {class: {name: "LaneBox", fields: {1: {type: "pointer", name: "device"}, 2: {type: "int32", name: "note", value: 60}}}},
+            {class: {name: "LanesDeviceBox", fields: {10: {type: "int32", name: "pattern", value: 0}}}, tags: {"device-type": "midi-effect"}}
+        ])
+        expect(text.indexOf("export interface LanesDeviceBox extends EffectDeviceSchemaBox"))
+            .toBeLessThan(text.indexOf("export interface LaneBox extends SchemaBox"))
+        expect(text).toContain("/** Lanes */\nexport interface LanesDeviceBox")
+        expect(text).toContain("readonly device: PointerField<PointerTypes>")
+        expect(text).toContain("import type {EffectDeviceSchemaBox, Field, Int32Field, PointerField, PointerTypes, SchemaBox}")
+        expect(() => renderTypes(manifest, [])).toThrow(/acme.lanes: schema.json declares no 'LanesDeviceBox'/)
+        expect(() => renderTypes(manifest, {})).toThrow(/declares no 'LanesDeviceBox'/)
     })
     it("writes types.d.ts next to each plugin's other files", () => {
         const outDir = mkdtempSync(path.join(tmpdir(), "plugin-types-out-"))

@@ -9,7 +9,10 @@ export namespace PluginCatalogue {
     export const stock: ReadonlyArray<PluginManifest> = StockPlugins
 
     // the schema copies are known from the start: a stock plugin box is built and decoded before its plugin loads
-    StockPlugins.forEach(({schema}) => {if (isDefined(schema)) {SchemaRegistry.register(schema)}})
+    StockPlugins.forEach(({schema, boxes}) => {
+        if (isDefined(schema)) {SchemaRegistry.register(schema)}
+        boxes?.forEach(box => SchemaRegistry.register(box))
+    })
 
     export const byKey = (key: string): Option<PluginManifest> =>
         Option.wrap(StockPlugins.find(manifest => manifest.key === key))

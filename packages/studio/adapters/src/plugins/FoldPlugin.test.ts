@@ -17,7 +17,7 @@ import {PluginAudioEffectAdapter} from "../devices/plugins/PluginAudioEffectAdap
 import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {BoxAdapters} from "../BoxAdapters"
 import {ParameterFieldAdapters} from "../ParameterFieldAdapters"
-import {checkManifest, checkUnique, checkVersion, pointerNumbers, renderStockPlugins, schemaOf} from "../../scripts/stock-plugins"
+import {checkManifest, checkUnique, checkVersion, pointerNumbers, renderStockPlugins, schemasOf} from "../../scripts/stock-plugins"
 import {mkdtempSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import * as path from "node:path"
@@ -182,17 +182,31 @@ describe("the stock catalogue's schema copies", () => {
         expect(() => checkUnique([plugin("a.json", "a", "A"), plugin("b.json", "b", "A")])).toThrow(/b.json: duplicate key 'A'/)
     })
 
-    it("copies a schema.json next to its plugin.json, refuses one declaring another box type, skips a plugin without", () => {
+    it("copies a schema.json next to its plugin.json: the device box and the plugin's other boxes", () => {
         const folder = mkdtempSync(path.join(tmpdir(), "stock-plugin-"))
         const manifest = path.join(folder, "plugin.json")
-        expect(schemaOf(manifest, "TestDeviceBox")).toBeUndefined()
-        writeFileSync(path.join(folder, "schema.json"), JSON.stringify({
-            type: "box", class: {name: "TestDeviceBox", fields: {1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true}}}
-        }))
-        expect(JSON.stringify(schemaOf(manifest, "TestDeviceBox"))).toContain(`"pointerType":${Pointers.AudioEffectHost}`)
-        expect(() => schemaOf(manifest, "OtherDeviceBox")).toThrow(/declares 'TestDeviceBox', the manifest 'OtherDeviceBox'/)
-        writeFileSync(path.join(folder, "schema.json"), JSON.stringify({type: "box"}))
-        expect(() => schemaOf(manifest, "TestDeviceBox")).toThrow(/declares 'undefined'/)
+        const box = (name: string) => ({
+            type: "box", class: {name, fields: {1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true}}}
+        })
+        const write = (value: unknown) => writeFileSync(path.join(folder, "schema.json"), JSON.stringify(value))
+        expect(schemasOf(manifest, "TestDeviceBox")).toBeUndefined()
+        write([box("TestDeviceBox")])
+        const single = schemasOf(manifest, "TestDeviceBox")
+        expect(JSON.stringify(single?.schema)).toContain(`"pointerType":${Pointers.AudioEffectHost}`)
+        expect(single?.boxes).toEqual([])
+        write([box("TestLaneBox"), box("TestDeviceBox")])
+        const both = schemasOf(manifest, "TestDeviceBox")
+        expect(Reflect.get(Object(both?.schema).class, "name")).toBe("TestDeviceBox")
+        expect(both?.boxes.map(each => Reflect.get(Object(each).class, "name"))).toEqual(["TestLaneBox"])
+        expect(() => schemasOf(manifest, "OtherDeviceBox")).toThrow(/declares no 'OtherDeviceBox', the manifest's box type/)
+        write(box("TestDeviceBox"))
+        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/must be a list of box schemas/)
+        write([])
+        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/must be a list of box schemas/)
+        write([{type: "box"}])
+        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/box 0 has no class name/)
+        write([box("TestDeviceBox"), box("TestDeviceBox")])
+        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/declares 'TestDeviceBox' twice/)
     })
 
     it("checks a manifest's kind and worker modules", () => {

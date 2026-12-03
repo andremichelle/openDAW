@@ -15,14 +15,23 @@ export const pointerNumbers = (file: string, value: unknown): unknown => {
     return result.value
 }
 
-// the plugin's schema.json next to its plugin.json, the catalogue carries a copy (plans/opendaw-plugins.md, section 4)
-export const schemaOf = (file: string, boxType: string): unknown => {
+export type Schemas = { readonly schema: unknown, readonly boxes: ReadonlyArray<unknown> }
+
+// the plugin's schema.json next to its plugin.json, a list of its box types: the device box the manifest names and the
+// plugin's other boxes. The catalogue carries a copy (plans/opendaw-plugins.md, section 4)
+export const schemasOf = (file: string, boxType: string): Schemas | undefined => {
     const schemaFile = path.join(path.dirname(file), "schema.json")
     if (!existsSync(schemaFile)) {return undefined}
-    const schema = pointerNumbers(schemaFile, JSON.parse(readFileSync(schemaFile, "utf8")))
-    const name: unknown = Reflect.get(Reflect.get(Object(schema), "class") ?? {}, "name")
-    if (name !== boxType) {throw new Error(`${schemaFile}: declares '${String(name)}', the manifest '${boxType}'`)}
-    return schema
+    const list = pointerNumbers(schemaFile, JSON.parse(readFileSync(schemaFile, "utf8")))
+    if (!Array.isArray(list) || list.length === 0) {throw new Error(`${schemaFile}: must be a list of box schemas`)}
+    const names = list.map(schema => Reflect.get(Reflect.get(Object(schema), "class") ?? {}, "name"))
+    names.forEach((name, index) => {
+        if (typeof name !== "string") {throw new Error(`${schemaFile}: box ${index} has no class name`)}
+        if (names.indexOf(name) !== index) {throw new Error(`${schemaFile}: declares '${name}' twice`)}
+    })
+    const device = names.indexOf(boxType)
+    if (device === -1) {throw new Error(`${schemaFile}: declares no '${boxType}', the manifest's box type`)}
+    return {schema: list[device], boxes: list.filter((_, index) => index !== device)}
 }
 
 // no two plugins share an id, a key, a box type or a module
@@ -62,9 +71,11 @@ export const renderStockPlugins = (): string => {
         .filter(file => existsSync(file))
         .map(file => {
             const manifest = JSON.parse(readFileSync(file, "utf8"))
-            const schema = schemaOf(file, manifest.boxType)
-            if (schema !== undefined) {checkVersion(file, manifest.version)}
-            return {file, manifest: schema === undefined ? manifest : {...manifest, schema}}
+            const schemas = schemasOf(file, manifest.boxType)
+            if (schemas === undefined) {return {file, manifest}}
+            checkVersion(file, manifest.version)
+            const {schema, boxes} = schemas
+            return {file, manifest: {...manifest, schema, ...(boxes.length > 0 ? {boxes} : {})}}
         })
         .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id))
     checkUnique(manifests)

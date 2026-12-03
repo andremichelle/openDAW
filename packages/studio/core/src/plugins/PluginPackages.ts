@@ -57,7 +57,8 @@ export namespace PluginPackages {
             : optional && !isDefined(value) ? "" : panic(`plugin.json: '${key}' must be a string`)
     }
 
-    const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>): PluginManifest => {
+    const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>,
+                        boxes: ReadonlyArray<BoxSchema<PointerTypes>>): PluginManifest => {
         const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
         const workers: unknown = Reflect.get(Object(record), "workers")
         const tags: unknown = Reflect.get(Object(record), "tags")
@@ -71,30 +72,34 @@ export namespace PluginPackages {
             name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
-            ...(editor === "" ? {} : {editor}), schema
+            ...(editor === "" ? {} : {editor}), schema, ...(boxes.length > 0 ? {boxes} : {})
         }
     }
 
-    // reads an .odplug: its manifest, its schema (the stock catalogue's copy must be identical, a box built from either
-    // is the same box) and its files, then registers the schema and runs the plugin from the archive
+    const nameOf = (schema: BoxSchema<PointerTypes>): unknown => Reflect.get(Object(schema.class), "name")
+
+    // reads an .odplug: its manifest, its box types from schema.json (the device box plugin.json names and the plugin's
+    // other boxes, the stock catalogue's copies must be identical, a box built from either is the same box) and its
+    // files, then registers the box types and runs the plugin from the archive
     export const install = async (archive: ArrayBuffer): Promise<PluginPackage> => {
         const files = await TarArchives.unpack(archive)
         const record = json(files, "plugin.json")
-        const schemaJson: unknown = PluginSchemas.pointerNumbers(json(files, "schema.json"))
-        const schema: BoxSchema<PointerTypes> = Object(schemaJson)
-        const manifest = manifestOf(record, schema)
-        if (Reflect.get(Object(schema.class), "name") !== manifest.boxType) {
-            return panic(`${manifest.id}: schema.json declares '${String(schema.class?.name)}', plugin.json '${manifest.boxType}'`)
-        }
-        PluginCatalogue.stock.filter(({id}) => id === manifest.id).forEach(({schema: copy}) => {
-            if (JSON.stringify(copy) !== JSON.stringify(schema)) {
+        const list: unknown = PluginSchemas.pointerNumbers(json(files, "schema.json"))
+        const schemas: ReadonlyArray<BoxSchema<PointerTypes>> = Array.isArray(list) && list.length > 0
+            ? list.map(entry => Object(entry)) : panic("schema.json must be a list of box schemas")
+        const boxType = text(record, "boxType")
+        const schema = schemas.find(entry => nameOf(entry) === boxType)
+            ?? panic(`schema.json declares no '${boxType}', the box type plugin.json names`)
+        const manifest = manifestOf(record, schema, schemas.filter(entry => entry !== schema))
+        PluginCatalogue.stock.filter(({id}) => id === manifest.id).forEach(({schema: copy, boxes}) => {
+            if (JSON.stringify([copy, ...(boxes ?? [])]) !== JSON.stringify([manifest.schema, ...(manifest.boxes ?? [])])) {
                 panic(`${manifest.id} ${manifest.version}: its schema differs from the one this studio was built with`)
             }
         })
         const needed = [manifest.module, ...Option.wrap(manifest.workers).mapOr(workers => workers, []),
             ...Option.wrap(manifest.editor).mapOr(editor => [editor], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
-        SchemaRegistry.register(schema)
+        schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>
             [path, URL.createObjectURL(new Blob([bytes], {type: path.endsWith(".js") ? "text/javascript" : "application/octet-stream"}))]))
         const plugin: PluginPackage = {

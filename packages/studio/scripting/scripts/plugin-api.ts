@@ -43,10 +43,13 @@ export type PluginFiles = { readonly manifest: unknown, readonly schema: unknown
 export const readPlugins = (): ReadonlyArray<PluginFiles> => readdirSync(STOCK_DEVICES)
     .map(crate => path.join(STOCK_DEVICES, crate))
     .filter(folder => existsSync(path.join(folder, "plugin.json")) && existsSync(path.join(folder, "schema.json")))
-    .map(folder => ({
-        manifest: JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")),
-        schema: JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8"))
-    }))
+    .map(folder => {
+        const manifest = object(JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")))
+        const list: unknown = JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8"))
+        // schema.json lists the plugin's box types, the device box is the one the manifest names
+        const schema = Array.isArray(list) ? list.find(box => object(object(box).class).name === manifest.boxType) : undefined
+        return {manifest, schema}
+    })
 
 // the script declarations of the stock plugins, generated from each plugin's manifest and schema
 export const renderPluginApi = (files: ReadonlyArray<PluginFiles> = readPlugins()): string => {

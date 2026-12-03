@@ -85,19 +85,31 @@ const renderTyped = (name: string, base: string, fields: Json, skip: ReadonlySet
     ].join("\n"))
 }
 
-// the typed view of a plugin's box for SDK users, generated from its schema
-export const renderTypes = (manifest: Json, schema: Json): string => {
-    const rendered: Rendered = {interfaces: [], classes: new Set()}
-    const base = baseOf(schema)
-    rendered.classes.add(base)
-    const boxType = String(object(schema.class).name)
-    renderTyped(typeNameOf(boxType), base, object(object(schema.class).fields), COMMON, rendered, String(manifest.description))
+// the typed view of a plugin's boxes for SDK users, generated from its schema.json: the device box the manifest names
+// on the box class of its kind, the plugin's other boxes on SchemaBox
+export const renderTypes = (manifest: Json, schemas: unknown): string => {
+    const list = Array.isArray(schemas) ? schemas.map(object) : []
+    const isDevice = (schema: Json): boolean => object(schema.class).name === manifest.boxType
+    const device = list.find(isDevice)
+    if (device === undefined) {throw new Error(`${String(manifest.id)}: schema.json declares no '${String(manifest.boxType)}'`)}
+    const classes = new Set<string>()
+    const render = (schema: Json, base: string, skip: ReadonlySet<string>, documentation: string): Array<string> => {
+        const rendered: Rendered = {interfaces: [], classes}
+        classes.add(base)
+        renderTyped(typeNameOf(String(object(schema.class).name)), base, object(object(schema.class).fields), skip, rendered,
+            documentation)
+        return rendered.interfaces.reverse()
+    }
+    const interfaces = [
+        ...render(device, baseOf(device), COMMON, String(manifest.description)),
+        ...list.filter(schema => !isDevice(schema)).flatMap(schema => render(schema, "SchemaBox", new Set(), ""))
+    ]
     return [
         `// @generated from the schema.json of ${String(manifest.id)} ${String(manifest.version)}, do not edit.`,
         `import type {Option} from "@opendaw/lib-std"`,
-        `import type {${[...rendered.classes, "PointerTypes"].sort().join(", ")}} from "@opendaw/lib-box"`,
+        `import type {${[...classes, "PointerTypes"].sort().join(", ")}} from "@opendaw/lib-box"`,
         ``,
-        ...rendered.interfaces.reverse().flatMap(text => [text, ""])
+        ...interfaces.flatMap(text => [text, ""])
     ].join("\n")
 }
 
@@ -107,7 +119,7 @@ export const buildTypes = (outDir: string = DIST): ReadonlyArray<string> => read
     .filter(folder => existsSync(path.join(folder, "plugin.json")) && existsSync(path.join(folder, "schema.json")))
     .map(folder => {
         const manifest = object(JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")))
-        const schema = object(JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8")))
+        const schema: unknown = JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8"))
         const outfile = path.join(outDir, String(manifest.id), "types.d.ts")
         mkdirSync(path.dirname(outfile), {recursive: true})
         writeFileSync(outfile, renderTypes(manifest, schema))

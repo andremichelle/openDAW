@@ -25,7 +25,7 @@ Status: the format is being built step by step. Parts marked **not available yet
 ```
 <plugin>/
   plugin.json        the manifest
-  schema.json        the box type of the device: its fields
+  schema.json        the plugin's box types: the device's and its own others
   Cargo.toml, src/   the DSP, a Rust crate built to a WebAssembly device module
   editor/
     <Key>Editor.tsx  the editor of the device's controls area (optional)
@@ -53,7 +53,9 @@ The stock plugins live in `crates/stock-devices/<crate>/` of the openDAW reposit
 
 ## schema.json
 
-The device's box type: one record of fields, each with a numeric key, a name, a type, a default and constraints.
+A list of the plugin's box types. One of them is the device's box, the one plugin.json names in `boxType`. A plugin
+can own further box types, for example one box per lane that the device's box collects. Each box type is one record
+of fields, each with a numeric key, a name, a type, a default and constraints.
 
 1. **The common device fields** come first and are the same for every plugin of a kind, keys 1 to 5. An effect has
    `host` (a pointer to the slot it sits in), `index`, `label`, `enabled`, `minimized`. An instrument has `host`,
@@ -105,9 +107,10 @@ openDAW repository and its documentation here are not available yet.**
 
 ## Types
 
-`types.d.ts` is generated from `schema.json`, never written by hand. It types the plugin's box for SDK users:
+`types.d.ts` is generated from `schema.json`, never written by hand. It types the plugin's boxes for SDK users:
 `<Box>Fields` maps each own field to its class with the field's description as documentation, and `<Box>` extends
-the box class of its kind so `box.field("drive")` is a `Float32Field`. The common fields are on the box class.
+the box class of its kind so `box.field("drive")` is a `Float32Field`. The common fields are on the box class. The
+plugin's other box types extend `SchemaBox`.
 
 ## Building
 

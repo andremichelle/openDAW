@@ -68,8 +68,8 @@ editor. Old projects, presets, scripts, Live Room peers on the previous build an
 
 Each step keeps the studio working and ends with its tests.
 
-1. **Schema list.** `schema.json` becomes a list for Fold and Waveshaper, every reader takes the list, nothing else
-   changes (catalogue, fixtures and `.odplug` bytes compared before and after).
+1. ~~**Schema list.** `schema.json` becomes a list for Fold and Waveshaper, every reader takes the list, nothing else
+   changes (catalogue, fixtures and `.odplug` bytes compared before and after).~~
 2. **Loading on appearance.** A plugin loads when it appears in an action and the action waits (decision 1.1), for
    Fold and Waveshaper first: the DSP and the editor are ready when the load ends.
 3. **Script modules and migrations.** A plugin's script module (declarations and facade, loaded before a script
