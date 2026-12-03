@@ -280,23 +280,19 @@ keeps working (section 13).
 The key that keeps every step small: a box needs only its schema to exist, its DSP only when it plays, its adapter
 and editor only when it is shown. The three load independently.
 
-### Step 1: measure
+### Step 1: DSP on demand (engine only)
 
-1. Boot time, main bundle size, wasm fetched at boot, memory after boot, for an empty project and a large one.
-2. These numbers are the baseline every later step is checked against.
-
-### Step 2: DSP on demand (engine only)
-
-1. The engine links a device module after boot (a new message, the linker code already exists).
-2. A device box whose module is not linked yet is bypassed (effect) or silent (instrument). When its module arrives
+1. Boot time before and after. The total size of all plugins grows, the boot time goes down.
+2. The engine links a device module after boot (a new message, the linker code already exists).
+3. A device box whose module is not linked yet is bypassed (effect) or silent (instrument). When its module arrives
    the unit rebinds, as it does on any chain edit.
-3. The main thread watches the box graph for device box types, fetches and compiles each module once, and sends it
+4. The main thread watches the box graph for device box types, fetches and compiles each module once, and sends it
    to the engine. The offline renderer awaits every module a project needs before it renders.
-4. `DEVICES` in `engine-modules.ts` stays as the table from box type to module url, it is just no longer fetched
+5. `DEVICES` in `engine-modules.ts` stays as the table from box type to module url, it is just no longer fetched
    at boot.
-5. Result: no device wasm at boot. Nothing else changes, no schema, adapter or editor moves.
+6. Result: no device wasm at boot. Nothing else changes, no schema, adapter or editor moves.
 
-### Step 3: the catalogue (data only)
+### Step 2: the catalogue (data only)
 
 1. A catalogue per stock device, generated from `forge-boxes` and `EffectFactories` at build time: id, kind, name,
    icon, tags, box types, the package url. No schemas, they come with the package.
@@ -304,7 +300,7 @@ and editor only when it is shown. The three load independently.
    factories still create the boxes as before.
 3. Result: everything the studio knows about a device is in one data file. Still nothing moved.
 
-### Step 4: boxes from a schema
+### Step 3: boxes from a schema
 
 1. `lib-box`: a generic `SchemaBox` that builds its fields from a schema, and a schema registry that `BoxIO.create`
    asks before it fails. `accept` of a schema box calls one visitor method, `visitPluginBox`.
@@ -312,27 +308,27 @@ and editor only when it is shown. The three load independently.
 3. Proven with one new test plugin (a gain, built in this repo, never shown in the device list): schema, box,
    engine, save, load. The stock devices still use their generated classes.
 
-### Step 5: plugin boxes in the project and the Live Room
+### Step 4: plugin boxes in the project and the Live Room
 
 1. `PluginRefBox` (plugin id, version), written with the first box of that plugin.
 2. Loading a project resolves its plugins (section 6.2) before it decodes the device boxes.
 3. Live Room: the plugin id travels in the same transaction as the device box (section 6.3). Tested between two
    browsers with the test plugin.
 
-### Step 6: the plugin factory framework, editors on demand
+### Step 5: the plugin factory framework, editors on demand
 
 1. The framework: lib-jsx, the house components, the `host` API of section 7, and a generic adapter built from the
    schema's constraints. Published as a package, the studio provides the same instances at runtime.
 2. An editor or adapter module is loaded with `import()` when a device is first shown. The test plugin gets a panel.
 3. A plugin without its own editor gets the generic editor from its parameters.
 
-### Step 7: worker jobs
+### Step 6: worker jobs
 
 1. The two host imports from section 8, the plugin's workers through lib-wasm-worker, selected by index, opaque
    bytes.
 2. First user: the Convolver loads its impulse response on a worker instead of a budget per block.
 
-### Step 8: move the stock instruments and effects, one per change
+### Step 7: move the stock instruments and effects, one per change
 
 For each device, simple effects first, instruments last (the utilities stay):
 
@@ -343,13 +339,13 @@ For each device, simple effects first, instruments last (the utilities stay):
 4. Checked per device: create it, play it, automate it, open an old project with it, render it bit identical, open
    it in a Live Room with a peer on the previous build.
 
-### Step 9: the studio without plugins
+### Step 8: the studio without plugins
 
 1. With the last device moved, the main bundle holds no device code and boot fetches no device wasm. The catalogue
    is the only thing the studio knows about devices until a project or the device browser asks for one.
-2. Compare against the baseline of step 1.
+2. Boot time compared with the one before step 1.
 
-### Step 10: third party
+### Step 9: third party
 
 1. Own memory placement for untrusted plugins, the watchdog, the cloud catalogue for plugins, versioning, the skill
    and kit, the manual.
@@ -360,16 +356,16 @@ SDK users create devices through static classes (`DelayDeviceBox.create`), visit
 them through typed adapters, and run an engine that loads every device at boot. Plugin box classes are generated at
 runtime, so those static classes go away. The migration lets SDK users switch before anything is removed.
 
-1. **Steps 2 to 5 change nothing for SDK users.** The engine loads device wasm on demand on its own. One addition:
+1. **Steps 1 to 4 change nothing for SDK users.** The engine loads device wasm on demand on its own. One addition:
    an awaitable "everything this project needs is loaded" call, which the offline renderer uses anyway.
-2. **The plugin API ships before any device moves (end of step 6).** Load a plugin by id, create its box, set and
+2. **The plugin API ships before any device moves (end of step 5).** Load a plugin by id, create its box, set and
    read fields by their schema names, visit plugin boxes through `visitPluginBox`, read parameters through the
    generic adapter. It works for the stock devices while they are still static, so SDK users can switch at once.
    With it the static classes, the typed visitor methods and `EffectFactories` entries of instruments and effects are
    marked deprecated, and a migration guide in the manual maps each old call to the new one.
 3. **Types without classes.** The build can emit a type declaration from each stock plugin's schema, so SDK users
    keep typed field names. These are types only, nothing static enters the bundle.
-4. **Step 8 removes the static class of each moved device**, listed in the changelog of the release that moves it.
+4. **Step 7 removes the static class of each moved device**, listed in the changelog of the release that moves it.
    Utilities keep their static classes.
 5. **Projects.** Box names and field keys never change, so every saved project loads in the SDK as in the studio.
    The SDK gets a plugin source: by default the openDAW cloud, configurable to a local folder for offline and
