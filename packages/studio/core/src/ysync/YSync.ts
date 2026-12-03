@@ -29,6 +29,7 @@ import {
     Field,
     ObjectField,
     optimizeUpdates,
+    PlaceholderBox,
     PointerField,
     PrimitiveField,
     Update
@@ -40,10 +41,26 @@ import * as Y from "yjs"
 
 type EventHandler = (events: Array<Y.YEvent<any>>, transaction: Y.Transaction) => void
 
+// a remote change as plain data: Yjs lets an event's changes be read only while its observer runs
+type RemoteChange = { readonly action: "add" | "update" | "delete", readonly oldValue: unknown }
+type RemoteEvent = {
+    readonly path: ReadonlyArray<string | number>
+    readonly target: Y.AbstractType<unknown>
+    readonly keys: ReadonlyMap<string, RemoteChange>
+}
+
+// box types the graph cannot build yet (a plugin's): the mirror waits until they resolve (plans/opendaw-plugins.md)
+export type BoxTypes = {
+    unknown(name: string): boolean
+    // never rejects: a type that cannot load resolves as a placeholder
+    resolve(names: ReadonlyArray<string>, boxes: Y.Map<unknown>): Promise<void>
+}
+
 export type Construct<T> = {
     boxGraph: BoxGraph<T>,
     boxes: Y.Map<unknown>
     conflict?: Provider<boolean>
+    types?: BoxTypes
 }
 
 // edits that stay on this client until published: a preview is reverted when the room breaks it, a take survives
@@ -75,10 +92,10 @@ export class YSync<T> implements Terminable {
         return doc.getMap("boxes").size === 0
     }
 
-    static async populateRoom<T>({boxGraph, boxes}: Construct<T>): Promise<YSync<T>> {
+    static async populateRoom<T>({boxGraph, boxes, types}: Construct<T>): Promise<YSync<T>> {
         console.debug("populate")
         assert(boxes.size === 0, "boxes must be empty")
-        const sync = new YSync<T>({boxGraph, boxes})
+        const sync = new YSync<T>({boxGraph, boxes, types})
         const generation = sync.#generator.next()
         asDefined(boxes.doc, "Y.Map is not connect to Y.Doc")
             .transact(() => boxGraph.boxes()
@@ -90,10 +107,15 @@ export class YSync<T> implements Terminable {
         return sync
     }
 
-    static async joinRoom<T>({boxGraph, boxes}: Construct<T>): Promise<YSync<T>> {
+    static async joinRoom<T>({boxGraph, boxes, types}: Construct<T>): Promise<YSync<T>> {
         console.debug("join")
         assert(boxGraph.boxes().length === 0, "BoxGraph must be empty")
-        const sync = new YSync<T>({boxGraph, boxes})
+        if (isDefined(types)) {
+            const names = Array.from(boxes.values()).map(value => String((value as Y.Map<unknown>).get("name")))
+            const unknown = Array.from(new Set(names)).filter(name => types.unknown(name))
+            if (unknown.length > 0) {await types.resolve(unknown, boxes)}
+        }
+        const sync = new YSync<T>({boxGraph, boxes, types})
         boxGraph.beginTransaction()
         boxes.forEach((value, key) => {
             const boxMap = value as Y.Map<unknown>
@@ -138,14 +160,21 @@ export class YSync<T> implements Terminable {
     readonly #layers: Array<LayerState> = []
     readonly #remote: Notifier<ReadonlyArray<Box>> = new Notifier<ReadonlyArray<Box>>()
 
+    readonly #types: Option<BoxTypes>
+    // remote batches held while their box types resolve, applied in order afterwards
+    readonly #held: Array<ReadonlyArray<RemoteEvent>> = []
+    readonly #attempted: Set<string> = new Set()
+    #resolving: boolean = false
+
     #applyingRemote: boolean = false
     #ignoreUpdates: boolean = false
     #publishFrom: Option<int> = Option.None
     #activeLayer: Option<LayerState> = Option.None
 
-    constructor({boxGraph, boxes, conflict}: Construct<T>) {
+    constructor({boxGraph, boxes, conflict, types}: Construct<T>) {
         this.#boxGraph = boxGraph
         this.#conflict = Option.wrap(conflict)
+        this.#types = Option.wrap(types)
         this.#boxes = boxes
         this.#updates = []
         this.#pathPrefix = YSync.#computePathPrefix(boxes)
@@ -293,17 +322,73 @@ export class YSync<T> implements Terminable {
             const isHistoryReplay = typeof origin === "string" && origin.startsWith("[history]")
             console.debug(`got ${events.length} ${local ? "local" : "external"} updates from '${originLabel}', isHistoryReplay: ${isHistoryReplay}, isOwnOrigin: ${isOwnOrigin}`)
             if (isOwnOrigin || (local && !isHistoryReplay)) {return}
-            this.#applyingRemote = true
-            const applied = tryCatch(() => this.#applyRemote(events))
-            this.#applyingRemote = false
-            if (applied.status === "failure") {throw applied.error}
-            applied.value.ifSome(touched => this.#remote.notify(touched))
+            const batch = events.map(YSync.#capture)
+            if (this.#resolving || this.#unattempted(batch).length > 0) {
+                this.#held.push(batch)
+                if (!this.#resolving) {this.#drain()}
+                return
+            }
+            this.#applyBatch(batch)
         }
         this.#boxes.observeDeep(eventHandler)
         return {terminate: () => {this.#boxes.unobserveDeep(eventHandler)}}
     }
 
-    #applyRemote(events: Array<Y.YEvent<any>>): Option<ReadonlyArray<Box>> {
+    static #capture(event: Y.YEvent<any>): RemoteEvent {
+        const keys = new Map<string, RemoteChange>()
+        event.changes.keys.forEach((change, key) => keys.set(key, {action: change.action, oldValue: change.oldValue}))
+        return {path: event.path, target: event.target, keys}
+    }
+
+    // the box types a batch brings that the graph cannot build yet
+    #unknownTypes(batch: ReadonlyArray<RemoteEvent>): ReadonlyArray<string> {
+        return this.#types.mapOr(types => Array.from(new Set(batch.flatMap(({path, keys}) => {
+            const added = path.length === 0
+                ? Array.from(keys.entries()).filter(([, {action}]) => action !== "delete").map(([key]) => key)
+                : [String(path[0])]
+            return added.flatMap(key => {
+                const map = this.#boxes.get(key)
+                return map instanceof Y.Map ? [String(map.get("name"))] : []
+            })
+        }))).filter(name => types.unknown(name)), [])
+    }
+
+    // the unknown box types of a batch no resolution was tried for yet
+    #unattempted(batch: ReadonlyArray<RemoteEvent>): ReadonlyArray<string> {
+        return this.#unknownTypes(batch).filter(name => !this.#attempted.has(name))
+    }
+
+    // resolves the types of the held batches, then applies them in order, a later batch may bring new types again.
+    // A type is tried once: if it still cannot be built, its batch applies and the reconcile path handles the box.
+    #drain(): void {
+        this.#resolving = true
+        const unknown = Array.from(new Set(this.#held.flatMap(batch => this.#unattempted(batch))))
+        unknown.forEach(name => this.#attempted.add(name))
+        const resolving = unknown.length === 0 ? Promise.resolve()
+            : this.#types.mapOr(types => types.resolve(unknown, this.#boxes), Promise.resolve())
+        resolving
+            .catch((reason: unknown) => console.warn("[YSync] box types did not resolve", reason))
+            .then(() => {
+                this.#resolving = false
+                while (this.#held.length > 0) {
+                    if (this.#unattempted(this.#held[0]).length > 0) {
+                        this.#drain()
+                        return
+                    }
+                    this.#applyBatch(asDefined(this.#held.shift()))
+                }
+            })
+    }
+
+    #applyBatch(batch: ReadonlyArray<RemoteEvent>): void {
+        this.#applyingRemote = true
+        const applied = tryCatch(() => this.#applyRemote(batch))
+        this.#applyingRemote = false
+        if (applied.status === "failure") {throw applied.error}
+        applied.value.ifSome(touched => this.#remote.notify(touched))
+    }
+
+    #applyRemote(events: ReadonlyArray<RemoteEvent>): Option<ReadonlyArray<Box>> {
         const previews = this.#previews
         // First attempt: apply the remote batch verbatim.
         this.#boxGraph.beginTransaction()
@@ -379,7 +464,7 @@ export class YSync<T> implements Terminable {
     // Replay one remote Yjs event batch into the (already open) box-graph transaction. Idempotent enough to
     // run twice: the first attempt applies verbatim; on a constraint failure the reconcile path aborts and
     // replays through here before repairing.
-    #applyEvents(events: Array<Y.YEvent<any>>): ReadonlyArray<Box> {
+    #applyEvents(events: ReadonlyArray<RemoteEvent>): ReadonlyArray<Box> {
         const touched: Array<Box> = []
         this.#touchedBytes.length = 0
         this.#cutPointers.length = 0
@@ -393,8 +478,7 @@ export class YSync<T> implements Terminable {
                 touched.push(chunked.box)
                 continue
             }
-            const keys = event.changes.keys
-            for (const [key, change] of keys.entries()) {
+            for (const [key, change] of event.keys.entries()) {
                 if (YSync.debugging) {
                     console.debug(`${change.action} on ${path}:${key}`)
                 }
@@ -402,6 +486,8 @@ export class YSync<T> implements Terminable {
                 if (path.length > 0) {
                     assert(path.length >= 2, "Invalid path: must have at least 2 elements (uuid, 'fields').")
                     const uuid = String(path[0])
+                    // a batch held while its box types resolved: a box deleted since is handled by the later batch
+                    if (!this.#boxes.has(uuid)) {continue}
                     if (this.#boxGraph.findBox(UUID.parse(uuid)).isEmpty()) {
                         const hiding = this.#layers.find(layer => layer.hidden.hasKey(UUID.parse(uuid)))
                         if (hiding?.kind === "preview") {return panic(`A peer edited ${uuid}, which a preview replaced.`)}
@@ -411,6 +497,7 @@ export class YSync<T> implements Terminable {
                         touched.push(this.#updateValue(path, key))
                     }
                 } else if (change.action === "add" || change.action === "update") {
+                    if (!this.#boxes.has(key)) {continue}
                     // an update here is a box recreated under its key: the map and all its values are new
                     touched.push(this.#createBox(key))
                 } else if (change.action === "delete") {
@@ -501,6 +588,14 @@ export class YSync<T> implements Terminable {
 
     #updateValue(path: ReadonlyArray<string | number>, key: string): Box {
         const address = YMapper.pathToAddress(path, key)
+        // a placeholder leaves the fields it cannot read to the document, the plugin's peers own them
+        const owner = this.#boxGraph.findBox(address.uuid)
+        if (owner.nonEmpty() && owner.unwrap().isPlaceholder()) {
+            const placeholder = owner.unwrap()
+            const known = address.fieldKeys.length === 1 && placeholder instanceof PlaceholderBox
+                && placeholder.isKnown(address.fieldKeys[0])
+            if (!known) {return placeholder}
+        }
         const vertex = this.#boxGraph.findVertex(address)
             .unwrap(`Vertex at '${address.toString()}' does not exist.`)
         const [uuidAsString, fieldsKey, ...fieldKeys] = path
@@ -617,14 +712,14 @@ export class YSync<T> implements Terminable {
         }
     }
 
-    #rollbackTransaction(events: ReadonlyArray<Y.YEvent<any>>): void {
+    #rollbackTransaction(events: ReadonlyArray<RemoteEvent>): void {
         console.debug(`rollback ${events.length} events...`)
         this.#getDoc()
             .transact(() => {
                 for (let i = events.length - 1; i >= 0; i--) {
                     const event = events[i]
                     const target = asInstanceOf(event.target, Y.Map)
-                    Array.from(event.changes.keys.entries())
+                    Array.from(event.keys.entries())
                         .toReversed()
                         .forEach(([key, change]) => {
                             if (change.action === "add") {

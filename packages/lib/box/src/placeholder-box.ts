@@ -14,7 +14,7 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {Box} from "./box"
-import {Field, FieldConstruct, Fields} from "./field"
+import {Field, FieldConstruct, FieldKey, Fields} from "./field"
 import {PointerTypes} from "./pointer"
 import {PointerRules, VertexVisitor} from "./vertex"
 import {BoxGraph} from "./graph"
@@ -93,13 +93,20 @@ export class PlaceholderBox extends Box<PointerTypes, Fields> {
             if (isDefined(known)) {
                 known.read(new ByteArrayInput(bytes.buffer))
             } else {
-                this.#record[key] = RawField.create({
-                    parent: this, fieldKey: key, fieldName: String(key), deprecated: false,
-                    pointerRules: this.#placeholder.fieldRules
-                }, bytes)
+                this.setRaw(key, bytes)
             }
         })
     }
+
+    // keeps a field it cannot read (from bytes or from a Live Room document)
+    setRaw(key: FieldKey, payload: Int8Array): void {
+        this.#record[key] = RawField.create({
+            parent: this, fieldKey: key, fieldName: String(key), deprecated: false,
+            pointerRules: this.#placeholder.fieldRules
+        }, payload)
+    }
+
+    isKnown(key: FieldKey): boolean {return isDefined(this.#known[key])}
 
     write(output: DataOutput): void {
         Serializer.writeFields(output, output instanceof Checksum ? this.#known : this.#record)

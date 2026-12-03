@@ -65,15 +65,15 @@ export namespace PluginResolver {
             })
         })
 
-    // the refs of the box types no class and no schema knows yet (a placeholder does not stop a plugin from loading)
-    const unknownRefs = (arrayBuffer: ArrayBufferLike): ReadonlyArray<Ref> => {
+    // the box types no class and no schema knows yet (a placeholder does not stop a plugin from loading)
+    export const unknownTypes = (names: Iterable<string>): ReadonlyArray<string> => {
         const generated: ReadonlySet<string> = new Set(BoxIO.names)
-        const entries = GraphBytes.entries(arrayBuffer)
-        const unknown = Array.from(new Set(entries.map(({name}) => name)))
-            .filter(name => !generated.has(name) && SchemaRegistry.find(name).isEmpty())
-        if (unknown.length === 0) {return []}
-        const refs = refsOf(arrayBuffer)
-        return unknown.map(name => {
+        return Array.from(new Set(names)).filter(name => !generated.has(name) && SchemaRegistry.find(name).isEmpty())
+    }
+
+    // the plugin of each unknown box type: its ref, else the catalogue, else the kind its host slot gives
+    const refsFor = (unknown: ReadonlyArray<string>, refs: ReadonlyArray<Ref>, kindOf: (name: string) => Option<Kind>): ReadonlyArray<Ref> =>
+        unknown.map(name => {
             const ref = refs.find(({boxType}) => boxType === name)
             if (isDefined(ref)) {return ref}
             const manifest = PluginCatalogue.byBoxType(name)
@@ -81,11 +81,19 @@ export namespace PluginResolver {
                 const {id, kind} = manifest.unwrap()
                 return {boxType: name, pluginId: id, version: "", kind}
             }
-            const entry = entries.find(candidate => candidate.name === name)
-            const kind = isDefined(entry) ? kindFromHost(entries, entry) : Option.None
+            const kind = kindOf(name)
             return kind.nonEmpty()
                 ? {boxType: name, pluginId: "", version: "", kind: kind.unwrap()}
                 : panic(`No plugin is known for box type '${name}'`)
+        })
+
+    const unknownRefs = (arrayBuffer: ArrayBufferLike): ReadonlyArray<Ref> => {
+        const entries = GraphBytes.entries(arrayBuffer)
+        const unknown = unknownTypes(entries.map(({name}) => name))
+        if (unknown.length === 0) {return []}
+        return refsFor(unknown, refsOf(arrayBuffer), name => {
+            const entry = entries.find(candidate => candidate.name === name)
+            return isDefined(entry) ? kindFromHost(entries, entry) : Option.None
         })
     }
 
@@ -95,8 +103,17 @@ export namespace PluginResolver {
     }
 
     // resolves the unknown box types of a serialized graph, loading their plugins, returns the refs of those missing
-    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed): Promise<ReadonlyArray<Ref>> => {
-        const needed = unknownRefs(arrayBuffer)
+    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed): Promise<ReadonlyArray<Ref>> =>
+        loadRefs(unknownRefs(arrayBuffer), load)
+
+    // resolves box types known by name and by the refs that came with them (a live room document)
+    export const resolveNamed = async (names: Iterable<string>, refs: ReadonlyArray<Ref>,
+                                       load: Load = installed): Promise<ReadonlyArray<Ref>> => {
+        const unknown = unknownTypes(names)
+        return unknown.length === 0 ? [] : loadRefs(refsFor(unknown, refs, () => Option.None), load)
+    }
+
+    const loadRefs = async (needed: ReadonlyArray<Ref>, load: Load): Promise<ReadonlyArray<Ref>> => {
         const missing: Array<Ref> = []
         for (const pluginId of new Set(needed.map(({pluginId}) => pluginId))) {
             const pluginRefs = needed.filter(ref => ref.pluginId === pluginId)
