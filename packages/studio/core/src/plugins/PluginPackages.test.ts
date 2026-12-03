@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs"
 import * as path from "node:path"
 import {describe, expect, it} from "vitest"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
-import {archive, PackedFile} from "../../../stock-plugins/scripts/pack"
+import {gzipSync} from "node:zlib"
 import {PluginPackages} from "./PluginPackages"
 import {TarArchives} from "./TarArchives"
 
@@ -13,6 +13,31 @@ const STOCK = path.resolve(__dirname, "../../../stock-plugins")
 const FOLD_ODPLUG = path.join(STOCK, "dist/odplug/opendaw.fold-1.0.0.odplug")
 const FOLD_BUILT = path.join(STOCK, "dist/plugins/opendaw.fold")
 const FOLD_SOURCE = path.resolve(STOCK, "../../../crates/stock-devices/device-fold")
+
+type PackedFile = { readonly path: string, readonly bytes: Uint8Array }
+
+// a .tar.gz as @opendaw/stock-plugins packs one (its scripts/pack.ts lies outside this package)
+const archive = (files: ReadonlyArray<PackedFile>): Uint8Array => {
+    const blocks = files.flatMap(({path: name, bytes}) => {
+        const header = new Uint8Array(512)
+        const ascii = (offset: number, text: string) => header.set(new TextEncoder().encode(text), offset)
+        ascii(0, name)
+        ascii(124, `${bytes.length.toString(8).padStart(11, "0")}\0`)
+        ascii(148, " ".repeat(8))
+        ascii(156, "0")
+        ascii(257, "ustar\u000000")
+        ascii(148, `${header.reduce((sum, byte) => sum + byte, 0).toString(8).padStart(6, "0")}\0 `)
+        const data = new Uint8Array(Math.ceil(bytes.length / 512) * 512)
+        data.set(bytes)
+        return [header, data]
+    })
+    const tar = new Uint8Array(blocks.reduce((sum, block) => sum + block.length, 1024))
+    blocks.reduce((offset, block) => {
+        tar.set(block, offset)
+        return offset + block.length
+    }, 0)
+    return new Uint8Array(gzipSync(tar))
+}
 
 const bufferOf = (bytes: Uint8Array): ArrayBuffer => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 const fetchBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer())
