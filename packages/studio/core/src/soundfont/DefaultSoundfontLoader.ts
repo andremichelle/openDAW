@@ -53,10 +53,15 @@ export class DefaultSoundfontLoader implements SoundfontLoader {
         this.#notifier.notify(this.#state)
     }
 
+    #failed(error: unknown): void {
+        console.warn(error)
+        this.#setState({type: "error", reason: error instanceof Error ? error.message : String(error), cause: error})
+    }
+
     #get(): void {
         SoundfontStorage.get().load(this.#uuid).then(async ([file, meta]) => {
                 const {status, value: read, error} = await ExternalLib.Soundfont()
-                if (status === "rejected") return console.warn(error)
+                if (status === "rejected") {return this.#failed(error)}
                 this.#soundfont = Option.wrap(read(file))
                 this.#meta = Option.wrap(meta)
                 this.#setState({type: "loaded"})
@@ -90,7 +95,7 @@ export class DefaultSoundfontLoader implements SoundfontLoader {
             console.warn(`Soundfont ${UUID.toString(this.#uuid)} plays from memory, it could not be stored`, stored.error)
         }
         const {status, value: read, error} = await ExternalLib.Soundfont()
-        if (status === "rejected") return console.warn(error)
+        if (status === "rejected") {return this.#failed(error)}
         this.#soundfont = Option.wrap(read(file))
         this.#file = stored.status === "rejected" ? Option.wrap(file) : Option.None
         this.#meta = Option.wrap(meta)
