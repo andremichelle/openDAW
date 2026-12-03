@@ -373,30 +373,46 @@ Done 2026-12-03 (branch `plugins`).
 5. Open: a runtime box name is no key of `BoxIO.TypeMap`, the tests cast it. Widening the name type comes with the
    first host code that creates plugin boxes (step 6).
 
-### Step 4: plugin boxes in the project and the Live Room
+### ~~Step 4: plugin boxes in the project and the Live Room~~
 
 1. ~~`PluginRefBox` (plugin id, version), written with the first box of that plugin.~~ Removed again (decision 13):
    the box type name maps to its plugin, the kind comes from the host slot.
-2. Loading a project resolves its plugins (section 6.2) before it decodes the device boxes.
-3. Live Room: the plugin id travels in the same transaction as the device box (section 6.3). Tested between two
-   browsers with the test plugin.
+2. ~~Loading a project resolves its plugins (section 6.2) before it decodes the device boxes.~~ `PluginLoader`
+   (decision 14): opening a project, a preset, a script result and adding a device wait for the plugin.
+3. ~~Live Room: the plugin id travels in the same transaction as the device box (section 6.3).~~ Superseded by
+   decisions 13 and 17: the box type names the plugin, a remote box is applied at once and starts the load. Tested
+   with a peer on the previous build (core `FoldPluginRoom`, `WaveshaperPluginRoom`, `EuclidPluginRoom` tests).
+4. Left: pasting, DAWproject import and joining a Live Room start the load in the background instead of waiting.
 
 ### Step 5: the plugin factory framework, editors on demand
 
-1. The framework: lib-jsx, the house components, the `host` API of section 7, and a generic adapter built from the
-   schema's constraints. Published as a package, the studio provides the same instances at runtime.
-2. An editor or adapter module is loaded with `import()` when a device is first shown. The test plugin gets a panel.
-3. A plugin without its own editor gets the generic editor from its parameters.
+1. ~~The framework: lib-jsx, the house components, the `host` API of section 7, and a generic adapter built from the
+   schema's constraints. Published as a package, the studio provides the same instances at runtime.~~
+   `PluginEditorContext` (studio-adapters, in the SDK) with the house components, the generic adapters per kind,
+   lib-std, lib-jsx and lib-dom shared through `PluginModules` (plans/opendaw-plugin-fold.md,
+   plans/opendaw-plugin-euclid.md section 2.4).
+2. ~~An editor or adapter module is loaded with `import()` when a device is first shown.~~ `PluginEditors`, Fold,
+   Waveshaper and Euclid.
+3. ~~A plugin without its own editor gets the generic editor from its parameters.~~
+4. Left: the parts of section 7 no moved device needed yet are designed with the device that needs them (samples
+   and soundfonts, sidechain, drag and drop, dialogs, presets in the editor, `jobs.call`, storage), the survey is
+   plans/opendaw-plugin-euclid.md section 2.6.
+5. Later: the editors size in `px` instead of `em` (their sass and the controls the context hands out). The knobs
+   size in `em` today, they are refactored with that change.
 
-### Step 6: worker jobs
+### ~~Step 6: worker jobs~~
 
 1. The two host imports from section 8, the plugin's workers through lib-wasm-worker, selected by index, opaque
    bytes.
 2. First user: the Convolver loads its impulse response on a worker instead of a budget per block.
+3. Done: `host_job_submit` and `host_job_poll`, the manifest's `workers`, the Convolver on its worker, offline renders
+   wait for jobs.
 
 ### Step 7: move the stock instruments and effects, one per change
 
 Fold goes first and is finished end to end as the reference before the next device moves: plans/opendaw-plugin-fold.md.
+Moved: Fold, Waveshaper, Euclid (plans/opendaw-plugin-euclid.md), Velocity. The recipe is
+packages/studio/stock-plugins/docs/moving-a-stock-device.md.
 
 For each device, simple effects first, instruments last (the utilities stay):
 
