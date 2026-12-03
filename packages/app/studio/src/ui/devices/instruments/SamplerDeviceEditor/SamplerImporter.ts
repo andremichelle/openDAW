@@ -1,11 +1,11 @@
-import {asInstanceOf, DefaultObservableValue, int, isDefined, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, DefaultObservableValue, int, isDefined, Option, Optional, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioFileBox, SamplerDeviceBox} from "@opendaw/studio-boxes"
 import {
     InstrumentFactories, Sample, SamplerDeviceBoxAdapter, SamplerImport, SamplerSfz, SamplerSoundfont, Soundfont, SoundfontBank
 } from "@opendaw/studio-adapters"
-import {ExternalLib, Project, ResourceStructures, SampleStorage, StructureFile} from "@opendaw/studio-core"
+import {ExternalLib, Project, ResourceStructures, SampleStorage, SoundfontLoading, StructureFile} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {Dialogs} from "@/ui/components/dialogs"
 import {SamplerText} from "./SamplerText"
@@ -78,30 +78,15 @@ export namespace SamplerImporter {
         await importBank(service, project, target, bank.value, soundfont.name, place)
     }
 
-    const loadFromLibrary = (project: Project, soundfont: Soundfont) => Promises.tryCatch(new Promise<SoundfontBank.Bank>((resolve, reject) => {
+    const loadFromLibrary = async (project: Project, soundfont: Soundfont) => {
         const loader = project.soundfontManager.getOrCreate(UUID.parse(soundfont.uuid))
         const progress = new DefaultObservableValue(0.0)
-        const dialog = Dialogs.progress({headline: "Loading Soundfont", message: soundfont.name, progress})
-        const subscription = loader.subscribe(state => {
-            if (state.type === "progress") {
-                progress.setValue(state.progress)
-            } else if (state.type === "loaded") {
-                done()
-                resolve(loader.soundfont.unwrap("soundfont"))
-            } else if (state.type === "error") {
-                done()
-                reject(new Error(state.reason))
-            }
-        })
-        const done = () => {
-            subscription.terminate()
-            dialog.terminate()
-        }
-        if (loader.state.type === "loaded") {
-            done()
-            resolve(loader.soundfont.unwrap("soundfont"))
-        }
-    }))
+        const dialog: Terminable = loader.state.type === "loaded" ? Terminable.Empty
+            : Dialogs.progress({headline: "Loading Soundfont", message: soundfont.name, progress})
+        const bank = await Promises.tryCatch(SoundfontLoading.bank(loader, value => progress.setValue(value)))
+        dialog.terminate()
+        return bank
+    }
 
     const choosePreset = async (bank: SoundfontBank.Bank, name: string, replaces: boolean): Promise<Option<int>> => {
         if (bank.presets.length === 1) {return Option.wrap(0)}
