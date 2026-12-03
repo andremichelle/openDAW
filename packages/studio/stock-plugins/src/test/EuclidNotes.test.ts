@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {EuclidNotes} from "./EuclidNotes"
-import {EuclidRhythm} from "./EuclidRhythm"
+import {EuclidNotes} from "../../../../../crates/stock-devices/device-euclid/editor/EuclidNotes"
+import {EuclidRhythm} from "../../../../../crates/stock-devices/device-euclid/editor/EuclidRhythm"
 
 const lane = (pulses: number, extra: Partial<EuclidNotes.Lane> = {}, accents: number = 0, bursts: number = 0): EuclidNotes.Lane => ({
     note: 60, velocity: 0.5, gate: 0, audible: true, step: 240, repeats: 3, fade: 0,

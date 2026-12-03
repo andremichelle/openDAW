@@ -11,7 +11,10 @@ SchemaRegistry.register({
         name: "acme.boxes:HostBox", fields: {
             1: {type: "field", name: "lanes", pointerRules: {accepts: [Pointers.EuclidLane], mandatory: false}},
             2: {type: "pointer", name: "groove", pointerType: Pointers.Groove, mandatory: false},
-            3: {type: "field", name: "other", pointerRules: {accepts: [], mandatory: false}}
+            3: {type: "field", name: "other", pointerRules: {accepts: [], mandatory: false}},
+            4: {type: "array", name: "patterns", length: 2, element: {type: "object", class: {name: "AcmePattern", fields: {
+                1: {type: "pointer", name: "groove", pointerType: Pointers.Groove, mandatory: false}
+            }}}}
         }
     }
 })
@@ -64,6 +67,17 @@ describe("PluginBoxes", () => {
             .toThrow(/cannot point into other/)
         expect(() => PluginBoxes.append(graph, own, "acme.boxes:NoIndexBox", lanes)).toThrow(/acme.boxes:NoIndexBox has no index/)
         graph.abortTransaction()
+    })
+    it("finds a field by a path of names and array indices", () => {
+        const {host} = setup()
+        expect(PluginBoxes.fieldAt(host, "groove")).toBe(host.field("groove").unwrap("groove"))
+        const second = PluginBoxes.fieldAt(host, "patterns.1.groove")
+        expect(second).toBeInstanceOf(PointerField)
+        expect(second).not.toBe(PluginBoxes.fieldAt(host, "patterns.0.groove"))
+        expect(() => PluginBoxes.fieldAt(host, "nothing")).toThrow(/acme.boxes:HostBox has no field 'nothing'/)
+        expect(() => PluginBoxes.fieldAt(host, "patterns.2.groove")).toThrow(/no field 'patterns.2.groove'/)
+        expect(() => PluginBoxes.fieldAt(host, "patterns.0.tempo")).toThrow(/no field 'patterns.0.tempo'/)
+        expect(() => PluginBoxes.fieldAt(host, "groove.0")).toThrow(/no field 'groove.0'/)
     })
     it("names a pointer's target by uuid and refers a pointer by uuid only where it may point", () => {
         const {graph, host} = setup()

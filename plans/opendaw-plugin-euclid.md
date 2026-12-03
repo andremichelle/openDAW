@@ -114,6 +114,10 @@ Each step keeps the studio working and ends with its tests.
 5. **Editor context.** The additions of section 2.4, each with a test on the host side.
 6. **Editor.** Euclid's editor against the context alone, moved to `device-euclid/editor/`, same geometry and
    behaviour (Chrome against the previous build on dev.opendaw.studio).
+   The editor added to the context: the fields of the plugin's own boxes (`fields.number(name, lane)`), a pointer by a
+   path (`fields.pointer("patterns.3.groove")`), `ui.valueMenu`, a groove menu following a provider, an exclusive
+   context menu, a paste target check, colours with opacity; the host styles its own value labels, a plugin MIDI
+   effect shows the MIDI meter.
 7. **DSP and package.** ~~`device-euclid` leaves core-wasm (byte identical module)~~, done with step 4: a plugin with
    a schema is built by @opendaw/stock-plugins. Open: the `.odplug` renders bit identical.
 8. **Recipe.** What Euclid taught goes into moving-a-stock-device.md.

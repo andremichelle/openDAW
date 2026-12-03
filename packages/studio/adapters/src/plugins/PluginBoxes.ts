@@ -1,5 +1,5 @@
 import {asInstanceOf, clamp, int, isDefined, Option, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
-import {BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
+import {ArrayField, BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaObjectField, SchemaRegistry} from "@opendaw/lib-box"
 
 // A plugin's own boxes in a collection field, numbered by their index field: what its editor and its script module
 // do with them (plans/opendaw-plugin-euclid.md, steps 3 and 5)
@@ -51,6 +51,17 @@ export namespace PluginBoxes {
         const others = collect(collectionOf(box)).filter(each => each !== box)
         box.delete()
         renumber(others)
+    }
+
+    // the field at a dotted path of names and array indices ("patterns.3.groove")
+    export const fieldAt = (box: SchemaBox, path: string): Field => {
+        const missing = (): never => panic(`${box.name} has no field '${path}'`)
+        const [first, ...rest] = path.split(".")
+        return rest.reduce((owner: Field, step: string): Field => {
+            const next: Optional<Field> = owner instanceof SchemaObjectField ? owner.field(step).unwrapOrUndefined()
+                : owner instanceof ArrayField ? owner.fields()[Number(step)] : undefined
+            return isDefined(next) ? next : missing()
+        }, box.field(first).unwrapOrElse(missing))
     }
 
     // the uuid of the box a pointer refers to

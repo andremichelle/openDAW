@@ -1,7 +1,7 @@
 import {isDefined, Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {SchemaBox} from "@opendaw/lib-box"
-import {DeviceHost, PluginMidiEffectAdapter} from "@opendaw/studio-adapters"
+import {DeviceHost} from "@opendaw/studio-adapters"
 import {PluginLoader, PluginPackages} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
@@ -26,11 +26,7 @@ export namespace PluginEditors {
             : Option.None)
 
     export const of = ({lifecycle, service, box, deviceHost}: Construct): JsxValue =>
-        // until Euclid's editor moves into its plugin (plans/opendaw-plugin-euclid.md, step 6) the studio draws it
-        box.name === "EuclidDeviceBox" ? LazyEditor.of(lifecycle, () => import("./midi-effects/EuclidDeviceEditor"), ({EuclidDeviceEditor}) => (
-            <EuclidDeviceEditor lifecycle={lifecycle} service={service} deviceHost={deviceHost}
-                                adapter={service.project.boxAdapters.adapterFor(box, PluginMidiEffectAdapter)}/>
-        )) : PluginPackages.byBoxType(box.name).match({
+        PluginPackages.byBoxType(box.name).match({
             none: () => (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>),
             some: ({manifest: {id}}) => LazyEditor.of(lifecycle,
                 () => editorOf(id).catch((reason: unknown) => {

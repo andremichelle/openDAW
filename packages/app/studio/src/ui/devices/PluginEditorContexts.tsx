@@ -1,9 +1,9 @@
-import {asInstanceOf, Exec, isDefined, Lifecycle, Option, Optional, panic, Subscription} from "@opendaw/lib-std"
-import {deferNextFrame, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
+import css from "./PluginEditorContexts.sass?inline"
+import {asInstanceOf, Exec, Func, isDefined, Lifecycle, Option, Optional, panic, Provider, Subscription} from "@opendaw/lib-std"
+import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
     BooleanField,
-    DeviceFields,
     DeviceSchemaBox,
     Field,
     Float32Field,
@@ -11,6 +11,7 @@ import {
     PointerField,
     PointerTypes,
     PrimitiveField,
+    SchemaBox,
     StringField
 } from "@opendaw/lib-box"
 import {
@@ -41,6 +42,8 @@ import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
 
+const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
+
 const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groove> => pointer.pointerType === Pointers.Groove
 
 // The host's side of the plugin framework: the context a plugin's editor draws its controls area with, built on the
@@ -65,9 +68,23 @@ export namespace PluginEditorContexts {
             }}
         }
         const formatOf = <T, >(type: string, valid: PluginEditorContext.Valid<T>): PatternClipboard.Format<T> => ({type, valid})
-        const numberField = (name: string): PrimitiveField<number, PointerTypes> => {
-            const field: Field = box.field(name).unwrap(`no field '${name}'`)
+        const ownerOf = (owner: Optional<SchemaBox>): SchemaBox => !isDefined(owner) ? box
+            : owner === box || ownTypes.includes(owner.name) ? owner : panic(`${owner.name} is no box of this plugin`)
+        const fieldOf = (name: string, owner: Optional<SchemaBox>): Field => PluginBoxes.fieldAt(ownerOf(owner), name)
+        const numberField = (name: string, owner: Optional<SchemaBox>): PrimitiveField<number, PointerTypes> => {
+            const field = fieldOf(name, owner)
             return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number field`)
+        }
+        const valueMenu = (text: Provider<string>, root: MenuItem, observe: Func<Exec, Subscription>): HTMLElement => {
+            const label: HTMLElement = <label className={Html.buildClassList("value", valueClass)}/>
+            const show = (): void => {label.textContent = text()}
+            lifecycle.own(observe(show))
+            show()
+            return (<MenuButton root={root} appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>)
+        }
+        const styled = (element: HTMLElement): HTMLElement => {
+            element.classList.add(valueClass)
+            return element
         }
         return {
             lifecycle,
@@ -78,8 +95,9 @@ export namespace PluginEditorContexts {
             },
             fields: {
                 number: numberField,
-                boolean: name => DeviceFields.typed(box, name, BooleanField),
-                string: name => DeviceFields.typed(box, name, StringField)
+                boolean: (name, owner) => asInstanceOf(fieldOf(name, owner), BooleanField),
+                string: (name, owner) => asInstanceOf(fieldOf(name, owner), StringField),
+                pointer: (path, owner) => asInstanceOf(fieldOf(path, owner), PointerField)
             },
             ui: {
                 knob: (parameter, options) => ControlBuilder.createKnob({
@@ -116,10 +134,10 @@ export namespace PluginEditorContexts {
                         </RelativeUnitValueDragging>
                     </AutomationControl>
                 ),
-                valueLabel: (spec, observe) => SamplerValueLabel.create(lifecycle, editing, observe,
-                    {...spec, name: "", parse: spec.parse ?? SamplerValueLabel.numberIn}),
-                choiceLabel: ({names, get, set, available}, observe) => SamplerValueLabel.choice(lifecycle, observe,
-                    {names, get, set: index => editing.modify(() => set(index)), available}),
+                valueLabel: (spec, observe) => styled(SamplerValueLabel.create(lifecycle, editing, observe,
+                    {...spec, name: "", parse: spec.parse ?? SamplerValueLabel.numberIn})),
+                choiceLabel: ({names, get, set, available}, observe) => styled(SamplerValueLabel.choice(lifecycle, observe,
+                    {names, get, set: index => editing.modify(() => set(index)), available})),
                 numberInput: (field, options) => (
                     <NumberInput lifecycle={lifecycle} model={EditWrapper.forValue(editing, field)} step={options?.step}/>
                 ),
@@ -132,20 +150,19 @@ export namespace PluginEditorContexts {
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
                                 appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>
                 ),
-                contextMenu: (element, entries) => ContextMenu.subscribe(element, collector =>
-                    collector.addItems(...entries().map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))),
+                valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
+                contextMenu: (element, entries, exclusive) => ContextMenu.subscribe(element, collector => {
+                    if (exclusive === true) {collector.stopPropagation()}
+                    collector.addItems(...entries().map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))
+                }),
                 tooltip: (element, text) => TextTooltip.default(element, text),
-                grooveMenu: pointer => {
-                    const groove = isGroove(pointer) ? pointer : panic(`${pointer.fieldName} points at no groove`)
-                    const label: HTMLElement = <label className="value"/>
-                    const show = (): void => {label.textContent = GrooveMenus.tooltip(project, groove)().replace("Groove: ", "")}
-                    lifecycle.own(subscribeToUpdates(show))
-                    show()
-                    return (
-                        <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
-                            GrooveMenus.choiceItems(project, [groove])(parent))}
-                                    appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>
-                    )
+                grooveMenu: (pointer, observe) => {
+                    const groove = (): PointerField<Pointers.Groove> => {
+                        const field = pointer()
+                        return isGroove(field) ? field : panic(`${field.fieldName} points at no groove`)
+                    }
+                    return valueMenu(() => GrooveMenus.tooltip(project, groove())().replace("Groove: ", ""),
+                        MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
                 }
             },
             project: {
@@ -177,12 +194,12 @@ export namespace PluginEditorContexts {
             },
             clipboard: {
                 write: (type, data) => ClipboardManager.write(PatternClipboard.encode({type}, data)),
-                install: (element, type, valid, {canCopy, copy, paste}) => {
+                install: (element, type, valid, {canCopy, canPaste, copy, paste}) => {
                     const format = formatOf(type, valid)
                     return ClipboardManager.install(element, {
                         canCopy,
                         canCut: () => false,
-                        canPaste: (entry: ClipboardEntry) => PatternClipboard.decode(format, entry).nonEmpty(),
+                        canPaste: (entry: ClipboardEntry) => (canPaste?.() ?? true) && PatternClipboard.decode(format, entry).nonEmpty(),
                         copy: () => copy().map(value => PatternClipboard.encode(format, value)),
                         cut: () => Option.None,
                         paste: (entry: ClipboardEntry) => PatternClipboard.decode(format, entry).ifSome(paste)
@@ -200,7 +217,7 @@ export namespace PluginEditorContexts {
                 }
             },
             theme: {
-                color: name => Colors[name].toString(),
+                color: (name, opacity) => (isDefined(opacity) ? Colors[name].opacity(opacity) : Colors[name]).toString(),
                 display: opacity => DisplayPaint.strokeStyle(opacity),
                 font: (size, bold) => `${bold === true ? "bold " : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },

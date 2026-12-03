@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {EuclidRhythm} from "./EuclidRhythm"
+import {EuclidRhythm} from "../../../../../crates/stock-devices/device-euclid/editor/EuclidRhythm"
 
 const pattern = (cells: ReadonlyArray<boolean>): string => cells.map(cell => cell ? "x" : ".").join("")
 

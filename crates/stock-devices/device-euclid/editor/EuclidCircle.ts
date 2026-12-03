@@ -1,6 +1,5 @@
 import {int} from "@opendaw/lib-std"
-import {Colors} from "@opendaw/studio-enums"
-import {Fonts} from "@/ui/Fonts"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {EuclidRhythm} from "./EuclidRhythm"
 
 /** Paints a lane's steps on the outer ring, its accents on the middle ring and its bursts on the inner ring. */
@@ -14,7 +13,7 @@ export namespace EuclidCircle {
         readonly rate: string
     }
 
-    export const paint = (context: CanvasRenderingContext2D, width: number, height: number,
+    export const paint = (context: CanvasRenderingContext2D, width: number, height: number, theme: PluginEditorContext.Theme,
                           {steps, repeats, fade, playing, caption, rate}: Picture): void => {
         const size = Math.min(width, height)
         const centerX = width / 2
@@ -35,27 +34,27 @@ export namespace EuclidCircle {
             const current = index === playing
             const [x, y] = at(index, outer)
             if (step.hit) {
-                circle(x, y, dot * (current ? 1.35 : 1.0), (current ? Colors.bright : Colors.red).toString())
+                circle(x, y, dot * (current ? 1.35 : 1.0), theme.color(current ? "bright" : "red"))
             } else {
-                circle(x, y, dot * 0.55, (current ? Colors.bright : Colors.shadow.opacity(0.6)).toString())
+                circle(x, y, dot * 0.55, current ? theme.color("bright") : theme.color("shadow", 0.6))
             }
             if (!step.hit) {return}
             const [ax, ay] = at(index, outer * 0.74)
             circle(ax, ay, step.accent ? dot * 0.8 : dot * 0.25,
-                step.accent ? Colors.orange.toString() : Colors.shadow.opacity(0.5).toString())
+                step.accent ? theme.color("orange") : theme.color("shadow", 0.5))
             if (!step.burst) {return}
             for (let repeat = 0; repeat < repeats; repeat++) {
                 const [bx, by] = at(index, outer * (0.56 - repeat * 0.07))
-                circle(bx, by, dot * 0.45, Colors.yellow.opacity(Math.max(0.1, 1.0 - Math.abs(fade) * (fade < 0.0 ? repeats - 1 - repeat : repeat) / (repeats - 1))).toString())
+                circle(bx, by, dot * 0.45, theme.color("yellow", Math.max(0.1, 1.0 - Math.abs(fade) * (fade < 0.0 ? repeats - 1 - repeat : repeat) / (repeats - 1))))
             }
         })
         context.textAlign = "center"
         context.textBaseline = "middle"
-        context.fillStyle = Colors.cream.toString()
-        context.font = `${Math.round(size * 0.09)}px ${Fonts.Rubik["font-family"]}, sans-serif`
+        context.fillStyle = theme.color("cream")
+        context.font = theme.font(Math.round(size * 0.09))
         context.fillText(caption, centerX, centerY - size * 0.03)
-        context.fillStyle = Colors.shadow.toString()
-        context.font = `${Math.round(size * 0.06)}px ${Fonts.Rubik["font-family"]}, sans-serif`
+        context.fillStyle = theme.color("shadow")
+        context.font = theme.font(Math.round(size * 0.06))
         context.fillText(rate, centerX, centerY + size * 0.07)
     }
 }

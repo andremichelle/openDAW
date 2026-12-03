@@ -31,11 +31,13 @@ export namespace PluginEditorContext {
         boolean(name: string): AutomatableParameterFieldAdapter<boolean>
     }
 
-    // the plain fields by their schema field name, written through `edit`
+    // the plain fields by their schema field name, of the device or of one of the plugin's own boxes, written through `edit`
     export interface Fields {
-        number(name: string): PrimitiveField<number, PointerTypes>
-        boolean(name: string): PrimitiveField<boolean, PointerTypes>
-        string(name: string): PrimitiveField<string, PointerTypes>
+        number(name: string, owner?: SchemaBox): PrimitiveField<number, PointerTypes>
+        boolean(name: string, owner?: SchemaBox): PrimitiveField<boolean, PointerTypes>
+        string(name: string, owner?: SchemaBox): PrimitiveField<string, PointerTypes>
+        // a pointer by a path of names and array indices ("patterns.3.groove")
+        pointer(path: string, owner?: SchemaBox): PointerField
     }
 
     export interface Choice {
@@ -104,10 +106,13 @@ export namespace PluginEditorContext {
         numberInput(field: PrimitiveField<number, PointerTypes>, options?: { readonly step?: number }): HTMLElement
         checkbox(field: PrimitiveField<boolean, PointerTypes>, label: string): HTMLElement
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
-        contextMenu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): Subscription
+        // a menu shown as a value label, its text redrawn when `observe` notifies
+        valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
+        // `exclusive` keeps the menus of the elements around it closed
+        contextMenu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>, exclusive?: boolean): Subscription
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
-        // the groove a pointer field refers to: a menu choosing it, showing its name
-        grooveMenu(pointer: PointerField): HTMLElement
+        // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
+        grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
     }
 
     // a note written by notes.export, positions and durations in ppqn
@@ -158,6 +163,8 @@ export namespace PluginEditorContext {
         // Cmd+C and Cmd+V while `element` holds the focus
         install<T>(element: HTMLElement, type: string, valid: Valid<T>, handler: {
             readonly canCopy: Provider<boolean>
+            // whether a paste has a target, by default always
+            readonly canPaste?: Provider<boolean>
             readonly copy: Provider<Option<T>>
             readonly paste: Procedure<T>
         }): Subscription
@@ -172,7 +179,7 @@ export namespace PluginEditorContext {
     }
 
     export interface Theme {
-        color(name: keyof typeof Colors): string
+        color(name: keyof typeof Colors, opacity?: number): string
         // the display's stroke colour
         display(opacity?: number): string
         // a CSS font for a canvas: the house font at `size` pixels

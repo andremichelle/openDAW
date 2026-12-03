@@ -3,13 +3,16 @@ import {Func, isDefined, Lifecycle, Optional} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {DeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
-import {DeviceHost, Devices, PluginAdapters, PluginCatalogue, PluginDeviceAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import {
+    DeviceHost, Devices, PluginAdapters, PluginCatalogue, PluginDeviceAdapter, PluginEditorContext, PluginMidiEffectAdapter
+} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
 import {ParameterToggleButton} from "@/ui/devices/ParameterToggleButton"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter.tsx"
+import {DeviceMidiMeter} from "@/ui/devices/panel/DeviceMidiMeter.tsx"
 import {StudioService} from "@/service/StudioService"
 import {PluginEditorContexts} from "@/ui/devices/PluginEditorContexts"
 
@@ -54,7 +57,9 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
                               )}
                           </div>
                       )}
-                      populateMeter={() => (
+                      populateMeter={() => adapter instanceof PluginMidiEffectAdapter ? (
+                          <DeviceMidiMeter lifecycle={lifecycle} receiver={project.liveStreamReceiver} address={adapter.address}/>
+                      ) : (
                           <DevicePeakMeter lifecycle={lifecycle}
                                            receiver={project.liveStreamReceiver}
                                            address={adapter.address}/>

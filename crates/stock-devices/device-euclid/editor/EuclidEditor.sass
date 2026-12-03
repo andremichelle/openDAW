@@ -1,6 +1,3 @@
-@use "@/mixins"
-@use "@/ui/devices/instruments/SamplerDeviceEditor/shared"
-
 $row: 17px
 $display: 176px
 $tile: 20px
@@ -14,7 +11,6 @@ $group: 4em
   to
     opacity: 0.25
 
-// borrowed from OpenDrumDeviceEditor (grid, display frame, sections, heads, label controls)
 component
   display: grid
   grid-template-rows: repeat(9, 1fr)
@@ -23,9 +19,9 @@ component
   column-gap: 4px
   align-content: start
   position: relative
-  @include mixins.Control
 
   > header
+    grid-area: 1 / 3 / -1 / 4
     position: relative
 
     > canvas
@@ -35,13 +31,40 @@ component
       height: calc(100% - 8px)
       position: absolute
 
+  > section, > h3.head
+    &.pattern
+      --color: var(--color-green)
+      grid-column: 1 / 3
+
+    &.lanes
+      --color: var(--color-blue)
+      grid-column: 4 / 7
+
+    &.note
+      --color: var(--color-purple)
+      grid-column: 7 / 8
+
+    &.pulses
+      --color: var(--color-red)
+      grid-column: 8 / 9
+
+    &.accent
+      --color: var(--color-orange)
+      grid-column: 9 / 10
+
+    &.burst
+      --color: var(--color-yellow)
+      grid-column: 10 / 11
+
   > section
+    grid-row: 1 / -1
     border: 1px color-mix(in srgb, var(--color) 6%, transparent) solid
     border-radius: 3px
     background-color: color-mix(in srgb, var(--color) 3%, transparent)
     pointer-events: none
 
   > h3.head
+    grid-row: 1 / 2
     margin: 0
     font-size: 9px
     font-weight: 400
@@ -62,6 +85,23 @@ component
     padding: 4px 4px 1px 4px
     min-width: 0
 
+    &.length
+      grid-area: 6 / 1 / 8 / 2
+
+    &.rate
+      grid-area: 6 / 2 / 8 / 3
+
+    &.groove
+      grid-area: 8 / 1 / 10 / 3
+
+    @for $column from 7 through 10
+      &.column-#{$column}
+        grid-column: $column
+
+    @for $row from 0 through 3
+      &.row-#{$row}
+        grid-row: #{$row * 2 + 2} / #{$row * 2 + 4}
+
     > h3
       margin: 0
       font-size: 9px
@@ -71,25 +111,21 @@ component
       text-align: center
       color: var(--color-shadow)
 
-  label.value
-    @include shared.value-label
-    justify-content: center
-    overflow: hidden
-    cursor: ns-resize
-
-    &.modifying
-      @include shared.value-pressed
-
   > div.lanes-area
+    grid-area: 2 / 4 / 10 / 7
     display: flex
     flex-direction: column
     min-height: 0
     padding-bottom: 3px
 
-  // borrowed from SamplerZoneTable (rows that fade at the edges)
   div.lanes
     flex: 1
-    @include shared.list-rows
+    min-height: 0
+    display: flex
+    flex-direction: column
+    overflow: hidden auto
+    scrollbar-width: none
+    mask-image: linear-gradient(to bottom, transparent, black 8px, black calc(100% - 8px), transparent)
     padding: 4px 2px
 
     > div.lane
@@ -149,7 +185,6 @@ component
         &.solo.active
           background-color: var(--color-yellow)
 
-  // borrowed from SurgeonDeviceEditor (buttons and pattern tiles)
   div.buttons
     display: grid
     grid-template-columns: repeat(3, 1fr)
@@ -174,6 +209,7 @@ component
         border-color: var(--color-cream)
 
   > div.tiles
+    grid-area: 2 / 1 / 6 / 3
     --color: var(--color-green)
     display: grid
     grid-template-columns: repeat(3, $tile)
