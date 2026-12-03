@@ -1,0 +1,103 @@
+# openDAW plugins
+
+How an openDAW plugin is built: an instrument, an audio effect or a MIDI effect that the studio loads at runtime. This
+page is written for AI agents and developers. The reference at the end is generated from the openDAW source, so it is
+always the current format. Fold, a wavefolder, is the reference plugin, its files are at the end.
+
+Status: the format is being built step by step. Parts marked **not available yet** are planned but do not work.
+
+## What a plugin is
+
+1. A plugin is one device: an instrument, an audio effect or a MIDI effect. Utilities (composites, the FX Bundler,
+   Playfield) are host code, not plugins.
+2. The studio compiles no plugin. It knows every plugin from its manifest and loads its parts when a project or the
+   user needs them: the DSP module when the device has to play, the editor when the device is shown.
+3. A plugin is complete in itself. Its box schema, its DSP, its editor and its workers belong to it.
+4. As one file a plugin is `<id>-<version>.odplug`, a `.tar.gz` of its folder. **Not available yet.** The stock plugins
+   ship unpacked with the studio.
+
+## The folder
+
+```
+<plugin>/
+  plugin.json        the manifest
+  schema.json        the box type of the device: its fields
+  Cargo.toml, src/   the DSP, a Rust crate built to a WebAssembly device module
+  editor/
+    <Key>Editor.tsx  the editor of the device's controls area (optional)
+    <Key>Editor.sass its styles
+```
+
+The stock plugins live in `crates/stock-devices/<crate>/` of the openDAW repository.
+
+## plugin.json
+
+| Field | Meaning |
+|---|---|
+| `id` | stable for life, `<vendor>.<name>`, for example `opendaw.fold` |
+| `key` | the name scripts and presets use, for example `Fold` |
+| `version` | `major.minor.patch`. A newer build reads every older box and state, a project opens with the newest build |
+| `kind` | `instrument`, `audio-effect` or `midi-effect` |
+| `name`, `brief`, `description` | shown in the device browser |
+| `icon` | an openDAW icon name |
+| `tags` | words the device browser filters by |
+| `manual` | the manual page |
+| `boxType` | the name of the device's box type (see naming) |
+| `module` | the DSP module file |
+| `editor` | the built editor file, `editor.js`. Without it the device gets generic controls |
+| `workers` | optional worker modules the DSP hands jobs to |
+
+## schema.json
+
+The device's box type: one record of fields, each with a numeric key, a name, a type, a default and constraints.
+
+1. **The common device fields** come first and are the same for every plugin of a kind, keys 1 to 5. An effect has
+   `host` (a pointer to the slot it sits in), `index`, `label`, `enabled`, `minimized`. An instrument has `host`,
+   `label`, `icon`, `enabled`, `minimized`. The reference lists them per kind, copy them exactly.
+2. **The plugin's own fields** start at key 10.
+3. **Keys are forever.** A key is never reused with another type and never renumbered: old projects store fields by
+   key. Add new fields with new keys.
+4. **Pointer types are written by name** (`"Automation"`, `"AudioEffectHost"`). The reference lists the names a
+   device uses.
+5. **A field becomes a parameter** (automatable, shown as a knob or a switch) when its pointer rules accept
+   `Automation`. Its range comes from its constraints, its unit from `unit`.
+6. **`parameter`** refines how a parameter shows: `name`, `curve` (`power` with an `exponent`, or `center` with a
+   `center` value), `labels` for stepped values, `fractionDigits`, `anchor` (where a bipolar knob grows from), `unit`
+   (the unit shown, when it differs from the field's) and `description` (the documentation of the field for scripts
+   and the SDK).
+
+## Naming
+
+A box type name says which plugin the box belongs to. Stock plugins keep their historic names (`FoldDeviceBox`), every
+other plugin names its box type `<plugin id>:<box name>`, for example `acme.chorus:ChorusDeviceBox`. A project records
+nothing else about its plugins.
+
+## The editor
+
+1. The host draws the device: header, menu, meter and the frame. The plugin's editor draws only the controls area,
+   192 px tall, its width as it needs.
+2. The editor is an ES module whose default export gets the `PluginEditorContext` and returns the controls area:
+   `export default (context: PluginEditorContext): HTMLElement`.
+3. Everything the editor uses from the studio comes through the context: parameters and plain fields by name, edits
+   as one undo step, the house controls (knob, toggle, radio group, canvas), the theme colours. The reference has the
+   whole context.
+4. The editor is written in TypeScript with lib-jsx (`createElement`). lib-std, lib-jsx and lib-dom are not bundled,
+   the host hands the editor the studio's own instances. Pure helpers (the math of lib-dsp, for example) are bundled
+   into `editor.js`.
+5. Styles go into the editor's `.sass` file, imported as `import css from "./<Key>Editor.sass?inline"` and adopted
+   with `Html.adoptStyleSheet(css, "<Key>Editor")`. The host frames the editor's root element.
+6. Trusted plugins (the stock ones) run their editor in the studio's page. **Sandboxed editors for other plugins are
+   not available yet.**
+
+## The DSP
+
+The DSP is a Rust crate built to a WebAssembly device module that runs in the audio engine, the same interface the
+stock devices use (crate `abi`). It reads its parameters and fields by key, renders blocks and can hand long work to
+its workers and take the result at a block boundary. **Building the DSP outside the openDAW repository and its
+documentation here are not available yet.**
+
+## Building
+
+The package `@opendaw/stock-plugins` builds the stock plugins: each editor into `dist/plugins/<id>/editor.js`. The
+studio serves them under `/plugins/`. **Building the DSP module there, `types.d.ts` and the `.odplug` packer are not
+available yet.**

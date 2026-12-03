@@ -178,6 +178,7 @@ export default defineConfig(({command}) => {
                     const docsDir = resolve(__dirname, "../../studio/docs")
                     const types: Record<string, string> = {
                         ".html": "text/html; charset=utf-8",
+                        ".md": "text/markdown; charset=utf-8",
                         ".js": "text/javascript",
                         ".css": "text/css",
                         ".json": "application/json",
