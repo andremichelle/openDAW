@@ -57,6 +57,7 @@ import {
     settleResources
 } from "./boot"
 import {ScriptBridges} from "./script-bridge"
+import {JobBridges} from "./job-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
 import {
     WASM_DEVICE_CHANNEL,
@@ -103,6 +104,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     #loudnessActive: boolean = false
     readonly #midi: WasmMidiDrain = new WasmMidiDrain()
     readonly #wclap: WclapBridges
+    readonly #jobs: JobBridges
     readonly #pendingResources: Set<Promise<unknown>> = new Set()
     readonly #pendingDevices: Set<Promise<unknown>> = new Set()
     readonly #link: LinkDevice
@@ -183,10 +185,16 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                 fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>> {
                     return dispatcher.dispatchAndReturn(this.fetchDevice, boxType)
                 }
+                connectWorker(boxType: string, index: number, port: MessagePort): Promise<void> {
+                    return dispatcher.dispatchAndReturn(this.connectWorker, boxType, index, port)
+                }
             })
         this.#fetchDevice = boxType => devices.fetchDevice(boxType)
+        this.#jobs = this.#terminator.own(new JobBridges(this.#memory,
+            (boxType, index, port) => devices.connectWorker(boxType, index, port),
+            message => this.#engineToClient.log(message)))
         const {engine, scriptBridges, link} = instantiateWasmEngine({engineModule, deviceModules, deviceBoxTypes, composites, effectComposites},
-            this.#memory, sampleRate, this.#engineToClient, this.#wclap, () => this.#broadcaster ?? null)
+            this.#memory, sampleRate, this.#engineToClient, this.#wclap, () => this.#broadcaster ?? null, this.#jobs)
         this.#engine = engine
         this.#link = link
         this.#scriptBridges = scriptBridges
@@ -476,6 +484,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         }
         engine.render()
         this.#scriptBridges.afterRender()
+        this.#jobs.releaseDead()
         this.#announceRecordingEdges(engine)
         this.#announceTransportAnchors(engine)
         takeReportMessage(engine, this.#memory).ifSome(message => this.#engineToClient.error(new Error(`engine: ${message}`)))

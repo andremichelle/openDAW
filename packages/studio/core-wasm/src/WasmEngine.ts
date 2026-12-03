@@ -4,7 +4,7 @@
 // construction, and wires the offline render variant. `ensureReady` compiles the modules + registers the
 // processor module once. The WASM engine is the DEFAULT; localStorage only records an explicit opt-out.
 // Every engine (re)boot re-reads it, so the existing restart machinery swaps engines without a page reload.
-import {MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
+import {isDefined, MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -12,6 +12,7 @@ import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, Project, Sam
 import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WorkletProbe} from "./WorkletProbe"
+import {JobWorkers} from "./job-workers"
 import {createSyncLoopback} from "./sync/loopback"
 import {UpdateHistory} from "./sync/update-history"
 import {
@@ -31,12 +32,15 @@ export type WasmEngineUrls = {
     wasmUrl: string
     // Device modules the host ships itself (not part of this package), for the realtime and the offline engine.
     extraDevices?: ReadonlyArray<ExtraDevice>
+    // The worker script of @opendaw/lib-wasm-worker (its worker.js) served by the host, it runs the plugin workers.
+    jobWorkerUrl?: string
 }
 
 export namespace WasmEngine {
     const modules = new MutableObservableOption<EngineModules>()
     const config = new MutableObservableOption<WasmEngineUrls>()
     const history = new UpdateHistory()
+    const jobWorkers = new MutableObservableOption<JobWorkers>()
 
     // The last update ops sent to the realtime engine (box types and field keys, no values), for trap reports.
     export const recentUpdates = (): ReadonlyArray<string> => history.entries()
@@ -74,9 +78,12 @@ export namespace WasmEngine {
 
     export const install = (urls: WasmEngineUrls): void => {
         config.wrap(urls)
+        const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
+        jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl))
         // The OFFLINE render path (mixdown/stems/freeze/benchmarks): the worker self-loads the wasm
         // artifacts from `wasmUrl`, so no preloading is needed here.
-        OfflineEngineRenderer.install(urls.offlineWorkerUrl, {wasmUrl: urls.wasmUrl, extraDevices: urls.extraDevices ?? []})
+        OfflineEngineRenderer.install(urls.offlineWorkerUrl,
+            {wasmUrl: urls.wasmUrl, extraDevices: urls.extraDevices ?? [], jobWorkerUrl})
         EngineVariant.install((): EngineWorkletVariant => {
             const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} =
                 modules.unwrap("WasmEngine.ensureReady must succeed before an engine boots")
@@ -104,7 +111,9 @@ export namespace WasmEngine {
         const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
             fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> =>
-                fetchDeviceModule(wasmUrl, boxType, extraDevices)
+                fetchDeviceModule(wasmUrl, boxType, extraDevices),
+            connectWorker: (boxType: string, index: number, port: MessagePort): Promise<void> =>
+                jobWorkers.unwrap("WasmEngine.install").connect(boxType, index, port)
         })
         const sender = Communicator.sender<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL),
             dispatcher => new class implements WasmSyncProtocol {

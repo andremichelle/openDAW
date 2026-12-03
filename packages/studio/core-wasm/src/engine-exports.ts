@@ -34,6 +34,10 @@ export type EngineExports = {
     device_take_request: (outPtr: number, capacity: number) => number
     // rewires every unit after devices were linked late
     devices_linked: () => void
+    // the state block of the device submitting a worker job, its owner from now on
+    job_owner: () => number
+    // the next dead device instance whose worker jobs the host drops, 0 when none
+    jobs_take_released: () => number
     // registers a box schema written into the input buffer: 0 registered, 1 unreadable, 2 known with other fields
     box_schema_register: (len: number) => number
     device_set_sidechain_collection_field: (deviceId: number, field: number) => void
@@ -257,7 +261,9 @@ export const withUnsignedPointers = (raw: EngineExports): EngineExports => ({
     sample_allocate: (handle, byteLength) => raw.sample_allocate(handle, byteLength) >>> 0,
     panic_message_ptr: () => raw.panic_message_ptr() >>> 0,
     report_message_ptr: () => raw.report_message_ptr() >>> 0,
-    notice_message_ptr: () => raw.notice_message_ptr() >>> 0
+    notice_message_ptr: () => raw.notice_message_ptr() >>> 0,
+    job_owner: () => raw.job_owner() >>> 0,
+    jobs_take_released: () => raw.jobs_take_released() >>> 0
 })
 
 // Read the panic message the trapped engine left behind (empty when the failure was not a wasm panic).

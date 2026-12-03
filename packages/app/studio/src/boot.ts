@@ -48,6 +48,7 @@ import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
+import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {CustomServerDialogs} from "@/custom-server/CustomServerDialogs"
 import {StorageFull} from "@/storage/StorageFull"
 import {StorageUsage} from "@/storage/StorageUsage"
@@ -109,7 +110,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         processorUrl: wasmProcessorUrl,
         offlineWorkerUrl: wasmOfflineWorkerUrl,
         wasmUrl: `${import.meta.env.BASE_URL}wasm-engine`,
-        extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}]
+        extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}],
+        jobWorkerUrl: JobWorkerUrl
     })
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()

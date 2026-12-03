@@ -25,6 +25,8 @@ export interface WasmSyncProtocol {
 // worklet -> main: the bytes of a device module the engine met without a linked device, null when none realizes it
 export interface WasmDeviceProtocol {
     fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>>
+    // worklet -> main: let worker `index` of the plugin realizing `boxType` serve `port`, rejects with the reason it cannot
+    connectWorker(boxType: string, index: number, port: MessagePort): Promise<void>
 }
 
 export const WASM_ENGINE_PROCESSOR_NAME = "engine-wasm-processor"

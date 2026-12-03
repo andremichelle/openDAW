@@ -11,4 +11,5 @@ export type PluginManifest = {
     readonly tags: ReadonlyArray<string>
     readonly boxType: string
     readonly module: string // the dsp module file under the engine's plugin folder
+    readonly workers?: ReadonlyArray<string> // worker module files next to it, a device reaches them by index
 }

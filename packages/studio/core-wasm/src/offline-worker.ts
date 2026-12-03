@@ -53,6 +53,8 @@ import {
 } from "@opendaw/studio-adapters"
 import {EngineExports, settleCompensation, takeNotices, takeReportMessage} from "./engine-exports"
 import {createEngineMemory, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
+import {JobBridges} from "./job-bridge"
+import {JobWorkers} from "./job-workers"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WasmMidiDrain} from "./midi-drain"
 import {QuantumStepper} from "./quantum-stepper"
@@ -86,6 +88,7 @@ type EngineState = {
     readonly analyser: AudioAnalyser
     readonly peaks: PeakBroadcaster
     readonly broadcasts: ReadonlyArray<Terminable>
+    readonly jobs: JobBridges
     totalFrames: int
     running: boolean
     // frames still to drop from the start: the settled delay compensation latency (-1 until settled)
@@ -112,12 +115,13 @@ const trimStart = (engineState: EngineState): int => {
 let state: Option<EngineState> = Option.None
 
 const renderQuantum = (engineState: EngineState, out: Float32Array[]): void => {
-    const {engine, memory, stems, midi, analyser, peaks, broadcaster} = engineState
+    const {engine, memory, stems, midi, analyser, peaks, broadcaster, jobs} = engineState
     const rendered = tryCatch(() => engine.render())
     if (rendered.status === "failure") {
         // A wasm trap is an anonymous RuntimeError; the panic handler left the real message in its buffer.
         throw describeEngineTrap(engine, memory, rendered.error)
     }
+    jobs.releaseDead()
     takeReportMessage(engine, memory).ifSome(message => {throw new Error(`engine: ${message}`)})
     takeNotices(engine, memory).forEach(notice => console.warn("engine notice", notice))
     midi.drain(engine, memory, 0)
@@ -155,7 +159,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // User scripts read the `sampleRate` global (an AudioWorkletGlobalScope built-in); provide it
             // in this worker so the scriptable devices behave exactly as in the worklet.
             ;(globalThis as unknown as {sampleRate: number}).sampleRate = config.sampleRate
-            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>}
+            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
             const messenger = Messenger.for(enginePort)
@@ -209,8 +213,12 @@ Communicator.executor<OfflineEngineProtocol>(
                 pending.add(guarded)
                 guarded.finally(() => pending.delete(guarded))
             }
+            // an offline render starts the plugin workers it needs itself, its own instances
+            const jobWorkers = new JobWorkers(variant.wasmUrl, variant.jobWorkerUrl ?? null)
+            const jobs = new JobBridges(memory, (boxType, index, port) => jobWorkers.connect(boxType, index, port),
+                message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
-                createWclapBridges(memory, config.sampleRate, engineToClient, track))
+                createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs)
             // nothing here has a quantum to keep, and a render must not start without its samples
             engine.set_sample_float_budget(0xFFFFFFFF)
             // The metronome is OFF unless the export configuration asks for it: a mixdown must never pick up a
@@ -387,7 +395,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // below stay in step with what `set_stem_export` allocated.
             const numberOfChannels = stemPairs > 0 ? stemPairs * 2 : 2
             state = Option.wrap({
-                engine, memory, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts,
+                engine, memory, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts, jobs,
                 sampleRate: config.sampleRate,
                 numberOfChannels,
                 stems: stemPairs,

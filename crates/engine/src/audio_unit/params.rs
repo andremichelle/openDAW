@@ -849,6 +849,7 @@ impl Engine {
                 self.field_overrides.remove(&params.device_uuid);
             }
             call_device_terminate(params.reg.terminate_index, params.state_ptr);
+            crate::release_jobs_of(params.state_ptr);
             for sub in params.field_subs {
                 self.graph.unsubscribe(sub);
             }

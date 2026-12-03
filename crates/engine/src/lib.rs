@@ -206,6 +206,7 @@ fn call_device_process(_process_index: u32, _desc_ptr: u32) {}
 #[cfg(target_family = "wasm")]
 #[inline]
 fn call_device_process_events(process_index: u32, from: f64, to: f64, flags: u32, state_ptr: u32, out_ptr: u32, max: u32) -> u32 {
+    calling_device(state_ptr);
     let process_events: extern "C" fn(f64, f64, u32, u32, u32, u32) -> u32 =
         unsafe { core::mem::transmute(process_index as usize) };
     process_events(from, to, flags, state_ptr, out_ptr, max)
@@ -294,6 +295,7 @@ pub(crate) fn call_device_data_changed(data_changed_index: u32, state_ptr: u32, 
     if data_changed_index == 0 {
         return;
     }
+    calling_device(state_ptr);
     let data_changed: extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute(data_changed_index as usize) };
     data_changed(state_ptr, collection, values.as_ptr() as u32, records, fields);
 }
@@ -313,6 +315,7 @@ pub(crate) fn call_device_table_changed(table_changed_index: u32, state_ptr: u32
     if table_changed_index == 0 {
         return;
     }
+    calling_device(state_ptr);
     let table_changed: extern "C" fn(u32, u32, u32, u32, u32) = unsafe { core::mem::transmute(table_changed_index as usize) };
     table_changed(state_ptr, id, words.as_ptr() as u32, rows, columns);
 }
@@ -382,6 +385,7 @@ fn call_device_sample_changed(sample_changed_index: u32, state_ptr: u32, id: u32
     if sample_changed_index == 0 {
         return; // the device exports no `sample_changed`; index 0 is the "none" sentinel
     }
+    calling_device(state_ptr);
     let sample_changed: extern "C" fn(u32, u32, u32, u32) = unsafe { core::mem::transmute(sample_changed_index as usize) };
     sample_changed(state_ptr, id, handle, present);
 }
@@ -397,6 +401,7 @@ fn call_device_soundfont_changed(soundfont_changed_index: u32, state_ptr: u32, i
     if soundfont_changed_index == 0 {
         return; // the device exports no `soundfont_changed`; index 0 is the "none" sentinel
     }
+    calling_device(state_ptr);
     let soundfont_changed: extern "C" fn(u32, u32, u32, u32) = unsafe { core::mem::transmute(soundfont_changed_index as usize) };
     soundfont_changed(state_ptr, id, handle, present);
 }
@@ -411,6 +416,7 @@ fn call_device_reset(reset_index: u32, state_ptr: u32) {
     if reset_index == 0 {
         return; // the device exports no `reset`; index 0 is the "none" sentinel
     }
+    calling_device(state_ptr);
     let reset: extern "C" fn(u32) = unsafe { core::mem::transmute(reset_index as usize) };
     reset(state_ptr);
 }
@@ -429,6 +435,7 @@ fn call_device_terminate(terminate_index: u32, state_ptr: u32) {
         return; // the device exports no `terminate`; index 0 is the "none" sentinel
     }
     unsafe { *TERMINATES.get() = TERMINATES.get().wrapping_add(1); }
+    calling_device(state_ptr);
     let terminate: extern "C" fn(u32) = unsafe { core::mem::transmute(terminate_index as usize) };
     terminate(state_ptr);
 }
@@ -1416,6 +1423,34 @@ shared_static! {
 #[inline]
 pub(crate) fn calling_device(state_ptr: u32) {
     unsafe { *CALLING_STATE.get() = state_ptr; }
+}
+
+// device instances holding worker jobs, and those that died since, whose jobs the host drops
+shared_static! {
+    static JOB_OWNERS: BTreeSet<u32> = BTreeSet::new();
+}
+shared_static! {
+    static RELEASED_STATES: Vec<u32> = Vec::new();
+}
+
+pub(crate) fn release_jobs_of(state_ptr: u32) {
+    if unsafe { JOB_OWNERS.get() }.remove(&state_ptr) {
+        unsafe { RELEASED_STATES.get() }.push(state_ptr);
+    }
+}
+
+/// The state block of the device submitting a worker job (the device the engine called last), its owner from now on.
+#[no_mangle]
+pub extern "C" fn job_owner() -> u32 {
+    let state_ptr = unsafe { *CALLING_STATE.get() };
+    unsafe { JOB_OWNERS.get() }.insert(state_ptr);
+    state_ptr
+}
+
+/// The next dead device instance whose worker jobs the host drops, 0 when none. Off-render.
+#[no_mangle]
+pub extern "C" fn jobs_take_released() -> u32 {
+    unsafe { RELEASED_STATES.get() }.pop().unwrap_or(0)
 }
 
 #[no_mangle]
@@ -4482,5 +4517,23 @@ mod non_finite_report_tests {
         report_error(format_args!("third"));
         assert_eq!(message(), "third");
         report_message_clear();
+    }
+}
+
+#[cfg(test)]
+mod job_owner_tests {
+    // A dead device instance reaches the host's release queue only when it ever submitted a worker job.
+    use super::{calling_device, job_owner, jobs_take_released, release_jobs_of};
+
+    #[test]
+    fn releases_only_job_owners_once() {
+        calling_device(4096);
+        assert_eq!(job_owner(), 4096);
+        release_jobs_of(8192);
+        assert_eq!(jobs_take_released(), 0);
+        release_jobs_of(4096);
+        assert_eq!(jobs_take_released(), 4096);
+        release_jobs_of(4096);
+        assert_eq!(jobs_take_released(), 0);
     }
 }

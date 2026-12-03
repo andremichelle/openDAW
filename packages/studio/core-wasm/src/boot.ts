@@ -10,6 +10,7 @@ import {CompositeSpec, EffectCompositeSpec} from "./engine-modules"
 import {linkDevice, registerComposite, registerEffectComposite} from "./device-linker"
 import {ScriptBridges, ScriptEngine} from "./script-bridge"
 import {NamBridges} from "./nam-bridge"
+import {JobBridges} from "./job-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
 import {simplifySoundfont} from "./soundfont-simplify"
 import {decodeUtf8} from "./utf8"
@@ -55,7 +56,10 @@ export const createWclapBridges = (memory: WebAssembly.Memory, sampleRate: numbe
 export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAssembly.Memory,
                                       sampleRate: number, engineToClient: EngineToClient,
                                       wclapBridges: WclapBridges = createWclapBridges(memory, sampleRate, engineToClient),
-                                      broadcaster: Provider<Nullable<LiveStreamBroadcaster>> = () => null)
+                                      broadcaster: Provider<Nullable<LiveStreamBroadcaster>> = () => null,
+                                      jobBridges: JobBridges = new JobBridges(memory,
+                                          () => Promise.reject(new Error("this host runs no plugin workers")),
+                                          message => engineToClient.log(message)))
     : { engine: EngineExports, scriptBridges: ScriptBridges, link: LinkDevice } => {
     const table = new WebAssembly.Table({initial: ENGINE_TABLE_RESERVE, element: "anyfunc"})
     const now: Provider<number> = isDefined(globalThis.performance)
@@ -64,12 +68,14 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
         {env: {memory, __indirect_function_table: table, host_perf_now: now}}).exports as unknown as EngineExports)
     engine.init(sampleRate)
     wclapBridges.attachEngine(engine)
+    jobBridges.attachEngine(engine)
     const scriptBridges = new ScriptBridges(memory, engine as unknown as ScriptEngine, sampleRate,
         (uuid, message) => engineToClient.deviceMessage(uuid, message), broadcaster)
     const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate)
     const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
     const link: LinkDevice = (deviceModule, boxType) =>
-        linkDevice(engine, memory, table, deviceModule, boxType, sampleRate, bridgeImports)
+        linkDevice(engine, memory, table, deviceModule, boxType, sampleRate,
+            {...bridgeImports, ...jobBridges.importsFor(boxType)})
     modules.deviceModules.forEach((deviceModule, index) => link(deviceModule, modules.deviceBoxTypes[index]))
     modules.composites.forEach(composite => registerComposite(engine, memory, composite))
     modules.effectComposites.forEach(composite => registerEffectComposite(engine, memory, composite))
