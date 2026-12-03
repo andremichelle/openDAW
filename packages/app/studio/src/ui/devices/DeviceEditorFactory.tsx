@@ -1,5 +1,6 @@
 import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
 import {PluginDeviceEditor} from "@/ui/devices/PluginDeviceEditor.tsx"
+import {LazyEditor} from "@/ui/devices/LazyEditor"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {
     ApparatDeviceBox,
@@ -72,7 +73,6 @@ import {
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
-import {ArpeggioDeviceEditor} from "@/ui/devices/midi-effects/ArpeggioDeviceEditor.tsx"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
 import {FxBundlerDeviceEditor} from "@/ui/devices/fx-bundler/FxBundlerDeviceEditor"
 import {FrequencySplitDeviceEditor} from "@/ui/devices/audio-effects/FrequencySplit/FrequencySplitDeviceEditor"
@@ -148,67 +148,19 @@ import {
     WerkstattDeviceBoxAdapter,
     ZeitgeistDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
-import {DelayDeviceEditor} from "@/ui/devices/audio-effects/DelayDeviceEditor.tsx"
-import {ReverbDeviceEditor} from "@/ui/devices/audio-effects/ReverbDeviceEditor.tsx"
-import {RevampDeviceEditor} from "@/ui/devices/audio-effects/RevampDeviceEditor.tsx"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
 import {asDefined, Lifecycle} from "@opendaw/lib-std"
 import {Box, PlaceholderBox, SchemaBox} from "@opendaw/lib-box"
-import {PitchDeviceEditor} from "./midi-effects/PitchDeviceEditor"
-import {NoteFilterDeviceEditor} from "./midi-effects/NoteFilterDeviceEditor"
-import {ScaleMatrixDeviceEditor} from "./midi-effects/ScaleMatrixDeviceEditor"
-import {ChordKeysDeviceEditor} from "./midi-effects/ChordKeysDeviceEditor"
-import {EuclidDeviceEditor} from "./midi-effects/EuclidDeviceEditor"
 import {TapeDeviceEditor} from "@/ui/devices/instruments/TapeDeviceEditor.tsx"
-import {VaporisateurDeviceEditor} from "@/ui/devices/instruments/VaporisateurDeviceEditor.tsx"
-import {CubedDeviceEditor} from "@/ui/devices/instruments/CubedDeviceEditor.tsx"
-import {KorpusDeviceEditor} from "@/ui/devices/instruments/KorpusDeviceEditor.tsx"
-import {GuitarDeviceEditor} from "@/ui/devices/instruments/GuitarDeviceEditor.tsx"
-import {NeonDeviceEditor} from "@/ui/devices/instruments/NeonDeviceEditor.tsx"
-import {OpenDrumKickDeviceEditor} from "@/ui/devices/instruments/OpenDrumKickDeviceEditor"
-import {OpenDrumPercDeviceEditor} from "@/ui/devices/instruments/OpenDrumPercDeviceEditor"
-import {OpenDrumBellDeviceEditor} from "@/ui/devices/instruments/OpenDrumBellDeviceEditor"
-import {OpenDrumCymbalDeviceEditor} from "@/ui/devices/instruments/OpenDrumCymbalDeviceEditor"
-import {OpenDrumShakerDeviceEditor} from "@/ui/devices/instruments/OpenDrumShakerDeviceEditor"
-import {OpenDrumHatDeviceEditor} from "@/ui/devices/instruments/OpenDrumHatDeviceEditor"
-import {OpenDrumRimDeviceEditor} from "@/ui/devices/instruments/OpenDrumRimDeviceEditor"
-import {OpenDrumTomDeviceEditor} from "@/ui/devices/instruments/OpenDrumTomDeviceEditor"
-import {OpenDrumClapDeviceEditor} from "@/ui/devices/instruments/OpenDrumClapDeviceEditor"
-import {OpenDrumSnareDeviceEditor} from "@/ui/devices/instruments/OpenDrumSnareDeviceEditor"
-import {TubularDeviceEditor} from "@/ui/devices/instruments/TubularDeviceEditor.tsx"
-import {SurgeonDeviceEditor} from "@/ui/devices/instruments/SurgeonDeviceEditor.tsx"
 import {AudioBusEditor} from "@/ui/devices/AudioBusEditor.tsx"
-import {ApparatDeviceEditor} from "./instruments/ApparatDeviceEditor"
-import {NanoDeviceEditor} from "./instruments/NanoDeviceEditor"
-import {SamplerDeviceEditor} from "./instruments/SamplerDeviceEditor"
 import {PlayfieldDeviceEditor} from "./instruments/PlayfieldDeviceEditor"
 import {InstrumentCompositeDeviceEditor} from "./instruments/InstrumentCompositeDeviceEditor"
-import {StereoToolDeviceEditor} from "./audio-effects/StereoToolDeviceEditor"
 import {AudioSinkDeviceEditor} from "./audio-effects/AudioSinkDeviceEditor"
 import {PlayfieldSampleEditor} from "./instruments/PlayfieldSampleEditor"
-import {ZeitgeistDeviceEditor} from "@/ui/devices/midi-effects/ZeitgeistDeviceEditor"
 import {UnknownEffectDeviceEditor} from "@/ui/devices/UnknownEffectDeviceEditor"
 import {StudioService} from "@/service/StudioService"
-import {SoundfontDeviceEditor} from "@/ui/devices/instruments/SoundfontDeviceEditor"
-import {MaximizerDeviceEditor} from "@/ui/devices/audio-effects/MaximizerDeviceEditor"
-import {CompressorDeviceEditor} from "@/ui/devices/audio-effects/CompressorDeviceEditor"
-import {GateDeviceEditor} from "@/ui/devices/audio-effects/GateDeviceEditor"
-import {AutotuneDeviceEditor} from "@/ui/devices/audio-effects/AutotuneDeviceEditor"
-import {CrusherDeviceEditor} from "@/ui/devices/audio-effects/CrusherDeviceEditor"
-import {CorrodeDeviceEditor} from "@/ui/devices/audio-effects/CorrodeDeviceEditor"
-import {FoldDeviceEditor} from "@/ui/devices/audio-effects/FoldDeviceEditor"
 import {MIDIOutputDeviceEditor} from "@/ui/devices/instruments/MIDIOutputDeviceEditor"
-import {VelocityDeviceEditor} from "@/ui/devices/midi-effects/VelocityDeviceEditor"
-import {TidalDeviceEditor} from "@/ui/devices/audio-effects/TidalDeviceEditor"
-import {TunerDeviceEditor} from "@/ui/devices/audio-effects/TunerDeviceEditor"
-import {ConvolverDeviceEditor} from "@/ui/devices/audio-effects/ConvolverDeviceEditor"
-import {DattorroReverbDeviceEditor} from "@/ui/devices/audio-effects/DattorroReverbDeviceEditor"
-import {NeuralAmpDeviceEditor} from "@/ui/devices/audio-effects/NeuralAmpDeviceEditor"
 import {WclapDeviceEditor} from "@/ui/devices/audio-effects/WclapDeviceEditor"
-import {VocoderDeviceEditor} from "@/ui/devices/audio-effects/VocoderDeviceEditor"
-import {WaveshaperDeviceEditor} from "@/ui/devices/audio-effects/WaveshaperDeviceEditor"
-import {SpielwerkDeviceEditor} from "@/ui/devices/midi-effects/SpielwerkDeviceEditor"
-import {WerkstattDeviceEditor} from "@/ui/devices/audio-effects/WerkstattDeviceEditor"
 
 export namespace DeviceEditorFactory {
     export const toMidiEffectDeviceEditor = (service: StudioService, lifecycle: Lifecycle, box: Box, deviceHost: DeviceHost) =>
@@ -226,48 +178,48 @@ export namespace DeviceEditorFactory {
                                                .adapterFor(box, UnknownMidiEffectDeviceBoxAdapter)}
                                            deviceHost={deviceHost}/>
             ),
-            visitArpeggioDeviceBox: (box: ArpeggioDeviceBox) => (
+            visitArpeggioDeviceBox: (box: ArpeggioDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/ArpeggioDeviceEditor"), ({ArpeggioDeviceEditor}) => (
                 <ArpeggioDeviceEditor lifecycle={lifecycle}
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, ArpeggioDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            ),
-            visitPitchDeviceBox: (box: PitchDeviceBox) => (
+            )),
+            visitPitchDeviceBox: (box: PitchDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/PitchDeviceEditor"), ({PitchDeviceEditor}) => (
                 <PitchDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, PitchDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            ),
-            visitNoteFilterDeviceBox: (box: NoteFilterDeviceBox) => (
+            )),
+            visitNoteFilterDeviceBox: (box: NoteFilterDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/NoteFilterDeviceEditor"), ({NoteFilterDeviceEditor}) => (
                 <NoteFilterDeviceEditor lifecycle={lifecycle}
                                         service={service}
                                         adapter={service.project.boxAdapters.adapterFor(box, NoteFilterDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
-            ),
-            visitScaleMatrixDeviceBox: (box: ScaleMatrixDeviceBox) => (
+            )),
+            visitScaleMatrixDeviceBox: (box: ScaleMatrixDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/ScaleMatrixDeviceEditor"), ({ScaleMatrixDeviceEditor}) => (
                 <ScaleMatrixDeviceEditor lifecycle={lifecycle}
                                          service={service}
                                          adapter={service.project.boxAdapters.adapterFor(box, ScaleMatrixDeviceBoxAdapter)}
                                          deviceHost={deviceHost}/>
-            ),
-            visitChordKeysDeviceBox: (box: ChordKeysDeviceBox) => (
+            )),
+            visitChordKeysDeviceBox: (box: ChordKeysDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/ChordKeysDeviceEditor"), ({ChordKeysDeviceEditor}) => (
                 <ChordKeysDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ChordKeysDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
-            visitEuclidDeviceBox: (box: EuclidDeviceBox) => (
+            )),
+            visitEuclidDeviceBox: (box: EuclidDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/EuclidDeviceEditor"), ({EuclidDeviceEditor}) => (
                 <EuclidDeviceEditor lifecycle={lifecycle}
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, EuclidDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            ),
-            visitVelocityDeviceBox: (box: VelocityDeviceBox) => (
+            )),
+            visitVelocityDeviceBox: (box: VelocityDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/VelocityDeviceEditor"), ({VelocityDeviceEditor}) => (
                 <VelocityDeviceEditor lifecycle={lifecycle}
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, VelocityDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            ),
+            )),
             visitWclapMidiEffectBox: (box: WclapMidiEffectBox) => (
                 <WclapDeviceEditor lifecycle={lifecycle}
                                    service={service}
@@ -281,18 +233,18 @@ export namespace DeviceEditorFactory {
                                        deviceHost={deviceHost}
                                        icon={CoreEffectFactories.MidiNamed.MidiFxBundler.defaultIcon}/>
             ),
-            visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => (
+            visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/ZeitgeistDeviceEditor"), ({ZeitgeistDeviceEditor}) => (
                 <ZeitgeistDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ZeitgeistDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
-            visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => (
+            )),
+            visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/SpielwerkDeviceEditor"), ({SpielwerkDeviceEditor}) => (
                 <SpielwerkDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, SpielwerkDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )
+            ))
         }), `No MidiEffectDeviceEditor found for ${box}`)
 
     export const toInstrumentDeviceEditor = (service: StudioService,
@@ -306,150 +258,150 @@ export namespace DeviceEditorFactory {
             visitSchemaBox: (box: SchemaBox) => (
                 <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
             ),
-            visitApparatDeviceBox: (box: ApparatDeviceBox): JsxValue => (
+            visitApparatDeviceBox: (box: ApparatDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/ApparatDeviceEditor"), ({ApparatDeviceEditor}) => (
                 <ApparatDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, ApparatDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
+            )),
             visitTapeDeviceBox: (box: TapeDeviceBox): JsxValue => (
                 <TapeDeviceEditor lifecycle={lifecycle}
                                   service={service}
                                   adapter={service.project.boxAdapters.adapterFor(box, TapeDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
             ),
-            visitCubedDeviceBox: (box: CubedDeviceBox): JsxValue => (
+            visitCubedDeviceBox: (box: CubedDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/CubedDeviceEditor"), ({CubedDeviceEditor}) => (
                 <CubedDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, CubedDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            ),
-            visitKorpusDeviceBox: (box: KorpusDeviceBox): JsxValue => (
+            )),
+            visitKorpusDeviceBox: (box: KorpusDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/KorpusDeviceEditor"), ({KorpusDeviceEditor}) => (
                 <KorpusDeviceEditor lifecycle={lifecycle}
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, KorpusDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            ),
-            visitGuitarDeviceBox: (box: GuitarDeviceBox): JsxValue => (
+            )),
+            visitGuitarDeviceBox: (box: GuitarDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/GuitarDeviceEditor"), ({GuitarDeviceEditor}) => (
                 <GuitarDeviceEditor lifecycle={lifecycle}
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, GuitarDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            ),
-            visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox): JsxValue => (
+            )),
+            visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/VaporisateurDeviceEditor"), ({VaporisateurDeviceEditor}) => (
                 <VaporisateurDeviceEditor lifecycle={lifecycle}
                                           service={service}
                                           adapter={service.project.boxAdapters.adapterFor(box, VaporisateurDeviceBoxAdapter)}
                                           deviceHost={deviceHost}/>
-            ),
-            visitNeonDeviceBox: (box: NeonDeviceBox): JsxValue => (
+            )),
+            visitNeonDeviceBox: (box: NeonDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/NeonDeviceEditor"), ({NeonDeviceEditor}) => (
                 <NeonDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, NeonDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumKickDeviceEditor"), ({OpenDrumKickDeviceEditor}) => (
                 <OpenDrumKickDeviceEditor lifecycle={lifecycle}
                                           service={service}
                                           adapter={service.project.boxAdapters.adapterFor(box, OpenDrumKickDeviceBoxAdapter)}
                                           deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumPercDeviceBox: (box: OpenDrumPercDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumPercDeviceBox: (box: OpenDrumPercDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumPercDeviceEditor"), ({OpenDrumPercDeviceEditor}) => (
                 <OpenDrumPercDeviceEditor lifecycle={lifecycle}
                                           service={service}
                                           adapter={service.project.boxAdapters.adapterFor(box, OpenDrumPercDeviceBoxAdapter)}
                                           deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumBellDeviceBox: (box: OpenDrumBellDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumBellDeviceBox: (box: OpenDrumBellDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumBellDeviceEditor"), ({OpenDrumBellDeviceEditor}) => (
                 <OpenDrumBellDeviceEditor lifecycle={lifecycle}
                                           service={service}
                                           adapter={service.project.boxAdapters.adapterFor(box, OpenDrumBellDeviceBoxAdapter)}
                                           deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumCymbalDeviceBox: (box: OpenDrumCymbalDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumCymbalDeviceBox: (box: OpenDrumCymbalDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumCymbalDeviceEditor"), ({OpenDrumCymbalDeviceEditor}) => (
                 <OpenDrumCymbalDeviceEditor lifecycle={lifecycle}
                                             service={service}
                                             adapter={service.project.boxAdapters.adapterFor(box, OpenDrumCymbalDeviceBoxAdapter)}
                                             deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumShakerDeviceBox: (box: OpenDrumShakerDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumShakerDeviceBox: (box: OpenDrumShakerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumShakerDeviceEditor"), ({OpenDrumShakerDeviceEditor}) => (
                 <OpenDrumShakerDeviceEditor lifecycle={lifecycle}
                                             service={service}
                                             adapter={service.project.boxAdapters.adapterFor(box, OpenDrumShakerDeviceBoxAdapter)}
                                             deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumHatDeviceBox: (box: OpenDrumHatDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumHatDeviceBox: (box: OpenDrumHatDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumHatDeviceEditor"), ({OpenDrumHatDeviceEditor}) => (
                 <OpenDrumHatDeviceEditor lifecycle={lifecycle}
                                          service={service}
                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumHatDeviceBoxAdapter)}
                                          deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumRimDeviceBox: (box: OpenDrumRimDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumRimDeviceBox: (box: OpenDrumRimDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumRimDeviceEditor"), ({OpenDrumRimDeviceEditor}) => (
                 <OpenDrumRimDeviceEditor lifecycle={lifecycle}
                                          service={service}
                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumRimDeviceBoxAdapter)}
                                          deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumTomDeviceBox: (box: OpenDrumTomDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumTomDeviceBox: (box: OpenDrumTomDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumTomDeviceEditor"), ({OpenDrumTomDeviceEditor}) => (
                 <OpenDrumTomDeviceEditor lifecycle={lifecycle}
                                          service={service}
                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumTomDeviceBoxAdapter)}
                                          deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumClapDeviceBox: (box: OpenDrumClapDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumClapDeviceBox: (box: OpenDrumClapDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumClapDeviceEditor"), ({OpenDrumClapDeviceEditor}) => (
                 <OpenDrumClapDeviceEditor lifecycle={lifecycle}
                                           service={service}
                                           adapter={service.project.boxAdapters.adapterFor(box, OpenDrumClapDeviceBoxAdapter)}
                                           deviceHost={deviceHost}/>
-            ),
-            visitOpenDrumSnareDeviceBox: (box: OpenDrumSnareDeviceBox): JsxValue => (
+            )),
+            visitOpenDrumSnareDeviceBox: (box: OpenDrumSnareDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumSnareDeviceEditor"), ({OpenDrumSnareDeviceEditor}) => (
                 <OpenDrumSnareDeviceEditor lifecycle={lifecycle}
                                            service={service}
                                            adapter={service.project.boxAdapters.adapterFor(box, OpenDrumSnareDeviceBoxAdapter)}
                                            deviceHost={deviceHost}/>
-            ),
+            )),
             visitWclapInstrumentBox: (box: WclapInstrumentBox): JsxValue => (
                 <WclapDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, WclapInstrumentBoxAdapter)}
                                    deviceHost={deviceHost}/>
             ),
-            visitTubularDeviceBox: (box: TubularDeviceBox): JsxValue => (
+            visitTubularDeviceBox: (box: TubularDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/TubularDeviceEditor"), ({TubularDeviceEditor}) => (
                 <TubularDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, TubularDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitSurgeonDeviceBox: (box: SurgeonDeviceBox): JsxValue => (
+            )),
+            visitSurgeonDeviceBox: (box: SurgeonDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/SurgeonDeviceEditor"), ({SurgeonDeviceEditor}) => (
                 <SurgeonDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, SurgeonDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
+            )),
             visitMIDIOutputDeviceBox: (box: MIDIOutputDeviceBox): JsxValue => (
                 <MIDIOutputDeviceEditor lifecycle={lifecycle}
                                         service={service}
                                         adapter={service.project.boxAdapters.adapterFor(box, MIDIOutputDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
             ),
-            visitSoundfontDeviceBox: (box: SoundfontDeviceBox): JsxValue => (
+            visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/SoundfontDeviceEditor"), ({SoundfontDeviceEditor}) => (
                 <SoundfontDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, SoundfontDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
-            visitSamplerDeviceBox: (box: SamplerDeviceBox): JsxValue => (
+            )),
+            visitSamplerDeviceBox: (box: SamplerDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/SamplerDeviceEditor"), ({SamplerDeviceEditor}) => (
                 <SamplerDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, SamplerDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitNanoDeviceBox: (box: NanoDeviceBox): JsxValue => (
+            )),
+            visitNanoDeviceBox: (box: NanoDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/NanoDeviceEditor"), ({NanoDeviceEditor}) => (
                 <NanoDeviceEditor lifecycle={lifecycle}
                                   service={service}
                                   adapter={service.project.boxAdapters.adapterFor(box, NanoDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
-            ),
+            )),
             visitInstrumentCompositeBox: (box: InstrumentCompositeBox): JsxValue => (
                 <InstrumentCompositeDeviceEditor lifecycle={lifecycle}
                                                  service={service}
@@ -528,136 +480,136 @@ export namespace DeviceEditorFactory {
                                                 .adapterFor(box, FrequencySplitBoxAdapter)}
                                             deviceHost={deviceHost}/>
             ),
-            visitStereoToolDeviceBox: (box: StereoToolDeviceBox) => (
+            visitStereoToolDeviceBox: (box: StereoToolDeviceBox) => LazyEditor.of(lifecycle, () => import("./audio-effects/StereoToolDeviceEditor"), ({StereoToolDeviceEditor}) => (
                 <StereoToolDeviceEditor lifecycle={lifecycle}
                                         service={service}
                                         adapter={service.project.boxAdapters.adapterFor(box, StereoToolDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
-            ),
+            )),
             visitAudioSinkDeviceBox: (box: AudioSinkDeviceBox) => (
                 <AudioSinkDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, AudioSinkDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
             ),
-            visitMaximizerDeviceBox: (box: MaximizerDeviceBox) => (
+            visitMaximizerDeviceBox: (box: MaximizerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/MaximizerDeviceEditor"), ({MaximizerDeviceEditor}) => (
                 <MaximizerDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, MaximizerDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
-            visitDelayDeviceBox: (box: DelayDeviceBox) => (
+            )),
+            visitDelayDeviceBox: (box: DelayDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/DelayDeviceEditor"), ({DelayDeviceEditor}) => (
                 <DelayDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, DelayDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            ),
-            visitConvolverDeviceBox: (box: ConvolverDeviceBox) => (
+            )),
+            visitConvolverDeviceBox: (box: ConvolverDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/ConvolverDeviceEditor"), ({ConvolverDeviceEditor}) => (
                 <ConvolverDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ConvolverDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
-            visitDattorroReverbDeviceBox: (box: DattorroReverbDeviceBox) => (
+            )),
+            visitDattorroReverbDeviceBox: (box: DattorroReverbDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/DattorroReverbDeviceEditor"), ({DattorroReverbDeviceEditor}) => (
                 <DattorroReverbDeviceEditor lifecycle={lifecycle}
                                             service={service}
                                             adapter={service.project.boxAdapters.adapterFor(box, DattorroReverbDeviceBoxAdapter)}
                                             deviceHost={deviceHost}/>
-            ),
-            visitTidalDeviceBox: (box: TidalDeviceBox) => (
+            )),
+            visitTidalDeviceBox: (box: TidalDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/TidalDeviceEditor"), ({TidalDeviceEditor}) => (
                 <TidalDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, TidalDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            ),
-            visitTunerDeviceBox: (box: TunerDeviceBox) => (
+            )),
+            visitTunerDeviceBox: (box: TunerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/TunerDeviceEditor"), ({TunerDeviceEditor}) => (
                 <TunerDeviceEditor lifecycle={lifecycle} service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, TunerDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            ),
-            visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => (
+            )),
+            visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/AutotuneDeviceEditor"), ({AutotuneDeviceEditor}) => (
                 <AutotuneDeviceEditor lifecycle={lifecycle}
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, AutotuneDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            ),
-            visitCrusherDeviceBox: (box: CrusherDeviceBox) => (
+            )),
+            visitCrusherDeviceBox: (box: CrusherDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CrusherDeviceEditor"), ({CrusherDeviceEditor}) => (
                 <CrusherDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, CrusherDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitCorrodeDeviceBox: (box: CorrodeDeviceBox) => (
+            )),
+            visitCorrodeDeviceBox: (box: CorrodeDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CorrodeDeviceEditor"), ({CorrodeDeviceEditor}) => (
                 <CorrodeDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, CorrodeDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitFoldDeviceBox: (box: FoldDeviceBox) => (
+            )),
+            visitFoldDeviceBox: (box: FoldDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/FoldDeviceEditor"), ({FoldDeviceEditor}) => (
                 <FoldDeviceEditor lifecycle={lifecycle}
                                   service={service}
                                   adapter={service.project.boxAdapters.adapterFor(box, FoldDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
-            ),
-            visitCompressorDeviceBox: (box: CompressorDeviceBox) => (
+            )),
+            visitCompressorDeviceBox: (box: CompressorDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CompressorDeviceEditor"), ({CompressorDeviceEditor}) => (
                 <CompressorDeviceEditor lifecycle={lifecycle}
                                         service={service}
                                         adapter={service.project.boxAdapters.adapterFor(box, CompressorDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
-            ),
-            visitGateDeviceBox: (box: GateDeviceBox) => (
+            )),
+            visitGateDeviceBox: (box: GateDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/GateDeviceEditor"), ({GateDeviceEditor}) => (
                 <GateDeviceEditor lifecycle={lifecycle}
                                   service={service}
                                   adapter={service.project.boxAdapters.adapterFor(box, GateDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
-            ),
-            visitReverbDeviceBox: (box: ReverbDeviceBox) => (
+            )),
+            visitReverbDeviceBox: (box: ReverbDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/ReverbDeviceEditor"), ({ReverbDeviceEditor}) => (
                 <ReverbDeviceEditor lifecycle={lifecycle}
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, ReverbDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            ),
-            visitRevampDeviceBox: (box: RevampDeviceBox) => (
+            )),
+            visitRevampDeviceBox: (box: RevampDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/RevampDeviceEditor"), ({RevampDeviceEditor}) => (
                 <RevampDeviceEditor lifecycle={lifecycle}
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, RevampDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            ),
+            )),
             visitModularDeviceBox: (box: ModularDeviceBox) => (
                 <ModularDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, ModularDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
             ),
-            visitNeuralAmpDeviceBox: (box: NeuralAmpDeviceBox) => (
+            visitNeuralAmpDeviceBox: (box: NeuralAmpDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/NeuralAmpDeviceEditor"), ({NeuralAmpDeviceEditor}) => (
                 <NeuralAmpDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, NeuralAmpDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            ),
+            )),
             visitWclapDeviceBox: (box: WclapDeviceBox) => (
                 <WclapDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, WclapDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
             ),
-            visitVocoderDeviceBox: (box: VocoderDeviceBox) => (
+            visitVocoderDeviceBox: (box: VocoderDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/VocoderDeviceEditor"), ({VocoderDeviceEditor}) => (
                 <VocoderDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, VocoderDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            ),
-            visitWaveshaperDeviceBox: (box: WaveshaperDeviceBox) => (
+            )),
+            visitWaveshaperDeviceBox: (box: WaveshaperDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/WaveshaperDeviceEditor"), ({WaveshaperDeviceEditor}) => (
                 <WaveshaperDeviceEditor lifecycle={lifecycle}
                                         service={service}
                                         adapter={service.project.boxAdapters.adapterFor(box, WaveshaperDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
-            ),
-            visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => (
+            )),
+            visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/WerkstattDeviceEditor"), ({WerkstattDeviceEditor}) => (
                 <WerkstattDeviceEditor lifecycle={lifecycle}
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, WerkstattDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )
+            ))
         }), `No AudioEffectDeviceEditor found for ${box}`)
 }
