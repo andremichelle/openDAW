@@ -90,13 +90,13 @@ Each step keeps the studio working and ends with its tests.
 
 1. ~~**Version.** `plugin.json` gets `version`, the catalogue carries it.~~ Stock plugins keep loading their newest
    build (decision 10). The project records nothing (decision 13).
-2. **Framework.** `PluginEditorContext` with the parts of section 3.3, implemented by the host on the existing
+2. ~~**Framework.** `PluginEditorContext` with the parts of section 3.3, implemented by the host on the existing
    components. Fold's current editor rewritten against it, still inside the studio, to prove the surface is enough:
-   the editor looks and behaves as before (Chrome check against screenshots of today).
-3. **Editor in the plugin.** The editor moves to `device-fold/editor/`, the esbuild build makes `editor.js`, the
-   studio loads it at runtime (section 5.4). The studio compiles nothing of Fold anymore.
-4. **The stock plugins package.** `@opendaw/stock-plugins` builds Fold's `dsp.wasm` and `editor.js` and serves them,
-   `core-wasm` stops building `device-fold`.
+   the editor looks and behaves as before (Chrome check against screenshots of today).~~
+3. ~~**Editor in the plugin.** The editor moves to `device-fold/editor/`, the esbuild build makes `editor.js`, the
+   studio loads it at runtime (section 5.4). The studio compiles nothing of Fold anymore.~~
+4. ~~**The stock plugins package.** `@opendaw/stock-plugins` builds Fold's `dsp.wasm` and `editor.js` and serves them,
+   `core-wasm` stops building `device-fold`.~~
 5. **Types.** `types.d.ts` generated from the schema, checked like the generated catalogue.
 6. **Packer.** `opendaw.fold-1.0.0.odplug` from the folder. A test unpacks it and compares every file with the
    unpacked build.

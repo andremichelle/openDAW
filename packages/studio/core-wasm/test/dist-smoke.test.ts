@@ -23,11 +23,21 @@ describe("dist smoke", () => {
     it("every device table entry and plugin worker has its built module (and vice versa)", async () => {
         const {DEVICES} = await import(path.join(dist, "index.js"))
         const {PluginCatalogue} = await import("@opendaw/studio-adapters")
-        const workerFiles: Array<string> = PluginCatalogue.stock.flatMap(({workers}: { workers?: ReadonlyArray<string> }) => workers ?? [])
+        // the stock plugins with a schema are built by @opendaw/stock-plugins, their modules are not in this dist
+        const workerFiles: Array<string> = PluginCatalogue.stock
+            .filter(({schema}: { schema?: unknown }) => schema === undefined)
+            .flatMap(({workers}: { workers?: ReadonlyArray<string> }) => workers ?? [])
         const tableFiles = [...DEVICES.map((device: { url: string }) => path.basename(device.url)), ...workerFiles].sort()
         const {readdirSync} = await import("node:fs")
         const builtFiles = readdirSync(path.join(dist, "wasm/plugins")).filter(name => name.endsWith(".wasm")).sort()
         expect(builtFiles).toEqual(tableFiles)
+    })
+    it("every stock plugin module is built by @opendaw/stock-plugins", async () => {
+        const {PLUGIN_DEVICES} = await import(path.join(dist, "index.js"))
+        const {existsSync} = await import("node:fs")
+        const pluginsDist = path.resolve(dist, "../../stock-plugins/dist/plugins")
+        expect(PLUGIN_DEVICES.length).toBeGreaterThan(0)
+        PLUGIN_DEVICES.forEach(({url}: { url: string }) => expect(existsSync(path.join(pluginsDist, url.slice(1))), url).toBe(true))
     })
     it("the worklet bundle registers the processor and shims the scope first", () => {
         const source = readFileSync(path.join(dist, "wasm-processor.js"), "utf8")

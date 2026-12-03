@@ -93,11 +93,12 @@ nothing else about its plugins.
 
 The DSP is a Rust crate built to a WebAssembly device module that runs in the audio engine, the same interface the
 stock devices use (crate `abi`). It reads its parameters and fields by key, renders blocks and can hand long work to
-its workers and take the result at a block boundary. **Building the DSP outside the openDAW repository and its
-documentation here are not available yet.**
+its workers and take the result at a block boundary. The stock plugins' crates are built with the same flags the
+engine uses for device modules (position independent side modules with SIMD128). **Building the DSP outside the
+openDAW repository and its documentation here are not available yet.**
 
 ## Building
 
-The package `@opendaw/stock-plugins` builds the stock plugins: each editor into `dist/plugins/<id>/editor.js`. The
-studio serves them under `/plugins/`. **Building the DSP module there, `types.d.ts` and the `.odplug` packer are not
-available yet.**
+The package `@opendaw/stock-plugins` builds the stock plugins into `dist/plugins/<id>/`: the DSP module and
+`editor.js`. The studio serves them under `/plugins/` and the engine loads a plugin's DSP module from there.
+**`types.d.ts` and the `.odplug` packer are not available yet.**

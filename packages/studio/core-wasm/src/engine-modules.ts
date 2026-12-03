@@ -1,4 +1,4 @@
-import {isDefined, Nullable} from "@opendaw/lib-std"
+import {isAbsent, isDefined, isNull, Nullable} from "@opendaw/lib-std"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 
 // The engine boots alone, each stock device module is fetched and linked when the engine first meets its box.
@@ -79,11 +79,16 @@ const HOST_DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
     {url: "/wasm/plugins/device_playfield_sample.wasm", boxType: "PlayfieldSampleBox"} // composite child (one Playfield slot)
 ]
 
-// every device module by the box type it realizes, the engine asks for one when it first meets that box
+// every device module this package builds by the box type it realizes, the engine asks for one when it first meets that
+// box. A stock plugin with a schema is built by @opendaw/stock-plugins instead (PLUGIN_DEVICES).
 export const DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
-    ...PluginCatalogue.stock.map(({module, boxType}) => ({url: `/wasm/plugins/${module}`, boxType})),
+    ...PluginCatalogue.stock.filter(({schema}) => isAbsent(schema)).map(({module, boxType}) => ({url: `/wasm/plugins/${module}`, boxType})),
     ...HOST_DEVICES
 ]
+
+// the device modules of the stock plugins @opendaw/stock-plugins builds, relative to where the host serves them
+export const PLUGIN_DEVICES: ReadonlyArray<{ url: string, boxType: string }> =
+    PluginCatalogue.stock.filter(({schema}) => isDefined(schema)).map(({id, module, boxType}) => ({url: `/${id}/${module}`, boxType}))
 
 // Playfield pads are cells: a pad receives its `index` note (5) as its `key` (45).
 export const COMPOSITES: ReadonlyArray<CompositeSpec> = [
@@ -146,11 +151,17 @@ const fetchBytes = (url: string): Promise<ArrayBuffer> => fetch(url).then(respon
     ? response.arrayBuffer()
     : Promise.reject(new Error(`Could not load wasm module '${url}' (${response.status} ${response.statusText})`)))
 
-// The module bytes of one device box type, null when no module realizes it.
-export const fetchDeviceModule = async (base: string, boxType: string,
-                                        extraDevices: ReadonlyArray<ExtraDevice> = []): Promise<Nullable<ArrayBuffer>> => {
+// The module bytes of one device box type, null when no module realizes it. `pluginsBase` serves the stock plugins.
+export const fetchDeviceModule = async (base: string, boxType: string, extraDevices: ReadonlyArray<ExtraDevice> = [],
+                                        pluginsBase: Nullable<string> = null): Promise<Nullable<ArrayBuffer>> => {
     const stock = DEVICES.find(device => device.boxType === boxType)
     if (isDefined(stock)) {return fetchBytes(`${base}${stock.url}`)}
+    const plugin = PLUGIN_DEVICES.find(device => device.boxType === boxType)
+    if (isDefined(plugin)) {
+        return isNull(pluginsBase)
+            ? Promise.reject(new Error(`No plugins are served, '${boxType}' cannot be loaded`))
+            : fetchBytes(`${pluginsBase}${plugin.url}`)
+    }
     const extra = extraDevices.find(device => device.boxType === boxType)
     return isDefined(extra) ? fetchBytes(extra.url) : null
 }

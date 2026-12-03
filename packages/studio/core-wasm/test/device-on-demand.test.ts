@@ -6,10 +6,9 @@ import {describe, expect, it} from "vitest"
 import {isAbsent, Nullable} from "@opendaw/lib-std"
 import {createFold} from "./helpers/fold-box"
 import {buildEffectProject, peakOf, renderEffect} from "./helpers/effect-harness"
-import {loadFullEngine} from "./helpers/load-full-engine"
+import {DEVICE_FILES, loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {drainDeviceRequests, settleResources} from "../src/boot"
-import {DEVICES} from "../src/engine-modules"
 
 const DIST = path.resolve(__dirname, "../dist")
 const QUANTA = 32
@@ -19,9 +18,9 @@ const foldProject = () => buildEffectProject(0.3, (source, unit) =>
 
 const fetchStock = (requested: Array<string>) => async (boxType: string): Promise<Nullable<ArrayBuffer>> => {
     requested.push(boxType)
-    const device = DEVICES.find(entry => entry.boxType === boxType)
+    const device = DEVICE_FILES.find(entry => entry.boxType === boxType)
     if (isAbsent(device)) {return null}
-    const bytes = readFileSync(path.join(DIST, device.url.slice(1)))
+    const bytes = readFileSync(device.file)
     return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 }
 

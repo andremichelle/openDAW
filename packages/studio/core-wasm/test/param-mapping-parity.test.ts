@@ -11,6 +11,7 @@ import {readFileSync} from "node:fs"
 import {Arrays, isDefined, Option, Optional, panic, Terminable, UUID} from "@opendaw/lib-std"
 import {Address, BooleanField, BoxGraph, Constraints, Float32Field, Int32Field, PrimitiveType} from "@opendaw/lib-box"
 import {createFold} from "./helpers/fold-box"
+import {deviceModuleFile} from "./helpers/load-full-engine"
 import {
     ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, CorrodeDeviceBox, CrusherDeviceBox, DattorroReverbDeviceBox,
     DelayDeviceBox, GateDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox,
@@ -33,7 +34,6 @@ import {
 } from "@opendaw/studio-adapters"
 import {DEVICE_STACK_SIZE, DeviceExports, parseDylink} from "../src/device-linker"
 
-const PLUGINS = path.resolve(__dirname, "../dist/wasm/plugins")
 const SAMPLE_RATE = 48000
 const GRID = [0.0, 0.25, 0.5, 0.75, 1.0]
 const PAGE = 65536
@@ -52,7 +52,7 @@ type WasmDevice = {
 // `map_parameter` is a test-only export the parity devices carry; the scriptable ones and the preset
 // samplers have no static mapping table, so the wire sweep loads them without it.
 const loadWasmDevice = (file: string, requireMapping: boolean = true): WasmDevice => {
-    const module = new WebAssembly.Module(readFileSync(path.join(PLUGINS, file)))
+    const module = new WebAssembly.Module(readFileSync(deviceModuleFile(file)))
     const {memorySize, tableSize} = parseDylink(module)
     const memory = new WebAssembly.Memory({initial: 256})
     const table = new WebAssembly.Table({initial: Math.max(tableSize, 1), element: "anyfunc"})

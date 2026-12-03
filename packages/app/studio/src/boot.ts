@@ -111,7 +111,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         offlineWorkerUrl: wasmOfflineWorkerUrl,
         wasmUrl: `${import.meta.env.BASE_URL}wasm-engine`,
         extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}],
-        jobWorkerUrl: JobWorkerUrl
+        jobWorkerUrl: JobWorkerUrl,
+        pluginsUrl: `${import.meta.env.BASE_URL}plugins`
     })
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()

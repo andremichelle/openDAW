@@ -9,7 +9,7 @@ import {ScriptBridges, ScriptEngine} from "../src/script-bridge"
 import {NamBridges} from "../src/nam-bridge"
 import {WclapBridges} from "../src/wclap/wclap-bridge"
 import {linkDevice} from "../src/device-linker"
-import {DEVICES} from "../src/engine-modules"
+import {DEVICE_FILES} from "./helpers/load-full-engine"
 import {EngineExports, withUnsignedPointers} from "../src/engine-exports"
 
 const DIST = path.resolve(__dirname, "../dist")
@@ -21,7 +21,7 @@ const median = (values: Array<number>): number => [...values].sort((a, b) => a -
 describe("boot cost", () => {
     it("measures compile and link of the engine and every device", async () => {
         const engineBytes = readFileSync(path.join(DIST, "wasm", "engine.wasm"))
-        const devices = DEVICES.map(({url, boxType}) => ({boxType, bytes: readFileSync(path.join(DIST, url.slice(1)))}))
+        const devices = DEVICE_FILES.map(({file, boxType}) => ({boxType, bytes: readFileSync(file)}))
         const compileAll: Array<number> = []
         const compileEngine: Array<number> = []
         const links = new Map<string, Array<number>>()

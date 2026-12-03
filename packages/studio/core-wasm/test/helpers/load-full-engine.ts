@@ -11,7 +11,7 @@ import {ScriptBridges, ScriptEngine} from "../../src/script-bridge"
 import {NamBridges} from "../../src/nam-bridge"
 import {WclapBridges, WclapHostCallbacks} from "../../src/wclap/wclap-bridge"
 import {linkDevice, registerComposite, registerEffectComposite} from "../../src/device-linker"
-import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS} from "../../src/engine-modules"
+import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS, PLUGIN_DEVICES} from "../../src/engine-modules"
 import {EngineExports, withUnsignedPointers} from "../../src/engine-exports"
 import {JobBridges} from "../../src/job-bridge"
 import {workerModuleUrl} from "../../src/job-workers"
@@ -29,8 +29,18 @@ export const useEngineWasm = (file: string): void => {engineWasmPath = file}
 // ONE device/composite list for every context: the production tables from engine-modules, with the vite
 // URL mapped to the dist/ file name. The former local copies had already drifted (wrong composite cell
 // field keys), which is exactly why they are gone.
-const DEVICES: ReadonlyArray<{file: string, boxType: string}> =
-    DEVICE_URLS.map(({url, boxType}) => ({file: url.slice(1), boxType}))
+// the stock plugins' modules, built by @opendaw/stock-plugins
+export const PLUGINS_DIST = path.resolve(__dirname, "../../../stock-plugins/dist/plugins")
+
+// every device module as an absolute file: this package's build and the stock plugins' build
+export const DEVICE_FILES: ReadonlyArray<{file: string, boxType: string}> = [
+    ...DEVICE_URLS.map(({url, boxType}) => ({file: path.join(DIST, url.slice(1)), boxType})),
+    ...PLUGIN_DEVICES.map(({url, boxType}) => ({file: path.join(PLUGINS_DIST, url.slice(1)), boxType}))
+]
+
+// a device module's file by its name (`device_fold.wasm`), wherever it is built
+export const deviceModuleFile = (name: string): string =>
+    DEVICE_FILES.find(({file}) => path.basename(file) === name)?.file ?? path.join(DIST, "wasm", "plugins", name)
 
 export type FullEngine = {
     engine: any
@@ -107,8 +117,7 @@ export const loadFullEngine = async (sampleRate = 48000,
     jobBridges.attachEngine(engine)
     const importsFor = (boxType: string) => jobs ? {...bridgeImports, ...jobBridges.importsFor(boxType)} : bridgeImports
 
-    for (const {file, boxType} of [...DEVICES.filter(({boxType}) => !onDemand.has(boxType))
-        .map(({file, boxType}) => ({file: path.join(DIST, file), boxType})), ...extraDevices]) {
+    for (const {file, boxType} of [...DEVICE_FILES.filter(({boxType}) => !onDemand.has(boxType)), ...extraDevices]) {
         const module = await WebAssembly.compile(readFileSync(file))
         linkDevice(engine, memory, table, module, boxType, sampleRate, importsFor(boxType))
     }
