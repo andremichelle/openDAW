@@ -102,7 +102,8 @@ Each step keeps the studio working and ends with its tests.
    unpacked build.~~
 7. ~~**Loader.** `PluginPackages.install` and the unpacked path behind one interface. Fold runs from the `.odplug` in
    a test and in Chrome, bit identical to the unpacked Fold: render, saved bytes, editor.~~ Installing from the
-   studio's interface and keeping an installed plugin in OPFS across reloads are still open.
+   studio's interface and keeping an installed plugin in OPFS across reloads are still open, recorded in
+   plans/opendaw-plugins.md, step 9.
 8. ~~**Template.** The folder layout, the build entries and the checks written down as the recipe for the next device.~~
    `packages/studio/stock-plugins/docs/moving-a-stock-device.md`.
 

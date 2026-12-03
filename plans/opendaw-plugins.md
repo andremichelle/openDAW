@@ -416,6 +416,15 @@ For each device, simple effects first, instruments last (the utilities stay):
 
 1. Own memory placement for untrusted plugins, the watchdog, the cloud catalogue for plugins, versioning, the skill
    and kit, the manual.
+2. **Installing an `.odplug` from the studio.** Today `PluginPackages.install(bytes)` is only called from code. The
+   user picks an `.odplug` from disk or drops it on the device browser, the studio installs it and says clearly why a
+   file is refused (a missing file, a stock plugin's schema that differs from the studio's copy).
+3. **The device browser lists installed plugins**, not only the stock catalogue, so an installed device is added like
+   a stock one.
+4. **An installed plugin stays across reloads:** its files are kept in OPFS like every other asset and installed
+   again at boot, so a project using it opens.
+5. **Its editor is sandboxed** (section 9) before an installed plugin can show one. Until then only stock editors run
+   in the studio's page.
 
 ## 13. SDK migration
 
