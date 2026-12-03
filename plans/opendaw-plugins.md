@@ -62,16 +62,20 @@ question and turns them into one interface.
 
 ## 4. The plugin package
 
-One folder, published as one content addressed archive like a WebCLAP bundle.
+A plugin is one file: `<id>-<version>.odplug`, a `.tar.gz` archive like a WebCLAP bundle (read with the browser's
+`DecompressionStream`, as `WclapBundles.ts` does), content addressed. The tree below is what the archive holds, and
+the source folder it is built from. Stock plugins ship unpacked with the studio (their files under
+`wasm/plugins/`, their manifests in the catalogue, their editors as chunks of the app build), the archive is for
+every other plugin.
 
 ```
-fold/
+opendaw.fold-1.0.0.odplug
   plugin.json        manifest: id, version, kind, name, vendor, icon, tags, license, entry files, panel width
   schema.json        the box types the plugin owns (section 5)
   dsp.wasm           a device side module, the same ABI as the stock devices today
   workers/*.wasm     optional, one or more workers for async jobs, listed in the manifest (section 8)
-  panel.js           optional, the device panel editor (lib-jsx against the plugin framework), 176 px tall
-  window.js          optional, the big view
+  editor.js          optional, the device editor in the device panel (lib-jsx against the plugin framework), 176 px tall
+  editor-large.js    optional, the large editor in its own window
   assets/            optional, files the editors or the workers read
   manual.md          optional
 ```
@@ -80,7 +84,7 @@ fold/
    build, a published build stays resolvable, a newer build reads every older box and state.
 2. **Kinds.** Audio effect, MIDI effect, instrument. Nothing else: utilities (the composites, the FX Bundler,
    Playfield) stay host code with their static boxes.
-3. **No editor.** A plugin without `panel.js` gets the generic editor from its parameters (house knobs, groups,
+3. **No editor.** A plugin without `editor.js` gets the generic editor from its parameters (house knobs, groups,
    stepped values as menus), as WebCLAP tier 2.
 
 ## 5. Boxes: the plugin's own box types
@@ -429,6 +433,8 @@ runtime, so those static classes go away. The migration lets SDK users switch be
 9. No precaching. Plugin loading is part of project loading, a placeholder only for a plugin that is actually missing.
 10. Stock plugins always load their newest build, only third party plugins pin a build.
 11. The offline renderer starts only when every plugin of the project reports ready to play as intended.
+12. A plugin is one file, `.odplug`, a `.tar.gz` archive (section 4). Stock plugins ship unpacked with the studio.
+    (2026-12-03)
 
 ## 15. Open questions
 
