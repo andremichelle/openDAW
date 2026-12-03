@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.revamp",
+    "key": "Revamp",
+    "kind": "audio-effect",
+    "name": "Revamp",
+    "icon": "EQ",
+    "brief": "Graphical EQ",
+    "description": "Shapes the frequency balance of the sound",
+    "manual": "manuals/devices/audio/revamp",
+    "tags": [
+        "eq",
+        "filter",
+        "mixing"
+    ],
+    "boxType": "RevampDeviceBox",
+    "module": "device_revamp.wasm"
+}

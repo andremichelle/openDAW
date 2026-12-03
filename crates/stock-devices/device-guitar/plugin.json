@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.guitar",
+    "key": "Guitar",
+    "kind": "instrument",
+    "name": "Guitar",
+    "icon": "Guitar",
+    "brief": "Strummed Guitar",
+    "description": "Strums the chord track with rhythm patterns or plays notes on six strings",
+    "manual": "manuals/devices/instruments/guitar",
+    "tags": [
+        "guitar",
+        "strum",
+        "physical-modeling"
+    ],
+    "boxType": "GuitarDeviceBox",
+    "module": "device_guitar.wasm"
+}

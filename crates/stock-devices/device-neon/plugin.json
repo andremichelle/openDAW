@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.neon",
+    "key": "Neon",
+    "kind": "instrument",
+    "name": "Neon",
+    "icon": "Neon",
+    "brief": "CZ-style Synth",
+    "description": "CZ-style phase distortion synthesizer",
+    "manual": "manuals/devices/instruments/neon",
+    "tags": [
+        "synth",
+        "phase-distortion"
+    ],
+    "boxType": "NeonDeviceBox",
+    "module": "device_neon.wasm"
+}

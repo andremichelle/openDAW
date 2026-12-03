@@ -48,7 +48,7 @@ import {
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads} from "@opendaw/studio-adapters"
+import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads, PluginCatalogue} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
 import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
@@ -59,11 +59,7 @@ export namespace EffectFactories {
     const FREQUENCY_SPLIT_ENTRY_COUNT = 4
 
     export const Arpeggio: EffectFactory = {
-        defaultName: "Arpeggio",
-        defaultIcon: IconSymbol.Stack,
-        briefDescription: "Arpeggiator",
-        description: "Generates rhythmic note sequences from chords",
-        manualPage: DeviceManualUrls.Arpeggio,
+        ...PluginCatalogue.factoryOf("Arpeggio"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -78,11 +74,7 @@ export namespace EffectFactories {
     }
 
     export const NoteFilter: EffectFactory = {
-        defaultName: "Filter",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Filter",
-        description: "Passes a key range and transposes or sets the keys",
-        manualPage: DeviceManualUrls.NoteFilter,
+        ...PluginCatalogue.factoryOf("NoteFilter"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -96,11 +88,7 @@ export namespace EffectFactories {
     }
 
     export const ScaleMatrix: EffectFactory = {
-        defaultName: "Scale Matrix",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Scale Quantiser",
-        description: "Moves every note onto the nearest key of a scale",
-        manualPage: DeviceManualUrls.ScaleMatrix,
+        ...PluginCatalogue.factoryOf("ScaleMatrix"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -114,11 +102,7 @@ export namespace EffectFactories {
     }
 
     export const ChordKeys: EffectFactory = {
-        defaultName: "Chord Keys",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Chord Player",
-        description: "Plays the chords of a key from single keys",
-        manualPage: DeviceManualUrls.ChordKeys,
+        ...PluginCatalogue.factoryOf("ChordKeys"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -142,11 +126,7 @@ export namespace EffectFactories {
     }
 
     export const Euclid: EffectFactory = {
-        defaultName: "Euclid",
-        defaultIcon: IconSymbol.Random,
-        briefDescription: "Euclidean Sequencer",
-        description: "Plays notes on Euclidean rhythms, one lane per note, made for the Playfield",
-        manualPage: DeviceManualUrls.Euclid,
+        ...PluginCatalogue.factoryOf("Euclid"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -164,11 +144,7 @@ export namespace EffectFactories {
     }
 
     export const Pitch: EffectFactory = {
-        defaultName: "Pitch",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Transformer",
-        description: "Shifts the pitch of incoming notes",
-        manualPage: DeviceManualUrls.Pitch,
+        ...PluginCatalogue.factoryOf("Pitch"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -182,11 +158,7 @@ export namespace EffectFactories {
     }
 
     export const Velocity: EffectFactory = {
-        defaultName: "Velocity",
-        defaultIcon: IconSymbol.Velocity,
-        briefDescription: "Velocity Transformer",
-        description: "Manipulates the velocity of incoming notes",
-        manualPage: DeviceManualUrls.Velocity,
+        ...PluginCatalogue.factoryOf("Velocity"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -200,11 +172,7 @@ export namespace EffectFactories {
     }
 
     export const Zeitgeist: EffectFactory = {
-        defaultName: "Zeitgeist",
-        defaultIcon: IconSymbol.Zeitgeist,
-        briefDescription: "Shuffle",
-        description: "Distorts space and time",
-        manualPage: DeviceManualUrls.Zeitgeist,
+        ...PluginCatalogue.factoryOf("Zeitgeist"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -229,11 +197,7 @@ export namespace EffectFactories {
     }
 
     export const Spielwerk: EffectFactory = {
-        defaultName: "Spielwerk",
-        defaultIcon: IconSymbol.Code,
-        briefDescription: "Scriptable FX",
-        description: "User-scripted MIDI effect processor",
-        manualPage: DeviceManualUrls.Spielwerk,
+        ...PluginCatalogue.factoryOf("Spielwerk"),
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -247,11 +211,7 @@ export namespace EffectFactories {
     }
 
     export const StereoTool: EffectFactory = {
-        defaultName: "Stereo Tool",
-        defaultIcon: IconSymbol.Stereo,
-        briefDescription: "Stereo Imaging",
-        description: "Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width.",
-        manualPage: DeviceManualUrls.StereoTool,
+        ...PluginCatalogue.factoryOf("StereoTool"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -265,11 +225,7 @@ export namespace EffectFactories {
     }
 
     export const Delay: EffectFactory = {
-        defaultName: "Delay",
-        defaultIcon: IconSymbol.Time,
-        briefDescription: "Echo FX",
-        description: "Echoes the input signal with time-based repeats",
-        manualPage: DeviceManualUrls.Delay,
+        ...PluginCatalogue.factoryOf("Delay"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -284,11 +240,7 @@ export namespace EffectFactories {
     }
 
     export const Convolver: EffectFactory = {
-        defaultName: "Convolver",
-        defaultIcon: IconSymbol.Convolver,
-        briefDescription: "Convolution Reverb",
-        description: "Convolution effect: convolves the signal with an impulse-response sample (spaces, springs, cabinets)",
-        manualPage: DeviceManualUrls.Convolver,
+        ...PluginCatalogue.factoryOf("Convolver"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -302,11 +254,7 @@ export namespace EffectFactories {
     }
 
     export const DattorroReverb: EffectFactory = {
-        defaultName: "Dattorro Reverb",
-        defaultIcon: IconSymbol.Dattorro,
-        briefDescription: "Reverb",
-        description: "Dense algorithmic reverb based on Dattorro's design, capable of infinite decay",
-        manualPage: DeviceManualUrls.DattorroReverb,
+        ...PluginCatalogue.factoryOf("DattorroReverb"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -320,11 +268,7 @@ export namespace EffectFactories {
     }
 
     export const Maximizer: EffectFactory = {
-        defaultName: "Maximizer",
-        defaultIcon: IconSymbol.Volume,
-        briefDescription: "Brickwall Limiter",
-        description: "Brickwall limiter with automatic makeup gain",
-        manualPage: DeviceManualUrls.Maximizer,
+        ...PluginCatalogue.factoryOf("Maximizer"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -338,11 +282,7 @@ export namespace EffectFactories {
     }
 
     export const Compressor: EffectFactory = {
-        defaultName: "Compressor",
-        defaultIcon: IconSymbol.Compressor,
-        briefDescription: "Compressor",
-        description: "Reduces the dynamic range by attenuating signals above a threshold",
-        manualPage: DeviceManualUrls.Compressor,
+        ...PluginCatalogue.factoryOf("Compressor"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -356,11 +296,7 @@ export namespace EffectFactories {
     }
 
     export const Gate: EffectFactory = {
-        defaultName: "Gate",
-        defaultIcon: IconSymbol.Gate,
-        briefDescription: "Noise Gate",
-        description: "Attenuates signals below a threshold to reduce noise",
-        manualPage: DeviceManualUrls.Gate,
+        ...PluginCatalogue.factoryOf("Gate"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -374,11 +310,7 @@ export namespace EffectFactories {
     }
 
     export const Reverb: EffectFactory = {
-        defaultName: "Free Reverb",
-        defaultIcon: IconSymbol.Cube,
-        briefDescription: "Reverb",
-        description: "Simulates space and depth with reflections",
-        manualPage: DeviceManualUrls.Reverb,
+        ...PluginCatalogue.factoryOf("Reverb"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -393,11 +325,7 @@ export namespace EffectFactories {
     }
 
     export const Tuner: EffectFactory = {
-        defaultName: "Tuner",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Measurement",
-        description: "Tune monophonic instruments with target, strobe and pitch-history views",
-        manualPage: DeviceManualUrls.Tuner,
+        ...PluginCatalogue.factoryOf("Tuner"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -411,11 +339,7 @@ export namespace EffectFactories {
     }
 
     export const Autotune: EffectFactory = {
-        defaultName: "Autotune",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Correction",
-        description: "Shifts the signal towards the nearest note of a key and scale",
-        manualPage: DeviceManualUrls.Autotune,
+        ...PluginCatalogue.factoryOf("Autotune"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -429,11 +353,7 @@ export namespace EffectFactories {
     }
 
     export const Crusher: EffectFactory = {
-        defaultName: "Crusher",
-        defaultIcon: IconSymbol.Bug,
-        briefDescription: "Bit Crusher",
-        description: "Degrates the audio signal",
-        manualPage: DeviceManualUrls.Crusher,
+        ...PluginCatalogue.factoryOf("Crusher"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -447,11 +367,7 @@ export namespace EffectFactories {
     }
 
     export const Corrode: EffectFactory = {
-        defaultName: "Corrode",
-        defaultIcon: IconSymbol.Noise,
-        briefDescription: "Delay Modulation",
-        description: "Erodes the signal by modulating a short delay with filtered noise or a sine",
-        manualPage: DeviceManualUrls.Corrode,
+        ...PluginCatalogue.factoryOf("Corrode"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -465,11 +381,7 @@ export namespace EffectFactories {
     }
 
     export const Fold: EffectFactory = {
-        defaultName: "Fold",
-        defaultIcon: IconSymbol.Fold,
-        briefDescription: "Wavefolder",
-        description: "Folds the signal back into audio-range",
-        manualPage: DeviceManualUrls.Fold,
+        ...PluginCatalogue.factoryOf("Fold"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -483,11 +395,7 @@ export namespace EffectFactories {
     }
 
     export const Waveshaper: EffectFactory = {
-        defaultName: "Waveshaper",
-        defaultIcon: IconSymbol.Curve,
-        briefDescription: "Waveshaper",
-        description: "Applies nonlinear waveshaping distortion",
-        manualPage: DeviceManualUrls.Waveshaper,
+        ...PluginCatalogue.factoryOf("Waveshaper"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -501,11 +409,7 @@ export namespace EffectFactories {
     }
 
     export const Tidal: EffectFactory = {
-        defaultName: "Tidal",
-        defaultIcon: IconSymbol.Tidal,
-        briefDescription: "Tremolo & Autopan",
-        description: "Shape rhythm and space through volume and pan.",
-        manualPage: DeviceManualUrls.Tidal,
+        ...PluginCatalogue.factoryOf("Tidal"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -520,11 +424,7 @@ export namespace EffectFactories {
     }
 
     export const Revamp: EffectFactory = {
-        defaultName: "Revamp",
-        defaultIcon: IconSymbol.EQ,
-        briefDescription: "Graphical EQ",
-        description: "Shapes the frequency balance of the sound",
-        manualPage: DeviceManualUrls.Revamp,
+        ...PluginCatalogue.factoryOf("Revamp"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -538,11 +438,7 @@ export namespace EffectFactories {
     }
 
     export const NeuralAmp: EffectFactory = {
-        defaultName: "Tone3000",
-        defaultIcon: IconSymbol.Tone3000,
-        briefDescription: "Amp Modeler",
-        description: "Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.",
-        manualPage: DeviceManualUrls.NeuralAmp,
+        ...PluginCatalogue.factoryOf("NeuralAmp"),
         separatorBefore: false,
         external: true,
         type: "audio",
@@ -591,11 +487,7 @@ export namespace EffectFactories {
     }
 
     export const Vocoder: EffectFactory = {
-        defaultName: "Vocoder",
-        defaultIcon: IconSymbol.Vocoder,
-        briefDescription: "Vocoder",
-        description: "Classic analysis/synthesis vocoder with independent carrier and modulator ranges.",
-        manualPage: DeviceManualUrls.Vocoder,
+        ...PluginCatalogue.factoryOf("Vocoder"),
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -609,11 +501,7 @@ export namespace EffectFactories {
     }
 
     export const Werkstatt: EffectFactory = {
-        defaultName: "Werkstatt",
-        defaultIcon: IconSymbol.Code,
-        briefDescription: "Scriptable FX",
-        description: "User-scripted DSP processor",
-        manualPage: DeviceManualUrls.Werkstatt,
+        ...PluginCatalogue.factoryOf("Werkstatt"),
         separatorBefore: false,
         external: false,
         type: "audio",

@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.tubular",
+    "key": "Tubular",
+    "kind": "instrument",
+    "name": "Tubular",
+    "icon": "Tubular",
+    "brief": "6-op FM Synth",
+    "description": "Six-operator FM synthesizer, DX7 compatible",
+    "manual": "manuals/devices/instruments/tubular",
+    "tags": [
+        "synth",
+        "subtractive"
+    ],
+    "boxType": "TubularDeviceBox",
+    "module": "device_tubular.wasm"
+}

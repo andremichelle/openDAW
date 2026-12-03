@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.dattorro-reverb",
+    "key": "DattorroReverb",
+    "kind": "audio-effect",
+    "name": "Dattorro Reverb",
+    "icon": "Dattorro",
+    "brief": "Reverb",
+    "description": "Dense algorithmic reverb based on Dattorro's design, capable of infinite decay",
+    "manual": "manuals/devices/audio/dattorro-reverb",
+    "tags": [
+        "reverb",
+        "space"
+    ],
+    "boxType": "DattorroReverbDeviceBox",
+    "module": "device_dattorro_reverb.wasm"
+}

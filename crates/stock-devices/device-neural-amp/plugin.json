@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.neural-amp",
+    "key": "NeuralAmp",
+    "kind": "audio-effect",
+    "name": "Tone3000",
+    "icon": "Tone3000",
+    "brief": "Amp Modeler",
+    "description": "Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.",
+    "manual": "manuals/devices/audio/neural-amp",
+    "tags": [
+        "distortion",
+        "amp",
+        "guitar"
+    ],
+    "boxType": "NeuralAmpDeviceBox",
+    "module": "device_neural_amp.wasm"
+}

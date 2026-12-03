@@ -21,6 +21,7 @@
     "build": "npm run generate-exports && tsc",
     "lint": "eslint \"**/*.ts\"",
     "test": "vitest run",
+    "generate-stock-plugins": "npx tsx scripts/generate-stock-plugins.ts",
     "generate-all-boxes": "npx tsx scripts/generate-all-boxes.ts",
     "pregenerate-all-boxes": "npm run build -w @opendaw/studio-forge-boxes && npm run build -w @opendaw/studio-boxes"
   },

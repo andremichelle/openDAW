@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.velocity",
+    "key": "Velocity",
+    "kind": "midi-effect",
+    "name": "Velocity",
+    "icon": "Velocity",
+    "brief": "Velocity Transformer",
+    "description": "Manipulates the velocity of incoming notes",
+    "manual": "manuals/devices/midi/velocity",
+    "tags": [
+        "velocity",
+        "dynamics"
+    ],
+    "boxType": "VelocityDeviceBox",
+    "module": "device_velocity.wasm"
+}

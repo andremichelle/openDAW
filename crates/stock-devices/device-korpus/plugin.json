@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.korpus",
+    "key": "Korpus",
+    "kind": "instrument",
+    "name": "Korpus",
+    "icon": "DrumSet",
+    "brief": "Physical Modelling",
+    "description": "Struck, plucked, blown and bowed physical models",
+    "manual": "manuals/devices/instruments/korpus",
+    "tags": [
+        "physical-modeling",
+        "mallets",
+        "strings",
+        "wind"
+    ],
+    "boxType": "KorpusDeviceBox",
+    "module": "device_korpus.wasm"
+}

@@ -1,0 +1,24 @@
+import {Option} from "@opendaw/lib-std"
+import {IconSymbol} from "@opendaw/studio-enums"
+import {DeviceFactory} from "../factories/DeviceFactory"
+import {PluginManifest} from "./PluginManifest"
+import {StockPlugins} from "./StockPlugins"
+
+export namespace PluginCatalogue {
+    export const stock: ReadonlyArray<PluginManifest> = StockPlugins
+
+    export const byKey = (key: string): Option<PluginManifest> =>
+        Option.wrap(StockPlugins.find(manifest => manifest.key === key))
+
+    export const byBoxType = (boxType: string): Option<PluginManifest> =>
+        Option.wrap(StockPlugins.find(manifest => manifest.boxType === boxType))
+
+    // the facts a device factory shows in menus and the device browser
+    export const factoryOf = (key: string): DeviceFactory => {
+        const manifest = byKey(key).unwrap(`no stock plugin '${key}'`)
+        return {
+            defaultName: manifest.name, defaultIcon: IconSymbol.fromName(manifest.icon), briefDescription: manifest.brief,
+            description: manifest.description, manualPage: manifest.manual
+        }
+    }
+}

@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.zeitgeist",
+    "key": "Zeitgeist",
+    "kind": "midi-effect",
+    "name": "Zeitgeist",
+    "icon": "Zeitgeist",
+    "brief": "Shuffle",
+    "description": "Distorts space and time",
+    "manual": "manuals/devices/midi/zeitgeist",
+    "tags": [
+        "groove",
+        "shuffle",
+        "timing"
+    ],
+    "boxType": "ZeitgeistDeviceBox",
+    "module": "device_zeitgeist.wasm"
+}

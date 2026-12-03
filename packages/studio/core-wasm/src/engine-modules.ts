@@ -1,4 +1,5 @@
 import {isDefined, Nullable} from "@opendaw/lib-std"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 
 // The engine boots alone, each stock device module is fetched and linked when the engine first meets its box.
 
@@ -70,64 +71,18 @@ export type EngineModules = {
 // allocation (the code does this throughout; long-held broadcast views re-register on buffer change).
 export const createEngineMemory = (): WebAssembly.Memory => new WebAssembly.Memory({initial: 256})
 
-// The device PIC side modules to load: each wasm plus the device-BOX TYPE it realizes. This is the device
-// table the engine uses to instantiate a device box: when the box graph presents e.g. an ArpeggioDeviceBox,
-// the engine looks up its type here to find its plugin under /wasm/plugins/. Load order is irrelevant now (the engine reads
-// each unit's chains from the box, ordered by the device `index`); only the type mapping matters.
-export const DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
-    {url: "/wasm/plugins/device_vaporisateur.wasm", boxType: "VaporisateurDeviceBox"}, // instrument
-    {url: "/wasm/plugins/device_neon.wasm", boxType: "NeonDeviceBox"},   // instrument (phase distortion)
-    {url: "/wasm/plugins/device_tubular.wasm", boxType: "TubularDeviceBox"}, // instrument (six-operator FM)
-    {url: "/wasm/plugins/device_surgeon.wasm", boxType: "SurgeonDeviceBox"}, // instrument (plays FM themes by itself)
-    {url: "/wasm/plugins/device_opendrum_kick.wasm", boxType: "OpenDrumKickDeviceBox"}, // instrument (synthesized kick)
-    {url: "/wasm/plugins/device_opendrum_perc.wasm", boxType: "OpenDrumPercDeviceBox"}, // instrument (synthesized perc)
-    {url: "/wasm/plugins/device_opendrum_bell.wasm", boxType: "OpenDrumBellDeviceBox"}, // instrument (synthesized bell)
-    {url: "/wasm/plugins/device_opendrum_cymbal.wasm", boxType: "OpenDrumCymbalDeviceBox"}, // instrument (synthesized cymbal)
-    {url: "/wasm/plugins/device_opendrum_shaker.wasm", boxType: "OpenDrumShakerDeviceBox"}, // instrument (synthesized shaker)
-    {url: "/wasm/plugins/device_opendrum_hat.wasm", boxType: "OpenDrumHatDeviceBox"}, // instrument (synthesized hat)
-    {url: "/wasm/plugins/device_opendrum_rim.wasm", boxType: "OpenDrumRimDeviceBox"}, // instrument (synthesized rim)
-    {url: "/wasm/plugins/device_opendrum_tom.wasm", boxType: "OpenDrumTomDeviceBox"}, // instrument (synthesized tom)
-    {url: "/wasm/plugins/device_opendrum_clap.wasm", boxType: "OpenDrumClapDeviceBox"}, // instrument (synthesized clap)
-    {url: "/wasm/plugins/device_opendrum_snare.wasm", boxType: "OpenDrumSnareDeviceBox"}, // instrument (synthesized snare)
-    {url: "/wasm/plugins/device_nano.wasm", boxType: "NanoDeviceBox"},         // instrument (sampler)
-    {url: "/wasm/plugins/device_sampler.wasm", boxType: "SamplerDeviceBox"},   // instrument (multi-zone sampler)
-    {url: "/wasm/plugins/device_revamp.wasm", boxType: "RevampDeviceBox"},     // audio effect
-    {url: "/wasm/plugins/device_tidal.wasm", boxType: "TidalDeviceBox"},       // audio effect
-    {url: "/wasm/plugins/device_delay.wasm", boxType: "DelayDeviceBox"},       // audio effect
-    {url: "/wasm/plugins/device_gate.wasm", boxType: "GateDeviceBox"},         // audio effect (sidechain)
-    {url: "/wasm/plugins/device_arpeggio.wasm", boxType: "ArpeggioDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_zeitgeist.wasm", boxType: "ZeitgeistDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_pitch.wasm", boxType: "PitchDeviceBox"},     // midi effect
-    {url: "/wasm/plugins/device_note_filter.wasm", boxType: "NoteFilterDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_scale_matrix.wasm", boxType: "ScaleMatrixDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_chord_keys.wasm", boxType: "ChordKeysDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_euclid.wasm", boxType: "EuclidDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_werkstatt.wasm", boxType: "WerkstattDeviceBox"}, // scriptable audio effect
-    {url: "/wasm/plugins/device_apparat.wasm", boxType: "ApparatDeviceBox"},   // scriptable instrument
-    {url: "/wasm/plugins/device_spielwerk.wasm", boxType: "SpielwerkDeviceBox"}, // scriptable midi effect
-    {url: "/wasm/plugins/device_waveshaper.wasm", boxType: "WaveshaperDeviceBox"}, // audio effect
-    {url: "/wasm/plugins/device_crusher.wasm", boxType: "CrusherDeviceBox"},   // audio effect
-    {url: "/wasm/plugins/device_corrode.wasm", boxType: "CorrodeDeviceBox"},   // audio effect
-    {url: "/wasm/plugins/device_fold.wasm", boxType: "FoldDeviceBox"},         // audio effect (wavefolder)
-    {url: "/wasm/plugins/device_stereo_tool.wasm", boxType: "StereoToolDeviceBox"}, // audio effect
-    {url: "/wasm/plugins/device_velocity.wasm", boxType: "VelocityDeviceBox"}, // midi effect
-    {url: "/wasm/plugins/device_maximizer.wasm", boxType: "MaximizerDeviceBox"}, // audio effect
-    {url: "/wasm/plugins/device_compressor.wasm", boxType: "CompressorDeviceBox"}, // audio effect (sidechain)
-    {url: "/wasm/plugins/device_reverb.wasm", boxType: "ReverbDeviceBox"},     // audio effect
-    {url: "/wasm/plugins/device_dattorro_reverb.wasm", boxType: "DattorroReverbDeviceBox"}, // audio effect
-    {url: "/wasm/plugins/device_convolver.wasm", boxType: "ConvolverDeviceBox"}, // audio effect
-    {url: "/wasm/plugins/device_soundfont.wasm", boxType: "SoundfontDeviceBox"}, // instrument (preset sampler)
-    {url: "/wasm/plugins/device_cubed.wasm", boxType: "CubedDeviceBox"},
-    {url: "/wasm/plugins/device_korpus.wasm", boxType: "KorpusDeviceBox"}, // instrument (physical modelling)   // instrument (303-style bassline)
-    {url: "/wasm/plugins/device_guitar.wasm", boxType: "GuitarDeviceBox"}, // instrument (strummed Karplus-Strong guitar)
-    {url: "/wasm/plugins/device_vocoder.wasm", boxType: "VocoderDeviceBox"},   // audio effect (channel vocoder + sidechain)
-    {url: "/wasm/plugins/device_neural_amp.wasm", boxType: "NeuralAmpDeviceBox"}, // audio effect (NAM, via the nam bridge)
+// the host's own device modules, every stock plugin's module comes from its manifest
+const HOST_DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
     {url: "/wasm/plugins/device_wclap.wasm", boxType: "WclapDeviceBox"}, // audio effect (CLAP plugin, via the wclap bridge)
     {url: "/wasm/plugins/device_wclap_instrument.wasm", boxType: "WclapInstrumentBox"}, // instrument (CLAP plugin, via the wclap bridge)
-    {url: "/wasm/plugins/device_tuner.wasm", boxType: "TunerDeviceBox"}, // audio effect (pitch measurement, passthrough)
     {url: "/wasm/plugins/device_wclap_midi.wasm", boxType: "WclapMidiEffectBox"}, // midi effect (CLAP note effect, via the wclap bridge)
-    {url: "/wasm/plugins/device_autotune.wasm", boxType: "AutotuneDeviceBox"}, // audio effect (pitch correction, PSOLA)
     {url: "/wasm/plugins/device_playfield_sample.wasm", boxType: "PlayfieldSampleBox"} // composite child (one Playfield slot)
+]
+
+// every device module by the box type it realizes, the engine asks for one when it first meets that box
+export const DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
+    ...PluginCatalogue.stock.map(({module, boxType}) => ({url: `/wasm/plugins/${module}`, boxType})),
+    ...HOST_DEVICES
 ]
 
 // Playfield pads are cells: a pad receives its `index` note (5) as its `key` (45).

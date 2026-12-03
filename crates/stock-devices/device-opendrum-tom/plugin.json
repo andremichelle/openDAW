@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.opendrum-tom",
+    "key": "OpenDrumTom",
+    "kind": "instrument",
+    "name": "openDrum Tom",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Tom",
+    "description": "Synthesized toms, congas and bongos: a tuned body with layers above and below and a band of noise",
+    "manual": "manuals/devices/instruments/opendrum-tom",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumTomDeviceBox",
+    "module": "device_opendrum_tom.wasm"
+}

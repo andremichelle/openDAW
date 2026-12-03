@@ -38,6 +38,7 @@ import {IconSymbol, Pointers, VoicingMode} from "@opendaw/studio-enums"
 import {DeviceManualUrls} from "../DeviceManualUrls"
 import {InstrumentFactory} from "./InstrumentFactory"
 import {InstrumentBox} from "./InstrumentBox"
+import {PluginCatalogue} from "../plugins/PluginCatalogue"
 import {TrackType} from "../timeline/TrackType"
 import {GuitarPatterns} from "../devices/instruments/GuitarPatterns"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
@@ -70,11 +71,7 @@ export namespace InstrumentFactories {
     }
 
     export const Nano: InstrumentFactory<AudioFileBox, NanoDeviceBox> = {
-        defaultName: "Nano",
-        defaultIcon: IconSymbol.NanoWave,
-        briefDescription: "Polyphonic Sampler",
-        description: "Polyphonic sampler with root key, region, crossfade loop and envelope",
-        manualPage: DeviceManualUrls.Nano,
+        ...PluginCatalogue.factoryOf("Nano"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -140,11 +137,7 @@ export namespace InstrumentFactories {
             })
     }
     export const Neon: InstrumentFactory<void, NeonDeviceBox> = {
-        defaultName: "Neon",
-        defaultIcon: IconSymbol.Neon,
-        briefDescription: "CZ-style Synth",
-        description: "CZ-style phase distortion synthesizer",
-        manualPage: DeviceManualUrls.Neon,
+        ...PluginCatalogue.factoryOf("Neon"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -175,11 +168,7 @@ export namespace InstrumentFactories {
     }
 
     export const Cubed: InstrumentFactory<void, CubedDeviceBox> = {
-        defaultName: "Cubed",
-        defaultIcon: IconSymbol.Cube,
-        briefDescription: "303-style Synth",
-        description: "Acid bassline synthesizer",
-        manualPage: "manuals/devices/instruments/cubed",
+        ...PluginCatalogue.factoryOf("Cubed"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -195,11 +184,7 @@ export namespace InstrumentFactories {
 
 
     export const Korpus: InstrumentFactory<void, KorpusDeviceBox> = {
-        defaultName: "Korpus",
-        defaultIcon: IconSymbol.DrumSet,
-        briefDescription: "Physical Modelling",
-        description: "Struck, plucked, blown and bowed physical models",
-        manualPage: "manuals/devices/instruments/korpus",
+        ...PluginCatalogue.factoryOf("Korpus"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -214,11 +199,7 @@ export namespace InstrumentFactories {
     }
 
     export const Guitar: InstrumentFactory<void, GuitarDeviceBox> = {
-        defaultName: "Guitar",
-        defaultIcon: IconSymbol.Guitar,
-        briefDescription: "Strummed Guitar",
-        description: "Strums the chord track with rhythm patterns or plays notes on six strings",
-        manualPage: DeviceManualUrls.Guitar,
+        ...PluginCatalogue.factoryOf("Guitar"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -234,11 +215,7 @@ export namespace InstrumentFactories {
     }
 
     export const Vaporisateur: InstrumentFactory<void, VaporisateurDeviceBox> = {
-        defaultName: "Vaporisateur",
-        defaultIcon: IconSymbol.Vaporisateur,
-        briefDescription: "Subtractive Synth",
-        description: "Classic subtractive synthesizer",
-        manualPage: DeviceManualUrls.Vaporisateur,
+        ...PluginCatalogue.factoryOf("Vaporisateur"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -285,11 +262,7 @@ export namespace InstrumentFactories {
     }
 
     export const Soundfont: InstrumentFactory<SoundfontFileBox, SoundfontDeviceBox> = {
-        defaultName: "Soundfont",
-        defaultIcon: IconSymbol.SoundFont,
-        briefDescription: "Soundfont Player",
-        description: "Soundfont Player",
-        manualPage: DeviceManualUrls.Soundfont,
+        ...PluginCatalogue.factoryOf("Soundfont"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -305,11 +278,7 @@ export namespace InstrumentFactories {
     }
 
     export const Apparat: InstrumentFactory<void, ApparatDeviceBox> = {
-        defaultName: "Apparat",
-        defaultIcon: IconSymbol.Code,
-        briefDescription: "Scriptable Instrument",
-        description: "User-scripted instrument",
-        manualPage: DeviceManualUrls.Apparat,
+        ...PluginCatalogue.factoryOf("Apparat"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -344,11 +313,7 @@ export namespace InstrumentFactories {
         factory.trackType === TrackType.Notes
 
     export const Tubular: InstrumentFactory<void, TubularDeviceBox> = {
-        defaultName: "Tubular",
-        defaultIcon: IconSymbol.Tubular,
-        briefDescription: "6-op FM Synth",
-        description: "Six-operator FM synthesizer, DX7 compatible",
-        manualPage: DeviceManualUrls.Tubular,
+        ...PluginCatalogue.factoryOf("Tubular"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -365,11 +330,7 @@ export namespace InstrumentFactories {
     }
 
     export const Sampler: InstrumentFactory<void, SamplerDeviceBox> = {
-        defaultName: "Sampler",
-        defaultIcon: IconSymbol.Waveform,
-        briefDescription: "Multi-Sample Instrument",
-        description: "Plays many samples by key and velocity, with round robins, groups and modulation",
-        manualPage: DeviceManualUrls.Sampler,
+        ...PluginCatalogue.factoryOf("Sampler"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -400,11 +361,7 @@ export namespace InstrumentFactories {
         PlayfieldPads.isPad(cell) ? isPadInstrument(factory) : isLayerInstrument(factory)
 
     export const Surgeon: InstrumentFactory<void, SurgeonDeviceBox> = {
-        defaultName: "Surgeon",
-        defaultIcon: IconSymbol.Surgeon,
-        briefDescription: "Raw Techno Themes",
-        description: "Plays metallic FM themes for raw techno by itself, from loops that mutate and patterns fired on the bar",
-        manualPage: DeviceManualUrls.Surgeon,
+        ...PluginCatalogue.factoryOf("Surgeon"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -424,13 +381,8 @@ export namespace InstrumentFactories {
     }
     const openDrum = <B extends InstrumentBox>(
         create: (graph: BoxGraph, uuid: UUID.Bytes, constructor: Procedure<B>) => B,
-        name: string, briefDescription: string, description: string,
-        manualPage: string): InstrumentFactory<void, B> => ({
-        defaultName: `openDrum ${name}`,
-        defaultIcon: IconSymbol.OpenDrum,
-        briefDescription,
-        description,
-        manualPage,
+        key: string): InstrumentFactory<void, B> => ({
+        ...PluginCatalogue.factoryOf(key),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -442,47 +394,16 @@ export namespace InstrumentFactories {
                 box.host.refer(host)
             })
     })
-    export const OpenDrumKick = openDrum(OpenDrumKickDeviceBox.create, "Kick",
-        "Synthesized Kick",
-        "A synthesized kick drum, from deep booming to short and punchy, with a rumble tail it ducks",
-        DeviceManualUrls.OpenDrumKick)
-
-    export const OpenDrumSnare = openDrum(OpenDrumSnareDeviceBox.create, "Snare",
-        "Synthesized Snare",
-        "A synthesized snare drum, two tuned bodies and a band of noise for the wires",
-        DeviceManualUrls.OpenDrumSnare)
-    export const OpenDrumClap = openDrum(OpenDrumClapDeviceBox.create, "Clap",
-        "Synthesized Clap",
-        "A synthesized hand clap, a burst of hands and the room after it",
-        DeviceManualUrls.OpenDrumClap)
-    export const OpenDrumTom = openDrum(OpenDrumTomDeviceBox.create, "Tom",
-        "Synthesized Tom",
-        "Synthesized toms, congas and bongos: a tuned body with layers above and below and a band of noise",
-        DeviceManualUrls.OpenDrumTom)
-    export const OpenDrumRim = openDrum(OpenDrumRimDeviceBox.create, "Rim",
-        "Synthesized Rim",
-        "Rimshots, claves and woodblocks from short ringing tones, a click and drive",
-        DeviceManualUrls.OpenDrumRim)
-    export const OpenDrumHat = openDrum(OpenDrumHatDeviceBox.create, "Hat",
-        "Synthesized Hi-Hat",
-        "Closed and open hi-hats from six square oscillators, a new hit chokes the ringing one",
-        DeviceManualUrls.OpenDrumHat)
-    export const OpenDrumShaker = openDrum(OpenDrumShakerDeviceBox.create, "Shaker",
-        "Synthesized Shaker",
-        "Maracas, shakers and cabasas from filtered noise that swells in and fades",
-        DeviceManualUrls.OpenDrumShaker)
-    export const OpenDrumCymbal = openDrum(OpenDrumCymbalDeviceBox.create, "Cymbal",
-        "Synthesized Cymbal",
-        "Cymbals from six square oscillators in three bands that fade on their own",
-        DeviceManualUrls.OpenDrumCymbal)
-    export const OpenDrumBell = openDrum(OpenDrumBellDeviceBox.create, "Bell",
-        "Synthesized Bell",
-        "Cowbells, agogos and tuned bells from two pulse tones through a band-pass",
-        DeviceManualUrls.OpenDrumBell)
-    export const OpenDrumPerc = openDrum(OpenDrumPercDeviceBox.create, "Perc",
-        "FM Percussion",
-        "Zaps, lasers, blips and metallic hits from a sine pair whose FM depth and pitch fall",
-        DeviceManualUrls.OpenDrumPerc)
+    export const OpenDrumKick = openDrum(OpenDrumKickDeviceBox.create, "OpenDrumKick")
+    export const OpenDrumSnare = openDrum(OpenDrumSnareDeviceBox.create, "OpenDrumSnare")
+    export const OpenDrumClap = openDrum(OpenDrumClapDeviceBox.create, "OpenDrumClap")
+    export const OpenDrumTom = openDrum(OpenDrumTomDeviceBox.create, "OpenDrumTom")
+    export const OpenDrumRim = openDrum(OpenDrumRimDeviceBox.create, "OpenDrumRim")
+    export const OpenDrumHat = openDrum(OpenDrumHatDeviceBox.create, "OpenDrumHat")
+    export const OpenDrumShaker = openDrum(OpenDrumShakerDeviceBox.create, "OpenDrumShaker")
+    export const OpenDrumCymbal = openDrum(OpenDrumCymbalDeviceBox.create, "OpenDrumCymbal")
+    export const OpenDrumBell = openDrum(OpenDrumBellDeviceBox.create, "OpenDrumBell")
+    export const OpenDrumPerc = openDrum(OpenDrumPercDeviceBox.create, "OpenDrumPerc")
     export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
     export type Keys = keyof typeof Named
     export const Sorted: ReadonlyArray<[Keys, InstrumentFactory]> = (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

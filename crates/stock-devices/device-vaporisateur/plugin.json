@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.vaporisateur",
+    "key": "Vaporisateur",
+    "kind": "instrument",
+    "name": "Vaporisateur",
+    "icon": "Vaporisateur",
+    "brief": "Subtractive Synth",
+    "description": "Classic subtractive synthesizer",
+    "manual": "manuals/devices/instruments/vaporisateur",
+    "tags": [
+        "synth",
+        "subtractive"
+    ],
+    "boxType": "VaporisateurDeviceBox",
+    "module": "device_vaporisateur.wasm"
+}

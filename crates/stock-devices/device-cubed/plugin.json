@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.cubed",
+    "key": "Cubed",
+    "kind": "instrument",
+    "name": "Cubed",
+    "icon": "Cube",
+    "brief": "303-style Synth",
+    "description": "Acid bassline synthesizer",
+    "manual": "manuals/devices/instruments/cubed",
+    "tags": [
+        "synth",
+        "fm"
+    ],
+    "boxType": "CubedDeviceBox",
+    "module": "device_cubed.wasm"
+}

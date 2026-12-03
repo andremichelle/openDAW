@@ -1,0 +1,15 @@
+{
+    "id": "opendaw.chord-keys",
+    "key": "ChordKeys",
+    "kind": "midi-effect",
+    "name": "Chord Keys",
+    "icon": "Piano",
+    "brief": "Chord Player",
+    "description": "Plays the chords of a key from single keys",
+    "manual": "manuals/devices/midi/chord-keys",
+    "tags": [
+        "utility"
+    ],
+    "boxType": "ChordKeysDeviceBox",
+    "module": "device_chord_keys.wasm"
+}

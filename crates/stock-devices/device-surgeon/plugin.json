@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.surgeon",
+    "key": "Surgeon",
+    "kind": "instrument",
+    "name": "Surgeon",
+    "icon": "Surgeon",
+    "brief": "Raw Techno Themes",
+    "description": "Plays metallic FM themes for raw techno by itself, from loops that mutate and patterns fired on the bar",
+    "manual": "manuals/devices/instruments/surgeon",
+    "tags": [
+        "synth",
+        "fm"
+    ],
+    "boxType": "SurgeonDeviceBox",
+    "module": "device_surgeon.wasm"
+}

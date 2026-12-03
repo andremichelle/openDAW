@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.soundfont",
+    "key": "Soundfont",
+    "kind": "instrument",
+    "name": "Soundfont",
+    "icon": "SoundFont",
+    "brief": "Soundfont Player",
+    "description": "Soundfont Player",
+    "manual": "manuals/devices/instruments/soundfont",
+    "tags": [
+        "sampler",
+        "general-midi"
+    ],
+    "boxType": "SoundfontDeviceBox",
+    "module": "device_soundfont.wasm"
+}

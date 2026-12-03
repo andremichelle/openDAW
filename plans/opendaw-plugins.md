@@ -308,13 +308,22 @@ Done 2026-12-03 (branch `plugins`, not committed yet).
    exactly the modules it uses, a device added while open is fetched and plays, play right at open plays, a freeze
    renders at full level.
 
-### Step 2: the catalogue (data only)
+### ~~Step 2: the catalogue (data only)~~
 
-1. A catalogue per stock device, generated from `forge-boxes` and `EffectFactories` at build time: id, kind, name,
-   icon, tags, box types, the package url. No schemas, they come with the package.
-2. Generated, so nothing is maintained twice. The device browser and menus read their entries from it, the
-   factories still create the boxes as before.
-3. Result: everything the studio knows about a device is in one data file. Still nothing moved.
+Done 2026-12-03 (branch `plugins`). Decided: the manifests are the source, not the factories.
+
+1. One `plugin.json` per stock instrument and effect (49) in its crate, `crates/stock-devices/device-*/plugin.json`:
+   id (`opendaw.fold`), key (the name scripts, presets and factories use), kind, name, icon, brief, description,
+   manual, tags, box type, module. The WebCLAP hosts and the utilities have none, they stay host code.
+2. `npm run generate-stock-plugins -w @opendaw/studio-adapters` writes `studio-adapters/src/plugins/StockPlugins.ts`,
+   read through `PluginCatalogue`. A test fails when it is stale and checks every icon name.
+3. Each fact lives once: the 49 factories take name, icon, brief, description and manual from the catalogue
+   (`PluginCatalogue.factoryOf`), `DeviceTags` keeps only the utilities' tags, the engine's `DEVICES` is the catalogue
+   plus the four host modules (WebCLAP hosts, Playfield slot). Factories still create the boxes.
+4. Checked: every device key has the same tags as before (a one-off comparison against the last commit), the dialogs
+   show the same entries, a device added from a tag filter loads and plays. Korpus and Tuner got their first tags.
+5. Left: `DeviceManualUrls` still holds the plugins' manual pages for the editors' help links, it goes when the
+   editors move (step 5).
 
 ### Step 3: boxes from a schema
 
@@ -456,7 +465,9 @@ to 6 are covered by the implementation.
    4. Playback start, offline render and freeze wait for pending modules.
    5. All devices on demand.
 
-### Step 2: the catalogue
+### ~~Step 2: the catalogue~~
+
+Resolved: the manifests hold the facts, menus and tags read them.
 
 1. **Device facts live in several places:** `EffectFactories`, `InstrumentFactories`, device browser tags, manual
    links, icons, the scripting API docs and the MCP `get_api` text. The generator has to collect all of them, or the

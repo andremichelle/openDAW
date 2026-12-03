@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.tuner",
+    "key": "Tuner",
+    "kind": "audio-effect",
+    "name": "Tuner",
+    "icon": "Note",
+    "brief": "Pitch Measurement",
+    "description": "Tune monophonic instruments with target, strobe and pitch-history views",
+    "manual": "manuals/devices/audio/tuner",
+    "tags": [
+        "analyzer",
+        "utility"
+    ],
+    "boxType": "TunerDeviceBox",
+    "module": "device_tuner.wasm"
+}

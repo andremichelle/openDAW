@@ -1,0 +1,14 @@
+// the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
+export type PluginManifest = {
+    readonly id: string
+    readonly key: string // the name scripts, presets and the device factories use
+    readonly kind: "instrument" | "audio-effect" | "midi-effect"
+    readonly name: string
+    readonly icon: string // an IconSymbol name
+    readonly brief: string
+    readonly description: string
+    readonly manual: string
+    readonly tags: ReadonlyArray<string>
+    readonly boxType: string
+    readonly module: string // the dsp module file under the engine's plugin folder
+}

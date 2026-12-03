@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.opendrum-kick",
+    "key": "OpenDrumKick",
+    "kind": "instrument",
+    "name": "openDrum Kick",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Kick",
+    "description": "A synthesized kick drum, from deep booming to short and punchy, with a rumble tail it ducks",
+    "manual": "manuals/devices/instruments/opendrum-kick",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumKickDeviceBox",
+    "module": "device_opendrum_kick.wasm"
+}

@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.gate",
+    "key": "Gate",
+    "kind": "audio-effect",
+    "name": "Gate",
+    "icon": "Gate",
+    "brief": "Noise Gate",
+    "description": "Attenuates signals below a threshold to reduce noise",
+    "manual": "manuals/devices/audio/gate",
+    "tags": [
+        "dynamics",
+        "gate"
+    ],
+    "boxType": "GateDeviceBox",
+    "module": "device_gate.wasm"
+}

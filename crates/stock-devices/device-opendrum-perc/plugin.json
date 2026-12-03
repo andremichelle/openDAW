@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.opendrum-perc",
+    "key": "OpenDrumPerc",
+    "kind": "instrument",
+    "name": "openDrum Perc",
+    "icon": "OpenDrum",
+    "brief": "FM Percussion",
+    "description": "Zaps, lasers, blips and metallic hits from a sine pair whose FM depth and pitch fall",
+    "manual": "manuals/devices/instruments/opendrum-perc",
+    "tags": [
+        "drums",
+        "synth",
+        "fm"
+    ],
+    "boxType": "OpenDrumPercDeviceBox",
+    "module": "device_opendrum_perc.wasm"
+}

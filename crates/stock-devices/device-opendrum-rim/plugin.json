@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.opendrum-rim",
+    "key": "OpenDrumRim",
+    "kind": "instrument",
+    "name": "openDrum Rim",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Rim",
+    "description": "Rimshots, claves and woodblocks from short ringing tones, a click and drive",
+    "manual": "manuals/devices/instruments/opendrum-rim",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumRimDeviceBox",
+    "module": "device_opendrum_rim.wasm"
+}

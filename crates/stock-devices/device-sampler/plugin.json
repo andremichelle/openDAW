@@ -1,0 +1,15 @@
+{
+    "id": "opendaw.sampler",
+    "key": "Sampler",
+    "kind": "instrument",
+    "name": "Sampler",
+    "icon": "Waveform",
+    "brief": "Multi-Sample Instrument",
+    "description": "Plays many samples by key and velocity, with round robins, groups and modulation",
+    "manual": "manuals/devices/instruments/sampler",
+    "tags": [
+        "sampler"
+    ],
+    "boxType": "SamplerDeviceBox",
+    "module": "device_sampler.wasm"
+}

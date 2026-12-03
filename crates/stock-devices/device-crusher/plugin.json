@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.crusher",
+    "key": "Crusher",
+    "kind": "audio-effect",
+    "name": "Crusher",
+    "icon": "Bug",
+    "brief": "Bit Crusher",
+    "description": "Degrates the audio signal",
+    "manual": "manuals/devices/audio/crusher",
+    "tags": [
+        "distortion",
+        "lo-fi"
+    ],
+    "boxType": "CrusherDeviceBox",
+    "module": "device_crusher.wasm"
+}

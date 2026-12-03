@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.arpeggio",
+    "key": "Arpeggio",
+    "kind": "midi-effect",
+    "name": "Arpeggio",
+    "icon": "Stack",
+    "brief": "Arpeggiator",
+    "description": "Generates rhythmic note sequences from chords",
+    "manual": "manuals/devices/midi/arpeggio",
+    "tags": [
+        "arpeggiator",
+        "pattern"
+    ],
+    "boxType": "ArpeggioDeviceBox",
+    "module": "device_arpeggio.wasm"
+}

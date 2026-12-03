@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.reverb",
+    "key": "Reverb",
+    "kind": "audio-effect",
+    "name": "Free Reverb",
+    "icon": "Cube",
+    "brief": "Reverb",
+    "description": "Simulates space and depth with reflections",
+    "manual": "manuals/devices/audio/reverb",
+    "tags": [
+        "reverb",
+        "space"
+    ],
+    "boxType": "ReverbDeviceBox",
+    "module": "device_reverb.wasm"
+}
