@@ -51,13 +51,20 @@ import {
     WclapStatus
 } from "@opendaw/studio-adapters"
 import {EngineExports, settleCompensation, takeNotices, takeReportMessage} from "./engine-exports"
-import {createEngineMemory, ExtraDevice, loadEngineModules} from "./engine-modules"
+import {createEngineMemory, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WasmMidiDrain} from "./midi-drain"
 import {QuantumStepper} from "./quantum-stepper"
 import {SilenceTail} from "./silence-tail"
 import {FadeOut} from "./fade-out"
-import {createWclapBridges, describeEngineTrap, drainResourceRequests, instantiateWasmEngine} from "./boot"
+import {
+    createWclapBridges,
+    describeEngineTrap,
+    drainDeviceRequests,
+    drainResourceRequests,
+    instantiateWasmEngine,
+    settleResources
+} from "./boot"
 // TYPE-ONLY: the module computes its peak decay and RMS window from the `sampleRate` global when it is
 // EVALUATED, which only holds after `initialize` has set it. It is pulled in dynamically down there.
 import type {PeakBroadcaster} from "../../core-processors/src/PeakBroadcaster"
@@ -201,7 +208,7 @@ Communicator.executor<OfflineEngineProtocol>(
                 pending.add(guarded)
                 guarded.finally(() => pending.delete(guarded))
             }
-            const {engine} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
+            const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
                 createWclapBridges(memory, config.sampleRate, engineToClient, track))
             // nothing here has a quantum to keep, and a render must not start without its samples
             engine.set_sample_float_budget(0xFFFFFFFF)
@@ -299,8 +306,15 @@ Communicator.executor<OfflineEngineProtocol>(
                     waveform.set(analyser.waveform())
                 })
             ]
-            drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate,
-                reason => engineToClient.error(describeEngineTrap(engine, memory, reason)), config.fetchSample === true)
+            const onError = (reason: unknown): void => engineToClient.error(describeEngineTrap(engine, memory, reason))
+            const drainRequests = (): void => {
+                drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate, onError,
+                    config.fetchSample === true)
+                drainDeviceRequests(engine, memory,
+                    boxType => fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices),
+                    link, pending, onError, drainRequests, message => engineToClient.log(message))
+            }
+            drainRequests()
             const stateSender = SyncStream.writer(EngineStateSchema(), config.syncStreamBuffer, engineState => {
                 const statePtr = engine.engine_state_ptr()
                 const view = new DataView(memory.buffer, statePtr, engine.engine_state_len())
@@ -337,7 +351,7 @@ Communicator.executor<OfflineEngineProtocol>(
                 },
                 prepareRecordingState: (_countIn: boolean, _generation: int): void => {},
                 stopRecording: (): void => {},
-                queryLoadingComplete: (): Promise<boolean> => Promise.all(pending).then(() => true),
+                queryLoadingComplete: (): Promise<boolean> => settleResources(pending).then(() => true),
                 panic: (): void => {},
                 loadClickSound: (_index: 0 | 1, _data: AudioData): void => {},
                 setFrozenAudio: (_uuid: UUID.Bytes, _audioData: Nullable<AudioData>): void => {},
@@ -389,7 +403,7 @@ Communicator.executor<OfflineEngineProtocol>(
         async step(numSamples: int): Promise<Float32Array[]> {
             const engineState = state.unwrap("state.step")
             const {stateSender, pending} = engineState
-            await Promise.all(pending) // resources may resolve lazily after loading was queried
+            await settleResources(pending) // resources may resolve lazily after loading was queried
             // The loop stays fully SYNCHRONOUS (like the TS offline worker's step): every resource resolved
             // above, and a per-second `setTimeout(0)` yield would cost more than the render itself (~4ms
             // clamped, ×60 — measured as 260ms of a 297ms empty render).

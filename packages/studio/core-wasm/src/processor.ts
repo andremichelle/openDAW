@@ -46,12 +46,23 @@ import {EngineExports, FieldKind, readSignalGraph, takeNotices, takeReportMessag
 import {WasmMidiDrain} from "./midi-drain"
 import {RecordingStartEdge} from "./recording-start-edge"
 import {TransportAnchorEdges, TransportJump} from "./transport-anchor-edges"
-import {createWclapBridges, describeEngineTrap, drainResourceRequests, instantiateWasmEngine} from "./boot"
+import {
+    createWclapBridges,
+    describeEngineTrap,
+    drainDeviceRequests,
+    drainResourceRequests,
+    FetchDevice,
+    instantiateWasmEngine,
+    LinkDevice,
+    settleResources
+} from "./boot"
 import {ScriptBridges} from "./script-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
 import {
+    WASM_DEVICE_CHANNEL,
     WASM_ENGINE_PROCESSOR_NAME,
     WASM_SYNC_CHANNEL,
+    WasmDeviceProtocol,
     WasmEngineAttachment,
     WasmSyncProtocol
 } from "./protocol"
@@ -92,6 +103,9 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     readonly #midi: WasmMidiDrain = new WasmMidiDrain()
     readonly #wclap: WclapBridges
     readonly #pendingResources: Set<Promise<unknown>> = new Set()
+    readonly #pendingDevices: Set<Promise<unknown>> = new Set()
+    readonly #link: LinkDevice
+    readonly #fetchDevice: FetchDevice
 
     #broadcastGeneration: int = -1
     #broadcastBuffer: Nullable<ArrayBufferLike> = null
@@ -103,6 +117,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     #measureLoad: boolean = false // debug.dspLoadMeasurement (TS EngineProcessor.render's measureLoad)
     #perfWriteIndex: int = 0
     #playbackTimestamp: ppqn = 0.0 // this is where we start playing again (after paused)
+    #playRequest: int = 0 // a play waiting for devices still loading, a stop or a newer play cancels it
     readonly #recordingStartEdge: RecordingStartEdge = new RecordingStartEdge()
     readonly #anchorEdges: TransportAnchorEdges = new TransportAnchorEdges()
     readonly #quantumClock: QuantumClock = new QuantumClock()
@@ -162,9 +177,17 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
             })
         this.#memory = createEngineMemory()
         this.#wclap = createWclapBridges(this.#memory, sampleRate, this.#engineToClient, promise => this.#trackResource(promise))
-        const {engine, scriptBridges} = instantiateWasmEngine({engineModule, deviceModules, deviceBoxTypes, composites, effectComposites},
+        const devices = Communicator.sender<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL),
+            dispatcher => new class implements WasmDeviceProtocol {
+                fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>> {
+                    return dispatcher.dispatchAndReturn(this.fetchDevice, boxType)
+                }
+            })
+        this.#fetchDevice = boxType => devices.fetchDevice(boxType)
+        const {engine, scriptBridges, link} = instantiateWasmEngine({engineModule, deviceModules, deviceBoxTypes, composites, effectComposites},
             this.#memory, sampleRate, this.#engineToClient, this.#wclap, () => this.#broadcaster ?? null)
         this.#engine = engine
+        this.#link = link
         this.#scriptBridges = scriptBridges
         this.#controlFlags = new Int32Array<SharedArrayBuffer>(controlFlagsBuffer)
         this.#hrClock = new HRClock(hrClockBuffer)
@@ -271,7 +294,8 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                     this.#closeTransportAnchors()
                 }),
                 queryLoadingComplete: (): Promise<boolean> =>
-                    Promise.all(this.#pendingResources).then(() => true),
+                    Promise.all([settleResources(this.#pendingResources), settleResources(this.#pendingDevices)])
+                        .then(() => true),
                 panic: (): void => {this.#panic = true},
                 wclapOpenGui: (uuid: UUID.Bytes): Promise<WclapGuiInfo> => Promise.resolve(this.#wclap.openGui(UUID.toString(uuid))),
                 wclapCloseGui: (uuid: UUID.Bytes): void => this.#wclap.closeGui(UUID.toString(uuid)),
@@ -595,6 +619,16 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     }
 
     #play(): void {
+        const request = ++this.#playRequest
+        if (this.#pendingDevices.size > 0) {
+            settleResources(this.#pendingDevices)
+                .then(() => {if (request === this.#playRequest) {this.#guarded(() => this.#startPlaying())}})
+            return
+        }
+        this.#startPlaying()
+    }
+
+    #startPlaying(): void {
         if (this.#preferences.settings.playback.timestampEnabled) {
             this.#engine.set_position(this.#playbackTimestamp)
         }
@@ -603,6 +637,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     }
 
     #stop(reset: boolean): void {
+        this.#playRequest++
         // The engine can start transporting on its own (a clip launch), so consult ITS state too — the
         // local flag alone would misread a clip-launched playback as "not transporting" and hard-reset.
         const statePtr = this.#engine.engine_state_ptr()
@@ -641,9 +676,15 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
             return
         }
         if (!this.#bound && this.#engine.bind() === 0) {this.#bound = true}
-        // A transaction may have added AudioFileBoxes / SoundfontFileBox targets; dispatch their loads.
+        this.#drainRequests()
+    }
+
+    // A transaction may have added AudioFileBoxes / SoundfontFileBox targets or devices not linked yet; dispatch their loads.
+    #drainRequests(): void {
         drainResourceRequests(this.#engine, this.#memory, this.#engineToClient, this.#pendingResources,
             sampleRate, error => this.#fail(error), this.#fetchSample)
+        drainDeviceRequests(this.#engine, this.#memory, this.#fetchDevice, this.#link, this.#pendingDevices,
+            error => this.#fail(error), () => this.#drainRequests(), message => this.#engineToClient.log(message))
     }
 
     // Mirror the engine's broadcast table onto the LiveStreamBroadcaster whenever its generation moved (a

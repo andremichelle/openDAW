@@ -1,7 +1,6 @@
+import {isDefined, Nullable} from "@opendaw/lib-std"
 
-// Fetch + compile the wasm modules the engine worklet needs: the engine (the dynamic-linker host) and
-// the device PLUGINS (PIC side modules the engine loads at host-assigned bases). All are handed to the
-// "engine" AudioWorkletProcessor via processorOptions; the worklet links the devices into the engine.
+// The engine boots alone, each stock device module is fetched and linked when the engine first meets its box.
 
 // A COMPOSITE device box (e.g. Playfield): a box that hosts a child collection of its own instruments rather
 // than mapping to a single plugin. The engine learns it as data (registered like a device box type): the
@@ -188,16 +187,27 @@ export const EFFECT_COMPOSITES: ReadonlyArray<EffectCompositeSpec> = [
 // A device module the host serves itself (absolute url), linked after the stock devices.
 export type ExtraDevice = { url: string, boxType: string }
 
+const fetchBytes = (url: string): Promise<ArrayBuffer> => fetch(url).then(response => response.ok
+    ? response.arrayBuffer()
+    : Promise.reject(new Error(`Could not load wasm module '${url}' (${response.status} ${response.statusText})`)))
+
+// The module bytes of one device box type, null when no module realizes it.
+export const fetchDeviceModule = async (base: string, boxType: string,
+                                        extraDevices: ReadonlyArray<ExtraDevice> = []): Promise<Nullable<ArrayBuffer>> => {
+    const stock = DEVICES.find(device => device.boxType === boxType)
+    if (isDefined(stock)) {return fetchBytes(`${base}${stock.url}`)}
+    const extra = extraDevices.find(device => device.boxType === boxType)
+    return isDefined(extra) ? fetchBytes(extra.url) : null
+}
+
+// stock devices load when the engine first meets their box (plans/opendaw-plugins.md), devices a host serves itself at boot
 export const loadEngineModules = async (base: string = "",
                                         extraDevices: ReadonlyArray<ExtraDevice> = []): Promise<EngineModules> => {
-    const devices = [...DEVICES.map(device => ({url: `${base}${device.url}`, boxType: device.boxType})), ...extraDevices]
-    const urls = [`${base}/wasm/engine.wasm`, ...devices.map(device => device.url)]
-    const buffers = await Promise.all(urls.map(url => fetch(url).then(response => response.ok
-        ? response.arrayBuffer()
-        : Promise.reject(new Error(`Could not load wasm module '${url}' (${response.status} ${response.statusText})`)))))
+    const urls = [`${base}/wasm/engine.wasm`, ...extraDevices.map(device => device.url)]
+    const buffers = await Promise.all(urls.map(fetchBytes))
     const [engineModule, ...deviceModules] = await Promise.all(buffers.map(bytes => WebAssembly.compile(bytes)))
     return {
-        engineModule, deviceModules, deviceBoxTypes: devices.map(device => device.boxType),
+        engineModule, deviceModules, deviceBoxTypes: extraDevices.map(device => device.boxType),
         composites: COMPOSITES, effectComposites: EFFECT_COMPOSITES
     }
 }

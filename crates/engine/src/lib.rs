@@ -1777,6 +1777,8 @@ struct Engine {
     blocks: Vec<Block>,
     devices: Vec<DeviceReg>,           // loaded device plugins, in load order (the host registers them)
     device_box_types: Vec<(String, usize)>, // box-type name -> index into `devices`: the ONLY device glue.
+    device_requests: RefCell<Vec<String>>, // box types met without a linked device, not yet taken by the host
+    device_requested: RefCell<BTreeSet<String>>, // every box type ever requested, so each is asked for once
     composites: Vec<CompositeSpec>,    // registered composite box types (host of a child collection); data, not code
     effect_composites: Vec<EffectCompositeSpec>, // registered EFFECT composite box types (parallel fx entries)
     device_allocs: Vec<Box<[u8]>>,     // talc-owned regions handed to devices (data + stacks); kept alive
@@ -1855,6 +1857,8 @@ impl Engine {
             blocks: Vec::with_capacity(MAX_BLOCKS_PER_QUANTUM), // a quantum splits into a few blocks (tempo / loop); never realloc on the render path
             devices: Vec::new(),
             device_box_types: Vec::new(),
+            device_requests: RefCell::new(Vec::new()),
+            device_requested: RefCell::new(BTreeSet::new()),
             composites: Vec::new(),
             effect_composites: Vec::new(),
             device_allocs: Vec::new(),
@@ -1920,8 +1924,26 @@ impl Engine {
     /// same type uses the same plugin entry (each box still gets its own bridge + state block, i.e. a
     /// separate instance). `None` for a type with no table entry (an unknown / unsupported device).
     fn device_for_type(&self, box_type: &str) -> Option<DeviceReg> {
-        let id = self.device_box_types.iter().find(|(name, _)| name == box_type).map(|(_, id)| *id)?;
-        self.devices.get(id).copied()
+        match self.device_box_types.iter().find(|(name, _)| name == box_type) {
+            Some((_, id)) => self.devices.get(*id).copied(),
+            None => {
+                if self.device_requested.borrow_mut().insert(String::from(box_type)) {
+                    self.device_requests.borrow_mut().push(String::from(box_type));
+                }
+                None
+            }
+        }
+    }
+
+    fn take_device_request(&self) -> Option<String> {
+        let mut requests = self.device_requests.borrow_mut();
+        if requests.is_empty() {None} else {Some(requests.remove(0))}
+    }
+
+    fn devices_linked(&mut self) {
+        let units: Vec<[u8; 16]> = self.audio_units.iter().map(|unit| unit.unit).collect();
+        self.mark_units_rewire(&units);
+        self.reconcile_units();
     }
 
     /// Register a composite box type: a device box that hosts a child collection (its `children_field`) of its
@@ -3930,6 +3952,30 @@ pub extern "C" fn device_set_box_type(device_id: u32, name_len: usize) {
         if let Ok(name) = core::str::from_utf8(bytes) {
             engine.set_device_box_type(String::from(name), device_id as usize);
         }
+    }
+}
+
+/// The next box type met without a linked device, its UTF-8 name at `out_ptr`, returns the length or -1. Off-render.
+#[no_mangle]
+pub extern "C" fn device_take_request(out_ptr: u32, capacity: u32) -> i32 {
+    let engine = match unsafe { ENGINE.get().as_ref() } {
+        Some(engine) => engine,
+        None => return -1
+    };
+    match engine.take_device_request() {
+        Some(name) if name.len() <= capacity as usize => {
+            unsafe { core::ptr::copy_nonoverlapping(name.as_ptr(), out_ptr as *mut u8, name.len()); }
+            name.len() as i32
+        }
+        _ => -1
+    }
+}
+
+/// Rewires every unit after devices were linked late. Off-render.
+#[no_mangle]
+pub extern "C" fn devices_linked() {
+    if let Some(engine) = unsafe { ENGINE.get().as_mut() } {
+        engine.devices_linked();
     }
 }
 

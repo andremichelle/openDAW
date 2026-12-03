@@ -6838,3 +6838,31 @@ fn a_macro_mapping_loop_from_raw_data_binds_without_recursing_forever() {
     assert!(knobs[0].resolve(0.0).2.is_finite(), "binding from the macro's own knob ends as well");
     assert!(engine.binding_macros.is_empty());
 }
+
+// Devices on demand (plans/opendaw-plugins.md, step 1): a unit whose device modules are not linked yet stays silent
+// and asks the host for each missing box type once. When the host links them, every unit rewires and plays.
+#[test]
+fn a_unit_waits_for_its_devices_and_rewires_when_they_are_linked() {
+    let mut engine = engine_with_devices();
+    let table = core::mem::take(&mut engine.device_box_types);
+    engine.graph = unit_graph();
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert!(unit.wired.is_none(), "an instrument without a linked device is silent");
+    assert_eq!(engine.take_device_request(), Some("TestInstrument".to_string()));
+    assert_eq!(engine.take_device_request(), None, "the effects are not visited without an instrument");
+    engine.reconcile_units();
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), None, "a box type is requested only once");
+    engine.device_box_types.push(table[0].clone());
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), Some("TestEffect".to_string()), "the effect is met once the instrument plays");
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 0, "the effect waits for its device");
+    engine.device_box_types.push(table[1].clone());
+    engine.devices_linked();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 1, "the linked effect joins the chain");
+    assert_eq!(engine.take_device_request(), None);
+}

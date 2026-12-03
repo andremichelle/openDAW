@@ -1,3 +1,4 @@
+import type {Nullable} from "@opendaw/lib-std"
 import type {CompositeSpec, EffectCompositeSpec} from "./engine-modules"
 
 // The structured-clonable extras the wasm engine processor receives as `processorOptions.variant`.
@@ -19,5 +20,11 @@ export interface WasmSyncProtocol {
     checksum(bytes: Int8Array): Promise<void>
 }
 
+// worklet -> main: the bytes of a device module the engine met without a linked device, null when none realizes it
+export interface WasmDeviceProtocol {
+    fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>>
+}
+
 export const WASM_ENGINE_PROCESSOR_NAME = "engine-wasm-processor"
 export const WASM_SYNC_CHANNEL = "engine-sync-bytes"
+export const WASM_DEVICE_CHANNEL = "engine-device-modules"

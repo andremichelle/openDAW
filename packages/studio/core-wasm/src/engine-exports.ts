@@ -30,6 +30,10 @@ export type EngineExports = {
     // Map a device-box type to the just-registered device: the box-type UTF-8 name is written into the
     // input buffer (nameLen bytes) first. This is the device table the engine instantiates boxes through.
     device_set_box_type: (deviceId: number, nameLen: number) => void
+    // a box type the wiring met without a linked device (its UTF-8 name at outPtr, the length or -1)
+    device_take_request: (outPtr: number, capacity: number) => number
+    // rewires every unit after devices were linked late
+    devices_linked: () => void
     device_set_sidechain_collection_field: (deviceId: number, field: number) => void
     device_set_release_all: (deviceId: number, releaseAllIndex: number) => void
     device_set_record_collection: (deviceId: number, recordField: number, bufferField: number, dataChangedIndex: number) => void

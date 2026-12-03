@@ -42,6 +42,8 @@ export type FullEngine = {
     // it after building the project (and again after any edit that adds a sample).
     drainSamples(): number
     drainSoundfonts(build: (uuid: string) => ArrayBuffer): number
+    // links a device module after boot, as the worklet does for a device loaded on demand
+    link(module: WebAssembly.Module, boxType: string): void
 }
 
 export const loadFullEngine = async (sampleRate = 48000,
@@ -49,7 +51,8 @@ export const loadFullEngine = async (sampleRate = 48000,
                                      broadcaster: () => LiveStreamBroadcaster | null = () => null,
                                      wclap: Partial<WclapHostCallbacks> = {},
                                      extraDevices: ReadonlyArray<{file: string, boxType: string}> = [],
-                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES): Promise<FullEngine> => {
+                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES,
+                                     onDemand: ReadonlySet<string> = new Set()): Promise<FullEngine> => {
     const memory = new WebAssembly.Memory({initial: 256})
     const table = new WebAssembly.Table({initial: 512, element: "anyfunc"})
     const engineModule = await WebAssembly.compile(readFileSync(engineWasmPath))
@@ -81,7 +84,8 @@ export const loadFullEngine = async (sampleRate = 48000,
     wclapBridges.attachEngine(engine) // as instantiateWasmEngine does: the bridge resolves the slots' samples
     const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
 
-    for (const {file, boxType} of [...DEVICES.map(({file, boxType}) => ({file: path.join(DIST, file), boxType})), ...extraDevices]) {
+    for (const {file, boxType} of [...DEVICES.filter(({boxType}) => !onDemand.has(boxType))
+        .map(({file, boxType}) => ({file: path.join(DIST, file), boxType})), ...extraDevices]) {
         const module = await WebAssembly.compile(readFileSync(file))
         linkDevice(engine, memory, table, module, boxType, sampleRate, bridgeImports)
     }
@@ -127,5 +131,7 @@ export const loadFullEngine = async (sampleRate = 48000,
         }
         return satisfied
     }
-    return {engine, memory, namBridges, scriptBridges, wclapBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts}
+    const link = (module: WebAssembly.Module, boxType: string): void =>
+        linkDevice(engine, memory, table, module, boxType, sampleRate, bridgeImports)
+    return {engine, memory, namBridges, scriptBridges, wclapBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts, link}
 }

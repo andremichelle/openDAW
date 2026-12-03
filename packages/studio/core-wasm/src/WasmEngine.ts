@@ -4,19 +4,21 @@
 // construction, and wires the offline render variant. `ensureReady` compiles the modules + registers the
 // processor module once. The WASM engine is the DEFAULT; localStorage only records an explicit opt-out.
 // Every engine (re)boot re-reads it, so the existing restart machinery swaps engines without a page reload.
-import {MutableObservableOption, Terminable} from "@opendaw/lib-std"
+import {MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, Project, SampleLoadEvent} from "@opendaw/studio-core"
-import {EngineModules, ExtraDevice, loadEngineModules} from "./engine-modules"
+import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WorkletProbe} from "./WorkletProbe"
 import {createSyncLoopback} from "./sync/loopback"
 import {UpdateHistory} from "./sync/update-history"
 import {
+    WASM_DEVICE_CHANNEL,
     WASM_ENGINE_PROCESSOR_NAME,
     WASM_SYNC_CHANNEL,
+    WasmDeviceProtocol,
     WasmEngineAttachment,
     WasmSyncProtocol
 } from "./protocol"
@@ -99,6 +101,11 @@ export namespace WasmEngine {
     // the source checksum against the engine's rolling checksum and escalates a divergence.
     const CHECKSUM_INTERVAL_MS = 1_000
     const connectSync = (messenger: Messenger, project: Project): Terminable => {
+        const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
+        const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
+            fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> =>
+                fetchDeviceModule(wasmUrl, boxType, extraDevices)
+        })
         const sender = Communicator.sender<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL),
             dispatcher => new class implements WasmSyncProtocol {
                 applyUpdates(bytes: ArrayBuffer): void {
@@ -133,6 +140,7 @@ export namespace WasmEngine {
                 syncSource.terminate()
                 executor.terminate()
                 loopback.terminate()
+                devices.terminate()
             }
         }
     }

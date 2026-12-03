@@ -287,17 +287,26 @@ keeps working (section 13).
 The key that keeps every step small: a box needs only its schema to exist, its DSP only when it plays, its adapter
 and editor only when it is shown. The three load independently.
 
-### Step 1: DSP on demand (engine only)
+### ~~Step 1: DSP on demand (engine only)~~
 
-1. Boot time before and after. The total size of all plugins grows, the boot time goes down.
-2. The engine links a device module after boot (a new message, the linker code already exists).
-3. A device box whose module is not linked yet is bypassed (effect) or silent (instrument). When its module arrives
-   the unit rebinds, as it does on any chain edit.
-4. The main thread watches the box graph for device box types, fetches and compiles each module once, and sends it
-   to the engine. The offline renderer awaits every module a project needs before it renders.
-5. `DEVICES` in `engine-modules.ts` stays as the table from box type to module url, it is just no longer fetched
-   at boot.
-6. Result: no device wasm at boot. Nothing else changes, no schema, adapter or editor moves.
+Done 2026-12-03 (branch `plugins`, not committed yet).
+
+1. Measured in node (`core-wasm/test/boot-cost-bench.test.ts`): engine 1525 KB, 53 device modules 1185 KB. Linking a
+   device costs at most 0.37 ms (NeuralAmp), a render block is 2.67 ms, so linking between blocks needs no budget.
+2. The engine asks for a module the first time its wiring meets a box type without one (`device_take_request`, once
+   per type, in `device_for_type`, the one lookup every device position goes through). `devices_linked` rewires every
+   unit. Until then an instrument is silent and an effect is left out of its chain.
+3. The worklet gets the bytes from the main thread over a core-wasm channel (`WASM_DEVICE_CHANNEL`), compiles and
+   links them itself, as the NAM and WebCLAP bridges already do in every browser. The offline worker fetches itself.
+   The engine protocol in `studio-adapters` is unchanged.
+4. A failed fetch leaves the device silent and is logged, a failed link is an engine error.
+5. Play waits for device loads in flight (a stop cancels it), samples still load while playing. Offline render,
+   freeze, export and the device benchmark wait for every load, including loads that start while waiting.
+6. No stock device module is fetched at boot. Devices a host serves itself (`extraDevices`) still link at boot.
+7. Tests: Rust `a_unit_waits_for_its_devices_and_rewires_when_they_are_linked`, node `device-on-demand.test.ts` (a
+   late linked Fold renders bit identical to one linked at boot), core-wasm suite green. Chrome: a project fetches
+   exactly the modules it uses, a device added while open is fetched and plays, play right at open plays, a freeze
+   renders at full level.
 
 ### Step 2: the catalogue (data only)
 
@@ -421,7 +430,10 @@ are marked as such.
 4. **Unknown field keys are skipped on read** (`readFields`), missing keys keep their defaults. A newer schema reads
    an older box and the other way round, which the versioning rules need.
 
-### Step 1: DSP on demand
+### ~~Step 1: DSP on demand~~
+
+Resolved: modules are compiled inside the worklet (point 1), linking measured well below a block (point 2), points 3
+to 6 are covered by the implementation.
 
 1. **Moving a compiled module into the worklet after boot.** At boot the modules go in through `processorOptions`.
    Late modules go through the port. `WorkletProbe` exists because browsers differ here. Verify Chrome, Firefox and
