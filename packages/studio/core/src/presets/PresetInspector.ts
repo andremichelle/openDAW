@@ -2,7 +2,7 @@ import {ByteArrayInput, isAbsent, isDefined, isInstanceOf, Option, tryCatch, UUI
 import {BoxGraph, IndexedBox} from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO, NoopInstrumentBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
-import {DeviceBoxUtils, InstrumentFactories, PresetHeader} from "@opendaw/studio-adapters"
+import {DeviceBoxUtils, InstrumentFactories, PluginResolver, PresetHeader} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
 import {PresetMeta} from "./PresetMeta"
 
@@ -39,9 +39,12 @@ export namespace PresetInspector {
         const header = new ByteArrayInput(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + HEADER_SIZE))
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {return Option.None}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {return Option.None}
+        const graphBytes = bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const decoded = tryCatch(() => graph.fromArrayBuffer(
-            bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength), false))
+        const decoded = tryCatch(() => {
+            PluginResolver.resolveOffline(graphBytes)
+            graph.fromArrayBuffer(graphBytes, false)
+        })
         if (decoded.status === "failure") {return Option.None}
         const audioUnit = graph.boxes()
             .filter(box => isInstanceOf(box, AudioUnitBox))

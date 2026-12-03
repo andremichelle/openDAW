@@ -1,4 +1,4 @@
-import {PluginResolver, SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
+import {SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
 import {Editing, Func} from "@opendaw/lib-std"
 import {BoxGraph} from "@opendaw/lib-box"
 import {AudioWorklets} from "../AudioWorklets"
@@ -14,6 +14,4 @@ export interface ProjectEnv {
     soundfontService: SoundfontService
     createEditing?: Func<BoxGraph, Editing>
     storeArmed?: boolean
-    // the box schemas of a plugin a project uses, None when it cannot be loaded (it opens as a placeholder)
-    loadPlugin?: PluginResolver.Load
 }

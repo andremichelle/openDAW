@@ -1,9 +1,9 @@
 // Loading a project resolves its plugin box types before decoding (plans/opendaw-plugins.md, step 4): a plugin that
 // loads registers its schemas, a missing one becomes a placeholder of its kind that keeps its place and its bytes.
 import {describe, expect, it} from "vitest"
-import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph, BoxSchema, Float32Field, Int32Field, PlaceholderBox, PointerField, PointerTypes, SchemaBox} from "@opendaw/lib-box"
-import {AudioUnitBox, BoxIO} from "@opendaw/studio-boxes"
+import {asInstanceOf, ByteArrayInput, Option, UUID} from "@opendaw/lib-std"
+import {BoxGraph, BoxSchema, Float32Field, Int32Field, PlaceholderBox, PointerField, PointerTypes, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
+import {AudioUnitBox, BoxIO, PluginRefBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {PluginRefs} from "./PluginRefs"
 import {PluginResolver} from "./PluginResolver"
@@ -88,5 +88,52 @@ describe("PluginResolver", () => {
         expect(await PluginResolver.resolve(boxGraph.toArrayBuffer(), async () => {
             throw new Error("not asked")
         })).toEqual([])
+    })
+
+    // a preset or clipboard copy: the unit and its devices, no RootBox, no PluginRefBox
+    const partialGraph = (schema: BoxSchema<PointerTypes>) => {
+        const {boxGraph, unit, gain} = projectWith(schema, "unused")
+        const partial = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+        partial.beginTransaction()
+        AudioUnitBox.create(partial, unit.address.uuid, box => box.read(new ByteArrayInput(unit.toArrayBuffer())))
+        SchemaBox.create(partial, gain.address.uuid, schema, box => box.read(new ByteArrayInput(gain.toArrayBuffer())))
+        partial.endTransaction(false)
+        expect(boxGraph.boxes().length).toBeGreaterThan(partial.boxes().length)
+        return {bytes: partial.toArrayBuffer(), gain}
+    }
+
+    it("takes the kind from the host slot when a partial graph carries no ref", () => {
+        const {bytes, gain} = partialGraph(gainSchema("PresetGainDeviceBox"))
+        expect(PluginResolver.refsOf(bytes)).toEqual([])
+        PluginResolver.resolveOffline(bytes)
+        expect(PluginResolver.refOf("PresetGainDeviceBox").unwrap("ref").kind).toBe("audio-effect")
+        const placeholder = asInstanceOf(decode(bytes).findBox(gain.address.uuid).unwrap("placeholder"), PlaceholderBox)
+        expect(placeholder.tags.deviceType).toBe("audio-effect")
+    })
+
+    it("lets a plugin load after its box type was a placeholder", async () => {
+        const schema = gainSchema("LateGainDeviceBox")
+        const {boxGraph, gain} = projectWith(schema, "opendaw.late-gain")
+        const bytes = boxGraph.toArrayBuffer()
+        PluginResolver.resolveOffline(bytes)
+        expect(decode(bytes).findBox(gain.address.uuid).unwrap("first")).toBeInstanceOf(PlaceholderBox)
+        expect(await PluginResolver.resolve(bytes, async () => Option.wrap([schema]))).toEqual([])
+        expect(SchemaRegistry.find("LateGainDeviceBox").nonEmpty()).toBe(true)
+        expect(decode(bytes).findBox(gain.address.uuid).unwrap("second")).toBeInstanceOf(SchemaBox)
+    })
+
+    it("records the plugin of copied boxes in the target project", async () => {
+        const schema = gainSchema("CopiedGainDeviceBox")
+        const project = projectWith(schema, "opendaw.copied-gain")
+        await PluginResolver.resolve(project.boxGraph.toArrayBuffer(), async () => Option.wrap([schema]))
+        const {bytes} = partialGraph(schema)
+        PluginResolver.resolveOffline(bytes)
+        const source = decode(bytes)
+        const {boxGraph: target, mandatoryBoxes: {rootBox}} = ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
+        target.beginTransaction()
+        PluginRefs.ensureFor(target, source.boxes())
+        target.endTransaction()
+        const refs = rootBox.plugins.pointerHub.incoming().map(pointer => asInstanceOf(pointer.box, PluginRefBox))
+        expect(refs.map(ref => ref.boxType.getValue())).toEqual(["CopiedGainDeviceBox"])
     })
 })

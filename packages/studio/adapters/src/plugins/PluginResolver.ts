@@ -1,11 +1,13 @@
-import {isDefined, Option, panic} from "@opendaw/lib-std"
+import {isDefined, Option, panic, UUID} from "@opendaw/lib-std"
 import {BoxGraph, BoxSchema, GraphBytes, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO, DeviceBaseSchemas, ParameterPointerRules, PluginRefBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
+import {PluginCatalogue} from "./PluginCatalogue"
 
 // Before a serialized graph is decoded, every box type it holds must be known: a generated class, a registered schema
-// or a placeholder. Box types of plugins are resolved through the graph's PluginRefBoxes: a plugin that loads registers
-// its schemas, a missing one becomes a placeholder of its kind (plans/opendaw-plugins.md, step 4).
+// or a placeholder. A plugin box type is found through the graph's PluginRefBoxes, then the catalogue, then the slot
+// its host pointer sits in (presets and clipboard copies carry no refs). A plugin that loads registers its schemas, a
+// missing one becomes a placeholder of its kind (plans/opendaw-plugins.md, step 4).
 export namespace PluginResolver {
     export type Kind = "instrument" | "audio-effect" | "midi-effect"
     export type Ref = { readonly boxType: string, readonly pluginId: string, readonly version: string, readonly kind: Kind }
@@ -14,6 +16,15 @@ export namespace PluginResolver {
 
     // no plugin loads: every plugin box type becomes a placeholder
     export const NoPlugins: Load = async () => Option.None
+
+    let installed: Load = NoPlugins
+    const resolved: Map<string, Ref> = new Map()
+
+    // the realm's plugin loader
+    export const install = (load: Load): void => {installed = load}
+
+    // the plugin a resolved box type belongs to, for the target project's PluginRefBox
+    export const refOf = (boxType: string): Option<Ref> => Option.wrap(resolved.get(boxType))
 
     const isKind = (value: string): value is Kind =>
         value === "instrument" || value === "audio-effect" || value === "midi-effect"
@@ -37,31 +48,72 @@ export namespace PluginResolver {
         return {...base, class: {...base.class, name: ref.boxType}}
     }
 
-    // resolves the unknown box types of a serialized graph, returns the refs of the plugins that are missing
-    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load): Promise<ReadonlyArray<Ref>> => {
+    // the kind a device box has, read from the slot its host pointer (key 1) sits in
+    const kindFromHost = (entries: ReadonlyArray<GraphBytes.Entry>, entry: GraphBytes.Entry): Option<Kind> =>
+        GraphBytes.pointerTarget(entry, 1).flatMap(address => {
+            const target = entries.find(({uuid}) => UUID.equals(uuid, address.uuid))
+            if (!isDefined(target) || !BoxIO.names.includes(target.name as keyof BoxIO.TypeMap)) {return Option.None}
+            const scratch = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+            scratch.beginTransaction()
+            BoxIO.create(target.name as keyof BoxIO.TypeMap, scratch, target.uuid)
+            return scratch.findVertex(address).flatMap(vertex => {
+                const accepts = vertex.pointerRules.accepts
+                return accepts.includes(Pointers.InstrumentHost) ? Option.wrap<Kind>("instrument")
+                    : accepts.includes(Pointers.MIDIEffectHost) ? Option.wrap<Kind>("midi-effect")
+                        : accepts.includes(Pointers.AudioEffectHost) ? Option.wrap<Kind>("audio-effect")
+                            : Option.None
+            })
+        })
+
+    // the refs of the box types no class and no schema knows yet (a placeholder does not stop a plugin from loading)
+    const unknownRefs = (arrayBuffer: ArrayBufferLike): ReadonlyArray<Ref> => {
         const generated: ReadonlySet<string> = new Set(BoxIO.names)
-        const unknown = Array.from(GraphBytes.names(arrayBuffer))
-            .filter(name => !generated.has(name) && !SchemaRegistry.knows(name))
+        const entries = GraphBytes.entries(arrayBuffer)
+        const unknown = Array.from(new Set(entries.map(({name}) => name)))
+            .filter(name => !generated.has(name) && SchemaRegistry.find(name).isEmpty())
         if (unknown.length === 0) {return []}
         const refs = refsOf(arrayBuffer)
-        const needed = unknown.map(name => {
+        return unknown.map(name => {
             const ref = refs.find(({boxType}) => boxType === name)
-            return isDefined(ref) ? ref : panic(`No plugin is known for box type '${name}'`)
+            if (isDefined(ref)) {return ref}
+            const manifest = PluginCatalogue.byBoxType(name)
+            if (manifest.nonEmpty()) {
+                const {id, kind} = manifest.unwrap()
+                return {boxType: name, pluginId: id, version: "", kind}
+            }
+            const entry = entries.find(candidate => candidate.name === name)
+            const kind = isDefined(entry) ? kindFromHost(entries, entry) : Option.None
+            return kind.nonEmpty()
+                ? {boxType: name, pluginId: "", version: "", kind: kind.unwrap()}
+                : panic(`No plugin is known for box type '${name}'`)
         })
-        const plugins = Array.from(new Set(needed.map(({pluginId}) => pluginId)))
+    }
+
+    const registerPlaceholder = (ref: Ref): void => {
+        resolved.set(ref.boxType, ref)
+        SchemaRegistry.registerPlaceholder({schema: placeholderSchema(ref), fieldRules: ParameterPointerRules})
+    }
+
+    // resolves the unknown box types of a serialized graph, loading their plugins, returns the refs of those missing
+    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed): Promise<ReadonlyArray<Ref>> => {
+        const needed = unknownRefs(arrayBuffer)
         const missing: Array<Ref> = []
-        for (const pluginId of plugins) {
+        for (const pluginId of new Set(needed.map(({pluginId}) => pluginId))) {
             const pluginRefs = needed.filter(ref => ref.pluginId === pluginId)
-            const schemas = await load(pluginRefs[0])
+            const schemas = pluginId === "" ? Option.None : await load(pluginRefs[0])
             if (schemas.nonEmpty()) {
                 schemas.unwrap().forEach(schema => SchemaRegistry.register(schema))
+                pluginRefs.forEach(ref => resolved.set(ref.boxType, ref))
             } else {
                 pluginRefs.forEach(ref => {
-                    SchemaRegistry.registerPlaceholder({schema: placeholderSchema(ref), fieldRules: ParameterPointerRules})
+                    registerPlaceholder(ref)
                     missing.push(ref)
                 })
             }
         }
         return missing
     }
+
+    // for a decode that cannot wait: unknown box types become placeholders, nothing loads
+    export const resolveOffline = (arrayBuffer: ArrayBufferLike): void => unknownRefs(arrayBuffer).forEach(registerPlaceholder)
 }

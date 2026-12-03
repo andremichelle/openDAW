@@ -1,3 +1,4 @@
+import {PluginRefs} from "../plugins/PluginRefs"
 import {ppqn} from "@opendaw/lib-dsp"
 import {
     Arrays,
@@ -185,12 +186,14 @@ export namespace TransferUtils {
 
     export const cloneBoxes = (sources: ReadonlyArray<Box>,
                                uuidMap: SortedSet<UUID.Bytes, UUIDMapper>,
-                               targetGraph: BoxGraph): void =>
+                               targetGraph: BoxGraph): void => {
         sources.forEach(source => {
             const input = new ByteArrayInput(source.toArrayBuffer())
             const uuid = uuidMap.get(source.address.uuid, "uuid mapping").target
             targetGraph.createBox(source.name as keyof BoxIO.TypeMap, uuid, box => box.read(input))
         })
+        PluginRefs.ensureFor(targetGraph, sources)
+    }
 
     // A pointer to what the copy did not carry joins the target root, a left-behind groove becomes its global one
     export const mapRootPointer = (pointer: PointerField, targetGraph: BoxGraph): Option<Address> => {
@@ -288,6 +291,7 @@ export namespace TransferUtils {
                 targetBoxGraph.createBox(source.name as keyof BoxIO.TypeMap, uuid, box => box.read(input))
             })
         })
+        PluginRefs.ensureFor(targetBoxGraph, dependencies)
     }
 
     export const reorderAudioUnits = (uuidMap: SortedSet<UUID.Bytes, UUIDMapper>,

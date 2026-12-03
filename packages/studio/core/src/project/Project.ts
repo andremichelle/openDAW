@@ -139,7 +139,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
 
     static async loadAnyVersion(env: ProjectEnv, arrayBuffer: ArrayBuffer): Promise<Project> {
         console.debug("loadAnyVersion")
-        await PluginResolver.resolve(ProjectSkeleton.graphChunk(arrayBuffer), env.loadPlugin ?? PluginResolver.NoPlugins)
+        await PluginResolver.resolve(ProjectSkeleton.graphChunk(arrayBuffer))
         const skeleton = ProjectSkeleton.decode(arrayBuffer)
         await ProjectMigration.migrate(env, skeleton)
         return this.fromSkeleton(env, skeleton)

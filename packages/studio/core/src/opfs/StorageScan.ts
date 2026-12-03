@@ -2,7 +2,7 @@ import {ByteArrayInput, int, isDefined, Nullable, Option, Procedure, tryCatch, u
 import {Box, BoxGraph} from "@opendaw/lib-box"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {AudioFileBox, BoxIO, SoundfontFileBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginResolver, PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
 
 export namespace StorageScan {
     export type AssetKind = "sample" | "soundfont" | "wclap"
@@ -107,6 +107,7 @@ export namespace StorageScan {
         const header = new ByteArrayInput(buffer)
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {throw new Error("Not a preset")}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {throw new Error("Unknown preset version")}
+        PluginResolver.resolveOffline(buffer.slice(8))
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         graph.fromArrayBuffer(buffer.slice(8), false)
         return graph

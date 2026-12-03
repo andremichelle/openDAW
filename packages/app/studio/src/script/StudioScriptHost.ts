@@ -5,7 +5,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {MixdownOptions, ScriptHost} from "@opendaw/studio-scripting"
 import {AudioContexts, OfflineEngineRenderer, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
-import {ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
+import {PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import scriptWorkerUrl from "@opendaw/studio-scripting/ScriptWorker.js?worker&url"
@@ -26,6 +26,7 @@ export namespace StudioScriptHost {
         return new ScriptHost({
             openProject: async (buffer: ArrayBufferLike, name?: string): Promise<void> => {
                 if (!await service.projectProfileService.approveLosingChanges()) {return}
+                await PluginResolver.resolve(buffer)
                 const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
                 boxGraph.fromArrayBuffer(buffer, false)
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)

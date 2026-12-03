@@ -1,3 +1,4 @@
+import {PluginResolver} from "../plugins/PluginResolver"
 import {BoxGraph} from "@opendaw/lib-box"
 import {
     AudioBusBox,
@@ -120,8 +121,10 @@ export namespace ProjectSkeleton {
     }
 
     export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
+        const chunk = graphChunk(arrayBuffer)
+        PluginResolver.resolveOffline(chunk)
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        boxGraph.fromArrayBuffer(graphChunk(arrayBuffer), false)
+        boxGraph.fromArrayBuffer(chunk, false)
         return {boxGraph, mandatoryBoxes: findMandatoryBoxes(boxGraph)}
     }
 
