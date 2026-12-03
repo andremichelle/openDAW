@@ -43,11 +43,21 @@ export type PointerFieldSchema<E extends PointerTypes> = {
     pointerType: E
     mandatory: boolean
 }
+// what a field's constraints cannot say about it as a parameter (automation, knobs, menus): the rest derives from them
+export type ParameterSchema = {
+    readonly name?: string // the display name, else the field name
+    readonly curve?: { readonly type: "power", readonly exponent: number } | { readonly type: "center", readonly center: number }
+    readonly labels?: ReadonlyArray<string> // stepped values shown as names
+    readonly fractionDigits?: int
+    readonly anchor?: float // the unit value a bipolar knob grows from
+}
+
 export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "int32"
     value?: int
     unit: string
     constraints: Constraints.Int32
+    parameter?: ParameterSchema
 }
 // constraints: "decibel" is the default decibel mapping decibel(-72.0, -12.0, 0.0), see lib-std value-mapping
 export type Float32FieldSchema<E extends PointerTypes> = Referencable<E> & {
@@ -55,10 +65,12 @@ export type Float32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     value?: float
     unit: string
     constraints: Constraints.Float32
+    parameter?: ParameterSchema
 }
 export type BooleanFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "boolean"
     value?: boolean
+    parameter?: ParameterSchema
 }
 export type StringFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "string"

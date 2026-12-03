@@ -3,7 +3,7 @@ import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {PlaceholderBox} from "@opendaw/lib-box"
-import {DeviceBoxAdapter, DeviceHost, Devices, PlaceholderFields} from "@opendaw/studio-adapters"
+import {DeviceBoxAdapter, DeviceHost, Devices, PluginFields} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
@@ -23,7 +23,7 @@ type Construct = {
 export const PlaceholderDeviceEditor = ({lifecycle, service, box, deviceHost}: Construct) => {
     const {project} = service
     const adapter: DeviceBoxAdapter = project.boxAdapters.adapterFor(box, Devices.isAny)
-    const plugin = PlaceholderFields.pluginRef(box)
+    const plugin = PluginFields.pluginRef(box)
         .mapOr(ref => `${ref.pluginId.getValue()} ${ref.version.getValue()}`, box.name)
     return (
         <DeviceEditor lifecycle={lifecycle}

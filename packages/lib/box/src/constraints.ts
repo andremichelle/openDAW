@@ -15,6 +15,20 @@ export namespace Constraints {
         | { min: float, mid: float, max: float, scaling: "decibel" }
         | "unipolar" | "bipolar" | "decibel" | "non-negative" | "positive" | "any"
 
+    // the integer constraint as a discriminated union: the declared one has no discriminant to narrow by
+    export type Int32Kind =
+        | { readonly type: "range", readonly min: int, readonly max: int }
+        | { readonly type: "length", readonly length: int }
+        | { readonly type: "values", readonly values: ReadonlyArray<int> }
+        | { readonly type: "open" }
+
+    export const int32Kind = (constraint: Int32): Int32Kind => {
+        if (typeof constraint === "string") {return {type: "open"}}
+        if ("length" in constraint) {return {type: "length", length: constraint.length}}
+        if ("values" in constraint) {return {type: "values", values: constraint.values}}
+        return {type: "range", min: constraint.min, max: constraint.max}
+    }
+
     // TODO There are many challenges to be solved. One is project-migration:
     //  Old values might be out of range now!
 

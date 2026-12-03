@@ -1,0 +1,144 @@
+import {isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping} from "@opendaw/lib-std"
+import {
+    AnyField,
+    BooleanField,
+    Constraints,
+    Field,
+    FieldName,
+    FieldRecord,
+    Float32Field,
+    Int32Field,
+    ObjectField,
+    ParameterSchema,
+    PointerRules,
+    PrimitiveField,
+    PointerTypes,
+    SchemaBox
+} from "@opendaw/lib-box"
+import {Pointers} from "@opendaw/studio-enums"
+import {ParameterAdapterSet} from "../../ParameterAdapterSet"
+import {AutomatableParameterFieldAdapter} from "../../AutomatableParameterFieldAdapter"
+
+// The parameters of a plugin box, read from its schema: every field that accepts automation becomes one, its value
+// mapping and display format come from its constraints and unit, and from its optional parameter entry.
+export namespace SchemaParameters {
+    type Described = AnyField<PointerTypes> & FieldName
+
+    // a parameter as the schema describes it, before it becomes an adapter
+    export type Description =
+        | {
+        readonly type: "number", readonly field: PrimitiveField<number, PointerTypes>, readonly valueMapping: ValueMapping<number>
+        readonly stringMapping: StringMapping<number>, readonly name: string, readonly anchor: Optional<number>
+    }
+        | {
+        readonly type: "boolean", readonly field: BooleanField<PointerTypes>, readonly valueMapping: ValueMapping<boolean>
+        readonly stringMapping: StringMapping<boolean>, readonly name: string
+    }
+
+    export const describe = (box: SchemaBox): ReadonlyArray<Description> => collect(box.record(), box.schema.class.fields, "")
+
+    // a plugin's parameters: knobs for numbers, switches for booleans
+    export type Parameters = {
+        readonly knobs: ReadonlyArray<AutomatableParameterFieldAdapter<number>>
+        readonly switches: ReadonlyArray<AutomatableParameterFieldAdapter<boolean>>
+    }
+
+    export const None: Parameters = {knobs: [], switches: []}
+
+    export const create = (set: ParameterAdapterSet, box: SchemaBox): Parameters => {
+        const knobs: Array<AutomatableParameterFieldAdapter<number>> = []
+        const switches: Array<AutomatableParameterFieldAdapter<boolean>> = []
+        describe(box).forEach(description => {
+            if (description.type === "boolean") {
+                switches.push(set.createParameter(description.field, description.valueMapping, description.stringMapping, description.name))
+            } else {
+                knobs.push(set.createParameter(description.field, description.valueMapping, description.stringMapping,
+                    description.name, description.anchor))
+            }
+        })
+        return {knobs, switches}
+    }
+
+    const collect = (record: Readonly<Record<string, Field>>, schemas: FieldRecord<PointerTypes>,
+                     prefix: string): ReadonlyArray<Description> =>
+        Object.entries(schemas).flatMap(([key, schema]) => {
+            const field = record[key]
+            if (isAbsent(field) || schema.type === "reserved") {return []}
+            if (schema.type === "object" && field instanceof ObjectField) {
+                return collect(field.record(), schema.class.fields, `${prefix}${displayName(schema.name)} `)
+            }
+            return descriptionOf(field, schema, prefix).mapOr(description => [description], [])
+        })
+
+    const displayName = (name: string): string => Strings.hyphenToCamelCase(name)
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/^./, first => first.toUpperCase())
+
+    const automatable = (rules: Optional<PointerRules<PointerTypes>>): boolean =>
+        isDefined(rules) && rules.accepts.includes(Pointers.Automation)
+
+    const nameOf = (schema: Described, parameter: Optional<ParameterSchema>, prefix: string): string =>
+        parameter?.name ?? `${prefix}${displayName(schema.name)}`
+
+    const descriptionOf = (field: Field, schema: Described, prefix: string): Option<Description> => {
+        if (schema.type === "boolean" && field instanceof BooleanField && automatable(schema.pointerRules)) {
+            return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping: StringMapping.bool,
+                name: nameOf(schema, schema.parameter, prefix)})
+        }
+        if (schema.type === "float32" && field instanceof Float32Field && automatable(schema.pointerRules)) {
+            const parameter = schema.parameter
+            return floatMapping(schema.constraints, parameter).map((valueMapping): Description => ({
+                type: "number", field, valueMapping, stringMapping: floatFormat(schema.constraints, schema.unit, parameter),
+                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
+            }))
+        }
+        if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
+            const parameter = schema.parameter
+            return intMapping(schema.constraints).map((valueMapping): Description => ({
+                type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter),
+                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
+            }))
+        }
+        return Option.None
+    }
+
+    const floatMapping = (constraints: Float32Field["constraints"],
+                          parameter: Optional<ParameterSchema>): Option<ValueMapping<number>> => {
+        if (constraints === "unipolar") {return Option.wrap(ValueMapping.unipolar())}
+        if (constraints === "bipolar") {return Option.wrap(ValueMapping.bipolar())}
+        if (constraints === "decibel") {return Option.wrap(ValueMapping.DefaultDecibel)}
+        if (typeof constraints === "string") {return Option.None} // an open range has no knob
+        if (constraints.scaling === "decibel") {
+            return Option.wrap(ValueMapping.decibel(constraints.min, constraints.mid, constraints.max))
+        }
+        const {min, max} = constraints
+        const curve = parameter?.curve
+        if (curve?.type === "power") {return Option.wrap(ValueMapping.power(curve.exponent, min, max))}
+        if (curve?.type === "center") {return Option.wrap(ValueMapping.powerByCenter(curve.center, min, max))}
+        return Option.wrap(constraints.scaling === "exponential" ? ValueMapping.exponential(min, max) : ValueMapping.linear(min, max))
+    }
+
+    const floatFormat = (constraints: Float32Field["constraints"], unit: string,
+                         parameter: Optional<ParameterSchema>): StringMapping<number> => {
+        const fractionDigits = parameter?.fractionDigits
+        if (constraints === "unipolar" || constraints === "bipolar") {
+            return StringMapping.percent({bipolar: constraints === "bipolar", fractionDigits: fractionDigits ?? 0})
+        }
+        return StringMapping.numeric({unit, fractionDigits: fractionDigits ?? 1})
+    }
+
+    const intMapping = (constraints: Int32Field["constraints"]): Option<ValueMapping<number>> => {
+        const kind = Constraints.int32Kind(constraints)
+        switch (kind.type) {
+            case "open": return Option.None
+            case "length": return Option.wrap(ValueMapping.linearInteger(0, kind.length - 1))
+            case "values": return Option.wrap(ValueMapping.values(kind.values))
+            case "range": return Option.wrap(ValueMapping.linearInteger(kind.min, kind.max))
+        }
+    }
+
+    const intFormat = (unit: string, parameter: Optional<ParameterSchema>): StringMapping<number> =>
+        isDefined(parameter) && isDefined(parameter.labels)
+            ? StringMapping.indices(unit, parameter.labels)
+            : StringMapping.numeric({unit, fractionDigits: 0})
+}

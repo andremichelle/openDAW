@@ -1,4 +1,4 @@
-import {PlaceholderAdapters} from "./devices/placeholders/PlaceholderAdapters"
+import {PluginAdapters} from "./devices/plugins/PluginAdapters"
 import {
     asDefined,
     assert,
@@ -12,7 +12,7 @@ import {
     Terminable,
     UUID
 } from "@opendaw/lib-std"
-import {Box, PlaceholderBox, Update} from "@opendaw/lib-box"
+import {Box, PlaceholderBox, SchemaBox, Update} from "@opendaw/lib-box"
 import {
     ArpeggioDeviceBox,
     AudioBusBox,
@@ -445,7 +445,8 @@ export class BoxAdapters implements Terminable {
             visitVocoderDeviceBox: (box: VocoderDeviceBox) => new VocoderDeviceBoxAdapter(this.#context, box),
             visitWaveshaperDeviceBox: (box: WaveshaperDeviceBox) => new WaveshaperDeviceBoxAdapter(this.#context, box),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
-            visitPlaceholderBox: (box: PlaceholderBox) => PlaceholderAdapters.create(this.#context, box),
+            visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
+            visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box),
             visitVelocityDeviceBox: (box: VelocityDeviceBox) => new VelocityDeviceBoxAdapter(this.#context, box),
             visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => new ZeitgeistDeviceBoxAdapter(this.#context, box)
         }), `Could not find factory for ${unknownBox}`)
