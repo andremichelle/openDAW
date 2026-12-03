@@ -336,7 +336,9 @@ export class ScriptBridges {
     #latency(handle: number): number {
         const bridge = this.#bridges.get(handle)
         if (bridge === undefined) {return 0}
-        const latency: unknown = bridge.proc?.latency
+        const read = tryCatch((): unknown => bridge.proc?.latency)
+        if (read.status === "failure") {this.#silence(bridge, `Runtime error: ${read.error}`)}
+        const latency: unknown = read.status === "success" ? read.value : undefined
         if (typeof latency === "number" && Number.isFinite(latency) && latency > 0) {return Math.round(latency)}
         return Math.round(bridge.declaredLatency * this.#sampleRate / 1000)
     }
@@ -400,12 +402,18 @@ export class ScriptBridges {
     // delivers note-on/off, then calls process; the TS processor has the proc loaded before any note).
     #noteOn(handle: number, pitch: number, velocity: number, cent: number, id: number): void {
         const bridge = this.#bridges.get(handle)
-        if (bridge !== undefined) {this.#ensureProc(bridge)?.noteOn?.(pitch, velocity, cent, id)}
+        if (bridge !== undefined) {this.#guard(bridge, () => this.#ensureProc(bridge)?.noteOn?.(pitch, velocity, cent, id))}
     }
 
     #noteOff(handle: number, id: number): void {
         const bridge = this.#bridges.get(handle)
-        if (bridge !== undefined) {this.#ensureProc(bridge)?.noteOff?.(id)}
+        if (bridge !== undefined) {this.#guard(bridge, () => this.#ensureProc(bridge)?.noteOff?.(id))}
+    }
+
+    // user code called outside `process` must not throw into the engine: a failure silences the device
+    #guard(bridge: Bridge, call: Provider<unknown>): void {
+        const result = tryCatch(call)
+        if (result.status === "failure") {this.#silence(bridge, `Runtime error: ${result.error}`)}
     }
 
     #reset(handle: number): void {
@@ -413,8 +421,8 @@ export class ScriptBridges {
         if (bridge === undefined) {return}
         if (bridge.kind === KIND_AUDIO_EFFECT && !bridge.silenced && typeof bridge.proc?.reset !== "function") {
             bridge.currentUpdate = STALE_UPDATE // no reset() in the script: the next pull rebuilds the Processor
-        } else {
-            bridge.proc?.reset?.()
+        } else if (!bridge.silenced) {
+            this.#guard(bridge, () => bridge.proc?.reset?.())
         }
         bridge.spielwerk?.reset()
     }
@@ -431,13 +439,13 @@ export class ScriptBridges {
     // lives here, so this is where a modulation sum (NaN = none) folds in, like the Rust `float_value`.
     #applyParam(bridge: Bridge, index: number, kind: number, value: number, modulation: number): void {
         const entry = bridge.paramMappings.get(index)
-        if (entry === undefined) {return}
+        if (entry === undefined || bridge.silenced) {return}
         if (isNaN(modulation)) {
-            bridge.proc?.paramChanged?.(entry.label, kind === PARAM_KIND_UNIT ? entry.mapping.y(value) : value)
+            this.#guard(bridge, () => bridge.proc?.paramChanged?.(entry.label, kind === PARAM_KIND_UNIT ? entry.mapping.y(value) : value))
             return
         }
         const unit = kind === PARAM_KIND_UNIT ? value : entry.mapping.x(value)
-        bridge.proc?.paramChanged?.(entry.label, entry.mapping.y(clamp(unit + modulation, 0.0, 1.0)))
+        this.#guard(bridge, () => bridge.proc?.paramChanged?.(entry.label, entry.mapping.y(clamp(unit + modulation, 0.0, 1.0))))
     }
 
     // The engine's sample handles are 0-based slot indices, so 0 is a VALID handle; `present` is the absence
