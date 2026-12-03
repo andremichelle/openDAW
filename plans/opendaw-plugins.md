@@ -72,6 +72,8 @@ every other plugin.
 opendaw.fold-1.0.0.odplug
   plugin.json        manifest: id, version, kind, name, vendor, icon, tags, license, entry files, panel width
   schema.json        the box types the plugin owns (section 5)
+  types.d.ts         generated from the schema: typed field names, ranges, units and descriptions, for the SDK and
+                     the script editor (section 13)
   dsp.wasm           a device side module, the same ABI as the stock devices today
   workers/*.wasm     optional, one or more workers for async jobs, listed in the manifest (section 8)
   editor.js          optional, the device editor in the device panel (lib-jsx against the plugin framework), 176 px tall
@@ -86,6 +88,14 @@ opendaw.fold-1.0.0.odplug
    Playfield) stay host code with their static boxes.
 3. **No editor.** A plugin without `editor.js` gets the generic editor from its parameters (house knobs, groups,
    stepped values as menus), as WebCLAP tier 2.
+4. **Complete on its own.** The file is the source of truth and needs nothing outside itself: an SDK host without
+   scripting loads it and creates typed boxes from its schema and `types.d.ts`.
+5. **Catalogues carry a copy of the schema.** The stock catalogue (generated from the plugin folders at build time)
+   and the cloud catalogue hold each plugin's schema next to its manifest, so a box can be created, a script run and
+   a preset decoded before the file is fetched. The file is fetched when the device has to play or show its editor.
+   Loading the file compares its schema with the copy: on a difference the file wins and the difference is reported.
+   A plugin without a catalogue entry (a file imported from disk) brings its schema only in the file, creating its
+   boxes waits for the file (section 6.2).
 
 ## 5. Boxes: the plugin's own box types
 
@@ -111,7 +121,7 @@ units, pointer rules. The host creates them at runtime.
 ## 6. Loading at runtime
 
 1. The studio reads a plugin catalogue at boot (the stock plugins and the cloud catalogue, like `wclaps/index.json`):
-   names, icons, kinds, tags, no wasm.
+   names, icons, kinds, tags and a copy of each schema (section 4), no wasm.
 2. Opening a project lists the plugin builds its boxes need. Those are fetched and compiled in parallel, then linked.
    A loaded plugin package is cached in OPFS like every other asset, the next load reads it from there.
 3. A plugin that cannot be loaded is handled like a missing asset: the project opens, the device shows a placeholder
@@ -147,7 +157,10 @@ modulators (host boxes), the utilities.
 
 ### 6.2 The rule: load, then a synchronous transaction
 
-`editing.modify` stays synchronous, one user action stays one undo step. Every place above becomes two parts:
+`editing.modify` stays synchronous, one user action stays one undo step. A plugin with a catalogue entry has its
+schema registered from the catalogue's copy (section 4), so its boxes are created and decoded synchronously as today:
+for the stock plugins none of the places above changes. The rule below is for a plugin known only by its file (an
+import from disk) or whose catalogue entry is not loaded. Every place above then becomes two parts:
 
 1. **Resolve.** Find the plugin ids the operation needs and `await plugins.ensure(ids)`.
 2. **Apply.** The unchanged synchronous code, now with every schema registered.
@@ -164,8 +177,14 @@ How each place finds its ids without a schema:
 4. **Live Room:** section 6.3.
 
 Each of these flows already awaits something (a file, a fetch, a dialog), so the extra await adds no new kind of
-waiting in the UI. Only the synchronous script API needs a change: `await openDAW.plugins.load(id)` before the
-create, or a script runner that resolves the ids of a script before running it.
+waiting in the UI.
+
+**Scripts** keep their synchronous API, `addAudioEffect("Fold", {drive: 12})`, for every plugin with a catalogue
+entry. The script declarations are generated from the schemas: each plugin adds its entry to the `AudioEffects`,
+`Instruments` or `MidiEffects` map, its fields, ranges, units and option labels from the schema's parameter entries,
+its doc text from an optional `description` in them. Autocompletion and type checking stay as they are, a value is
+checked against the schema when a script sets it. A plugin without a catalogue entry needs
+`await openDAW.plugins.load(id)` first, its declarations reach the editor once it is installed.
 
 ### 6.3 Announcement
 
@@ -405,15 +424,17 @@ runtime, so those static classes go away. The migration lets SDK users switch be
    generic adapter. It works for the stock devices while they are still static, so SDK users can switch at once.
    With it the static classes, the typed visitor methods and `EffectFactories` entries of instruments and effects are
    marked deprecated, and a migration guide in the manual maps each old call to the new one.
-3. **Types without classes.** The build can emit a type declaration from each stock plugin's schema, so SDK users
-   keep typed field names. These are types only, nothing static enters the bundle.
+3. **Types without classes.** Each plugin file carries a `types.d.ts` generated from its schema (section 4), so SDK
+   users keep typed field names. These are types only, nothing static enters the bundle. The stock plugins ship as
+   their own package for SDK users (for example `@opendaw/stock-plugins`): each one's manifest, schema and types.
 4. **Step 7 removes the static class of each moved device**, listed in the changelog of the release that moves it.
    Utilities keep their static classes.
 5. **Projects.** Box names and field keys never change, so every saved project loads in the SDK as in the studio.
    The SDK gets a plugin source: by default the openDAW cloud, configurable to a local folder for offline and
    headless use (node renders, tests).
 6. **Published packages affected:** `studio-boxes`, `studio-adapters`, `studio-core`, `studio-core-wasm`, `studio-sdk`.
-   `studio-scripting` addresses devices by key and keeps its API.
+   `studio-scripting` addresses devices by key and keeps its API, its device declarations are generated from the
+   schemas (section 6.2).
 
 ## 14. Decisions (2026-12-02)
 
@@ -426,8 +447,10 @@ runtime, so those static classes go away. The migration lets SDK users switch be
    messages are opaque bytes in the plugin's own protocol.
 5. Plugin box classes are generated at runtime from the schema, stock plugins included. No static classes remain.
 6. Only instruments and effects become plugins. Utilities (composites, FX Bundler, Playfield) stay host code.
-7. Schemas come only with their plugin package, never as separate data. Building a plugin box always waits for its
-   plugin (section 6.2).
+7. A schema is part of its plugin file, the file is complete on its own. Catalogues carry a build-time copy of each
+   schema, so a box can be created before the plugin file loads, the file is fetched to play or edit. Loading the file
+   checks the copy. Only a plugin without a catalogue entry waits for its file before a box is built (section 6.2).
+   (amended 2026-12-03)
 8. Loaded plugins are cached in OPFS like all other assets. A missing plugin is handled like a missing asset: the
    project opens with a placeholder, the engine skips the device.
 9. No precaching. Plugin loading is part of project loading, a placeholder only for a plugin that is actually missing.
