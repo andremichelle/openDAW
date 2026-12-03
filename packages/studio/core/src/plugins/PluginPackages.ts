@@ -1,0 +1,107 @@
+import {isDefined, isNull, MutableObservableOption, Nullable, Option, panic} from "@opendaw/lib-std"
+import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
+import {PluginCatalogue, PluginManifest, PluginSchemas} from "@opendaw/studio-adapters"
+import {PluginPackage} from "./PluginPackage"
+import {ArchiveFile, TarArchives} from "./TarArchives"
+
+// The plugins the studio runs (plans/opendaw-plugin-fold.md, section 5): the stock plugins from their unpacked files
+// under the served base, a plugin installed from its .odplug from its files in memory. An installed plugin takes the
+// place of the unpacked one with the same id.
+export namespace PluginPackages {
+    const KINDS: ReadonlyArray<PluginManifest["kind"]> = ["instrument", "audio-effect", "midi-effect"]
+    const base: MutableObservableOption<string> = new MutableObservableOption()
+    const installed: Map<string, PluginPackage> = new Map()
+
+    // the stock plugins' files are served under `url` (`${url}/<id>/<file>`), absolute
+    export const serveUnpacked = (url: string): void => base.wrap(url.replace(/\/$/, ""))
+
+    const unpacked = (manifest: PluginManifest): Option<PluginPackage> => base.map(url => ({
+        manifest, source: "unpacked", url: (file: string): string => `${url}/${manifest.id}/${file}`
+    }))
+
+    const withSchema = (): ReadonlyArray<PluginManifest> => PluginCatalogue.stock.filter(({schema}) => isDefined(schema))
+
+    export const byId = (id: string): Option<PluginPackage> => {
+        const plugin = installed.get(id)
+        if (isDefined(plugin)) {return Option.wrap(plugin)}
+        return Option.wrap(withSchema().find(manifest => manifest.id === id)).flatMap(unpacked)
+    }
+
+    export const byBoxType = (boxType: string): Option<PluginPackage> => {
+        const plugin = Array.from(installed.values()).find(({manifest}) => manifest.boxType === boxType)
+        if (isDefined(plugin)) {return Option.wrap(plugin)}
+        return Option.wrap(withSchema().find(manifest => manifest.boxType === boxType)).flatMap(unpacked)
+    }
+
+    // where the engine fetches the DSP module of a box type, null when no known plugin realizes it
+    export const moduleUrl = (boxType: string): Nullable<string> =>
+        byBoxType(boxType).mapOr(({manifest, url}) => url(manifest.module), null)
+
+    // every known plugin's DSP module by box type, for an engine in a worker
+    export const moduleUrls = (): Record<string, string> => Object.fromEntries([
+        ...withSchema().map(({boxType}) => boxType),
+        ...Array.from(installed.values()).map(({manifest}) => manifest.boxType)
+    ].flatMap((boxType): Array<[string, string]> => {
+        const url = moduleUrl(boxType)
+        return isNull(url) ? [] : [[boxType, url]]
+    }))
+
+    const json = (files: ReadonlyArray<ArchiveFile>, name: string): unknown => {
+        const file = files.find(({path}) => path === name)
+        return isDefined(file) ? JSON.parse(new TextDecoder().decode(file.bytes)) : panic(`The plugin has no ${name}`)
+    }
+
+    const text = (record: unknown, key: string, optional: boolean = false): string => {
+        const value: unknown = Reflect.get(Object(record), key)
+        return typeof value === "string" ? value
+            : optional && !isDefined(value) ? "" : panic(`plugin.json: '${key}' must be a string`)
+    }
+
+    const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>): PluginManifest => {
+        const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
+        const workers: unknown = Reflect.get(Object(record), "workers")
+        const tags: unknown = Reflect.get(Object(record), "tags")
+        const strings = (value: unknown, key: string): ReadonlyArray<string> => !isDefined(value) ? []
+            : Array.isArray(value) && value.every(entry => typeof entry === "string") ? value.map(String)
+                : panic(`plugin.json: '${key}' must be a list of names`)
+        const editor = text(record, "editor", true)
+        return {
+            id: text(record, "id"), key: text(record, "key"), version: text(record, "version"),
+            kind: isDefined(kind) ? kind : panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect"),
+            name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
+            description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
+            boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
+            ...(editor === "" ? {} : {editor}), schema
+        }
+    }
+
+    // reads an .odplug: its manifest, its schema (the stock catalogue's copy must be identical, a box built from either
+    // is the same box) and its files, then registers the schema and runs the plugin from the archive
+    export const install = async (archive: ArrayBuffer): Promise<PluginPackage> => {
+        const files = await TarArchives.unpack(archive)
+        const record = json(files, "plugin.json")
+        const schemaJson: unknown = PluginSchemas.pointerNumbers(json(files, "schema.json"))
+        const schema: BoxSchema<PointerTypes> = Object(schemaJson)
+        const manifest = manifestOf(record, schema)
+        if (Reflect.get(Object(schema.class), "name") !== manifest.boxType) {
+            return panic(`${manifest.id}: schema.json declares '${String(schema.class?.name)}', plugin.json '${manifest.boxType}'`)
+        }
+        PluginCatalogue.stock.filter(({id}) => id === manifest.id).forEach(({schema: copy}) => {
+            if (JSON.stringify(copy) !== JSON.stringify(schema)) {
+                panic(`${manifest.id} ${manifest.version}: its schema differs from the one this studio was built with`)
+            }
+        })
+        const needed = [manifest.module, ...Option.wrap(manifest.workers).mapOr(workers => workers, []),
+            ...Option.wrap(manifest.editor).mapOr(editor => [editor], [])]
+        needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
+        SchemaRegistry.register(schema)
+        const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>
+            [path, URL.createObjectURL(new Blob([bytes], {type: path.endsWith(".js") ? "text/javascript" : "application/octet-stream"}))]))
+        const plugin: PluginPackage = {
+            manifest, source: "packed",
+            url: (file: string): string => urls.get(file) ?? panic(`${manifest.id}: ${file} is not in the plugin`)
+        }
+        installed.set(manifest.id, plugin)
+        return plugin
+    }
+}

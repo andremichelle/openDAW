@@ -1,6 +1,7 @@
 import {existsSync, readdirSync, readFileSync} from "node:fs"
 import * as path from "node:path"
-import {Pointers} from "@opendaw/studio-enums"
+import {tryCatch} from "@opendaw/lib-std"
+import {PluginSchemas} from "../src/plugins/PluginSchemas"
 
 export const STOCK_DEVICES = path.resolve(__dirname, "../../../../crates/stock-devices")
 export const STOCK_PLUGINS_FILE = path.resolve(__dirname, "../src/plugins/StockPlugins.ts")
@@ -8,19 +9,10 @@ export const STOCK_PLUGINS_FILE = path.resolve(__dirname, "../src/plugins/StockP
 const KINDS = ["instrument", "audio-effect", "midi-effect"]
 
 // a schema.json names pointer types, the catalogue holds their numbers (Pointers)
-export const pointerNumbers = (file: string, value: unknown, key = ""): unknown => {
-    const numberOf = (name: unknown): number => {
-        const number = typeof name === "string" ? Reflect.get(Pointers, name) : undefined
-        if (typeof number !== "number" || Number.isNaN(number)) {throw new Error(`${file}: unknown pointer type '${String(name)}'`)}
-        return number
-    }
-    if (key === "pointerType") {return numberOf(value)}
-    if (key === "accepts" && Array.isArray(value)) {return value.map(numberOf)}
-    if (Array.isArray(value)) {return value.map(element => pointerNumbers(file, element))}
-    if (value !== null && typeof value === "object") {
-        return Object.fromEntries(Object.entries(value).map(([entryKey, entry]) => [entryKey, pointerNumbers(file, entry, entryKey)]))
-    }
-    return value
+export const pointerNumbers = (file: string, value: unknown): unknown => {
+    const result = tryCatch(() => PluginSchemas.pointerNumbers(value))
+    if (result.status === "failure") {throw new Error(`${file}: ${result.error instanceof Error ? result.error.message : String(result.error)}`)}
+    return result.value
 }
 
 // the plugin's schema.json next to its plugin.json, the catalogue carries a copy (plans/opendaw-plugins.md, section 4)

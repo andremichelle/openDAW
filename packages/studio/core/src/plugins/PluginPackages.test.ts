@@ -1,0 +1,123 @@
+// @vitest-environment node
+// One way to run a plugin (plans/opendaw-plugin-fold.md, step 7): from its unpacked files or from its .odplug, the
+// files are the same bytes and the schema is the catalogue's.
+import {readFileSync} from "node:fs"
+import * as path from "node:path"
+import {describe, expect, it} from "vitest"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
+import {archive, PackedFile} from "../../../stock-plugins/scripts/pack"
+import {PluginPackages} from "./PluginPackages"
+import {TarArchives} from "./TarArchives"
+
+const STOCK = path.resolve(__dirname, "../../../stock-plugins")
+const FOLD_ODPLUG = path.join(STOCK, "dist/odplug/opendaw.fold-1.0.0.odplug")
+const FOLD_BUILT = path.join(STOCK, "dist/plugins/opendaw.fold")
+const FOLD_SOURCE = path.resolve(STOCK, "../../../crates/stock-devices/device-fold")
+
+const bufferOf = (bytes: Uint8Array): ArrayBuffer => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+const fetchBytes = async (url: string): Promise<Uint8Array> => new Uint8Array(await (await fetch(url)).arrayBuffer())
+const encode = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
+
+const TOY = {
+    id: "acme.toy", key: "Toy", version: "1.0.0", kind: "audio-effect", name: "Toy", icon: "Flask", brief: "b",
+    description: "d", manual: "m", tags: ["test"], boxType: "acme.toy:ToyDeviceBox", module: "dsp.wasm"
+}
+const TOY_SCHEMA = {
+    class: {name: "acme.toy:ToyDeviceBox", fields: {1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true}}},
+    tags: {"device-type": "audio-effect"}
+}
+const toy = (manifest: unknown, schema: unknown = TOY_SCHEMA, extra: ReadonlyArray<PackedFile> = []): ArrayBuffer => bufferOf(archive([
+    {path: "plugin.json", bytes: encode(manifest)}, {path: "schema.json", bytes: encode(schema)},
+    {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109])}, ...extra
+]))
+
+describe("PluginPackages", () => {
+    it("runs Fold unpacked from the served base, by id and by box type", () => {
+        expect(PluginPackages.byId("opendaw.fold").isEmpty()).toBe(true)
+        expect(PluginPackages.moduleUrl("FoldDeviceBox")).toBeNull()
+        expect(PluginPackages.moduleUrls()).toEqual({})
+        PluginPackages.serveUnpacked("https://studio.test/plugins/")
+        const fold = PluginPackages.byId("opendaw.fold").unwrap("fold")
+        expect(fold.source).toBe("unpacked")
+        expect(fold.url("editor.js")).toBe("https://studio.test/plugins/opendaw.fold/editor.js")
+        expect(PluginPackages.moduleUrl("FoldDeviceBox")).toBe("https://studio.test/plugins/opendaw.fold/device_fold.wasm")
+        expect(PluginPackages.moduleUrls()).toEqual({FoldDeviceBox: "https://studio.test/plugins/opendaw.fold/device_fold.wasm"})
+        expect(PluginPackages.byId("acme.none").isEmpty()).toBe(true)
+        expect(PluginPackages.moduleUrl("TapeDeviceBox")).toBeNull()
+    })
+    it("runs Fold from its .odplug: the same files, the same manifest and schema as the catalogue", async () => {
+        const fold = await PluginPackages.install(bufferOf(readFileSync(FOLD_ODPLUG)))
+        expect(fold.source).toBe("packed")
+        const {schema, ...manifest} = fold.manifest
+        const {schema: copy, ...stock} = PluginCatalogue.byBoxType("FoldDeviceBox").unwrap("fold")
+        expect(JSON.stringify(schema)).toBe(JSON.stringify(copy))
+        expect(manifest).toEqual({...stock, workers: []})
+        expect(PluginPackages.byId("opendaw.fold").unwrap("fold")).toBe(fold)
+        expect(PluginPackages.byBoxType("FoldDeviceBox").unwrap("fold")).toBe(fold)
+        const moduleUrl = PluginPackages.moduleUrl("FoldDeviceBox") ?? ""
+        expect(moduleUrl.startsWith("blob:")).toBe(true)
+        expect(PluginPackages.moduleUrls()).toEqual({FoldDeviceBox: moduleUrl})
+        for (const file of ["device_fold.wasm", "editor.js", "types.d.ts"]) {
+            expect(Buffer.from(await fetchBytes(fold.url(file))).equals(readFileSync(path.join(FOLD_BUILT, file))), file).toBe(true)
+        }
+        expect(Buffer.from(await fetchBytes(fold.url("schema.json"))).equals(readFileSync(path.join(FOLD_SOURCE, "schema.json")))).toBe(true)
+        expect(() => fold.url("nothing.js")).toThrow(/opendaw.fold: nothing.js is not in the plugin/)
+    })
+    it("runs a plugin the catalogue does not know, its editor and workers included", async () => {
+        const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", workers: ["loader.wasm"]}, TOY_SCHEMA, [
+            {path: "editor.js", bytes: new TextEncoder().encode("export default () => null")},
+            {path: "loader.wasm", bytes: new Uint8Array([1])}
+        ]))
+        expect(plugin.manifest.editor).toBe("editor.js")
+        expect(plugin.manifest.workers).toEqual(["loader.wasm"])
+        expect(plugin.manifest.schema?.class.fields[1]).toEqual({type: "pointer", name: "host", pointerType: expect.any(Number), mandatory: true})
+        expect(PluginPackages.moduleUrl("acme.toy:ToyDeviceBox")).toBe(plugin.url("dsp.wasm"))
+        expect(Object.keys(PluginPackages.moduleUrls()).sort()).toEqual(["FoldDeviceBox", "acme.toy:ToyDeviceBox"])
+        expect((await (await fetch(plugin.url("editor.js"))).blob()).type).toBe("text/javascript")
+        const bare = await PluginPackages.install(toy({...TOY, tags: undefined}))
+        expect(bare.manifest.tags).toEqual([])
+        expect(bare.manifest.editor).toBeUndefined()
+    })
+    it("refuses a plugin that is incomplete or does not match the catalogue", async () => {
+        await expect(PluginPackages.install(bufferOf(archive([{path: "plugin.json", bytes: encode(TOY)}]))))
+            .rejects.toThrow(/The plugin has no schema.json/)
+        await expect(PluginPackages.install(toy({...TOY, id: 7}))).rejects.toThrow(/'id' must be a string/)
+        await expect(PluginPackages.install(toy({...TOY, kind: "utility"}))).rejects.toThrow(/'kind' must be/)
+        await expect(PluginPackages.install(toy({...TOY, tags: "test"}))).rejects.toThrow(/'tags' must be a list/)
+        await expect(PluginPackages.install(toy({...TOY, workers: [1]}))).rejects.toThrow(/'workers' must be a list/)
+        await expect(PluginPackages.install(toy(TOY, {class: {name: "Other", fields: {}}})))
+            .rejects.toThrow(/schema.json declares 'Other', plugin.json 'acme.toy:ToyDeviceBox'/)
+        await expect(PluginPackages.install(toy(TOY, {fields: {}}))).rejects.toThrow(/declares 'undefined'/)
+        await expect(PluginPackages.install(toy({...TOY, editor: "editor.js"}))).rejects.toThrow(/editor.js is not in the plugin/)
+        await expect(PluginPackages.install(toy({...TOY, id: "opendaw.fold", boxType: "FoldDeviceBox"},
+            {...TOY_SCHEMA, class: {...TOY_SCHEMA.class, name: "FoldDeviceBox"}})))
+            .rejects.toThrow(/opendaw.fold 1.0.0: its schema differs from the one this studio was built with/)
+    })
+})
+
+describe("TarArchives", () => {
+    it("reads GNU long names and prefixed names, skips other entries and refuses a broken header", () => {
+        const header = (name: string, size: number, type: string, prefix: string = ""): Uint8Array => {
+            const block = new Uint8Array(512)
+            block.set(new TextEncoder().encode(name), 0)
+            block.set(new TextEncoder().encode(`${size.toString(8).padStart(11, "0")}\0`), 124)
+            block.set(new TextEncoder().encode(type), 156)
+            block.set(new TextEncoder().encode(prefix), 345)
+            return block
+        }
+        const data = (text: string): Uint8Array => {
+            const block = new Uint8Array(512)
+            block.set(new TextEncoder().encode(text))
+            return block
+        }
+        const long = "d/".repeat(60) + "file.txt"
+        const tar = new Uint8Array([
+            ...header("././@LongLink", long.length, "L"), ...data(long), ...header("ignored", 1, "0"), ...data("a"),
+            ...header("dir", 0, "5"), ...header("b.txt", 1, "\0", "sub"), ...data("b"), ...new Uint8Array(1024)
+        ])
+        expect(TarArchives.untar(tar).map(({path}) => path)).toEqual([long, "sub/b.txt"])
+        const broken = header("x", 0, "0")
+        broken.set(new TextEncoder().encode("zz"), 124)
+        expect(() => TarArchives.untar(new Uint8Array([...broken, ...new Uint8Array(1024)]))).toThrow(/malformed tar header/)
+    })
+})

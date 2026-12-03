@@ -15,7 +15,10 @@ Status: the format is being built step by step. Parts marked **not available yet
 3. A plugin is complete in itself. Its box schema, its DSP, its editor and its workers belong to it.
 4. As one file a plugin is `<id>-<version>.odplug`, a `.tar.gz` of `plugin.json`, `schema.json`, its DSP module, its
    editor, `types.d.ts` and its workers, flat, by the names its manifest gives them. The stock plugins ship unpacked
-   with the studio. **Loading an `.odplug` into the studio is not available yet.**
+   with the studio. The studio runs a plugin from either the same way (`PluginPackages` of `@opendaw/studio-core`):
+   `install(bytes)` reads an `.odplug`, refuses it when a file its manifest names is missing or when a stock plugin's
+   schema differs from the studio's copy, and runs the plugin from its files. **Installing from the studio's interface
+   and keeping an installed plugin across reloads are not available yet.**
 
 ## The folder
 

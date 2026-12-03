@@ -36,6 +36,7 @@ import {WclapBundles} from "./wclap"
 import {AudioWorklets} from "./AudioWorklets"
 import {MIDIReceiver} from "./midi"
 import {MixdownSection} from "./MixdownSection"
+import {PluginPackages} from "./plugins/PluginPackages"
 import {RenderQuantum} from "./RenderQuantum"
 
 // The engine worker every offline render runs in: the wasm engine, installed by `WasmEngine.install`.
@@ -220,7 +221,7 @@ export class OfflineEngineRenderer {
                 controlFlagsBuffer,
                 project: source.toArrayBuffer(),
                 exportConfiguration: optExportConfiguration.unwrapOrUndefined(),
-                variant: engine.attachment,
+                variant: {...engine.attachment, pluginModules: PluginPackages.moduleUrls()},
                 fetchSample: true,
                 schemas: SchemaRegistry.schemaList(),
                 placeholders: SchemaRegistry.placeholderList()

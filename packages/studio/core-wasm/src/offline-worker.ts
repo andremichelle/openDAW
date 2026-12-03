@@ -159,7 +159,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // User scripts read the `sampleRate` global (an AudioWorkletGlobalScope built-in); provide it
             // in this worker so the scriptable devices behave exactly as in the worklet.
             ;(globalThis as unknown as {sampleRate: number}).sampleRate = config.sampleRate
-            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>, pluginsUrl?: Nullable<string>}
+            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>, pluginModules?: Record<string, string>}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
             const messenger = Messenger.for(enginePort)
@@ -324,7 +324,8 @@ Communicator.executor<OfflineEngineProtocol>(
                 drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate, onError,
                     config.fetchSample === true)
                 drainDeviceRequests(engine, memory,
-                    boxType => fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices, variant.pluginsUrl ?? null),
+                    boxType => fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices,
+                        plugin => variant.pluginModules?.[plugin] ?? null),
                     link, pending, onError, drainRequests, message => engineToClient.log(message))
             }
             drainRequests()

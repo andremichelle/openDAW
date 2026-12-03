@@ -41,7 +41,7 @@ import {ReportNames} from "@/errors/ReportNames"
 import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
-import {SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
+import {PluginPackages, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
@@ -111,9 +111,9 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         offlineWorkerUrl: wasmOfflineWorkerUrl,
         wasmUrl: `${import.meta.env.BASE_URL}wasm-engine`,
         extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}],
-        jobWorkerUrl: JobWorkerUrl,
-        pluginsUrl: `${import.meta.env.BASE_URL}plugins`
+        jobWorkerUrl: JobWorkerUrl
     })
+    PluginPackages.serveUnpacked(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href)
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()
         Dialogs.info({

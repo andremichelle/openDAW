@@ -8,7 +8,7 @@ import {isDefined, MutableObservableOption, Nullable, Terminable} from "@opendaw
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, Project, SampleLoadEvent} from "@opendaw/studio-core"
+import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
 import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WorkletProbe} from "./WorkletProbe"
@@ -36,8 +36,6 @@ export type WasmEngineUrls = {
     extraDevices?: ReadonlyArray<ExtraDevice>
     // The worker script of @opendaw/lib-wasm-worker (its worker.js) served by the host, it runs the plugin workers.
     jobWorkerUrl?: string
-    // Base URL serving the stock plugins @opendaw/stock-plugins builds (its dist/plugins/): `${pluginsUrl}/<id>/<module>`.
-    pluginsUrl?: string
 }
 
 export namespace WasmEngine {
@@ -83,12 +81,11 @@ export namespace WasmEngine {
     export const install = (urls: WasmEngineUrls): void => {
         config.wrap(urls)
         const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
-        const pluginsUrl = isDefined(urls.pluginsUrl) ? new URL(urls.pluginsUrl, location.href).href.replace(/\/$/, "") : null
         jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl))
         // The OFFLINE render path (mixdown/stems/freeze/benchmarks): the worker self-loads the wasm
         // artifacts from `wasmUrl`, so no preloading is needed here.
         OfflineEngineRenderer.install(urls.offlineWorkerUrl,
-            {wasmUrl: urls.wasmUrl, extraDevices: urls.extraDevices ?? [], jobWorkerUrl, pluginsUrl})
+            {wasmUrl: urls.wasmUrl, extraDevices: urls.extraDevices ?? [], jobWorkerUrl})
         EngineVariant.install((): EngineWorkletVariant => {
             const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} =
                 modules.unwrap("WasmEngine.ensureReady must succeed before an engine boots")
@@ -113,10 +110,10 @@ export namespace WasmEngine {
     // the source checksum against the engine's rolling checksum and escalates a divergence.
     const CHECKSUM_INTERVAL_MS = 1_000
     const connectSync = (messenger: Messenger, project: Project): Terminable => {
-        const {wasmUrl, extraDevices, pluginsUrl} = config.unwrap("WasmEngine.install must run before an engine boots")
+        const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
             fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> =>
-                fetchDeviceModule(wasmUrl, boxType, extraDevices, pluginsUrl ?? null),
+                fetchDeviceModule(wasmUrl, boxType, extraDevices, PluginPackages.moduleUrl),
             requestWorker: (boxType: string, index: number): void => {
                 jobWorkers.unwrap("WasmEngine.install").open(boxType, index).then(
                     port => workers.workerConnected(boxType, index, port),

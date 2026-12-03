@@ -1,4 +1,4 @@
-import {isAbsent, isDefined, isNull, Nullable} from "@opendaw/lib-std"
+import {Func, isAbsent, isDefined, isNotNull, Nullable} from "@opendaw/lib-std"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 
 // The engine boots alone, each stock device module is fetched and linked when the engine first meets its box.
@@ -151,16 +151,16 @@ const fetchBytes = (url: string): Promise<ArrayBuffer> => fetch(url).then(respon
     ? response.arrayBuffer()
     : Promise.reject(new Error(`Could not load wasm module '${url}' (${response.status} ${response.statusText})`)))
 
-// The module bytes of one device box type, null when no module realizes it. `pluginsBase` serves the stock plugins.
+// The module bytes of one device box type, null when no module realizes it. `pluginModule` tells where a plugin's
+// module is (the studio's PluginPackages), unpacked or from its .odplug.
 export const fetchDeviceModule = async (base: string, boxType: string, extraDevices: ReadonlyArray<ExtraDevice> = [],
-                                        pluginsBase: Nullable<string> = null): Promise<Nullable<ArrayBuffer>> => {
+                                        pluginModule: Func<string, Nullable<string>> = () => null): Promise<Nullable<ArrayBuffer>> => {
     const stock = DEVICES.find(device => device.boxType === boxType)
     if (isDefined(stock)) {return fetchBytes(`${base}${stock.url}`)}
-    const plugin = PLUGIN_DEVICES.find(device => device.boxType === boxType)
-    if (isDefined(plugin)) {
-        return isNull(pluginsBase)
-            ? Promise.reject(new Error(`No plugins are served, '${boxType}' cannot be loaded`))
-            : fetchBytes(`${pluginsBase}${plugin.url}`)
+    const url = pluginModule(boxType)
+    if (isNotNull(url)) {return fetchBytes(url)}
+    if (PLUGIN_DEVICES.some(device => device.boxType === boxType)) {
+        return Promise.reject(new Error(`No plugins are served, '${boxType}' cannot be loaded`))
     }
     const extra = extraDevices.find(device => device.boxType === boxType)
     return isDefined(extra) ? fetchBytes(extra.url) : null
