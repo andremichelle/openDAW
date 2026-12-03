@@ -42,7 +42,6 @@ import {
     TunerDeviceBox,
     VelocityDeviceBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
@@ -399,8 +398,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "WaveshaperDeviceBox",
-        create: ({boxGraph}, hostField, index): WaveshaperDeviceBox =>
-            WaveshaperDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "WaveshaperDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Waveshaper")
                 box.index.setValue(index)
                 box.host.refer(hostField)

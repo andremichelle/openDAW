@@ -86,6 +86,8 @@ describe("plugin types", () => {
             11: {type: "float32", name: "gain", constraints: "decibel", unit: "dB"},
             12: {type: "int32", name: "rate", constraints: {values: [1, 2, 4]}},
             13: {type: "string", name: "title"},
+            18: {type: "string", name: "shape", value: "a", values: ["a", "b"]},
+            19: {type: "string", name: "curve", values: ["x"], description: "The curve"},
             14: {type: "pointer", name: "target"},
             15: {type: "field", name: "input"},
             16: {type: "matrix", name: "grid"},
@@ -104,6 +106,8 @@ describe("plugin types", () => {
         expect(text).toContain("readonly target: PointerField<PointerTypes>")
         expect(text).toContain("readonly input: Field<PointerTypes>")
         expect(text).toContain("readonly grid: Field\n")
+        expect(text).toContain('/** shape: default "a" (one of "a", "b") */')
+        expect(text).toContain('/** The curve (one of "x") */')
         expect(text).not.toContain("flag")
     })
     it("writes types.d.ts next to each plugin's other files", () => {

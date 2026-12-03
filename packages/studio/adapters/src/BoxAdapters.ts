@@ -133,7 +133,6 @@ import {
     VelocityDeviceBox,
     VocoderDeviceBox,
     WarpMarkerBox,
-    WaveshaperDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
@@ -251,7 +250,6 @@ import {NeuralAmpDeviceBoxAdapter} from "./devices/audio-effects/NeuralAmpDevice
 import {WclapDeviceBoxAdapter} from "./devices/audio-effects/WclapDeviceBoxAdapter"
 import {WclapMidiEffectBoxAdapter} from "./devices/midi-effects/WclapMidiEffectBoxAdapter"
 import {WclapInstrumentBoxAdapter} from "./devices/instruments/WclapInstrumentBoxAdapter"
-import {WaveshaperDeviceBoxAdapter} from "./devices/audio-effects/WaveshaperDeviceBoxAdapter"
 import {WerkstattDeviceBoxAdapter} from "./devices/audio-effects/WerkstattDeviceBoxAdapter"
 import {NeuralAmpModelBoxAdapter} from "./nam/NeuralAmpModelBoxAdapter"
 import {AudioPitchStretchBoxAdapter} from "./audio/AudioPitchStretchBoxAdapter"
@@ -440,7 +438,6 @@ export class BoxAdapters implements Terminable {
             visitValueRegionBox: (box: ValueRegionBox) => new ValueRegionBoxAdapter(this.#context, box),
             visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => new VaporisateurDeviceBoxAdapter(this.#context, box),
             visitVocoderDeviceBox: (box: VocoderDeviceBox) => new VocoderDeviceBoxAdapter(this.#context, box),
-            visitWaveshaperDeviceBox: (box: WaveshaperDeviceBox) => new WaveshaperDeviceBoxAdapter(this.#context, box),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
             visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
             visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box),

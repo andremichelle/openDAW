@@ -933,23 +933,6 @@ export interface VocoderEffect extends AudioEffect, SideChainable {
 }
 
 /**
- * Nonlinear waveshaping distortion
- * @group Audio Effects
- */
-export interface WaveshaperEffect extends AudioEffect {
-    /** Always "Waveshaper" */
-    readonly key: "Waveshaper"
-    /** Transfer function (default "hardclip") */
-    equation: "hardclip" | "cubicSoft" | "tanh" | "sigmoid" | "arctan" | "asymmetric"
-    /** Input gain in dB (0 to 40, default 0) */
-    inputGain: float
-    /** Output gain in dB (-24 to 24, default 0) */
-    outputGain: float
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: unitValue
-}
-
-/**
  * Scriptable audio effect. See {@link ScriptDevice}
  * @group Audio Effects
  */
@@ -1161,8 +1144,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "Tidal": TidalEffect
     /** {@link VocoderEffect} */
     "Vocoder": VocoderEffect
-    /** {@link WaveshaperEffect} */
-    "Waveshaper": WaveshaperEffect
     /** {@link WerkstattEffect} */
     "Werkstatt": WerkstattEffect
     /** {@link SinkEffect} */

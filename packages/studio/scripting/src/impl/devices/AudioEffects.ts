@@ -23,14 +23,13 @@ import {
     StereoToolDeviceBox,
     TidalDeviceBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     WerkstattDeviceBox,
     ModularDeviceBox,
     UnknownAudioEffectDeviceBox,
     WclapDeviceBox,
     AudioFxBundlerBox
 } from "@opendaw/studio-boxes"
-import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField} from "@opendaw/lib-box"
+import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField, StringField} from "@opendaw/lib-box"
 import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
 import {asInstanceOf, bipolar, float, int, isNull, Nullable, panic, unitValue} from "@opendaw/lib-std"
@@ -69,11 +68,10 @@ import {
     StereoToolEffect,
     TidalEffect,
     VocoderEffect,
-    WaveshaperEffect,
     WerkstattEffect, UnsupportedAudioEffect,
     AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
-import {FoldEffect} from "../../PluginApi"
+import {FoldEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
 import {EffectChain, EffectDeviceBox, EffectFacade} from "./EffectChain"
@@ -477,21 +475,30 @@ export class VocoderEffectImpl extends SideChainableEffect<VocoderDeviceBox> imp
     }
 }
 
-export class WaveshaperEffectImpl extends AudioEffectFacade<WaveshaperDeviceBox> implements WaveshaperEffect {
+export class WaveshaperEffectImpl extends AudioEffectFacade<EffectDeviceSchemaBox> implements WaveshaperEffect {
     readonly key = "Waveshaper" as const
     declare inputGain: float
     declare outputGain: float
     declare mix: unitValue
+    readonly #equation: StringField
 
-    constructor(context: Context, box: WaveshaperDeviceBox) {
+    constructor(context: Context, box: EffectDeviceSchemaBox) {
         super(context, box)
-        this.bind({inputGain: box.inputGain, outputGain: box.outputGain, mix: box.mix})
+        this.#equation = DeviceFields.typed(box, "equation", StringField)
+        this.bind({
+            inputGain: DeviceFields.typed(box, "inputGain", Float32Field),
+            outputGain: DeviceFields.typed(box, "outputGain", Float32Field),
+            mix: DeviceFields.typed(box, "mix", Float32Field)
+        })
     }
 
-    get equation(): Waveshaper.Equation {return this.box.equation.getValue() as Waveshaper.Equation}
+    get equation(): Waveshaper.Equation {
+        const name = this.#equation.getValue()
+        return Waveshaper.Equations.find(equation => equation === name) ?? "tanh"
+    }
     set equation(value: Waveshaper.Equation) {
         const validated = Guard.oneOf(Guard.string(value, "equation"), Waveshaper.Equations, "equation")
-        this.context.edit(() => this.box.equation.setValue(validated))
+        this.context.edit(() => this.#equation.setValue(validated))
     }
 }
 
@@ -673,7 +680,7 @@ export namespace AudioEffectImpls {
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof TidalDeviceBox) {return new TidalEffectImpl(context, box)}
         if (box instanceof VocoderDeviceBox) {return new VocoderEffectImpl(context, box)}
-        if (box instanceof WaveshaperDeviceBox) {return new WaveshaperEffectImpl(context, box)}
+        if (box instanceof EffectDeviceSchemaBox && box.name === "WaveshaperDeviceBox") {return new WaveshaperEffectImpl(context, box)}
         if (box instanceof WerkstattDeviceBox) {return new WerkstattEffectImpl(context, box)}
         if (box instanceof AudioEffectCompositeBox) {return new AudioEffectCompositeImpl(context, box)}
         if (box instanceof StereoCompositeBox) {return new StereoSplitEffectImpl(context, box)}

@@ -1,6 +1,7 @@
 {
     "id": "opendaw.waveshaper",
     "key": "Waveshaper",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Waveshaper",
     "icon": "Curve",
@@ -12,5 +13,6 @@
         "saturation"
     ],
     "boxType": "WaveshaperDeviceBox",
-    "module": "device_waveshaper.wasm"
+    "module": "device_waveshaper.wasm",
+    "editor": "editor.js"
 }

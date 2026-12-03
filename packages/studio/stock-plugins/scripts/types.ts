@@ -26,15 +26,16 @@ const baseOf = (schema: Json): string => {
 
 // what a field's doc comment says when its parameter entry has no description: its range, unit and default
 const documentationOf = (field: Json): string => {
-    const description = object(field.parameter).description
-    if (typeof description === "string") {return description}
+    const description = object(field.parameter).description ?? field.description
+    const values = Array.isArray(field.values) ? ` (one of ${field.values.map(value => JSON.stringify(value)).join(", ")})` : ""
+    if (typeof description === "string") {return `${description}${values}`}
     const constraints = field.constraints
     const unit = typeof field.unit === "string" && field.unit !== "" ? ` ${field.unit}` : ""
     const range = typeof constraints === "string" ? `${constraints}${unit}`
         : isJson(constraints) && typeof constraints.length === "number" ? `0 to ${constraints.length - 1}${unit}`
             : isJson(constraints) && Array.isArray(constraints.values) ? `one of ${constraints.values.join(", ")}${unit}`
                 : isJson(constraints) ? `${String(constraints.min)} to ${String(constraints.max)}${unit}` : unit.trim()
-    const value = field.value !== undefined ? `default ${JSON.stringify(field.value)}` : ""
+    const value = field.value !== undefined ? `default ${JSON.stringify(field.value)}${values}` : ""
     return [String(field.name), [range, value].filter(part => part !== "").join(", ")].filter(part => part !== "").join(": ")
 }
 

@@ -77,6 +77,8 @@ export type BooleanFieldSchema<E extends PointerTypes> = Referencable<E> & {
 export type StringFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "string"
     value?: string
+    values?: ReadonlyArray<string> // the only values it takes, chosen from a list
+    description?: string // the doc text of the generated script and SDK declarations
 }
 export type BytesFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "bytes"

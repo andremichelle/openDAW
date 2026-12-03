@@ -1,4 +1,4 @@
-import type {Exec, Lifecycle, Procedure, unitValue} from "@opendaw/lib-std"
+import type {Exec, Func, Lifecycle, Procedure, unitValue} from "@opendaw/lib-std"
 import type {DeviceSchemaBox, PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
 import type {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
@@ -54,6 +54,9 @@ export namespace PluginEditorContext {
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
         radioGroup(field: PrimitiveField<number, PointerTypes>, choices: ReadonlyArray<Choice>): HTMLElement
+        // a menu choosing the string field's value from `values`, shown by `label`
+        dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
+                 options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
         canvas(paint: Procedure<Canvas>): Display
     }
 

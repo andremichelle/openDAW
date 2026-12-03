@@ -23,7 +23,6 @@ import {
     TrackBox,
     ValueEventCollectionBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     CaptureAudioBox,
     CaptureMidiBox
 } from "@opendaw/studio-boxes"
@@ -150,7 +149,7 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Waveshaper",
-        addToUnit: (boxGraph, unit) => WaveshaperDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "WaveshaperDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

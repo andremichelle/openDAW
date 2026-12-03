@@ -20,6 +20,7 @@ import {ParameterToggleButton} from "@/ui/devices/ParameterToggleButton"
 import {RadioGroup} from "@/ui/components/RadioGroup"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper"
 import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DropDown} from "@/ui/composite/DropDown"
 
 // The host's side of the plugin framework: the context a plugin's editor draws its controls area with, built on the
 // house components (plans/opendaw-plugin-fold.md, section 3).
@@ -55,6 +56,14 @@ export namespace PluginEditorContexts {
                                 appearance={{framed: true}}
                                 model={EditWrapper.forValue(editing, field)}
                                 elements={choices.map(({value, label}) => ({value, element: (<span>{label}</span>)}))}/>
+                ),
+                dropDown: (field, values, options) => (
+                    <DropDown lifecycle={lifecycle}
+                              owner={EditWrapper.forValue(editing, field)}
+                              provider={() => values}
+                              appearance={{framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
+                              mapping={options?.label ?? (value => value)}
+                              width={options?.width}/>
                 ),
                 canvas: paint => {
                     const element: HTMLCanvasElement = <canvas/>

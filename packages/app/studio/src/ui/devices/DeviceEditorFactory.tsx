@@ -68,7 +68,6 @@ import {
     VaporisateurDeviceBox,
     VelocityDeviceBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
@@ -142,7 +141,6 @@ import {
     VaporisateurDeviceBoxAdapter,
     VelocityDeviceBoxAdapter,
     VocoderDeviceBoxAdapter,
-    WaveshaperDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter,
     ZeitgeistDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
@@ -584,12 +582,6 @@ export namespace DeviceEditorFactory {
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, VocoderDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            )),
-            visitWaveshaperDeviceBox: (box: WaveshaperDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/WaveshaperDeviceEditor"), ({WaveshaperDeviceEditor}) => (
-                <WaveshaperDeviceEditor lifecycle={lifecycle}
-                                        service={service}
-                                        adapter={service.project.boxAdapters.adapterFor(box, WaveshaperDeviceBoxAdapter)}
-                                        deviceHost={deviceHost}/>
             )),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/WerkstattDeviceEditor"), ({WerkstattDeviceEditor}) => (
                 <WerkstattDeviceEditor lifecycle={lifecycle}

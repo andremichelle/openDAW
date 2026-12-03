@@ -33,7 +33,6 @@ import {
     TidalDeviceBox,
     VelocityDeviceBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     WerkstattDeviceBox,
     RootBox,
     ZeitgeistDeviceBox
@@ -48,7 +47,7 @@ export type MIDIEffectBox =
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | CrusherDeviceBox | DattorroReverbDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
-    | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox | WaveshaperDeviceBox
+    | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
 
@@ -386,7 +385,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Waveshaper":
-                return WaveshaperDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "WaveshaperDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

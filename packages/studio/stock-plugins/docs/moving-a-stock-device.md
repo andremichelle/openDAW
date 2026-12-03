@@ -29,15 +29,18 @@ crates/stock-devices/device-<name>/
    (`PluginAudioEffectAdapter`, `PluginInstrumentAdapter`, `PluginMidiEffectAdapter`) take over.
 3. **Create through the schema.** Every place that created the box creates it with `PluginDevices.createEffect` or
    `createInstrument` and sets fields by name (`box.field("drive")`): the device factory (`core/src/EffectFactories`,
-   `adapters/src/factories/InstrumentFactories`, `PluginCatalogue.factoryOf(key)` for the menu facts), the scripting `DeviceBoxes`, `DeviceBenchmark`, the
-   core-wasm test helper. Code that tested `instanceof <Name>DeviceBox` tests the schema box class and its `name`.
+   `adapters/src/factories/InstrumentFactories`, `PluginCatalogue.factoryOf(key)` for the menu facts), the scripting
+   `DeviceBoxes`, `DeviceBenchmark`, the core-wasm test helper. Code that tested `instanceof <Name>DeviceBox` tests
+   the schema box class and its `name`.
 4. **Script facade.** The script declaration is generated from the schema (`scripting/scripts/plugin-api.ts` into
    `PluginApi.ts`), the facade in `scripting/src/impl/devices` implements it on the schema box. The generator knows
-   audio effects only, an instrument or a MIDI effect adds its kind to `KINDS` first.
+   audio effects only, an instrument or a MIDI effect adds its kind to `KINDS` first. A string field with `values`
+   becomes a union of them, a `unipolar` number `unitValue`, so the declaration stays the hand-written one.
 5. **Editor.** Rewrite the editor against `PluginEditorContext` alone: parameters and fields by name, `ui.knob`,
-   `ui.toggle`, `ui.radioGroup`, `ui.canvas`, `theme`, `edit`. No studio imports beyond lib-std, lib-jsx and lib-dom
-   (the shared libraries), pure helpers are bundled. Move it to `editor/`, name it in plugin.json (`"editor":
-   "editor.js"`), delete the studio's editor and its `DeviceEditorFactory` entry. Same geometry as before.
+   `ui.toggle`, `ui.radioGroup`, `ui.dropDown`, `ui.canvas`, `theme`, `edit`. A control the context lacks is added
+   to it (Waveshaper added `ui.dropDown`), never imported from the studio. No studio imports beyond lib-std, lib-jsx
+   and lib-dom (the shared libraries), pure helpers are bundled. Move it to `editor/`, name it in plugin.json
+   (`"editor": "editor.js"`), delete the studio's editor and its `DeviceEditorFactory` entry. Same geometry as before.
 6. **DSP.** Remove the crate from `DEVICE_CRATES` in `core-wasm/build-wasm.sh`. `@opendaw/stock-plugins` builds every
    stock device with a `schema.json` (`scripts/dsp.ts`, the engine's flags), the engine fetches it through
    `PluginPackages`. A worker the device uses is listed in `workers` and built the same way.
@@ -48,12 +51,15 @@ crates/stock-devices/device-<name>/
 ## Checks
 
 1. Type-check and tests of every touched package, 100 percent coverage of new and rewritten files.
-2. **Old projects:** a project saved by the previous build (a fixture like `adapters/src/plugins/fixtures/FoldProject.od`
-   with its checksum) opens and saves byte identical. `test-files/all-boxes.od` and the Rust fixtures stay identical.
+2. **Old projects:** write the fixtures with the generated class before deleting it. A project saved by the previous
+   build (like `adapters/src/plugins/fixtures/WaveshaperProject.od` with its checksum) opens and saves byte identical.
+   Regenerate the Rust fixtures (`UPDATE_FIXTURES=1` on `SchemaEncoding.test.ts`) and `test-files/all-boxes.od`
+   (`npm run generate-all-boxes -w @opendaw/studio-adapters`): every box keeps its fields, only the ids of the boxes
+   after the moved one shift, and the Rust tests pass.
 3. **Renders:** the core-wasm render and parameter parity tests of the device pass unchanged, the module built by
    `@opendaw/stock-plugins` is byte identical to the one core-wasm built (`shasum` both before removing the crate).
 4. **Live Room:** a peer on the previous build and a peer on this build edit the device together (like
-   `core/src/ysync/FoldPluginRoom.test.ts`).
+   `core/src/ysync/WaveshaperPluginRoom.test.ts`).
 5. **Presets and scripts:** the device's presets load, a script creates and edits it (scripting tests).
 6. **Package:** the `.odplug` unpacks to the built files (`stock-plugins` tests), the device runs from it bit identical
    (like `core-wasm/test/plugin-package.test.ts`).

@@ -69,6 +69,8 @@ The device's box type: one record of fields, each with a numeric key, a name, a 
    `center` value), `labels` for stepped values, `fractionDigits`, `anchor` (where a bipolar knob grows from), `unit`
    (the unit shown, when it differs from the field's) and `description` (the documentation of the field for scripts
    and the SDK).
+7. **A string field chosen from a list** names its choices in `values` and documents itself in `description`. Scripts
+   accept only those values, the editor offers them with `ui.dropDown`.
 
 ## Naming
 
@@ -83,8 +85,8 @@ nothing else about its plugins.
 2. The editor is an ES module whose default export gets the `PluginEditorContext` and returns the controls area:
    `export default (context: PluginEditorContext): HTMLElement`.
 3. Everything the editor uses from the studio comes through the context: parameters and plain fields by name, edits
-   as one undo step, the house controls (knob, toggle, radio group, canvas), the theme colours. The reference has the
-   whole context.
+   as one undo step, the house controls (knob, toggle, radio group, drop-down, canvas), the theme colours. The
+   reference has the whole context.
 4. The editor is written in TypeScript with lib-jsx (`createElement`). lib-std, lib-jsx and lib-dom are not bundled,
    the host hands the editor the studio's own instances. Pure helpers (the math of lib-dsp, for example) are bundled
    into `editor.js`.

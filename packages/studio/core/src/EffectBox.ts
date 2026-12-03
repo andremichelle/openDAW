@@ -32,7 +32,6 @@ import {
     UnknownMidiEffectDeviceBox,
     VelocityDeviceBox,
     VocoderDeviceBox,
-    WaveshaperDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox,
@@ -48,6 +47,6 @@ export type EffectBox =
     | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
     | TunerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CrusherDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox
-    | WaveshaperDeviceBox | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
+    | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
     | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox
     | EffectDeviceSchemaBox | EffectDevicePlaceholderBox
