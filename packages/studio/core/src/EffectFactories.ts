@@ -47,7 +47,7 @@ import {
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads, PluginCatalogue} from "@opendaw/studio-adapters"
+import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
 import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
@@ -386,7 +386,7 @@ export namespace EffectFactories {
         type: "audio",
         boxName: "FoldDeviceBox",
         create: ({boxGraph}, hostField, index): DeviceSchemaBox =>
-            PluginCatalogue.createDevice(boxGraph, "FoldDeviceBox", UUID.generate(), (box) => {
+            PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Fold")
                 box.index.setValue(index)
                 box.host.refer(hostField)

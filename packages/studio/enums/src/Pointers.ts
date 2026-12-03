@@ -84,5 +84,4 @@ export enum Pointers {
     FxBundlerMacro,
     FxBundlerMapping,
     MacroMapping,
-    PluginRef,
 }

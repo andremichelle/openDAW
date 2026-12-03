@@ -1,6 +1,7 @@
 {
     "id": "opendaw.fold",
     "key": "Fold",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Fold",
     "icon": "Fold",

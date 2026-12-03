@@ -44,6 +44,13 @@ export const checkUnique = (manifests: ReadonlyArray<{ file: string, manifest: R
     }
 }
 
+// a plugin with a schema names its build: major.minor.patch
+export const checkVersion = (file: string, version: unknown): void => {
+    if (typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) {
+        throw new Error(`${file}: a plugin with a schema needs a version major.minor.patch, not '${String(version)}'`)
+    }
+}
+
 // a manifest's kind and its worker modules
 export const checkManifest = (file: string, manifest: { kind?: unknown, workers?: unknown }): void => {
     if (typeof manifest.kind !== "string" || !KINDS.includes(manifest.kind)) {throw new Error(`${file}: unknown kind '${String(manifest.kind)}'`)}
@@ -61,6 +68,7 @@ export const renderStockPlugins = (): string => {
         .map(file => {
             const manifest = JSON.parse(readFileSync(file, "utf8"))
             const schema = schemaOf(file, manifest.boxType)
+            if (schema !== undefined) {checkVersion(file, manifest.version)}
             return {file, manifest: schema === undefined ? manifest : {...manifest, schema}}
         })
         .sort((a, b) => a.manifest.id.localeCompare(b.manifest.id))

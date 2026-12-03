@@ -2,7 +2,7 @@ import {ByteArrayInput, ByteArrayOutput, Func, int, isDefined, Option, panic, So
 import {Address, Box, BoxGraph, PointerField} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
-import {PluginRefs, TransferUtils} from "@opendaw/studio-adapters"
+import {TransferUtils} from "@opendaw/studio-adapters"
 
 // an openDAW device with every box it depends on, the State file of an exported device
 export namespace DeviceState {
@@ -141,7 +141,6 @@ export namespace DeviceState {
         }))
         const device = created[0]
         if (!isDefined(device)) {return panic("Device state without device")}
-        PluginRefs.ensureFor(boxGraph, created)
         return {device, boxes: created}
     }
 }

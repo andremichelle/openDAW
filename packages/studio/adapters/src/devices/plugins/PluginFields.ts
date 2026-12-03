@@ -1,6 +1,5 @@
-import {asInstanceOf, Option} from "@opendaw/lib-std"
+import {asInstanceOf} from "@opendaw/lib-std"
 import {BooleanField, Int32Field, PlaceholderBox, PointerField, SchemaBox, StringField} from "@opendaw/lib-box"
-import {PluginRefBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginCatalogue} from "../../plugins/PluginCatalogue"
 
@@ -21,9 +20,4 @@ export namespace PluginFields {
     // the plugin's manual from the catalogue, the manuals index for a plugin the catalogue does not know
     export const manual = (box: PluginBox): string =>
         PluginCatalogue.byBoxType(box.name).mapOr(manifest => manifest.manual, "manuals")
-
-    // the project's record of the missing plugin
-    export const pluginRef = (box: PluginBox): Option<PluginRefBox> => Option.wrap(box.graph.boxes()
-        .find((candidate): candidate is PluginRefBox =>
-            candidate instanceof PluginRefBox && candidate.boxType.getValue() === box.name))
 }

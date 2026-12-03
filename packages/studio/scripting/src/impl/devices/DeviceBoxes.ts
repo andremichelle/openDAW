@@ -38,7 +38,7 @@ import {
     RootBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories, PluginCatalogue} from "@opendaw/studio-adapters"
+import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
@@ -310,7 +310,7 @@ export namespace DeviceBoxes {
                     box.version.setValue(1)
                 })
             case "Fold":
-                return PluginCatalogue.createDevice(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
+                return PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

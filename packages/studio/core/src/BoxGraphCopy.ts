@@ -1,4 +1,4 @@
-import {PluginRefs, PluginResolver} from "@opendaw/studio-adapters"
+import {PluginResolver} from "@opendaw/studio-adapters"
 import {ByteArrayInput, ByteArrayOutput, Option, Predicate, Procedure, UUID} from "@opendaw/lib-std"
 import {Box, BoxGraph, PointerField, SpecialDecoder} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -105,7 +105,6 @@ export namespace BoxGraphCopy {
                 result.push(box as T)
             })
         }))
-        PluginRefs.ensureFor(targetGraph, result)
         return result
     }
 }

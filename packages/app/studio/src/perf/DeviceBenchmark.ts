@@ -1,6 +1,6 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
-import {AudioUnitFactory, InstrumentFactories, PluginCatalogue, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {
     AudioFileBox,
     AudioRegionBox,
@@ -94,7 +94,7 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Fold",
-        addToUnit: (boxGraph, unit) => PluginCatalogue.createDevice(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

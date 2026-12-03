@@ -8,7 +8,7 @@ import * as Y from "yjs"
 import {asInstanceOf, Option, Procedure, UUID} from "@opendaw/lib-std"
 import {Box, BoxGraph, BoxSchema, DeviceFields, Float32Field, Int32Field, PointerTypes, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {PluginCatalogue, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {YSync} from "./YSync"
 
 const current = PluginCatalogue.byBoxType("FoldDeviceBox").unwrap("fold").schema ?? (() => {throw new Error("no schema")})()
@@ -53,7 +53,7 @@ describe("Fold as a plugin in a Live Room", () => {
         await YSync.joinRoom<BoxIO.TypeMap>({boxGraph: guestGraph, boxes: guestDoc.getMap("boxes")})
         const guest: Peer = {doc: guestDoc, graph: guestGraph}
         const fold = UUID.generate()
-        edit(host, graph => PluginCatalogue.createDevice(graph, "FoldDeviceBox", fold, box => {
+        edit(host, graph => PluginDevices.create(graph, "FoldDeviceBox", fold, box => {
             box.host.refer(primaryAudioUnitBox.audioEffects)
             box.index.setValue(0)
             DeviceFields.typed(box, "drive", Float32Field).setValue(18.0)

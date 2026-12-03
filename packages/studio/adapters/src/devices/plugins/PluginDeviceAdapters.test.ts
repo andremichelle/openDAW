@@ -13,7 +13,7 @@ import {
     PointerTypes,
     SchemaRegistry
 } from "@opendaw/lib-box"
-import {AudioUnitBox, CaptureMidiBox, PluginRefBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox} from "@opendaw/studio-boxes"
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../../project/ProjectSkeleton"
 import {BoxAdaptersContext} from "../../BoxAdaptersContext"
@@ -159,19 +159,10 @@ describe("plugin device adapters", () => {
         adapter.terminate()
     })
 
-    it("adapts a missing plugin without parameters and finds its plugin record", () => {
-        const {boxGraph, unit, context, create} = project()
+    it("adapts a missing plugin without parameters", () => {
+        const {unit, context, create} = project()
         const box = create("AdapterTestMissingDeviceBox", unit.audioEffects)
         if (!(box instanceof DevicePlaceholderBox)) {return panic("no placeholder")}
-        expect(PluginFields.pluginRef(box).isEmpty()).toBe(true)
-        boxGraph.beginTransaction()
-        const ref = PluginRefBox.create(boxGraph, UUID.generate(), record => {
-            record.boxType.setValue("AdapterTestMissingDeviceBox")
-            record.root.refer(boxGraph.boxes().find(candidate => candidate.name === "RootBox")?.fields()
-                .find(field => field.fieldName === "plugins") ?? panic("plugins"))
-        })
-        boxGraph.endTransaction()
-        expect(PluginFields.pluginRef(box).unwrap("ref")).toBe(ref)
         const adapter = PluginAdapters.create(context, box)
         if (!(adapter instanceof PluginAudioEffectAdapter)) {return panic("no audio effect adapter")}
         expect(adapter.parameters).toBe(SchemaParameters.None)

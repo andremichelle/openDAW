@@ -2,6 +2,7 @@
 // catalogue's copy of crates/stock-devices/device-fold/schema.json. The fixtures were written by the generated class
 // before it was deleted: the box and a whole project must read and write the same bytes and checksums as before, the
 // automation of its drive must still point into it, and its parameters must map and display as its old adapter did.
+// The project fixture lost RootBox field 120 (plugins), which existed only on this branch (decision 13).
 import {describe, expect, it} from "vitest"
 import {readFileSync} from "node:fs"
 import {ByteArrayInput, Option, panic, StringMapping, UUID, ValueMapping} from "@opendaw/lib-std"
@@ -9,13 +10,14 @@ import {BoxGraph, DeviceFields, DeviceSchemaBox, Float32Field, GraphBytes, Int32
 import {BoxIO, TrackBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginCatalogue} from "./PluginCatalogue"
+import {PluginDevices} from "./PluginDevices"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {SchemaParameters} from "../devices/plugins/SchemaParameters"
 import {PluginAudioEffectAdapter} from "../devices/plugins/PluginAudioEffectAdapter"
 import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {BoxAdapters} from "../BoxAdapters"
 import {ParameterFieldAdapters} from "../ParameterFieldAdapters"
-import {checkManifest, checkUnique, pointerNumbers, renderStockPlugins, schemaOf} from "../../scripts/stock-plugins"
+import {checkManifest, checkUnique, checkVersion, pointerNumbers, renderStockPlugins, schemaOf} from "../../scripts/stock-plugins"
 import {mkdtempSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import * as path from "node:path"
@@ -32,7 +34,7 @@ const graphOf = (): BoxGraph<BoxIO.TypeMap> => new BoxGraph<BoxIO.TypeMap>(Optio
 
 const createFold = (graph: BoxGraph, uuid: string, edit: (box: DeviceSchemaBox) => void = () => {}): DeviceSchemaBox => {
     graph.beginTransaction()
-    const box = PluginCatalogue.createDevice(graph, "FoldDeviceBox", UUID.parse(uuid), edit)
+    const box = PluginDevices.create(graph, "FoldDeviceBox", UUID.parse(uuid), edit)
     graph.endTransaction()
     return box
 }
@@ -147,6 +149,20 @@ describe("Fold as a plugin", () => {
     })
 })
 
+describe("Fold's version", () => {
+    it("is 1.0.0 in the catalogue", () => {
+        expect(PluginCatalogue.byKey("Fold").unwrap("fold").version).toBe("1.0.0")
+    })
+
+    it("needs a version major.minor.patch for a plugin with a schema", () => {
+        expect(() => checkVersion("ok.json", "1.0.0")).not.toThrow()
+        expect(() => checkVersion("ok.json", "12.4.30")).not.toThrow()
+        expect(() => checkVersion("v.json", undefined)).toThrow(/v.json: a plugin with a schema needs a version major.minor.patch, not 'undefined'/)
+        expect(() => checkVersion("v.json", "1.0")).toThrow(/not '1.0'/)
+        expect(() => checkVersion("v.json", 1)).toThrow(/not '1'/)
+    })
+})
+
 describe("the stock catalogue's schema copies", () => {
     it("turns pointer names into their numbers", () => {
         expect(pointerNumbers("test", {pointerType: "Automation", pointerRules: {accepts: ["Modulation", "MIDIControl"]}}))
@@ -192,6 +208,6 @@ describe("the stock catalogue's schema copies", () => {
     })
 
     it("names the box type a device is created for when no schema is known", () => {
-        expect(() => PluginCatalogue.createDevice(graphOf(), "NoSuchDeviceBox", UUID.generate())).toThrow(/NoSuchDeviceBox/)
+        expect(() => PluginDevices.create(graphOf(), "NoSuchDeviceBox", UUID.generate())).toThrow(/NoSuchDeviceBox/)
     })
 })

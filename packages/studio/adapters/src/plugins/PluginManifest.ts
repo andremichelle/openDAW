@@ -4,6 +4,7 @@ import {BoxSchema, PointerTypes} from "@opendaw/lib-box"
 export type PluginManifest = {
     readonly id: string
     readonly key: string // the name scripts, presets and the device factories use
+    readonly version?: string // major.minor.patch, every plugin with a schema has one
     readonly kind: "instrument" | "audio-effect" | "midi-effect"
     readonly name: string
     readonly icon: string // an IconSymbol name

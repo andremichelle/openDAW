@@ -87,8 +87,8 @@ crates/stock-devices/device-fold/
 
 Each step keeps the studio working and ends with its tests.
 
-1. **Version.** `plugin.json` gets `version`, the catalogue and `PluginRefBox` carry it. Stock plugins keep loading
-   their newest build (decision 10).
+1. ~~**Version.** `plugin.json` gets `version`, the catalogue carries it.~~ Stock plugins keep loading their newest
+   build (decision 10). The project records nothing (decision 13).
 2. **Framework.** `PluginEditorContext` with the parts of section 3.3, implemented by the host on the existing
    components. Fold's current editor rewritten against it, still inside the studio, to prove the surface is enough:
    the editor looks and behaves as before (Chrome check against screenshots of today).

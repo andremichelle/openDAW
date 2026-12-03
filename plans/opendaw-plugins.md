@@ -82,8 +82,8 @@ opendaw.fold-1.0.0.odplug
   manual.md          optional
 ```
 
-1. **Identity.** `id` is stable for life (`opendaw.fold`), `version` follows the WebCLAP rules: a project pins its
-   build, a published build stays resolvable, a newer build reads every older box and state.
+1. **Identity.** `id` is stable for life (`opendaw.fold`). `version` names a build, a newer build reads every older
+   box and state, so a project always opens with the newest build. Nothing in a project names a build.
 2. **Kinds.** Audio effect, MIDI effect, instrument. Nothing else: utilities (the composites, the FX Bundler,
    Playfield) stay host code with their static boxes.
 3. **No editor.** A plugin without `editor.js` gets the generic editor from its parameters (house knobs, groups,
@@ -107,8 +107,11 @@ units, pointer rules. The host creates them at runtime.
    registry dispatches by box name.
 2. **Rust.** The engine inserts the schema into its `Registry` when the plugin links. Box names and keys of the stock
    devices stay exactly as today, so every saved project loads unchanged.
-3. **Project.** The schema is part of its plugin file, catalogues carry a copy (section 4). The
-   project lists the plugin builds it uses (a `PluginRefBox` per plugin: id and version), the box names map to them.
+3. **Project.** The schema is part of its plugin file, catalogues carry a copy (section 4). A project holds no
+   record of its plugins: a box type name says which plugin it belongs to. A stock box type maps through the
+   catalogue (its names stay as they are, old projects use them). Every other plugin's box types carry the plugin id
+   in their name, `<plugin id>:<box name>` (`acme.chorus:ChorusDeviceBox`). The kind of a device whose plugin is
+   missing comes from the slot its host pointer sits in.
 4. **Live Room.** The plugin id travels in the same transaction as the first device box of that plugin (section 6.3).
    Peers fetch the package through the existing chain: OPFS, cloud, peer.
 5. **Rules the host enforces on a plugin schema.** Keys append only, never reused with another type (the rule we
@@ -122,7 +125,7 @@ units, pointer rules. The host creates them at runtime.
 
 1. The studio reads a plugin catalogue at boot (the stock plugins and the cloud catalogue, like `wclaps/index.json`):
    names, icons, kinds, tags and a copy of each schema (section 4), no wasm.
-2. Opening a project lists the plugin builds its boxes need. Those are fetched and compiled in parallel, then linked.
+2. Opening a project finds the plugins its boxes need from their box type names. Those are fetched and compiled in parallel, then linked.
    A loaded plugin package is cached in OPFS like every other asset, the next load reads it from there.
 3. A plugin that cannot be loaded is handled like a missing asset: the project opens, the device shows a placeholder
    that keeps its data (the boxes stay as records and are written back unchanged on save), the engine skips it.
@@ -170,7 +173,7 @@ How each place finds its ids without a schema:
 1. **Creating:** the caller names the plugin (device browser, menu, script).
 2. **Decoding bytes:** a box record starts with its length, creation index, name and uuid, before any field
    (`graph.fromArrayBuffer`). A name scan reads every box name without a schema. Unknown names map to plugin ids
-   through the catalogue or the project's plugin list (section 5). One helper, `BoxNames.scan(bytes)`, serves
+   through the catalogue or the plugin id in the name (section 5). One helper, `BoxNames.scan(bytes)`, serves
    project open, presets, clipboard, DAWproject, storage scan.
 3. **Migration** runs after resolve, so it sees real boxes. Migrations of a plugin's own boxes move into the plugin
    (a newer build reads every older state).
@@ -371,7 +374,8 @@ Done 2026-12-03 (branch `plugins`).
 
 ### Step 4: plugin boxes in the project and the Live Room
 
-1. `PluginRefBox` (plugin id, version), written with the first box of that plugin.
+1. ~~`PluginRefBox` (plugin id, version), written with the first box of that plugin.~~ Removed again (decision 13):
+   the box type name maps to its plugin, the kind comes from the host slot.
 2. Loading a project resolves its plugins (section 6.2) before it decodes the device boxes.
 3. Live Room: the plugin id travels in the same transaction as the device box (section 6.3). Tested between two
    browsers with the test plugin.
@@ -460,6 +464,10 @@ runtime, so those static classes go away. The migration lets SDK users switch be
 11. The offline renderer starts only when every plugin of the project reports ready to play as intended.
 12. A plugin is one file, `.odplug`, a `.tar.gz` archive (section 4). Stock plugins ship unpacked with the studio.
     (2026-12-03)
+13. A project records nothing about its plugins, `PluginRefBox` is removed. A box type name maps to its plugin: stock
+    names through the catalogue, every other plugin's names carry its id (`<plugin id>:<box name>`). A project opens
+    with the newest build, a newer build reads every older box and state. The kind of a missing device comes from its
+    host slot. (2026-12-03)
 
 ## 15. Open questions
 

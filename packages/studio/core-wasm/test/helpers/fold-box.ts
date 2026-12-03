@@ -1,6 +1,6 @@
 import {UUID} from "@opendaw/lib-std"
 import {BoxGraph, DeviceFields, DeviceSchemaBox, Field, Float32Field, Int32Field} from "@opendaw/lib-box"
-import {PluginCatalogue} from "@opendaw/studio-adapters"
+import {PluginDevices} from "@opendaw/studio-adapters"
 
 export type FoldValues = { drive: number, overSampling: number, volume: number }
 
@@ -8,7 +8,7 @@ export type FoldValues = { drive: number, overSampling: number, volume: number }
 // over-sampling index 0, 1 or 2
 export const createFold = (graph: BoxGraph, host: Field, {drive, overSampling, volume}: FoldValues,
                            index: number = 0): DeviceSchemaBox =>
-    PluginCatalogue.createDevice(graph, "FoldDeviceBox", UUID.generate(), box => {
+    PluginDevices.create(graph, "FoldDeviceBox", UUID.generate(), box => {
         box.host.refer(host)
         box.index.setValue(index)
         DeviceFields.typed(box, "drive", Float32Field).setValue(drive)
