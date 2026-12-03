@@ -8,6 +8,7 @@ if ((globalThis as any)[key]) {
 }
 
 export * from "./Api"
+export * from "./PluginApi"
 export * from "./impl/index"
 export * from "./ScriptExecutionProtocol"
 export * from "./ScriptRunner"

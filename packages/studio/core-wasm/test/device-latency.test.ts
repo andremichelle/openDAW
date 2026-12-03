@@ -2,7 +2,8 @@
 // measured onset shift, updated on a runtime toggle), Fold its oversampling group delay, Autotune its PSOLA buffer.
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID} from "@opendaw/lib-std"
-import {AutotuneDeviceBox, CompressorDeviceBox, FoldDeviceBox, MaximizerDeviceBox} from "@opendaw/studio-boxes"
+import {AutotuneDeviceBox, CompressorDeviceBox, MaximizerDeviceBox} from "@opendaw/studio-boxes"
+import {createFold} from "./helpers/fold-box"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, leftChannel} from "./helpers/effect-harness"
@@ -168,13 +169,8 @@ describe("measured device latencies", () => {
     for (const factor of [0, 1, 2]) {
         it(`Fold oversampling index ${factor} reports the measured group delay`, async () => {
             const dry = await renderWith(noise)
-            const fold = await renderWith(noise, (graph, unit) => FoldDeviceBox.create(graph, UUID.generate(), box => {
-                box.host.refer(unit.audioEffects)
-                box.index.setValue(0)
-                box.overSampling.setValue(factor)
-                box.drive.setValue(0)
-                box.volume.setValue(0)
-            }))
+            const fold = await renderWith(noise, (graph, unit) =>
+                createFold(graph, unit.audioEffects, {drive: 0, overSampling: factor, volume: 0}))
             expect(fold.latency).toBe(bestLag(dry.signal, fold.signal, 128, 4096))
         }, 30000)
     }

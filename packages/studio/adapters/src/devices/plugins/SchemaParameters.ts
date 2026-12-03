@@ -45,6 +45,13 @@ export namespace SchemaParameters {
 
     export const None: Parameters = {knobs: [], switches: []}
 
+    // a plugin's parameter by its schema field name, as an editor or a script facade addresses it
+    export const knob = ({knobs}: Parameters, name: string): AutomatableParameterFieldAdapter<number> =>
+        Option.wrap(knobs.find(({field}) => field.fieldName === name)).unwrap(`no number parameter '${name}'`)
+
+    export const toggle = ({switches}: Parameters, name: string): AutomatableParameterFieldAdapter<boolean> =>
+        Option.wrap(switches.find(({field}) => field.fieldName === name)).unwrap(`no boolean parameter '${name}'`)
+
     export const create = (set: ParameterAdapterSet, box: SchemaBox): Parameters => {
         const knobs: Array<AutomatableParameterFieldAdapter<number>> = []
         const switches: Array<AutomatableParameterFieldAdapter<boolean>> = []
@@ -124,7 +131,7 @@ export namespace SchemaParameters {
         if (constraints === "unipolar" || constraints === "bipolar") {
             return StringMapping.percent({bipolar: constraints === "bipolar", fractionDigits: fractionDigits ?? 0})
         }
-        return StringMapping.numeric({unit, fractionDigits: fractionDigits ?? 1})
+        return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1})
     }
 
     const intMapping = (constraints: Int32Field["constraints"]): Option<ValueMapping<number>> => {
@@ -139,6 +146,6 @@ export namespace SchemaParameters {
 
     const intFormat = (unit: string, parameter: Optional<ParameterSchema>): StringMapping<number> =>
         isDefined(parameter) && isDefined(parameter.labels)
-            ? StringMapping.indices(unit, parameter.labels)
-            : StringMapping.numeric({unit, fractionDigits: 0})
+            ? StringMapping.indices(parameter.unit ?? unit, parameter.labels)
+            : StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: 0})
 }

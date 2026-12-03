@@ -1,3 +1,5 @@
+import {BoxSchema, PointerTypes} from "@opendaw/lib-box"
+
 // the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
 export type PluginManifest = {
     readonly id: string
@@ -12,4 +14,5 @@ export type PluginManifest = {
     readonly boxType: string
     readonly module: string // the dsp module file under the engine's plugin folder
     readonly workers?: ReadonlyArray<string> // worker module files next to it, a device reaches them by index
+    readonly schema?: BoxSchema<PointerTypes> // the copy of its schema.json, a box is built before the plugin loads
 }

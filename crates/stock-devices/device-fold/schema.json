@@ -1,0 +1,31 @@
+{
+    "type": "box",
+    "class": {
+        "name": "FoldDeviceBox",
+        "fields": {
+            "1": {"type": "pointer", "name": "host", "pointerType": "AudioEffectHost", "mandatory": true},
+            "2": {"type": "int32", "name": "index", "constraints": "index", "unit": ""},
+            "3": {"type": "string", "name": "label"},
+            "4": {"type": "boolean", "name": "enabled", "value": true},
+            "5": {"type": "boolean", "name": "minimized", "value": false},
+            "10": {
+                "type": "float32", "name": "drive",
+                "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                "value": 0, "constraints": {"min": 0, "max": 30, "scaling": "linear"}, "unit": "dB",
+                "parameter": {"unit": "db", "fractionDigits": 2, "anchor": 0, "description": "Drive in dB (0 to 30, default 0)"}
+            },
+            "11": {
+                "type": "int32", "name": "over-sampling", "value": 0, "constraints": {"length": 3}, "unit": "",
+                "parameter": {"description": "Oversampling (0 = off, 1 = 2x, 2 = 4x, default 0)"}
+            },
+            "12": {
+                "type": "float32", "name": "volume",
+                "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                "value": 0, "constraints": {"min": -18, "max": 0, "scaling": "linear"}, "unit": "dB",
+                "parameter": {"unit": "db", "fractionDigits": 2, "anchor": 1, "description": "Output volume in dB (-18 to 0, default 0)"}
+            }
+        }
+    },
+    "pointerRules": {"accepts": ["Device", "Selection", "MetaData", "SideChain"], "mandatory": false},
+    "tags": {"type": "device", "device-type": "audio-effect"}
+}

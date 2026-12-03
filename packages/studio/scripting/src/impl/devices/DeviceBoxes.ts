@@ -1,4 +1,4 @@
-import {BoxGraph, Field} from "@opendaw/lib-box"
+import {BoxGraph, DeviceSchemaBox, Field} from "@opendaw/lib-box"
 import {Arrays, INVERSE_SQRT_2, int, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
@@ -15,7 +15,6 @@ import {
     CrusherDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
-    FoldDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
     GateDeviceBox,
@@ -39,7 +38,7 @@ import {
     RootBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories} from "@opendaw/studio-adapters"
+import {InstrumentFactories, PluginCatalogue} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
@@ -48,7 +47,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | CrusherDeviceBox | DattorroReverbDeviceBox
-    | DelayDeviceBox | FoldDeviceBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
+    | DelayDeviceBox | DeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox | WaveshaperDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -311,7 +310,7 @@ export namespace DeviceBoxes {
                     box.version.setValue(1)
                 })
             case "Fold":
-                return FoldDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginCatalogue.createDevice(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

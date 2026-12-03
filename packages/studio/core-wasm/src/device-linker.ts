@@ -187,12 +187,15 @@ export const linkDevice = (engine: LinkerEngine, memory: WebAssembly.Memory, tab
     }
 }
 
+// the engine functions a schema registration uses
+export type SchemaEngine = Pick<LinkerEngine, "input_reserve" | "box_schema_register">
+
 // Register a plugin's box schema in the engine before the first box of its type arrives.
-export const registerBoxSchema = (engine: LinkerEngine, memory: WebAssembly.Memory,
+export const registerBoxSchema = (engine: SchemaEngine, memory: WebAssembly.Memory,
                                   schema: BoxSchema<PointerTypes>): void =>
     registerEncodedBoxSchema(engine, memory, SchemaEncoding.encode(schema))
 
-export const registerEncodedBoxSchema = (engine: LinkerEngine, memory: WebAssembly.Memory, encoded: ArrayBufferLike): void => {
+export const registerEncodedBoxSchema = (engine: SchemaEngine, memory: WebAssembly.Memory, encoded: ArrayBufferLike): void => {
     const bytes = new Uint8Array(encoded)
     const pointer = engine.input_reserve(bytes.length)
     new Uint8Array(memory.buffer, pointer, bytes.length).set(bytes)

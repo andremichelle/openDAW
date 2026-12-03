@@ -42,7 +42,6 @@ import {CompressorDeviceBox} from "./audio-effects/CompressorDeviceBox"
 import {AutotuneDeviceBox} from "./audio-effects/AutotuneDeviceBox"
 import {CrusherDeviceBox} from "./audio-effects/CrusherDeviceBox"
 import {CorrodeDeviceBox} from "./audio-effects/CorrodeDeviceBox"
-import {FoldDeviceBox} from "./audio-effects/FoldDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {VelocityDeviceBox} from "./midi-effects/VelocityDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
@@ -104,7 +103,6 @@ export const DeviceDefinitions = [
     DattorroReverbDeviceBox,
     ConvolverDeviceBox,
     VelocityDeviceBox,
-    FoldDeviceBox,
     TidalDeviceBox,
     RevampDeviceBox,
     ReverbDeviceBox,

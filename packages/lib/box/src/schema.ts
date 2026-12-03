@@ -50,6 +50,8 @@ export type ParameterSchema = {
     readonly labels?: ReadonlyArray<string> // stepped values shown as names
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
+    readonly unit?: string // the unit shown, when it differs from the field's
+    readonly description?: string // the doc text of the generated script and SDK declarations
 }
 
 export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {

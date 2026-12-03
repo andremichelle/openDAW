@@ -1,6 +1,6 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
-import {AudioUnitFactory, InstrumentFactories, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, InstrumentFactories, PluginCatalogue, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {
     AudioFileBox,
     AudioRegionBox,
@@ -11,7 +11,6 @@ import {
     CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
-    FoldDeviceBox,
     GateDeviceBox,
     MaximizerDeviceBox,
     NoteEventBox,
@@ -95,7 +94,7 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Fold",
-        addToUnit: (boxGraph, unit) => FoldDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginCatalogue.createDevice(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

@@ -1,6 +1,6 @@
 import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
-import {PluginDeviceEditor} from "@/ui/devices/PluginDeviceEditor.tsx"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
+import {PluginEditors} from "@/ui/devices/PluginEditors"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {
     ApparatDeviceBox,
@@ -21,7 +21,6 @@ import {
     ConvolverDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
-    FoldDeviceBox,
     GateDeviceBox,
     MaximizerDeviceBox,
     MIDIOutputDeviceBox,
@@ -96,7 +95,6 @@ import {
     DattorroReverbDeviceBoxAdapter,
     DelayDeviceBoxAdapter,
     DeviceHost,
-    FoldDeviceBoxAdapter,
     GateDeviceBoxAdapter,
     MaximizerDeviceBoxAdapter,
     MIDIOutputDeviceBoxAdapter,
@@ -168,9 +166,7 @@ export namespace DeviceEditorFactory {
             visitPlaceholderBox: (box: PlaceholderBox) => (
                 <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
             ),
-            visitSchemaBox: (box: SchemaBox) => (
-                <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
-            ),
+            visitSchemaBox: (box: SchemaBox) => PluginEditors.of({lifecycle, service, box, deviceHost}),
             visitUnknownMidiEffectDeviceBox: (box: UnknownMidiEffectDeviceBox) => (
                 <UnknownEffectDeviceEditor lifecycle={lifecycle}
                                            service={service}
@@ -255,9 +251,7 @@ export namespace DeviceEditorFactory {
             visitPlaceholderBox: (box: PlaceholderBox) => (
                 <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
             ),
-            visitSchemaBox: (box: SchemaBox) => (
-                <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
-            ),
+            visitSchemaBox: (box: SchemaBox) => PluginEditors.of({lifecycle, service, box, deviceHost}),
             visitApparatDeviceBox: (box: ApparatDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/ApparatDeviceEditor"), ({ApparatDeviceEditor}) => (
                 <ApparatDeviceEditor lifecycle={lifecycle}
                                      service={service}
@@ -432,9 +426,7 @@ export namespace DeviceEditorFactory {
             visitPlaceholderBox: (box: PlaceholderBox) => (
                 <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
             ),
-            visitSchemaBox: (box: SchemaBox) => (
-                <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
-            ),
+            visitSchemaBox: (box: SchemaBox) => PluginEditors.of({lifecycle, service, box, deviceHost}),
             visitUnknownAudioEffectDeviceBox: (box: UnknownAudioEffectDeviceBox) => (
                 <UnknownEffectDeviceEditor lifecycle={lifecycle}
                                            service={service}
@@ -544,12 +536,6 @@ export namespace DeviceEditorFactory {
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, CorrodeDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
-            )),
-            visitFoldDeviceBox: (box: FoldDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/FoldDeviceEditor"), ({FoldDeviceEditor}) => (
-                <FoldDeviceEditor lifecycle={lifecycle}
-                                  service={service}
-                                  adapter={service.project.boxAdapters.adapterFor(box, FoldDeviceBoxAdapter)}
-                                  deviceHost={deviceHost}/>
             )),
             visitCompressorDeviceBox: (box: CompressorDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CompressorDeviceEditor"), ({CompressorDeviceEditor}) => (
                 <CompressorDeviceEditor lifecycle={lifecycle}

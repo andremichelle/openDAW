@@ -3,8 +3,8 @@
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
-import {isAbsent, Nullable, UUID} from "@opendaw/lib-std"
-import {FoldDeviceBox} from "@opendaw/studio-boxes"
+import {isAbsent, Nullable} from "@opendaw/lib-std"
+import {createFold} from "./helpers/fold-box"
 import {buildEffectProject, peakOf, renderEffect} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -14,13 +14,8 @@ import {DEVICES} from "../src/engine-modules"
 const DIST = path.resolve(__dirname, "../dist")
 const QUANTA = 32
 
-const foldProject = () => buildEffectProject(0.3, (source, unit) => FoldDeviceBox.create(source, UUID.generate(), box => {
-    box.host.refer(unit.audioEffects)
-    box.index.setValue(0)
-    box.drive.setValue(30.0)
-    box.overSampling.setValue(0)
-    box.volume.setValue(0.0)
-}))
+const foldProject = () => buildEffectProject(0.3, (source, unit) =>
+    createFold(source, unit.audioEffects, {drive: 30.0, overSampling: 0, volume: 0.0}))
 
 const fetchStock = (requested: Array<string>) => async (boxType: string): Promise<Nullable<ArrayBuffer>> => {
     requested.push(boxType)

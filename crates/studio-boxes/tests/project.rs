@@ -6,7 +6,8 @@ use std::path::Path;
 use boxgraph::bytes::ByteReader;
 use boxgraph::field::{FieldValue, Fields};
 use boxgraph::graph::BoxGraph;
-use studio_boxes::registry;
+mod common;
+use common::registry_with_plugins;
 
 const MAGIC_OPEN: i32 = 0x4F50_454E; // "OPEN"
 const FORMAT_VERSION: i32 = 2;
@@ -24,14 +25,14 @@ fn load_chunk() -> Vec<u8> {
 
 #[test]
 fn loads_real_project() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).expect("parse box graph");
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).expect("parse box graph");
     assert!(graph.box_count() > 0, "expected boxes");
     println!("loaded {} boxes", graph.box_count());
 }
 
 #[test]
 fn no_dangling_pointers() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).unwrap();
     let dangling = graph.dangling();
     assert!(dangling.is_empty(), "{} dangling pointer(s), first: {:?}", dangling.len(), dangling.first());
 }
@@ -44,7 +45,7 @@ fn field(fields: &Fields, key: u16) -> &FieldValue {
 
 #[test]
 fn root_box_values() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).unwrap();
     let root = graph.find_by_name("RootBox").expect("RootBox");
     assert_eq!(field(&root.fields, 5), &FieldValue::Float32(440.0)); // A4 tuning reference (not bpm)
     assert_eq!(field(&root.fields, 3), &FieldValue::String("2026-03-24T18:29:55.811Z".to_string()));
@@ -58,7 +59,7 @@ fn root_box_values() {
 
 #[test]
 fn project_meta_values() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).unwrap();
     let meta = graph.find_by_name("ProjectMetaBox").expect("ProjectMetaBox");
     assert_eq!(field(&meta.fields, 1), &FieldValue::String("Open Up".to_string()));
     assert_eq!(field(&meta.fields, 2), &FieldValue::String("Ilir Bajri".to_string()));
@@ -67,7 +68,7 @@ fn project_meta_values() {
 
 #[test]
 fn timeline_box_values() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).unwrap();
     let timeline = graph.find_by_name("TimelineBox").expect("TimelineBox");
     assert_eq!(field(&timeline.fields, 31), &FieldValue::Float32(140.0)); // bpm
     assert_eq!(field(&timeline.fields, 30), &FieldValue::Int32(491520)); // durationInPulses
@@ -78,7 +79,7 @@ fn timeline_box_values() {
 
 #[test]
 fn checksum_matches_ts_reference() {
-    let graph = BoxGraph::from_bytes(&load_chunk(), &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&load_chunk(), &registry_with_plugins()).unwrap();
     let hex: String = graph.checksum().iter().map(|byte| format!("{byte:02x}")).collect();
     // BoxGraph.checksum() computed by TS on the same file (scripts/checksum-openup.ts)
     assert_eq!(hex, "777b13870d0836d602f9c3dd44b0f81b5f6185405dac8c15ff0a45d9fc17cf9a");
@@ -87,7 +88,7 @@ fn checksum_matches_ts_reference() {
 #[test]
 fn golden_round_trip_byte_identical() {
     let chunk = load_chunk();
-    let graph = BoxGraph::from_bytes(&chunk, &registry()).unwrap();
+    let graph = BoxGraph::from_bytes(&chunk, &registry_with_plugins()).unwrap();
     let reencoded = graph.to_bytes();
     assert_eq!(reencoded.len(), chunk.len(), "re-encoded length differs from source");
     assert!(reencoded == chunk, "re-encoded box graph differs from source bytes");

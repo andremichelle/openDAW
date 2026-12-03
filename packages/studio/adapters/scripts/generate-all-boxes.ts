@@ -1,4 +1,4 @@
-// Generates test-files/all-boxes.od: a box graph containing ONE instance of every box type, with
+// Generates test-files/all-boxes.od: a box graph containing ONE instance of every box type (stock plugins included), with
 // pointers best-effort wired to type-compatible targets. A fully VALID all-types project isn't
 // constructible (exclusive/structural rules), so we serialize without endTransaction validation —
 // which is fine for the fixture's purpose: exercising every box type's serialization end to end so
@@ -8,6 +8,7 @@ import {isDefined, Option, UUID} from "@opendaw/lib-std"
 import {BoxGraph, Field, PointerField, PointerTypes, Vertex} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../src/project/ProjectSkeleton"
+import {PluginCatalogue} from "../src/plugins/PluginCatalogue"
 
 const uuidFor = (index: number): UUID.Bytes => {
     const bytes = new Uint8Array(UUID.length)
@@ -23,6 +24,9 @@ const uuidFor = (index: number): UUID.Bytes => {
 const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
 graph.beginTransaction()
 BoxIO.names.forEach((name, index) => BoxIO.create(name, graph, uuidFor(index)))
+// the stock plugin boxes, built from the catalogue's schema copies (plans/opendaw-plugins.md, step 7)
+PluginCatalogue.stock.filter(({schema}) => isDefined(schema)).forEach(({boxType}, index) =>
+    PluginCatalogue.createDevice(graph, boxType, uuidFor(BoxIO.names.length + index)))
 const boxes = graph.boxes()
 
 // Index every vertex (box + nested field) by the pointer types it accepts.

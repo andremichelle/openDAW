@@ -1,7 +1,7 @@
 // A plugin box's parameters come from its schema (plans/opendaw-plugins.md, step 5): every field that accepts
 // automation, its mapping from the constraints, its display from the unit, what constraints cannot say from `parameter`.
 import {describe, expect, it} from "vitest"
-import {isAbsent, Option, UUID} from "@opendaw/lib-std"
+import {isAbsent, Option, StringMapping, UUID, ValueMapping} from "@opendaw/lib-std"
 import {BoxGraph, BoxSchema, PointerTypes, SchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {SchemaParameters} from "./SchemaParameters"
@@ -65,5 +65,57 @@ describe("SchemaParameters", () => {
         expect(number("Oversampling").stringMapping.x(1).value).toBe("4x")
         expect(number("Gain").stringMapping.x(-6.0).unit).toBe("dB")
         expect(byName("Bypass").type).toBe("boolean")
+    })
+
+    it("shows an automatable integer without labels as a number in its display unit", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [steps] = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterIntegerTestBox", fields: {
+                    10: {type: "int32", name: "steps", pointerRules: Automatable, constraints: {min: 1, max: 16}, unit: "", parameter: {unit: "st"}}
+                }
+            }
+        }))
+        graph.endTransaction()
+        if (steps.type !== "number") {throw new Error("steps is no number")}
+        expect(steps.valueMapping.y(1.0)).toBe(16)
+        expect(steps.stringMapping.x(7)).toEqual(StringMapping.numeric({unit: "st", fractionDigits: 0}).x(7))
+    })
+
+    it("maps the remaining constraint kinds and curves, skips reserved keys and open integers", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const descriptions = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterKindsTestBox", fields: {
+                    9: {type: "reserved", name: ""},
+                    10: {type: "float32", name: "level", pointerRules: Automatable, constraints: "decibel", unit: "dB"},
+                    11: {
+                        type: "float32", name: "squared", pointerRules: Automatable, constraints: {min: 0, max: 100, scaling: "linear"},
+                        unit: "", parameter: {curve: {type: "power", exponent: 2}}
+                    },
+                    12: {
+                        type: "float32", name: "centered", pointerRules: Automatable, constraints: {min: 0, max: 100, scaling: "linear"},
+                        unit: "", parameter: {curve: {type: "center", center: 10}}
+                    },
+                    13: {type: "int32", name: "open", pointerRules: Automatable, constraints: "any", unit: ""},
+                    14: {type: "int32", name: "rate", pointerRules: Automatable, constraints: {values: [1, 2, 4]}, unit: ""},
+                    15: {
+                        type: "int32", name: "mode", pointerRules: Automatable, constraints: {length: 2}, unit: "",
+                        parameter: {labels: ["Off", "On"], unit: "x"}
+                    }
+                }
+            }
+        }))
+        graph.endTransaction()
+        const numbers = new Map(descriptions.flatMap(description => description.type === "number" ? [[description.name, description]] : []))
+        expect(Array.from(numbers.keys())).toEqual(["Level", "Squared", "Centered", "Rate", "Mode"])
+        const at = (name: string, unit: number): number => numbers.get(name)?.valueMapping.y(unit) ?? NaN
+        expect(at("Level", 1.0)).toBe(ValueMapping.DefaultDecibel.y(1.0))
+        expect(at("Squared", 0.5)).toBe(ValueMapping.power(2, 0, 100).y(0.5))
+        expect(at("Centered", 0.5)).toBeCloseTo(10)
+        expect(at("Rate", 1.0)).toBe(4)
+        expect(numbers.get("Mode")?.stringMapping.x(1)).toEqual(StringMapping.indices("x", ["Off", "On"]).x(1))
     })
 })

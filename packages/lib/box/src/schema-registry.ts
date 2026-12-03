@@ -5,6 +5,9 @@ import {Box} from "./box"
 import {BoxGraph} from "./graph"
 import {SchemaBox} from "./schema-box"
 import {Placeholder, PlaceholderBox} from "./placeholder-box"
+import {DeviceFields} from "./device-fields"
+import {DeviceSchemaBox} from "./device-schema-box"
+import {DevicePlaceholderBox} from "./device-placeholder-box"
 
 // The box schemas known at runtime (plugins), consulted when no generated class has the name. Never unregistered:
 // undo, redo and late remote updates rebuild boxes of every schema seen in this session. A name whose plugin is
@@ -49,8 +52,15 @@ export namespace SchemaRegistry {
     export const create = (graph: BoxGraph, name: string, uuid: UUID.Bytes,
                            constructor?: Procedure<Box>): Option<Box> => {
         const schema = schemas.get(name)
-        if (isDefined(schema)) {return Option.wrap(SchemaBox.create(graph, uuid, schema, constructor))}
+        if (isDefined(schema)) {
+            return Option.wrap(DeviceFields.isDevice(schema)
+                ? DeviceSchemaBox.create(graph, uuid, schema, constructor)
+                : SchemaBox.create(graph, uuid, schema, constructor))
+        }
         const placeholder = placeholders.get(name)
-        return isDefined(placeholder) ? Option.wrap(PlaceholderBox.create(graph, uuid, placeholder, constructor)) : Option.None
+        if (!isDefined(placeholder)) {return Option.None}
+        return Option.wrap(DeviceFields.isDevice(placeholder.schema)
+            ? DevicePlaceholderBox.create(graph, uuid, placeholder, constructor)
+            : PlaceholderBox.create(graph, uuid, placeholder, constructor))
     }
 }

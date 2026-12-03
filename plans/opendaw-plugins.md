@@ -107,7 +107,7 @@ units, pointer rules. The host creates them at runtime.
    registry dispatches by box name.
 2. **Rust.** The engine inserts the schema into its `Registry` when the plugin links. Box names and keys of the stock
    devices stay exactly as today, so every saved project loads unchanged.
-3. **Project.** The schema comes only with its plugin, a schema without its DSP, workers and editors is useless. The
+3. **Project.** The schema is part of its plugin file, catalogues carry a copy (section 4). The
    project lists the plugin builds it uses (a `PluginRefBox` per plugin: id and version), the box names map to them.
 4. **Live Room.** The plugin id travels in the same transaction as the first device box of that plugin (section 6.3).
    Peers fetch the package through the existing chain: OPFS, cloud, peer.

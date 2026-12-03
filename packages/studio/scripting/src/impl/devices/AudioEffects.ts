@@ -12,7 +12,6 @@ import {
     CrusherDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
-    FoldDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
     GateDeviceBox,
@@ -31,7 +30,7 @@ import {
     WclapDeviceBox,
     AudioFxBundlerBox
 } from "@opendaw/studio-boxes"
-import {Box, Field, IndexedBox, PointerField} from "@opendaw/lib-box"
+import {Box, DeviceFields, DeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField} from "@opendaw/lib-box"
 import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
 import {asInstanceOf, bipolar, float, int, isNull, Nullable, panic, unitValue} from "@opendaw/lib-std"
@@ -50,7 +49,6 @@ import {
     DattorroReverbEffect,
     DeepPartial,
     DelayEffect,
-    FoldEffect,
     FrequencySplitEffect,
     GateEffect,
     GroupAudioUnit,
@@ -75,6 +73,7 @@ import {
     WerkstattEffect, UnsupportedAudioEffect,
     AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
+import {FoldEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
 import {EffectChain, EffectDeviceBox, EffectFacade} from "./EffectChain"
@@ -281,15 +280,19 @@ export class DelayEffectImpl extends AudioEffectFacade<DelayDeviceBox> implement
     }
 }
 
-export class FoldEffectImpl extends AudioEffectFacade<FoldDeviceBox> implements FoldEffect {
+export class FoldEffectImpl extends AudioEffectFacade<DeviceSchemaBox> implements FoldEffect {
     readonly key = "Fold" as const
     declare drive: float
     declare overSampling: 0 | 1 | 2
     declare volume: float
 
-    constructor(context: Context, box: FoldDeviceBox) {
+    constructor(context: Context, box: DeviceSchemaBox) {
         super(context, box)
-        this.bind({drive: box.drive, overSampling: box.overSampling, volume: box.volume})
+        this.bind({
+            drive: DeviceFields.typed(box, "drive", Float32Field),
+            overSampling: DeviceFields.typed(box, "overSampling", Int32Field),
+            volume: DeviceFields.typed(box, "volume", Float32Field)
+        })
     }
 }
 
@@ -660,7 +663,7 @@ export namespace AudioEffectImpls {
         if (box instanceof CrusherDeviceBox) {return new CrusherEffectImpl(context, box)}
         if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
-        if (box instanceof FoldDeviceBox) {return new FoldEffectImpl(context, box)}
+        if (box instanceof DeviceSchemaBox && box.name === "FoldDeviceBox") {return new FoldEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
         if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}

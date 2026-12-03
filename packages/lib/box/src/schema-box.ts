@@ -32,7 +32,7 @@ export class SchemaBox extends Box<PointerTypes, Fields> {
     readonly #schema: BoxSchema<PointerTypes>
     readonly #tags: Readonly<Record<string, string | number | boolean>>
 
-    private constructor(schema: BoxSchema<PointerTypes>, uuid: UUID.Bytes, graph: BoxGraph) {
+    protected constructor(schema: BoxSchema<PointerTypes>, uuid: UUID.Bytes, graph: BoxGraph) {
         super({
             uuid, graph, name: schema.class.name, pointerRules: SchemaFields.rulesOf(schema),
             resource: schema.resource, ephemeral: schema.ephemeral

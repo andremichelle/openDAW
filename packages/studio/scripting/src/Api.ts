@@ -17,6 +17,7 @@ import {
 } from "@opendaw/lib-dsp"
 import {bipolar, float, int, Nullable, unitValue} from "@opendaw/lib-std"
 import {AudioSendRouting, TransientPlayMode, VoicingMode} from "@opendaw/studio-enums"
+import type {PluginAudioEffects} from "./PluginApi"
 
 export {PPQN, FFT, Chord, dbToGain, gainToDb, midiToHz, ClassicWaveform, VoicingMode, Mixing, TransientPlayMode, AudioSendRouting, WavFile}
 export type {ppqn, seconds, bpm, samples}
@@ -700,21 +701,6 @@ export interface DelayEffect extends AudioEffect {
 }
 
 /**
- * Wavefolder distortion
- * @group Audio Effects
- */
-export interface FoldEffect extends AudioEffect {
-    /** Always "Fold" */
-    readonly key: "Fold"
-    /** Drive in dB (0 to 30, default 0) */
-    drive: float
-    /** Oversampling (0 = off, 1 = 2x, 2 = 4x, default 0) */
-    overSampling: 0 | 1 | 2
-    /** Output volume in dB (-18 to 0, default 0) */
-    volume: float
-}
-
-/**
  * Noise gate
  * @group Audio Effects
  */
@@ -1144,7 +1130,7 @@ export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundl
  * Audio effect types by key. Use the keys with {@link AudioEffectHost.addAudioEffect}
  * @group Audio Effects
  */
-export interface AudioEffects {
+export interface AudioEffects extends PluginAudioEffects {
     /** {@link AutotuneEffect} */
     "Autotune": AutotuneEffect
     /** {@link CompressorEffect} */
@@ -1159,8 +1145,6 @@ export interface AudioEffects {
     "DattorroReverb": DattorroReverbEffect
     /** {@link DelayEffect} */
     "Delay": DelayEffect
-    /** {@link FoldEffect} */
-    "Fold": FoldEffect
     /** {@link GateEffect} */
     "Gate": GateEffect
     /** {@link MaximizerEffect} */

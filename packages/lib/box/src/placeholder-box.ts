@@ -64,7 +64,7 @@ export class PlaceholderBox extends Box<PointerTypes, Fields> {
     readonly #known: Fields
     readonly #tags: Readonly<Record<string, string | number | boolean>>
 
-    private constructor(placeholder: Placeholder, uuid: UUID.Bytes, graph: BoxGraph) {
+    protected constructor(placeholder: Placeholder, uuid: UUID.Bytes, graph: BoxGraph) {
         super({
             uuid, graph, name: placeholder.schema.class.name, pointerRules: SchemaFields.rulesOf(placeholder.schema),
             resource: placeholder.schema.resource, ephemeral: placeholder.schema.ephemeral

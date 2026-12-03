@@ -1,5 +1,6 @@
 import css from "./FoldDeviceEditor.sass?inline"
-import {DeviceHost, FoldDeviceBoxAdapter} from "@opendaw/studio-adapters"
+import {DeviceHost, PluginAudioEffectAdapter, SchemaParameters} from "@opendaw/studio-adapters"
+import {DeviceFields, Int32Field} from "@opendaw/lib-box"
 import {Lifecycle, TAU} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
@@ -20,14 +21,16 @@ const className = Html.adoptStyleSheet(css, "FoldDeviceEditor")
 type Construct = {
     lifecycle: Lifecycle
     service: StudioService
-    adapter: FoldDeviceBoxAdapter
+    adapter: PluginAudioEffectAdapter
     deviceHost: DeviceHost
 }
 
 export const FoldDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Construct) => {
     const {project} = service
     const {editing, midiLearning} = project
-    const {drive, volume} = adapter.namedParameter
+    const drive = SchemaParameters.knob(adapter.parameters, "drive")
+    const volume = SchemaParameters.knob(adapter.parameters, "volume")
+    const overSampling = DeviceFields.typed(adapter.box, "overSampling", Int32Field)
     return (
         <DeviceEditor lifecycle={lifecycle}
                       service={service}
@@ -39,7 +42,7 @@ export const FoldDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Cons
                                   <h1>Oversampling</h1>
                                   <RadioGroup lifecycle={lifecycle}
                                               appearance={{framed: true}}
-                                              model={EditWrapper.forValue(editing, adapter.box.overSampling)}
+                                              model={EditWrapper.forValue(editing, overSampling)}
                                               elements={[
                                                   {value: 0, element: (<span>2</span>)},
                                                   {value: 1, element: (<span>4</span>)},

@@ -14,7 +14,7 @@ import {ParameterAdapterSet} from "../../ParameterAdapterSet"
 export class PluginInstrumentAdapter implements InstrumentDeviceBoxAdapter {
     readonly type = "instrument"
     readonly accepts = "midi"
-    readonly manualUrl = "manuals"
+    readonly manualUrl: string
 
     readonly #context: BoxAdaptersContext
     readonly #box: PluginBox
@@ -24,6 +24,7 @@ export class PluginInstrumentAdapter implements InstrumentDeviceBoxAdapter {
     constructor(context: BoxAdaptersContext, box: PluginBox) {
         this.#context = context
         this.#box = box
+        this.manualUrl = PluginFields.manual(box)
         this.#parametric = new ParameterAdapterSet(context)
         this.parameters = box instanceof SchemaBox ? SchemaParameters.create(this.#parametric, box) : SchemaParameters.None
     }
