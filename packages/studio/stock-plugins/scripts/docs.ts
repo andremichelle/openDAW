@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url"
 import {DeviceBaseSchemas, ParameterPointerRules} from "../../boxes/src/constants"
 import {Pointers} from "../../enums/src/Pointers"
 import {SharedModules} from "../src/SharedModules"
+import {renderTypes} from "./types"
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const REPOSITORY = path.resolve(root, "../../../..")
@@ -76,6 +77,11 @@ export const renderPluginDocs = (): string => [
     "### editor/FoldEditor.sass",
     "",
     block("sass", source("crates/stock-devices/device-fold/editor/FoldEditor.sass")),
+    "",
+    "### types.d.ts (generated)",
+    "",
+    block("typescript", renderTypes(JSON.parse(source("crates/stock-devices/device-fold/plugin.json")),
+        JSON.parse(source("crates/stock-devices/device-fold/schema.json"))).trimEnd()),
     ""
 ].join("\n")
 

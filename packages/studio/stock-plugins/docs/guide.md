@@ -97,8 +97,14 @@ its workers and take the result at a block boundary. The stock plugins' crates a
 engine uses for device modules (position independent side modules with SIMD128). **Building the DSP outside the
 openDAW repository and its documentation here are not available yet.**
 
+## Types
+
+`types.d.ts` is generated from `schema.json`, never written by hand. It types the plugin's box for SDK users:
+`<Box>Fields` maps each own field to its class with the field's description as documentation, and `<Box>` extends
+the box class of its kind so `box.field("drive")` is a `Float32Field`. The common fields are on the box class.
+
 ## Building
 
-The package `@opendaw/stock-plugins` builds the stock plugins into `dist/plugins/<id>/`: the DSP module and
-`editor.js`. The studio serves them under `/plugins/` and the engine loads a plugin's DSP module from there.
-**`types.d.ts` and the `.odplug` packer are not available yet.**
+The package `@opendaw/stock-plugins` builds the stock plugins into `dist/plugins/<id>/`: the DSP module, `editor.js`
+and `types.d.ts`. The studio serves them under `/plugins/` and the engine loads a plugin's DSP module from there.
+**The `.odplug` packer is not available yet.**
