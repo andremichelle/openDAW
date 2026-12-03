@@ -98,8 +98,8 @@ Each step keeps the studio working and ends with its tests.
 4. ~~**The stock plugins package.** `@opendaw/stock-plugins` builds Fold's `dsp.wasm` and `editor.js` and serves them,
    `core-wasm` stops building `device-fold`.~~
 5. ~~**Types.** `types.d.ts` generated from the schema, checked like the generated catalogue.~~
-6. **Packer.** `opendaw.fold-1.0.0.odplug` from the folder. A test unpacks it and compares every file with the
-   unpacked build.
+6. ~~**Packer.** `opendaw.fold-1.0.0.odplug` from the folder. A test unpacks it and compares every file with the
+   unpacked build.~~
 7. **Loader.** `PluginPackages.install` and the unpacked path behind one interface. Fold runs from the `.odplug` in
    a test and in Chrome, bit identical to the unpacked Fold: render, saved bytes, editor.
 8. **Template.** The folder layout, the build entries and the checks written down as the recipe for the next device.

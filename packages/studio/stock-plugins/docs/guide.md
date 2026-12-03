@@ -13,8 +13,9 @@ Status: the format is being built step by step. Parts marked **not available yet
 2. The studio compiles no plugin. It knows every plugin from its manifest and loads its parts when a project or the
    user needs them: the DSP module when the device has to play, the editor when the device is shown.
 3. A plugin is complete in itself. Its box schema, its DSP, its editor and its workers belong to it.
-4. As one file a plugin is `<id>-<version>.odplug`, a `.tar.gz` of its folder. **Not available yet.** The stock plugins
-   ship unpacked with the studio.
+4. As one file a plugin is `<id>-<version>.odplug`, a `.tar.gz` of `plugin.json`, `schema.json`, its DSP module, its
+   editor, `types.d.ts` and its workers, flat, by the names its manifest gives them. The stock plugins ship unpacked
+   with the studio. **Loading an `.odplug` into the studio is not available yet.**
 
 ## The folder
 
@@ -106,5 +107,5 @@ the box class of its kind so `box.field("drive")` is a `Float32Field`. The commo
 ## Building
 
 The package `@opendaw/stock-plugins` builds the stock plugins into `dist/plugins/<id>/`: the DSP module, `editor.js`
-and `types.d.ts`. The studio serves them under `/plugins/` and the engine loads a plugin's DSP module from there.
-**The `.odplug` packer is not available yet.**
+and `types.d.ts`. The studio serves them under `/plugins/` and the engine loads a plugin's DSP module from there. It
+packs each plugin into `dist/odplug/<id>-<version>.odplug`, the same files to the same bytes.
