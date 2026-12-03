@@ -243,19 +243,26 @@ on a worker at full speed and the device takes the finished result.
 
 ## 9. Trust: stock, reviewed and untrusted
 
-| Tier | DSP |
-|---|---|
-| Trusted: stock and reviewed (opendaw-commons) | linked into the engine's memory, as the stock devices today |
-| Untrusted (local import) | own memory, the WebCLAP bridge pattern |
+| Tier | DSP | Editors |
+|---|---|---|
+| Stock | linked into the engine's memory, as today | in the studio's DOM |
+| Reviewed (opendaw-commons) | linked into the engine's memory | sandboxed |
+| Untrusted (local import) | own memory, the WebCLAP bridge pattern | sandboxed |
 
 1. The same `dsp.wasm` runs in either placement. The linker decides by tier, the plugin does not know.
 2. Own memory costs a copy of the audio in and out per block, which WebCLAP already pays.
 3. A hanging plugin freezes the audio thread (WebCLAP blocker 2). Needs a watchdog before untrusted plugins ship.
 
 Editors are lib-jsx for every tier. A plugin factory framework (to be built) provides the libraries and interfaces:
-lib-jsx, the house components (knobs, labels, meters, menus), the `host` API of section 7. A plugin's editor is
-built against the framework with those as externals and loaded with `import()`. Moving the stock editors onto the
-framework is a bigger refactoring, done device by device in the stock migration.
+lib-jsx, the house components (knobs, labels, meters, menus), the `host` API of section 7.
+
+1. **Stock editors** live in the studio's DOM. They are built against the framework with the libraries as externals
+   and loaded with `import()`, sharing the studio's instances.
+2. **All other editors are sandboxed**, reviewed ones included: a frame on the plugin's own origin, as WebCLAP pages
+   today (`wclap-frame.html`). The framework runs inside the frame, the `host` API reaches the studio through
+   messages. The same editor source builds for both, only the `host` transport differs.
+3. Moving the stock editors onto the framework is a bigger refactoring, done device by device in the stock
+   migration.
 
 ## 10. Vibe coders
 
@@ -377,7 +384,8 @@ runtime, so those static classes go away. The migration lets SDK users switch be
 
 1. The plugin provides its box schema, the host builds the box class on top of it (section 5).
 2. Trusted plugins (stock and reviewed) link into the engine's memory like the stock devices today.
-3. Editors are lib-jsx for every plugin, the plugin factory framework provides the libraries and interfaces.
+3. Editors are lib-jsx for every plugin, the plugin factory framework provides the libraries and interfaces. Stock
+   editors run in the studio's DOM, every other plugin editor is sandboxed.
 4. The plugin package may contain worker wasm modules. The host registers them, `dsp.wasm` sends them jobs and takes
    the results, which replaces spreading work over render blocks (section 8). The host call selects the worker, the
    messages are opaque bytes in the plugin's own protocol.
@@ -387,7 +395,134 @@ runtime, so those static classes go away. The migration lets SDK users switch be
    plugin (section 6.2).
 8. Loaded plugins are cached in OPFS like all other assets. A missing plugin is handled like a missing asset: the
    project opens with a placeholder, the engine skips the device.
+9. No precaching. Plugin loading is part of project loading, a placeholder only for a plugin that is actually missing.
+10. Stock plugins always load their newest build, only third party plugins pin a build.
+11. The offline renderer starts only when every plugin of the project reports ready to play as intended.
 
 ## 15. Open questions
 
 None.
+
+## 16. Review: forecast issues (2026-12-03)
+
+Each issue names the step it hits, what will go wrong, and the small step that takes it out. Facts checked in code
+are marked as such.
+
+### Found in code, good news
+
+1. **The engine already tolerates a device without a module.** `wiring.rs` turns an instrument whose box type has no
+   device into a silent unit, `fx_bundler.rs` and the composites skip such children. Step 1 builds on that.
+2. **Late linking is possible.** `linkDevice` takes its memory from the engine allocator (`device_alloc`) and grows the
+   function table (`table.grow`), both work after boot as well as at boot.
+3. **A placeholder can keep a box without its schema.** Every field is written as key, byte length, payload
+   (`Serializer.writeFields`, the same layout Rust reads), and a box record starts with name and uuid. A placeholder
+   keeps the raw fields and still reads the keys every device shares (host pointer, index, label, enabled), so a
+   missing device stays in its chain, keeps its place and is saved back byte identical.
+4. **Unknown field keys are skipped on read** (`readFields`), missing keys keep their defaults. A newer schema reads
+   an older box and the other way round, which the versioning rules need.
+
+### Step 1: DSP on demand
+
+1. **Moving a compiled module into the worklet after boot.** At boot the modules go in through `processorOptions`.
+   Late modules go through the port. `WorkletProbe` exists because browsers differ here. Verify Chrome, Firefox and
+   Safari first, with one module, before anything else. If a browser refuses, the worklet compiles the bytes itself.
+2. **Instantiating on the audio thread.** `linkDevice` instantiates synchronously inside the worklet, between two
+   render blocks. A big module may cost more than a block. Measure the worst module (instruments with tables). If
+   needed, link at most one module per block.
+3. **Playing while modules load.** A project starts playing before its devices are linked, the first notes are
+   missing. Start of playback waits until the project's modules are linked (only the first play after open).
+4. **Offline render, bounce, freeze, export, perf worker.** They boot their own engines (`offline-worker`,
+   `DeviceBenchmark`). Each has to await its modules, or it renders silence. Bit identical renders prove it.
+5. **Modules a device needs indirectly.** Composites, the FX Bundler and Playfield hold devices, MIDI effects sit in
+   front of instruments. The resolve step must walk the whole graph, not only the audio unit inputs.
+6. **Script devices and WebCLAP hosts** (`device_werkstatt`, `device_apparat`, `device_spielwerk`, `device_wclap*`)
+   are in the same table and load the same way, their bridges must not assume the module was linked at boot.
+7. **Small steps:**
+   1. Boot time measured.
+   2. A "link module" message in the engine, not used yet, with a Rust and a node test.
+   3. One device (Fold) loaded on demand, all others still at boot.
+   4. Playback start, offline render and freeze wait for pending modules.
+   5. All devices on demand.
+
+### Step 2: the catalogue
+
+1. **Device facts live in several places:** `EffectFactories`, `InstrumentFactories`, device browser tags, manual
+   links, icons, the scripting API docs and the MCP `get_api` text. The generator has to collect all of them, or the
+   catalogue and the menus disagree. Small steps: generate, compare with the menus in a test, then switch one menu.
+
+### Step 3: boxes from a schema
+
+1. **The schema format must cover every field type** forge-boxes uses: objects inside boxes, arrays, pointer rules,
+   mandatory pointers, deprecated keys, constraints. Prove it by building every existing device box once as a
+   `SchemaBox` from its forge schema and comparing the bytes and the graph checksum with the static class.
+2. **The graph checksum** is compared between TypeScript and Rust (`verifyChecksum`). A `SchemaBox` must serialize
+   byte identically to the static class it replaces, or the checksum fails at once.
+3. **Types.** Host code uses `keyof BoxIO.TypeMap` and casts like `name as keyof BoxIO.TypeMap` in about 20 places.
+   A runtime box name is a plain string. The graph's name type has to widen without `as` casts (AGENTS.md).
+4. **Field access by name** replaces typed properties. Slower and untyped. Keep the generated type declarations for
+   stock plugins (section 13) so host code stays checked.
+
+### Step 4: project and Live Room
+
+1. **Pausing the Live Room mirror.** `YSync` builds boxes inside the Yjs observer. Pausing means: keep the document,
+   stop mirroring, load, then mirror from the document state (not from the queued events). Local edits must wait,
+   or they write against a graph that is behind. Needs a short "loading plugin" state that blocks editing.
+2. **Joining a room** reads the whole document: resolve every box name first, then build.
+3. **A peer that cannot load a plugin** keeps those boxes only in the Yjs document, its graph gets placeholders.
+   Pointers from its boxes into a placeholder (automation, modulation, MIDI learn) must not fail validation.
+4. **Peers on different builds of a plugin.** One peer has a newer stock build with an added field. The older peer
+   skips the unknown key on read, but writes the box back without it? The Yjs document holds fields per key, an
+   untouched key stays. Test it, it is the riskiest part of the room.
+5. **Small steps:** placeholder box first (useful alone for missing plugins), then the mirror pause, then two
+   browsers with the test plugin, then two browsers on different builds.
+
+### Step 5: framework and editors
+
+1. **Editors use the studio's internals.** Device editors import `@/ui/...` (knobs, menus, surfaces, DnD,
+   `DeviceEditor`, `ControlBuilder`). These must move into a published framework package first. This is the largest
+   refactoring of the plan, do it while everything is still static: move the components, the editors keep working.
+2. **One instance of every library** for stock editors in the studio's DOM: they share lib-jsx, lib-std, lib-box with
+   the studio (observers, `instanceof`, terminators), built with these as externals. Vite dev mode and HMR need the
+   same. Sandboxed editors bring their own copy of the framework.
+3. **The `host` API over messages** for sandboxed editors: every call the in-DOM API makes synchronously (reading a
+   parameter, a gesture) must also work asynchronously through the frame. Design the API async from the start.
+4. **Adapters that are not tables.** Some adapters create parameters for nested objects (EQ bands), for child boxes
+   (script parameters), or with mappings that depend on other fields. The parameter description must cover nested
+   objects and child boxes, or those devices keep a small adapter module.
+5. **Host code that names stock devices:** `AutoEqAction` creates a Revamp, `MasteringPanel` its devices,
+   `DawProjectImporter`/`BuiltinDevices` map names to stock devices, `Mixer`, `AudioUnitCapture`,
+   `OfflineEngineRenderer` test for device types. Each becomes "by plugin id" and, where it creates, async.
+6. **Scripting and AI docs** list devices and their parameters statically. They must come from the catalogue.
+
+### Step 6: worker jobs
+
+1. **Ready to play.** A plugin reports when it plays as intended (its worker preparation done, an impulse response
+   loaded). The offline renderer starts only when every plugin of the project reports ready. The changed start of
+   the Convolver (sooner than the 24 blocks of today) does not matter.
+2. **Worker lifetime:** one worker per plugin, not per device instance, jobs carry the device instance.
+3. **Memory:** the result lands in memory the device reserved. The size must be known before the job starts.
+
+### Step 7: moving the devices
+
+1. **Migrations.** `ProjectMigration` and `DeviceMigration` upgrade old device boxes through typed classes. A moved
+   device's migrations move into its plugin, they run after the plugin loads.
+2. **Presets** in OPFS and opendaw-commons contain device boxes. They decode through the resolve step, nothing to
+   convert, but the preset browser must not decode every preset just to list them (it reads meta).
+3. **Tests.** core-wasm render tests and harnesses create typed device boxes (`effect-harness`,
+   `compensation-harness`, `render-od`). They need the loader in node, from local files.
+4. **Default project and templates** (`ProjectSkeleton`) create devices, they become async.
+5. **SDK removal** is a breaking release. Ship the plugin API (step 5) at least one release before the first device
+   moves.
+
+### Across all steps
+
+1. **No precaching.** Plugin loading is part of project loading. A placeholder appears only when a plugin is
+   actually missing (also offline, when it was never loaded before).
+2. **Cache invalidation.** Stock plugin urls carry a content hash, so a new release never reads an old package from
+   OPFS by accident.
+3. **No unlinking.** A linked module stays in the engine's memory for the session. Fine for stock plugins, watch it
+   for many third party plugins.
+4. **Version pinning.** Stock plugins always load their newest build (newer reads older), only third party plugins
+   pin a build.
+5. **Load errors** are reported to the error log, a missing plugin is not silent.
+6. **Every step on its own release to DEV**, with a bit identical render of the test projects before and after.
