@@ -325,13 +325,26 @@ Done 2026-12-03 (branch `plugins`). Decided: the manifests are the source, not t
 5. Left: `DeviceManualUrls` still holds the plugins' manual pages for the editors' help links, it goes when the
    editors move (step 5).
 
-### Step 3: boxes from a schema
+### ~~Step 3: boxes from a schema~~
 
-1. `lib-box`: a generic `SchemaBox` that builds its fields from a schema, and a schema registry that `BoxIO.create`
-   asks before it fails. `accept` of a schema box calls one visitor method, `visitPluginBox`.
-2. The engine: a schema arrives with its module and goes into the Rust `Registry`.
-3. Proven with one new test plugin (a gain, built in this repo, never shown in the device list): schema, box,
-   engine, save, load. The stock devices still use their generated classes.
+Done 2026-12-03 (branch `plugins`).
+
+1. The schema data types moved from `lib-box-forge` into `lib-box` (`schema.ts`), the forge re-exports them and
+   generates byte identical output. `SchemaBox` (and `SchemaObjectField` for objects inside) extends `Box` and makes
+   the same field factory calls the generated classes make, `field(name)` finds a field, `accept` calls
+   `visitSchemaBox` (lib-box knows no plugins, so not `visitPluginBox`).
+2. `SchemaRegistry` (lib-box, one per realm, never unregistered, refuses another schema under a known name). The
+   generated `BoxIO.create` asks it before it fails, so `BoxIO.deserialize`, `fromArrayBuffer` and every scratch graph
+   build plugin boxes.
+3. The engine reads a schema from bytes (`SchemaEncoding` in lib-box, `schema_codec` in boxgraph) through the export
+   `box_schema_register`, `registerBoxSchema` in the device linker writes it.
+4. Proof: every one of the 149 forge schemas builds a `SchemaBox` equal to its generated class in fields, defaults,
+   bytes and checksum (`SchemaBoxParity.test.ts`). Their encodings, kept as a fixture, decode in Rust to exactly the
+   generated `registry.rs`. The test gain (`crates/test-plugins/test-gain`, built by `build-wasm.sh` but never
+   copied into dist) is created through `BoxIO`, saved and loaded, linked on demand, and its gain field reaches the
+   dsp exactly (`plugin-schema-box.test.ts`).
+5. Open: a runtime box name is no key of `BoxIO.TypeMap`, the tests cast it. Widening the name type comes with the
+   first host code that creates plugin boxes (step 6).
 
 ### Step 4: plugin boxes in the project and the Live Room
 
@@ -473,7 +486,10 @@ Resolved: the manifests hold the facts, menus and tags read them.
    links, icons, the scripting API docs and the MCP `get_api` text. The generator has to collect all of them, or the
    catalogue and the menus disagree. Small steps: generate, compare with the menus in a test, then switch one menu.
 
-### Step 3: boxes from a schema
+### ~~Step 3: boxes from a schema~~
+
+Resolved: points 1 and 2 are proven by the parity and fixture tests. Point 3 is open (see step 3 above), point 4
+waits for the stock migration.
 
 1. **The schema format must cover every field type** forge-boxes uses: objects inside boxes, arrays, pointer rules,
    mandatory pointers, deprecated keys, constraints. Prove it by building every existing device box once as a

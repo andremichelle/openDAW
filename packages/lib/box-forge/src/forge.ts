@@ -97,7 +97,7 @@ export class BoxForge<E extends PointerTypes> {
         file.addImportDeclarations([
             {moduleSpecifier: ".", namedImports: boxes.map(({class: {name}}) => name)},
             {moduleSpecifier: STD_LIBRARY, namedImports: ["ByteArrayInput", "panic", "Procedure", "UUID"]},
-            {moduleSpecifier: BOX_LIBRARY, namedImports: ["BoxGraph", "Box"]}
+            {moduleSpecifier: BOX_LIBRARY, namedImports: ["BoxGraph", "Box", "SchemaBox", "SchemaRegistry"]}
         ])
         const module = file.addModule({
             name: "BoxIO",
@@ -128,7 +128,10 @@ export class BoxForge<E extends PointerTypes> {
 					name: K, graph: BoxGraph<TypeMap>, uuid: UUID.Bytes, constructor?: Procedure<V>): V => {
       				switch (name) {${boxes.map(({class: {name}}) =>
                     `case "${name}": return ${name}.create(graph, uuid, constructor as Procedure<${name}>) as V`).join("\n")}
-				default: return panic(\`Unknown box class '\${name}'\`)
+				default: return SchemaRegistry.find(name).match({
+					none: () => panic(\`Unknown box class '\${name}'\`),
+					some: schema => SchemaBox.create(graph, uuid, schema, constructor as unknown as Procedure<SchemaBox>) as unknown as V
+				})
 				}}`
             }]
         })

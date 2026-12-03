@@ -1059,6 +1059,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "test-gain"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "math",
+]
+
+[[package]]
 name = "transport"
 version = "0.0.0"
 dependencies = [

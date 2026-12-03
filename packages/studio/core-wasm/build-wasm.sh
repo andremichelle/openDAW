@@ -54,6 +54,11 @@ RUSTFLAGS="$SIMD" cargo build -p opendrum-wasm --release --target "$TARGET"
 for crate in $DEVICE_CRATES; do
   RUSTFLAGS="$PIC_RUSTFLAGS" cargo "+$DEVICE_TOOLCHAIN" build -p "$crate" --release --target "$TARGET" -Zbuild-std=core
 done
+# Plugins for tests only (crates/test-plugins): built like a device, read by the node tests from the target folder,
+# never copied into dist.
+for crate in test-gain; do
+  RUSTFLAGS="$PIC_RUSTFLAGS" cargo "+$DEVICE_TOOLCHAIN" build -p "$crate" --release --target "$TARGET" -Zbuild-std=core
+done
 
 # Module basenames (crate '-' -> '_') plus the engine host.
 DEVICE_MODULES=$(echo "$DEVICE_CRATES" | tr '-' '_')

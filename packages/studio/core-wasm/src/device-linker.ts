@@ -8,6 +8,7 @@
 // Type-only (erased at compile time), so the linker stays runtime-independent of the module table while an
 // effect-composite registration keeps ONE definition.
 import type {EffectCompositeSpec} from "./engine-modules"
+import {BoxSchema, PointerTypes, SchemaEncoding} from "@opendaw/lib-box"
 
 export const DEVICE_STACK_SIZE = 256 * 1024 // talc-allocated stack handed to each loaded device
 
@@ -78,6 +79,7 @@ export type LinkerEngine = {
                                 panKey: number, muteKey: number, soloKey: number, sendKey: number, dryKey: number,
                                 wetKey: number, inputTapField: number, crossover1Key: number, crossover2Key: number,
                                 crossover3Key: number) => void
+    box_schema_register: (len: number) => number
     input_reserve: (len: number) => number
 }
 
@@ -181,6 +183,18 @@ export const linkDevice = (engine: LinkerEngine, memory: WebAssembly.Memory, tab
     const bufferField = device.observe_buffer_collection_field?.() ?? 0
     if (recordField !== 0 || bufferField !== 0) {
         engine.device_set_record_collection(deviceId, recordField, bufferField, installOptional(device.data_changed))
+    }
+}
+
+// Register a plugin's box schema in the engine before the first box of its type arrives.
+export const registerBoxSchema = (engine: LinkerEngine, memory: WebAssembly.Memory,
+                                  schema: BoxSchema<PointerTypes>): void => {
+    const bytes = new Uint8Array(SchemaEncoding.encode(schema))
+    const pointer = engine.input_reserve(bytes.length)
+    new Uint8Array(memory.buffer, pointer, bytes.length).set(bytes)
+    const result = engine.box_schema_register(bytes.length)
+    if (result !== 0) {
+        throw new Error(`box schema '${schema.class.name}' refused (${result === 2 ? "known with other fields" : "unreadable"})`)
     }
 }
 

@@ -6866,3 +6866,29 @@ fn a_unit_waits_for_its_devices_and_rewires_when_they_are_linked() {
     assert_eq!(leaf_nodes(unit).1.len(), 1, "the linked effect joins the chain");
     assert_eq!(engine.take_device_request(), None);
 }
+
+// Plugin box schemas (plans/opendaw-plugins.md, step 3): a box type the generated registry does not know is refused,
+// once its schema is registered the box is read and its value observed; another schema under that name is refused.
+#[test]
+fn a_registered_box_schema_lets_its_boxes_in() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [91u8; 16];
+    let mut engine = engine_with_devices();
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    let create = |engine: &mut Engine| {
+        let mut fields = Fields::new();
+        fields.insert(10u16, FieldValue::Float32(-6.0));
+        let mut writer = boxgraph::bytes::ByteWriter::new();
+        boxgraph::field::write_fields(&mut writer, &fields);
+        engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+            settings: writer.into_bytes()}], &engine.registry)
+    };
+    assert!(create(&mut engine).is_err(), "an unknown box type is refused");
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema), 0, "the same schema again is fine");
+    create(&mut engine).expect("a registered box type is read");
+    let gain = engine.graph.find_box(&GAIN).expect("the box is in the graph");
+    assert_eq!(gain.fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "other fields under a known name");
+}

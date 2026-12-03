@@ -1935,6 +1935,17 @@ impl Engine {
         }
     }
 
+    fn register_box_schema(&mut self, name: String, schema: boxgraph::field::Schema) -> i32 {
+        match self.registry.get(&name) {
+            Some(known) if *known == schema => 0,
+            Some(_) => 2,
+            None => {
+                self.registry.insert(name, schema);
+                0
+            }
+        }
+    }
+
     fn take_device_request(&self) -> Option<String> {
         let mut requests = self.device_requests.borrow_mut();
         if requests.is_empty() {None} else {Some(requests.remove(0))}
@@ -3968,6 +3979,21 @@ pub extern "C" fn device_take_request(out_ptr: u32, capacity: u32) -> i32 {
             name.len() as i32
         }
         _ => -1
+    }
+}
+
+/// Register a box schema (lib-box `SchemaEncoding`) the host wrote into the input buffer, before the first box of that
+/// type arrives. 0 registered (or already known as is), 1 unreadable, 2 the name is known with other fields. Off-render.
+#[no_mangle]
+pub extern "C" fn box_schema_register(len: usize) -> i32 {
+    let engine = match unsafe { ENGINE.get().as_mut() } {
+        Some(engine) => engine,
+        None => return 1
+    };
+    let bytes = unsafe { core::slice::from_raw_parts(INPUT.get().as_ptr(), len) };
+    match boxgraph::schema_codec::read_box_schema(&mut ByteReader::new(bytes)) {
+        Ok((name, schema)) => engine.register_box_schema(name, schema),
+        Err(_) => 1
     }
 }
 

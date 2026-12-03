@@ -34,6 +34,8 @@ export type EngineExports = {
     device_take_request: (outPtr: number, capacity: number) => number
     // rewires every unit after devices were linked late
     devices_linked: () => void
+    // registers a box schema written into the input buffer: 0 registered, 1 unreadable, 2 known with other fields
+    box_schema_register: (len: number) => number
     device_set_sidechain_collection_field: (deviceId: number, field: number) => void
     device_set_release_all: (deviceId: number, releaseAllIndex: number) => void
     device_set_record_collection: (deviceId: number, recordField: number, bufferField: number, dataChangedIndex: number) => void
