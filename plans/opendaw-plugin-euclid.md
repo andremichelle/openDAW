@@ -118,8 +118,9 @@ Each step keeps the studio working and ends with its tests.
    path (`fields.pointer("patterns.3.groove")`), `ui.valueMenu`, a groove menu following a provider, an exclusive
    context menu, a paste target check, colours with opacity; the host styles its own value labels, a plugin MIDI
    effect shows the MIDI meter.
-7. **DSP and package.** ~~`device-euclid` leaves core-wasm (byte identical module)~~, done with step 4: a plugin with
-   a schema is built by @opendaw/stock-plugins. Open: the `.odplug` renders bit identical.
+7. ~~**DSP and package.** `device-euclid` leaves core-wasm (byte identical module), done with step 4: a plugin with
+   a schema is built by @opendaw/stock-plugins. The `.odplug` renders bit identical (core-wasm
+   `plugin-package.test.ts`, three lanes into a script instrument).~~
 8. **Recipe.** What Euclid taught goes into moving-a-stock-device.md.
 
 ## 5. Checks

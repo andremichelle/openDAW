@@ -3,9 +3,13 @@
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
+import {UUID} from "@opendaw/lib-std"
+import {ApparatDeviceBox, AudioUnitBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
 import {PluginPackages} from "../../core/src/plugins/PluginPackages"
 import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
+import {EuclidBox} from "./helpers/euclid-box"
 import {buildEffectProject, peakOf, renderEffect} from "./helpers/effect-harness"
 import {loadFullEngine, PLUGINS_DIST} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -16,12 +20,50 @@ const DIST = path.resolve(__dirname, "../dist")
 const ODPLUGS = path.resolve(PLUGINS_DIST, "../odplug")
 const QUANTA = 32
 
-// each plugin driven hard enough to lift a 0.3 sine
+// an instrument whose output level is the sum of its sounding pitches over 1000
+const INSTRUMENT = `class Processor {
+    voices = new Map()
+    noteOn(pitch, velocity, cent, id) { this.voices.set(id, pitch) }
+    noteOff(id) { this.voices.delete(id) }
+    process(output, block) {
+        const [l, r] = output
+        let level = 0
+        for (const pitch of this.voices.values()) { level += pitch / 1000 }
+        for (let i = block.s0; i < block.s1; i++) { l[i] += level; r[i] += level }
+    }
+}`
+
+// Euclid playing three lanes into the instrument, every lane hits on the first step
+const euclidProject = () => {
+    const {boxGraph: source, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
+        ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
+    source.beginTransaction()
+    const unit = AudioUnitBox.create(source, UUID.generate(), box => {
+        box.collection.refer(rootBox.audioUnits)
+        box.output.refer(primaryAudioBusBox.input)
+        box.index.setValue(1)
+    })
+    const apparat = ApparatDeviceBox.create(source, UUID.generate(), box => {
+        box.host.refer(unit.input)
+        box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
+    })
+    const device = EuclidBox.create(source, unit.midiEffects)
+    ;[[100, 4], [120, 8], [127, 16]].forEach(([note, pulses]) =>
+        EuclidBox.rhythm(EuclidBox.addLane(source, device, note), 0, "pulses").setValue(pulses))
+    source.endTransaction()
+    new Function(ScriptCompiler.wrap(
+        {headerTag: "apparat", registryName: "apparatProcessors", functionName: "apparat"},
+        UUID.toString(apparat.address.uuid), 1, INSTRUMENT))()
+    return source
+}
+
+// each plugin driven hard enough to lift its output above `peak`
 const PLUGINS = [
-    {file: "opendaw.fold-1.0.0.odplug", boxType: "FoldDeviceBox", project: () => buildEffectProject(0.3, (source, unit) =>
+    {file: "opendaw.fold-1.0.0.odplug", boxType: "FoldDeviceBox", peak: 0.3, project: () => buildEffectProject(0.3, (source, unit) =>
         createFold(source, unit.audioEffects, {drive: 30.0, overSampling: 0, volume: 0.0}))},
-    {file: "opendaw.waveshaper-1.0.0.odplug", boxType: "WaveshaperDeviceBox", project: () => buildEffectProject(0.3, (source, unit) =>
-        createWaveshaper(source, unit.audioEffects, {equation: "tanh", inputGain: 12.0, outputGain: 0.0, mix: 1.0}))}
+    {file: "opendaw.waveshaper-1.0.0.odplug", boxType: "WaveshaperDeviceBox", peak: 0.3, project: () => buildEffectProject(0.3, (source, unit) =>
+        createWaveshaper(source, unit.audioEffects, {equation: "tanh", inputGain: 12.0, outputGain: 0.0, mix: 1.0}))},
+    {file: "opendaw.euclid-1.0.0.odplug", boxType: "EuclidDeviceBox", peak: 0.3, project: euclidProject}
 ]
 
 describe("a plugin from its .odplug", () => {
@@ -29,7 +71,7 @@ describe("a plugin from its .odplug", () => {
         await expect(fetchDeviceModule(DIST, "FoldDeviceBox")).rejects.toThrow(/No plugins are served, 'FoldDeviceBox'/)
         expect(await fetchDeviceModule(DIST, "acme.none:NoDeviceBox")).toBeNull()
     })
-    it.each(PLUGINS)("renders $boxType from the archive bit identical to its unpacked file", async ({file, boxType, project}) => {
+    it.each(PLUGINS)("renders $boxType from the archive bit identical to its unpacked file", async ({file, boxType, peak, project}) => {
         const bytes = readFileSync(path.join(ODPLUGS, file))
         const plugin = await PluginPackages.install(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
         expect(plugin.source).toBe("packed")
@@ -57,7 +99,7 @@ describe("a plugin from its .odplug", () => {
             packed.set(new Float32Array(memory.buffer, engine.output_ptr(), len), quantum * len)
         }
         const unpacked = await renderEffect(project(), QUANTA)
-        expect(peakOf(packed)).toBeGreaterThan(0.3)
+        expect(peakOf(packed)).toBeGreaterThan(peak)
         expect(Array.from(packed)).toEqual(Array.from(unpacked))
     }, 30000)
 })
