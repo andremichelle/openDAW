@@ -30,7 +30,7 @@ import {
     WclapDeviceBox,
     AudioFxBundlerBox
 } from "@opendaw/studio-boxes"
-import {Box, DeviceFields, DeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField} from "@opendaw/lib-box"
+import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField} from "@opendaw/lib-box"
 import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
 import {asInstanceOf, bipolar, float, int, isNull, Nullable, panic, unitValue} from "@opendaw/lib-std"
@@ -280,13 +280,13 @@ export class DelayEffectImpl extends AudioEffectFacade<DelayDeviceBox> implement
     }
 }
 
-export class FoldEffectImpl extends AudioEffectFacade<DeviceSchemaBox> implements FoldEffect {
+export class FoldEffectImpl extends AudioEffectFacade<EffectDeviceSchemaBox> implements FoldEffect {
     readonly key = "Fold" as const
     declare drive: float
     declare overSampling: 0 | 1 | 2
     declare volume: float
 
-    constructor(context: Context, box: DeviceSchemaBox) {
+    constructor(context: Context, box: EffectDeviceSchemaBox) {
         super(context, box)
         this.bind({
             drive: DeviceFields.typed(box, "drive", Float32Field),
@@ -663,7 +663,7 @@ export namespace AudioEffectImpls {
         if (box instanceof CrusherDeviceBox) {return new CrusherEffectImpl(context, box)}
         if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
-        if (box instanceof DeviceSchemaBox && box.name === "FoldDeviceBox") {return new FoldEffectImpl(context, box)}
+        if (box instanceof EffectDeviceSchemaBox && box.name === "FoldDeviceBox") {return new FoldEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
         if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}

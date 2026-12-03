@@ -94,7 +94,7 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Fold",
-        addToUnit: (boxGraph, unit) => PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

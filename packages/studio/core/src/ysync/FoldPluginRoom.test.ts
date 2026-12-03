@@ -53,7 +53,7 @@ describe("Fold as a plugin in a Live Room", () => {
         await YSync.joinRoom<BoxIO.TypeMap>({boxGraph: guestGraph, boxes: guestDoc.getMap("boxes")})
         const guest: Peer = {doc: guestDoc, graph: guestGraph}
         const fold = UUID.generate()
-        edit(host, graph => PluginDevices.create(graph, "FoldDeviceBox", fold, box => {
+        edit(host, graph => PluginDevices.createEffect(graph, "FoldDeviceBox", fold, box => {
             box.host.refer(primaryAudioUnitBox.audioEffects)
             box.index.setValue(0)
             DeviceFields.typed(box, "drive", Float32Field).setValue(18.0)

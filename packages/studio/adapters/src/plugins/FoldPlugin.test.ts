@@ -6,7 +6,7 @@
 import {describe, expect, it} from "vitest"
 import {readFileSync} from "node:fs"
 import {ByteArrayInput, Option, panic, StringMapping, UUID, ValueMapping} from "@opendaw/lib-std"
-import {BoxGraph, DeviceFields, DeviceSchemaBox, Float32Field, GraphBytes, Int32Field, SchemaRegistry} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, DeviceSchemaBox, EffectDeviceSchemaBox, Float32Field, GraphBytes, InstrumentDeviceSchemaBox, Int32Field, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO, TrackBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginCatalogue} from "./PluginCatalogue"
@@ -32,9 +32,9 @@ const boxes: { edited: BoxFixture, defaults: BoxFixture } = JSON.parse(fixture("
 // as the fixture script: a graph that builds the box alone, without the host a project gives it
 const graphOf = (): BoxGraph<BoxIO.TypeMap> => new BoxGraph<BoxIO.TypeMap>(Option.None)
 
-const createFold = (graph: BoxGraph, uuid: string, edit: (box: DeviceSchemaBox) => void = () => {}): DeviceSchemaBox => {
+const createFold = (graph: BoxGraph, uuid: string, edit: (box: EffectDeviceSchemaBox) => void = () => {}): EffectDeviceSchemaBox => {
     graph.beginTransaction()
-    const box = PluginDevices.create(graph, "FoldDeviceBox", UUID.parse(uuid), edit)
+    const box = PluginDevices.createEffect(graph, "FoldDeviceBox", UUID.parse(uuid), edit)
     graph.endTransaction()
     return box
 }
@@ -208,6 +208,27 @@ describe("the stock catalogue's schema copies", () => {
     })
 
     it("names the box type a device is created for when no schema is known", () => {
-        expect(() => PluginDevices.create(graphOf(), "NoSuchDeviceBox", UUID.generate())).toThrow(/NoSuchDeviceBox/)
+        expect(() => PluginDevices.createEffect(graphOf(), "NoSuchDeviceBox", UUID.generate())).toThrow(/NoSuchDeviceBox/)
+    })
+
+    it("builds an instrument with its icon and refuses a box type of the other kind", () => {
+        SchemaRegistry.register({
+            type: "box", tags: {type: "device", "device-type": "instrument"},
+            class: {
+                name: "TestPluginInstrumentBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: Pointers.InstrumentHost, mandatory: true},
+                    2: {type: "string", name: "label"}, 3: {type: "string", name: "icon"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false}
+                }
+            }
+        })
+        const graph = graphOf()
+        graph.beginTransaction()
+        const instrument = PluginDevices.createInstrument(graph, "TestPluginInstrumentBox", UUID.generate(), box => box.icon.setValue("Piano"))
+        graph.endTransaction()
+        expect(instrument).toBeInstanceOf(InstrumentDeviceSchemaBox)
+        expect(instrument.icon.getValue()).toBe("Piano")
+        expect(() => PluginDevices.createEffect(graphOf(), "TestPluginInstrumentBox", UUID.generate())).toThrow(/'TestPluginInstrumentBox' is no effect/)
+        expect(() => PluginDevices.createInstrument(graphOf(), "FoldDeviceBox", UUID.generate())).toThrow(/'FoldDeviceBox' is no instrument/)
     })
 })

@@ -1,4 +1,4 @@
-import {DevicePlaceholderBox, DeviceSchemaBox} from "@opendaw/lib-box"
+import {EffectDevicePlaceholderBox, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     ArpeggioDeviceBox,
     AudioEffectCompositeBox,
@@ -50,4 +50,4 @@ export type EffectBox =
     | AudioSinkDeviceBox
     | WaveshaperDeviceBox | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
     | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox
-    | DeviceSchemaBox | DevicePlaceholderBox
+    | EffectDeviceSchemaBox | EffectDevicePlaceholderBox

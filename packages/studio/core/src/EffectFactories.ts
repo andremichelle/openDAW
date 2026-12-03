@@ -1,5 +1,5 @@
 import {Arrays, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
-import {Box, DeviceSchemaBox, Field} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox, Field} from "@opendaw/lib-box"
 import {
     ArpeggioDeviceBox,
     AudioUnitBox,
@@ -385,8 +385,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "FoldDeviceBox",
-        create: ({boxGraph}, hostField, index): DeviceSchemaBox =>
-            PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "FoldDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Fold")
                 box.index.setValue(index)
                 box.host.refer(hostField)

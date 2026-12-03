@@ -6,8 +6,7 @@ import {BoxGraph} from "./graph"
 import {SchemaBox} from "./schema-box"
 import {Placeholder, PlaceholderBox} from "./placeholder-box"
 import {DeviceFields} from "./device-fields"
-import {DeviceSchemaBox} from "./device-schema-box"
-import {DevicePlaceholderBox} from "./device-placeholder-box"
+import {DeviceBoxes} from "./device-boxes"
 
 // The box schemas known at runtime (plugins), consulted when no generated class has the name. Never unregistered:
 // undo, redo and late remote updates rebuild boxes of every schema seen in this session. A name whose plugin is
@@ -54,13 +53,13 @@ export namespace SchemaRegistry {
         const schema = schemas.get(name)
         if (isDefined(schema)) {
             return Option.wrap(DeviceFields.isDevice(schema)
-                ? DeviceSchemaBox.create(graph, uuid, schema, constructor)
+                ? DeviceBoxes.create(graph, uuid, schema, constructor)
                 : SchemaBox.create(graph, uuid, schema, constructor))
         }
         const placeholder = placeholders.get(name)
         if (!isDefined(placeholder)) {return Option.None}
         return Option.wrap(DeviceFields.isDevice(placeholder.schema)
-            ? DevicePlaceholderBox.create(graph, uuid, placeholder, constructor)
+            ? DeviceBoxes.createPlaceholder(graph, uuid, placeholder, constructor)
             : PlaceholderBox.create(graph, uuid, placeholder, constructor))
     }
 }

@@ -1,4 +1,4 @@
-import {BoxGraph, DeviceSchemaBox, Field} from "@opendaw/lib-box"
+import {BoxGraph, EffectDeviceSchemaBox, Field} from "@opendaw/lib-box"
 import {Arrays, INVERSE_SQRT_2, int, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
@@ -47,7 +47,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | CrusherDeviceBox | DattorroReverbDeviceBox
-    | DelayDeviceBox | DeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
+    | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox | WaveshaperDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -310,7 +310,7 @@ export namespace DeviceBoxes {
                     box.version.setValue(1)
                 })
             case "Fold":
-                return PluginDevices.create(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
