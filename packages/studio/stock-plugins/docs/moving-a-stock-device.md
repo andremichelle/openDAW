@@ -8,12 +8,15 @@ build and renders must stay identical: every check at the end proves one of thes
 
 ```
 crates/stock-devices/device-<name>/
-  plugin.json        id, key, version, kind, name, icon, brief, description, manual, tags, boxType, module, editor
-  schema.json        the device's box type, pointer types by name
+  plugin.json        id, key, version, kind, name, icon, brief, description, manual, tags, boxType, module, editor,
+                     script, migrate, shortcuts
+  schema.json        the device's box type and the plugin's other box types, pointer types by name
   Cargo.toml, src/   the DSP crate, unchanged
   editor/
     <Key>Editor.tsx  default export (context: PluginEditorContext) => HTMLElement, the controls area only
     <Key>Editor.sass
+  script/            optional, <Key>Script.ts and script.d.ts: the script API when the schema cannot give it
+  migrate/           optional, <Key>Migrate.ts: upgrades the plugin's older boxes
 ```
 
 ## Steps
@@ -34,7 +37,8 @@ crates/stock-devices/device-<name>/
    the schema box class and its `name`.
 4. **Script facade.** The script declaration is generated from the schema (`scripting/scripts/plugin-api.ts` into
    `PluginApi.ts`), the facade in `scripting/src/impl/devices` implements it on the schema box. The generator knows
-   audio effects only, an instrument or a MIDI effect adds its kind to `KINDS` first. A string field with `values`
+   audio and MIDI effects, an instrument adds its kind to `KINDS` first. A plugin with a script module
+   (`script/<Key>Script.ts`) extends the generated facade, its `script.d.ts` replaces the generated declaration. A string field with `values`
    becomes a union of them, a `unipolar` number `unitValue`, so the declaration stays the hand-written one.
 5. **Editor.** Rewrite the editor against `PluginEditorContext` alone: parameters and fields by name, `ui.knob`,
    `ui.toggle`, `ui.radioGroup`, `ui.dropDown`, `ui.canvas`, `theme`, `edit`. A control the context lacks is added
@@ -57,6 +61,30 @@ crates/stock-devices/device-<name>/
 3. A migration fixture of a deprecated field must hold the field as the old build stored it: the current build reads
    a deprecated field but never writes it, so write the fixture with the schema without the `deprecated` mark.
 4. The all-boxes fixture and the Rust schema fixture carry the plugin's other box types too.
+5. The editor reaches the other boxes through the context only: `boxes` (collect, append, move, remove in a
+   collection field), `fields.number(name, box)` for their fields, `fields.pointer("patterns.3.groove")` for a pointer
+   inside an array. Never import a class from lib-box: the editor bundles its own copy, `instanceof` fails across it.
+   `import type` is fine.
+
+## A MIDI effect (Euclid)
+
+1. The kind is `midi-effect`. The generic adapter (`PluginMidiEffectAdapter`), the factories and the script facade
+   handle it, the host draws the MIDI meter.
+2. Keys of the editor go into plugin.json (`"shortcuts": {"delete-lane": {"code": "DeleteAction", "description": …}}`)
+   and are bound with `shortcuts.on(element, id, action)`. They are listed under the plugin's key in lower case, the
+   key the studio stored rebound keys under before, so a user's rebinding survives.
+3. Clipboard entries keep their type names (`euclid-lane`, `euclid-pattern`), so what was copied with the previous
+   build still pastes.
+
+## The editor
+
+1. Only lib-std, lib-jsx and lib-dom are shared, everything else the editor imports is bundled (lib-dsp helpers are
+   fine). The built `editor.js` imports nothing else: check its `from` lines.
+2. No studio sass. The host styles the controls it hands out (value labels, menus), the editor's sass lays out its own
+   elements, grid placement by classes, never inline styles. Copy a mixin's few lines when a list or frame needs it.
+3. Colours and fonts come from `theme` (`theme.color("shadow", 0.6)`, `theme.font(size)`), also for a canvas.
+4. Pure helpers move into `editor/`, their tests into `stock-plugins/src/test/`.
+5. A control the context lacks is added to the context and its host, with a test where it is not a DOM wrapper.
 
 ## Checks
 
@@ -72,6 +100,8 @@ crates/stock-devices/device-<name>/
    `core/src/ysync/WaveshaperPluginRoom.test.ts`).
 5. **Presets and scripts:** the device's presets load, a script creates and edits it (scripting tests).
 6. **Package:** the `.odplug` unpacks to the built files (`stock-plugins` tests), the device runs from it bit identical
-   (like `core-wasm/test/plugin-package.test.ts`).
-7. **Chrome:** the editor looks and behaves as before (compare screenshots, edits, undo), the device sounds as before,
-   its module and editor load from `/plugins/<id>/`, no console errors.
+   (like `core-wasm/test/plugin-package.test.ts`). A MIDI effect plays into a script instrument whose level tells
+   which notes sound, check the peak catches silence.
+7. **Chrome:** the editor looks and behaves as before, against the previous build on dev.opendaw.studio: compare
+   every element's position, size, font and colours (a script over both editors), then edits, menus, clipboard,
+   shortcuts, playback and undo. Its module and editor load from `/plugins/<id>/`, no console errors.

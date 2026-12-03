@@ -121,7 +121,7 @@ Each step keeps the studio working and ends with its tests.
 7. ~~**DSP and package.** `device-euclid` leaves core-wasm (byte identical module), done with step 4: a plugin with
    a schema is built by @opendaw/stock-plugins. The `.odplug` renders bit identical (core-wasm
    `plugin-package.test.ts`, three lanes into a script instrument).~~
-8. **Recipe.** What Euclid taught goes into moving-a-stock-device.md.
+8. ~~**Recipe.** What Euclid taught goes into moving-a-stock-device.md.~~
 
 ## 5. Checks
 
