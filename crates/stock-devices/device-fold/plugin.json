@@ -13,5 +13,6 @@
         "wavefolder"
     ],
     "boxType": "FoldDeviceBox",
-    "module": "device_fold.wasm"
+    "module": "device_fold.wasm",
+    "editor": "editor.js"
 }

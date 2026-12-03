@@ -1,10 +1,11 @@
-import {Func, isDefined, Lifecycle, Provider} from "@opendaw/lib-std"
+import {Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {SchemaBox} from "@opendaw/lib-box"
-import {DeviceHost, PluginEditorContext} from "@opendaw/studio-adapters"
+import {DeviceHost, PluginCatalogue} from "@opendaw/studio-adapters"
 import {StudioService} from "@/service/StudioService"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
 import {PluginDeviceEditor} from "@/ui/devices/PluginDeviceEditor"
+import {EditorModule, PluginEditorModules} from "@/ui/devices/PluginEditorModules"
 
 type Construct = {
     lifecycle: Lifecycle
@@ -13,22 +14,24 @@ type Construct = {
     deviceHost: DeviceHost
 }
 
-type EditorModule = { readonly default: Func<PluginEditorContext, HTMLElement> }
-
-// The editors of the stock plugins by box type, each one its own chunk: a plugin's editor draws its controls area, the
-// shell around it is the host's. A plugin without an editor gets the generic controls.
+// The editors of the plugins by box type: a plugin whose manifest names an editor gets it loaded into the host's device
+// shell (plans/opendaw-plugin-fold.md, section 5), every other plugin the generic controls. A failed load is reported
+// and the generic controls stand in.
 export namespace PluginEditors {
-    const editors: ReadonlyMap<string, Provider<Promise<EditorModule>>> = new Map([
-        ["FoldDeviceBox", () => import("@/ui/devices/audio-effects/FoldEditor")]
-    ])
+    const editorUrl = (boxType: string): Option<string> => PluginCatalogue.byBoxType(boxType)
+        .flatMap(({id, editor}) => Option.wrap(editor).map(file => `${import.meta.env.BASE_URL}plugins/${id}/${file}`))
 
-    export const of = ({lifecycle, service, box, deviceHost}: Construct): JsxValue => {
-        const editor = editors.get(box.name)
-        return isDefined(editor)
-            ? LazyEditor.of(lifecycle, editor, module => (
-                <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}
-                                    controls={module.default}/>
-            ))
-            : (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>)
-    }
+    export const of = ({lifecycle, service, box, deviceHost}: Construct): JsxValue =>
+        editorUrl(box.name).match({
+            none: () => (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>),
+            some: url => LazyEditor.of(lifecycle,
+                () => PluginEditorModules.load(url).then(module => Option.wrap(module), (reason: unknown) => {
+                    console.warn(`The editor of ${box.name} did not load, the generic controls stand in`, reason)
+                    return Option.None
+                }),
+                (module: Option<EditorModule>) => (
+                    <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}
+                                        controls={module.mapOr(({default: controls}) => controls, undefined)}/>
+                ))
+        })
 }
