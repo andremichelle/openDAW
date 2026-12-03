@@ -183,7 +183,8 @@ Each of these flows already awaits something (a file, a fetch, a dialog), so the
 waiting in the UI.
 
 **Scripts** keep their synchronous API, `addAudioEffect("Fold", {drive: 12})`, for every plugin with a catalogue
-entry. The script declarations are generated from the schemas: each plugin adds its entry to the `AudioEffects`,
+entry. A plugin ships its script API as a script module (decision 15), without one the declarations are generated
+from the schemas: each plugin adds its entry to the `AudioEffects`,
 `Instruments` or `MidiEffects` map, its fields, ranges, units and option labels from the schema's parameter entries,
 its doc text from an optional `description` in them. Autocompletion and type checking stay as they are, a value is
 checked against the schema when a script sets it. A plugin without a catalogue entry needs
@@ -448,8 +449,8 @@ runtime, so those static classes go away. The migration lets SDK users switch be
    The SDK gets a plugin source: by default the openDAW cloud, configurable to a local folder for offline and
    headless use (node renders, tests).
 6. **Published packages affected:** `studio-boxes`, `studio-adapters`, `studio-core`, `studio-core-wasm`, `studio-sdk`.
-   `studio-scripting` addresses devices by key and keeps its API, its device declarations are generated from the
-   schemas (section 6.2).
+   `studio-scripting` addresses devices by key and keeps its API, its device declarations come from each plugin's
+   script module or are generated from its schema (section 6.2, decision 15).
 
 ## 14. Decisions (2026-12-02)
 
@@ -477,6 +478,20 @@ runtime, so those static classes go away. The migration lets SDK users switch be
     names through the catalogue, every other plugin's names carry its id (`<plugin id>:<box name>`). A project opens
     with the newest build, a newer build reads every older box and state. The kind of a missing device comes from its
     host slot. (2026-12-03)
+14. **A plugin loads when it appears.** Whenever a plugin shows up in any action (opening a project, loading a preset,
+    adding a device, pasting, a Live Room update), the host loads the plugin file and the action waits for it. Once
+    loaded, the host runs the plugin's migrations (if any), then goes on: the DSP module to the engine, the workers
+    registered, the editor registered. Supersedes the on demand parts of decision 7 and section 6.2: the DSP no
+    longer waits until the device plays, the editor no longer until it is shown. (2026-12-03)
+15. **A plugin ships its own script API.** Not every plugin's script API can be derived from its schema (Euclid's
+    lanes with rhythms per pattern, `addLane`). A plugin ships a script module: its declarations for the script
+    editor (completion, type checks) and its facade, loaded before a script runs. A plugin without one gets
+    declarations generated from its schema, as Fold and Waveshaper today. (2026-12-03)
+16. **A plugin ships its own migrations.** A new version of a plugin changes its boxes, so the same version brings the
+    code that upgrades the older ones, the studio holds none. A plugin keeps the migrations of all its older versions
+    (a project can skip versions). A migration runs when the plugin loads (decision 14), touches only the plugin's own
+    boxes, gives the same result on every peer and is safe to run twice (a plugin that is missing migrates when it
+    arrives). It is no undo step. (2026-12-03)
 
 ## 15. Open questions
 
