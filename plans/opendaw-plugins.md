@@ -391,6 +391,8 @@ Done 2026-12-03 (branch `plugins`).
 
 ### Step 7: move the stock instruments and effects, one per change
 
+Fold goes first and is finished end to end as the reference before the next device moves: plans/opendaw-plugin-fold.md.
+
 For each device, simple effects first, instruments last (the utilities stay):
 
 1. Its schema moves from `forge-boxes` into its plugin package, box name and field keys unchanged. Its static box
