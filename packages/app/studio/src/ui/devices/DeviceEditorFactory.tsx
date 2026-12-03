@@ -34,7 +34,6 @@ import {
     NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
-    EuclidDeviceBox,
     PitchDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
@@ -107,7 +106,6 @@ import {
     NoteFilterDeviceBoxAdapter,
     ScaleMatrixDeviceBoxAdapter,
     ChordKeysDeviceBoxAdapter,
-    EuclidDeviceBoxAdapter,
     PitchDeviceBoxAdapter,
     InstrumentCompositeBoxAdapter,
     PlayfieldDeviceBoxAdapter,
@@ -201,12 +199,6 @@ export namespace DeviceEditorFactory {
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ChordKeysDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )),
-            visitEuclidDeviceBox: (box: EuclidDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/EuclidDeviceEditor"), ({EuclidDeviceEditor}) => (
-                <EuclidDeviceEditor lifecycle={lifecycle}
-                                    service={service}
-                                    adapter={service.project.boxAdapters.adapterFor(box, EuclidDeviceBoxAdapter)}
-                                    deviceHost={deviceHost}/>
             )),
             visitVelocityDeviceBox: (box: VelocityDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/midi-effects/VelocityDeviceEditor"), ({VelocityDeviceEditor}) => (
                 <VelocityDeviceEditor lifecycle={lifecycle}

@@ -1,9 +1,8 @@
-import {Arrays, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox, Field} from "@opendaw/lib-box"
+import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
+import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {
     ArpeggioDeviceBox,
     AudioUnitBox,
-    EuclidDeviceBox,
     PlayfieldDeviceBox,
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
@@ -46,7 +45,7 @@ import {
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
 import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
@@ -129,14 +128,19 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "EuclidDeviceBox",
-        create: ({boxGraph}, hostField, index) => {
-            const device = EuclidDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox => {
+            const device = PluginDevices.createEffect(boxGraph, "EuclidDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Euclid")
                 box.index.setValue(index)
                 box.host.refer(hostField)
-                box.seed.setValue(Math.floor(Math.random() * 0x7FFF0000))
+                DeviceFields.typed(box, "seed", Int32Field).setValue(Math.floor(Math.random() * 0x7FFF0000))
             })
-            EuclidLanes.createLane(boxGraph, device, firstNote(hostField))
+            // a new Euclid starts with one lane playing the unit's first pad
+            SchemaRegistry.create(boxGraph, "EuclidLaneBox", UUID.generate(), box => {
+                const lane = asInstanceOf(box, SchemaBox)
+                asInstanceOf(lane.field("device").unwrap("device"), PointerField).refer(device.field("lanes").unwrap("lanes"))
+                asInstanceOf(lane.field("note").unwrap("note"), Int32Field).setValue(firstNote(hostField))
+            })
             return device
         }
     }

@@ -5,12 +5,12 @@ import {
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html, ShortcutManager} from "@opendaw/lib-dom"
-import {Float32Field, Int32Field} from "@opendaw/lib-box"
+import {EffectDeviceSchemaBox, Float32Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, Euclid, EuclidDeviceBoxAdapter, TrackType
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, PluginMidiEffectAdapter, SchemaParameters, TrackType
 } from "@opendaw/studio-adapters"
-import {EuclidLaneBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {NoteRegionBox} from "@opendaw/studio-boxes"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
@@ -29,13 +29,14 @@ import {EuclidNotes} from "@/ui/devices/midi-effects/Euclid/EuclidNotes"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {EuclidShortcuts} from "@/ui/shortcuts/EuclidShortcuts"
+import {Euclid} from "@/ui/devices/midi-effects/Euclid/Euclid"
 
 const className = Html.adoptStyleSheet(css, "EuclidDeviceEditor")
 
 type Construct = {
     lifecycle: Lifecycle
     service: StudioService
-    adapter: EuclidDeviceBoxAdapter
+    adapter: PluginMidiEffectAdapter
     deviceHost: DeviceHost
 }
 
@@ -55,7 +56,7 @@ const LaneFormat: PatternClipboard.Format<ReadonlyArray<number>> = {
     valid: (value: unknown): value is ReadonlyArray<number> => PatternClipboard.sameShape(RhythmKeys.map(() => 0), value)
 }
 type Tracked = {
-    readonly lane: EuclidLaneBox
+    readonly lane: SchemaBox
     readonly dot: HTMLElement
     readonly steps: ReadonlyArray<EuclidRhythm.Step>
     readonly duration: number
@@ -65,26 +66,32 @@ type Tracked = {
 export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Construct) => {
     const {project} = service
     const {editing, midiLearning, liveStreamReceiver, engine, boxGraph} = project
-    const {box, namedParameter} = adapter
+    const box = asInstanceOf(adapter.box, EffectDeviceSchemaBox)
+    const device = Euclid.deviceOf(box)
+    const namedParameter = {
+        pattern: SchemaParameters.knob(adapter.parameters, "pattern"),
+        length: SchemaParameters.knob(adapter.parameters, "length"),
+        rate: SchemaParameters.knob(adapter.parameters, "rate")
+    }
     const changed = lifecycle.own(new Notifier<void>())
     const observe = (observer: Procedure<void>): Subscription => changed.subscribe(observer)
     const schedule = lifecycle.own(deferNextFrame(() => changed.notify()))
     lifecycle.own(boxGraph.subscribeToAllUpdates({onUpdate: () => schedule.request()}))
     let selected: int = 0
-    let edited: int = Math.max(0, box.pattern.getValue())
-    lifecycle.own(box.pattern.subscribe(owner => {
+    let edited: int = Math.max(0, device.pattern.getValue())
+    lifecycle.own(device.pattern.subscribe(owner => {
         if (owner.getValue() >= 0) {edited = owner.getValue()}
         schedule.request()
     }))
-    const lanes = (): ReadonlyArray<EuclidLaneBox> => Euclid.lanesOf(box)
-    const lane = (): Option<EuclidLaneBox> => {
+    const lanes = (): ReadonlyArray<SchemaBox> => Euclid.lanesOf(box)
+    const lane = (): Option<SchemaBox> => {
         const all = lanes()
         return Option.wrap(all[Math.min(selected, all.length - 1)])
     }
     const rhythm = (): Option<Euclid.Rhythm> => lane().map(each => Euclid.rhythmOf(each, edited))
-    const reported = {active: box.pattern.getValue(), waiting: Euclid.NoPattern, fresh: false}
+    const reported = {active: device.pattern.getValue(), waiting: Euclid.NoPattern, fresh: false}
     const reporting = (): boolean => engine.isPlaying.getValue() && reported.fresh
-    const playingPattern = (): int => reporting() ? reported.active : box.pattern.getValue()
+    const playingPattern = (): int => reporting() ? reported.active : device.pattern.getValue()
     const noteName = (note: int): Option<string> => deviceHost.audioUnitBoxAdapter().inputAdapter.flatMap(input =>
         input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note))
     const labelOf = (note: int): string => noteName(note).unwrapOrElse(() => MidiKeys.toFullString(note))
@@ -126,7 +133,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     const rhythmValue = (pick: (rhythm: Euclid.Rhythm) => Int32Field, min: int, max: int): HTMLElement =>
         value(min, max, 1, integer(), () => rhythm().mapOr(each => pick(each).getValue(), 0),
             next => rhythm().ifSome(each => pick(each).setValue(Math.round(next))))
-    const laneValue = (pick: (lane: EuclidLaneBox) => Float32Field, min: number): HTMLElement =>
+    const laneValue = (pick: (lane: SchemaBox) => Float32Field, min: number): HTMLElement =>
         value(min, 1, 0.01, percent, () => lane().mapOr(each => pick(each).getValue(), 0),
             next => lane().ifSome(each => pick(each).setValue(next)), fromPercent)
     const choice = (names: ReadonlyArray<string>, field: () => Option<Int32Field>): HTMLElement =>
@@ -137,14 +144,14 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         })
     const noteMenu = (): HTMLElement => {
         const label: HTMLElement = <label className="value"/>
-        lifecycle.own(observe(() => label.textContent = lane().mapOr(each => labelOf(each.note.getValue()), "–")))
+        lifecycle.own(observe(() => label.textContent = lane().mapOr(each => labelOf(Euclid.laneOf(each).note.getValue()), "–")))
         const noteItem = (note: int): MenuItem => MenuItem.default({
             label: noteName(note).mapOr(name => `${MidiKeys.toFullString(note)}  ${name}`, MidiKeys.toFullString(note)),
-            checked: lane().mapOr(each => each.note.getValue() === note, false)
-        }).setTriggerProcedure(() => editing.modify(() => lane().ifSome(each => each.note.setValue(note))))
+            checked: lane().mapOr(each => Euclid.laneOf(each).note.getValue() === note, false)
+        }).setTriggerProcedure(() => editing.modify(() => lane().ifSome(each => Euclid.laneOf(each).note.setValue(note))))
         const octaveItem = (octave: int): MenuItem => MenuItem.default({
             label: `${MidiKeys.toFullString(octave * 12)} to ${MidiKeys.toFullString(Math.min(127, octave * 12 + 11))}`,
-            checked: lane().mapOr(each => Math.floor(each.note.getValue() / 12) === octave, false)
+            checked: lane().mapOr(each => Math.floor(Euclid.laneOf(each).note.getValue() / 12) === octave, false)
         }).setRuntimeChildrenProcedure(sub => Arrays.create(index => octave * 12 + index, 12)
             .filter(note => note < 128)
             .forEach(note => sub.addMenuItem(noteItem(note))))
@@ -161,7 +168,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         const local = length > 0 ? position % (length * 240 / factor()) : position
         return Math.floor(local / duration) % steps.length
     }
-    const stepsOf = (each: EuclidLaneBox, pattern: int): ReadonlyArray<EuclidRhythm.Step> => {
+    const stepsOf = (each: SchemaBox, pattern: int): ReadonlyArray<EuclidRhythm.Step> => {
         const rhythm = Euclid.rhythmOf(each, pattern)
         return EuclidRhythm.steps({
             steps: rhythm.steps.getValue(), pulses: rhythm.pulses.getValue(), rotate: rhythm.rotate.getValue(),
@@ -169,9 +176,9 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
             bursts: rhythm.bursts.getValue(), burstRotate: rhythm.burstRotate.getValue()
         })
     }
-    const audibleIn = (all: ReadonlyArray<EuclidLaneBox>, pattern: int) => {
+    const audibleIn = (all: ReadonlyArray<SchemaBox>, pattern: int) => {
         const soloed = all.some(other => Euclid.rhythmOf(other, pattern).solo.getValue())
-        return (each: EuclidLaneBox): boolean => {
+        return (each: SchemaBox): boolean => {
             const {mute, solo} = Euclid.rhythmOf(each, pattern)
             return !mute.getValue() && (solo.getValue() || !soloed)
         }
@@ -179,7 +186,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     const sounding = (tracked: Tracked): boolean => {
         const step = stepOf(tracked)
         if (step < 0 || !tracked.audible) {return false}
-        return tracked.lane.gate.getValue() === 0 ? tracked.steps[step]?.hit === true : tracked.steps.some(entry => entry.hit)
+        return Euclid.laneOf(tracked.lane).gate.getValue() === 0 ? tracked.steps[step]?.hit === true : tracked.steps.some(entry => entry.hit)
     }
     const list: HTMLElement = <div className="lanes"/>
     const rows = lifecycle.own(new Terminator())
@@ -202,8 +209,8 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     const renderList = (): void => {
         const all = lanes()
         const audible = audibleIn(all, edited)
-        const signature = all.map(each => [UUID.toString(each.address.uuid), each.note.getValue(),
-            noteName(each.note.getValue()).unwrapOrElse(""), Euclid.rhythmOf(each, edited).mute.getValue(),
+        const signature = all.map(each => [UUID.toString(each.address.uuid), Euclid.laneOf(each).note.getValue(),
+            noteName(Euclid.laneOf(each).note.getValue()).unwrapOrElse(""), Euclid.rhythmOf(each, edited).mute.getValue(),
             Euclid.rhythmOf(each, edited).solo.getValue(), audible(each)
         ].join(":")).join("|") + `#${edited}`
         const current = Math.min(selected, all.length - 1)
@@ -228,7 +235,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
                 return element
             }
             const dot: HTMLElement = <span className="dot"/>
-            const note = each.note.getValue()
+            const note = Euclid.laneOf(each).note.getValue()
             const {mute, solo} = Euclid.rhythmOf(each, edited)
             const row: HTMLElement = (
                 <div className={Html.buildClassList("lane", !audible(each) && "silent")} tabIndex={-1}>
@@ -289,8 +296,8 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         {terminate: endDrag}
     )
     const roll = (all: boolean): void => {editing.modify(() => {
-        const seed = box.seed.getValue()
-        box.seed.setValue(seed + 1)
+        const seed = device.seed.getValue()
+        device.seed.setValue(seed + 1)
         const random = new Mulberry32(seed)
         const targets = all ? lanes() : lane().mapOr(each => [each], [])
         targets.forEach(each => {
@@ -311,14 +318,14 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     }
     const addLane = (): void => {editing.modify(() => {
         if (lanes().length >= Euclid.MaxLanes) {return}
-        const used = new Set(lanes().map(each => each.note.getValue()))
-        const start = lane().mapOr(each => each.note.getValue(), 60)
+        const used = new Set(lanes().map(each => Euclid.laneOf(each).note.getValue()))
+        const start = lane().mapOr(each => Euclid.laneOf(each).note.getValue(), 60)
         const note = Arrays.create(index => (start + index) % 128, 128).find(candidate => !used.has(candidate)) ?? start
         Euclid.createLane(boxGraph, box, note)
         selected = lanes().length - 1
         reveal = true
     })}
-    const deleteLane = (lane: EuclidLaneBox): void => {
+    const deleteLane = (lane: SchemaBox): void => {
         const index = lanes().indexOf(lane)
         if (index < 0) {return}
         const focused = rowElements.some(row => row === document.activeElement)
@@ -327,18 +334,18 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         changed.notify()
         if (focused) {rowElements[selected]?.focus()}
     }
-    const copyLane = (lane: EuclidLaneBox): ClipboardEntry => {
+    const copyLane = (lane: SchemaBox): ClipboardEntry => {
         const rhythm = Euclid.rhythmOf(lane, edited)
         return PatternClipboard.encode(LaneFormat, RhythmKeys.map(key => rhythm[key].getValue()))
     }
-    const applyLane = (lane: EuclidLaneBox, values: ReadonlyArray<number>): void => {
+    const applyLane = (lane: SchemaBox, values: ReadonlyArray<number>): void => {
         editing.mark()
         editing.modify(() => {
             const rhythm = Euclid.rhythmOf(lane, edited)
             RhythmKeys.forEach((key, at) => rhythm[key].setValue(values[at]))
         })
     }
-    const focusedLane = (): Option<EuclidLaneBox> => {
+    const focusedLane = (): Option<SchemaBox> => {
         const index = rowElements.findIndex(row => row === document.activeElement)
         return index >= 0 ? Option.wrap(lanes()[index]) : Option.None
     }
@@ -362,7 +369,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
             const rhythm = Euclid.rhythmOf(each, pattern)
             return [...RhythmKeys.map(key => rhythm[key].getValue()), ...FlagKeys.map(key => rhythm[key].getValue() ? 1 : 0)]
         }),
-        groove: PatternClipboard.grooveOf(box.patterns.fields()[pattern].groove)
+        groove: PatternClipboard.grooveOf(device.grooves[pattern])
     })
     const pastePattern = (pattern: int, entry: ClipboardEntry): void =>
         PatternClipboard.decode(PatternFormat, entry).ifSome(copied => applyPattern(pattern, copied))
@@ -376,7 +383,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
                 RhythmKeys.forEach((key, at) => rhythm[key].setValue(values[at]))
                 FlagKeys.forEach((key, at) => rhythm[key].setValue(values[RhythmKeys.length + at] !== 0))
             })
-            PatternClipboard.referGroove(box.patterns.fields()[pattern].groove, copied.groove)
+            PatternClipboard.referGroove(device.grooves[pattern], copied.groove)
         })
     }
     const exportPattern = (pattern: int): void => {
@@ -391,7 +398,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         const notes = EuclidNotes.of(all.map(each => {
             const rhythm = Euclid.rhythmOf(each, pattern)
             return {
-                note: each.note.getValue(), velocity: each.velocity.getValue(), gate: each.gate.getValue(), audible: audible(each),
+                note: Euclid.laneOf(each).note.getValue(), velocity: Euclid.laneOf(each).velocity.getValue(), gate: Euclid.laneOf(each).gate.getValue(), audible: audible(each),
                 steps: stepsOf(each, pattern), step: stepDuration(rhythm), repeats: rhythm.repeats.getValue(), fade: rhythm.fade.getValue()
             }
         }), duration, period)
@@ -428,7 +435,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     tiles.append(...tileElements)
     PatternClipboard.install(lifecycle, tiles, PatternFormat, tileElements.slice(0, Euclid.Patterns), copyPattern, pastePattern)
     lifecycle.ownAll(
-        liveStreamReceiver.subscribeIntegers(adapter.state, ([active, waiting]) => {
+        liveStreamReceiver.subscribeIntegers(box.address.append(Euclid.StateKey), ([active, waiting]) => {
             if (reported.fresh && reported.active === active && reported.waiting === waiting) {return}
             reported.active = active
             reported.waiting = waiting
@@ -453,7 +460,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
     const grooveLabel: HTMLElement = <label className="value"/>
     const grooveButton: HTMLElement = (
         <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
-            GrooveMenus.choiceItems(project, [box.patterns.fields()[edited].groove])(parent))}
+            GrooveMenus.choiceItems(project, [device.grooves[edited]])(parent))}
                     appearance={{color: Colors.gray, activeColor: Colors.bright}}>{grooveLabel}</MenuButton>
     )
     const canvas: HTMLCanvasElement = <canvas/>
@@ -483,7 +490,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
         track()
         updatePlayhead()
         updateTiles()
-        grooveLabel.textContent = GrooveMenus.tooltip(project, box.patterns.fields()[edited].groove)().replace("Groove: ", "")
+        grooveLabel.textContent = GrooveMenus.tooltip(project, device.grooves[edited])().replace("Groove: ", "")
         painter.requestUpdate()
     }))
     const {green, blue, purple, red, orange, yellow} = Colors
@@ -506,8 +513,8 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
             </div>
             {head("NOTE", purple, 7, 1)}
             {control("Note", noteMenu(), area(7, 0))}
-            {control("Gate", choice(Euclid.Gates, () => lane().map(each => each.gate)), area(7, 1))}
-            {control("Chance", laneValue(each => each.chance, 0), area(7, 2))}
+            {control("Gate", choice(Euclid.Gates, () => lane().map(each => Euclid.laneOf(each).gate)), area(7, 1))}
+            {control("Chance", laneValue(each => Euclid.laneOf(each).chance, 0), area(7, 2))}
             {head("PULSES", red, 8, 1)}
             {control("Steps", rhythmValue(each => each.steps, 1, Euclid.MaxSteps), area(8, 0))}
             {control("Pulses", rhythmValue(each => each.pulses, 0, Euclid.MaxSteps), area(8, 1))}
@@ -516,7 +523,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
             {head("ACCENT", orange, 9, 1)}
             {control("Steps", rhythmValue(each => each.accents, 0, Euclid.MaxSteps), area(9, 0))}
             {control("Rotate", rhythmValue(each => each.accentRotate, 0, Euclid.MaxSteps - 1), area(9, 1))}
-            {control("Velocity", laneValue(each => each.velocity, 0), area(9, 2))}
+            {control("Velocity", laneValue(each => Euclid.laneOf(each).velocity, 0), area(9, 2))}
             {head("BURST", yellow, 10, 1)}
             {control("Bursts", rhythmValue(each => each.bursts, 0, Euclid.MaxSteps), area(10, 0))}
             {control("Rotate", rhythmValue(each => each.burstRotate, 0, Euclid.MaxSteps - 1), area(10, 1))}

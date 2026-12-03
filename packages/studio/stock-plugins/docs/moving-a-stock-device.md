@@ -48,6 +48,16 @@ crates/stock-devices/device-<name>/
    and `dist/odplug/<id>-<version>.odplug`. Nothing else is registered by hand: the catalogue (`StockPlugins.ts`), the
    docs, the types and the package come from the folder.
 
+## A device with its own boxes (Euclid)
+
+1. `schema.json` lists every box type the device owns (Euclid: the device and `EuclidLaneBox`). Convert the forge
+   schemas to JSON with pointer names instead of typing them, a hundred fields leave no room for slips.
+2. Code that created or read the extra boxes works on them by field name. The script API moves into the plugin's
+   script module (`script/<Key>Script.ts`, `script/script.d.ts`), its migrations into `migrate/<Key>Migrate.ts`.
+3. A migration fixture of a deprecated field must hold the field as the old build stored it: the current build reads
+   a deprecated field but never writes it, so write the fixture with the schema without the `deprecated` mark.
+4. The all-boxes fixture and the Rust schema fixture carry the plugin's other box types too.
+
 ## Checks
 
 1. Type-check and tests of every touched package, 100 percent coverage of new and rewritten files.

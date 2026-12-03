@@ -38,7 +38,7 @@ describe("SchemaEncoding", () => {
     })
 
     it("matches the fixture of the stock plugins' schemas", () => {
-        const encoded = encodeAll(PluginCatalogue.stock.flatMap(({schema}) => isDefined(schema) ? [schema] : []))
+        const encoded = encodeAll(PluginCatalogue.stock.flatMap(({schema, boxes}) => isDefined(schema) ? [schema, ...(boxes ?? [])] : []))
         if (process.env.UPDATE_FIXTURES === "1") {writeFileSync(PLUGIN_FIXTURE, encoded)}
         expect(existsSync(PLUGIN_FIXTURE), "UPDATE_FIXTURES=1 writes the fixture").toBe(true)
         expect(new Uint8Array(readFileSync(PLUGIN_FIXTURE))).toEqual(encoded)

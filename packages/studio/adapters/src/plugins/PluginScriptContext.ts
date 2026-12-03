@@ -22,6 +22,9 @@ export interface PluginScriptContext {
     remove(box: SchemaBox): void
     // one object per box, the same on every call
     cached<T extends object>(box: SchemaBox, create: Provider<T>): T
+    // sets the properties a script passed (`addLane({note: 38})`) on `target`, nested lists and objects included,
+    // an unknown property is refused
+    apply<T extends object>(target: T, props: unknown): T
 }
 
 export type PluginScriptModule = { readonly default: (context: PluginScriptContext, facade: object) => void }

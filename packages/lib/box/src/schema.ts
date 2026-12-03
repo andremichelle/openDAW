@@ -48,6 +48,8 @@ export type ParameterSchema = {
     readonly name?: string // the display name, else the field name
     readonly curve?: { readonly type: "power", readonly exponent: number } | { readonly type: "center", readonly center: number }
     readonly labels?: ReadonlyArray<string> // stepped values shown as names
+    readonly off?: int // the value shown and typed as "Off"
+    readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
     readonly unit?: string // the unit shown, when it differs from the field's

@@ -64,7 +64,7 @@ describe("Plugin script API", () => {
                     }
                 }
             }
-        }, {manifest: {key: "Notes", kind: "midi-effect"}, schema: {}}, {manifest: "not an object", schema: []}])
+        }, {manifest: {key: "Notes", kind: "instrument"}, schema: {}}, {manifest: "not an object", schema: []}])
         expect(generated).toContain("export interface ProbeEffect extends AudioEffect {")
         expect(generated).toContain("    /** Bypass */\n    bypass: boolean")
         expect(generated).toContain("    /** comment */\n    comment: string")

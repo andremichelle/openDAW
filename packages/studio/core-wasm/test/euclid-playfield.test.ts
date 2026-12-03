@@ -1,8 +1,10 @@
 // Euclid in front of a Playfield: every pad pulls its own replica of the effect, the editor reads one report.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, EuclidDeviceBox, GrooveShuffleBox, NanoDeviceBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
-import {Euclid, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {AudioFileBox, AudioUnitBox, GrooveShuffleBox, NanoDeviceBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
+import {DeviceFields, Int32Field} from "@opendaw/lib-box"
+import {PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {EuclidBox} from "./helpers/euclid-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -30,21 +32,17 @@ describe("Euclid on a Playfield", () => {
             pad.pan.setValue(panning)
             pad.instrument.pointerHub.incoming().forEach(({box}) => asInstanceOf(box, NanoDeviceBox).oneShot.setValue(false))
         })
-        const device = EuclidDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.midiEffects)
-            box.pattern.setValue(1)
-            box.length.setValue(16)
-        })
+        const device = EuclidBox.create(source, unit.midiEffects, {pattern: 1, length: 16})
         const groove = GrooveShuffleBox.create(source, UUID.generate(), box => {
             box.label.setValue("Shuffle")
             box.duration.setValue(480)
             box.amount.setValue(0.6)
         })
-        device.patterns.fields()[1].groove.refer(groove)
+        EuclidBox.groove(device, 1).refer(groove)
         ;[60, 64].forEach(note => {
-            const lane = Euclid.createLane(source, device, note)
-            Euclid.rhythmOf(lane, 1).pulses.setValue(16)
-            Euclid.rhythmOf(lane, 2).pulses.setValue(4)
+            const lane = EuclidBox.addLane(source, device, note)
+            EuclidBox.rhythm(lane, 1, "pulses").setValue(16)
+            EuclidBox.rhythm(lane, 2, "pulses").setValue(4)
         })
         source.endTransaction()
         const {engine, memory, drainSamples} = await loadFullEngine()
@@ -62,7 +60,7 @@ describe("Euclid on a Playfield", () => {
                 const record = new DataView(memory.buffer, recordPtr, 48)
                 const uuid = new Uint8Array(memory.buffer, recordPtr, 16).slice() as UUID.Bytes
                 if (!UUID.equals(uuid, device.address.uuid) || record.getUint32(28, true) !== 1
-                    || record.getUint16(32, true) !== Euclid.StateKey) {continue}
+                    || record.getUint16(32, true) !== EuclidBox.StateKey) {continue}
                 return Array.from(new Int32Array(memory.buffer, record.getUint32(20, true), 2))
             }
             return []
@@ -77,15 +75,15 @@ describe("Euclid on a Playfield", () => {
             }
         }
         render(Math.floor(2.5 * QUANTA_PER_SIXTEENTH))
-        expect(report()).toEqual([1, Euclid.NoPattern])
+        expect(report()).toEqual([1, EuclidBox.NoPattern])
         source.beginTransaction()
-        device.pattern.setValue(2)
+        DeviceFields.typed(device, "pattern", Int32Field).setValue(2)
         source.endTransaction()
         await sync.settle()
         render(1)
         expect(report()).toEqual([1, 2])
         render(Math.floor(24 * QUANTA_PER_SIXTEENTH) - levels.length)
-        expect(report()).toEqual([2, Euclid.NoPattern])
+        expect(report()).toEqual([2, EuclidBox.NoPattern])
         const at = (step: number) => levels[Math.floor((step + 0.5) * QUANTA_PER_SIXTEENTH)] > 0.01
         expect([5, 6, 7].map(at)).toEqual([true, true, true])
         expect([17, 18, 19, 20].map(at)).toEqual([false, false, false, true])

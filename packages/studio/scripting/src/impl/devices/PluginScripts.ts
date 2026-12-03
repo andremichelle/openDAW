@@ -3,6 +3,7 @@ import {DeviceSchemaBox, Field, Int32Field, PointerField, PrimitiveField, Schema
 import {PluginCatalogue, PluginScriptContext, PluginScriptModule} from "@opendaw/studio-adapters"
 import {Context} from "../Context"
 import {Fields} from "../Fields"
+import {Props} from "../Common"
 
 // The script modules of the plugins a script runs with (plans/opendaw-plugins.md, decision 15): each extends the
 // facade of its device box. The worker installs them before the script starts.
@@ -87,6 +88,7 @@ export namespace PluginScripts {
             box.delete()
             renumber(others)
         },
-        cached: (box, create) => context.facade(box, create)
+        cached: (box, create) => context.facade(box, create),
+        apply: (target, props) => Props.apply(target, props)
     })
 }

@@ -88,18 +88,20 @@ Each step keeps the studio working and ends with its tests.
       code editor completes every stock plugin without loading it.~~
    2. ~~**Which modules the worker loads.** Before a script runs: the plugins whose keys its text names and the
       plugins in the project. Another plugin named at runtime stops the script with an error naming it.~~
-   3. **Generic facade.** A plugin without a script module gets a facade from its schema (fields by name, as the
-      generated declarations describe them). Fold's and Waveshaper's hand-written facades in the scripting package go.
+   3. ~~**Generic facade.** A plugin without a script module gets a facade from its schema (fields by name, as the
+      generated declarations describe them). Fold's and Waveshaper's hand-written facades in the scripting package go.~~
    4. ~~**Migrations.** `migrate.js` exports a function per box type, it sees the boxes through fields by name. The
       loader registers it, it runs where old boxes enter: opening a project, loading a preset.~~
-4. **Euclid's boxes.** Fixtures written by the generated classes first (device and lane boxes, a project with lanes,
+4. ~~**Euclid's boxes.** Fixtures written by the generated classes first (device and lane boxes, a project with lanes,
    automation on the pattern and grooves, a project with the old lane-wide mute and solo). `schema.json` with both box
    types, the static boxes, the adapter and the Rust registry entries go, the MIDI effect paths, the parameter texts,
-   Euclid's script module and migration. Old projects read and write byte identical, Live Room peers converge.
+   Euclid's script module and migration. Old projects read and write byte identical, Live Room peers converge.~~
+   The studio draws Euclid with its own editor through a temporary entry in `PluginEditors` until step 6.
 5. **Editor context.** The additions of section 2.4, each with a test on the host side.
 6. **Editor.** Euclid's editor against the context alone, moved to `device-euclid/editor/`, same geometry and
    behaviour (Chrome against the previous build on dev.opendaw.studio).
-7. **DSP and package.** `device-euclid` leaves core-wasm (byte identical module), the `.odplug` renders bit identical.
+7. **DSP and package.** ~~`device-euclid` leaves core-wasm (byte identical module)~~, done with step 4: a plugin with
+   a schema is built by @opendaw/stock-plugins. Open: the `.odplug` renders bit identical.
 8. **Recipe.** What Euclid taught goes into moving-a-stock-device.md.
 
 ## 5. Checks

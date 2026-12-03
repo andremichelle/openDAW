@@ -1,4 +1,4 @@
-import {isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping} from "@opendaw/lib-std"
+import {clamp, isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping} from "@opendaw/lib-std"
 import {
     AnyField,
     BooleanField,
@@ -102,7 +102,7 @@ export namespace SchemaParameters {
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
             return intMapping(schema.constraints).map((valueMapping): Description => ({
-                type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter),
+                type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
             }))
         }
@@ -144,8 +144,25 @@ export namespace SchemaParameters {
         }
     }
 
-    const intFormat = (unit: string, parameter: Optional<ParameterSchema>): StringMapping<number> =>
-        isDefined(parameter) && isDefined(parameter.labels)
-            ? StringMapping.indices(parameter.unit ?? unit, parameter.labels)
-            : StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: 0})
+    const intFormat = (unit: string, parameter: Optional<ParameterSchema>, mapping: ValueMapping<number>): StringMapping<number> => {
+        if (isDefined(parameter) && isDefined(parameter.labels)) {return StringMapping.indices(parameter.unit ?? unit, parameter.labels)}
+        if (isDefined(parameter) && (isDefined(parameter.off) || isDefined(parameter.offset))) {
+            return offFormat(parameter.unit ?? unit, parameter.off, parameter.offset ?? 0, mapping.y(0.0), mapping.y(1.0))
+        }
+        return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: 0})
+    }
+
+    // integers shown with `offset` added, `off` shown and typed as "Off"; a typed number clamps to the range, with an
+    // offset it does not land on an Off below the shown numbers
+    const offFormat = (unit: string, off: Optional<number>, offset: number, min: number, max: number): StringMapping<number> => ({
+        x: (value: number) => ({unit, value: value === off ? "Off" : String(value + offset)}),
+        y: (text: string) => {
+            if (isDefined(off) && text.trim().toLowerCase() === "off") {return {type: "explicit", value: off}}
+            const number = parseInt(text, 10)
+            const lower = off === min && offset > 0 ? min + 1 : min
+            return Number.isFinite(number)
+                ? {type: "explicit", value: clamp(number - offset, lower, max)}
+                : {type: "unknown", value: text}
+        }
+    })
 }

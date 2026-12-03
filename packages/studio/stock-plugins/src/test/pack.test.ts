@@ -21,8 +21,9 @@ const unpack = (file: string): string => {
 describe("plugin packages", () => {
     it("packs Fold into opendaw.fold-1.0.0.odplug holding every file of the unpacked build", () => {
         const outDir = mkdtempSync(path.join(tmpdir(), "odplug-"))
-        const [file] = buildPackages(outDir)
-        expect(path.basename(file)).toBe("opendaw.fold-1.0.0.odplug")
+        const written = buildPackages(outDir)
+        expect(written.map(file => path.basename(file))).toContain("opendaw.fold-1.0.0.odplug")
+        const file = path.join(outDir, "opendaw.fold-1.0.0.odplug")
         const unpacked = unpack(file)
         expect(readdirSync(unpacked).sort())
             .toEqual(["device_fold.wasm", "editor.js", "plugin.json", "schema.json", "types.d.ts"])

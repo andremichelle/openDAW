@@ -4,8 +4,6 @@ import {
     PitchDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
-    EuclidDeviceBox,
-    EuclidLaneBox,
     SpielwerkDeviceBox,
     VelocityDeviceBox,
     ZeitgeistDeviceBox,
@@ -13,9 +11,8 @@ import {
     WclapMidiEffectBox,
     MidiFxBundlerBox
 } from "@opendaw/studio-boxes"
-import {Box} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {asInstanceOf, bipolar, float, int, Nullable, panic, unitValue} from "@opendaw/lib-std"
-import {Euclid} from "@opendaw/studio-adapters"
 import {Guard} from "../Guard"
 import {
     AnyAudioUnit,
@@ -28,9 +25,6 @@ import {
     ScaleMatrixEffect,
     ChordKeysEffect,
     DeepPartial,
-    EuclidEffect,
-    EuclidLane,
-    EuclidRhythm,
     ScriptParameter,
     ScriptSample,
     SpielwerkEffect,
@@ -47,6 +41,7 @@ import {Facade, Props} from "../Common"
 import {GrooveImpls} from "../Grooves"
 import {ScriptSupport} from "./ScriptDevices"
 import {MIDIEffectBox} from "./DeviceBoxes"
+import {AnyPluginMIDIEffectImpl, PluginMIDIEffectImpls} from "./PluginMIDIEffectImpls"
 
 export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceBox> extends EffectFacade<B> {
     abstract readonly key: keyof MIDIEffects | UnsupportedMIDIEffect["key"]
@@ -54,7 +49,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
 }
 
 export type AnyMIDIEffectImpl = ArpeggioEffectImpl | PitchEffectImpl | NoteFilterEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
-    | EuclidEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
+    | AnyPluginMIDIEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
 
@@ -160,51 +155,6 @@ export class ChordKeysEffectImpl extends MIDIEffectFacade<ChordKeysDeviceBox> im
     }
 }
 
-export class EuclidLaneImpl extends Facade<EuclidLaneBox> implements EuclidLane {
-    static wrap(context: Context, box: EuclidLaneBox): EuclidLaneImpl {
-        return context.facade(box, () => new EuclidLaneImpl(context, box), lane => !(lane instanceof EuclidLaneImpl))
-    }
-
-    declare note: int
-    declare velocity: unitValue
-    declare chance: unitValue
-    declare gate: 0 | 1
-    declare readonly rhythms: ReadonlyArray<EuclidRhythm>
-
-    private constructor(context: Context, box: EuclidLaneBox) {
-        super(context, box)
-        this.bind({
-            note: box.note, velocity: box.velocity, chance: box.chance, gate: box.gate,
-            rhythms: Array.from({length: Euclid.Patterns}, (_, pattern) => ({...Euclid.rhythmOf(box, pattern)}))
-        })
-    }
-
-    remove(): void {this.context.edit(() => Euclid.removeLane(asEuclid(this.box), this.box))}
-}
-
-const asEuclid = (lane: EuclidLaneBox): EuclidDeviceBox =>
-    asInstanceOf(lane.device.targetVertex.unwrap("lane has no device").box, EuclidDeviceBox)
-
-export class EuclidEffectImpl extends MIDIEffectFacade<EuclidDeviceBox> implements EuclidEffect {
-    readonly key = "Euclid" as const
-    declare pattern: int
-    declare length: int
-    declare rate: 0 | 1 | 2 | 3 | 4
-
-    constructor(context: Context, box: EuclidDeviceBox) {
-        super(context, box)
-        this.bind({pattern: box.pattern, length: box.length, rate: box.rate})
-    }
-
-    get lanes(): ReadonlyArray<EuclidLane> {return Euclid.lanesOf(this.box).map(lane => EuclidLaneImpl.wrap(this.context, lane))}
-
-    addLane(props?: DeepPartial<Omit<EuclidLane, "uuid" | "remove">>): EuclidLane {
-        if (Euclid.lanesOf(this.box).length >= Euclid.MaxLanes) {return panic(new RangeError(`at most ${Euclid.MaxLanes} lanes`))}
-        return this.context.edit(() => Props.apply(
-            EuclidLaneImpl.wrap(this.context, Euclid.createLane(this.context.boxGraph, this.box, 60)), props))
-    }
-}
-
 export class VelocityEffectImpl extends MIDIEffectFacade<VelocityDeviceBox> implements VelocityEffect {
     readonly key = "Velocity" as const
     declare magnetPosition: unitValue
@@ -280,7 +230,10 @@ export namespace MIDIEffectImpls {
         if (box instanceof NoteFilterDeviceBox) {return new NoteFilterEffectImpl(context, box)}
         if (box instanceof ScaleMatrixDeviceBox) {return new ScaleMatrixEffectImpl(context, box)}
         if (box instanceof ChordKeysDeviceBox) {return new ChordKeysEffectImpl(context, box)}
-        if (box instanceof EuclidDeviceBox) {return new EuclidEffectImpl(context, box)}
+        if (box instanceof EffectDeviceSchemaBox) {
+            const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
+            if (plugin.nonEmpty()) {return plugin.unwrap()}
+        }
         if (box instanceof VelocityDeviceBox) {return new VelocityEffectImpl(context, box)}
         if (box instanceof ZeitgeistDeviceBox) {return new ZeitgeistEffectImpl(context, box)}
         if (box instanceof SpielwerkDeviceBox) {return new SpielwerkEffectImpl(context, box)}
@@ -291,7 +244,8 @@ export namespace MIDIEffectImpls {
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
         box instanceof ArpeggioDeviceBox || box instanceof PitchDeviceBox || box instanceof VelocityDeviceBox
-        || box instanceof NoteFilterDeviceBox || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof EuclidDeviceBox || box instanceof ZeitgeistDeviceBox
+        || box instanceof NoteFilterDeviceBox || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof ZeitgeistDeviceBox
+        || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 
     export const isUnsupportedBox = (box: Box): box is UnsupportedMIDIEffectBox =>

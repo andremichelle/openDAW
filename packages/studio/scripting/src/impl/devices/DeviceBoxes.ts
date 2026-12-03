@@ -1,4 +1,4 @@
-import {BoxGraph, EffectDeviceSchemaBox, Field} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field} from "@opendaw/lib-box"
 import {Arrays, INVERSE_SQRT_2, int, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
@@ -25,7 +25,6 @@ import {
     RevampDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
-    EuclidDeviceBox,
     ReverbDeviceBox,
     SpielwerkDeviceBox,
     StereoCompositeBox,
@@ -41,7 +40,7 @@ import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EuclidDeviceBox | VelocityDeviceBox | ZeitgeistDeviceBox
+    | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | VelocityDeviceBox | ZeitgeistDeviceBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
@@ -227,11 +226,11 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Euclid":
-                return EuclidDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "EuclidDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
-                    box.seed.setValue(Math.floor(Math.random() * 0x7FFF0000))
+                    DeviceFields.typed(box, "seed", Int32Field).setValue(Math.floor(Math.random() * 0x7FFF0000))
                 })
             case "Velocity":
                 return VelocityDeviceBox.create(boxGraph, UUID.generate(), box => {

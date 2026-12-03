@@ -1,6 +1,7 @@
 {
     "id": "opendaw.euclid",
     "key": "Euclid",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Euclid",
     "icon": "Random",
@@ -12,5 +13,7 @@
         "rhythm"
     ],
     "boxType": "EuclidDeviceBox",
-    "module": "device_euclid.wasm"
+    "module": "device_euclid.wasm",
+    "script": "script.js",
+    "migrate": "migrate.js"
 }

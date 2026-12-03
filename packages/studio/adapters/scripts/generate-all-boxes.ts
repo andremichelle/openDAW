@@ -5,7 +5,7 @@
 // the Rust reader can be golden-tested against real TS bytes for all types.
 import {writeFileSync} from "node:fs"
 import {isDefined, Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph, DeviceBoxes, Field, PointerField, PointerTypes, Vertex} from "@opendaw/lib-box"
+import {BoxGraph, Field, PointerField, PointerTypes, SchemaRegistry, Vertex} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../src/project/ProjectSkeleton"
 import {PluginCatalogue} from "../src/plugins/PluginCatalogue"
@@ -24,9 +24,10 @@ const uuidFor = (index: number): UUID.Bytes => {
 const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
 graph.beginTransaction()
 BoxIO.names.forEach((name, index) => BoxIO.create(name, graph, uuidFor(index)))
-// the stock plugin boxes, built from the catalogue's schema copies (plans/opendaw-plugins.md, step 7), one box per type
-PluginCatalogue.stock.flatMap(({schema}) => isDefined(schema) ? [schema] : [])
-    .forEach((schema, index) => DeviceBoxes.create(graph, uuidFor(BoxIO.names.length + index), schema))
+// the stock plugin boxes, built from the catalogue's schema copies (plans/opendaw-plugins.md, step 7), one box per type:
+// each plugin's device box and its other box types
+PluginCatalogue.stock.flatMap(({schema, boxes}) => isDefined(schema) ? [schema, ...(boxes ?? [])] : [])
+    .forEach((schema, index) => SchemaRegistry.create(graph, schema.class.name, uuidFor(BoxIO.names.length + index)))
 const boxes = graph.boxes()
 
 // Index every vertex (box + nested field) by the pointer types it accepts.

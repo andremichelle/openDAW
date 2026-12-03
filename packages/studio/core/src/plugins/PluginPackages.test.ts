@@ -68,6 +68,7 @@ describe("PluginPackages", () => {
         expect(fold.url("editor.js")).toBe("https://studio.test/plugins/opendaw.fold/editor.js")
         expect(PluginPackages.moduleUrl("FoldDeviceBox")).toBe("https://studio.test/plugins/opendaw.fold/device_fold.wasm")
         expect(PluginPackages.moduleUrls()).toEqual({
+            EuclidDeviceBox: "https://studio.test/plugins/opendaw.euclid/device_euclid.wasm",
             FoldDeviceBox: "https://studio.test/plugins/opendaw.fold/device_fold.wasm",
             WaveshaperDeviceBox: "https://studio.test/plugins/opendaw.waveshaper/device_waveshaper.wasm"
         })
@@ -86,7 +87,7 @@ describe("PluginPackages", () => {
         const moduleUrl = PluginPackages.moduleUrl("FoldDeviceBox") ?? ""
         expect(moduleUrl.startsWith("blob:")).toBe(true)
         expect(PluginPackages.moduleUrls()).toEqual({
-            FoldDeviceBox: moduleUrl, WaveshaperDeviceBox: "https://studio.test/plugins/opendaw.waveshaper/device_waveshaper.wasm"
+            EuclidDeviceBox: "https://studio.test/plugins/opendaw.euclid/device_euclid.wasm", FoldDeviceBox: moduleUrl, WaveshaperDeviceBox: "https://studio.test/plugins/opendaw.waveshaper/device_waveshaper.wasm"
         })
         for (const file of ["device_fold.wasm", "editor.js", "types.d.ts"]) {
             expect(Buffer.from(await fetchBytes(fold.url(file))).equals(readFileSync(path.join(FOLD_BUILT, file))), file).toBe(true)
@@ -113,7 +114,7 @@ describe("PluginPackages", () => {
         expect(PluginPackages.byBoxName("WaveshaperDeviceBox").unwrap("waveshaper").source).toBe("unpacked")
         expect(PluginPackages.byBoxName("acme.none:Box").isEmpty()).toBe(true)
         expect(PluginPackages.moduleUrl("acme.toy:ToyDeviceBox")).toBe(plugin.url("dsp.wasm"))
-        expect(Object.keys(PluginPackages.moduleUrls()).sort()).toEqual(["FoldDeviceBox", "WaveshaperDeviceBox", "acme.toy:ToyDeviceBox"])
+        expect(Object.keys(PluginPackages.moduleUrls()).sort()).toEqual(["EuclidDeviceBox", "FoldDeviceBox", "WaveshaperDeviceBox", "acme.toy:ToyDeviceBox"])
         expect((await (await fetch(plugin.url("editor.js"))).blob()).type).toBe("text/javascript")
         const bare = await PluginPackages.install(toy({...TOY, tags: undefined}))
         expect(bare.manifest.tags).toEqual([])

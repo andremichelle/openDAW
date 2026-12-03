@@ -1,4 +1,8 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
+import * as path from "node:path"
+import {pathToFileURL} from "node:url"
+import {PluginScriptModules} from "@opendaw/studio-adapters"
+import {PluginScripts} from "../impl/devices/PluginScripts"
 import {Mixing} from "@opendaw/lib-dsp"
 import {createFixture, sample} from "./Fixture"
 import {AudioEffects, GuitarStroke, MIDIEffects} from "../Api"
@@ -442,6 +446,13 @@ describe("Devices", () => {
         expect(convolver.impulse).toBeNull()
         convolver.impulse = sample("Hall")
         expect(convolver.impulse?.name).toBe("Hall")
+    })
+
+    // Euclid's script API is its plugin's script module, as built by @opendaw/stock-plugins
+    beforeAll(async () => {
+        const module: unknown = await import(pathToFileURL(
+            path.resolve(__dirname, "../../../stock-plugins/dist/plugins/opendaw.euclid/script.js")).href)
+        if (PluginScriptModules.isModule(module)) {PluginScripts.install("EuclidDeviceBox", module)}
     })
 
     it("builds Euclid lanes with their rhythm in every pattern", () => {
