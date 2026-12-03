@@ -14,13 +14,11 @@ import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
 import {deviceModuleFile} from "./helpers/load-full-engine"
-import {
-    ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, CorrodeDeviceBox, CrusherDeviceBox, DattorroReverbDeviceBox, DelayDeviceBox, GateDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, MaximizerDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, NoteFilterDeviceBox, ScaleMatrixDeviceBox, ChordKeysDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, ReverbDeviceBox, StereoToolDeviceBox, TidalDeviceBox, VaporisateurDeviceBox, VocoderDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, CorrodeDeviceBox, DattorroReverbDeviceBox, DelayDeviceBox, GateDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, MaximizerDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, NoteFilterDeviceBox, ScaleMatrixDeviceBox, ChordKeysDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, ReverbDeviceBox, StereoToolDeviceBox, TidalDeviceBox, VaporisateurDeviceBox, VocoderDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {
     ArpeggioDeviceBoxAdapter, AutotuneDeviceBoxAdapter, AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, CompressorDeviceBoxAdapter,
-    ConvolverDeviceBoxAdapter, CorrodeDeviceBoxAdapter, CrusherDeviceBoxAdapter, DattorroReverbDeviceBoxAdapter, DelayDeviceBoxAdapter, PluginAudioEffectAdapter, PluginMidiEffectAdapter,
+    ConvolverDeviceBoxAdapter, CorrodeDeviceBoxAdapter, DattorroReverbDeviceBoxAdapter, DelayDeviceBoxAdapter, PluginAudioEffectAdapter, PluginMidiEffectAdapter,
     GateDeviceBoxAdapter, NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
     OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, MaximizerDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter, NeuralAmpDeviceBoxAdapter,
     NoteFilterDeviceBoxAdapter, ScaleMatrixDeviceBoxAdapter, ChordKeysDeviceBoxAdapter, ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
@@ -105,7 +103,7 @@ const buildBoxes = () => {
     const effectUnit = createUnit(1)
     const compressor = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(0)})
     const corrode = CorrodeDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(17)})
-    const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(1)})
+    const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(1)})
     const dattorro = DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(2)})
     const convolver = ConvolverDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(16)})
     const delay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(3)})
@@ -275,7 +273,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "corrode", file: "device_corrode.wasm",
         createAdapter: context => new CorrodeDeviceBoxAdapter(context, boxes.corrode), tsOnly: []},
     {name: "crusher", file: "device_crusher.wasm",
-        createAdapter: context => new CrusherDeviceBoxAdapter(context, boxes.crusher), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.crusher), tsOnly: []},
     {name: "dattorro-reverb", file: "device_dattorro_reverb.wasm",
         createAdapter: context => new DattorroReverbDeviceBoxAdapter(context, boxes.dattorro), tsOnly: []},
     {name: "delay", file: "device_delay.wasm",

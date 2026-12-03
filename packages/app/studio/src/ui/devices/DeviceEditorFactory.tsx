@@ -16,7 +16,6 @@ import {
     MidSideCompositeBox,
     BoxVisitor,
     CompressorDeviceBox,
-    CrusherDeviceBox,
     CorrodeDeviceBox,
     ConvolverDeviceBox,
     DattorroReverbDeviceBox,
@@ -85,7 +84,6 @@ import {
     StereoCompositeBoxAdapter,
     MidSideCompositeBoxAdapter,
     CompressorDeviceBoxAdapter,
-    CrusherDeviceBoxAdapter,
     CorrodeDeviceBoxAdapter,
     ConvolverDeviceBoxAdapter,
     DattorroReverbDeviceBoxAdapter,
@@ -498,12 +496,6 @@ export namespace DeviceEditorFactory {
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, AutotuneDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            )),
-            visitCrusherDeviceBox: (box: CrusherDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CrusherDeviceEditor"), ({CrusherDeviceEditor}) => (
-                <CrusherDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, CrusherDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
             )),
             visitCorrodeDeviceBox: (box: CorrodeDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CorrodeDeviceEditor"), ({CorrodeDeviceEditor}) => (
                 <CorrodeDeviceEditor lifecycle={lifecycle}

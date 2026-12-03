@@ -3,9 +3,9 @@
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
+import {isDefined, UUID} from "@opendaw/lib-std"
 import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {BoxGraph, DeviceFields, Field, Int32Field} from "@opendaw/lib-box"
 import {PluginPackages} from "../../core/src/plugins/PluginPackages"
 import {createFold} from "./helpers/fold-box"
@@ -127,7 +127,29 @@ const PLUGINS = [
         createWaveshaper(source, unit.audioEffects, {equation: "tanh", inputGain: 12.0, outputGain: 0.0, mix: 1.0}))},
     {file: "opendaw.euclid-1.0.0.odplug", boxType: "EuclidDeviceBox", peak: 0.3, project: euclidProject},
     {file: "opendaw.velocity-1.0.0.odplug", boxType: "VelocityDeviceBox", peak: 0.85, project: velocityProject},
-    {file: "opendaw.pitch-1.0.0.odplug", boxType: "PitchDeviceBox", peak: 0.065, project: pitchProject}
+    {file: "opendaw.pitch-1.0.0.odplug", boxType: "PitchDeviceBox", peak: 0.065, project: pitchProject},
+    // every other audio effect plugin at its defaults on the sine
+    ...PluginCatalogue.stock
+        .filter(({schema, kind, workers, boxType}) => isDefined(schema) && kind === "audio-effect" && (workers ?? []).length === 0
+            && !["FoldDeviceBox", "WaveshaperDeviceBox"].includes(boxType))
+        .map(({id, version, boxType}) => ({
+            file: `${id}-${version}.odplug`, boxType, peak: 0.0,
+            project: () => buildEffectProject(0.3, (source, unit) => PluginDevices.createEffect(source, boxType, UUID.generate(), box => {
+                box.host.refer(unit.audioEffects)
+                box.index.setValue(0)
+            }))
+        })),
+    // every other MIDI effect plugin at its defaults on a held note
+    ...PluginCatalogue.stock
+        .filter(({schema, kind, boxes, boxType}) => isDefined(schema) && kind === "midi-effect" && (boxes ?? []).length === 0
+            && !["VelocityDeviceBox", "PitchDeviceBox"].includes(boxType))
+        .map(({id, version, boxType}) => ({
+            file: `${id}-${version}.odplug`, boxType, peak: -1.0,
+            project: () => heldNoteProject(INSTRUMENT, (source, host) => PluginDevices.createEffect(source, boxType, UUID.generate(), box => {
+                box.host.refer(host)
+                box.index.setValue(0)
+            }))
+        }))
 ]
 
 describe("a plugin from its .odplug", () => {

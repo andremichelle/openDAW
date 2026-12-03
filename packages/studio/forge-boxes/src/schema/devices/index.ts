@@ -37,7 +37,6 @@ import {MaximizerDeviceBox} from "./audio-effects/MaximizerDeviceBox"
 import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
 import {CompressorDeviceBox} from "./audio-effects/CompressorDeviceBox"
 import {AutotuneDeviceBox} from "./audio-effects/AutotuneDeviceBox"
-import {CrusherDeviceBox} from "./audio-effects/CrusherDeviceBox"
 import {CorrodeDeviceBox} from "./audio-effects/CorrodeDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
@@ -93,7 +92,6 @@ export const DeviceDefinitions = [
     DelayDeviceBox,
     AutotuneDeviceBox,
     TunerDeviceBox,
-    CrusherDeviceBox,
     CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     ConvolverDeviceBox,

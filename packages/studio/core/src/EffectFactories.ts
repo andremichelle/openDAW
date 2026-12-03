@@ -11,7 +11,6 @@ import {
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    CrusherDeviceBox,
     CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
@@ -358,8 +357,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "CrusherDeviceBox",
-        create: ({boxGraph}, hostField, index): CrusherDeviceBox =>
-            CrusherDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Crusher")
                 box.index.setValue(index)
                 box.host.refer(hostField)

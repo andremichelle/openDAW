@@ -7,17 +7,8 @@ import * as path from "node:path"
 import {existsSync, readFileSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {
-    AudioUnitBox,
-    AutotuneDeviceBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    CrusherDeviceBox,
-    DelayDeviceBox,
-    ReverbDeviceBox,
-    WclapDeviceBox
-} from "@opendaw/studio-boxes"
-import {WclapBundle, WclapStatus} from "@opendaw/studio-adapters"
+import {AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, DelayDeviceBox, ReverbDeviceBox, WclapDeviceBox} from "@opendaw/studio-boxes"
+import {WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -33,7 +24,7 @@ const at0 = (unit: AudioUnitBox) => (box: {host: {refer(target: unknown): void},
 }
 
 const CREATORS: Record<string, Creator> = {
-    Crusher: (graph, unit) => CrusherDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
+    Crusher: (graph, unit) => PluginDevices.createEffect(graph, "CrusherDeviceBox", UUID.generate(), at0(unit) as never),
     Compressor: (graph, unit) => CompressorDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
     Convolver: (graph, unit) => ConvolverDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
     Delay: (graph, unit) => DelayDeviceBox.create(graph, UUID.generate(), at0(unit) as never),

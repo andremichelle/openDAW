@@ -4,6 +4,7 @@
 import {readFileSync} from "node:fs"
 import * as path from "node:path"
 import {describe, expect, it} from "vitest"
+import {isDefined} from "@opendaw/lib-std"
 import {SchemaRegistry} from "@opendaw/lib-box"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {gzipSync} from "node:zlib"
@@ -57,6 +58,11 @@ const toy = (manifest: unknown, schema: unknown = [TOY_SCHEMA], extra: ReadonlyA
     {path: "dsp.wasm", bytes: new Uint8Array([0, 97, 115, 109])}, ...extra
 ]))
 
+// every stock plugin with a schema serves its module unpacked from the test base
+const servedModules = (): Record<string, string> => Object.fromEntries(PluginCatalogue.stock
+    .filter(({schema}) => isDefined(schema))
+    .map(({id, boxType, module}) => [boxType, `https://studio.test/plugins/${id}/${module}`]))
+
 describe("PluginPackages", () => {
     it("runs Fold unpacked from the served base, by id and by box type", () => {
         expect(PluginPackages.byId("opendaw.fold").isEmpty()).toBe(true)
@@ -67,13 +73,7 @@ describe("PluginPackages", () => {
         expect(fold.source).toBe("unpacked")
         expect(fold.url("editor.js")).toBe("https://studio.test/plugins/opendaw.fold/editor.js")
         expect(PluginPackages.moduleUrl("FoldDeviceBox")).toBe("https://studio.test/plugins/opendaw.fold/device_fold.wasm")
-        expect(PluginPackages.moduleUrls()).toEqual({
-            EuclidDeviceBox: "https://studio.test/plugins/opendaw.euclid/device_euclid.wasm",
-            FoldDeviceBox: "https://studio.test/plugins/opendaw.fold/device_fold.wasm",
-            PitchDeviceBox: "https://studio.test/plugins/opendaw.pitch/device_pitch.wasm",
-            VelocityDeviceBox: "https://studio.test/plugins/opendaw.velocity/device_velocity.wasm",
-            WaveshaperDeviceBox: "https://studio.test/plugins/opendaw.waveshaper/device_waveshaper.wasm"
-        })
+        expect(PluginPackages.moduleUrls()).toEqual(servedModules())
         expect(PluginPackages.byId("acme.none").isEmpty()).toBe(true)
         expect(PluginPackages.moduleUrl("TapeDeviceBox")).toBeNull()
     })
@@ -88,11 +88,7 @@ describe("PluginPackages", () => {
         expect(PluginPackages.byBoxType("FoldDeviceBox").unwrap("fold")).toBe(fold)
         const moduleUrl = PluginPackages.moduleUrl("FoldDeviceBox") ?? ""
         expect(moduleUrl.startsWith("blob:")).toBe(true)
-        expect(PluginPackages.moduleUrls()).toEqual({
-            EuclidDeviceBox: "https://studio.test/plugins/opendaw.euclid/device_euclid.wasm", FoldDeviceBox: moduleUrl,
-            PitchDeviceBox: "https://studio.test/plugins/opendaw.pitch/device_pitch.wasm",
-            VelocityDeviceBox: "https://studio.test/plugins/opendaw.velocity/device_velocity.wasm", WaveshaperDeviceBox: "https://studio.test/plugins/opendaw.waveshaper/device_waveshaper.wasm"
-        })
+        expect(PluginPackages.moduleUrls()).toEqual({...servedModules(), FoldDeviceBox: moduleUrl})
         for (const file of ["device_fold.wasm", "editor.js", "types.d.ts"]) {
             expect(Buffer.from(await fetchBytes(fold.url(file))).equals(readFileSync(path.join(FOLD_BUILT, file))), file).toBe(true)
         }
@@ -118,7 +114,7 @@ describe("PluginPackages", () => {
         expect(PluginPackages.byBoxName("WaveshaperDeviceBox").unwrap("waveshaper").source).toBe("unpacked")
         expect(PluginPackages.byBoxName("acme.none:Box").isEmpty()).toBe(true)
         expect(PluginPackages.moduleUrl("acme.toy:ToyDeviceBox")).toBe(plugin.url("dsp.wasm"))
-        expect(Object.keys(PluginPackages.moduleUrls()).sort()).toEqual(["EuclidDeviceBox", "FoldDeviceBox", "PitchDeviceBox", "VelocityDeviceBox", "WaveshaperDeviceBox", "acme.toy:ToyDeviceBox"])
+        expect(Object.keys(PluginPackages.moduleUrls()).sort()).toEqual([...Object.keys(servedModules()), "acme.toy:ToyDeviceBox"].sort())
         expect((await (await fetch(plugin.url("editor.js"))).blob()).type).toBe("text/javascript")
         const bare = await PluginPackages.install(toy({...TOY, tags: undefined}))
         expect(bare.manifest.tags).toEqual([])

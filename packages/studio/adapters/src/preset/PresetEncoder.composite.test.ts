@@ -1,20 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {
-    CaptureAudioBox,
-    CrusherDeviceBox,
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    StereoCompositeBox,
-    MidSideCompositeBox,
-    StereoToolDeviceBox
-} from "@opendaw/studio-boxes"
+import {CaptureAudioBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoCompositeBox, MidSideCompositeBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PresetHeader} from "./PresetHeader"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 // A composite saved as an EFFECT CHAIN preset must round-trip its whole subtree: its entries, and each entry's
 // own effects hosted BY THAT ENTRY. Those nested effects' `host` pointers are AudioEffectHost — the same pointer
@@ -42,7 +36,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             box.gain.setValue(-2.0)
         })
         StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(entryA.audioEffects))
-        CrusherDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(entryB.audioEffects))
+        PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => box.host.refer(entryB.audioEffects))
         boxGraph.endTransaction()
         return PresetEncoder.encodeEffects([composite], PresetHeader.ChainKind.Audio) as ArrayBuffer
     }
@@ -69,7 +63,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         }
         // Each nested effect is still hosted by its OWN entry — not re-hosted onto the unit's chain.
         const stereoTool = boxGraph.boxes().find(box => box instanceof StereoToolDeviceBox)
-        const crusher = boxGraph.boxes().find(box => box instanceof CrusherDeviceBox)
+        const crusher = boxGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox"))
         const stereoHost = stereoTool?.host.targetVertex.unwrap("stereoTool.host").box
         const crusherHost = crusher?.host.targetVertex.unwrap("crusher.host").box
         expect(stereoHost).toBeInstanceOf(AudioEffectCompositeCellBox)

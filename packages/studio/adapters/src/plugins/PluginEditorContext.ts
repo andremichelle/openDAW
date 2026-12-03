@@ -91,7 +91,8 @@ export namespace PluginEditorContext {
 
     // the house controls
     export interface UI {
-        knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue }): HTMLElement
+        // `offset` moves the knob down by that many em
+        knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue, readonly offset?: number }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
         radioGroup(field: PrimitiveField<number, PointerTypes>, choices: ReadonlyArray<Choice>): HTMLElement
         // a menu choosing the string field's value from `values`, shown by `label`

@@ -9,7 +9,6 @@ import {
     CompressorDeviceBox,
     ConvolverDeviceBox,
     CorrodeDeviceBox,
-    CrusherDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
@@ -44,7 +43,6 @@ import {
     CompressorEffect,
     ConvolverEffect,
     CorrodeEffect,
-    CrusherEffect,
     DattorroReverbEffect,
     DeepPartial,
     DelayEffect,
@@ -117,7 +115,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 }
 
 export type AnyAudioEffectImpl =
-    | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl
+    | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | DattorroReverbEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | ReverbEffectImpl | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
@@ -210,19 +208,6 @@ export class CorrodeEffectImpl extends AudioEffectFacade<CorrodeDeviceBox> imple
     constructor(context: Context, box: CorrodeDeviceBox) {
         super(context, box)
         this.bind({mode: box.mode, frequency: box.frequency, width: box.width, amount: box.amount})
-    }
-}
-
-export class CrusherEffectImpl extends AudioEffectFacade<CrusherDeviceBox> implements CrusherEffect {
-    readonly key = "Crusher" as const
-    declare crush: unitValue
-    declare bits: int
-    declare boost: float
-    declare mix: float
-
-    constructor(context: Context, box: CrusherDeviceBox) {
-        super(context, box)
-        this.bind({crush: box.crush, bits: box.bits, boost: box.boost, mix: box.mix})
     }
 }
 
@@ -625,7 +610,6 @@ export namespace AudioEffectImpls {
         if (box instanceof CompressorDeviceBox) {return new CompressorEffectImpl(context, box)}
         if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
         if (box instanceof CorrodeDeviceBox) {return new CorrodeEffectImpl(context, box)}
-        if (box instanceof CrusherDeviceBox) {return new CrusherEffectImpl(context, box)}
         if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}

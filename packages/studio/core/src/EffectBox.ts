@@ -9,7 +9,6 @@ import {
     MidSideCompositeBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    CrusherDeviceBox,
     CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
@@ -42,7 +41,7 @@ export type EffectBox =
     | SpielwerkDeviceBox | WclapMidiEffectBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
     | MaximizerDeviceBox | DelayDeviceBox | ReverbDeviceBox | RevampDeviceBox | StereoToolDeviceBox | TidalDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
-    | TunerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CrusherDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
+    | TunerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
     | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox

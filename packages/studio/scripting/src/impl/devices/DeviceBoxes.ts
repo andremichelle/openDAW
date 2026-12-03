@@ -12,7 +12,6 @@ import {
     CompressorDeviceBox,
     ConvolverDeviceBox,
     CorrodeDeviceBox,
-    CrusherDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
@@ -42,7 +41,7 @@ export type MIDIEffectBox =
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
-    | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | CrusherDeviceBox | DattorroReverbDeviceBox
+    | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
@@ -287,7 +286,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Crusher":
-                return CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

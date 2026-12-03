@@ -4,6 +4,23 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import type {AudioEffect, DeepPartial, MIDIEffect} from "./Api"
 
 /**
+ * Degrates the audio signal
+ * @group Audio Effects
+ */
+export interface CrusherEffect extends AudioEffect {
+    /** Always "Crusher" */
+    readonly key: "Crusher"
+    /** crush */
+    crush: unitValue
+    /** bits */
+    bits: int
+    /** boost */
+    boost: float
+    /** mix */
+    mix: unitValue
+}
+
+/**
  * The rhythm of a Euclid lane in one pattern
  * @group MIDI Effect Parts
  */
@@ -154,6 +171,8 @@ export interface WaveshaperEffect extends AudioEffect {
  * @group Audio Effects
  */
 export interface PluginAudioEffects {
+    /** {@link CrusherEffect} */
+    "Crusher": CrusherEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
     /** {@link WaveshaperEffect} */

@@ -496,23 +496,6 @@ export interface CorrodeEffect extends AudioEffect {
 }
 
 /**
- * Bit crusher
- * @group Audio Effects
- */
-export interface CrusherEffect extends AudioEffect {
-    /** Always "Crusher" */
-    readonly key: "Crusher"
-    /** Sample rate reduction (0.0 to 1.0, default 0.0) */
-    crush: unitValue
-    /** Bit depth (1 to 16, default 16) */
-    bits: int
-    /** Boost in dB (0 to 24, default 0) */
-    boost: float
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: float
-}
-
-/**
  * Dense algorithmic reverb based on Dattorro's design
  * @group Audio Effects
  */
@@ -1002,8 +985,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "Convolver": ConvolverEffect
     /** {@link CorrodeEffect} */
     "Corrode": CorrodeEffect
-    /** {@link CrusherEffect} */
-    "Crusher": CrusherEffect
     /** {@link DattorroReverbEffect} */
     "DattorroReverb": DattorroReverbEffect
     /** {@link DelayEffect} */

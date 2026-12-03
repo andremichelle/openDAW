@@ -5,11 +5,11 @@ import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 import {PLUGIN_API_FILE, PLUGIN_IMPLS_FILE, renderPluginApi, renderPluginImpls} from "../../scripts/plugin-api"
-import {asInstanceOf, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, UUID} from "@opendaw/lib-std"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {Facades} from "../impl/Facades"
-import {SchemaRegistry} from "@opendaw/lib-box"
-import {PluginDevices} from "@opendaw/studio-adapters"
+import {SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
+import {PluginCatalogue, PluginDevices, SchemaParameters} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginAudioEffectImpls} from "../impl/devices/PluginAudioEffectImpls"
 import {PluginFacades} from "../impl/devices/PluginFacades"
@@ -83,7 +83,8 @@ describe("Plugin script API", () => {
         expect(generated).toContain("export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements WaveshaperEffect {")
         expect(generated).toContain(`    declare equation: "hardclip" | "cubicSoft" | "tanh" | "sigmoid" | "arctan" | "asymmetric"`)
         expect(generated).toContain(`            case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))`)
-        expect(generated).toContain("export type AnyPluginAudioEffectImpl = FoldEffectImpl | WaveshaperEffectImpl")
+        expect(generated).toMatch(/export type AnyPluginAudioEffectImpl = (\w+EffectImpl \| )*FoldEffectImpl( \| \w+EffectImpl)*\n/)
+        expect(generated).toMatch(/export type AnyPluginAudioEffectImpl = [^\n]*WaveshaperEffectImpl/)
         const none = renderPluginImpls([])
         expect(none).toContain("export type AnyPluginAudioEffectImpl = never")
         expect(none).not.toContain("import type {float")
@@ -100,6 +101,26 @@ describe("Plugin script API", () => {
         expect(Object.keys(waveshaper)).toEqual(expect.arrayContaining(["equation", "inputGain", "outputGain", "mix"]))
         expect(Object.keys(waveshaper)).not.toContain("host")
         expect(waveshaper.audioUnit.kind).toBe("instrument")
+    })
+
+    it.each(PluginCatalogue.stock
+        .filter(({schema, kind, script, boxes}) => isDefined(schema) && (kind === "audio-effect" || kind === "midi-effect")
+            && !isDefined(script) && (boxes ?? []).length === 0)
+        .map(({key, kind}) => [key, kind]))("a script creates %s and sets every parameter through its facade", (key, kind) => {
+        const {project} = createFixture()
+        const unit = project.addInstrumentUnit("Vaporisateur")
+        const effect: object = kind === "midi-effect" ? unit.addMIDIEffect(key as never) : unit.addAudioEffect(key as never)
+        expect(Reflect.get(effect, "key")).toBe(key)
+        const box = asInstanceOf(Facades.boxOf(effect), SchemaBox)
+        const descriptions = SchemaParameters.describe(box)
+        expect(descriptions.length).toBeGreaterThan(0)
+        descriptions.forEach(description => {
+            const name = description.field.fieldName
+            const value = description.type === "number" ? description.valueMapping.y(0.37) : !description.field.getValue()
+            Reflect.set(effect, name, value)
+            expect(description.field.getValue(), name).toBe(typeof value === "number" ? Math.fround(value) : value)
+            expect(Reflect.get(effect, name), name).toBe(description.field.getValue())
+        })
     })
 
     it("has no facade for a schema box of no stock plugin and skips deprecated fields", () => {

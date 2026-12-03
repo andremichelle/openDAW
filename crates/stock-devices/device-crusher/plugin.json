@@ -1,6 +1,7 @@
 {
     "id": "opendaw.crusher",
     "key": "Crusher",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Crusher",
     "icon": "Bug",
@@ -12,5 +13,6 @@
         "lo-fi"
     ],
     "boxType": "CrusherDeviceBox",
-    "module": "device_crusher.wasm"
+    "module": "device_crusher.wasm",
+    "editor": "editor.js"
 }
