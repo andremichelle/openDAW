@@ -76,13 +76,14 @@ export namespace PluginPackages {
             : Array.isArray(value) && value.every(entry => typeof entry === "string") ? value.map(String)
                 : panic(`plugin.json: '${key}' must be a list of names`)
         const editor = text(record, "editor", true)
+        const script = text(record, "script", true)
         return {
             id: text(record, "id"), key: text(record, "key"), version: text(record, "version"),
             kind: isDefined(kind) ? kind : panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect"),
             name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
-            ...(editor === "" ? {} : {editor}), schema, ...(boxes.length > 0 ? {boxes} : {})
+            ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}), schema, ...(boxes.length > 0 ? {boxes} : {})
         }
     }
 
@@ -107,7 +108,8 @@ export namespace PluginPackages {
             }
         })
         const needed = [manifest.module, ...Option.wrap(manifest.workers).mapOr(workers => workers, []),
-            ...Option.wrap(manifest.editor).mapOr(editor => [editor], [])]
+            ...Option.wrap(manifest.editor).mapOr(editor => [editor], []),
+            ...Option.wrap(manifest.script).mapOr(script => [script], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
         schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>

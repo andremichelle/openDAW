@@ -16,6 +16,7 @@ export type PluginManifest = {
     readonly module: string // the dsp module file under the engine's plugin folder
     readonly workers?: ReadonlyArray<string> // worker module files next to it, a device reaches them by index
     readonly editor?: string // the editor module of its controls area, else the generic controls
+    readonly script?: string // the script module extending its script facade, else the one from its schema
     readonly schema?: BoxSchema<PointerTypes> // the copy of its device box from schema.json
     readonly boxes?: ReadonlyArray<BoxSchema<PointerTypes>> // the copies of its other box types from schema.json
 }

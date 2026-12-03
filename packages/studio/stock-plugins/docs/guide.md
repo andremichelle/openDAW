@@ -97,6 +97,26 @@ nothing else about its plugins.
 6. Trusted plugins (the stock ones) run their editor in the studio's page. **Sandboxed editors for other plugins are
    not available yet.**
 
+## The script API
+
+Scripts reach a plugin's device by its key, `unit.addAudioEffect("Fold")`. Without anything else the plugin's script
+API is its schema: every own field by its name, numbers in their range, a string field only to its `values`, with
+declarations generated from the schema.
+
+A plugin whose script API needs more (a list of its own boxes, methods) ships a script module:
+
+1. `script/<Key>Script.ts`, built into `script.js` (named in plugin.json as `"script": "script.js"`). Its default export
+   gets a `PluginScriptContext` and the host's facade of the device and adds to it:
+   `export default (context: PluginScriptContext, facade: object): void`. The host keeps the common parts (label,
+   enabled, minimized, index, move, remove, the unit) and the fields of the schema.
+2. The context: fields by name with the usual checks (`bind`, `field`), edits, the plugin's own boxes in a collection
+   field (`collect`, `append`, `move`, `remove`) and one object per box (`cached`). lib-std is the only library shared
+   with the host, everything else is bundled.
+3. `script/script.d.ts` declares what the module adds, the interface `<Key>Effect` (or `<Key>Instrument`) replacing the
+   generated one, so the code editor completes and checks it.
+4. A script runs with the script modules of the plugins it names by key and of the plugins in the project. A plugin
+   named in another way (a key built at runtime) stops the script with its name.
+
 ## The DSP
 
 The DSP is a Rust crate built to a WebAssembly device module that runs in the audio engine, the same interface the

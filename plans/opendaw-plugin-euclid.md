@@ -82,12 +82,12 @@ Each step keeps the studio working and ends with its tests.
    4. A Live Room applies at once (plans/opendaw-plugins.md, decision 17): the device shows its loading state.
 3. **Script modules and migrations.** A plugin's script module (declarations and facade, loaded before a script
    runs) and its migrations (run when it loads), the generated declarations as the fallback.
-   1. **Script module.** `script.js` (built like `editor.js` from the plugin's `script/`) exports the facade and works
+   1. ~~**Script module.** `script.js` (built like `editor.js` from the plugin's `script/`) exports the facade and works
       through a `PluginScriptContext` only (fields by name, edits, the plugin's own boxes, host objects). Its
       declarations `script.d.ts` join the script API's device maps; the catalogue carries a build-time copy, so the
-      code editor completes every stock plugin without loading it.
-   2. **Which modules the worker loads.** Before a script runs: the plugins whose keys its text names and the
-      plugins in the project. Another plugin named at runtime stops the script with an error naming it.
+      code editor completes every stock plugin without loading it.~~
+   2. ~~**Which modules the worker loads.** Before a script runs: the plugins whose keys its text names and the
+      plugins in the project. Another plugin named at runtime stops the script with an error naming it.~~
    3. **Generic facade.** A plugin without a script module gets a facade from its schema (fields by name, as the
       generated declarations describe them). Fold's and Waveshaper's hand-written facades in the scripting package go.
    4. **Migrations.** `migrate.js` exports a function per box type, it sees the boxes through fields by name. The

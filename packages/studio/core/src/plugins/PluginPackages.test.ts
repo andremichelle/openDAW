@@ -96,11 +96,13 @@ describe("PluginPackages", () => {
     })
     it("runs a plugin the catalogue does not know, its editor and workers included", async () => {
         const lane = {class: {name: "acme.toy:LaneBox", fields: {1: {type: "pointer", name: "device", pointerType: "MIDIEffectHost", mandatory: true}}}}
-        const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", workers: ["loader.wasm"]}, [lane, TOY_SCHEMA], [
+        const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", script: "script.js", workers: ["loader.wasm"]}, [lane, TOY_SCHEMA], [
+            {path: "script.js", bytes: new TextEncoder().encode("export default () => {}")},
             {path: "editor.js", bytes: new TextEncoder().encode("export default () => null")},
             {path: "loader.wasm", bytes: new Uint8Array([1])}
         ]))
         expect(plugin.manifest.editor).toBe("editor.js")
+        expect(plugin.manifest.script).toBe("script.js")
         expect(plugin.manifest.workers).toEqual(["loader.wasm"])
         expect(plugin.manifest.schema?.class.fields[1]).toEqual({type: "pointer", name: "host", pointerType: expect.any(Number), mandatory: true})
         expect(plugin.manifest.boxes?.map(box => box.class.name)).toEqual(["acme.toy:LaneBox"])
@@ -115,6 +117,8 @@ describe("PluginPackages", () => {
         const bare = await PluginPackages.install(toy({...TOY, tags: undefined}))
         expect(bare.manifest.tags).toEqual([])
         expect(bare.manifest.editor).toBeUndefined()
+        expect(bare.manifest.script).toBeUndefined()
+        await expect(PluginPackages.install(toy({...TOY, script: "script.js"}))).rejects.toThrow(/script.js is not in the plugin/)
     })
     it("refuses a plugin that is incomplete or does not match the catalogue", async () => {
         await expect(PluginPackages.install(bufferOf(archive([{path: "plugin.json", bytes: encode(TOY)}]))))

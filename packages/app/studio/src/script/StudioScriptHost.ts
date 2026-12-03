@@ -1,11 +1,11 @@
 import {Files} from "@opendaw/lib-dom"
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {Arrays, DefaultObservableValue, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Arrays, DefaultObservableValue, isDefined, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {MixdownOptions, ScriptHost} from "@opendaw/studio-scripting"
-import {AudioContexts, OfflineEngineRenderer, PluginLoader, Project} from "@opendaw/studio-core"
+import {MixdownOptions, PluginScriptRef, ScriptHost} from "@opendaw/studio-scripting"
+import {AudioContexts, OfflineEngineRenderer, PluginLoader, PluginPackages, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
-import {PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import scriptWorkerUrl from "@opendaw/studio-scripting/ScriptWorker.js?worker&url"
@@ -97,6 +97,18 @@ export namespace StudioScriptHost {
                 Files.saveWithApproval({
                     buffer, headline: "Save File", suggestedName: fileName, types: acceptTypes(fileName, mimeType)
                 })
-        }, scriptWorkerUrl)
+        }, scriptWorkerUrl, script => pluginScripts(service, script))
+    }
+
+    // the script modules a script runs with: the plugins whose key its text names and those in the open project
+    const pluginScripts = (service: StudioService, script: string): ReadonlyArray<PluginScriptRef> => {
+        const inProject = service.optProject.mapOr(project =>
+            PluginLoader.idsOf(project.boxGraph.boxes().map(box => box.name)), [])
+        return PluginCatalogue.stock.flatMap(({id, key, boxType, script: module}): ReadonlyArray<PluginScriptRef> => {
+            if (!isDefined(module)) {return []}
+            const named = new RegExp(`["'\`]${key}["'\`]`).test(script)
+            if (!named && !inProject.includes(id)) {return []}
+            return PluginPackages.byId(id).mapOr(({url}) => [{boxType, url: url(module)}], [])
+        })
     }
 }

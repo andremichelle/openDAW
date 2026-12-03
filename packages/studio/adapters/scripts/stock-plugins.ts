@@ -53,10 +53,13 @@ export const checkVersion = (file: string, version: unknown): void => {
 }
 
 // a manifest's kind and its worker modules
-export const checkManifest = (file: string, manifest: { kind?: unknown, workers?: unknown, editor?: unknown }): void => {
+export const checkManifest = (file: string, manifest: { kind?: unknown, workers?: unknown, editor?: unknown, script?: unknown }): void => {
     if (typeof manifest.kind !== "string" || !KINDS.includes(manifest.kind)) {throw new Error(`${file}: unknown kind '${String(manifest.kind)}'`)}
     if (manifest.editor !== undefined && (typeof manifest.editor !== "string" || !manifest.editor.endsWith(".js"))) {
         throw new Error(`${file}: editor must be a .js file`)
+    }
+    if (manifest.script !== undefined && (typeof manifest.script !== "string" || !manifest.script.endsWith(".js"))) {
+        throw new Error(`${file}: script must be a .js file`)
     }
     const workers: unknown = manifest.workers ?? []
     if (!Array.isArray(workers) || !workers.every(worker => typeof worker === "string" && worker.endsWith(".wasm"))) {

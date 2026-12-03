@@ -1,0 +1,35 @@
+import type {int, Procedure, Provider} from "@opendaw/lib-std"
+import type {DeviceSchemaBox, Field, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
+
+// The script side of the plugin framework: a plugin's script.js default export extends the host's facade of its device
+// box with what its declarations (script.d.ts) promise. The host keeps the common parts (label, enabled, minimized,
+// index, move, remove, audio unit) and the fields bound from the schema (plans/opendaw-plugin-euclid.md, step 3).
+export interface PluginScriptContext {
+    readonly box: DeviceSchemaBox
+    // changes the project as part of the running script
+    edit<R>(procedure: Provider<R>): R
+    // accessors on `target`, one per field, validated like every scripted value
+    bind(target: object, fields: Readonly<Record<string, PrimitiveField<PrimitiveValues, PointerTypes>>>): void
+    // a primitive field of one of the plugin's boxes by its name
+    field(box: SchemaBox, name: string): PrimitiveField<PrimitiveValues, PointerTypes>
+    // the plugin's boxes pointing into `field`, in their index order
+    collect(field: Field): ReadonlyArray<SchemaBox>
+    // a new box of one of the plugin's own types, pointing into `field` after the others
+    append(name: string, field: Field, procedure?: Procedure<SchemaBox>): SchemaBox
+    // moves a collected box to `index`, every box of its collection renumbered
+    move(box: SchemaBox, index: int): void
+    // deletes a collected box, the others close the gap
+    remove(box: SchemaBox): void
+    // one object per box, the same on every call
+    cached<T extends object>(box: SchemaBox, create: Provider<T>): T
+}
+
+export type PluginScriptModule = { readonly default: (context: PluginScriptContext, facade: object) => void }
+
+export namespace PluginScriptModules {
+    // the libraries a plugin's script.js gets from the host instead of bundling them
+    export const Shared: ReadonlyArray<string> = ["@opendaw/lib-std"]
+
+    export const isModule = (value: unknown): value is PluginScriptModule =>
+        typeof Reflect.get(Object(value), "default") === "function"
+}

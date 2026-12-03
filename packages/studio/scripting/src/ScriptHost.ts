@@ -1,6 +1,6 @@
-import {Errors, Nullable, Option, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
+import {Errors, Func, Nullable, Option, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
-import {ScriptExecutionContext, ScriptExecutionProtocol} from "./ScriptExecutionProtocol"
+import {PluginScriptRef, ScriptExecutionContext, ScriptExecutionProtocol} from "./ScriptExecutionProtocol"
 import {DialogRequest, DialogValue, ScriptHostProtocol} from "./ScriptHostProtocol"
 
 export class ScriptHost implements ScriptExecutionProtocol {
@@ -9,7 +9,12 @@ export class ScriptHost implements ScriptExecutionProtocol {
     #progress: Option<RuntimeNotification.ProgressUpdater> = Option.None
     #executing: boolean = false
 
-    constructor(host: ScriptHostProtocol, scriptURL: string) {
+    readonly #plugins: Func<string, ReadonlyArray<PluginScriptRef>>
+
+    // `plugins` names the script modules a script runs with, from its text and the project
+    constructor(host: ScriptHostProtocol, scriptURL: string,
+                plugins: Func<string, ReadonlyArray<PluginScriptRef>> = () => []) {
+        this.#plugins = plugins
         const messenger = Messenger.for(new Worker(scriptURL, {type: "module"}))
         Communicator.executor<ScriptHostProtocol>(messenger.channel("scripting-host"), {
             openProject: (buffer, name) => host.openProject(buffer, name),
@@ -37,7 +42,8 @@ export class ScriptHost implements ScriptExecutionProtocol {
     async executeScript(script: string, context: ScriptExecutionContext): Promise<void> {
         this.#executing = true
         this.#showProgress()
-        const {status, error} = await Promises.tryCatch(this.#executor.executeScript(script, context))
+        const {status, error} = await Promises.tryCatch(this.#executor.executeScript(script,
+            {...context, plugins: this.#plugins(script)}))
         this.#executing = false
         this.#hideProgress()
         if (status === "rejected" && !Errors.isAbort(error)) {
@@ -47,7 +53,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
     }
 
     evaluateScript(script: string, context: ScriptExecutionContext): Promise<Nullable<string>> {
-        return this.#executor.evaluateScript(script, context)
+        return this.#executor.evaluateScript(script, {...context, plugins: this.#plugins(script)})
     }
 
     async #showDialog(host: ScriptHostProtocol, request: DialogRequest): Promise<Nullable<ReadonlyArray<DialogValue>>> {

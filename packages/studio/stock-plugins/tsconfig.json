@@ -14,6 +14,7 @@
   "include": [
     "src/**/*",
     "scripts/**/*",
-    "../../../crates/stock-devices/*/editor/**/*"
+    "../../../crates/stock-devices/*/editor/**/*",
+    "../../../crates/stock-devices/*/script/**/*"
   ]
 }

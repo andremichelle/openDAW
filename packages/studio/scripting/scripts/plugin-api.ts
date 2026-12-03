@@ -38,22 +38,26 @@ const typeOf = (field: Json): string | undefined => {
     }
 }
 
-export type PluginFiles = { readonly manifest: unknown, readonly schema: unknown }
+// a plugin with a script module brings its declarations (script/script.d.ts), they replace the generated ones
+export type PluginFiles = { readonly manifest: unknown, readonly schema: unknown, readonly declarations?: string }
 
 // every stock plugin with a schema: its manifest and its schema
-export const readPlugins = (): ReadonlyArray<PluginFiles> => readdirSync(STOCK_DEVICES)
-    .map(crate => path.join(STOCK_DEVICES, crate))
+export const readPlugins = (stockDevices: string = STOCK_DEVICES): ReadonlyArray<PluginFiles> => readdirSync(stockDevices)
+    .map(crate => path.join(stockDevices, crate))
     .filter(folder => existsSync(path.join(folder, "plugin.json")) && existsSync(path.join(folder, "schema.json")))
     .map(folder => {
         const manifest = object(JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")))
         const list: unknown = JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8"))
         // schema.json lists the plugin's box types, the device box is the one the manifest names
         const schema = Array.isArray(list) ? list.find(box => object(object(box).class).name === manifest.boxType) : undefined
-        return {manifest, schema}
+        const declarationsFile = path.join(folder, "script", "script.d.ts")
+        if (typeof manifest.script !== "string") {return {manifest, schema}}
+        if (!existsSync(declarationsFile)) {throw new Error(`${String(manifest.id)}: a script module needs script/script.d.ts`)}
+        return {manifest, schema, declarations: readFileSync(declarationsFile, "utf8").trim()}
     })
 
 const pluginsOf = (files: ReadonlyArray<PluginFiles>) => files
-    .map(({manifest, schema}) => ({manifest: object(manifest), schema: object(schema)}))
+    .map(({manifest, schema, declarations}) => ({manifest: object(manifest), schema: object(schema), declarations}))
     .filter(({manifest}) => typeof manifest.kind === "string" && manifest.kind in KINDS)
     .sort((a, b) => String(a.manifest.key).localeCompare(String(b.manifest.key)))
 
@@ -72,8 +76,18 @@ const numberTypesIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> =>
 // each class only states the types its declaration promises
 export const renderPluginImpls = (files: ReadonlyArray<PluginFiles> = readPlugins()): string => {
     const plugins = pluginsOf(files)
-    const classes = plugins.map(({manifest, schema}) => {
+    const classes = plugins.map(({manifest, schema, declarations}) => {
         const key = String(manifest.key)
+        // a script module adds members the declarations name, the class takes them all from its declaration
+        if (declarations !== undefined) {
+            return [
+                `export interface ${key}EffectImpl extends ${key}Effect {}`,
+                ``,
+                `export class ${key}EffectImpl extends PluginAudioEffectImpl {`,
+                `    declare readonly key: "${key}"`,
+                `}`
+            ].join("\n")
+        }
         return [
             `export class ${key}EffectImpl extends PluginAudioEffectImpl implements ${key}Effect {`,
             `    declare readonly key: "${key}"`,
@@ -114,7 +128,8 @@ export const renderPluginImpls = (files: ReadonlyArray<PluginFiles> = readPlugin
 // the script declarations of the stock plugins, generated from each plugin's manifest and schema
 export const renderPluginApi = (files: ReadonlyArray<PluginFiles> = readPlugins()): string => {
     const plugins = pluginsOf(files)
-    const interfaces = plugins.map(({manifest, schema}) => {
+    const interfaces = plugins.map(({manifest, schema, declarations}) => {
+        if (declarations !== undefined) {return declarations}
         const {base, suffix} = KINDS[String(manifest.kind)]
         const key = String(manifest.key)
         const fields = scriptFieldsOf(schema).map(({name, type, field}) => {
