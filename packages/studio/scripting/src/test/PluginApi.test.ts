@@ -4,8 +4,16 @@
 import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
-import {PLUGIN_API_FILE, renderPluginApi} from "../../scripts/plugin-api"
-import {createFixture} from "./Fixture"
+import {PLUGIN_API_FILE, PLUGIN_IMPLS_FILE, renderPluginApi, renderPluginImpls} from "../../scripts/plugin-api"
+import {asInstanceOf, UUID} from "@opendaw/lib-std"
+import {AudioUnitBox} from "@opendaw/studio-boxes"
+import {Facades} from "../impl/Facades"
+import {SchemaRegistry} from "@opendaw/lib-box"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {Pointers} from "@opendaw/studio-enums"
+import {PluginAudioEffectImpls} from "../impl/devices/PluginAudioEffectImpls"
+import {PluginFacades} from "../impl/devices/PluginFacades"
+import {createFixture, impl} from "./Fixture"
 
 const declarations = readFileSync(fileURLToPath(new URL("../api.declaration.d.ts", import.meta.url)), "utf8")
 
@@ -51,7 +59,8 @@ describe("Plugin script API", () => {
                         12: field("steps", "int32", {constraints: {min: 1, max: 16}}),
                         13: field("target", "pointer"),
                         14: field("old", "float32", {deprecated: true}),
-                        15: field("band", "object")
+                        15: field("band", "object"),
+                        16: field("pan", "float32", {constraints: "bipolar"})
                     }
                 }
             }
@@ -60,10 +69,60 @@ describe("Plugin script API", () => {
         expect(generated).toContain("    /** Bypass */\n    bypass: boolean")
         expect(generated).toContain("    /** comment */\n    comment: string")
         expect(generated).toContain("    /** steps */\n    steps: int")
-        expect(generated).toContain(`import type {int} from "@opendaw/lib-std"`)
+        expect(generated).toContain("    /** pan */\n    pan: bipolar")
+        expect(generated).toContain(`import type {bipolar, int} from "@opendaw/lib-std"`)
         expect(generated).not.toMatch(/\b(host|index|label|target|old|band):/)
         expect(generated).not.toContain("Notes")
         expect(renderPluginApi([{manifest: {key: "Flag", kind: "audio-effect"}, schema: {class: {fields: {10: field("on", "boolean")}}}}]))
             .not.toContain("@opendaw/lib-std")
+    })
+
+    it("generates the typed facades of the plugins without a script module", () => {
+        expect(readFileSync(PLUGIN_IMPLS_FILE, "utf8")).toBe(renderPluginImpls())
+        const generated = renderPluginImpls()
+        expect(generated).toContain("export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements WaveshaperEffect {")
+        expect(generated).toContain(`    declare equation: "hardclip" | "cubicSoft" | "tanh" | "sigmoid" | "arctan" | "asymmetric"`)
+        expect(generated).toContain(`            case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))`)
+        expect(generated).toContain("export type AnyPluginAudioEffectImpl = FoldEffectImpl | WaveshaperEffectImpl")
+        const none = renderPluginImpls([])
+        expect(none).toContain("export type AnyPluginAudioEffectImpl = never")
+        expect(none).not.toContain("import type {float")
+    })
+
+    it("binds Waveshaper's fields from its schema, its equation only to the schema's values", () => {
+        const {project} = createFixture()
+        const waveshaper = project.addInstrumentUnit("Vaporisateur").addAudioEffect("Waveshaper", {equation: "tanh", mix: 0.5})
+        expect([waveshaper.key, waveshaper.equation, waveshaper.mix, waveshaper.inputGain]).toEqual(["Waveshaper", "tanh", 0.5, 0])
+        waveshaper.equation = "arctan"
+        expect(waveshaper.equation).toBe("arctan")
+        expect(() => Reflect.set(waveshaper, "equation", "tanh(x)")).toThrow(RangeError)
+        expect(() => Reflect.set(waveshaper, "equation", 3)).toThrow(TypeError)
+        expect(Object.keys(waveshaper)).toEqual(expect.arrayContaining(["equation", "inputGain", "outputGain", "mix"]))
+        expect(Object.keys(waveshaper)).not.toContain("host")
+        expect(waveshaper.audioUnit.kind).toBe("instrument")
+    })
+
+    it("has no facade for a schema box of no stock plugin and skips deprecated fields", () => {
+        const {project} = createFixture()
+        const context = impl(project).context
+        SchemaRegistry.register({
+            type: "box", tags: {type: "device", "device-type": "audio-effect"},
+            class: {
+                name: "acme.probe:ProbeDeviceBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: Pointers.AudioEffectHost, mandatory: true},
+                    2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+                    10: {type: "float32", name: "old", value: 0, constraints: "unipolar", unit: "", deprecated: true},
+                    11: {type: "boolean", name: "on", value: true}
+                }
+            }
+        })
+        const unit = asInstanceOf(Facades.boxOf(project.addInstrumentUnit("Vaporisateur")), AudioUnitBox)
+        const box = context.edit(() => PluginDevices.createEffect(context.boxGraph, "acme.probe:ProbeDeviceBox", UUID.generate(),
+            probe => probe.host.refer(unit.audioEffects)))
+        expect(PluginAudioEffectImpls.create(context, box, () => {throw new Error("unused")}).isEmpty()).toBe(true)
+        const target = {}
+        PluginFacades.bindFields(context, target, box)
+        expect(Object.keys(target)).toEqual(["on"])
     })
 })

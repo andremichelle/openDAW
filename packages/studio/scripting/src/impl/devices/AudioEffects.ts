@@ -29,8 +29,8 @@ import {
     WclapDeviceBox,
     AudioFxBundlerBox
 } from "@opendaw/studio-boxes"
-import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, IndexedBox, Int32Field, PointerField, StringField} from "@opendaw/lib-box"
-import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
+import {Box, EffectDeviceSchemaBox, Field, IndexedBox, PointerField} from "@opendaw/lib-box"
+import {Mixing} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
 import {asInstanceOf, bipolar, float, int, isNull, Nullable, panic, unitValue} from "@opendaw/lib-std"
 import {
@@ -71,7 +71,7 @@ import {
     WerkstattEffect, UnsupportedAudioEffect,
     AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
-import {FoldEffect, WaveshaperEffect} from "../../PluginApi"
+import {AnyPluginAudioEffectImpl, PluginAudioEffectImpls} from "./PluginAudioEffectImpls"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
 import {EffectChain, EffectDeviceBox, EffectFacade} from "./EffectChain"
@@ -83,6 +83,7 @@ import {Guard} from "../Guard"
 import {AudioUnitImpls} from "../AudioUnits"
 import {Sends} from "../Sends"
 import {FxBundlerMacros} from "./FxBundlerMacros"
+
 
 export abstract class AudioEffectFacade<B extends EffectDeviceBox = EffectDeviceBox> extends EffectFacade<B> {
     abstract readonly key: keyof AudioEffects | UnsupportedAudioEffect["key"]
@@ -117,8 +118,8 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
     | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl
-    | DelayEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
-    | ReverbEffectImpl | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
+    | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
+    | ReverbEffectImpl | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
 
@@ -274,22 +275,6 @@ export class DelayEffectImpl extends AudioEffectFacade<DelayDeviceBox> implement
             preMillisTimeLeft: box.preMillisTimeLeft, preSyncTimeRight: box.preSyncTimeRight,
             preMillisTimeRight: box.preMillisTimeRight, feedback: box.feedback, cross: box.cross,
             lfoSpeed: box.lfoSpeed, lfoDepth: box.lfoDepth, filter: box.filter, wet: box.wet, dry: box.dry
-        })
-    }
-}
-
-export class FoldEffectImpl extends AudioEffectFacade<EffectDeviceSchemaBox> implements FoldEffect {
-    readonly key = "Fold" as const
-    declare drive: float
-    declare overSampling: 0 | 1 | 2
-    declare volume: float
-
-    constructor(context: Context, box: EffectDeviceSchemaBox) {
-        super(context, box)
-        this.bind({
-            drive: DeviceFields.typed(box, "drive", Float32Field),
-            overSampling: DeviceFields.typed(box, "overSampling", Int32Field),
-            volume: DeviceFields.typed(box, "volume", Float32Field)
         })
     }
 }
@@ -475,33 +460,6 @@ export class VocoderEffectImpl extends SideChainableEffect<VocoderDeviceBox> imp
     }
 }
 
-export class WaveshaperEffectImpl extends AudioEffectFacade<EffectDeviceSchemaBox> implements WaveshaperEffect {
-    readonly key = "Waveshaper" as const
-    declare inputGain: float
-    declare outputGain: float
-    declare mix: unitValue
-    readonly #equation: StringField
-
-    constructor(context: Context, box: EffectDeviceSchemaBox) {
-        super(context, box)
-        this.#equation = DeviceFields.typed(box, "equation", StringField)
-        this.bind({
-            inputGain: DeviceFields.typed(box, "inputGain", Float32Field),
-            outputGain: DeviceFields.typed(box, "outputGain", Float32Field),
-            mix: DeviceFields.typed(box, "mix", Float32Field)
-        })
-    }
-
-    get equation(): Waveshaper.Equation {
-        const name = this.#equation.getValue()
-        return Waveshaper.Equations.find(equation => equation === name) ?? "tanh"
-    }
-    set equation(value: Waveshaper.Equation) {
-        const validated = Guard.oneOf(Guard.string(value, "equation"), Waveshaper.Equations, "equation")
-        this.context.edit(() => this.#equation.setValue(validated))
-    }
-}
-
 export class WerkstattEffectImpl extends AudioEffectFacade<WerkstattDeviceBox> implements WerkstattEffect {
     readonly key = "Werkstatt" as const
     readonly #script: ScriptSupport
@@ -670,7 +628,6 @@ export namespace AudioEffectImpls {
         if (box instanceof CrusherDeviceBox) {return new CrusherEffectImpl(context, box)}
         if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
-        if (box instanceof EffectDeviceSchemaBox && box.name === "FoldDeviceBox") {return new FoldEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
         if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
@@ -680,7 +637,10 @@ export namespace AudioEffectImpls {
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof TidalDeviceBox) {return new TidalEffectImpl(context, box)}
         if (box instanceof VocoderDeviceBox) {return new VocoderEffectImpl(context, box)}
-        if (box instanceof EffectDeviceSchemaBox && box.name === "WaveshaperDeviceBox") {return new WaveshaperEffectImpl(context, box)}
+        if (box instanceof EffectDeviceSchemaBox) {
+            const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
+            if (plugin.nonEmpty()) {return plugin.unwrap()}
+        }
         if (box instanceof WerkstattDeviceBox) {return new WerkstattEffectImpl(context, box)}
         if (box instanceof AudioEffectCompositeBox) {return new AudioEffectCompositeImpl(context, box)}
         if (box instanceof StereoCompositeBox) {return new StereoSplitEffectImpl(context, box)}

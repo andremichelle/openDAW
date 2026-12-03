@@ -1,0 +1,39 @@
+import {isDefined, Strings} from "@opendaw/lib-std"
+import {DeviceSchemaBox, PrimitiveField, StringField} from "@opendaw/lib-box"
+import {Context} from "../Context"
+import {Fields, FieldSpec} from "../Fields"
+import {Guard} from "../Guard"
+
+// The facade of a plugin without a script module, read from its schema (plans/opendaw-plugin-euclid.md, step 3)
+export namespace PluginFacades {
+    // the fields every device has, the script API reaches them through its common interface
+    const COMMON: ReadonlySet<string> = new Set(["host", "index", "label", "icon", "enabled", "minimized"])
+
+    // every own primitive field of the plugin's device box by its script name, a string field with values takes
+    // only those
+    export const bindFields = (context: Context, target: object, box: DeviceSchemaBox): void => {
+        const record = box.record()
+        const spec: Record<string, PrimitiveField> = {}
+        Object.entries(box.schema.class.fields).forEach(([key, schema]) => {
+            const field = record[key]
+            if (schema.type === "reserved" || COMMON.has(schema.name) || !(field instanceof PrimitiveField)) {return}
+            if (field.deprecated) {return}
+            const name = Strings.hyphenToCamelCase(schema.name)
+            if (schema.type === "string" && isDefined(schema.values) && field instanceof StringField) {
+                const values = schema.values
+                Object.defineProperty(target, name, {
+                    enumerable: true,
+                    get: () => field.getValue(),
+                    set: (value: unknown) => {
+                        const validated = Guard.oneOf(Guard.string(value, name), values, name)
+                        context.edit(() => field.setValue(validated))
+                    }
+                })
+                return
+            }
+            spec[name] = field
+        })
+        const fieldSpec: FieldSpec = spec
+        Fields.bind(context, target, fieldSpec)
+    }
+}

@@ -491,7 +491,11 @@ runtime, so those static classes go away. The migration lets SDK users switch be
 15. **A plugin ships its own script API.** Not every plugin's script API can be derived from its schema (Euclid's
     lanes with rhythms per pattern, `addLane`). A plugin ships a script module: its declarations for the script
     editor (completion, type checks) and its facade, loaded before a script runs. A plugin without one gets
-    declarations generated from its schema, as Fold and Waveshaper today. (2026-12-03)
+    declarations generated from its schema, as Fold and Waveshaper today. A script runs in the script worker on a copy
+    of the project and calls the facades synchronously, so the plugins it needs load before it starts: the plugins
+    whose keys the script text names (`addMIDIEffect("Euclid")`) and the plugins already in the project. A device name
+    the script builds at runtime for a plugin not loaded stops the script with an error naming the plugin.
+    (2026-12-03)
 16. **A plugin ships its own migrations.** A new version of a plugin changes its boxes, so the same version brings the
     code that upgrades the older ones, the studio holds none. A plugin keeps the migrations of all its older versions
     (a project can skip versions). A migration runs when the plugin loads (decision 14), touches only the plugin's own
