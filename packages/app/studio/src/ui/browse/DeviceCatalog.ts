@@ -4,7 +4,7 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {SamplerDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, InstrumentFactory, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
-    WclapStorage} from "@opendaw/studio-core"
+    PluginLoader, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -95,6 +95,7 @@ export namespace DeviceCatalog {
         readonly brief: string
         readonly description: string
         readonly kindLabel: string
+        readonly boxNames: ReadonlyArray<string> // the box types it creates, their plugins load first
         readonly apply: (project: Project, slot: DeviceSlot) => Option<Box>
     }
 
@@ -112,7 +113,7 @@ export namespace DeviceCatalog {
     const effectStock = (key: string, factory: EffectFactory, kindLabel: string): Stock => ({
         key, name: factory.defaultName, icon: factory.defaultIcon,
         iconUrl: factory.external ? Option.wrap("/images/tone3000.svg") : Option.None,
-        brief: factory.briefDescription, description: factory.description, kindLabel,
+        brief: factory.briefDescription, description: factory.description, kindLabel, boxNames: [factory.boxName],
         apply: (project, slot) => DeviceSlot.placeEffect(slot, (field, index) => project.api.insertEffect(field, factory, index))
     })
 
@@ -128,6 +129,7 @@ export namespace DeviceCatalog {
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
                         brief: factory.briefDescription, description: factory.description, kindLabel: "Stock instrument",
+                        boxNames: [],
                         apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
                     }))
         }
@@ -144,7 +146,8 @@ export namespace DeviceCatalog {
         caption: stock.kindLabel, description: stock.description, icon: stock.icon, iconUrl: stock.iconUrl,
         deviceKey: stock.key, facts: [], tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
         download: Option.None,
-        prepare: () => Promise.resolve(plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
+        prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
+            .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
     })
 
     type PresetLook = {

@@ -7,6 +7,7 @@ import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
 import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
+import {PluginActions} from "@/ui/devices/PluginActions"
 import {DeviceLineDnD} from "@/ui/devices/DeviceLineDnD"
 
 // a composite's rows: a split row takes effects beside its line, the list's gaps make and move branches
@@ -50,7 +51,10 @@ export namespace AudioCompositeEntryDnD {
                 const insertIndex = field.pointerHub.incoming().length
                 if (isNewAudioEffect(data)) {
                     const factory = EffectFactories.MergedNamed[data.device]
-                    if (isDefined(factory)) {project.editing.modify(() => project.api.insertEffect(field, factory, insertIndex))}
+                    if (isDefined(factory)) {
+                        PluginActions.after([factory.boxName], () =>
+                            project.editing.modify(() => project.api.insertEffect(field, factory, insertIndex)))
+                    }
                 } else if (isExistingAudioEffect(data)) {
                     const boxes = CompositeRows.resolveEffectBoxes(project, data.uuids, "audio-effect")
                     project.editing.modify(() => DragAndDrop.isCopy(event, data)
@@ -86,7 +90,7 @@ export namespace AudioCompositeEntryDnD {
 
     // Create a new branch at `atIndex` holding just `factory`, shifting the branches at or after it down by one.
     export const insertBranch = (project: Project, composite: AudioCompositeAdapter,
-                                 atIndex: int, factory: EffectFactory): void => {
+                                 atIndex: int, factory: EffectFactory): void => PluginActions.after([factory.boxName], () => {
         project.editing.modify(() => {
             composite.entries.adapters()
                 .filter(other => other.indexField.getValue() >= atIndex)
@@ -97,7 +101,7 @@ export namespace AudioCompositeEntryDnD {
             })
             project.api.insertEffect(cell.audioEffects, factory, 0)
         })
-    }
+    })
 
     const isNewAudioEffect = (data: AnyDragData): data is Extract<AnyDragData, { type: "audio-effect" }> & { uuids: null } =>
         data.type === "audio-effect" && data.uuids === null

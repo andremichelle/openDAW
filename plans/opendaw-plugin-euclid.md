@@ -70,8 +70,16 @@ Each step keeps the studio working and ends with its tests.
 
 1. ~~**Schema list.** `schema.json` becomes a list for Fold and Waveshaper, every reader takes the list, nothing else
    changes (catalogue, fixtures and `.odplug` bytes compared before and after).~~
-2. **Loading on appearance.** A plugin loads when it appears in an action and the action waits (decision 1.1), for
-   Fold and Waveshaper first: the DSP and the editor are ready when the load ends.
+2. ~~**Loading on appearance.** A plugin loads when it appears in an action and the action waits (decision 1.1), for
+   Fold and Waveshaper first: the DSP and the editor are ready when the load ends.~~ Paste, DAWproject import and
+   joining a Live Room load in the background so far.
+   1. `PluginPackages.load` and `ensure` load a plugin once per session, the host's load steps run in order (DSP
+      bytes kept for the engine, the editor module imported, later the migrations and the script module). The engine
+      and the editor take them from there. A plugin box created anywhere without a loaded plugin starts its load.
+   2. The byte flows wait: project open, presets, paste, DAWproject import, the script results (`BoxNames.scan` finds
+      the plugins in bytes without a schema).
+   3. Adding a device waits: the browser, menus, Spotlight, presets, the project API.
+   4. A Live Room applies at once (plans/opendaw-plugins.md, decision 17): the device shows its loading state.
 3. **Script modules and migrations.** A plugin's script module (declarations and facade, loaded before a script
    runs) and its migrations (run when it loads), the generated declarations as the fallback.
 4. **Euclid's boxes.** Fixtures written by the generated classes first (device and lane boxes, a project with lanes,

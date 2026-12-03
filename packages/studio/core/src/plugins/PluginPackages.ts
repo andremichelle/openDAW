@@ -3,6 +3,7 @@ import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
 import {PluginCatalogue, PluginManifest, PluginSchemas} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {ArchiveFile, TarArchives} from "./TarArchives"
+import {PluginLoader} from "./PluginLoader"
 
 // The plugins the studio runs (plans/opendaw-plugin-fold.md, section 5): the stock plugins from their unpacked files
 // under the served base, a plugin installed from its .odplug from its files in memory. An installed plugin takes the
@@ -31,6 +32,15 @@ export namespace PluginPackages {
         const plugin = Array.from(installed.values()).find(({manifest}) => manifest.boxType === boxType)
         if (isDefined(plugin)) {return Option.wrap(plugin)}
         return Option.wrap(withSchema().find(manifest => manifest.boxType === boxType)).flatMap(unpacked)
+    }
+
+    // the plugin a box name belongs to: its device box or one of its other box types
+    export const byBoxName = (name: string): Option<PluginPackage> => {
+        const owns = ({boxType, boxes}: PluginManifest): boolean =>
+            boxType === name || (boxes ?? []).some(box => box.class.name === name)
+        const plugin = Array.from(installed.values()).find(({manifest}) => owns(manifest))
+        if (isDefined(plugin)) {return Option.wrap(plugin)}
+        return Option.wrap(withSchema().find(owns)).flatMap(unpacked)
     }
 
     // where the engine fetches the DSP module of a box type, null when no known plugin realizes it
@@ -107,6 +117,7 @@ export namespace PluginPackages {
             url: (file: string): string => urls.get(file) ?? panic(`${manifest.id}: ${file} is not in the plugin`)
         }
         installed.set(manifest.id, plugin)
+        PluginLoader.forget(manifest.id)
         return plugin
     }
 }

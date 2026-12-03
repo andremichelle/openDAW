@@ -8,7 +8,7 @@ import {isDefined, MutableObservableOption, Nullable, Terminable} from "@opendaw
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
+import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginLoader, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
 import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WorkletProbe} from "./WorkletProbe"
@@ -43,6 +43,8 @@ export namespace WasmEngine {
     const config = new MutableObservableOption<WasmEngineUrls>()
     const history = new UpdateHistory()
     const jobWorkers = new MutableObservableOption<JobWorkers>()
+    // the DSP modules of the loaded plugins by box type, the engine's device requests are answered from here
+    const pluginModules: Map<string, ArrayBuffer> = new Map()
 
     // The last update ops sent to the realtime engine (box types and field keys, no values), for trap reports.
     export const recentUpdates = (): ReadonlyArray<string> => history.entries()
@@ -82,6 +84,11 @@ export namespace WasmEngine {
         config.wrap(urls)
         const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
         jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl))
+        PluginLoader.addStep(async ({manifest: {boxType, module}, url}) => {
+            const response = await fetch(url(module))
+            if (!response.ok) {throw new Error(`Could not load '${url(module)}' (${response.status} ${response.statusText})`)}
+            pluginModules.set(boxType, await response.arrayBuffer())
+        })
         // The OFFLINE render path (mixdown/stems/freeze/benchmarks): the worker self-loads the wasm
         // artifacts from `wasmUrl`, so no preloading is needed here.
         OfflineEngineRenderer.install(urls.offlineWorkerUrl,
@@ -112,8 +119,12 @@ export namespace WasmEngine {
     const connectSync = (messenger: Messenger, project: Project): Terminable => {
         const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
-            fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> =>
-                fetchDeviceModule(wasmUrl, boxType, extraDevices, PluginPackages.moduleUrl),
+            fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> => {
+                const loaded = pluginModules.get(boxType)
+                return isDefined(loaded)
+                    ? Promise.resolve(loaded.slice(0))
+                    : fetchDeviceModule(wasmUrl, boxType, extraDevices, PluginPackages.moduleUrl)
+            },
             requestWorker: (boxType: string, index: number): void => {
                 jobWorkers.unwrap("WasmEngine.install").open(boxType, index).then(
                     port => workers.workerConnected(boxType, index, port),

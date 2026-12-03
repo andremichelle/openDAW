@@ -7,6 +7,7 @@ import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
 import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
+import {PluginActions} from "@/ui/devices/PluginActions"
 import {DeviceLineDnD} from "@/ui/devices/DeviceLineDnD"
 
 export namespace InstrumentCompositeLayerDnD {
@@ -55,7 +56,10 @@ export namespace InstrumentCompositeLayerDnD {
                 const insertIndex = field.pointerHub.incoming().length
                 if (data.uuids === null) {
                     const effectFactory = EffectFactories.MergedNamed[data.device]
-                    if (isDefined(effectFactory)) {editing.modify(() => api.insertEffect(field, effectFactory, insertIndex))}
+                    if (isDefined(effectFactory)) {
+                        PluginActions.after([effectFactory.boxName], () =>
+                            editing.modify(() => api.insertEffect(field, effectFactory, insertIndex)))
+                    }
                 } else {
                     const boxes = CompositeRows.resolveEffectBoxes(project, data.uuids, data.type)
                     editing.modify(() => DragAndDrop.isCopy(event, data)

@@ -10,6 +10,7 @@ import {EmptyExec, isDefined, panic, Progress, RuntimeNotification, RuntimeNotif
 import {StudioService} from "@/service/StudioService"
 import {SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
+import {PluginEditorModules} from "@/ui/devices/PluginEditorModules"
 import {installCursors} from "@/ui/Cursors.ts"
 import {BuildInfo} from "./BuildInfo"
 import {Surface} from "@/ui/surface/Surface.tsx"
@@ -41,7 +42,7 @@ import {ReportNames} from "@/errors/ReportNames"
 import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
-import {PluginPackages, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
+import {PluginLoader, PluginPackages, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
@@ -114,6 +115,9 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         jobWorkerUrl: JobWorkerUrl
     })
     PluginPackages.serveUnpacked(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href)
+    PluginLoader.addStep(({manifest: {editor}, url}) => isDefined(editor)
+        ? PluginEditorModules.load(url(editor)).then(EmptyExec)
+        : Promise.resolve())
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()
         Dialogs.info({

@@ -3,7 +3,7 @@ import {RouteLocation} from "@opendaw/lib-jsx"
 import {Arrays, DefaultObservableValue, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {MixdownOptions, ScriptHost} from "@opendaw/studio-scripting"
-import {AudioContexts, OfflineEngineRenderer, Project} from "@opendaw/studio-core"
+import {AudioContexts, OfflineEngineRenderer, PluginLoader, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
 import {PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
@@ -27,6 +27,7 @@ export namespace StudioScriptHost {
             openProject: async (buffer: ArrayBufferLike, name?: string): Promise<void> => {
                 if (!await service.projectProfileService.approveLosingChanges()) {return}
                 await PluginResolver.resolve(buffer)
+                await PluginLoader.ensureForGraph(buffer)
                 const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
                 boxGraph.fromArrayBuffer(buffer, false)
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
@@ -35,8 +36,9 @@ export namespace StudioScriptHost {
                 pendingSamples.clear()
                 service.projectProfileService.setProject(project, name ?? "Scripted Project")
             },
-            applyUpdates: (updates: ReadonlyArray<UpdateTask<BoxIO.TypeMap>>, checksum: Int8Array): void =>
-                service.optProject.match({
+            applyUpdates: async (updates: ReadonlyArray<UpdateTask<BoxIO.TypeMap>>, checksum: Int8Array): Promise<void> => {
+                await PluginLoader.ensure(PluginLoader.idsOf(updates.flatMap(task => task.type === "new" ? [String(task.name)] : [])))
+                return service.optProject.match({
                     none: () => RuntimeNotifier.notify({message: "No project to apply the script to.", icon: "Warning"}),
                     some: project => {
                         if (!Arrays.equals(project.boxGraph.checksum(), checksum)) {
@@ -46,7 +48,8 @@ export namespace StudioScriptHost {
                         project.editing.modify(() => applyUpdateTasks(project.boxGraph, updates))
                         RouteLocation.get().navigateTo("/create")
                     }
-                }),
+                })
+            },
             hasProject: async (): Promise<boolean> => service.projectProfileService.getValue().nonEmpty(),
             showInfo: (headline: string, message: string): Promise<void> => RuntimeNotifier.info({headline, message}),
             showDialog: request => ScriptFormDialog.show(request),
@@ -72,6 +75,7 @@ export namespace StudioScriptHost {
             },
             listSamples: async (): Promise<ReadonlyArray<Sample>> => service.sampleService.list(),
             renderMixdown: async (buffer: ArrayBufferLike, {sampleRate}: MixdownOptions): Promise<AudioData> => {
+                await PluginLoader.ensureForGraph(ProjectSkeleton.graphChunk(buffer))
                 const project = Project.load(service, buffer as ArrayBuffer)
                 const abortController = new AbortController()
                 const progress = new DefaultObservableValue(0.0)

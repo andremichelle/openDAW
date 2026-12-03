@@ -426,6 +426,11 @@ For each device, simple effects first, instruments last (the utilities stay):
    again at boot, so a project using it opens.
 5. **Its editor is sandboxed** (section 9) before an installed plugin can show one. Until then only stock editors run
    in the studio's page.
+6. **A Live Room with a plugin without a catalogue entry** (decision 17): until its file is loaded its boxes are
+   placeholders that know only the common device fields. Open: build the real box from the room's document when the
+   plugin loads, so remote edits made in between are kept; let the box graph and the room sync accept a pointer to a
+   field that exists only after the swap (an automation of a plugin field, a lane in its device); ignore a remote edit
+   of a placeholder's unknown field safely. Each with a test.
 
 ## 13. SDK migration
 
@@ -491,7 +496,12 @@ runtime, so those static classes go away. The migration lets SDK users switch be
     code that upgrades the older ones, the studio holds none. A plugin keeps the migrations of all its older versions
     (a project can skip versions). A migration runs when the plugin loads (decision 14), touches only the plugin's own
     boxes, gives the same result on every peer and is safe to run twice (a plugin that is missing migrates when it
-    arrives). It is no undo step. (2026-12-03)
+    arrives). It is no undo step. It writes only fields the plugin's older versions already know, so a Live Room peer
+    on an older build reads the result unchanged. (2026-12-03)
+17. **A Live Room applies at once.** A remote update with a plugin's box is applied when it arrives, the plugin loads
+    in the background and the device shows a loading state until its DSP and editor are ready. Edits arriving in the
+    meantime (values, automation, a Euclid lane) are ordinary edits of real boxes for a plugin with a catalogue entry,
+    the engine keeps the device silent until its DSP is linked and then reads the current state. (2026-12-03)
 
 ## 15. Open questions
 

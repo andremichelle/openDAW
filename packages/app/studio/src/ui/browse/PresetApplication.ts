@@ -1,6 +1,6 @@
 import {DefaultObservableValue, isDefined, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {AudioUnitInsertion, PluginLoader, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {OpenPresetAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 
@@ -8,6 +8,7 @@ export namespace PresetApplication {
     // a preset's plugins load before it is decoded, a preset is its 8-byte header and the box graph
     const withPlugins = async (bytes: ArrayBuffer): Promise<ArrayBuffer> => {
         await PluginResolver.resolve(bytes.slice(8))
+        await PluginLoader.ensureForGraph(bytes.slice(8))
         return bytes
     }
 

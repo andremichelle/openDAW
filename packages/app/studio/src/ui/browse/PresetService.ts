@@ -38,6 +38,7 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
+import {PluginActions} from "@/ui/devices/PluginActions"
 import type {StudioService} from "@/service/StudioService"
 
 export type PresetCategoryKey = "instrument" | "audio-effect" | "midi-effect"
@@ -302,7 +303,8 @@ export class PresetService {
                 return
             }
             const field = DeviceHost.chainFieldOf(deviceHost, accepts).unwrap(`${accepts} chain`)
-            this.project.editing.modify(() => factory.create(this.project, field, field.pointerHub.incoming().length))
+            PluginActions.after([factory.boxName], () =>
+                this.project.editing.modify(() => factory.create(this.project, field, field.pointerHub.incoming().length)))
         })
     }
 

@@ -19,6 +19,7 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {createHoverEditSwitch, isDeviceDrag} from "./HoverEditSwitch"
+import {PluginActions} from "@/ui/devices/PluginActions"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 
 type Construct = {
@@ -148,14 +149,14 @@ export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBox
                         return
                     }
                     const effectField = audioUnitBoxAdapter.box.midiEffects
-                    project.editing.modify(() =>
-                        factory.create(project, effectField, effectField.pointerHub.incoming().length))
+                    PluginActions.after([factory.boxName], () => project.editing.modify(() =>
+                        factory.create(project, effectField, effectField.pointerHub.incoming().length)))
                 } else if (data.type === "audio-effect") {
                     if (data.uuids !== null) {return}
                     const factory = EffectFactories.AudioNamed[data.device]
                     const effectField = audioUnitBoxAdapter.box.audioEffects
-                    project.editing.modify(() =>
-                        factory.create(project, effectField, effectField.pointerHub.incoming().length))
+                    PluginActions.after([factory.boxName], () => project.editing.modify(() =>
+                        factory.create(project, effectField, effectField.pointerHub.incoming().length)))
                 } else if (data.type === "script" && (data.script.target === "werkstatt" || data.script.target === "spielwerk")) {
                     const factory = SpotlightCreate.ScriptHosts[data.script.target]
                     if (factory.type === "midi" && factory.type !== audioUnitBoxAdapter.input.adapter().unwrapOrNull()?.accepts) {
