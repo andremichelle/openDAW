@@ -125,6 +125,11 @@ describe("PluginPackages", () => {
         const migrating = await PluginPackages.install(toy({...TOY, migrate: "migrate.js"}, [TOY_SCHEMA],
             [{path: "migrate.js", bytes: new TextEncoder().encode("export default () => {}")}]))
         expect(migrating.manifest.migrate).toBe("migrate.js")
+        const keyed = await PluginPackages.install(toy({...TOY, shortcuts: {"delete-lane": {code: "DeleteAction", description: "Delete", shift: true}}}))
+        expect(keyed.manifest.shortcuts).toEqual({"delete-lane": {code: "DeleteAction", description: "Delete", ctrl: undefined, shift: true, alt: undefined}})
+        await expect(PluginPackages.install(toy({...TOY, shortcuts: []}))).rejects.toThrow(/'shortcuts' must map ids/)
+        await expect(PluginPackages.install(toy({...TOY, shortcuts: {x: {code: "KeyA"}}}))).rejects.toThrow(/needs a code and a description/)
+        await expect(PluginPackages.install(toy({...TOY, shortcuts: {x: {code: "KeyA", description: "x", alt: 1}}}))).rejects.toThrow(/'alt' must be true or false/)
     })
     it("refuses a plugin that is incomplete or does not match the catalogue", async () => {
         await expect(PluginPackages.install(bufferOf(archive([{path: "plugin.json", bytes: encode(TOY)}]))))

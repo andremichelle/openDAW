@@ -1,5 +1,15 @@
 import {BoxSchema, PointerTypes} from "@opendaw/lib-box"
 
+// a key of a plugin's editor, listed with the studio's shortcuts so it can be rebound: a key code (as KeyboardEvent.code
+// or "DeleteAction") with its modifiers
+export type PluginShortcut = {
+    readonly code: string
+    readonly ctrl?: boolean
+    readonly shift?: boolean
+    readonly alt?: boolean
+    readonly description: string
+}
+
 // the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
 export type PluginManifest = {
     readonly id: string
@@ -18,6 +28,7 @@ export type PluginManifest = {
     readonly editor?: string // the editor module of its controls area, else the generic controls
     readonly script?: string // the script module extending its script facade, else the one from its schema
     readonly migrate?: string // the module upgrading its older boxes
+    readonly shortcuts?: Readonly<Record<string, PluginShortcut>> // its editor's keys by id
     readonly schema?: BoxSchema<PointerTypes> // the copy of its device box from schema.json
     readonly boxes?: ReadonlyArray<BoxSchema<PointerTypes>> // the copies of its other box types from schema.json
 }

@@ -15,5 +15,11 @@
     "boxType": "EuclidDeviceBox",
     "module": "device_euclid.wasm",
     "script": "script.js",
-    "migrate": "migrate.js"
+    "migrate": "migrate.js",
+    "shortcuts": {
+        "delete-lane": {
+            "code": "DeleteAction",
+            "description": "Delete the focused Euclid lane"
+        }
+    }
 }

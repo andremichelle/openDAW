@@ -54,8 +54,17 @@ export const checkVersion = (file: string, version: unknown): void => {
 
 // a manifest's kind and its worker modules
 export const checkManifest = (file: string, manifest: {
-    kind?: unknown, workers?: unknown, editor?: unknown, script?: unknown, migrate?: unknown
+    kind?: unknown, workers?: unknown, editor?: unknown, script?: unknown, migrate?: unknown, shortcuts?: unknown
 }): void => {
+    const shortcuts: unknown = manifest.shortcuts ?? {}
+    const isShortcut = (value: unknown): boolean => {
+        const record = Object(value)
+        return typeof record.code === "string" && typeof record.description === "string"
+            && ["ctrl", "shift", "alt"].every(key => record[key] === undefined || typeof record[key] === "boolean")
+    }
+    if (typeof shortcuts !== "object" || shortcuts === null || Array.isArray(shortcuts) || !Object.values(shortcuts).every(isShortcut)) {
+        throw new Error(`${file}: shortcuts must map ids to {code, description, ctrl?, shift?, alt?}`)
+    }
     if (typeof manifest.kind !== "string" || !KINDS.includes(manifest.kind)) {throw new Error(`${file}: unknown kind '${String(manifest.kind)}'`)}
     if (manifest.editor !== undefined && (typeof manifest.editor !== "string" || !manifest.editor.endsWith(".js"))) {
         throw new Error(`${file}: editor must be a .js file`)

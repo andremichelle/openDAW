@@ -8,7 +8,7 @@ import {ClipboardEntry, ClipboardManager} from "@opendaw/studio-core"
 export namespace PatternClipboard {
     export type Format<T> = { readonly type: string, readonly valid: (value: unknown) => value is T }
 
-    export const encode = <T>({type}: Format<T>, value: T): ClipboardEntry =>
+    export const encode = <T>({type}: Pick<Format<T>, "type">, value: T): ClipboardEntry =>
         ({type, data: new TextEncoder().encode(JSON.stringify(value)).buffer, count: 1})
 
     export const decode = <T>({type, valid}: Format<T>, entry: ClipboardEntry): Option<T> => {

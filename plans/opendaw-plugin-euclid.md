@@ -48,6 +48,20 @@ editor. Old projects, presets, scripts, Live Room peers on the previous build an
    shared by its editor, its script module and its migration. `PatternClipboard` and `PatternSwitch` become
    framework services Cubed, Guitar and Surgeon use later.
 
+6. **The other stock editors** (survey of all 57 device editors, 2026-12-03). The context is built now for what most
+   editors share plus Euclid's own needs: the labels, value and choice labels, menus, number input, checkbox, tooltip,
+   text input, live integers and floats, transport, the notes playing, theme fonts. Designed later, each when the first
+   device needing it moves, against its real editor:
+   1. **Samples:** choose, import, preview, read a sample's data (Playfield, Sampler, Nano, the Convolver's impulse
+      response); soundfonts (Soundfont, the Sampler's import).
+   2. **Sidechain** choice (Compressor, Gate).
+   3. **Drag and drop** of samples and slots (Playfield, Sampler).
+   4. **Dialogs** (Neural Amp models, Playfield chop, randomize, Tubular audition).
+   5. **A value the engine overrides while playing** (Guitar's fret display).
+   6. **Shared helpers** editors use from studio-core (the scales of Revamp, Vocoder and Frequency Split, the canvas
+      painters) move into a library editors get.
+   7. Not plugins: the FX Composites, WebCLAP, Modular and the Sink stay studio devices; the script devices (Werkstatt,
+      Spielwerk, Apparat) are open in plans/opendaw-plugins.md.
 ## 3. Decisions (2026-12-03)
 
 1. **Nothing of Euclid stays in the studio** (plans/opendaw-plugins.md, decisions 14 to 16):

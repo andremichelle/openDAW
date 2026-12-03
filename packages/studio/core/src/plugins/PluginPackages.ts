@@ -1,6 +1,6 @@
-import {isDefined, isNull, MutableObservableOption, Nullable, Option, panic} from "@opendaw/lib-std"
+import {isDefined, isNull, MutableObservableOption, Nullable, Option, Optional, panic} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
-import {PluginCatalogue, PluginManifest, PluginSchemas} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginManifest, PluginSchemas, PluginShortcut} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {ArchiveFile, TarArchives} from "./TarArchives"
 import {PluginLoader} from "./PluginLoader"
@@ -67,6 +67,21 @@ export namespace PluginPackages {
             : optional && !isDefined(value) ? "" : panic(`plugin.json: '${key}' must be a string`)
     }
 
+    const shortcutOf = (value: unknown): PluginShortcut => {
+        const {code, description, ctrl, shift, alt}: Record<string, unknown> = Object(value)
+        const flag = (key: string, flagValue: unknown): Optional<boolean> => typeof flagValue === "boolean" ? flagValue
+            : isDefined(flagValue) ? panic(`plugin.json: shortcut '${key}' must be true or false`) : undefined
+        return typeof code === "string" && typeof description === "string"
+            ? {code, description, ctrl: flag("ctrl", ctrl), shift: flag("shift", shift), alt: flag("alt", alt)}
+            : panic("plugin.json: a shortcut needs a code and a description")
+    }
+
+    const shortcutsOf = (value: unknown): Optional<Readonly<Record<string, PluginShortcut>>> => {
+        if (!isDefined(value)) {return undefined}
+        if (typeof value !== "object" || Array.isArray(value)) {return panic("plugin.json: 'shortcuts' must map ids to shortcuts")}
+        return Object.fromEntries(Object.entries(Object(value)).map(([id, shortcut]) => [id, shortcutOf(shortcut)]))
+    }
+
     const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>,
                         boxes: ReadonlyArray<BoxSchema<PointerTypes>>): PluginManifest => {
         const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
@@ -78,6 +93,7 @@ export namespace PluginPackages {
         const editor = text(record, "editor", true)
         const script = text(record, "script", true)
         const migrate = text(record, "migrate", true)
+        const shortcuts = shortcutsOf(Reflect.get(Object(record), "shortcuts"))
         return {
             id: text(record, "id"), key: text(record, "key"), version: text(record, "version"),
             kind: isDefined(kind) ? kind : panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect"),
@@ -85,7 +101,7 @@ export namespace PluginPackages {
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
-            ...(migrate === "" ? {} : {migrate}), schema, ...(boxes.length > 0 ? {boxes} : {})
+            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
         }
     }
 

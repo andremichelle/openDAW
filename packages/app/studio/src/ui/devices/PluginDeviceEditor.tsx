@@ -32,7 +32,7 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
     const {knobs, switches} = adapter.parameters
     const icon = PluginCatalogue.byBoxType(box.name).mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Effects)
     const plugin: Optional<HTMLElement> = box instanceof DeviceSchemaBox && isDefined(controls)
-        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box)) : undefined
+        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost)) : undefined
     return (
         <DeviceEditor lifecycle={lifecycle}
                       service={service}

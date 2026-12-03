@@ -1,5 +1,6 @@
-import type {Exec, Func, Lifecycle, Procedure, unitValue} from "@opendaw/lib-std"
-import type {DeviceSchemaBox, PointerTypes, PrimitiveField} from "@opendaw/lib-box"
+import type {Exec, Func, int, Lifecycle, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue} from "@opendaw/lib-std"
+import type {ppqn} from "@opendaw/lib-dsp"
+import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
 import type {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
 
@@ -13,8 +14,14 @@ export interface PluginEditorContext {
     readonly fields: PluginEditorContext.Fields
     readonly ui: PluginEditorContext.UI
     readonly theme: PluginEditorContext.Theme
-    // changes the box's fields as one undo step
-    edit(procedure: Exec): void
+    readonly project: PluginEditorContext.Project
+    readonly boxes: PluginEditorContext.Boxes
+    readonly clipboard: PluginEditorContext.Clipboard
+    readonly shortcuts: PluginEditorContext.Shortcuts
+    // changes the project as one undo step; `mark` false joins the change to the previous step (a drag in progress)
+    edit(procedure: Exec, mark?: boolean): void
+    // ends an undo step, the next edit starts a new one
+    mark(): void
 }
 
 export namespace PluginEditorContext {
@@ -49,6 +56,37 @@ export namespace PluginEditorContext {
         readonly update: Exec
     }
 
+    // a menu entry, `children` makes it a submenu, `shortcut` names one of the plugin's shortcuts (plugin.json)
+    export interface MenuEntry {
+        readonly label: string
+        readonly checked?: boolean
+        readonly selectable?: boolean
+        readonly separatorBefore?: boolean
+        readonly shortcut?: string
+        readonly children?: Provider<ReadonlyArray<MenuEntry>>
+        readonly action?: Exec
+    }
+
+    // a plain number edited by dragging and typing: shown by `print` as value and unit
+    export interface ValueLabel {
+        readonly min: number
+        readonly max: number
+        readonly step: number
+        readonly print: Func<number, readonly [value: string, unit: string]>
+        readonly parse?: Func<string, Optional<number>>
+        readonly get: Provider<number>
+        readonly set: Procedure<number>
+        readonly available?: Provider<boolean>
+    }
+
+    // one of `names`, chosen from a menu
+    export interface ChoiceLabel {
+        readonly names: ReadonlyArray<string>
+        readonly get: Provider<int>
+        readonly set: Procedure<int>
+        readonly available?: Provider<boolean>
+    }
+
     // the house controls
     export interface UI {
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue }): HTMLElement
@@ -58,11 +96,86 @@ export namespace PluginEditorContext {
         dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
                  options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
         canvas(paint: Procedure<Canvas>): Display
+        // a parameter's framed value: drag to change, its automation and MIDI learn menu
+        parameterLabel(parameter: AutomatableParameterFieldAdapter<number>): HTMLElement
+        // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
+        valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
+        choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
+        numberInput(field: PrimitiveField<number, PointerTypes>, options?: { readonly step?: number }): HTMLElement
+        checkbox(field: PrimitiveField<boolean, PointerTypes>, label: string): HTMLElement
+        menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
+        contextMenu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): Subscription
+        tooltip(element: HTMLElement, text: Provider<string>): Subscription
+        // the groove a pointer field refers to: a menu choosing it, showing its name
+        grooveMenu(pointer: PointerField): HTMLElement
+    }
+
+    // a note written by notes.export, positions and durations in ppqn
+    export interface Note {
+        readonly position: ppqn
+        readonly duration: ppqn
+        readonly pitch: int
+        readonly velocity: unitValue
+    }
+
+    // what the editor reads from around its device
+    export interface Project {
+        readonly isPlaying: ObservableValue<boolean>
+        readonly position: ObservableValue<ppqn>
+        // where a pattern change takes effect: the next bar while playing, none when stopped
+        nextBar(): Option<ppqn>
+        // the integers or floats the device broadcasts on its address extended by `key`
+        integers(key: int, procedure: Procedure<Int32Array>): Subscription
+        floats(key: int, procedure: Procedure<Float32Array>): Subscription
+        // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned)
+        audition(pitch: int, velocity: unitValue): Terminable
+        // the name the unit's input gives a note (a Playfield pad), none for a plain instrument
+        noteName(note: int): Option<string>
+        // any edit of the project, once per frame
+        subscribeToUpdates(observer: Exec): Subscription
+        // a note region on the unit's first notes track at the playhead, in one edit
+        exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>): void
+    }
+
+    // the plugin's own boxes in a collection field, as the script context has them
+    export interface Boxes {
+        collect(field: Field): ReadonlyArray<SchemaBox>
+        append(name: string, field: Field, procedure?: Procedure<SchemaBox>): SchemaBox
+        move(box: SchemaBox, index: int): void
+        remove(box: SchemaBox): void
+        // the uuid of the box a pointer refers to, none if it refers to nothing
+        targetOf(pointer: PointerField): Optional<string>
+        // refers `pointer` to the box with `uuid`, defers it when there is none it may point to
+        refer(pointer: PointerField, uuid: Optional<string>): void
+    }
+
+    // tells clipboard data of the expected shape
+    export type Valid<T> = (value: unknown) => value is T
+
+    // the studio's clipboard, entries of the plugin's own types carry JSON
+    export interface Clipboard {
+        write(type: string, data: unknown): void
+        // Cmd+C and Cmd+V while `element` holds the focus
+        install<T>(element: HTMLElement, type: string, valid: Valid<T>, handler: {
+            readonly canCopy: Provider<boolean>
+            readonly copy: Provider<Option<T>>
+            readonly paste: Procedure<T>
+        }): Subscription
+        // whether the clipboard holds an entry of `type` for a menu's paste entry, and that paste
+        pastable<T>(type: string, valid: Valid<T>): boolean
+        paste<T>(type: string, valid: Valid<T>, apply: Procedure<T>): void
+    }
+
+    // the plugin's shortcuts, declared in plugin.json so they are listed and can be rebound
+    export interface Shortcuts {
+        on(element: HTMLElement, id: string, action: Provider<boolean>): Subscription
     }
 
     export interface Theme {
         color(name: keyof typeof Colors): string
         // the display's stroke colour
         display(opacity?: number): string
+        // a CSS font for a canvas: the house font at `size` pixels
+        font(size: number, bold?: boolean): string
     }
 }

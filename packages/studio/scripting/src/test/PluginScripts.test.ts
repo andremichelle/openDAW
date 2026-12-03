@@ -89,7 +89,7 @@ describe("PluginScriptContext", () => {
     it("refuses a box type the plugin does not own, a field that is no value and a box in no collection", () => {
         const {context, script, device} = toy()
         expect(() => script.edit(() => script.append("TapeDeviceBox", device.field("lanes").unwrap("lanes"))))
-            .toThrow(/TapeDeviceBox is no box type of the plugin/)
+            .toThrow(/TapeDeviceBox is no box type of this plugin/)
         expect(() => script.field(device, "lanes")).toThrow(/'lanes' of acme.toy:ToyDeviceBox is no plain value/)
         expect(() => script.field(device, "nothing")).toThrow(/has no field 'nothing'/)
         expect(() => script.edit(() => script.append("acme.toy:LaneBox", device.field("label").unwrap("label"))))

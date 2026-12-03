@@ -29,12 +29,12 @@ import {RouteLocation} from "@opendaw/lib-jsx"
 import {CreateTrack} from "@/ui/browse/CreateTrackButtons"
 import {ShortcutStorage} from "@/service/ShortcutStorage"
 import {TimeSelectionShortcuts, TimeSelectionShortcutsFactory} from "@/ui/shortcuts/TimeSelectionShortcuts"
-import {EuclidShortcuts, EuclidShortcutsFactory} from "@/ui/shortcuts/EuclidShortcuts"
+import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 
 export namespace StudioShortcutManager {
     export type ShortcutsMap = Record<string, ShortcutDefinitions>
 
-    export const Contexts = {
+    const StudioContexts = {
         "global": {factory: GlobalShortcutsFactory, workingDefinition: GlobalShortcuts},
         "regions": {factory: RegionsShortcutsFactory, workingDefinition: RegionsShortcuts},
         "time-selection": {factory: TimeSelectionShortcutsFactory, workingDefinition: TimeSelectionShortcuts},
@@ -43,9 +43,11 @@ export namespace StudioShortcutManager {
         "content-editor": {factory: ContentEditorShortcutsFactory, workingDefinition: ContentEditorShortcuts},
         "device-panel": {factory: DevicePanelShortcutsFactory, workingDefinition: DevicePanelShortcuts},
         "software-midi": {factory: SoftwareMIDIShortcutsFactory, workingDefinition: SoftwareMIDIShortcuts},
-        "piano-panel": {factory: PianoPanelShortcutsFactory, workingDefinition: PianoPanelShortcuts},
-        "euclid": {factory: EuclidShortcutsFactory, workingDefinition: EuclidShortcuts}
+        "piano-panel": {factory: PianoPanelShortcutsFactory, workingDefinition: PianoPanelShortcuts}
     } as const satisfies Record<string, { factory: ShortcutDefinitions, workingDefinition: ShortcutDefinitions }>
+
+    // the studio's shortcuts and those the plugins declare
+    export const Contexts: Readonly<Record<string, PluginShortcuts.Context>> = {...StudioContexts, ...PluginShortcuts.Contexts}
 
     export const toJSONString = (source: ShortcutsMap): Option<string> => {
         const contexts: JSONValue = Objects.entries(source).reduce((record, [key, definition]) => {

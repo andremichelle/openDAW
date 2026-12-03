@@ -28,7 +28,7 @@ import {EuclidCircle} from "@/ui/devices/midi-effects/Euclid/EuclidCircle"
 import {EuclidNotes} from "@/ui/devices/midi-effects/Euclid/EuclidNotes"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
-import {EuclidShortcuts} from "@/ui/shortcuts/EuclidShortcuts"
+import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {Euclid} from "@/ui/devices/midi-effects/Euclid/Euclid"
 
 const className = Html.adoptStyleSheet(css, "EuclidDeviceEditor")
@@ -65,6 +65,7 @@ type Tracked = {
 
 export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Construct) => {
     const {project} = service
+    const deleteLaneKey = PluginShortcuts.of("EuclidDeviceBox").unwrap("Euclid's shortcuts")["delete-lane"]
     const {editing, midiLearning, liveStreamReceiver, engine, boxGraph} = project
     const box = asInstanceOf(adapter.box, EffectDeviceSchemaBox)
     const device = Euclid.deviceOf(box)
@@ -262,7 +263,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
                         .setTriggerProcedure(() => PatternClipboard.pasteFromMenu(LaneFormat, each, values => applyLane(each, values))),
                     MenuItem.default({
                         label: "Delete lane", separatorBefore: true,
-                        shortcut: EuclidShortcuts["delete-lane"].shortcut.format()
+                        shortcut: deleteLaneKey.shortcut.format()
                     }).setTriggerProcedure(() => deleteLane(each))))
             )
             return [row, dot] as const
@@ -359,7 +360,7 @@ export const EuclidDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Co
             .ifSome(each => PatternClipboard.decode(LaneFormat, entry).ifSome(values => applyLane(each, values)))
     }))
     const shortcuts = lifecycle.own(ShortcutManager.get().createContext(list, "Euclid Lanes", 1))
-    lifecycle.own(shortcuts.register(EuclidShortcuts["delete-lane"].shortcut,
+    lifecycle.own(shortcuts.register(deleteLaneKey.shortcut,
         () => focusedLane().mapOr(each => {
             deleteLane(each)
             return true
