@@ -64,6 +64,7 @@ export const pluginFiles = (folder: string, built: string): ReadonlyArray<Packed
         read(built, String(manifest.module)),
         ...(typeof manifest.editor === "string" ? [read(built, manifest.editor)] : []),
         ...(typeof manifest.script === "string" ? [read(built, manifest.script)] : []),
+        ...(typeof manifest.migrate === "string" ? [read(built, manifest.migrate)] : []),
         read(built, "types.d.ts"),
         ...workers.map(worker => read(built, worker))
     ]

@@ -117,6 +117,18 @@ A plugin whose script API needs more (a list of its own boxes, methods) ships a 
 4. A script runs with the script modules of the plugins it names by key and of the plugins in the project. A plugin
    named in another way (a key built at runtime) stops the script with its name.
 
+## Migrations
+
+A new version of a plugin may change its boxes. The same version brings the code that upgrades the older ones:
+
+1. `migrate/<Key>Migrate.ts`, built into `migrate.js` (named in plugin.json as `"migrate": "migrate.js"`). Its default
+   export is called for every box of the plugin's types when a project opens or a preset loads:
+   `export default (context: PluginMigrationContext, box: SchemaBox): void`. The context gives the fields of the box
+   by name, deprecated ones included, which the migration reads and clears with `writeDeprecated`.
+2. A migration touches only its plugin's boxes, gives the same result on every Live Room peer and is safe to run
+   twice. It writes only fields the plugin's older versions already know, and it is no undo step.
+3. A plugin keeps the migrations of all its older versions: a project can skip versions.
+
 ## The DSP
 
 The DSP is a Rust crate built to a WebAssembly device module that runs in the audio engine, the same interface the

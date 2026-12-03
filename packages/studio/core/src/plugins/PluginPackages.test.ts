@@ -103,6 +103,7 @@ describe("PluginPackages", () => {
         ]))
         expect(plugin.manifest.editor).toBe("editor.js")
         expect(plugin.manifest.script).toBe("script.js")
+        expect(plugin.manifest.migrate).toBeUndefined()
         expect(plugin.manifest.workers).toEqual(["loader.wasm"])
         expect(plugin.manifest.schema?.class.fields[1]).toEqual({type: "pointer", name: "host", pointerType: expect.any(Number), mandatory: true})
         expect(plugin.manifest.boxes?.map(box => box.class.name)).toEqual(["acme.toy:LaneBox"])
@@ -119,6 +120,10 @@ describe("PluginPackages", () => {
         expect(bare.manifest.editor).toBeUndefined()
         expect(bare.manifest.script).toBeUndefined()
         await expect(PluginPackages.install(toy({...TOY, script: "script.js"}))).rejects.toThrow(/script.js is not in the plugin/)
+        await expect(PluginPackages.install(toy({...TOY, migrate: "migrate.js"}))).rejects.toThrow(/migrate.js is not in the plugin/)
+        const migrating = await PluginPackages.install(toy({...TOY, migrate: "migrate.js"}, [TOY_SCHEMA],
+            [{path: "migrate.js", bytes: new TextEncoder().encode("export default () => {}")}]))
+        expect(migrating.manifest.migrate).toBe("migrate.js")
     })
     it("refuses a plugin that is incomplete or does not match the catalogue", async () => {
         await expect(PluginPackages.install(bufferOf(archive([{path: "plugin.json", bytes: encode(TOY)}]))))

@@ -8,7 +8,8 @@ if (localStorage.getItem("opendaw-suppress-unload-guard") !== null) {
 import {App} from "@/ui/App.tsx"
 import {EmptyExec, isDefined, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
-import {SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
+import {PluginMigrations, PluginModules, SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
+import * as LibStd from "@opendaw/lib-std"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {PluginEditorModules} from "@/ui/devices/PluginEditorModules"
 import {installCursors} from "@/ui/Cursors.ts"
@@ -115,6 +116,11 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         jobWorkerUrl: JobWorkerUrl
     })
     PluginPackages.serveUnpacked(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href)
+    PluginLoader.addStep(({manifest: {boxType, boxes, migrate}, url}) => isDefined(migrate)
+        ? PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]])).then(module => PluginMigrations.isModule(module)
+            ? PluginMigrations.install([boxType, ...(boxes ?? []).map(({class: {name}}) => name)], module)
+            : panic(`${url(migrate)} exports no migrations`))
+        : Promise.resolve())
     PluginLoader.addStep(({manifest: {editor}, url}) => isDefined(editor)
         ? PluginEditorModules.load(url(editor)).then(EmptyExec)
         : Promise.resolve())

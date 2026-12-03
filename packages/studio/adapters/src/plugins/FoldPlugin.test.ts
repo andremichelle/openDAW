@@ -216,6 +216,8 @@ describe("the stock catalogue's schema copies", () => {
         expect(() => checkManifest("ok.json", {kind: "midi-effect", script: "script.js"})).not.toThrow()
         expect(() => checkManifest("script.json", {kind: "midi-effect", script: "script.ts"})).toThrow(/script must be a .js file/)
         expect(() => checkManifest("script.json", {kind: "midi-effect", script: 7})).toThrow(/script must be a .js file/)
+        expect(() => checkManifest("ok.json", {kind: "midi-effect", migrate: "migrate.js"})).not.toThrow()
+        expect(() => checkManifest("migrate.json", {kind: "midi-effect", migrate: "migrate.ts"})).toThrow(/migrate must be a .js file/)
         expect(() => checkManifest("workers.json", {kind: "midi-effect", workers: ["worker.js"]})).toThrow(/list of .wasm files/)
         expect(() => checkManifest("workers.json", {kind: "midi-effect", workers: "worker.wasm"})).toThrow(/list of .wasm files/)
     })

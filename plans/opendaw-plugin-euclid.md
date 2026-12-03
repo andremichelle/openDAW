@@ -80,7 +80,7 @@ Each step keeps the studio working and ends with its tests.
       the plugins in bytes without a schema).
    3. Adding a device waits: the browser, menus, Spotlight, presets, the project API.
    4. A Live Room applies at once (plans/opendaw-plugins.md, decision 17): the device shows its loading state.
-3. **Script modules and migrations.** A plugin's script module (declarations and facade, loaded before a script
+3. ~~**Script modules and migrations.**~~ A plugin's script module (declarations and facade, loaded before a script
    runs) and its migrations (run when it loads), the generated declarations as the fallback.
    1. ~~**Script module.** `script.js` (built like `editor.js` from the plugin's `script/`) exports the facade and works
       through a `PluginScriptContext` only (fields by name, edits, the plugin's own boxes, host objects). Its
@@ -90,8 +90,8 @@ Each step keeps the studio working and ends with its tests.
       plugins in the project. Another plugin named at runtime stops the script with an error naming it.~~
    3. **Generic facade.** A plugin without a script module gets a facade from its schema (fields by name, as the
       generated declarations describe them). Fold's and Waveshaper's hand-written facades in the scripting package go.
-   4. **Migrations.** `migrate.js` exports a function per box type, it sees the boxes through fields by name. The
-      loader registers it, it runs where old boxes enter: opening a project, loading a preset.
+   4. ~~**Migrations.** `migrate.js` exports a function per box type, it sees the boxes through fields by name. The
+      loader registers it, it runs where old boxes enter: opening a project, loading a preset.~~
 4. **Euclid's boxes.** Fixtures written by the generated classes first (device and lane boxes, a project with lanes,
    automation on the pattern and grooves, a project with the old lane-wide mute and solo). `schema.json` with both box
    types, the static boxes, the adapter and the Rust registry entries go, the MIDI effect paths, the parameter texts,

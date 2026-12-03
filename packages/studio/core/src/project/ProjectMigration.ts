@@ -25,7 +25,7 @@ import {
 } from "@opendaw/studio-boxes"
 import {panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
-import {DeviceMigration, isGrooveBox, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"
+import {DeviceMigration, isGrooveBox, PluginMigrations, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"
 import {AudioInfo} from "@opendaw/lib-dsp"
 import {ProjectEnv} from "./ProjectEnv"
 import {
@@ -141,6 +141,8 @@ export class ProjectMigration {
         // Must run after migrateValueEventBox.
         const deviceMigration = DeviceMigration.visitor(boxGraph)
         boxGraph.boxes().slice().forEach(box => perBox(box, deviceMigration))
+        // The loaded plugins upgrade their own older boxes (plans/opendaw-plugins.md, decision 16).
+        PluginMigrations.migrate(boxGraph)
         // 3rd pass. Drop content tracks whose type no longer matches their unit's capture device (a MIDI
         // instrument swapped for a Tape leaves note tracks on an audio-capture unit, and vice versa) — they
         // are unusable and crash editors. Runs after per-unit migration, which ensures each unit has a
