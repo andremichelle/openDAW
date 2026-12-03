@@ -1,6 +1,7 @@
 {
     "id": "opendaw.pitch",
     "key": "Pitch",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Pitch",
     "icon": "Note",
@@ -12,5 +13,6 @@
         "transpose"
     ],
     "boxType": "PitchDeviceBox",
-    "module": "device_pitch.wasm"
+    "module": "device_pitch.wasm",
+    "editor": "editor.js"
 }

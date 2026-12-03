@@ -100,8 +100,12 @@ export namespace PluginEditorContext {
         canvas(paint: Procedure<Canvas>): Display
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
-        // a parameter's framed value: drag to change, its automation and MIDI learn menu
-        parameterLabel(parameter: AutomatableParameterFieldAdapter<number>): HTMLElement
+        // a parameter's framed value: drag to change, its automation and MIDI learn menu; centred and without the value
+        // flyout unless the options say otherwise
+        parameterLabel(parameter: AutomatableParameterFieldAdapter<number>, options?: {
+            readonly align?: "center" | "end"
+            readonly flyout?: boolean
+        }): HTMLElement
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
         choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement

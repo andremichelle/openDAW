@@ -1,16 +1,9 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
 import {
-    ArpeggioDeviceBox,
-    AudioFxBundlerBox,
-    AudioUnitBox,
-    CaptureAudioBox,
-    CaptureMidiBox,
-    CrusherDeviceBox,
-    MidiFxBundlerBox,
-    PitchDeviceBox,
-    StereoToolDeviceBox
+    ArpeggioDeviceBox, AudioFxBundlerBox, AudioUnitBox, CaptureAudioBox, CaptureMidiBox, CrusherDeviceBox, MidiFxBundlerBox, StereoToolDeviceBox
 } from "@opendaw/studio-boxes"
+import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
@@ -52,7 +45,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
         const field = midi ? unit.midiEffects : unit.audioEffects
         for (let index = 0; index < existing; index++) {
             if (midi) {
-                PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
+                PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                     box.host.refer(unit.midiEffects)
                     box.index.setValue(index)
                 })
@@ -97,7 +90,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(0)
         })
-        const pitch = PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const pitch = PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(1)
         })

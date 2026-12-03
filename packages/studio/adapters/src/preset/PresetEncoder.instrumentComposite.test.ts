@@ -1,10 +1,10 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {
-    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox,
-    PitchDeviceBox, VaporisateurDeviceBox
+    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
+import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
@@ -39,7 +39,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
             })
         const pad = layer(composite, 0, PAD)
         InstrumentFactories.Vaporisateur.create(boxGraph, pad.instrument, "Pad synth", IconSymbol.Piano)
-        PitchDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(pad.midiEffects); box.index.setValue(0)})
+        PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {box.host.refer(pad.midiEffects); box.index.setValue(0)})
         DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(pad.audioEffects); box.index.setValue(0)})
         const stack = layer(composite, 1, STACK)
         const inner = InstrumentFactories.InstrumentComposite.create(boxGraph, stack.instrument, "Inner", IconSymbol.Stack)
@@ -73,7 +73,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         expect(cell(DEEP).composite.targetVertex.unwrap("deep.composite").box).toBe(inner)
         expect(hostOf(inner), "the nested composite stays inside its layer").toBe(cell(STACK))
         expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof PitchDeviceBox)!)).toBe(cell(PAD))
+        expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
         expect(hostOf(boxes.find(box => box instanceof NanoDeviceBox)!)).toBe(cell(DEEP))
         const delayHosts = boxes.filter(box => box instanceof DelayDeviceBox).map(hostOf)
         expect(delayHosts.length).toBe(2)

@@ -34,7 +34,6 @@ import {
     NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
-    PitchDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -105,7 +104,6 @@ import {
     NoteFilterDeviceBoxAdapter,
     ScaleMatrixDeviceBoxAdapter,
     ChordKeysDeviceBoxAdapter,
-    PitchDeviceBoxAdapter,
     InstrumentCompositeBoxAdapter,
     PlayfieldDeviceBoxAdapter,
     PlayfieldSampleBoxAdapter,
@@ -173,12 +171,6 @@ export namespace DeviceEditorFactory {
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, ArpeggioDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            )),
-            visitPitchDeviceBox: (box: PitchDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/PitchDeviceEditor"), ({PitchDeviceEditor}) => (
-                <PitchDeviceEditor lifecycle={lifecycle}
-                                   service={service}
-                                   adapter={service.project.boxAdapters.adapterFor(box, PitchDeviceBoxAdapter)}
-                                   deviceHost={deviceHost}/>
             )),
             visitNoteFilterDeviceBox: (box: NoteFilterDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/NoteFilterDeviceEditor"), ({NoteFilterDeviceEditor}) => (
                 <NoteFilterDeviceEditor lifecycle={lifecycle}

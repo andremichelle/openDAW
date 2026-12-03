@@ -2,12 +2,9 @@ import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     AudioEffectCompositeCellBoxAdapter, AudioUnitBoxAdapter, DeviceHost, Devices,
-    InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType
-} from "@opendaw/studio-adapters"
+    InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {
-    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox,
-    InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, PitchDeviceBox, TrackBox,
-    WerkstattParameterBox
+    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, TrackBox, WerkstattParameterBox
 } from "@opendaw/studio-boxes"
 import {Box} from "@opendaw/lib-box"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
@@ -362,7 +359,7 @@ describe("Instrument Composite adapters", () => {
                 box.host.refer(first.cellBox.audioEffects)
                 box.index.setValue(0)
             })
-            PitchDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.midiEffects)
                 box.index.setValue(0)
             })
@@ -397,7 +394,7 @@ describe("Instrument Composite adapters", () => {
             const {instrumentBox, audioUnitBox} = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite)
             const composite = instrumentBox as InstrumentCompositeBox
             const {cellBox: cell, instrumentBox: synth} = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const pitch = PitchDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const pitch = PluginDevices.createEffect(project.boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.midiEffects)
                 box.index.setValue(0)
             })

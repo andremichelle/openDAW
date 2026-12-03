@@ -5,7 +5,8 @@ import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {BoxGraph, DeviceFields, Field, Int32Field} from "@opendaw/lib-box"
 import {PluginPackages} from "../../core/src/plugins/PluginPackages"
 import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
@@ -38,8 +39,8 @@ const INSTRUMENT = `class Processor {
 const LEVEL_OF_VELOCITY = INSTRUMENT.replace("noteOn(pitch, velocity, cent, id) { this.voices.set(id, pitch) }",
     "noteOn(pitch, velocity, cent, id) { this.voices.set(id, velocity * 1000) }")
 
-// a held note of velocity 0.8 through Velocity, its magnet at 0.9 with full strength, into the instrument
-const velocityProject = () => {
+// a held note of key 60 and velocity 0.8 through one MIDI effect into an instrument running `code`
+const heldNoteProject = (code: string, addEffect: (source: BoxGraph, host: Field) => void) => {
     const {boxGraph: source, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
         ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
     source.beginTransaction()
@@ -50,9 +51,9 @@ const velocityProject = () => {
     })
     const apparat = ApparatDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.code.setValue("// @apparat js 1 1\n" + LEVEL_OF_VELOCITY)
+        box.code.setValue("// @apparat js 1 1\n" + code)
     })
-    createVelocity(source, unit.midiEffects, {magnetPosition: 0.9, magnetStrength: 1.0, randomAmount: 0.0, offset: 0.0, mix: 1.0})
+    addEffect(source, unit.midiEffects)
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
         box.enabled.setValue(true)
@@ -78,9 +79,21 @@ const velocityProject = () => {
     source.endTransaction()
     new Function(ScriptCompiler.wrap(
         {headerTag: "apparat", registryName: "apparatProcessors", functionName: "apparat"},
-        UUID.toString(apparat.address.uuid), 1, LEVEL_OF_VELOCITY))()
+        UUID.toString(apparat.address.uuid), 1, code))()
     return source
 }
+
+// Velocity pulls the note's velocity of 0.8 to its magnet at 0.9
+const velocityProject = () => heldNoteProject(LEVEL_OF_VELOCITY, (source, host) =>
+    createVelocity(source, host, {magnetPosition: 0.9, magnetStrength: 1.0, randomAmount: 0.0, offset: 0.0, mix: 1.0}))
+
+// Pitch shifts the note from 60 to 67
+const pitchProject = () => heldNoteProject(INSTRUMENT, (source, host) =>
+    PluginDevices.createEffect(source, "PitchDeviceBox", UUID.generate(), box => {
+        box.host.refer(host)
+        box.index.setValue(0)
+        DeviceFields.typed(box, "semiTones", Int32Field).setValue(7)
+    }))
 
 // Euclid playing three lanes into the instrument, every lane hits on the first step
 const euclidProject = () => {
@@ -113,7 +126,8 @@ const PLUGINS = [
     {file: "opendaw.waveshaper-1.0.0.odplug", boxType: "WaveshaperDeviceBox", peak: 0.3, project: () => buildEffectProject(0.3, (source, unit) =>
         createWaveshaper(source, unit.audioEffects, {equation: "tanh", inputGain: 12.0, outputGain: 0.0, mix: 1.0}))},
     {file: "opendaw.euclid-1.0.0.odplug", boxType: "EuclidDeviceBox", peak: 0.3, project: euclidProject},
-    {file: "opendaw.velocity-1.0.0.odplug", boxType: "VelocityDeviceBox", peak: 0.85, project: velocityProject}
+    {file: "opendaw.velocity-1.0.0.odplug", boxType: "VelocityDeviceBox", peak: 0.85, project: velocityProject},
+    {file: "opendaw.pitch-1.0.0.odplug", boxType: "PitchDeviceBox", peak: 0.065, project: pitchProject}
 ]
 
 describe("a plugin from its .odplug", () => {

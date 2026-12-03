@@ -5,7 +5,6 @@ import {ReverbDeviceBox} from "./audio-effects/ReverbDeviceBox"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
-import {PitchDeviceBox} from "./midi-effects/PitchDeviceBox"
 import {NoteFilterDeviceBox} from "./midi-effects/NoteFilterDeviceBox"
 import {ScaleMatrixDeviceBox} from "./midi-effects/ScaleMatrixDeviceBox"
 import {ChordKeysDeviceBox} from "./midi-effects/ChordKeysDeviceBox"
@@ -128,7 +127,6 @@ export const DeviceDefinitions = [
     SamplerModulationBox,
     TapeDeviceBox,
     ArpeggioDeviceBox,
-    PitchDeviceBox,
     NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,

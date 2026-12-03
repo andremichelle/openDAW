@@ -12,14 +12,7 @@ import {
     ProjectSkeleton
 } from "@opendaw/studio-adapters"
 import {
-    CrusherDeviceBox,
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    FrequencySplitBox,
-    MidSideCompositeBox,
-    PitchDeviceBox,
-    StereoCompositeBox,
-    StereoToolDeviceBox
+    CrusherDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, FrequencySplitBox, MidSideCompositeBox, StereoCompositeBox, StereoToolDeviceBox
 } from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 

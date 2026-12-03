@@ -3,13 +3,11 @@
 // of pitch / 240 (pitch 60 = 0.25). So a channel's level identifies the layer, its pitch and its gain.
 import {describe, expect, it} from "vitest"
 import {Procedure, UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, Int32Field} from "@opendaw/lib-box"
 import {
-    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox,
-    GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox,
-    NoteEventCollectionBox, NoteRegionBox, PitchDeviceBox, SpielwerkDeviceBox, StereoToolDeviceBox, TrackBox, ZeitgeistDeviceBox
+    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, StereoToolDeviceBox, TrackBox, ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -202,10 +200,10 @@ describe("instrument composite end to end", () => {
             const composite = compositeOf(scene)
             const layerA = createLayer(scene.graph, composite, 0, "left")
             createLayer(scene.graph, composite, 1, "right")
-            PitchDeviceBox.create(scene.graph, UUID.generate(), box => {
+            PluginDevices.createEffect(scene.graph, "PitchDeviceBox", UUID.generate(), box => {
                 box.host.refer(layerA.midiEffects)
                 box.index.setValue(0)
-                box.semiTones.setValue(12)
+                DeviceFields.typed(box, "semiTones", Int32Field).setValue(12)
             })
         })
         const {left, right} = session.render(200)

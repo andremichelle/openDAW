@@ -279,21 +279,6 @@ export interface ArpeggioStep {
 }
 
 /**
- * Shifts the pitch of incoming notes
- * @group MIDI Effects
- */
-export interface PitchEffect extends MIDIEffect {
-    /** Always "Pitch" */
-    readonly key: "Pitch"
-    /** Octave shift (-7 to 7, default 0) */
-    octaves: int
-    /** Semitone shift (-36 to 36, default 0) */
-    semiTones: int
-    /** Cent shift (-50 to 50, default 0) */
-    cents: float
-}
-
-/**
  * Passes a key range and transposes the passing notes or sets them to one key
  * @group MIDI Effects
  */
@@ -382,8 +367,6 @@ export interface SpielwerkEffect extends MIDIEffect, ScriptDevice {
 export interface MIDIEffects extends PluginMIDIEffects {
     /** {@link ArpeggioEffect} */
     "Arpeggio": ArpeggioEffect
-    /** {@link PitchEffect} */
-    "Pitch": PitchEffect
     /** {@link NoteFilterEffect} */
     "NoteFilter": NoteFilterEffect
     /** {@link ScaleMatrixEffect} */

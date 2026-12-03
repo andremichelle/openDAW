@@ -30,7 +30,6 @@ import {
     ChordKeysDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
-    PitchDeviceBox,
     RevampDeviceBox,
     ReverbDeviceBox,
     StereoCompositeBox,
@@ -150,8 +149,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "PitchDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            PitchDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Pitch")
                 box.index.setValue(index)
                 box.host.refer(hostField)

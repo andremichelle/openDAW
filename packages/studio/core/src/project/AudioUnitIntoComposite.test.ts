@@ -3,8 +3,7 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Grooves, InstrumentCompositeBoxAdapter, InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
 import {
-    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, DelayDeviceBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox,
-    NoteRegionBox, PitchDeviceBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox
+    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, DelayDeviceBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
@@ -52,7 +51,7 @@ describe("wrap an instrument into a Composite", () => {
         const {audioUnitBox, synth, pitch, delayA, delayB, lane} = project.editing.modify(() => {
             const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
             const synth = instrumentBox as VaporisateurDeviceBox
-            const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
+            const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const delayA = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
             const delayB = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
             const lane = TrackBox.create(boxGraph, UUID.generate(), box => {
@@ -273,7 +272,7 @@ describe("wrap effects into an FX Composite", () => {
         const {api, boxGraph} = project
         const boxes = project.editing.modify(() => {
             const {audioUnitBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
-            const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
+            const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const [delayA, delayB, delayC] = [0, 1, 2].map(() =>
                 api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox)
             const lane = TrackBox.create(boxGraph, UUID.generate(), box => {
@@ -407,8 +406,8 @@ describe("wrap effects into an FX Bundler", () => {
         const {api} = project
         const boxes = project.editing.modify(() => {
             const {audioUnitBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
-            const pitchA = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
-            const pitchB = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch) as PitchDeviceBox
+            const pitchA = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
+            const pitchB = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const [delayA, delayB, delayC] = [0, 1, 2].map(() =>
                 api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox)
             return {audioUnitBox, pitchA, pitchB, delayA, delayB, delayC}

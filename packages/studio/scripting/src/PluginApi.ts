@@ -97,6 +97,21 @@ export interface FoldEffect extends AudioEffect {
 }
 
 /**
+ * Shifts the pitch of incoming notes
+ * @group MIDI Effects
+ */
+export interface PitchEffect extends MIDIEffect {
+    /** Always "Pitch" */
+    readonly key: "Pitch"
+    /** Semitone shift (-36 to 36, default 0) */
+    semiTones: int
+    /** Cent shift (-50 to 50, default 0) */
+    cents: float
+    /** Octave shift (-7 to 7, default 0) */
+    octaves: int
+}
+
+/**
  * Manipulates the velocity of incoming notes
  * @group MIDI Effects
  */
@@ -152,6 +167,8 @@ export interface PluginAudioEffects {
 export interface PluginMIDIEffects {
     /** {@link EuclidEffect} */
     "Euclid": EuclidEffect
+    /** {@link PitchEffect} */
+    "Pitch": PitchEffect
     /** {@link VelocityEffect} */
     "Velocity": VelocityEffect
 }

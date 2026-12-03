@@ -128,11 +128,13 @@ export namespace PluginEditorContexts {
                     return {element, update: painter.requestUpdate}
                 },
                 icon: name => (<Icon symbol={IconSymbol.fromName(name)}/>),
-                parameterLabel: parameter => (
+                parameterLabel: (parameter, options) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                                        tracks={unit().tracks} parameter={parameter}>
-                        <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter} supressValueFlyout={true}>
-                            <ParameterLabel lifecycle={lifecycle} parameter={parameter} classList={["center"]} framed={true}/>
+                        <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
+                                                   supressValueFlyout={options?.flyout !== true}>
+                            <ParameterLabel lifecycle={lifecycle} parameter={parameter} framed={true}
+                                            classList={options?.align === "end" ? [] : ["center"]}/>
                         </RelativeUnitValueDragging>
                     </AutomationControl>
                 ),

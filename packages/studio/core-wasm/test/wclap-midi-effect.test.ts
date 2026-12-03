@@ -7,21 +7,10 @@ import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
 import {
-    AudioUnitBox,
-    CaptureMidiBox,
-    DelayDeviceBox,
-    InstrumentCompositeBox,
-    InstrumentCompositeCellBox,
-    MIDIOutputBox,
-    MIDIOutputDeviceBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    PitchDeviceBox,
-    TrackBox,
-    WclapMidiEffectBox
+    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, MIDIOutputBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapMidiEffectBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus} from "@opendaw/studio-adapters"
+import {DeviceFields, EffectDeviceSchemaBox, Int32Field} from "@opendaw/lib-box"
+import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import type {WclapBundle} from "../src/wclap/wclap-bridge"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -92,11 +81,11 @@ const build = (preset: Preset, layers: number, notes: ReadonlyArray<[number, num
             outputOn(cell.instrument, index)
         }
     }
-    const effect: WclapMidiEffectBox | PitchDeviceBox = options.effect === "pitch"
-        ? PitchDeviceBox.create(source, UUID.generate(), box => {
+    const effect: WclapMidiEffectBox | EffectDeviceSchemaBox = options.effect === "pitch"
+        ? PluginDevices.createEffect(source, "PitchDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(0)
-            box.octaves.setValue(1)
+            DeviceFields.typed(box, "octaves", Int32Field).setValue(1)
         })
         : WclapMidiEffectBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.midiEffects)

@@ -21,7 +21,6 @@ import {
     MaximizerDeviceBox,
     NeuralAmpDeviceBox,
     NoteFilterDeviceBox,
-    PitchDeviceBox,
     RevampDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
@@ -39,7 +38,7 @@ import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | PitchDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
+    | ArpeggioDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
@@ -201,7 +200,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Pitch":
-                return PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
