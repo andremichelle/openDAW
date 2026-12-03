@@ -41,7 +41,8 @@ Missing: a version, the editor inside the plugin, `types.d.ts`, a packer, a load
    4. `ui`: the house controls, `knob`, `toggle`, `radioGroup`, `canvas` (a painter with device pixel ratio and
       redraw on change), `meter`.
    5. `theme`: the house colours (`Colors`) and the display paint.
-   6. `dsp`: pure helpers an editor draws with (Fold uses `wavefold` and `dbToGain`).
+   6. `fields`, `edit` and `box` for what the parameters do not cover. Pure libraries an editor draws with (Fold uses
+      `wavefold` and `dbToGain` of lib-dsp) are bundled into `editor.js`, they hold no studio state.
 4. **Libraries.** `editor.js` is built against `@opendaw/lib-jsx`, `lib-std`, `lib-dom` and the framework types. It
    does not bundle them: at load the host hands the studio's own instances to the module (section 5).
 5. **Styles** are compiled into `editor.js` and adopted on load, scoped by the editor's root class, as today.

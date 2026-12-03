@@ -1,10 +1,7 @@
-@use "@/mixins"
-
 component
   display: flex
   flex-direction: column
   min-width: 120px
-  @include mixins.Control
   position: relative
 
   > div.oversampling
@@ -32,3 +29,9 @@ component
     display: grid
     grid-template-columns: 0.5em 1fr 1em 1fr 0.5em
     justify-content: space-around
+
+    > div.drive
+      grid-column: 2
+
+    > div.volume
+      grid-column: 4
