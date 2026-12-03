@@ -117,7 +117,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     })
     PluginPackages.serveUnpacked(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href)
     PluginLoader.addStep(({manifest: {boxType, boxes, migrate}, url}) => isDefined(migrate)
-        ? PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]])).then(module => PluginMigrations.isModule(module)
+        ? PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]]), source => import(/* @vite-ignore */ source)).then(module => PluginMigrations.isModule(module)
             ? PluginMigrations.install([boxType, ...(boxes ?? []).map(({class: {name}}) => name)], module)
             : panic(`${url(migrate)} exports no migrations`))
         : Promise.resolve())

@@ -8,6 +8,9 @@ import {PluginScriptModules} from "./PluginScriptContext"
 
 afterEach(() => vi.unstubAllGlobals())
 
+// the registry keeps one instance per library for the whole run, every test shares this one
+const std = {clamp: () => 0}
+
 describe("PluginModules", () => {
     it("points the imports of shared libraries at their shims and leaves every other import", () => {
         const code = `import {a} from "@opendaw/lib-std";import {b} from '@opendaw/lib-jsx';import {c} from "./local";export default 1`
@@ -25,13 +28,25 @@ describe("PluginModules", () => {
     })
     it("reports a module that cannot be fetched and refuses a second instance of a shared library", async () => {
         vi.stubGlobal("fetch", async () => new Response("", {status: 404}))
-        const std = {clamp: () => 0}
-        await expect(PluginModules.load("https://studio.test/plugins/x/editor.js", new Map([["@opendaw/lib-std", std]])))
+        const importer = async (): Promise<unknown> => ({})
+        await expect(PluginModules.load("https://studio.test/plugins/x/editor.js", new Map([["@opendaw/lib-std", std]]), importer))
             .rejects.toThrow(/editor.js: 404/)
-        await expect(PluginModules.load("https://studio.test/plugins/x/editor.js", new Map([["@opendaw/lib-std", std]])))
+        await expect(PluginModules.load("https://studio.test/plugins/x/editor.js", new Map([["@opendaw/lib-std", std]]), importer))
             .rejects.toThrow(/404/)
-        expect(() => PluginModules.load("https://studio.test/y.js", new Map([["@opendaw/lib-std", {clamp: () => 1}]])))
+        expect(() => PluginModules.load("https://studio.test/y.js", new Map([["@opendaw/lib-std", {clamp: () => 1}]]), importer))
             .toThrow(/Two instances of '@opendaw\/lib-std' are shared with plugins/)
+    })
+    it("hands the rewritten module to the caller's import", async () => {
+        vi.stubGlobal("fetch", async () => new Response(`import {clamp} from "@opendaw/lib-std";export default clamp`))
+        const imported: Array<string> = []
+        const module = await PluginModules.load("https://studio.test/z.js", new Map([["@opendaw/lib-std", std]]),
+            async url => {
+                imported.push(url)
+                return {default: "module"}
+            })
+        expect(module).toEqual({default: "module"})
+        expect(imported.length).toBe(1)
+        expect(imported[0].startsWith("blob:")).toBe(true)
     })
     it("tells a script module by its default export and shares lib-std with it", () => {
         expect(PluginScriptModules.isModule({default: () => {}})).toBe(true)

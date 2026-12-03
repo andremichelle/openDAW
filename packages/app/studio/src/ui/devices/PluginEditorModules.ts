@@ -27,7 +27,7 @@ export namespace PluginEditorModules {
     export const load = (url: string): Promise<EditorModule> => {
         const existing = loaded.get(url)
         if (isDefined(existing)) {return existing}
-        const module = PluginModules.load(url, sharedInstances())
+        const module = PluginModules.load(url, sharedInstances(), source => import(/* @vite-ignore */ source))
             .then((value: unknown) => isEditorModule(value) ? value : Promise.reject(new Error(`${url} exports no editor`)))
         loaded.set(url, module)
         module.catch(() => loaded.delete(url))

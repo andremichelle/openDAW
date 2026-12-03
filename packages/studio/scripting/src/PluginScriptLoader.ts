@@ -12,7 +12,7 @@ export namespace PluginScriptLoader {
     export const install = async (plugins: ReadonlyArray<PluginScriptRef>): Promise<void> => {
         const missing = plugins.filter(({boxType}) => !PluginScripts.isInstalled(boxType))
         await Promise.all(missing.map(async ({boxType, url}) => {
-            const module: unknown = await PluginModules.load(url, shared)
+            const module: unknown = await PluginModules.load(url, shared, source => import(/* @vite-ignore */ source))
             if (!PluginScriptModules.isModule(module)) {return panic(`${url} exports no script module`)}
             PluginScripts.install(boxType, module)
         }))

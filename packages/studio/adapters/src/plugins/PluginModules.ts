@@ -1,8 +1,10 @@
-import {isDefined, panic} from "@opendaw/lib-std"
+import {Func, isDefined, panic} from "@opendaw/lib-std"
 
 // Loads a module a plugin ships (editor.js, script.js). Its imports of the libraries the host shares are pointed at
 // modules handing over the host's own instances, a second copy of a library would not share its state. Works without a
-// DOM, so a worker loads a plugin's script module the same way (plans/opendaw-plugin-euclid.md, step 3).
+// DOM, so a worker loads a plugin's script module the same way (plans/opendaw-plugin-euclid.md, step 3). The caller
+// hands in the import itself: a dynamic import in this package would reach the engine's worklet, where the dev server
+// rewrites it into an import of its client and the worklet fails to load.
 export namespace PluginModules {
     const registryKey = Symbol.for("openDAW.plugin-modules")
     const identifier = /^[A-Za-z_$][A-Za-z0-9_$]*$/
@@ -42,11 +44,13 @@ export namespace PluginModules {
             return [name, url]
         }))
 
-    // the module at `url`, its imports of `shared` libraries resolved to the host's instances
-    export const load = (url: string, shared: ReadonlyMap<string, object>): Promise<unknown> => {
+    // the module at `url`, its imports of `shared` libraries resolved to the host's instances, `importer` is the
+    // caller's `url => import(url)`
+    export const load = (url: string, shared: ReadonlyMap<string, object>,
+                         importer: Func<string, Promise<unknown>>): Promise<unknown> => {
         const shimUrls = shimUrlsFor(shared)
         return fetch(url)
             .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url}: ${response.status}`)))
-            .then(code => import(/* @vite-ignore */ blobUrl(rewrite(code, shimUrls))))
+            .then(code => importer(blobUrl(rewrite(code, shimUrls))))
     }
 }
