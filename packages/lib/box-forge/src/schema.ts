@@ -26,6 +26,7 @@ export type Schema<E extends PointerTypes> = {
         path: string // output file for the generated Rust box-schema registry (registry.rs)
     }
     boxes: ReadonlyArray<BoxSchema<E>>
+    constants?: Record<string, object> // plain data, written to constants.ts as read-only literals, exported from the index
 }
 
 // utility methods to build schema

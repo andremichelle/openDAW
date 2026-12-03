@@ -16,6 +16,7 @@ export class BoxForge<E extends PointerTypes> {
         forge.#writeBoxClasses()
         forge.#writeBoxIndex()
         forge.#writeBoxIO()
+        forge.#writeConstants()
         if (isDefined(schema.rust)) {
             writeRustRegistry(schema, schema.rust.path)
         }
@@ -87,8 +88,18 @@ export class BoxForge<E extends PointerTypes> {
         const file: SourceFile = this.#project.createSourceFile(`${this.#path}/index.ts`, header)
         file.addStatements(`export * from "./io"`)
         file.addStatements(`export * from "./visitor"`)
+        if (isDefined(this.#schema.constants)) {file.addStatements(`export * from "./constants"`)}
         this.#schema.boxes.forEach(box => file.addStatements(`export * from "./${box.class.name}"`))
         this.#written.forEach((_, name) => file.addStatements(`export * from "./${name}"`))
+    }
+
+    // named data the runtime needs from the schema sources, written as read-only literals
+    #writeConstants(): void {
+        const constants = this.#schema.constants
+        if (!isDefined(constants)) {return}
+        const file: SourceFile = this.#project.createSourceFile(`${this.#path}/constants.ts`, header)
+        Object.entries(constants).forEach(([name, value]) =>
+            file.addStatements(`export const ${name} = ${JSON.stringify(value)} as const`))
     }
 
     #writeBoxIO(): void {
@@ -97,7 +108,7 @@ export class BoxForge<E extends PointerTypes> {
         file.addImportDeclarations([
             {moduleSpecifier: ".", namedImports: boxes.map(({class: {name}}) => name)},
             {moduleSpecifier: STD_LIBRARY, namedImports: ["ByteArrayInput", "panic", "Procedure", "UUID"]},
-            {moduleSpecifier: BOX_LIBRARY, namedImports: ["BoxGraph", "Box", "SchemaBox", "SchemaRegistry"]}
+            {moduleSpecifier: BOX_LIBRARY, namedImports: ["BoxGraph", "Box", "SchemaRegistry"]}
         ])
         const module = file.addModule({
             name: "BoxIO",
@@ -128,10 +139,8 @@ export class BoxForge<E extends PointerTypes> {
 					name: K, graph: BoxGraph<TypeMap>, uuid: UUID.Bytes, constructor?: Procedure<V>): V => {
       				switch (name) {${boxes.map(({class: {name}}) =>
                     `case "${name}": return ${name}.create(graph, uuid, constructor as Procedure<${name}>) as V`).join("\n")}
-				default: return SchemaRegistry.find(name).match({
-					none: () => panic(\`Unknown box class '\${name}'\`),
-					some: schema => SchemaBox.create(graph, uuid, schema, constructor as unknown as Procedure<SchemaBox>) as unknown as V
-				})
+				default: return SchemaRegistry.create(graph, name, uuid, constructor as unknown as Procedure<Box>)
+					.unwrapOrElse(() => panic(\`Unknown box class '\${name}'\`)) as unknown as V
 				}}`
             }]
         })

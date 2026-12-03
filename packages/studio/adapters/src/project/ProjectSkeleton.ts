@@ -106,7 +106,8 @@ export namespace ProjectSkeleton {
         return output.toArrayBuffer()
     }
 
-    export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
+    // the serialized box graph inside a project file
+    export const graphChunk = (arrayBuffer: ArrayBufferLike): ArrayBufferLike => {
         const input = new ByteArrayInput(arrayBuffer)
         assert(input.readInt() === MAGIC_HEADER_OPEN,
             "Corrupt header. Probably not an openDAW project file.")
@@ -115,8 +116,12 @@ export namespace ProjectSkeleton {
         const boxGraphChunkLength = input.readInt()
         const boxGraphChunk = new Int8Array(boxGraphChunkLength)
         input.readBytes(boxGraphChunk)
+        return boxGraphChunk.buffer
+    }
+
+    export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        boxGraph.fromArrayBuffer(boxGraphChunk.buffer, false)
+        boxGraph.fromArrayBuffer(graphChunk(arrayBuffer), false)
         return {boxGraph, mandatoryBoxes: findMandatoryBoxes(boxGraph)}
     }
 

@@ -1,4 +1,5 @@
 import type {SchemaBox} from "./schema-box"
+import type {PlaceholderBox} from "./placeholder-box"
 import {DataInput, DataOutput, JSONValue, Maybe, Option, Optional} from "@opendaw/lib-std"
 import {Addressable} from "./address"
 import {Box} from "./box"
@@ -25,6 +26,7 @@ export interface VertexVisitor<RETURN = void> {
     visitPrimitiveField?(field: PrimitiveField): RETURN
     visitField?(field: Field): RETURN
     visitSchemaBox?(box: SchemaBox): RETURN
+    visitPlaceholderBox?(box: PlaceholderBox): RETURN
 }
 
 export interface Visitable {

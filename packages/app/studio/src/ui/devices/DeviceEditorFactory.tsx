@@ -1,3 +1,4 @@
+import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {
     ApparatDeviceBox,
@@ -151,7 +152,7 @@ import {ReverbDeviceEditor} from "@/ui/devices/audio-effects/ReverbDeviceEditor.
 import {RevampDeviceEditor} from "@/ui/devices/audio-effects/RevampDeviceEditor.tsx"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
 import {asDefined, Lifecycle} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Box, PlaceholderBox} from "@opendaw/lib-box"
 import {PitchDeviceEditor} from "./midi-effects/PitchDeviceEditor"
 import {NoteFilterDeviceEditor} from "./midi-effects/NoteFilterDeviceEditor"
 import {ScaleMatrixDeviceEditor} from "./midi-effects/ScaleMatrixDeviceEditor"
@@ -211,6 +212,9 @@ import {WerkstattDeviceEditor} from "@/ui/devices/audio-effects/WerkstattDeviceE
 export namespace DeviceEditorFactory {
     export const toMidiEffectDeviceEditor = (service: StudioService, lifecycle: Lifecycle, box: Box, deviceHost: DeviceHost) =>
         asDefined(box.accept<BoxVisitor<JsxValue>>({
+            visitPlaceholderBox: (box: PlaceholderBox) => (
+                <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            ),
             visitUnknownMidiEffectDeviceBox: (box: UnknownMidiEffectDeviceBox) => (
                 <UnknownEffectDeviceEditor lifecycle={lifecycle}
                                            service={service}
@@ -292,6 +296,9 @@ export namespace DeviceEditorFactory {
                                              box: Box,
                                              deviceHost: DeviceHost) =>
         asDefined(box.accept<BoxVisitor<JsxValue>>({
+            visitPlaceholderBox: (box: PlaceholderBox) => (
+                <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            ),
             visitApparatDeviceBox: (box: ApparatDeviceBox): JsxValue => (
                 <ApparatDeviceEditor lifecycle={lifecycle}
                                      service={service}
@@ -463,6 +470,9 @@ export namespace DeviceEditorFactory {
 
     export const toAudioEffectDeviceEditor = (service: StudioService, lifecycle: Lifecycle, box: Box, deviceHost: DeviceHost) =>
         asDefined(box.accept<BoxVisitor<JsxValue>>({
+            visitPlaceholderBox: (box: PlaceholderBox) => (
+                <PlaceholderDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>
+            ),
             visitUnknownAudioEffectDeviceBox: (box: UnknownAudioEffectDeviceBox) => (
                 <UnknownEffectDeviceEditor lifecycle={lifecycle}
                                            service={service}

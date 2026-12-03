@@ -1,4 +1,5 @@
 import {RootBox} from "./RootBox"
+import {PluginRefBox} from "./PluginRefBox"
 import {SelectionBox} from "./SelectionBox"
 import {ViewStateBox} from "./ViewStateBox"
 import {UserInterfaceBox} from "./UserInterface"
@@ -53,7 +54,7 @@ import {ChordEventBox} from "./timeline/ChordEventBox"
 
 export const Definitions = [
     MetaDataBox, ProjectMetaBox,
-    RootBox, SelectionBox, ViewStateBox, UserInterfaceBox, UploadFileBox, ShadertoyBox, MIDIControllerBox,
+    RootBox, PluginRefBox, SelectionBox, ViewStateBox, UserInterfaceBox, UploadFileBox, ShadertoyBox, MIDIControllerBox,
     TimelineBox, TrackBox,
     NoteEventBox, NoteEventRepeatBox, NoteEventChanceBox, NoteEventGroupBox, NoteEventCollectionBox, NoteRegionBox, NoteClipBox,
     ValueEventBox, ValueEventCollectionBox, ValueEventCurveBox, ValueRegionBox, ValueClipBox, SignatureEventBox,

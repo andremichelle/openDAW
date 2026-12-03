@@ -6,7 +6,7 @@
 // Every engine (re)boot re-reads it, so the existing restart machinery swaps engines without a page reload.
 import {MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
-import {Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
+import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, Project, SampleLoadEvent} from "@opendaw/studio-core"
 import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
@@ -114,7 +114,15 @@ export namespace WasmEngine {
                 checksum(bytes: Int8Array): Promise<void> {
                     return dispatcher.dispatchAndReturn(this.checksum, bytes)
                 }
+                registerSchemas(schemas: ReadonlyArray<ArrayBuffer>): void {
+                    dispatcher.dispatchAndForget(this.registerSchemas, schemas)
+                }
             })
+        // every box schema reaches the engine before the first box of its type: the known ones ahead of the full
+        // dump, a later one when it is registered (on the same ordered channel as the updates)
+        const encode = (schema: BoxSchema<PointerTypes>): ArrayBuffer => new Uint8Array(SchemaEncoding.encode(schema)).slice().buffer
+        sender.registerSchemas(SchemaRegistry.engineSchemas().map(encode))
+        const schemas = SchemaRegistry.subscribe(schema => sender.registerSchemas([encode(schema)]))
         const throttle = {next: 0}
         history.reset()
         const verifyChecksum = (): void => {
@@ -141,6 +149,7 @@ export namespace WasmEngine {
                 executor.terminate()
                 loopback.terminate()
                 devices.terminate()
+                schemas.terminate()
             }
         }
     }

@@ -20,7 +20,8 @@ import {
 import {Communicator, Messenger, Wait} from "@opendaw/lib-runtime"
 import {AudioAnalyser, AudioData, dbToGain, PcmData, ppqn, RenderQuantum} from "@opendaw/lib-dsp"
 import {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
-import {UpdateTask} from "@opendaw/lib-box"
+import {SchemaRegistry, UpdateTask} from "@opendaw/lib-box"
+import {registerBoxSchema} from "./device-linker"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {
     ClipSequencingUpdates,
@@ -244,6 +245,10 @@ Communicator.executor<OfflineEngineProtocol>(
                 setClickSound(0, metronomeConfig?.clickSounds?.downbeat)
                 setClickSound(1, metronomeConfig?.clickSounds?.beat)
             }
+            // The project's plugin schemas first: this realm decodes the boxes and its engine reads them.
+            config.schemas?.forEach(schema => SchemaRegistry.register(schema))
+            config.placeholders?.forEach(placeholder => SchemaRegistry.registerPlaceholder(placeholder))
+            SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
             // The project snapshot as ONE full-dump transaction (the SyncSource initialize analog).
             const {boxGraph} = ProjectSkeleton.decode(config.project)
             const tasks: Array<UpdateTask<BoxIO.TypeMap>> = boxGraph.boxes().map(box =>

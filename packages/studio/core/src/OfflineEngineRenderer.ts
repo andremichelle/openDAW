@@ -1,3 +1,4 @@
+import {SchemaRegistry} from "@opendaw/lib-box"
 import {
     DefaultObservableValue,
     Errors,
@@ -220,7 +221,9 @@ export class OfflineEngineRenderer {
                 project: source.toArrayBuffer(),
                 exportConfiguration: optExportConfiguration.unwrapOrUndefined(),
                 variant: engine.attachment,
-                fetchSample: true
+                fetchSample: true,
+                schemas: SchemaRegistry.schemaList(),
+                placeholders: SchemaRegistry.placeholderList()
             })
         }
         const {promise: abortPromise, reject: rejectOnAbort} = Promise.withResolvers<never>()

@@ -18,6 +18,8 @@ export type WasmEngineAttachment = {
 export interface WasmSyncProtocol {
     applyUpdates(bytes: ArrayBuffer): void
     checksum(bytes: Int8Array): Promise<void>
+    // box schemas (lib-box SchemaEncoding) the engine must know before the boxes of their type arrive
+    registerSchemas(schemas: ReadonlyArray<ArrayBuffer>): void
 }
 
 // worklet -> main: the bytes of a device module the engine met without a linked device, null when none realizes it

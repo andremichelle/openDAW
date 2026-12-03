@@ -67,6 +67,7 @@ import {
     WasmSyncProtocol
 } from "./protocol"
 import {createEngineMemory} from "./engine-modules"
+import {registerEncodedBoxSchema} from "./device-linker"
 
 const GONIO_PAIRS = 512
 const MonitorChannels = 16 // matches the engine's MONITOR_CHANNELS and MonitoringRouter
@@ -271,7 +272,9 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                 this.#measureLoad = measure, "debug", "dspLoadMeasurement"),
             Communicator.executor<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL), {
                 applyUpdates: (bytes: ArrayBuffer): void => this.#guarded(() => this.#applyUpdates(bytes)),
-                checksum: (bytes: Int8Array): Promise<void> => this.#verifyChecksum(bytes)
+                checksum: (bytes: Int8Array): Promise<void> => this.#verifyChecksum(bytes),
+                registerSchemas: (schemas: ReadonlyArray<ArrayBuffer>): void => this.#guarded(() =>
+                    schemas.forEach(schema => registerEncodedBoxSchema(this.#engine, this.#memory, schema)))
             }),
             Communicator.executor<EngineCommands>(messenger.channel("engine-commands"), {
                 play: (): void => this.#guarded(() => this.#play()),

@@ -188,13 +188,16 @@ export const linkDevice = (engine: LinkerEngine, memory: WebAssembly.Memory, tab
 
 // Register a plugin's box schema in the engine before the first box of its type arrives.
 export const registerBoxSchema = (engine: LinkerEngine, memory: WebAssembly.Memory,
-                                  schema: BoxSchema<PointerTypes>): void => {
-    const bytes = new Uint8Array(SchemaEncoding.encode(schema))
+                                  schema: BoxSchema<PointerTypes>): void =>
+    registerEncodedBoxSchema(engine, memory, SchemaEncoding.encode(schema))
+
+export const registerEncodedBoxSchema = (engine: LinkerEngine, memory: WebAssembly.Memory, encoded: ArrayBufferLike): void => {
+    const bytes = new Uint8Array(encoded)
     const pointer = engine.input_reserve(bytes.length)
     new Uint8Array(memory.buffer, pointer, bytes.length).set(bytes)
     const result = engine.box_schema_register(bytes.length)
     if (result !== 0) {
-        throw new Error(`box schema '${schema.class.name}' refused (${result === 2 ? "known with other fields" : "unreadable"})`)
+        throw new Error(`box schema refused (${result === 2 ? "known with other fields" : "unreadable"})`)
     }
 }
 

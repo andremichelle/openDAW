@@ -66,7 +66,7 @@ export class SchemaObjectField extends ObjectField<Fields> {
     protected initializeFields(): Fields {return SchemaFields.build(this)}
 }
 
-namespace SchemaFields {
+export namespace SchemaFields {
     const ReservedNames = new Set(["constructor", "pointers", "name", "address"])
 
     // Box and ObjectField build their fields inside their own constructor, before a subclass can keep its schema,
