@@ -42,7 +42,6 @@ import {
     TubularDeviceBox,
     SurgeonDeviceBox,
     CubedDeviceBox,
-    KorpusDeviceBox,
     GuitarDeviceBox,
     VaporisateurDeviceBox,
     WerkstattDeviceBox
@@ -91,7 +90,6 @@ import {
     TubularDeviceBoxAdapter,
     SurgeonDeviceBoxAdapter,
     CubedDeviceBoxAdapter,
-    KorpusDeviceBoxAdapter,
     GuitarDeviceBoxAdapter,
     VaporisateurDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
@@ -171,12 +169,6 @@ export namespace DeviceEditorFactory {
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, CubedDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            )),
-            visitKorpusDeviceBox: (box: KorpusDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/KorpusDeviceEditor"), ({KorpusDeviceEditor}) => (
-                <KorpusDeviceEditor lifecycle={lifecycle}
-                                    service={service}
-                                    adapter={service.project.boxAdapters.adapterFor(box, KorpusDeviceBoxAdapter)}
-                                    deviceHost={deviceHost}/>
             )),
             visitGuitarDeviceBox: (box: GuitarDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/GuitarDeviceEditor"), ({GuitarDeviceEditor}) => (
                 <GuitarDeviceEditor lifecycle={lifecycle}

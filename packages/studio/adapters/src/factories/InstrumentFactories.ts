@@ -3,7 +3,6 @@ import {
     AudioFileBox,
     BoxIO,
     CubedDeviceBox,
-    KorpusDeviceBox,
     GuitarDeviceBox,
     NeonDeviceBox,
     WclapInstrumentBox,
@@ -33,12 +32,13 @@ import {
 } from "@opendaw/studio-boxes"
 import {byte, isDefined, Optional, Procedure, UUID} from "@opendaw/lib-std"
 import {ClassicWaveform} from "@opendaw/lib-dsp"
-import {Box, BoxGraph, Field} from "@opendaw/lib-box"
+import {Box, BoxGraph, Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol, Pointers, VoicingMode} from "@opendaw/studio-enums"
 import {DeviceManualUrls} from "../DeviceManualUrls"
 import {InstrumentFactory} from "./InstrumentFactory"
 import {InstrumentBox} from "./InstrumentBox"
 import {PluginCatalogue} from "../plugins/PluginCatalogue"
+import {PluginDevices} from "../plugins/PluginDevices"
 import {TrackType} from "../timeline/TrackType"
 import {GuitarPatterns} from "../devices/instruments/GuitarPatterns"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
@@ -183,19 +183,16 @@ export namespace InstrumentFactories {
     }
 
 
-    export const Korpus: InstrumentFactory<void, KorpusDeviceBox> = {
+    export const Korpus: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Korpus"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): KorpusDeviceBox =>
-            KorpusDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.host.refer(host)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "KorpusDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const Guitar: InstrumentFactory<void, GuitarDeviceBox> = {

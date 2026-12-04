@@ -1,6 +1,7 @@
 {
     "id": "opendaw.korpus",
     "key": "Korpus",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Korpus",
     "icon": "DrumSet",
@@ -14,5 +15,6 @@
         "wind"
     ],
     "boxType": "KorpusDeviceBox",
-    "module": "device_korpus.wasm"
+    "module": "device_korpus.wasm",
+    "editor": "editor.js"
 }

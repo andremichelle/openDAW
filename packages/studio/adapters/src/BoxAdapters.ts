@@ -106,7 +106,6 @@ import {
     ValueEventCollectionBox,
     ValueRegionBox,
     CubedDeviceBox,
-    KorpusDeviceBox,
     GuitarDeviceBox,
     VaporisateurDeviceBox,
     WarpMarkerBox,
@@ -146,7 +145,6 @@ import {VaporisateurDeviceBoxAdapter} from "./devices/instruments/VaporisateurDe
 import {SpielwerkDeviceBoxAdapter} from "./devices/midi-effects/SpielwerkDeviceBoxAdapter"
 import {ApparatDeviceBoxAdapter} from "./devices/instruments/ApparatDeviceBoxAdapter"
 import {CubedDeviceBoxAdapter} from "./devices/instruments/CubedDeviceBoxAdapter"
-import {KorpusDeviceBoxAdapter} from "./devices/instruments/KorpusDeviceBoxAdapter"
 import {GuitarDeviceBoxAdapter} from "./devices/instruments/GuitarDeviceBoxAdapter"
 import {NeonDeviceBoxAdapter} from "./devices/instruments/NeonDeviceBoxAdapter"
 import {OpenDrumKickDeviceBoxAdapter} from "./devices/instruments/OpenDrumKickDeviceBoxAdapter"
@@ -274,7 +272,6 @@ export class BoxAdapters implements Terminable {
             visitWarpMarkerBox: (box: WarpMarkerBox) => new WarpMarkerBoxAdapter(this.#context, box),
             visitApparatDeviceBox: (box: ApparatDeviceBox) => new ApparatDeviceBoxAdapter(this.#context, box),
             visitCubedDeviceBox: (box: CubedDeviceBox) => new CubedDeviceBoxAdapter(this.#context, box),
-            visitKorpusDeviceBox: (box: KorpusDeviceBox) => new KorpusDeviceBoxAdapter(this.#context, box),
             visitGuitarDeviceBox: (box: GuitarDeviceBox) => new GuitarDeviceBoxAdapter(this.#context, box),
             visitAudioRegionBox: (box: AudioRegionBox) => new AudioRegionBoxAdapter(this.#context, box),
             visitAudioUnitBox: (box: AudioUnitBox) => new AudioUnitBoxAdapter(this.#context, box),

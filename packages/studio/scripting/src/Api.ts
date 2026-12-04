@@ -17,7 +17,7 @@ import {
 } from "@opendaw/lib-dsp"
 import {bipolar, float, int, Nullable, unitValue} from "@opendaw/lib-std"
 import {AudioSendRouting, TransientPlayMode, VoicingMode} from "@opendaw/studio-enums"
-import type {PluginAudioEffects, PluginMIDIEffects} from "./PluginApi"
+import type {PluginAudioEffects, PluginInstruments, PluginMIDIEffects} from "./PluginApi"
 
 export {PPQN, FFT, Chord, dbToGain, gainToDb, midiToHz, ClassicWaveform, VoicingMode, Mixing, TransientPlayMode, AudioSendRouting, WavFile}
 export type {ppqn, seconds, bpm, samples}
@@ -2255,7 +2255,7 @@ export interface OpenDrumPerc extends Instrument {
  * Instrument types by key. Use the keys with {@link Project.addInstrumentUnit}
  * @group Instruments
  */
-export interface Instruments {
+export interface Instruments extends PluginInstruments {
     /** {@link Vaporisateur} */
     "Vaporisateur": Vaporisateur
     /** {@link Playfield} */
@@ -2311,14 +2311,14 @@ export interface Instruments {
  * @group Instruments
  */
 /**
- * An instrument scripts reach but cannot edit yet: a WebCLAP plugin, Korpus or a placeholder ("Noop").
+ * An instrument scripts reach but cannot edit yet: a WebCLAP plugin or a placeholder ("Noop").
  * Label, icon, enabled, minimized and remove work, its parameters are not exposed.
  * {@link InstrumentAudioUnit.setInstrument} replaces it with a supported instrument
  * @group Devices
  */
 export interface UnsupportedInstrument extends Device {
-    /** "WebCLAP", "Korpus" or "Noop" */
-    readonly key: "WebCLAP" | "Korpus" | "Noop"
+    /** "WebCLAP" or "Noop" */
+    readonly key: "WebCLAP" | "Noop"
     /** The audio unit this instrument belongs to */
     readonly audioUnit: InstrumentAudioUnit
     /** Icon name (see IconSymbol) */

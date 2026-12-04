@@ -49,6 +49,19 @@ describe("Plugin script API", () => {
         expect(() => Reflect.set(fold, "overSampling", 3)).toThrow(RangeError)
     })
 
+    it("creates Korpus, a plugin instrument, by its key and sets its parameters", () => {
+        const {project} = createFixture()
+        const korpus = project.addInstrumentUnit("Korpus").instrument
+        if (korpus.key !== "Korpus") {throw new Error("expected a Korpus")}
+        korpus.objectA = 2
+        korpus.intensity = 0.25
+        korpus.tuneA = 7
+        expect([korpus.objectA, korpus.intensity, korpus.tuneA]).toEqual([2, 0.25, 7])
+        expect(korpus.label).toBe("Korpus")
+        expect(() => {korpus.tuneA = 25}).not.toThrow()
+        expect(korpus.tuneA).toBe(24)
+    })
+
     it("declares every scriptable field type, skips the common, structural and deprecated fields and other kinds", () => {
         const field = (name: string, type: string, extra: object = {}) => ({type, name, ...extra})
         const generated = renderPluginApi([{
@@ -67,7 +80,7 @@ describe("Plugin script API", () => {
                     }
                 }
             }
-        }, {manifest: {key: "Notes", kind: "instrument"}, schema: {}}, {manifest: "not an object", schema: []}])
+        }, {manifest: {key: "Notes", kind: "modulator"}, schema: {}}, {manifest: "not an object", schema: []}])
         expect(generated).toContain("export interface ProbeEffect extends AudioEffect {")
         expect(generated).toContain("    /** Bypass */\n    bypass: boolean")
         expect(generated).toContain("    /** comment */\n    comment: string")

@@ -18,6 +18,7 @@ import {
     SchemaRegistry
 } from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
+import {RootBox} from "@opendaw/studio-boxes"
 import {PluginCatalogue} from "./PluginCatalogue"
 import {PluginBoxes} from "./PluginBoxes"
 import {PluginCreateValue} from "./PluginManifest"
@@ -67,12 +68,29 @@ export namespace PluginDevices {
             }
         })
 
+    // the project boxes a plugin's plugin.json may refer a new device to, as the studio's factories name them
+    export const projectTargets = (graph: BoxGraph): Readonly<Record<string, Optional<Box>>> => {
+        const rootBox = graph.boxes().find((box): box is RootBox => box instanceof RootBox)
+        return {groove: rootBox?.groove.targetVertex.mapOr(target => target.box, undefined)}
+    }
+
     // a new device of a stock plugin with its label at `index` of `host`, started as its plugin.json says
     export const createStockEffect = (graph: BoxGraph, boxType: string, host: Field, index: int, label: string,
                                       targets: Readonly<Record<string, Optional<Box>>>): EffectDeviceSchemaBox =>
         createEffect(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.index.setValue(index)
+            const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
+            if (isDefined(create)) {applyCreate(box, create, targets)}
+            box.host.refer(host)
+        })
+
+    // a new instrument of a stock plugin with its label and icon at `host`, started as its plugin.json says
+    export const createStockInstrument = (graph: BoxGraph, boxType: string, host: Field, label: string, icon: string,
+                                          targets: Readonly<Record<string, Optional<Box>>>): InstrumentDeviceSchemaBox =>
+        createInstrument(graph, boxType, UUID.generate(), box => {
+            box.label.setValue(label)
+            box.icon.setValue(icon)
             const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
             if (isDefined(create)) {applyCreate(box, create, targets)}
             box.host.refer(host)

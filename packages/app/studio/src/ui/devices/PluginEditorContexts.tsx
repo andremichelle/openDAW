@@ -136,6 +136,7 @@ export namespace PluginEditorContexts {
             ui: {
                 knob: (parameter, options) => ControlBuilder.createKnob({
                     lifecycle, editing, midiLearning, adapter, parameter, anchor: options?.anchor ?? parameter.anchor, options: options?.guide,
+                    label: options?.label, color: isDefined(options?.color) ? Colors[options.color] : undefined,
                     style: isDefined(options?.offset) ? {marginTop: `${options.offset}em`} : undefined
                 }),
                 toggle: parameter => (
@@ -302,9 +303,14 @@ export namespace PluginEditorContexts {
                     const target = options?.last === true ? menu.last : menu.first
                     target.push(parent => entries().forEach(entry => parent.addMenuItem(PluginEditorMenus.itemOf(entry, shortcutOf))))
                 },
-                menuButton: (label, entries) => (
+                menuButton: (label, entries, options) => (
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
-                                appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>
+                                appearance={options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
+                                pointer={options?.pointer === true}>{label}</MenuButton>
+                ),
+                automation: (parameter, element) => (
+                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                       tracks={unit().tracks} parameter={parameter}>{element}</AutomationControl>
                 ),
                 valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
                 contextMenu: (element, entries, exclusive) => ContextMenu.subscribe(element, collector => {

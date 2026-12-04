@@ -113,6 +113,9 @@ export namespace PluginEditorContext {
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: {
             readonly anchor?: unitValue
             readonly offset?: number
+            // the title above the knob, the parameter's name unless given
+            readonly label?: string
+            readonly color?: keyof typeof Colors
             readonly guide?: ValueGuide.Options
         }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
@@ -182,7 +185,12 @@ export namespace PluginEditorContext {
         libraryMenu(pointer: PointerField, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
-        menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
+        // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
+        menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
+                   options?: { readonly colored?: boolean, readonly pointer?: boolean }): HTMLElement
+        // the parameter's automation and MIDI learn menu on any element
+        automation(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
+                   element: HTMLElement): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
         // `exclusive` keeps the menus of the elements around it closed

@@ -31,12 +31,6 @@ export namespace DeviceBoxes {
     const MID_SIDE_ENTRY_COUNT = 2
     const FREQUENCY_SPLIT_ENTRY_COUNT = 4
 
-    // the project boxes a plugin's plugin.json may refer a new device to, as the studio's factories name them
-    const projectTargets = (boxGraph: BoxGraph): Readonly<Record<string, Optional<Box>>> => {
-        const rootBox = boxGraph.boxes().find((box): box is RootBox => isInstanceOf(box, RootBox))
-        return {groove: rootBox?.groove.targetVertex.mapOr(target => target.box, undefined)}
-    }
-
     export const MIDIEffectLabels: Record<keyof MIDIEffects, string> = {
         Arpeggio: "Arpeggio",
         Pitch: "Pitch",
@@ -153,7 +147,7 @@ export namespace DeviceBoxes {
             "MIDIOutputDeviceBox", "TapeDeviceBox", "NeonDeviceBox", "TubularDeviceBox", "SurgeonDeviceBox", "CubedDeviceBox", "GuitarDeviceBox", "ApparatDeviceBox",
             "OpenDrumKickDeviceBox", "OpenDrumSnareDeviceBox", "OpenDrumClapDeviceBox", "OpenDrumTomDeviceBox",
             "OpenDrumRimDeviceBox", "OpenDrumHatDeviceBox", "OpenDrumShakerDeviceBox", "OpenDrumCymbalDeviceBox",
-            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox",
+            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox", "KorpusDeviceBox",
             "InstrumentCompositeBox"]
             .includes(boxName)
 
@@ -172,7 +166,7 @@ export namespace DeviceBoxes {
         const label = MIDIEffectLabels[key]
         switch (key) {
             case "Arpeggio":
-                return PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "FxBundler":
                 return MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {
                     box.label.setValue(label)
@@ -180,19 +174,19 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Pitch":
-                return PluginDevices.createStockEffect(boxGraph, "PitchDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "PitchDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "NoteFilter":
-                return PluginDevices.createStockEffect(boxGraph, "NoteFilterDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "NoteFilterDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "ScaleMatrix":
-                return PluginDevices.createStockEffect(boxGraph, "ScaleMatrixDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ScaleMatrixDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "ChordKeys":
-                return PluginDevices.createStockEffect(boxGraph, "ChordKeysDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ChordKeysDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Euclid":
-                return PluginDevices.createStockEffect(boxGraph, "EuclidDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "EuclidDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Velocity":
-                return PluginDevices.createStockEffect(boxGraph, "VelocityDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "VelocityDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Zeitgeist":
-                return PluginDevices.createStockEffect(boxGraph, "ZeitgeistDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ZeitgeistDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Spielwerk":
                 return SpielwerkDeviceBox.create(boxGraph, UUID.generate(), box => {
                     box.label.setValue(label)
@@ -211,41 +205,41 @@ export namespace DeviceBoxes {
         const label = AudioEffectLabels[key]
         switch (key) {
             case "Autotune":
-                return PluginDevices.createStockEffect(boxGraph, "AutotuneDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "AutotuneDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Compressor":
-                return PluginDevices.createStockEffect(boxGraph, "CompressorDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "CompressorDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Convolver":
-                return PluginDevices.createStockEffect(boxGraph, "ConvolverDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ConvolverDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Corrode":
-                return PluginDevices.createStockEffect(boxGraph, "CorrodeDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "CorrodeDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Crusher":
-                return PluginDevices.createStockEffect(boxGraph, "CrusherDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "CrusherDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Tuner":
-                return PluginDevices.createStockEffect(boxGraph, "TunerDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "TunerDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "DattorroReverb":
-                return PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Delay":
-                return PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Fold":
-                return PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Gate":
-                return PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Maximizer":
-                return PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "NeuralAmp":
-                return PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Revamp":
-                return PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Reverb":
-                return PluginDevices.createStockEffect(boxGraph, "ReverbDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "ReverbDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "StereoTool":
-                return PluginDevices.createStockEffect(boxGraph, "StereoToolDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "StereoToolDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Tidal":
-                return PluginDevices.createStockEffect(boxGraph, "TidalDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "TidalDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Vocoder":
-                return PluginDevices.createStockEffect(boxGraph, "VocoderDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "VocoderDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Waveshaper":
-                return PluginDevices.createStockEffect(boxGraph, "WaveshaperDeviceBox", host, index, label, projectTargets(boxGraph))
+                return PluginDevices.createStockEffect(boxGraph, "WaveshaperDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Sink":
                 return AudioSinkDeviceBox.create(boxGraph, UUID.generate(), box => {
                     box.label.setValue(label)

@@ -33,11 +33,19 @@ import {
     SoundfontFileBox,
     TapeDeviceBox,
     VaporisateurDeviceBox,
-    KorpusDeviceBox,
     NoopInstrumentBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
-import {BooleanField, Box, IndexedBox, Int32Field, PointerField, PointerTypes, StringField} from "@opendaw/lib-box"
+import {
+    BooleanField,
+    Box,
+    IndexedBox,
+    InstrumentDeviceSchemaBox,
+    Int32Field,
+    PointerField,
+    PointerTypes,
+    StringField
+} from "@opendaw/lib-box"
 import {ClassicWaveform, Guitar as DSPGuitar} from "@opendaw/lib-dsp"
 import {VoicingMode} from "@opendaw/studio-enums"
 import {
@@ -126,57 +134,27 @@ import {DeviceBoxes} from "./DeviceBoxes"
 import {AnyMIDIEffectImpl, MIDIEffectImpls} from "./MIDIEffects"
 import {AnyAudioEffectImpl, AudioEffectImpls} from "./AudioEffects"
 import {ScriptSupport} from "./ScriptDevices"
+import {InstrumentDeviceBox, InstrumentFacade} from "./InstrumentFacade"
+import {AnyPluginInstrumentImpl, PluginInstrumentImpls} from "./PluginInstrumentImpls"
 import {Facades} from "../Facades"
 import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
-
-export type InstrumentDeviceBox = Box & {
-    readonly host: PointerField<PointerTypes>
-    readonly label: StringField<PointerTypes>
-    readonly icon: StringField<PointerTypes>
-    readonly enabled: BooleanField<PointerTypes>
-    readonly minimized: BooleanField<PointerTypes>
-}
-
-export abstract class InstrumentFacade<B extends InstrumentDeviceBox = InstrumentDeviceBox> extends Facade<B> {
-    abstract readonly key: keyof Instruments | UnsupportedInstrument["key"]
-    declare label: string
-    declare icon: string
-    declare enabled: boolean
-    declare minimized: boolean
-
-    protected constructor(context: Context, box: B) {
-        super(context, box)
-        this.bind({label: box.label, icon: box.icon, enabled: box.enabled, minimized: box.minimized})
-    }
-
-    get audioUnit(): InstrumentAudioUnit {return Facades.audioUnitOf(this.context, this.box) as InstrumentAudioUnit}
-
-    remove(): void {
-        const hostBox = this.box.host.targetVertex.unwrap("instrument has no host").box
-        if (hostBox instanceof InstrumentCompositeCellBox) {
-            InstrumentCompositeLayerImpl.wrap(this.context, hostBox).remove()
-        } else {
-            this.audioUnit.remove()
-        }
-    }
-}
 
 export type AnyInstrumentImpl =
     | VaporisateurImpl | PlayfieldImpl | NanoImpl | SamplerImpl | SoundfontImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
     | GuitarImpl
     | OpenDrumKickImpl | OpenDrumSnareImpl | OpenDrumClapImpl | OpenDrumTomImpl | OpenDrumRimImpl | OpenDrumHatImpl
     | OpenDrumShakerImpl | OpenDrumCymbalImpl | OpenDrumBellImpl | OpenDrumPercImpl
-    | ApparatImpl | InstrumentCompositeImpl | UnsupportedInstrumentImpl
+    | ApparatImpl | InstrumentCompositeImpl | UnsupportedInstrumentImpl | AnyPluginInstrumentImpl
 
-type UnsupportedInstrumentBox = WclapInstrumentBox | KorpusDeviceBox | NoopInstrumentBox
+type UnsupportedInstrumentBox = WclapInstrumentBox | NoopInstrumentBox
 
 export class UnsupportedInstrumentImpl extends InstrumentFacade<UnsupportedInstrumentBox> implements UnsupportedInstrument {
     readonly key: UnsupportedInstrument["key"]
 
     constructor(context: Context, box: UnsupportedInstrumentBox) {
         super(context, box)
-        this.key = box instanceof WclapInstrumentBox ? "WebCLAP" : box instanceof KorpusDeviceBox ? "Korpus" : "Noop"
+        this.key = box instanceof WclapInstrumentBox ? "WebCLAP" : "Noop"
     }
 }
 
@@ -1481,6 +1459,10 @@ export class OpenDrumPercImpl extends InstrumentFacade<OpenDrumPercDeviceBox> im
 
 export namespace InstrumentImpls {
     export const wrap = (context: Context, box: Box): AnyInstrumentImpl => context.facade(box, () => {
+        if (box instanceof InstrumentDeviceSchemaBox) {
+            const plugin = PluginInstrumentImpls.create(context, box)
+            if (plugin.nonEmpty()) {return plugin.unwrap()}
+        }
         if (box instanceof VaporisateurDeviceBox) {return new VaporisateurImpl(context, box)}
         if (box instanceof PlayfieldDeviceBox) {return new PlayfieldImpl(context, box)}
         if (box instanceof NanoDeviceBox) {return new NanoImpl(context, box)}
@@ -1512,6 +1494,6 @@ export namespace InstrumentImpls {
     export const isBox = (box: Box): box is InstrumentDeviceBox => DeviceBoxes.isInstrumentBox(box.name)
 
     export const isUnsupportedBox = (box: Box): box is UnsupportedInstrumentBox =>
-        box instanceof WclapInstrumentBox || box instanceof KorpusDeviceBox || box instanceof NoopInstrumentBox
+        box instanceof WclapInstrumentBox || box instanceof NoopInstrumentBox
 
 }

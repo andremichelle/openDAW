@@ -43,7 +43,6 @@ import {ScriptBufferChunkBox} from "./audio-effects/ScriptBufferChunkBox"
 import {SpielwerkDeviceBox} from "./midi-effects/SpielwerkDeviceBox"
 import {ApparatDeviceBox} from "./instruments/ApparatDeviceBox"
 import {CubedDeviceBox} from "./instruments/CubedDeviceBox"
-import {KorpusDeviceBox} from "./instruments/KorpusDeviceBox"
 import {GuitarDeviceBox} from "./instruments/GuitarDeviceBox"
 import {NoopInstrumentBox} from "./instruments/NoopInstrumentBox"
 import {InstrumentCompositeBox} from "./instruments/InstrumentCompositeBox"
@@ -106,7 +105,6 @@ export const DeviceDefinitions = [
     SpielwerkDeviceBox,
     ApparatDeviceBox,
     CubedDeviceBox,
-    KorpusDeviceBox,
     GuitarDeviceBox,
     NoopInstrumentBox,
     InstrumentCompositeBox,

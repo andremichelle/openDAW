@@ -1,7 +1,7 @@
+import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     ApparatDeviceBox,
     CubedDeviceBox,
-    KorpusDeviceBox,
     GuitarDeviceBox,
     NeonDeviceBox,
     TubularDeviceBox,
@@ -30,7 +30,7 @@ import {
 export type InstrumentBox =
     | ApparatDeviceBox
     | CubedDeviceBox
-    | KorpusDeviceBox
+    | InstrumentDeviceSchemaBox
     | GuitarDeviceBox
     | TapeDeviceBox
     | VaporisateurDeviceBox
