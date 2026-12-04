@@ -1,5 +1,5 @@
 import css from "./PluginEditorContexts.sass?inline"
-import {asInstanceOf, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Provider, Subscription} from "@opendaw/lib-std"
+import {asInstanceOf, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription} from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
@@ -41,6 +41,8 @@ import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
+import {Column} from "@/ui/devices/Column"
+import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
@@ -51,7 +53,7 @@ const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groov
 // house components (plans/opendaw-plugin-fold.md, section 3).
 export namespace PluginEditorContexts {
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
-                           box: DeviceSchemaBox, deviceHost: DeviceHost): PluginEditorContext => {
+                           box: DeviceSchemaBox, deviceHost: DeviceHost, menu: Array<Procedure<MenuItem>>): PluginEditorContext => {
         const {project} = service
         const {editing, midiLearning, engine, boxGraph, liveStreamReceiver, api} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
@@ -161,11 +163,37 @@ export namespace PluginEditorContexts {
                 numberInput: (field, options) => (
                     <NumberInput lifecycle={lifecycle} model={EditWrapper.forValue(editing, field)} step={options?.step}/>
                 ),
-                checkbox: (field, label) => (
-                    <Checkbox lifecycle={lifecycle} model={EditWrapper.forValue(editing, field)} appearance={{framed: true}}>
-                        <span>{label}</span>
-                    </Checkbox>
+                checkbox: (target, content, options) => {
+                    const automatable = target instanceof AutomatableParameterFieldAdapter
+                    const checkbox: HTMLElement = (
+                        <Checkbox lifecycle={lifecycle}
+                                  model={automatable ? EditWrapper.forAutomatableParameter(editing, target) : EditWrapper.forValue(editing, target)}
+                                  appearance={{
+                                      framed: options?.framed ?? true, cursor: "pointer",
+                                      color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
+                                  }}>
+                            {typeof content === "string" ? <span>{content}</span> : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
+                        </Checkbox>
+                    )
+                    const control: HTMLElement = isDefined(options?.title) ? (
+                        <Column ems={options.rows ?? LKR} color={Colors.cream}>
+                            <h5>{options.title}</h5>
+                            {checkbox}
+                        </Column>
+                    ) : checkbox
+                    return automatable ? (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={target}>{control}</AutomationControl>
+                    ) : control
+                },
+                column: (title, content, options) => (
+                    <Column ems={options?.rows ?? LKR} color={Colors[options?.color ?? "cream"]}>
+                        <h5>{title}</h5>
+                        {content}
+                    </Column>
                 ),
+                deviceMenu: entries => {menu.push(parent => entries().forEach(entry => parent.addMenuItem(PluginEditorMenus.itemOf(entry, shortcutOf))))},
                 menuButton: (label, entries) => (
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
                                 appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>
@@ -189,8 +217,8 @@ export namespace PluginEditorContexts {
                 isPlaying: engine.isPlaying,
                 position: engine.position,
                 nextBar: () => PatternSwitch.at(project),
-                integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(box.address.append(key), procedure),
-                floats: (key, procedure) => liveStreamReceiver.subscribeFloats(box.address.append(key), procedure),
+                integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),
+                floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 audition: (pitch, velocity) => NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity),
                 noteName: note => unit().inputAdapter.flatMap(input =>
                     input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note)),

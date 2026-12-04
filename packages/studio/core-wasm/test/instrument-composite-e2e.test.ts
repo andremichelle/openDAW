@@ -3,10 +3,8 @@
 // of pitch / 240 (pitch 60 = 0.25). So a channel's level identifies the layer, its pitch and its gain.
 import {describe, expect, it} from "vitest"
 import {Procedure, UUID} from "@opendaw/lib-std"
-import {BoxGraph, DeviceFields, Int32Field} from "@opendaw/lib-box"
-import {
-    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, StereoToolDeviceBox, TrackBox, ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {BoxGraph, DeviceFields, Int32Field, Float32Field} from "@opendaw/lib-box"
+import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox, ZeitgeistDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -183,10 +181,10 @@ describe("instrument composite end to end", () => {
             const composite = compositeOf(scene)
             const layerA = createLayer(scene.graph, composite, 0, "left")
             createLayer(scene.graph, composite, 1, "right")
-            StereoToolDeviceBox.create(scene.graph, UUID.generate(), box => {
+            PluginDevices.createEffect(scene.graph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(layerA.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(-6.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(-6.0)
             })
         })
         const {left, right} = session.render(200)
@@ -225,10 +223,10 @@ describe("instrument composite end to end", () => {
                 box.composite.refer(stack.entries)
                 box.index.setValue(0)
             })
-            StereoToolDeviceBox.create(scene.graph, UUID.generate(), box => {
+            PluginDevices.createEffect(scene.graph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entry.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(-6.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(-6.0)
             })
         })
         const {left, right} = session.render(200)
@@ -349,10 +347,10 @@ describe("instrument composite end to end", () => {
             } else {
                 createSynth(scene.graph, scene.unit.input, "both")
             }
-            StereoToolDeviceBox.create(scene.graph, UUID.generate(), box => {
+            PluginDevices.createEffect(scene.graph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(scene.unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(-24.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(-24.0)
             })
         }
         for (const flags of [FLAGS_DEFAULT, FLAGS_NO_FX, FLAGS_INSTRUMENT, FLAGS_NO_STRIP]) {

@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {CaptureAudioBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoCompositeBox, MidSideCompositeBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
+import {CaptureAudioBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoCompositeBox, MidSideCompositeBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
@@ -35,7 +35,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             box.index.setValue(1)
             box.gain.setValue(-2.0)
         })
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(entryA.audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(entryA.audioEffects))
         PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => box.host.refer(entryB.audioEffects))
         boxGraph.endTransaction()
         return PresetEncoder.encodeEffects([composite], PresetHeader.ChainKind.Audio) as ArrayBuffer
@@ -62,7 +62,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             expect(entry.composite.targetVertex.unwrap("entry.composite").box).toBe(composites[0])
         }
         // Each nested effect is still hosted by its OWN entry — not re-hosted onto the unit's chain.
-        const stereoTool = boxGraph.boxes().find(box => box instanceof StereoToolDeviceBox)
+        const stereoTool = boxGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox"))
         const crusher = boxGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox"))
         const stereoHost = stereoTool?.host.targetVertex.unwrap("stereoTool.host").box
         const crusherHost = crusher?.host.targetVertex.unwrap("crusher.host").box
@@ -138,7 +138,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             box.composite.refer(split.entries)
             box.index.setValue(1)
         })
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(left.audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(left.audioEffects))
         boxGraph.endTransaction()
         const bytes = PresetEncoder.encodeEffects([split], PresetHeader.ChainKind.Audio) as ArrayBuffer
         const {boxGraph: targetGraph, targetUnit} = decodeChain(bytes)
@@ -148,7 +148,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         const entries = (targetGraph.boxes().filter(box => box instanceof AudioEffectCompositeCellBox) as AudioEffectCompositeCellBox[])
             .sort((a, b) => a.index.getValue() - b.index.getValue())
         expect(entries.map(entry => entry.index.getValue())).toStrictEqual([0, 1])
-        const stereoTool = targetGraph.boxes().find(box => box instanceof StereoToolDeviceBox) as StereoToolDeviceBox
+        const stereoTool = targetGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")) as EffectDeviceSchemaBox
         expect((stereoTool.host.targetVertex.unwrap("stereoTool.host").box as AudioEffectCompositeCellBox)
             .index.getValue(), "the nested effect stays hosted by the LEFT branch (index 0)").toBe(0)
     })
@@ -171,7 +171,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             box.composite.refer(split.entries)
             box.index.setValue(1)
         })
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(side.audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(side.audioEffects))
         boxGraph.endTransaction()
         const bytes = PresetEncoder.encodeEffects([split], PresetHeader.ChainKind.Audio) as ArrayBuffer
         const {boxGraph: targetGraph, targetUnit} = decodeChain(bytes)
@@ -181,7 +181,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         const entries = (targetGraph.boxes().filter(box => box instanceof AudioEffectCompositeCellBox) as AudioEffectCompositeCellBox[])
             .sort((a, b) => a.index.getValue() - b.index.getValue())
         expect(entries.map(entry => entry.index.getValue())).toStrictEqual([0, 1])
-        const stereoTool = targetGraph.boxes().find(box => box instanceof StereoToolDeviceBox) as StereoToolDeviceBox
+        const stereoTool = targetGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")) as EffectDeviceSchemaBox
         expect((stereoTool.host.targetVertex.unwrap("stereoTool.host").box as AudioEffectCompositeCellBox)
             .index.getValue(), "the nested effect stays hosted by the SIDE branch (index 1)").toBe(1)
     })
@@ -210,7 +210,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
             box.index.setValue(0)
             box.gain.setValue(-2.0)
         })
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(innerEntry.audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(innerEntry.audioEffects))
         boxGraph.endTransaction()
         const bytes = PresetEncoder.encodeEffects([outer], PresetHeader.ChainKind.Audio) as ArrayBuffer
         const {boxGraph: targetGraph, targetUnit} = decodeChain(bytes)
@@ -225,7 +225,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         const pastedInner = composites.find(box => box !== pastedOuter)!
         expect(pastedInner.host.targetVertex.unwrap("inner.host").box,
             "the inner composite stays hosted by the outer entry").toBe(pastedOuterEntry)
-        const stereoTool = targetGraph.boxes().find(box => box instanceof StereoToolDeviceBox) as StereoToolDeviceBox
+        const stereoTool = targetGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")) as EffectDeviceSchemaBox
         expect((stereoTool.host.targetVertex.unwrap("stereoTool.host").box as AudioEffectCompositeCellBox)
             .gain.getValue(), "the deepest effect stays hosted by the inner entry").toBe(-2.0)
     })
@@ -238,7 +238,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         source.boxGraph.beginTransaction()
         const sourceCapture = CaptureAudioBox.create(source.boxGraph, UUID.generate())
         const sourceUnit = AudioUnitFactory.create(source, AudioUnitType.Instrument, Option.wrap(sourceCapture))
-        const sourceEffect = StereoToolDeviceBox.create(source.boxGraph, UUID.generate(), box => {
+        const sourceEffect = PluginDevices.createEffect(source.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(sourceUnit.audioEffects)
             box.index.setValue(0)
         })
@@ -260,7 +260,7 @@ describe("PresetEncoder / PresetDecoder (composite subtree)", () => {
         const attempt = PresetDecoder.insertEffectChain(bytes, cell.audioEffects, 0, PresetHeader.ChainKind.Audio)
         boxGraph.endTransaction()
         expect(attempt.isFailure()).toBe(false)
-        const inserted = boxGraph.boxes().filter(box => box instanceof StereoToolDeviceBox)
+        const inserted = boxGraph.boxes().filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox"))
         expect(inserted.length).toBe(1)
         // The host field's OWNER box must be the branch cell, not the audio unit (the #report regression).
         const hostBox = inserted[0].host.targetVertex.unwrap("inserted.host").box

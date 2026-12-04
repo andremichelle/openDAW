@@ -123,7 +123,19 @@ export namespace PluginEditorContext {
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
         choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
         numberInput(field: PrimitiveField<number, PointerTypes>, options?: { readonly step?: number }): HTMLElement
-        checkbox(field: PrimitiveField<boolean, PointerTypes>, label: string): HTMLElement
+        // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
+        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean>, content: string | { readonly icon: string },
+                 options?: {
+                     readonly framed?: boolean
+                     readonly color?: keyof typeof Colors
+                     readonly activeColor?: keyof typeof Colors
+                     readonly title?: string
+                     readonly rows?: ReadonlyArray<number>
+                 }): HTMLElement
+        // the house column of a control: `title` above `content`, rows in em (the knob's by default)
+        column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
+        // entries the host shows first in the device's menu
+        deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>): void
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
@@ -148,9 +160,9 @@ export namespace PluginEditorContext {
         readonly position: ObservableValue<ppqn>
         // where a pattern change takes effect: the next bar while playing, none when stopped
         nextBar(): Option<ppqn>
-        // the integers or floats the device broadcasts on its address extended by `key`
-        integers(key: int, procedure: Procedure<Int32Array>): Subscription
-        floats(key: int, procedure: Procedure<Float32Array>): Subscription
+        // the integers or floats the device broadcasts on its address extended by `key`, on its own address without one
+        integers(key: Optional<int>, procedure: Procedure<Int32Array>): Subscription
+        floats(key: Optional<int>, procedure: Procedure<Float32Array>): Subscription
         // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned)
         audition(pitch: int, velocity: unitValue): Terminable
         // the name the unit's input gives a note (a Playfield pad), none for a plain instrument

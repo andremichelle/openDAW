@@ -17,7 +17,6 @@ import {
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     StereoCompositeBox,
-    StereoToolDeviceBox,
     TidalDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
@@ -59,7 +58,6 @@ import {
     SinkEffect,
     StereoSplitEffect,
     MidSideSplitEffect,
-    StereoToolEffect,
     TidalEffect,
     VocoderEffect,
     WerkstattEffect, UnsupportedAudioEffect,
@@ -113,7 +111,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 export type AnyAudioEffectImpl =
     | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | DattorroReverbEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
-    | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
+    | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
 
@@ -312,25 +310,6 @@ export class RevampEffectImpl extends AudioEffectFacade<RevampDeviceBox> impleme
             highPass: pass(box.highPass), lowShelf: shelf(box.lowShelf), lowBell: bell(box.lowBell),
             midBell: bell(box.midBell), highBell: bell(box.highBell), highShelf: shelf(box.highShelf),
             lowPass: pass(box.lowPass)
-        })
-    }
-}
-
-export class StereoToolEffectImpl extends AudioEffectFacade<StereoToolDeviceBox> implements StereoToolEffect {
-    readonly key = "StereoTool" as const
-    declare volume: float
-    declare panning: bipolar
-    declare stereo: bipolar
-    declare invertL: boolean
-    declare invertR: boolean
-    declare swap: boolean
-    declare panningMixing: Mixing
-
-    constructor(context: Context, box: StereoToolDeviceBox) {
-        super(context, box)
-        this.bind({
-            volume: box.volume, panning: box.panning, stereo: box.stereo, invertL: box.invertL,
-            invertR: box.invertR, swap: box.swap, panningMixing: box.panningMixing
         })
     }
 }
@@ -583,7 +562,6 @@ export namespace AudioEffectImpls {
         if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
-        if (box instanceof StereoToolDeviceBox) {return new StereoToolEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof TidalDeviceBox) {return new TidalEffectImpl(context, box)}
         if (box instanceof VocoderDeviceBox) {return new VocoderEffectImpl(context, box)}

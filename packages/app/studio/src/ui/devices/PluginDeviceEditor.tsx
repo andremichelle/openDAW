@@ -1,5 +1,5 @@
 import css from "./PluginDeviceEditor.sass?inline"
-import {Func, isDefined, Lifecycle, Optional} from "@opendaw/lib-std"
+import {Func, isDefined, Lifecycle, Optional, Procedure} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {DeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
@@ -7,6 +7,7 @@ import {
     DeviceHost, Devices, PluginAdapters, PluginCatalogue, PluginDeviceAdapter, PluginEditorContext, PluginMidiEffectAdapter
 } from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
+import {MenuItem} from "@opendaw/studio-core"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
@@ -34,15 +35,19 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
     const adapter: PluginDeviceAdapter = project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
     const {knobs, switches} = adapter.parameters
     const icon = PluginCatalogue.byBoxType(box.name).mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Effects)
+    const menu: Array<Procedure<MenuItem>> = []
     const plugin: Optional<HTMLElement> = box instanceof DeviceSchemaBox && isDefined(controls)
-        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost)) : undefined
+        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu)) : undefined
     return (
         <DeviceEditor lifecycle={lifecycle}
                       service={service}
                       adapter={adapter}
-                      populateMenu={parent => Devices.isEffect(adapter)
-                          ? MenuItems.forEffectDevice(parent, service, deviceHost, adapter)
-                          : MenuItems.forAudioUnitInput(parent, service, deviceHost)}
+                      populateMenu={parent => {
+                          menu.forEach(entries => entries(parent))
+                          return Devices.isEffect(adapter)
+                              ? MenuItems.forEffectDevice(parent, service, deviceHost, adapter)
+                              : MenuItems.forAudioUnitInput(parent, service, deviceHost)
+                      }}
                       populateControls={() => (
                           <div className={className}>
                               {plugin ?? (

@@ -666,29 +666,6 @@ export interface RevampEffect extends AudioEffect {
 }
 
 /**
- * Stereo imaging tool
- * @group Audio Effects
- */
-export interface StereoToolEffect extends AudioEffect {
-    /** Always "StereoTool" */
-    readonly key: "StereoTool"
-    /** Volume in dB (-72 to 12, default 0) */
-    volume: float
-    /** Pan (-1.0 to 1.0, default 0.0) */
-    panning: bipolar
-    /** Stereo width (-1.0 = mono, 0.0 = unchanged, 1.0 = wide, default 0.0) */
-    stereo: bipolar
-    /** Invert left channel phase (default false) */
-    invertL: boolean
-    /** Invert right channel phase (default false) */
-    invertR: boolean
-    /** Swap channels (default false) */
-    swap: boolean
-    /** Panning law */
-    panningMixing: Mixing
-}
-
-/**
  * Routes the signal at its chain position into a group or auxiliary bus (a 1:1 cable, unity into the bus).
  * `pass` is the level the chain continues at: -inf (default) means the unit sounds only through the bus,
  * 0 dB keeps a full copy on the chain. No target, or a disabled sink, sends nothing.
@@ -957,8 +934,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */
     "Revamp": RevampEffect
-    /** {@link StereoToolEffect} */
-    "StereoTool": StereoToolEffect
     /** {@link TidalEffect} */
     "Tidal": TidalEffect
     /** {@link VocoderEffect} */

@@ -5,7 +5,7 @@ import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CompressorDeviceBox, Groov
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {DeviceBoxUtils, Devices, InstrumentFactories, isModulatorBox, NoteEventFeatures, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoToolDeviceBox, UserInterfaceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import {ClipboardUtils} from "../ClipboardUtils"
 import {DevicesClipboard} from "./DevicesClipboardHandler"
 
@@ -178,12 +178,12 @@ describe("DevicesClipboardHandler", () => {
     }
 
     const addComposite = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox): {
-        composite: AudioEffectCompositeBox, entry: AudioEffectCompositeCellBox, nested: StereoToolDeviceBox
+        composite: AudioEffectCompositeBox, entry: AudioEffectCompositeCellBox, nested: EffectDeviceSchemaBox
     } => {
         const {boxGraph} = skeleton
         let composite!: AudioEffectCompositeBox
         let entry!: AudioEffectCompositeCellBox
-        let nested!: StereoToolDeviceBox
+        let nested!: EffectDeviceSchemaBox
         boxGraph.beginTransaction()
         composite = AudioEffectCompositeBox.create(boxGraph, UUID.generate(), box => {
             box.host.refer(audioUnit.audioEffects)
@@ -193,7 +193,7 @@ describe("DevicesClipboardHandler", () => {
             box.composite.refer(composite.entries)
             box.index.setValue(0)
         })
-        nested = StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+        nested = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(entry.audioEffects)
             box.index.setValue(0)
         })
@@ -353,7 +353,7 @@ describe("DevicesClipboardHandler", () => {
             expect(deps).toContain(entry)
             expect(deps).toContain(nested)
             expect(deps.filter(box => isInstanceOf(box, AudioEffectCompositeCellBox)).length).toBe(1)
-            expect(deps.filter(box => isInstanceOf(box, StereoToolDeviceBox)).length).toBe(1)
+            expect(deps.filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")).length).toBe(1)
         })
         it("round-trips: the pasted entry hosts the pasted effect, not the top host", () => {
             const sourceAU = createAudioUnit(source)
@@ -374,10 +374,10 @@ describe("DevicesClipboardHandler", () => {
                 .map(pointer => pointer.box as AudioEffectCompositeCellBox)
             expect(pastedEntries.length).toBe(1)
             expect(pastedEntries[0].audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, StereoToolDeviceBox)).length,
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "StereoToolDeviceBox")).length,
             "the nested effect came along, hosted by the entry").toBe(1)
             expect(targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, StereoToolDeviceBox)).length,
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "StereoToolDeviceBox")).length,
             "and was NOT flattened onto the top host").toBe(0)
         })
         it("re-indexes only the top-level composite on paste, so it lands before the following device", () => {
@@ -402,7 +402,7 @@ describe("DevicesClipboardHandler", () => {
             expect(pastedComposite.index.getValue(), "and sits before the following device")
                 .toBeLessThan(existing.index.getValue())
             const pastedNested = target.boxGraph.boxes()
-                .find(box => box instanceof StereoToolDeviceBox) as StereoToolDeviceBox
+                .find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")) as EffectDeviceSchemaBox
             expect(pastedNested.index.getValue(),
                 "the nested effect keeps its in-entry index, not a top-level slot").toBe(0)
         })
@@ -1833,7 +1833,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const {composite, nested} = addComposite(source, audioUnit)
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, nested.volume)
+                const modulation = assign(source, modulator, DeviceFields.typed(nested, "volume", Float32Field))
                 const deps = collectDeviceDependencies(composite, source.boxGraph)
                 expect(deps).toContain(modulation)
                 expect(deps).toContain(modulator)

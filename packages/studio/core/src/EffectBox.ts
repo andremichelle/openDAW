@@ -20,7 +20,6 @@ import {
     WclapDeviceBox,
     WclapMidiEffectBox,
     RevampDeviceBox,
-    StereoToolDeviceBox,
     TidalDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
@@ -36,7 +35,7 @@ import {
 export type EffectBox =
     | ArpeggioDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
-    | MaximizerDeviceBox | DelayDeviceBox | RevampDeviceBox | StereoToolDeviceBox | TidalDeviceBox
+    | MaximizerDeviceBox | DelayDeviceBox | RevampDeviceBox | TidalDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
     | AutotuneDeviceBox | ConvolverDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox

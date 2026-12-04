@@ -167,6 +167,29 @@ export interface ReverbEffect extends AudioEffect {
 }
 
 /**
+ * Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width.
+ * @group Audio Effects
+ */
+export interface StereoToolEffect extends AudioEffect {
+    /** Always "StereoTool" */
+    readonly key: "StereoTool"
+    /** volume */
+    volume: float
+    /** panning */
+    panning: bipolar
+    /** stereo */
+    stereo: bipolar
+    /** invert-l */
+    invertL: boolean
+    /** invert-r */
+    invertR: boolean
+    /** swap */
+    swap: boolean
+    /** panning-mixing */
+    panningMixing: int
+}
+
+/**
  * Tune monophonic instruments with target, strobe and pitch-history views
  * @group Audio Effects
  */
@@ -240,6 +263,8 @@ export interface PluginAudioEffects {
     "Fold": FoldEffect
     /** {@link ReverbEffect} */
     "Reverb": ReverbEffect
+    /** {@link StereoToolEffect} */
+    "StereoTool": StereoToolEffect
     /** {@link TunerEffect} */
     "Tuner": TunerEffect
     /** {@link WaveshaperEffect} */

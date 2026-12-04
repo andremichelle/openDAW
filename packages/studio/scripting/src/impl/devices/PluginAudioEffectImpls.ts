@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {CorrodeEffect, CrusherEffect, FoldEffect, ReverbEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
+import type {CorrodeEffect, CrusherEffect, FoldEffect, ReverbEffect, StereoToolEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -41,6 +41,17 @@ export class ReverbEffectImpl extends PluginAudioEffectImpl implements ReverbEff
     declare dry: float
 }
 
+export class StereoToolEffectImpl extends PluginAudioEffectImpl implements StereoToolEffect {
+    declare readonly key: "StereoTool"
+    declare volume: float
+    declare panning: bipolar
+    declare stereo: bipolar
+    declare invertL: boolean
+    declare invertR: boolean
+    declare swap: boolean
+    declare panningMixing: int
+}
+
 export class TunerEffectImpl extends PluginAudioEffectImpl implements TunerEffect {
     declare readonly key: "Tuner"
     declare reference: float
@@ -60,7 +71,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = CorrodeEffectImpl | CrusherEffectImpl | FoldEffectImpl | ReverbEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = CorrodeEffectImpl | CrusherEffectImpl | FoldEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -71,6 +82,7 @@ export namespace PluginAudioEffectImpls {
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))
             case "ReverbDeviceBox": return Option.wrap(new ReverbEffectImpl(context, box, "Reverb", audioUnitOf))
+            case "StereoToolDeviceBox": return Option.wrap(new StereoToolEffectImpl(context, box, "StereoTool", audioUnitOf))
             case "TunerDeviceBox": return Option.wrap(new TunerEffectImpl(context, box, "Tuner", audioUnitOf))
             case "WaveshaperDeviceBox": return Option.wrap(new WaveshaperEffectImpl(context, box, "Waveshaper", audioUnitOf))
             default: return Option.None

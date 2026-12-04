@@ -1,6 +1,7 @@
 {
     "id": "opendaw.stereo-tool",
     "key": "StereoTool",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Stereo Tool",
     "icon": "Stereo",
@@ -13,5 +14,6 @@
         "mixing"
     ],
     "boxType": "StereoToolDeviceBox",
-    "module": "device_stereo_tool.wasm"
+    "module": "device_stereo_tool.wasm",
+    "editor": "editor.js"
 }

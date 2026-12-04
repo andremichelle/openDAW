@@ -108,7 +108,6 @@ import {
     SoundfontDeviceBox,
     SoundfontFileBox,
     SpielwerkDeviceBox,
-    StereoToolDeviceBox,
     TapeDeviceBox,
     TidalDeviceBox,
     TimelineBox,
@@ -192,7 +191,6 @@ import {SamplerModulationBoxAdapter} from "./devices/instruments/Sampler/Sampler
 import {PlayfieldDeviceBoxAdapter} from "./devices/instruments/PlayfieldDeviceBoxAdapter"
 import {InstrumentCompositeBoxAdapter} from "./devices/instruments/InstrumentCompositeBoxAdapter"
 import {InstrumentCompositeCellBoxAdapter} from "./devices/instruments/InstrumentComposite/InstrumentCompositeCellBoxAdapter"
-import {StereoToolDeviceBoxAdapter} from "./devices/audio-effects/StereoToolDeviceBoxAdapter"
 import {AudioSinkDeviceBoxAdapter} from "./devices/audio-effects/AudioSinkDeviceBoxAdapter"
 import {PlayfieldSampleBoxAdapter} from "./devices/instruments/Playfield/PlayfieldSampleBoxAdapter"
 import {AudioEffectCompositeBoxAdapter} from "./devices/audio-effects/AudioEffectCompositeBoxAdapter"
@@ -405,7 +403,6 @@ export class BoxAdapters implements Terminable {
             visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => new SoundfontDeviceBoxAdapter(this.#context, box),
             visitSoundfontFileBox: (box: SoundfontFileBox) => new SoundfontFileBoxAdapter(this.#context, box),
             visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => new SpielwerkDeviceBoxAdapter(this.#context, box),
-            visitStereoToolDeviceBox: (box: StereoToolDeviceBox) => new StereoToolDeviceBoxAdapter(this.#context, box),
             visitAudioSinkDeviceBox: (box: AudioSinkDeviceBox) => new AudioSinkDeviceBoxAdapter(this.#context, box),
             visitTapeDeviceBox: (box: TapeDeviceBox) => new TapeDeviceBoxAdapter(this.#context, box),
             visitTimelineBox: (box: TimelineBox) => new TimelineBoxAdapter(this.#context, box),

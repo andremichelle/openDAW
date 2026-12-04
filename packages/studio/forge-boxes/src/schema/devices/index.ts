@@ -27,7 +27,6 @@ import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
 import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
 import {SamplerGroupBox} from "./instruments/SamplerGroupBox"
 import {SamplerModulationBox} from "./instruments/SamplerModulationBox"
-import {StereoToolDeviceBox} from "./audio-effects/StereoToolDeviceBox"
 import {ZeitgeistDeviceBox} from "./midi-effects/ZeitGeistDeviceBox"
 import {UnknownAudioEffectDevice} from "./audio-effects/UnknownAudioEffectDevice"
 import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
@@ -81,7 +80,6 @@ export const DeviceDefinitions = [
     UnknownMidiEffectDevice,
     DeviceInterfaceKnobBox,
     ModularDeviceBox,
-    StereoToolDeviceBox,
     MaximizerDeviceBox,
     MasteringDeviceBox,
     CompressorDeviceBox,

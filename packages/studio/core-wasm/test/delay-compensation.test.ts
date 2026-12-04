@@ -3,13 +3,14 @@
 // sits on one path. Uncompensated the master shows two impulses 240 frames apart, compensated a single one.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, CompressorDeviceBox, DelayDeviceBox, MidSideCompositeBox, StereoToolDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, CompressorDeviceBox, DelayDeviceBox, MidSideCompositeBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {leftChannel} from "./helpers/effect-harness"
 import {build, busUnit, delayScript, impulseUnit, neutralCompressor, peaks, registerWerkstatt, start} from "./helpers/compensation-harness"
 import {readSignalGraph, settleCompensation} from "../src/engine-exports"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 describe("plugin delay compensation", () => {
     it("aligns two tracks at the master when one has look-ahead", async () => {
@@ -79,12 +80,12 @@ describe("plugin delay compensation", () => {
     it("aligns the mid entry of a mid/side split with a latent side entry (hard left impulse feeds both)", async () => {
         const source = build((skeleton, scripts) => {
             const unit = impulseUnit(skeleton, 1, scripts)
-            StereoToolDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(skeleton.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(0.0)
-                box.panning.setValue(-1.0)
-                box.stereo.setValue(0.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(-1.0)
+                DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
             })
             const composite = MidSideCompositeBox.create(skeleton.boxGraph, UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)

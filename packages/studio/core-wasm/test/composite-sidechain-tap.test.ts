@@ -11,10 +11,12 @@
 // its main input and the two renders would match.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, CompressorDeviceBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, CompressorDeviceBox} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 // A composite on the unit's audio chain whose one entry reduces the signal (-24 dB) then compresses it. When
 // `sidechainToInput` is set, the compressor detects on the composite INPUT instead of its own quiet main.
@@ -31,12 +33,12 @@ const compositeWithSidechainedCompressor = (sidechainToInput: boolean): BoxGraph
             box.index.setValue(0)
         })
         // Reduce the entry signal so the compressor's MAIN input is far below the composite INPUT.
-        StereoToolDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(entry.audioEffects)
             box.index.setValue(0)
-            box.volume.setValue(-24.0)
-            box.panning.setValue(0.0)
-            box.stereo.setValue(0.0)
+            DeviceFields.typed(box, "volume", Float32Field).setValue(-24.0)
+            DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
         })
         const compressor = CompressorDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(entry.audioEffects)

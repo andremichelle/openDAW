@@ -38,7 +38,6 @@ import {
     RevampDeviceBox,
     SoundfontDeviceBox,
     SpielwerkDeviceBox,
-    StereoToolDeviceBox,
     TapeDeviceBox,
     TidalDeviceBox,
     UnknownAudioEffectDeviceBox,
@@ -104,7 +103,6 @@ import {
     RevampDeviceBoxAdapter,
     SoundfontDeviceBoxAdapter,
     SpielwerkDeviceBoxAdapter,
-    StereoToolDeviceBoxAdapter,
     TapeDeviceBoxAdapter,
     TidalDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
@@ -438,12 +436,6 @@ export namespace DeviceEditorFactory {
                                                 .adapterFor(box, FrequencySplitBoxAdapter)}
                                             deviceHost={deviceHost}/>
             ),
-            visitStereoToolDeviceBox: (box: StereoToolDeviceBox) => LazyEditor.of(lifecycle, () => import("./audio-effects/StereoToolDeviceEditor"), ({StereoToolDeviceEditor}) => (
-                <StereoToolDeviceEditor lifecycle={lifecycle}
-                                        service={service}
-                                        adapter={service.project.boxAdapters.adapterFor(box, StereoToolDeviceBoxAdapter)}
-                                        deviceHost={deviceHost}/>
-            )),
             visitAudioSinkDeviceBox: (box: AudioSinkDeviceBox) => (
                 <AudioSinkDeviceEditor lifecycle={lifecycle}
                                        service={service}

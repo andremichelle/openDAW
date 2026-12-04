@@ -3,7 +3,7 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     DeviceHost, Devices, AudioEffectCompositeBoxAdapter, FrequencySplitBoxAdapter, MidSideCompositeBoxAdapter, StereoCompositeBoxAdapter, AudioEffectCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, PluginDevices
 } from "@opendaw/studio-adapters"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, FrequencySplitBox, MidSideCompositeBox, StereoCompositeBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, FrequencySplitBox, MidSideCompositeBox, StereoCompositeBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
@@ -50,7 +50,7 @@ describe("Composite adapters", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(1)
             })
-            const nested = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nested = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })
@@ -127,7 +127,7 @@ describe("Composite adapters", () => {
                 box.host.refer(chain)
                 box.index.setValue(1)
             })
-            const stereoTool = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const stereoTool = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(chain)
                 box.index.setValue(2)
             })
@@ -160,7 +160,7 @@ describe("Composite adapters", () => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(0)
             })
-            const nestedB = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nestedB = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(1)
             })
@@ -354,7 +354,7 @@ describe("Deleting a composite entry", () => {
             const entryA = make(0, -1.0)
             make(1, -2.0)
             make(2, -3.0)
-            const nestedInA = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nestedInA = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })
@@ -403,7 +403,7 @@ describe("Deleting an entry while the list re-renders", () => {
             const entryA = make(0, -1.0)
             make(1, -2.0)
             make(2, -3.0)
-            StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })

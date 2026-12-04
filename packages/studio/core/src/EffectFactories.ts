@@ -30,7 +30,6 @@ import {
     WclapMidiEffectBox,
     RevampDeviceBox,
     StereoCompositeBox,
-    StereoToolDeviceBox,
     AudioSinkDeviceBox,
     TidalDeviceBox,
     SpielwerkDeviceBox,
@@ -212,8 +211,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "StereoToolDeviceBox",
-        create: ({boxGraph}, hostField, index): StereoToolDeviceBox =>
-            StereoToolDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Stereo Tool")
                 box.index.setValue(index)
                 box.host.refer(hostField)
