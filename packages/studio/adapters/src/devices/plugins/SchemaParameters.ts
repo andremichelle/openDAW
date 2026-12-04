@@ -1,5 +1,15 @@
 import {MidiKeys} from "@opendaw/lib-dsp"
-import {clamp, isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping, panic} from "@opendaw/lib-std"
+import {
+    clamp,
+    isAbsent,
+    isDefined,
+    Option,
+    Optional,
+    StringMapping,
+    Strings,
+    ValueMapping,
+    panic
+} from "@opendaw/lib-std"
 import {
     AnyField,
     BooleanField,

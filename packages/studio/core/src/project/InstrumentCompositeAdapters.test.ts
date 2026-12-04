@@ -3,7 +3,19 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     AudioEffectCompositeCellBoxAdapter, AudioUnitBoxAdapter, DeviceHost, Devices,
     InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
-import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, TrackBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioUnitBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NanoDeviceBox,
+    NoteClipBox,
+    NoteEventCollectionBox,
+    TrackBox,
+    WerkstattParameterBox
+} from "@opendaw/studio-boxes"
 import {Box} from "@opendaw/lib-box"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
 import type {ProjectEnv} from "./ProjectEnv"

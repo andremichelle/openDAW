@@ -1,7 +1,15 @@
 import {beforeAll, describe, expect, it} from "vitest"
 import {installStockMigrations} from "../plugins/StockMigrations.test-helper"
 import {Option, UUID, ValueMapping} from "@opendaw/lib-std"
-import {AudioUnitBox, CaptureMidiBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    CaptureMidiBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"

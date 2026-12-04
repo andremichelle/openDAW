@@ -1,3 +1,4 @@
+import {RevampBands} from "../RevampBands"
 import {
     Arrays,
     asInstanceOf,
@@ -11,7 +12,16 @@ import {
 } from "@opendaw/lib-std"
 import {Xml} from "@opendaw/lib-xml"
 import {dbToGain, ppqn, PPQN, seconds, TimeBase, ValueEvent, WavFile} from "@opendaw/lib-dsp"
-import {Address, BooleanField, Box, Field, IndexedBox, Int32Field, StringField, EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {
+    Address,
+    BooleanField,
+    Box,
+    Field,
+    IndexedBox,
+    Int32Field,
+    StringField,
+    EffectDeviceSchemaBox
+} from "@opendaw/lib-box"
 import {
     ApplicationSchema,
     ArrangementSchema,
@@ -60,7 +70,32 @@ import {
     WarpsSchema
 } from "@opendaw/lib-dawproject"
 import {AudioSendRouting, AudioUnitType} from "@opendaw/studio-enums"
-import {AudioBusBox, AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, AuxSendBox, BoxVisitor, MarkerBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SignatureEventBox, TimelineBox, TrackBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, WarpMarkerBox, WclapParameterBox} from "@opendaw/studio-boxes"
+import {
+    AudioBusBox,
+    AudioClipBox,
+    AudioFileBox,
+    AudioPitchStretchBox,
+    AudioRegionBox,
+    AudioSignalsmithBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    AuxSendBox,
+    BoxVisitor,
+    MarkerBox,
+    NoteClipBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    SignatureEventBox,
+    TimelineBox,
+    TrackBox,
+    ValueClipBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox,
+    WarpMarkerBox,
+    WclapParameterBox
+} from "@opendaw/studio-boxes"
 import {
     AudioUnitBoxAdapter,
     ColorCodes,
@@ -243,7 +278,7 @@ export namespace DawProjectExporter {
             }
             const state = resourcePacker.write(`devices/${uuid}.odd`, DeviceState.encode(box, anchors))
             const common = {id, deviceName, deviceRole, deviceID: box.name, deviceVendor: "openDAW", loaded: true, enabled, state}
-            if ((box instanceof EffectDeviceSchemaBox && box.name === "RevampDeviceBox")) {
+            if (box instanceof EffectDeviceSchemaBox && box.name === RevampBands.BoxType) {
                 const bands = BuiltinDevices.revampBands(box, ids)
                 return Xml.element({...common, bands, parameters: automated.map(parameterOf).filter(isDefined)}, EqualizerSchema)
             }

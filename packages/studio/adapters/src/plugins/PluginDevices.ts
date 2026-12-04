@@ -1,4 +1,4 @@
-import {int, isDefined, panic, Procedure, UUID} from "@opendaw/lib-std"
+import {int, isDefined, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {
     BooleanField,
     Box,
@@ -39,9 +39,10 @@ export namespace PluginDevices {
         InstrumentDeviceSchemaBox.create(graph, uuid, schemaOf(boxType, "instrument"), constructor)
 
     // what plugin.json's `create` sets on a new device while it is built, `targets` the project boxes it may refer to
+    // by the host's names, a name without a box (a graph without a global groove) leaves its pointer unset
     export const applyCreate = (box: EffectDeviceSchemaBox | InstrumentDeviceSchemaBox,
                                 create: Readonly<Record<string, PluginCreateValue>>,
-                                targets: Readonly<Record<string, Box>>): void =>
+                                targets: Readonly<Record<string, Optional<Box>>>): void =>
         Object.entries(create).forEach(([path, value]) => {
             const field = PluginBoxes.fieldAt(box, path)
             const set = (next: number | boolean | string, init: boolean): void => {
@@ -57,15 +58,18 @@ export namespace PluginDevices {
                 case "init": return set(value.value, true)
                 case "random": return set(value.min + Math.floor(Math.random() * (value.max - value.min)), false)
                 case "refer": {
-                    const target = targets[value.target] ?? panic(`${box.name}: no project box '${value.target}' to refer '${path}' to`)
-                    return field instanceof PointerField ? field.refer(target) : panic(`${box.name}: '${path}' is no pointer`)
+                    if (!Object.hasOwn(targets, value.target)) {return panic(`${box.name}: no project box '${value.target}' to refer '${path}' to`)}
+                    if (!(field instanceof PointerField)) {return panic(`${box.name}: '${path}' is no pointer`)}
+                    const target = targets[value.target]
+                    if (isDefined(target)) {field.refer(target)}
+                    return
                 }
             }
         })
 
     // a new device of a stock plugin with its label at `index` of `host`, started as its plugin.json says
     export const createStockEffect = (graph: BoxGraph, boxType: string, host: Field, index: int, label: string,
-                                      targets: Readonly<Record<string, Box>>): EffectDeviceSchemaBox =>
+                                      targets: Readonly<Record<string, Optional<Box>>>): EffectDeviceSchemaBox =>
         createEffect(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.index.setValue(index)

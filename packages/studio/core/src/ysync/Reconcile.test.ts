@@ -1,7 +1,16 @@
 import {describe, expect, it} from "vitest"
 import {Address, BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {isDefined, Option, UUID} from "@opendaw/lib-std"
-import {BoxIO, BoxVisitor, NoteEventBox, NoteEventChanceBox, NoteEventCollectionBox, SelectionBox, ValueEventBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {
+    BoxIO,
+    BoxVisitor,
+    NoteEventBox,
+    NoteEventChanceBox,
+    NoteEventCollectionBox,
+    SelectionBox,
+    ValueEventBox,
+    ValueEventCollectionBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
 import {deterministicReconcile} from "./Reconcile"
 

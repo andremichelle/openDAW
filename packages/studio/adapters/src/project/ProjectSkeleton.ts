@@ -1,6 +1,16 @@
 import {PluginResolver} from "../plugins/PluginResolver"
 import {BoxGraph, DeviceFields, BooleanField} from "@opendaw/lib-box"
-import {AudioBusBox, AudioUnitBox, BoxIO, BoxVisitor, GrooveShuffleBox, RootBox, TimelineBox, UserInterfaceBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {
+    AudioBusBox,
+    AudioUnitBox,
+    BoxIO,
+    BoxVisitor,
+    GrooveShuffleBox,
+    RootBox,
+    TimelineBox,
+    UserInterfaceBox,
+    ValueEventCollectionBox
+} from "@opendaw/studio-boxes"
 import {
     asInstanceOf,
     assert,

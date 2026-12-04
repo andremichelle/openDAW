@@ -1,6 +1,15 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {BooleanField, BoxGraph, DeviceFields, Float32Field, Int32Field, PointerField, SchemaRegistry, StringField} from "@opendaw/lib-box"
+import {
+    BooleanField,
+    BoxGraph,
+    DeviceFields,
+    Float32Field,
+    Int32Field,
+    PointerField,
+    SchemaRegistry,
+    StringField
+} from "@opendaw/lib-box"
 import {GrooveShuffleBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginDevices} from "./PluginDevices"

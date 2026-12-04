@@ -1,4 +1,4 @@
-import {isDefined, Nullable, UUID} from "@opendaw/lib-std"
+import {isDefined, isNull, Nullable, UUID} from "@opendaw/lib-std"
 import {PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -20,12 +20,17 @@ export namespace SampleLibraryMenu {
         caches.set(key, cache)
         OpenSampleAPI.get().tree()
             .then(index => {
-                const folder = path.reduce<Nullable<SampleIndexFolder>>((parent, name) => parent === null
+                const folder = path.reduce<Nullable<SampleIndexFolder>>((parent, name) => isNull(parent)
                     ? null
                     : parent.folders?.find(sub => sub.name === name) ?? null, {name: "", folders: index.folders})
                 cache.folder = folder
-                cache.failed = folder === null
-            }, () => cache.failed = true)
+                cache.failed = isNull(folder)
+            }, error => {
+                // the open menus say so, the next editor asks again
+                console.warn(`The sample library '${key}' is not available`, error)
+                cache.failed = true
+                caches.delete(key)
+            })
         return cache
     }
 
@@ -36,7 +41,7 @@ export namespace SampleLibraryMenu {
             label: path.at(-1) ?? "Library", separatorBefore,
             children: () => {
                 const folder = cache.folder
-                if (folder === null) {return [{label: cache.failed ? "Not available" : "Loading...", selectable: false}]}
+                if (isNull(folder)) {return [{label: cache.failed ? "Not available" : "Loading...", selectable: false}]}
                 return entriesOf(folder, service, file)
             }
         }

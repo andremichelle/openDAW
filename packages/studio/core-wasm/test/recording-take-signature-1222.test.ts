@@ -9,7 +9,18 @@ import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import {BoxEditing, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {TimeBase} from "@opendaw/lib-dsp"
-import {AudioFileBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, CaptureAudioBox, SignatureEventBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox, WarpMarkerBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioRegionBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    CaptureAudioBox,
+    SignatureEventBox,
+    TapeDeviceBox,
+    TrackBox,
+    ValueEventCollectionBox,
+    WarpMarkerBox
+} from "@opendaw/studio-boxes"
 import {PluginDevices, ProjectSkeleton, TrackType, TransferAudioUnits} from "@opendaw/studio-adapters"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

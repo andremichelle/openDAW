@@ -5,7 +5,16 @@
 // unreachable" (packages/studio/core-wasm/build-wasm.sh).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, LfoModulatorBox, ModulationBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioUnitBox,
+    LfoModulatorBox,
+    ModulationBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

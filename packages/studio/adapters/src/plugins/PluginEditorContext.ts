@@ -1,4 +1,19 @@
-import type {Exec, Func, int, Lifecycle, MutableObservableValue, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue, ValueGuide} from "@opendaw/lib-std"
+import type {
+    Exec,
+    Func,
+    int,
+    Lifecycle,
+    MutableObservableValue,
+    ObservableValue,
+    Option,
+    Optional,
+    Procedure,
+    Provider,
+    Subscription,
+    Terminable,
+    unitValue,
+    ValueGuide
+} from "@opendaw/lib-std"
 import type {Harmony, ppqn} from "@opendaw/lib-dsp"
 import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
@@ -117,7 +132,7 @@ export namespace PluginEditorContext {
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
         // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
-        // a boolean parameter's label toggles on click, `menu` makes a number's label choose its value by these names
+        // a boolean's label toggles on click, `menu` names a number's values to choose from
         parameterLabel(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>, options?: {
             readonly align?: "center" | "end"
             readonly menu?: ReadonlyArray<string>

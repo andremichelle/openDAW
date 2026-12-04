@@ -5,7 +5,21 @@ import {asDefined, asInstanceOf, Class, isInstanceOf, Option} from "@opendaw/lib
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {ClapPreset, FileReferenceSchema} from "@opendaw/lib-dawproject"
 import {PPQN} from "@opendaw/lib-dsp"
-import {AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, NoteClipBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox, WarpMarkerBox, WclapInstrumentBox, WclapParameterBox} from "@opendaw/studio-boxes"
+import {
+    AudioRegionBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    NoteClipBox,
+    NoteRegionBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox,
+    VaporisateurDeviceBox,
+    WarpMarkerBox,
+    WclapInstrumentBox,
+    WclapParameterBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, InterpolationFieldAdapter, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {DawProject} from "./DawProject"
 import {DawProjectImport} from "./DawProjectImporter"

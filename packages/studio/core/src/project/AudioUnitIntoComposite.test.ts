@@ -2,7 +2,22 @@ import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Grooves, InstrumentCompositeBoxAdapter, InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioFxBundlerBox,
+    AudioUnitBox,
+    MidiFxBundlerBox,
+    GrooveStackBox,
+    InstrumentCompositeBox,
+    NanoDeviceBox,
+    NoteClipBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    PlayfieldDeviceBox,
+    TrackBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
 import {AudioUnitAsLayer} from "./AudioUnitAsLayer"

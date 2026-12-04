@@ -1,7 +1,23 @@
 import css from "./PluginEditorContexts.sass?inline"
 import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
 import toggleCss from "./PluginParameterToggle.sass?inline"
-import {asInstanceOf, clamp, Exec, isAbsent, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription, Terminator} from "@opendaw/lib-std"
+import {
+    asInstanceOf,
+    clamp,
+    Exec,
+    isAbsent,
+    Func,
+    isDefined,
+    Lifecycle,
+    MutableObservableValue,
+    Option,
+    Optional,
+    panic,
+    Procedure,
+    Provider,
+    Subscription,
+    Terminator
+} from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {

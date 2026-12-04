@@ -8,8 +8,39 @@ import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {BoxGraph, DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 import {AudioData, PcmData} from "@opendaw/lib-dsp"
-import {ApparatDeviceBox, AudioFileBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, CaptureMidiBox, NanoDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox, SamplerGroupBox, SamplerZoneBox, TapeDeviceBox, TrackBox, TransientMarkerBox, ValueEventCollectionBox, WarpMarkerBox, WclapDeviceBox, WclapSampleBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
-import {EngineToClient, ProjectSkeleton, ScriptCompiler, TrackType, WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
+import {
+    ApparatDeviceBox,
+    AudioFileBox,
+    AudioRegionBox,
+    AudioSignalsmithBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    CaptureMidiBox,
+    NanoDeviceBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    SamplerDeviceBox,
+    SamplerGroupBox,
+    SamplerZoneBox,
+    TapeDeviceBox,
+    TrackBox,
+    TransientMarkerBox,
+    ValueEventCollectionBox,
+    WarpMarkerBox,
+    WclapDeviceBox,
+    WclapSampleBox,
+    WerkstattSampleBox
+} from "@opendaw/studio-boxes"
+import {
+    EngineToClient,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType,
+    WclapBundle,
+    WclapStatus,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {TransientPlayMode} from "@opendaw/studio-enums"
 import {drainResourceRequests} from "../src/boot"
 import {loadFullEngine} from "./helpers/load-full-engine"

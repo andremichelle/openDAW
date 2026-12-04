@@ -1,6 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {FxBundler, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
+import {
+    FxBundler,
+    InstrumentFactories,
+    PresetDecoder,
+    PresetEncoder,
+    PresetHeader,
+    ProjectSkeleton,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {AudioFxBundlerBox, AudioUnitBox, FxBundlerMacroBox, FxBundlerMappingBox} from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
 import type {ProjectEnv} from "./ProjectEnv"

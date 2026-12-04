@@ -1,5 +1,7 @@
-import {Func, isDefined, Notifier, Observer, Subscription, Terminable} from "@opendaw/lib-std"
+import * as LibStd from "@opendaw/lib-std"
+import {Func, isDefined, Notifier, Observer, panic, Subscription, Terminable} from "@opendaw/lib-std"
 import {GraphBytes} from "@opendaw/lib-box"
+import {PluginMigrations, PluginModules} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 
@@ -9,7 +11,14 @@ export type PluginLoadStep = Func<PluginPackage, Promise<void>>
 // (plans/opendaw-plugins.md, decision 14). Loading runs the steps the host registers in their order: the DSP module
 // kept for the engine, the editor module imported, later the migrations and the script module.
 export namespace PluginLoader {
-    const steps: Array<PluginLoadStep> = []
+    // every host needs a plugin's migrations before it decodes a graph with its boxes, so they install first
+    const installMigrations: PluginLoadStep = ({manifest: {boxType, boxes, migrate}, url}) => isDefined(migrate)
+        ? PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]]), source => import(/* @vite-ignore */ source))
+            .then(module => PluginMigrations.isModule(module)
+                ? PluginMigrations.install([boxType, ...(boxes ?? []).map(({class: {name}}) => name)], module)
+                : panic(`${url(migrate)} exports no migrations`))
+        : Promise.resolve()
+    const steps: Array<PluginLoadStep> = [installMigrations]
     const loads: Map<string, Promise<PluginPackage>> = new Map()
     const done: Set<string> = new Set()
     const notifier: Notifier<string> = new Notifier()

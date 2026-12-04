@@ -2,7 +2,13 @@ import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {IndexedBox, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, LfoModulatorBox, ModulationBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioUnitBox,
+    LfoModulatorBox,
+    ModulationBox
+} from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"

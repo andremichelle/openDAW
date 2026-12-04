@@ -1,6 +1,13 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, CaptureMidiBox, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    CaptureMidiBox,
+    InstrumentCompositeCellBox,
+    NanoDeviceBox,
+    PlayfieldDeviceBox,
+    PlayfieldSampleBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {DeviceBoxUtils} from "../DeviceBox"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"

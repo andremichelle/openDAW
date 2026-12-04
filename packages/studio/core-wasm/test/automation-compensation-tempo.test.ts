@@ -6,8 +6,24 @@ import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {Interpolation} from "@opendaw/lib-dsp"
 import type {BoxGraph, Field} from "@opendaw/lib-box"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
+import {
+    ApparatDeviceBox,
+    AudioUnitBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
+import {
+    InterpolationFieldAdapter,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {leftChannel} from "./helpers/effect-harness"

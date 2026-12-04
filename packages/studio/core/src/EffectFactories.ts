@@ -1,6 +1,26 @@
 import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry, DeviceFields} from "@opendaw/lib-box"
-import {AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    PlayfieldDeviceBox,
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
+    FrequencySplitBox,
+    MidSideCompositeBox,
+    ModularAudioInputBox,
+    ModularAudioOutputBox,
+    ModularBox,
+    ModularDeviceBox,
+    ModuleConnectionBox,
+    WclapDeviceBox,
+    WclapMidiEffectBox,
+    StereoCompositeBox,
+    AudioSinkDeviceBox,
+    SpielwerkDeviceBox,
+    WerkstattDeviceBox
+} from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"

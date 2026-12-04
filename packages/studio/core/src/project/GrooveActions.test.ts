@@ -3,7 +3,21 @@ import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-st
 import {
     GrooveBox, Grooves, InstrumentFactories, NoteRegionBoxAdapter, ProjectSkeleton, ValueRegionBoxAdapter, PluginMidiEffectAdapter
 } from "@opendaw/studio-adapters"
-import {CubedDeviceBox, GrooveFunctionBox, GrooveOffsetBox, NoteEventBox, NoteEventCollectionBox, SurgeonDeviceBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, GrooveRandomBox, GrooveShuffleBox, GrooveStackBox, GrooveStackEntryBox} from "@opendaw/studio-boxes"
+import {
+    CubedDeviceBox,
+    GrooveFunctionBox,
+    GrooveOffsetBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    SurgeonDeviceBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox,
+    GrooveRandomBox,
+    GrooveShuffleBox,
+    GrooveStackBox,
+    GrooveStackEntryBox
+} from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
 import {Field, EffectDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"

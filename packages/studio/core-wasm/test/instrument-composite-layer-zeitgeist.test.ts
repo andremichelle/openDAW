@@ -2,7 +2,17 @@
 // the groove in its own midi chain, layer B (right channel) has none, both read the same note at pulse 240.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioUnitBox,
+    GrooveShuffleBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

@@ -3,7 +3,15 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID, asInstanceOf} from "@opendaw/lib-std"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
-import {ApparatDeviceBox, AudioUnitBox, KeyEventBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioUnitBox,
+    KeyEventBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

@@ -3,8 +3,25 @@
 // ((pitch - 40) / 100) only while a note is held, so every arp hit becomes a pulse whose height names its pitch.
 import {describe, expect, it} from "vitest"
 import {Option, UUID, asInstanceOf} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
-import {DeviceMigration, PluginBoxes, PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {
+    ApparatDeviceBox,
+    AudioUnitBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
+import {
+    DeviceMigration,
+    PluginBoxes,
+    PluginDevices,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {ArrayField, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, Int32Field} from "@opendaw/lib-box"

@@ -1,4 +1,4 @@
-import {int, linear, Nullable} from "@opendaw/lib-std"
+import {int, isNull, linear, Nullable} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const MinFrequency = 20
@@ -15,7 +15,7 @@ export namespace Spectrum {
         const holder: { spectrum: Nullable<Float32Array> } = {spectrum: null}
         const display = ui.canvas(({context, width, height}) => {
             const {spectrum} = holder
-            if (spectrum === null) {return}
+            if (isNull(spectrum)) {return}
             context.clearRect(0, 0, width, height)
             const numBins = spectrum.length
             const freqStep = project.sampleRate / (numBins << 1)

@@ -1,7 +1,16 @@
 // Builders shared by the delay compensation tests: impulse instruments, a neutral look-ahead Compressor, buses,
 // a Werkstatt script that delays by a fixed number of frames, and a render loop over the full engine.
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioBusBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioBusBox,
+    AudioUnitBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    WerkstattDeviceBox
+} from "@opendaw/studio-boxes"
 import type {BoxGraph, Field} from "@opendaw/lib-box"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"

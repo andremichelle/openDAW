@@ -3,7 +3,13 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     DeviceHost, Devices, AudioEffectCompositeBoxAdapter, FrequencySplitBoxAdapter, MidSideCompositeBoxAdapter, StereoCompositeBoxAdapter, AudioEffectCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, PluginDevices
 } from "@opendaw/studio-adapters"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, FrequencySplitBox, MidSideCompositeBox, StereoCompositeBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    FrequencySplitBox,
+    MidSideCompositeBox,
+    StereoCompositeBox
+} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 

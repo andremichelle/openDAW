@@ -1,7 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {PPQN} from "@opendaw/lib-dsp"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
-import {GrooveFunctionBox, GrooveOffsetBox, GrooveRandomBox, GrooveStackBox, GrooveStackEntryBox, RootBox} from "@opendaw/studio-boxes"
+import {
+    GrooveFunctionBox,
+    GrooveOffsetBox,
+    GrooveRandomBox,
+    GrooveStackBox,
+    GrooveStackEntryBox,
+    RootBox
+} from "@opendaw/studio-boxes"
 import {createFixture} from "./Fixture"
 import {ZeitgeistEffectImpl} from "../impl/devices/PluginMIDIEffectImpls"
 import {GrooveOffset, GrooveRandom, GrooveStack} from "../Api"

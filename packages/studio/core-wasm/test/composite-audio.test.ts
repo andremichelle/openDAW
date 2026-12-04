@@ -3,7 +3,12 @@
 // entry mute, the stereo split, per-entry pan). An Apparat sine (equal L/R) drives every case.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, MidSideCompositeBox, StereoCompositeBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    MidSideCompositeBox,
+    StereoCompositeBox
+} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, renderEffect, renderEffectToggling, peakOf, allFinite} from "./helpers/effect-harness"

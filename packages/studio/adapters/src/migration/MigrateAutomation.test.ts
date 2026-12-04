@@ -2,7 +2,16 @@ import {describe, expect, it} from "vitest"
 import {BoxGraph, Field, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {isDefined, UUID} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {BoxIO, BoxVisitor, TrackBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueEventCurveBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {
+    BoxIO,
+    BoxVisitor,
+    TrackBox,
+    ValueClipBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueEventCurveBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
 import {migrateAutomation} from "./MigrateAutomation"
 import {PluginDevices} from "../plugins/PluginDevices"
 

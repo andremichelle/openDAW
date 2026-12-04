@@ -6,7 +6,19 @@ import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
-import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox, MIDIOutputBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    CaptureMidiBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    MIDIOutputBox,
+    MIDIOutputDeviceBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    WclapMidiEffectBox
+} from "@opendaw/studio-boxes"
 import {DeviceFields, EffectDeviceSchemaBox, Int32Field} from "@opendaw/lib-box"
 import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import type {WclapBundle} from "../src/wclap/wclap-bridge"

@@ -1,4 +1,4 @@
-import {clamp, int} from "@opendaw/lib-std"
+import {clamp, Func, int} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 // The lanes of Arpeggio's steps: a step list each, addressed by path ("stepGates.3")
@@ -19,13 +19,13 @@ export namespace ArpeggioLanes {
         readonly discrete: boolean
         readonly mark?: int
         readonly list: string
-        readonly ratio: (value: int) => number
-        readonly fromRatio: (ratio: number) => int
-        readonly format: (value: int) => string
+        readonly ratio: Func<int, number>
+        readonly fromRatio: Func<number, int>
+        readonly format: Func<int, string>
     }
 
     const spec = (label: string, min: int, max: int, list: string,
-                  format: (value: int) => string, options: { bipolar?: boolean, discrete?: boolean, mark?: int } = {}): Spec => ({
+                  format: Func<int, string>, options: { bipolar?: boolean, discrete?: boolean, mark?: int } = {}): Spec => ({
         label, min, max, list, format,
         bipolar: options.bipolar ?? false,
         discrete: options.discrete ?? false,

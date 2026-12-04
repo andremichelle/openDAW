@@ -1,5 +1,17 @@
 import css from "./NamModelControls.sass?inline"
-import {asInstanceOf, DefaultObservableValue, Editing, Errors, isDefined, Lifecycle, MutableObservableOption, Nullable, Optional, SortedSet, tryCatch} from "@opendaw/lib-std"
+import {
+    asInstanceOf,
+    DefaultObservableValue,
+    Editing,
+    Errors,
+    isDefined,
+    Lifecycle,
+    MutableObservableOption,
+    Nullable,
+    Optional,
+    SortedSet,
+    tryCatch
+} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {BoxGraph, PointerField} from "@opendaw/lib-box"

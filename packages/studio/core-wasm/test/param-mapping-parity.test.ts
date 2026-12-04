@@ -9,12 +9,55 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Arrays, isDefined, Option, Optional, panic, Terminable, UUID} from "@opendaw/lib-std"
-import {Address, BooleanField, BoxGraph, Constraints, DeviceFields, Float32Field, Int32Field, PrimitiveType, PointerField} from "@opendaw/lib-box"
+import {
+    Address,
+    BooleanField,
+    BoxGraph,
+    Constraints,
+    DeviceFields,
+    Float32Field,
+    Int32Field,
+    PrimitiveType,
+    PointerField
+} from "@opendaw/lib-box"
 import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
 import {deviceModuleFile} from "./helpers/load-full-engine"
-import {AudioFileBox, AudioUnitBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioUnitBox,
+    NeonDeviceBox,
+    TubularDeviceBox,
+    SurgeonDeviceBox,
+    OpenDrumKickDeviceBox,
+    OpenDrumSnareDeviceBox,
+    OpenDrumClapDeviceBox,
+    OpenDrumTomDeviceBox,
+    OpenDrumRimDeviceBox,
+    OpenDrumHatDeviceBox,
+    OpenDrumShakerDeviceBox,
+    OpenDrumCymbalDeviceBox,
+    OpenDrumBellDeviceBox,
+    OpenDrumPercDeviceBox,
+    NanoDeviceBox,
+    SamplerDeviceBox,
+    PlayfieldDeviceBox,
+    PlayfieldSampleBox,
+    VaporisateurDeviceBox,
+    ApparatDeviceBox,
+    CubedDeviceBox,
+    KorpusDeviceBox,
+    GuitarDeviceBox,
+    GrooveShuffleBox,
+    SoundfontDeviceBox,
+    SpielwerkDeviceBox,
+    WerkstattDeviceBox,
+    LfoModulatorBox,
+    MacroModulatorBox,
+    RandomModulatorBox,
+    StepsModulatorBox
+} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 

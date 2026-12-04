@@ -1,6 +1,15 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, CaptureMidiBox, CubedDeviceBox, GrooveFunctionBox, GrooveShuffleBox, GrooveStackBox, GrooveStackEntryBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    CaptureMidiBox,
+    CubedDeviceBox,
+    GrooveFunctionBox,
+    GrooveShuffleBox,
+    GrooveStackBox,
+    GrooveStackEntryBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {TransferAudioUnits} from "./TransferAudioUnits"

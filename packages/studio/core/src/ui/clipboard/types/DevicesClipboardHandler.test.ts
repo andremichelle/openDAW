@@ -1,9 +1,59 @@
 import {describe, expect, it, beforeEach} from "vitest"
 import {asDefined, asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {Address, Box, BoxEditing, BoxGraph, Field, PointerField, type Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, GrooveOffsetBox, MIDIOutputBox, MIDIOutputDeviceBox, ModulationBox, NoteEventBox, NoteEventChanceBox, NoteEventGroupBox, NoteEventRepeatBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, PlayfieldSampleBox, RootBox, StepsModulatorBox, TapeDeviceBox, TrackBox, VaporisateurDeviceBox, ValueEventCollectionBox, ValueRegionBox, ScriptBufferBox, ScriptBufferChunkBox, ScriptRecordBox, ScriptValueBox, WerkstattParameterBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
+import {
+    Address,
+    Box,
+    BoxEditing,
+    BoxGraph,
+    Field,
+    PointerField,
+    type Vertex,
+    EffectDeviceSchemaBox,
+    DeviceFields,
+    Float32Field,
+    Int32Field
+} from "@opendaw/lib-box"
+import {
+    ApparatDeviceBox,
+    AudioFileBox,
+    AudioUnitBox,
+    GrooveOffsetBox,
+    MIDIOutputBox,
+    MIDIOutputDeviceBox,
+    ModulationBox,
+    NoteEventBox,
+    NoteEventChanceBox,
+    NoteEventGroupBox,
+    NoteEventRepeatBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    PlayfieldDeviceBox,
+    PlayfieldSampleBox,
+    RootBox,
+    StepsModulatorBox,
+    TapeDeviceBox,
+    TrackBox,
+    VaporisateurDeviceBox,
+    ValueEventCollectionBox,
+    ValueRegionBox,
+    ScriptBufferBox,
+    ScriptBufferChunkBox,
+    ScriptRecordBox,
+    ScriptValueBox,
+    WerkstattParameterBox,
+    WerkstattSampleBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
-import {DeviceBoxUtils, Devices, InstrumentFactories, isModulatorBox, NoteEventFeatures, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
+import {
+    DeviceBoxUtils,
+    Devices,
+    InstrumentFactories,
+    isModulatorBox,
+    NoteEventFeatures,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
 import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import {ClipboardUtils} from "../ClipboardUtils"

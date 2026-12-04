@@ -7,7 +7,16 @@ import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {Interpolation} from "@opendaw/lib-dsp"
 import type {BoxGraph, Field} from "@opendaw/lib-box"
-import {AudioUnitBox, AuxSendBox, MacroModulatorBox, ModulationBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    AuxSendBox,
+    MacroModulatorBox,
+    ModulationBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
 import {InterpolationFieldAdapter, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioSendRouting} from "@opendaw/studio-enums"
 import {build, busUnit, impulseUnit, peaks, registerWerkstatt, Skeleton, start, werkstattDelay} from "./helpers/compensation-harness"

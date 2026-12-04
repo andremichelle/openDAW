@@ -1,4 +1,24 @@
-import {AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, BoxVisitor, GrooveShuffleBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventChanceBox, NoteEventRepeatBox, TimelineBox, ValueEventBox, ValueEventCollectionBox, VaporisateurDeviceBox, WclapDeviceBox, WclapInstrumentBox} from "@opendaw/studio-boxes"
+import {
+    AudioClipBox,
+    AudioFileBox,
+    AudioPitchStretchBox,
+    AudioRegionBox,
+    AudioSignalsmithBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    BoxVisitor,
+    GrooveShuffleBox,
+    MIDIOutputDeviceBox,
+    NoteEventBox,
+    NoteEventChanceBox,
+    NoteEventRepeatBox,
+    TimelineBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    VaporisateurDeviceBox,
+    WclapDeviceBox,
+    WclapInstrumentBox
+} from "@opendaw/studio-boxes"
 import {panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Box, SchemaBox} from "@opendaw/lib-box"
 import {DeviceMigration, isGrooveBox, PluginMigrations, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"

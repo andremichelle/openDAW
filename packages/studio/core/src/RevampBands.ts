@@ -2,8 +2,7 @@ import {asInstanceOf} from "@opendaw/lib-std"
 import {BooleanField, Float32Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
 import {PluginBoxes} from "@opendaw/studio-adapters"
 
-// The bands of a Revamp plugin box by their schema names, for the studio features that write or read an EQ (Auto EQ,
-// DAWproject)
+// The bands of a Revamp plugin box by their schema names, for Auto EQ and DAWproject
 export namespace RevampBands {
     export type Pass = {
         readonly enabled: BooleanField, readonly frequency: Float32Field, readonly order: Int32Field, readonly q: Float32Field

@@ -1,7 +1,18 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
 import {Box, BoxEditing, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
-import {AudioUnitBox, AuxSendBox, MIDIOutputDeviceBox, MIDIOutputParameterBox, ModulationBox, RootBox, StepsModulatorBox, TrackBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    AuxSendBox,
+    MIDIOutputDeviceBox,
+    MIDIOutputParameterBox,
+    ModulationBox,
+    RootBox,
+    StepsModulatorBox,
+    TrackBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {ClipboardUtils} from "../ClipboardUtils"

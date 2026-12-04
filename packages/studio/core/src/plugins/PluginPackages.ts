@@ -1,6 +1,22 @@
-import {int, isDefined, isNotNull, isNull, MutableObservableOption, Nullable, Option, Optional, panic} from "@opendaw/lib-std"
+import {
+    int,
+    isDefined,
+    isNotNull,
+    isNull,
+    MutableObservableOption,
+    Nullable,
+    Option,
+    Optional,
+    panic
+} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
-import {PluginCatalogue, PluginCreateValue, PluginManifest, PluginSchemas, PluginShortcut} from "@opendaw/studio-adapters"
+import {
+    PluginCatalogue,
+    PluginCreateValue,
+    PluginManifest,
+    PluginSchemas,
+    PluginShortcut
+} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {ArchiveFile, TarArchives} from "./TarArchives"
 import {PluginLoader} from "./PluginLoader"

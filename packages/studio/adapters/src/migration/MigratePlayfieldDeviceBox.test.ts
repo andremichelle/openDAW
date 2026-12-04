@@ -2,7 +2,19 @@ import {describe, expect, it} from "vitest"
 import {BoxGraph, Field, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {asInstanceOf, isInstanceOf, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {AudioFileBox, AudioUnitBox, BoxIO, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioUnitBox,
+    BoxIO,
+    InstrumentCompositeCellBox,
+    NanoDeviceBox,
+    PlayfieldDeviceBox,
+    PlayfieldSampleBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
 import {DeviceMigration} from "./DeviceMigration"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {migrateSlotReleaseUnit} from "./MigratePlayfieldDeviceBox"

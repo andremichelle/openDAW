@@ -1,7 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
-import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    CaptureMidiBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NanoDeviceBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitFactory, InstrumentFactories, ProjectSkeleton, TransferAudioUnits, PluginDevices} from "@opendaw/studio-adapters"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"

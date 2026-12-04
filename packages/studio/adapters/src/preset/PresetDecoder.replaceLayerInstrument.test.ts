@@ -1,7 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {IconSymbol, AudioUnitType} from "@opendaw/studio-enums"
-import {AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NeonDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NanoDeviceBox,
+    NeonDeviceBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
 import {PresetEncoder} from "./PresetEncoder"

@@ -1,7 +1,17 @@
 import {describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
 import {Box, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
-import {AudioFileBox, AudioRegionBox, AudioUnitBox, CaptureAudioBox, ModulationBox, StepsModulatorBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioRegionBox,
+    AudioUnitBox,
+    CaptureAudioBox,
+    ModulationBox,
+    StepsModulatorBox,
+    TapeDeviceBox,
+    TrackBox,
+    ValueEventCollectionBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {TrackType} from "../timeline/TrackType"

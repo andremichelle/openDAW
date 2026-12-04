@@ -6,8 +6,7 @@ import type {JobBridges, RequestJobWorker} from "./job-bridge"
 // where a loaded plugin package serves worker `index` of the plugin realizing `boxType`, null when none does
 export type PluginWorkerUrl = (boxType: string, index: int) => Nullable<string>
 
-// the url of worker `index` of the plugin realizing `boxType`: its package's, else the one beside the engine, null
-// when the plugin has none
+// the url of worker `index` of a plugin's `boxType`: its package's, else beside the engine, null without one
 export const workerModuleUrl = (base: string, boxType: string, index: int,
                                 pluginWorkerUrl: PluginWorkerUrl = () => null): Nullable<string> =>
     pluginWorkerUrl(boxType, index) ?? PluginCatalogue.byBoxType(boxType).match({

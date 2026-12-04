@@ -19,7 +19,6 @@ import {
 export type EffectBox =
     | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox
-   
     | ModularDeviceBox | UnknownAudioEffectDeviceBox
     | WclapDeviceBox
     | AudioSinkDeviceBox

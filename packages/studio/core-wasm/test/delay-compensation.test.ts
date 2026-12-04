@@ -3,7 +3,14 @@
 // sits on one path. Uncompensated the master shows two impulses 240 frames apart, compensated a single one.
 import {describe, expect, it} from "vitest"
 import {UUID, asDefined} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, MidSideCompositeBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioUnitBox,
+    AuxSendBox,
+    MidSideCompositeBox,
+    WerkstattDeviceBox
+} from "@opendaw/studio-boxes"
 import {ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

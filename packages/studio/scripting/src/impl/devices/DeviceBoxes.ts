@@ -1,7 +1,19 @@
 import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
-import {Arrays, int, isDefined, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
+import {Arrays, int, isInstanceOf, Optional, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
+    AudioEffectCompositeCellBox,
+    AudioSinkDeviceBox,
+    FrequencySplitBox,
+    MidSideCompositeBox,
+    SpielwerkDeviceBox,
+    StereoCompositeBox,
+    WerkstattDeviceBox,
+    RootBox
+} from "@opendaw/studio-boxes"
 import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
@@ -10,9 +22,7 @@ export type MIDIEffectBox =
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
-   
     | EffectDeviceSchemaBox
-   
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
 
@@ -22,9 +32,9 @@ export namespace DeviceBoxes {
     const FREQUENCY_SPLIT_ENTRY_COUNT = 4
 
     // the project boxes a plugin's plugin.json may refer a new device to, as the studio's factories name them
-    const projectTargets = (boxGraph: BoxGraph): Readonly<Record<string, Box>> => {
+    const projectTargets = (boxGraph: BoxGraph): Readonly<Record<string, Optional<Box>>> => {
         const rootBox = boxGraph.boxes().find((box): box is RootBox => isInstanceOf(box, RootBox))
-        return isDefined(rootBox) ? rootBox.groove.targetVertex.mapOr((target): Readonly<Record<string, Box>> => ({groove: target.box}), {}) : {}
+        return {groove: rootBox?.groove.targetVertex.mapOr(target => target.box, undefined)}
     }
 
     export const MIDIEffectLabels: Record<keyof MIDIEffects, string> = {

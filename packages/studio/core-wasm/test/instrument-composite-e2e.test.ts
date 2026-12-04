@@ -4,7 +4,23 @@
 import {describe, expect, it} from "vitest"
 import {Procedure, UUID} from "@opendaw/lib-std"
 import {BoxGraph, DeviceFields, Int32Field, Float32Field, PointerField} from "@opendaw/lib-box"
-import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {
+    ApparatDeviceBox,
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioUnitBox,
+    BoxIO,
+    CaptureMidiBox,
+    GrooveShuffleBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NoteClipBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    SpielwerkDeviceBox,
+    TrackBox
+} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"

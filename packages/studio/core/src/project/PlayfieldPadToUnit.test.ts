@@ -1,8 +1,24 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {IndexedBox, DeviceFields, PointerField, Float32Field} from "@opendaw/lib-box"
-import {AudioUnitBoxAdapter, InstrumentFactories, NoteEventFeatures, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
-import {AudioUnitBox, InstrumentCompositeBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    AudioUnitBoxAdapter,
+    InstrumentFactories,
+    NoteEventFeatures,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
+import {
+    AudioUnitBox,
+    InstrumentCompositeBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    PlayfieldDeviceBox,
+    TrackBox,
+    VaporisateurDeviceBox
+} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"

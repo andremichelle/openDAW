@@ -1,7 +1,18 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventCollectionBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioRegionBox,
+    AudioUnitBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    ValueEventCollectionBox,
+    CaptureAudioBox,
+    CaptureMidiBox
+} from "@opendaw/studio-boxes"
 import {AudioData, PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {BoxGraph, DeviceFields, PointerField, Int32Field} from "@opendaw/lib-box"
 import {Project, OfflineEngineRenderer, DefaultSampleLoader} from "@opendaw/studio-core"

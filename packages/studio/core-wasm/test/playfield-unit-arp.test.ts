@@ -3,7 +3,17 @@
 // hard right) exists: a second pad pulling the shared arp must not change what the first pad receives.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, NanoDeviceBox, PlayfieldDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox,
+    AudioUnitBox,
+    GrooveShuffleBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    NanoDeviceBox,
+    PlayfieldDeviceBox,
+    TrackBox
+} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"

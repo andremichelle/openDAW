@@ -1,5 +1,4 @@
 import {PluginResolver} from "../plugins/PluginResolver"
-import {PluginMigrations} from "../plugins/PluginMigrations"
 import {
     asDefined,
     asInstanceOf,
@@ -66,7 +65,6 @@ export namespace PresetDecoder {
             return []
         }
         DeviceMigration.migrate(sourceBoxGraph)
-        PluginMigrations.migrate(sourceBoxGraph)
         const summary: Record<string, number> = {}
         for (const box of sourceBoxGraph.boxes()) {
             summary[box.name] = (summary[box.name] ?? 0) + 1
@@ -276,7 +274,6 @@ export namespace PresetDecoder {
             return Attempts.err(`Failed to decode preset: ${String(loaded.error)}`)
         }
         DeviceMigration.migrate(sourceGraph)
-        PluginMigrations.migrate(sourceGraph)
         const sourceAudioUnit = sourceGraph.boxes()
             .filter(box => isInstanceOf(box, AudioUnitBox))
             .map(box => asInstanceOf(box, AudioUnitBox))

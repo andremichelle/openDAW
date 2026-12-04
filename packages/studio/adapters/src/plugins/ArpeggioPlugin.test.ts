@@ -1,7 +1,26 @@
 import {beforeAll, describe, expect, it} from "vitest"
-import {ArrayField, BooleanField, BoxGraph, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, Int32Field} from "@opendaw/lib-box"
+import {
+    ArrayField,
+    BooleanField,
+    BoxGraph,
+    DeviceFields,
+    EffectDeviceSchemaBox,
+    Field,
+    Float32Field,
+    Int32Field
+} from "@opendaw/lib-box"
 import {asInstanceOf, clamp, Option, UUID, ValueMapping} from "@opendaw/lib-std"
-import {BoxIO, BoxVisitor, LfoModulatorBox, ModulationBox, TrackBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {
+    BoxIO,
+    BoxVisitor,
+    LfoModulatorBox,
+    ModulationBox,
+    TrackBox,
+    ValueClipBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
+} from "@opendaw/studio-boxes"
 import {DeviceMigration} from "../migration/DeviceMigration"
 import {PluginBoxes} from "./PluginBoxes"
 import {PluginDevices} from "./PluginDevices"

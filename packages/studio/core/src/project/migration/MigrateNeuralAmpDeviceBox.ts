@@ -1,5 +1,5 @@
 import {BoxGraph, DeviceFields, PointerField, SchemaBox, StringField} from "@opendaw/lib-box"
-import {UUID} from "@opendaw/lib-std"
+import {asInstanceOf, UUID} from "@opendaw/lib-std"
 import {BoxIO, NeuralAmpModelBox} from "@opendaw/studio-boxes"
 
 // A NeuralAmp from before the shared models held its model as JSON, it now points to the content-addressed model box
@@ -10,7 +10,7 @@ export const migrateNeuralAmpDeviceBox = async (boxGraph: BoxGraph<BoxIO.TypeMap
     if (model.targetVertex.nonEmpty()) {return}
     const uuid = await UUID.sha256(new TextEncoder().encode(oldJson).buffer)
     boxGraph.beginTransaction()
-    const modelBox = boxGraph.findBox<NeuralAmpModelBox>(uuid).unwrapOrElse(() => NeuralAmpModelBox.create(boxGraph, uuid, box => {
+    const modelBox = boxGraph.findBox(uuid).map(box => asInstanceOf(box, NeuralAmpModelBox)).unwrapOrElse(() => NeuralAmpModelBox.create(boxGraph, uuid, box => {
         box.label.setValue("Imported Model")
         box.model.setValue(oldJson)
     }))

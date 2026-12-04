@@ -1,6 +1,12 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {CaptureAudioBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoCompositeBox, MidSideCompositeBox} from "@opendaw/studio-boxes"
+import {
+    CaptureAudioBox,
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    StereoCompositeBox,
+    MidSideCompositeBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
