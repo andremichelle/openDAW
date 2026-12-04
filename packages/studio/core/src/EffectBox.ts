@@ -10,7 +10,6 @@ import {
     ModularDeviceBox,
     NeuralAmpDeviceBox,
     ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
     RevampDeviceBox,
@@ -26,7 +25,7 @@ import {
 
 export type EffectBox =
     | ArpeggioDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
-    | SpielwerkDeviceBox | WclapMidiEffectBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
+    | SpielwerkDeviceBox | WclapMidiEffectBox | ScaleMatrixDeviceBox
     | DelayDeviceBox | RevampDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox
     | ConvolverDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox

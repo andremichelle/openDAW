@@ -1,12 +1,9 @@
-@use "@/mixins"
-
 component
   display: grid
   grid-template-columns: repeat(5, 64px)
   grid-template-rows: 34px 1fr 14px auto
   column-gap: 4px
   color: var(--color-dark)
-  @include mixins.Control
 
   > div.parameter
     display: grid
@@ -39,8 +36,7 @@ component
       label
         width: 100%
 
-    // borrowed from NanoDeviceEditor
-    .toggle > label
+    [data-class="checkbox"] > label
       width: 18px
       height: 18px
       min-width: 0

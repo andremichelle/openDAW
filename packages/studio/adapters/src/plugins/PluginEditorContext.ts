@@ -1,5 +1,5 @@
 import type {Exec, Func, int, Lifecycle, MutableObservableValue, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue, ValueGuide} from "@opendaw/lib-std"
-import type {ppqn} from "@opendaw/lib-dsp"
+import type {Harmony, ppqn} from "@opendaw/lib-dsp"
 import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
 import type {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
@@ -108,6 +108,8 @@ export namespace PluginEditorContext {
             readonly color?: keyof typeof Colors
             readonly activeColor?: keyof typeof Colors
         }): HTMLElement
+        // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
+        parameterDropDown(parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>): HTMLElement
         // a menu choosing the string field's value from `values`, shown by `label`
         dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
                  options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
@@ -170,6 +172,9 @@ export namespace PluginEditorContext {
         readonly isPlaying: ObservableValue<boolean>
         // the name of the output a sidechain pointer listens to, none when it listens to nothing
         sidechainLabel(pointer: PointerField): Option<string>
+        // the key of the project's key track at `position`, and its changes
+        keyAt(position: ppqn): Harmony.Key
+        subscribeToKeys(observer: Exec): Subscription
         // the sample rate the studio's audio runs at
         readonly sampleRate: number
         readonly position: ObservableValue<ppqn>

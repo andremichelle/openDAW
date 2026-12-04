@@ -131,6 +131,13 @@ export namespace PluginEditorContexts {
                     if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
                     return radio(target, [...numbers, ...booleans])
                 },
+                parameterDropDown: (parameter, names) => (
+                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                       tracks={unit().tracks} parameter={parameter}>
+                        <DropDown lifecycle={lifecycle} owner={EditWrapper.forAutomatableParameter(editing, parameter)}
+                                  provider={() => names.map((_, index) => index)} mapping={index => names[index]}/>
+                    </AutomationControl>
+                ),
                 dropDown: (field, values, options) => (
                     <DropDown lifecycle={lifecycle}
                               owner={EditWrapper.forValue(editing, field)}
@@ -248,6 +255,8 @@ export namespace PluginEditorContexts {
             project: {
                 isPlaying: engine.isPlaying,
                 sampleRate: service.audioContext.sampleRate,
+                keyAt: position => project.timelineBoxAdapter.keyTrack.keyAt(position),
+                subscribeToKeys: observer => project.timelineBoxAdapter.keyTrack.subscribe(() => observer()),
                 sidechainLabel: pointer => {
                     const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
                     const label = resolveSidechainLabel(sideChain, project.rootBoxAdapter, deviceHost)

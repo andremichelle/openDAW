@@ -1,7 +1,6 @@
 import {
     ArpeggioDeviceBox,
     ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
     SpielwerkDeviceBox,
     ZeitgeistDeviceBox,
     UnknownMidiEffectDeviceBox,
@@ -18,7 +17,6 @@ import {
     ArpeggioStep,
     MIDIEffects,
     ScaleMatrixEffect,
-    ChordKeysEffect,
     DeepPartial,
     ScriptParameter,
     ScriptSample,
@@ -42,7 +40,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
     get audioUnit(): AnyAudioUnit {return Facades.audioUnitOf(this.context, this.box)}
 }
 
-export type AnyMIDIEffectImpl = ArpeggioEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
+export type AnyMIDIEffectImpl = ArpeggioEffectImpl | ScaleMatrixEffectImpl
     | AnyPluginMIDIEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
@@ -110,19 +108,6 @@ export class ScaleMatrixEffectImpl extends MIDIEffectFacade<ScaleMatrixDeviceBox
     }
 }
 
-export class ChordKeysEffectImpl extends MIDIEffectFacade<ChordKeysDeviceBox> implements ChordKeysEffect {
-    readonly key = "ChordKeys" as const
-    declare root: int
-    declare scale: int
-    declare follow: boolean
-    declare voiceLeading: boolean
-
-    constructor(context: Context, box: ChordKeysDeviceBox) {
-        super(context, box)
-        this.bind({root: box.root, scale: box.scale, follow: box.follow, voiceLeading: box.voiceLeading})
-    }
-}
-
 export class ZeitgeistEffectImpl extends MIDIEffectFacade<ZeitgeistDeviceBox> implements ZeitgeistEffect {
     readonly key = "Zeitgeist" as const
 
@@ -177,7 +162,6 @@ export namespace MIDIEffectImpls {
     export const wrap = (context: Context, box: Box): AnyMIDIEffectImpl => context.facade(box, () => {
         if (box instanceof ArpeggioDeviceBox) {return new ArpeggioEffectImpl(context, box)}
         if (box instanceof ScaleMatrixDeviceBox) {return new ScaleMatrixEffectImpl(context, box)}
-        if (box instanceof ChordKeysDeviceBox) {return new ChordKeysEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
@@ -191,7 +175,7 @@ export namespace MIDIEffectImpls {
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
         box instanceof ArpeggioDeviceBox
-        || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof ZeitgeistDeviceBox
+        || box instanceof ScaleMatrixDeviceBox || box instanceof ZeitgeistDeviceBox
         || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 

@@ -1,0 +1,160 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "ChordKeysDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "MIDIEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "root",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 11
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Root",
+                        "labels": [
+                            "C",
+                            "C#",
+                            "D",
+                            "D#",
+                            "E",
+                            "F",
+                            "F#",
+                            "G",
+                            "G#",
+                            "A",
+                            "A#",
+                            "B"
+                        ],
+                        "description": "Root pitch class (0 to 11, 0 = C, default 0)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "scale",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "length": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Scale",
+                        "labels": [
+                            "Major",
+                            "Natural Minor",
+                            "Harmonic Minor",
+                            "Melodic Minor",
+                            "Dorian",
+                            "Phrygian",
+                            "Lydian",
+                            "Mixolydian",
+                            "Locrian",
+                            "Pentatonic Major",
+                            "Pentatonic Minor",
+                            "Blues",
+                            "Whole Tone",
+                            "Diminished",
+                            "Augmented"
+                        ],
+                        "description": "* Scale (0 to 14, default 0): Major, Natural Minor, Harmonic Minor, Melodic Minor, Dorian, Phrygian, Lydian,\n     * Mixolydian, Locrian, Pentatonic Major, Pentatonic Minor, Blues, Whole Tone, Diminished, Augmented"
+                    }
+                },
+                "12": {
+                    "type": "boolean",
+                    "name": "follow",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "Follow",
+                        "description": "Uses the key of the project's key track at the note's position instead of root and scale (default true)"
+                    }
+                },
+                "13": {
+                    "type": "boolean",
+                    "name": "voice-leading",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Voice Leading",
+                        "description": "Plays each chord in the inversion closest to the previous one (default false)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "midi-effect"
+        }
+    }
+]

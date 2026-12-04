@@ -27,6 +27,24 @@ export interface AutotuneEffect extends AudioEffect {
 }
 
 /**
+ * Plays the chords of a key from single keys
+ * @group MIDI Effects
+ */
+export interface ChordKeysEffect extends MIDIEffect {
+    /** Always "ChordKeys" */
+    readonly key: "ChordKeys"
+    /** Root pitch class (0 to 11, 0 = C, default 0) */
+    root: int
+    /** * Scale (0 to 14, default 0): Major, Natural Minor, Harmonic Minor, Melodic Minor, Dorian, Phrygian, Lydian,
+     * Mixolydian, Locrian, Pentatonic Major, Pentatonic Minor, Blues, Whole Tone, Diminished, Augmented */
+    scale: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+    /** Uses the key of the project's key track at the note's position instead of root and scale (default true) */
+    follow: boolean
+    /** Plays each chord in the inversion closest to the previous one (default false) */
+    voiceLeading: boolean
+}
+
+/**
  * Reduces the dynamic range by attenuating signals above a threshold
  * @group Audio Effects
  */
@@ -494,6 +512,8 @@ export interface PluginAudioEffects {
  * @group MIDI Effects
  */
 export interface PluginMIDIEffects {
+    /** {@link ChordKeysEffect} */
+    "ChordKeys": ChordKeysEffect
     /** {@link EuclidEffect} */
     "Euclid": EuclidEffect
     /** {@link NoteFilterEffect} */

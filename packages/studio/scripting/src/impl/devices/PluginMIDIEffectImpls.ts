@@ -4,9 +4,17 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {EuclidEffect, NoteFilterEffect, PitchEffect, VelocityEffect} from "../../PluginApi"
+import type {ChordKeysEffect, EuclidEffect, NoteFilterEffect, PitchEffect, VelocityEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginMIDIEffectImpl} from "./PluginMIDIEffectImpl"
+
+export class ChordKeysEffectImpl extends PluginMIDIEffectImpl implements ChordKeysEffect {
+    declare readonly key: "ChordKeys"
+    declare root: int
+    declare scale: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
+    declare follow: boolean
+    declare voiceLeading: boolean
+}
 
 export interface EuclidEffectImpl extends EuclidEffect {}
 
@@ -40,13 +48,14 @@ export class VelocityEffectImpl extends PluginMIDIEffectImpl implements Velocity
     declare mix: unitValue
 }
 
-export type AnyPluginMIDIEffectImpl = EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | VelocityEffectImpl
+export type AnyPluginMIDIEffectImpl = ChordKeysEffectImpl | EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | VelocityEffectImpl
 
 export namespace PluginMIDIEffectImpls {
     // the facade of a stock plugin's MIDI effect box
     export const create = (context: Context, box: EffectDeviceSchemaBox,
                            audioUnitOf: Func<Box, AnyAudioUnit>): Option<AnyPluginMIDIEffectImpl> => {
         switch (box.name) {
+            case "ChordKeysDeviceBox": return Option.wrap(new ChordKeysEffectImpl(context, box, "ChordKeys", audioUnitOf))
             case "EuclidDeviceBox": return Option.wrap(new EuclidEffectImpl(context, box, "Euclid", audioUnitOf))
             case "NoteFilterDeviceBox": return Option.wrap(new NoteFilterEffectImpl(context, box, "NoteFilter", audioUnitOf))
             case "PitchDeviceBox": return Option.wrap(new PitchEffectImpl(context, box, "Pitch", audioUnitOf))

@@ -25,7 +25,6 @@ import {
     WclapInstrumentBox,
     WclapMidiEffectBox,
     ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -82,7 +81,6 @@ import {
     WclapInstrumentBoxAdapter,
     WclapMidiEffectBoxAdapter,
     ScaleMatrixDeviceBoxAdapter,
-    ChordKeysDeviceBoxAdapter,
     InstrumentCompositeBoxAdapter,
     PlayfieldDeviceBoxAdapter,
     PlayfieldSampleBoxAdapter,
@@ -151,12 +149,6 @@ export namespace DeviceEditorFactory {
                                          service={service}
                                          adapter={service.project.boxAdapters.adapterFor(box, ScaleMatrixDeviceBoxAdapter)}
                                          deviceHost={deviceHost}/>
-            )),
-            visitChordKeysDeviceBox: (box: ChordKeysDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/ChordKeysDeviceEditor"), ({ChordKeysDeviceEditor}) => (
-                <ChordKeysDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, ChordKeysDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
             )),
             visitWclapMidiEffectBox: (box: WclapMidiEffectBox) => (
                 <WclapDeviceEditor lifecycle={lifecycle}

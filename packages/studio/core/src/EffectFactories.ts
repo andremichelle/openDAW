@@ -19,7 +19,6 @@ import {
     ModuleConnectionBox,
     NeuralAmpDeviceBox,
     ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
     RevampDeviceBox,
@@ -89,8 +88,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "ChordKeysDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            ChordKeysDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "ChordKeysDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Chord Keys")
                 box.index.setValue(index)
                 box.host.refer(hostField)

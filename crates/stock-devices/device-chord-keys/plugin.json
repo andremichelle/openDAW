@@ -1,6 +1,7 @@
 {
     "id": "opendaw.chord-keys",
     "key": "ChordKeys",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Chord Keys",
     "icon": "Piano",
@@ -11,5 +12,6 @@
         "utility"
     ],
     "boxType": "ChordKeysDeviceBox",
-    "module": "device_chord_keys.wasm"
+    "module": "device_chord_keys.wasm",
+    "editor": "editor.js"
 }
