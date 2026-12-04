@@ -14,14 +14,14 @@ import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
 import {deviceModuleFile} from "./helpers/load-full-engine"
-import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, ConvolverDeviceBox, DelayDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, ScaleMatrixDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, ConvolverDeviceBox, DelayDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {
     ArpeggioDeviceBoxAdapter, AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     ConvolverDeviceBoxAdapter, DelayDeviceBoxAdapter, PluginAudioEffectAdapter, PluginMidiEffectAdapter,
     NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
     OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter, NeuralAmpDeviceBoxAdapter,
-    ScaleMatrixDeviceBoxAdapter, ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
+    ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     RevampDeviceBoxAdapter, SampleLoader, SampleLoaderManager,
     VaporisateurDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
     StepsModulatorBoxAdapter, PluginDevices} from "@opendaw/studio-adapters"
@@ -122,7 +122,7 @@ const buildBoxes = () => {
     const pitch = PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(1)})
     const velocity = createVelocity(boxGraph, effectUnit.midiEffects, {}, 2)
     const noteFilter = PluginDevices.createEffect(boxGraph, "NoteFilterDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(3)})
-    const scaleMatrix = ScaleMatrixDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(5)})
+    const scaleMatrix = PluginDevices.createEffect(boxGraph, "ScaleMatrixDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(5)})
     const chordKeys = PluginDevices.createEffect(boxGraph, "ChordKeysDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(6)})
     const euclid = EuclidBox.create(boxGraph, effectUnit.midiEffects)
     euclid.index.setValue(7)
@@ -319,7 +319,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "note-filter", file: "device_note_filter.wasm",
         createAdapter: context => new PluginMidiEffectAdapter(context, boxes.noteFilter), tsOnly: []},
     {name: "scale-matrix", file: "device_scale_matrix.wasm",
-        createAdapter: context => new ScaleMatrixDeviceBoxAdapter(context, boxes.scaleMatrix), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.scaleMatrix), tsOnly: []},
     {name: "chord-keys", file: "device_chord_keys.wasm",
         createAdapter: context => new PluginMidiEffectAdapter(context, boxes.chordKeys), tsOnly: []},
     {name: "euclid", file: "device_euclid.wasm",

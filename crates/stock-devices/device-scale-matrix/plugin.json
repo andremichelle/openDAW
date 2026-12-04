@@ -1,6 +1,7 @@
 {
     "id": "opendaw.scale-matrix",
     "key": "ScaleMatrix",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Scale Matrix",
     "icon": "Piano",
@@ -12,5 +13,7 @@
         "utility"
     ],
     "boxType": "ScaleMatrixDeviceBox",
-    "module": "device_scale_matrix.wasm"
+    "module": "device_scale_matrix.wasm",
+    "editor": "editor.js",
+    "script": "script.js"
 }

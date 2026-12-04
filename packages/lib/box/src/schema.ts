@@ -37,6 +37,7 @@ export type ArrayFieldSchema<E extends PointerTypes> = {
     type: "array",
     element: AnyField<E>
     length: int
+    description?: string // the doc text of the generated script and SDK declarations
 }
 export type PointerFieldSchema<E extends PointerTypes> = {
     type: "pointer"

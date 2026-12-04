@@ -48,6 +48,10 @@ const typeOf = (field: Json): string | undefined => {
             return typeof length === "number" ? Array.from({length}, (_, index) => String(index)).join(" | ") : "int"
         }
         case "pointer": return field.pointerType === "SideChain" ? "Nullable<SideChainSource>" : undefined
+        case "array": {
+            const element = typeOf(object(field.element))
+            return isDefinedType(element) && object(field.element).type !== "array" ? `ReadonlyArray<${element}>` : undefined
+        }
         default: return undefined
     }
 }
@@ -89,8 +93,11 @@ const scriptFieldsOf = (schema: Json): ReadonlyArray<{ readonly name: string, re
         .sort((a, b) => a.fieldKey - b.fieldKey)
         .map(({field}) => ({name: scriptNameOf(field), type: String(typeOf(field)), field}))
 
+const isDefinedType = (type: string | undefined): type is string => type !== undefined
+// a list of values is read-only, its elements are set one by one
+const memberOf = (name: string, type: string): string => type.startsWith("ReadonlyArray<") ? `readonly ${name}: ${type}` : `${name}: ${type}`
 const numberTypesIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> => [
-    ...["bipolar", "float", "int", "unitValue"].filter(type => texts.some(text => text.includes(`: ${type}\n`))),
+    ...["bipolar", "float", "int", "unitValue"].filter(type => texts.some(text => text.includes(`: ${type}\n`) || text.includes(`<${type}>`))),
     ...(texts.some(text => text.includes(": Nullable<")) ? ["Nullable"] : [])
 ]
 const sideChainIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> =>
@@ -115,7 +122,7 @@ export const renderPluginImpls = (files: ReadonlyArray<PluginFiles> = readPlugin
         return [
             `export class ${key}EffectImpl extends ${impl} implements ${key}Effect {`,
             `    declare readonly key: "${key}"`,
-            ...scriptFieldsOf(schema).map(({name, type}) => `    declare ${name}: ${type}`),
+            ...scriptFieldsOf(schema).map(({name, type}) => `    declare ${memberOf(name, type)}`),
             `}`
         ].join("\n")
     })
@@ -160,7 +167,7 @@ export const renderPluginApi = (files: ReadonlyArray<PluginFiles> = readPlugins(
         const fields = scriptFieldsOf(schema).map(({name, type, field}) => {
             const description = object(field.parameter).description ?? field.description
             const doc = typeof description === "string" ? description : String(field.name)
-            return `    /** ${doc} */\n    ${name}: ${type}`
+            return `    /** ${doc} */\n    ${memberOf(name, type)}`
         })
         return [
             `/**`,

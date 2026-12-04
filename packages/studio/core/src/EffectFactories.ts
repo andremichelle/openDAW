@@ -18,7 +18,6 @@ import {
     ModularDeviceBox,
     ModuleConnectionBox,
     NeuralAmpDeviceBox,
-    ScaleMatrixDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
     RevampDeviceBox,
@@ -74,8 +73,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "ScaleMatrixDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            ScaleMatrixDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "ScaleMatrixDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Scale Matrix")
                 box.index.setValue(index)
                 box.host.refer(hostField)

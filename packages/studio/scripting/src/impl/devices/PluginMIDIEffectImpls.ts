@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {ChordKeysEffect, EuclidEffect, NoteFilterEffect, PitchEffect, VelocityEffect} from "../../PluginApi"
+import type {ChordKeysEffect, EuclidEffect, NoteFilterEffect, PitchEffect, ScaleMatrixEffect, VelocityEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginMIDIEffectImpl} from "./PluginMIDIEffectImpl"
 
@@ -38,6 +38,12 @@ export class PitchEffectImpl extends PluginMIDIEffectImpl implements PitchEffect
     declare octaves: int
 }
 
+export interface ScaleMatrixEffectImpl extends ScaleMatrixEffect {}
+
+export class ScaleMatrixEffectImpl extends PluginMIDIEffectImpl {
+    declare readonly key: "ScaleMatrix"
+}
+
 export class VelocityEffectImpl extends PluginMIDIEffectImpl implements VelocityEffect {
     declare readonly key: "Velocity"
     declare magnetPosition: unitValue
@@ -48,7 +54,7 @@ export class VelocityEffectImpl extends PluginMIDIEffectImpl implements Velocity
     declare mix: unitValue
 }
 
-export type AnyPluginMIDIEffectImpl = ChordKeysEffectImpl | EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | VelocityEffectImpl
+export type AnyPluginMIDIEffectImpl = ChordKeysEffectImpl | EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | ScaleMatrixEffectImpl | VelocityEffectImpl
 
 export namespace PluginMIDIEffectImpls {
     // the facade of a stock plugin's MIDI effect box
@@ -59,6 +65,7 @@ export namespace PluginMIDIEffectImpls {
             case "EuclidDeviceBox": return Option.wrap(new EuclidEffectImpl(context, box, "Euclid", audioUnitOf))
             case "NoteFilterDeviceBox": return Option.wrap(new NoteFilterEffectImpl(context, box, "NoteFilter", audioUnitOf))
             case "PitchDeviceBox": return Option.wrap(new PitchEffectImpl(context, box, "Pitch", audioUnitOf))
+            case "ScaleMatrixDeviceBox": return Option.wrap(new ScaleMatrixEffectImpl(context, box, "ScaleMatrix", audioUnitOf))
             case "VelocityDeviceBox": return Option.wrap(new VelocityEffectImpl(context, box, "Velocity", audioUnitOf))
             default: return Option.None
         }

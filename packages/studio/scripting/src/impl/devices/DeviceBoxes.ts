@@ -14,7 +14,6 @@ import {
     MidSideCompositeBox,
     NeuralAmpDeviceBox,
     RevampDeviceBox,
-    ScaleMatrixDeviceBox,
     SpielwerkDeviceBox,
     StereoCompositeBox,
     WerkstattDeviceBox,
@@ -25,7 +24,7 @@ import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | ScaleMatrixDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
+    | ArpeggioDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
@@ -200,7 +199,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "ScaleMatrix":
-                return ScaleMatrixDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "ScaleMatrixDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

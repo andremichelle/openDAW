@@ -4,7 +4,6 @@ import {RevampDeviceBox} from "./audio-effects/RevampDeviceBox"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
-import {ScaleMatrixDeviceBox} from "./midi-effects/ScaleMatrixDeviceBox"
 import {NeonDeviceBox} from "./instruments/NeonDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
 import {TubularDeviceBox} from "./instruments/TubularDeviceBox"
@@ -102,7 +101,6 @@ export const DeviceDefinitions = [
     SamplerModulationBox,
     TapeDeviceBox,
     ArpeggioDeviceBox,
-    ScaleMatrixDeviceBox,
     ZeitgeistDeviceBox,
     NeuralAmpDeviceBox,
     WclapDeviceBox,

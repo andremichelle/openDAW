@@ -5,7 +5,6 @@ export namespace DeviceManualUrls {
 
     // MIDI Effects
     export const Arpeggio = "manuals/devices/midi/arpeggio"
-    export const ScaleMatrix = "manuals/devices/midi/scale-matrix"
     export const Spielwerk = "manuals/devices/midi/spielwerk"
     export const Zeitgeist = "manuals/devices/midi/zeitgeist"
 
