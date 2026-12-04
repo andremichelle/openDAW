@@ -3,7 +3,7 @@ import {int, isInstanceOf} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {ChordKeys} from "./ChordKeys"
 import {ChordKeysKeyboard} from "./ChordKeysKeyboard"
 
@@ -30,13 +30,13 @@ export default ({lifecycle, parameters, ui, theme, project, edit}: PluginEditorC
     ))
     const keyboard = ui.canvas(({context, width, height}) => ChordKeysKeyboard.draw(theme, context, width, height,
         state.outputLow, Octaves, pitch => state.sounding.includes(pitch), () => ""))
-    const select = (parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>, wide: boolean) => (
+    const select = (parameter: PluginEditorContext.Parameter<number>, names: ReadonlyArray<string>, wide: boolean) => (
         <div className={Html.buildClassList("parameter", "select", wide && "wide")}>
             <div className="name">{parameter.name}</div>
             {ui.parameterDropDown(parameter, names)}
         </div>
     )
-    const toggle = (parameter: AutomatableParameterFieldAdapter<boolean>) => {
+    const toggle = (parameter: PluginEditorContext.Parameter<boolean>) => {
         const checkbox = ui.checkbox(parameter, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green"})
         return (
             <div className="parameter switch" onclick={(event: MouseEvent) => {

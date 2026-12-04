@@ -220,7 +220,7 @@ describe("SamplerSoundfontExport.describe", () => {
         boxGraph.endTransaction()
         const {instrument, files, skipped} = SamplerSoundfontExport.describe(access)
         expect(instrument.zones).toHaveLength(2)
-        expect(files[0].targetVertex.unwrap().box).toBe(zones[0].file.targetVertex.unwrap().box)
+        expect(SamplerFixture.target(files[0])).toBe(SamplerFixture.target(zones[0].file))
         expect(skipped).toBe(2)
     })
     it("keeps every layer of a stack when the group has no round robin", () => {

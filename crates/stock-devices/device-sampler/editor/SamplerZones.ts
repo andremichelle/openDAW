@@ -31,17 +31,17 @@ export namespace SamplerZones {
     // a zone of a sample (the uuid of its audio file) in `group`, after the others
     export const create = (access: Access, group: Group, file: string): Zone => {
         const created = SamplerBoxes.zone(access, access.boxes.append(SamplerBoxes.ZoneBox, SamplerBoxes.zonesField(access)))
-        created.group.refer(group.zones)
+        access.boxes.refer(created.group, group.zones)
         access.boxes.refer(created.file, file)
         return created
     }
 
     // a sample no zone uses any more goes with its last zone
-    export const remove = (zones: ReadonlyArray<Zone>): void => {
-        const files = zones.map(zone => zone.file.targetVertex.unwrapOrNull()?.box)
+    export const remove = ({boxes}: Pick<Access, "boxes">, zones: ReadonlyArray<Zone>): void => {
+        const files = zones.map(zone => boxes.targetOf(zone.file))
         zones.forEach(zone => zone.box.delete())
         new Set(files).forEach(file => {
-            if (isDefined(file) && file.isAttached() && file.pointerHub.isEmpty()) {file.delete()}
+            if (isDefined(file)) {boxes.releaseSample(file)}
         })
     }
 
@@ -51,7 +51,7 @@ export namespace SamplerZones {
     // removes every zone that was taken off the map, and with it the samples nothing else plays
     export const cleanUp = (access: Access): int => {
         const unused = SamplerBoxes.zones(access).filter(zone => !zone.enabled.getValue())
-        remove(unused)
+        remove(access, unused)
         return unused.length
     }
 
@@ -71,7 +71,7 @@ export namespace SamplerZones {
         const fileNameOf = (zone: Zone): string => access.fileName(zone.file)
         const unnamed = created.filter(zone => !isDefined(parseName(fileNameOf(zone)).key))
         mapByName(access, created.filter(zone => !unnamed.includes(zone)))
-        const inTarget = (zone: Zone): boolean => zone.group.targetVertex.unwrapOrNull() === target.zones
+        const inTarget = (zone: Zone): boolean => access.boxes.targetField(zone.group) === target.zones
         const numbered = created.some(zone => isDefined(parseName(fileNameOf(zone)).robin))
         if (numbered && !before.some(inTarget)) {target.roundRobin.setValue(RobinCycle)}
         if (created.length === 1 && before.length === 0 && !isDefined(startKey)) {return created}
@@ -122,7 +122,7 @@ export namespace SamplerZones {
     export const addToStack = (access: Access, like: Zone, samples: ReadonlyArray<Sample>): ReadonlyArray<Zone> => {
         const group = SamplerBoxes.groupOf(access, like)
         if (!isDefined(group)) {return Arrays.empty()}
-        const stack = SamplerBoxes.zones(access).filter(zone => sharesRange(zone, like))
+        const stack = SamplerBoxes.zones(access).filter(zone => sharesRange(access, zone, like))
         const last = stack.reduce((highest, zone) => Math.max(highest, zone.sequence.getValue()), 0)
         return samples.map((sample, index) => {
             const zone = create(access, group, access.useSample(sample))
@@ -142,7 +142,7 @@ export namespace SamplerZones {
     // start, end and loop go back to the whole sample
     export const replaceSample = (access: Access, zones: ReadonlyArray<Zone>, sample: Sample): void => {
         const file = access.useSample(sample)
-        const before = zones.map(zone => zone.file.targetVertex.unwrapOrNull()?.box)
+        const before = zones.map(zone => access.boxes.targetOf(zone.file))
         zones.forEach(zone => {
             access.boxes.refer(zone.file, file)
             zone.sampleStart.setValue(0)
@@ -151,7 +151,7 @@ export namespace SamplerZones {
             zone.loopEnd.setValue(MaxFrame)
         })
         new Set(before).forEach(old => {
-            if (isDefined(old) && old.isAttached() && old.pointerHub.isEmpty()) {old.delete()}
+            if (isDefined(old)) {access.boxes.releaseSample(old)}
         })
     }
 
@@ -160,14 +160,14 @@ export namespace SamplerZones {
 
     // the last group stays
     export const removeGroup = (access: Pick<Access, "device" | "fields" | "boxes">, group: Group): boolean => {
-        if (SamplerBoxes.count(SamplerBoxes.groupsField(access)) < 2) {return false}
-        remove(SamplerBoxes.zones(access).filter(zone => zone.group.targetVertex.unwrapOrNull() === group.zones))
+        if (SamplerBoxes.count(access, SamplerBoxes.groupsField(access)) < 2) {return false}
+        remove(access, SamplerBoxes.zones(access).filter(zone => access.boxes.targetField(zone.group) === group.zones))
         group.box.delete()
         return true
     }
 
-    export const sharesRange = (zone: Zone, other: Zone): boolean =>
-        zone.group.targetVertex.unwrapOrNull() === other.group.targetVertex.unwrapOrNull()
+    export const sharesRange = (access: Pick<Access, "boxes">, zone: Zone, other: Zone): boolean =>
+        SamplerBoxes.sameGroup(access, zone, other)
         && zone.keyLow.getValue() === other.keyLow.getValue() && zone.keyHigh.getValue() === other.keyHigh.getValue()
         && zone.velocityLow.getValue() === other.velocityLow.getValue()
         && zone.velocityHigh.getValue() === other.velocityHigh.getValue()
@@ -245,9 +245,9 @@ export namespace SamplerZones {
     }
 
     // the layers on the same keys of a group share the velocity range evenly
-    export const spreadVelocity = (zones: ReadonlyArray<Zone>): void => {
+    export const spreadVelocity = ({boxes}: Pick<Access, "boxes">, zones: ReadonlyArray<Zone>): void => {
         const columnOf = (zone: Zone): string =>
-            `${zone.group.targetAddress.mapOr(address => address.toString(), "")}/${zone.keyLow.getValue()}/${zone.keyHigh.getValue()}`
+            `${boxes.targetOf(zone.group) ?? ""}/${zone.keyLow.getValue()}/${zone.keyHigh.getValue()}`
         const columns = new Map<string, Array<Zone>>()
         zones.forEach(zone => columns.set(columnOf(zone), [...columns.get(columnOf(zone)) ?? [], zone]))
         columns.forEach(column => {
@@ -261,9 +261,8 @@ export namespace SamplerZones {
     }
 
     // neighbours among the zones reach into each other and fade over the overlap
-    export const crossfade = (zones: ReadonlyArray<Zone>): void => {
-        const sameGroup = (zone: Zone, other: Zone): boolean =>
-            zone.group.targetVertex.unwrapOrNull() === other.group.targetVertex.unwrapOrNull()
+    export const crossfade = (access: Pick<Access, "boxes">, zones: ReadonlyArray<Zone>): void => {
+        const sameGroup = (zone: Zone, other: Zone): boolean => SamplerBoxes.sameGroup(access, zone, other)
         const changes = zones.map(zone => {
             const [keyLow, keyHigh] = [zone.keyLow.getValue(), zone.keyHigh.getValue()]
             const [velocityLow, velocityHigh] = [zone.velocityLow.getValue(), zone.velocityHigh.getValue()]
@@ -303,10 +302,12 @@ export namespace SamplerZones {
         const all = SamplerBoxes.zones(access)
         const copies: Array<Zone> = []
         return zones.map(zone => {
-            const robins = all.concat(copies).filter(other => sharesRange(zone, other)).length
+            const robins = all.concat(copies).filter(other => sharesRange(access, zone, other)).length
             const copy = SamplerBoxes.zone(access, access.boxes.append(SamplerBoxes.ZoneBox, SamplerBoxes.zonesField(access)))
-            zone.group.targetVertex.ifSome(target => copy.group.refer(target))
-            zone.file.targetVertex.ifSome(target => copy.file.refer(target))
+            const group = access.boxes.targetField(zone.group)
+            if (isDefined(group)) {access.boxes.refer(copy.group, group)}
+            const file = access.boxes.targetOf(zone.file)
+            if (isDefined(file)) {access.boxes.refer(copy.file, file)}
             copy.enabled.setValue(zone.enabled.getValue())
             const numbers = ["keyLow", "keyHigh", "keyFade", "rootKey", "velocityLow", "velocityHigh", "velocityFade",
                 "transpose", "tune", "keyTrack", "gain", "panning"] as const
@@ -322,6 +323,6 @@ export namespace SamplerZones {
         })
     }
 
-    export const moveToGroup = (zones: ReadonlyArray<Zone>, group: Group): void =>
-        zones.forEach(zone => zone.group.refer(group.zones))
+    export const moveToGroup = ({boxes}: Pick<Access, "boxes">, zones: ReadonlyArray<Zone>, group: Group): void =>
+        zones.forEach(zone => boxes.refer(zone.group, group.zones))
 }

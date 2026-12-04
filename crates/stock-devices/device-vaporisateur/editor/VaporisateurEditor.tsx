@@ -2,7 +2,7 @@ import css from "./VaporisateurEditor.sass?inline"
 import {DefaultObservableValue, Func, int, isDefined} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Displays} from "./Displays"
 import {Logo} from "./Logo"
 
@@ -17,20 +17,20 @@ const Waveforms: ReadonlyArray<PluginEditorContext.Choice> = [
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui, project, theme} = context
     const number = (path: string) => parameters.number(path)
-    const label = (parameter: AutomatableParameterFieldAdapter<number>, threshold?: number) => [
+    const label = (parameter: PluginEditorContext.Parameter<number>, threshold?: number) => [
         <h3>{parameter.name}</h3>,
         ui.parameterLabel(parameter, {guide: isDefined(threshold) ? {snap: {threshold}} : undefined})
     ]
-    const waveformSelector = (parameter: AutomatableParameterFieldAdapter<number>) => [
+    const waveformSelector = (parameter: PluginEditorContext.Parameter<number>) => [
         <h3>{parameter.name}</h3>,
         ui.automation(parameter, ui.radioGroup(parameter, Waveforms, {framed: false, className: "small"}))
     ]
-    const display = (paint: Func<Displays.Painting, void>, ...observed: ReadonlyArray<AutomatableParameterFieldAdapter<number>>) => {
+    const display = (paint: Func<Displays.Painting, void>, ...observed: ReadonlyArray<PluginEditorContext.Parameter<number>>) => {
         const canvas = ui.canvas(painting => paint(Displays.paintingOf(painting)))
         observed.forEach(parameter => lifecycle.own(parameter.catchupAndSubscribe(canvas.update)))
         return canvas
     }
-    const waveformDisplay = (parameter: AutomatableParameterFieldAdapter<number>) =>
+    const waveformDisplay = (parameter: PluginEditorContext.Parameter<number>) =>
         display(painting => Displays.waveform(painting, theme, Displays.waveformOf(parameter.getControlledValue())), parameter)
     const oscIndex = lifecycle.own(new DefaultObservableValue<int>(0))
     const oscillatorSelector = (): HTMLElement => {

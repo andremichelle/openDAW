@@ -1,8 +1,8 @@
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Func} from "@opendaw/lib-std"
-import type {PrimitiveField, PointerTypes} from "@opendaw/lib-box"
 import {CzEnvelope, CzTone} from "./CzSysex"
 
-type NumberField = PrimitiveField<number, PointerTypes>
+type NumberField = PluginEditorContext.Value<number>
 
 // Writes a decoded CZ tone into a Neon by its field paths (raw hardware values, lossless). Call inside an edit, so
 // a preset load is one undoable transaction.

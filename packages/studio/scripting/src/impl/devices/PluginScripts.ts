@@ -1,12 +1,13 @@
-import {asInstanceOf, Func, isDefined, isNull, Option, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Func, isDefined, isNull, Option, Optional, panic, UUID} from "@opendaw/lib-std"
 import {
-    BooleanField, DeviceSchemaBox, Float32Field, Int32Field, PointerField, PrimitiveField, SchemaBox, StringField
+    BooleanField, DeviceSchemaBox, Field, Float32Field, Int32Field, PointerField, PrimitiveField, SchemaBox, StringField
 } from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     PluginBoxes,
     PluginCatalogue,
     PluginDevices,
+    PluginEditorContext,
     PluginScriptContext,
     PluginScriptModule
 } from "@opendaw/studio-adapters"
@@ -73,49 +74,49 @@ export namespace PluginScripts {
         return target
     }
 
+    const boxOf = (box: PluginEditorContext.Box): SchemaBox => box instanceof SchemaBox ? box : panic(`${box.name} is no plugin box`)
+    const fieldOf = (field: PluginEditorContext.Field): Field => field instanceof Field ? field : panic(`${field.fieldName} is no field`)
+
+    // the box an editor helper names, the device without one
+    const ownerOf = (device: DeviceSchemaBox, owner: Optional<PluginEditorContext.Box>): SchemaBox =>
+        !isDefined(owner) ? device : owner instanceof SchemaBox ? owner : panic(`${owner.name} is no box of ${device.name}`)
+
     export const contextOf = (context: Context, device: DeviceSchemaBox, ownTypes: ReadonlyArray<string>): PluginScriptContext => ({
         box: device,
         edit: procedure => context.edit(procedure),
         bind: (target, fields, redirect) => {Fields.bind(context, target, fields, "", redirect)},
         choice: (target, key, field, values) => Fields.choice(context, target, key, field, values),
         field: (owner, path) => {
-            const field = PluginBoxes.fieldAt(owner, path)
+            const field = PluginBoxes.fieldAt(boxOf(owner), path)
             return field instanceof PrimitiveField ? field : panic(`'${path}' of ${owner.name} is no plain value`)
         },
         readSample: (owner, path) => {
-            const fileBox = Accessors.pointerBox(audioFileAt(owner, path), AudioFileBox)
+            const fileBox = Accessors.pointerBox(audioFileAt(boxOf(owner), path), AudioFileBox)
             return isNull(fileBox) ? null : AudioFiles.toSample(context, fileBox)
         },
-        writeSample: (owner, path, sample) => AudioFiles.assign(context, audioFileAt(owner, path),
+        writeSample: (owner, path, sample) => AudioFiles.assign(context, audioFileAt(boxOf(owner), path),
             () => isNull(sample) ? null : AudioFiles.use(context, AudioFiles.validate(sample, path))),
         fields: {
             number: (name, owner) => {
-                const field = PluginBoxes.fieldAt(owner ?? device, name)
+                const field = PluginBoxes.fieldAt(ownerOf(device, owner), name)
                 return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number`)
             },
-            boolean: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), BooleanField),
-            string: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), StringField),
-            pointer: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), PointerField)
+            boolean: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), BooleanField),
+            string: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), StringField),
+            pointer: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), PointerField)
         },
-        boxes: {
-            collect: PluginBoxes.collect,
-            append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
-            move: PluginBoxes.move,
-            remove: PluginBoxes.remove,
-            targetOf: PluginBoxes.targetOf,
-            refer: (pointer, uuid) => PluginBoxes.refer(context.boxGraph, pointer, uuid)
-        },
-        readGroove: (owner, path) => GrooveImpls.read(context, grooveAt(owner, path)),
-        writeGroove: (owner, path, groove) => GrooveImpls.write(context, grooveAt(owner, path), groove),
+        boxes: PluginBoxes.access(context.boxGraph, ownTypes),
+        readGroove: (owner, path) => GrooveImpls.read(context, grooveAt(boxOf(owner), path)),
+        writeGroove: (owner, path, groove) => GrooveImpls.write(context, grooveAt(boxOf(owner), path), groove),
         number: (owner, path) => {
-            const field = PluginBoxes.fieldAt(owner, path)
+            const field = PluginBoxes.fieldAt(boxOf(owner), path)
             return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${path}' of ${owner.name} is no number`)
         },
-        collect: PluginBoxes.collect,
-        append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
-        move: PluginBoxes.move,
-        remove: PluginBoxes.remove,
-        cached: (box, create) => context.facade(box, () => PluginScripts.withFacadeMembers(box, create())),
+        collect: field => PluginBoxes.collect(fieldOf(field)),
+        append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, fieldOf(field), procedure),
+        move: (box, index) => PluginBoxes.move(boxOf(box), index),
+        remove: box => PluginBoxes.remove(boxOf(box)),
+        cached: (box, create) => context.facade(boxOf(box), () => PluginScripts.withFacadeMembers(boxOf(box), create())),
         apply: (target, props) => Props.apply(target, props)
     })
 }

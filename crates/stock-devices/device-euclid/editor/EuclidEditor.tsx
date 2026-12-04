@@ -1,10 +1,10 @@
 import css from "./EuclidEditor.sass?inline"
-import {Arrays, Exec, int, isDefined, Mulberry32, Notifier, Option, Optional, Subscription, Terminator, UUID} from "@opendaw/lib-std"
+import {Arrays, Exec, int, isDefined, Mulberry32, Notifier, Option, Optional, Subscription, Terminator} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
-import type {PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Euclid} from "./Euclid"
 import {EuclidClipboard} from "./EuclidClipboard"
 import {EuclidRhythm} from "./EuclidRhythm"
@@ -13,13 +13,13 @@ import {EuclidNotes} from "./EuclidNotes"
 
 const className = Html.adoptStyleSheet(css, "EuclidEditor")
 
-type NumberField = PrimitiveField<number, PointerTypes>
-type BooleanField = PrimitiveField<boolean, PointerTypes>
+type NumberField = PluginEditorContext.Value<number>
+type BooleanField = PluginEditorContext.Value<boolean>
 type Lane = { readonly note: NumberField, readonly velocity: NumberField, readonly chance: NumberField, readonly gate: NumberField }
 type Rhythm = Readonly<Record<typeof Euclid.RhythmKeys[number], NumberField>>
     & Readonly<Record<typeof Euclid.FlagKeys[number], BooleanField>>
 type Tracked = {
-    readonly lane: SchemaBox
+    readonly lane: PluginEditorContext.Box
     readonly dot: HTMLElement
     readonly steps: ReadonlyArray<EuclidRhythm.Step>
     readonly duration: number
@@ -34,10 +34,10 @@ export default (context: PluginEditorContext): HTMLElement => {
     const rate = parameters.number("rate")
     const seed = fields.number("seed")
     const lanesField = box.field("lanes").unwrap("lanes")
-    const grooveOf = (index: int): PointerField => fields.pointer(`patterns.${index}.groove`)
-    const lanesCache = new WeakMap<SchemaBox, Lane>()
-    const rhythmsCache = new WeakMap<SchemaBox, Array<Rhythm>>()
-    const laneOf = (lane: SchemaBox): Lane => lanesCache.get(lane) ?? (() => {
+    const grooveOf = (index: int): PluginEditorContext.Pointer => fields.pointer(`patterns.${index}.groove`)
+    const lanesCache = new WeakMap<PluginEditorContext.Box, Lane>()
+    const rhythmsCache = new WeakMap<PluginEditorContext.Box, Array<Rhythm>>()
+    const laneOf = (lane: PluginEditorContext.Box): Lane => lanesCache.get(lane) ?? (() => {
         const created: Lane = {
             note: fields.number("note", lane), velocity: fields.number("velocity", lane),
             chance: fields.number("chance", lane), gate: fields.number("gate", lane)
@@ -45,7 +45,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         lanesCache.set(lane, created)
         return created
     })()
-    const rhythmOf = (lane: SchemaBox, index: int): Rhythm => {
+    const rhythmOf = (lane: PluginEditorContext.Box, index: int): Rhythm => {
         const rhythms = rhythmsCache.get(lane) ?? Arrays.create(at => {
             const suffix = Euclid.suffixOf(at)
             const number = (key: string): NumberField => fields.number(`${key}${suffix}`, lane)
@@ -69,8 +69,8 @@ export default (context: PluginEditorContext): HTMLElement => {
         if (owner.getValue() >= 0) {edited = owner.getValue()}
         schedule.request()
     }))
-    const lanes = (): ReadonlyArray<SchemaBox> => boxes.collect(lanesField)
-    const lane = (): Option<SchemaBox> => {
+    const lanes = (): ReadonlyArray<PluginEditorContext.Box> => boxes.collect(lanesField)
+    const lane = (): Option<PluginEditorContext.Box> => {
         const all = lanes()
         return Option.wrap(all[Math.min(selected, all.length - 1)])
     }
@@ -90,7 +90,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         </div>
     )
     const at = (column: int, row: int): Array<string> => [`column-${column}`, `row-${row}`]
-    const parameter = (caption: string, field: AutomatableParameterFieldAdapter<number>, area: string): HTMLElement =>
+    const parameter = (caption: string, field: PluginEditorContext.Parameter<number>, area: string): HTMLElement =>
         control(caption, ui.parameterLabel(field), area)
     const numberIn = (text: string): Optional<number> => {
         const match = /-?\d+(?:[.,]\d+)?/.exec(text)
@@ -140,7 +140,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         const local = bars > 0 ? position % (bars * 240 / factor()) : position
         return Math.floor(local / duration) % steps.length
     }
-    const stepsOf = (each: SchemaBox, index: int): ReadonlyArray<EuclidRhythm.Step> => {
+    const stepsOf = (each: PluginEditorContext.Box, index: int): ReadonlyArray<EuclidRhythm.Step> => {
         const rhythm = rhythmOf(each, index)
         return EuclidRhythm.steps({
             steps: rhythm.steps.getValue(), pulses: rhythm.pulses.getValue(), rotate: rhythm.rotate.getValue(),
@@ -148,9 +148,9 @@ export default (context: PluginEditorContext): HTMLElement => {
             bursts: rhythm.bursts.getValue(), burstRotate: rhythm.burstRotate.getValue()
         })
     }
-    const audibleIn = (all: ReadonlyArray<SchemaBox>, index: int) => {
+    const audibleIn = (all: ReadonlyArray<PluginEditorContext.Box>, index: int) => {
         const soloed = all.some(other => rhythmOf(other, index).solo.getValue())
-        return (each: SchemaBox): boolean => {
+        return (each: PluginEditorContext.Box): boolean => {
             const {mute, solo} = rhythmOf(each, index)
             return !mute.getValue() && (solo.getValue() || !soloed)
         }
@@ -181,7 +181,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const renderList = (): void => {
         const all = lanes()
         const audible = audibleIn(all, edited)
-        const signature = all.map(each => [UUID.toString(each.address.uuid), laneOf(each).note.getValue(),
+        const signature = all.map(each => [boxes.uuidOf(each), laneOf(each).note.getValue(),
             project.noteName(laneOf(each).note.getValue()).unwrapOrElse(""), rhythmOf(each, edited).mute.getValue(),
             rhythmOf(each, edited).solo.getValue(), audible(each)
         ].join(":")).join("|") + `#${edited}`
@@ -297,7 +297,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         selected = lanes().length - 1
         reveal = true
     })}
-    const deleteLane = (target: SchemaBox): void => {
+    const deleteLane = (target: PluginEditorContext.Box): void => {
         const index = lanes().indexOf(target)
         if (index < 0) {return}
         const focused = rowElements.some(row => row === document.activeElement)
@@ -306,11 +306,11 @@ export default (context: PluginEditorContext): HTMLElement => {
         changed.notify()
         if (focused) {rowElements[selected]?.focus()}
     }
-    const laneValues = (target: SchemaBox): ReadonlyArray<number> => {
+    const laneValues = (target: PluginEditorContext.Box): ReadonlyArray<number> => {
         const values = rhythmOf(target, edited)
         return Euclid.RhythmKeys.map(key => values[key].getValue())
     }
-    const applyLane = (target: SchemaBox, values: ReadonlyArray<number>): void => {
+    const applyLane = (target: PluginEditorContext.Box, values: ReadonlyArray<number>): void => {
         if (!target.isAttached()) {return}
         mark()
         edit(() => {
@@ -318,7 +318,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             Euclid.RhythmKeys.forEach((key, index) => rhythm[key].setValue(values[index]))
         })
     }
-    const focusedLane = (): Option<SchemaBox> => {
+    const focusedLane = (): Option<PluginEditorContext.Box> => {
         const index = rowElements.findIndex(row => row === document.activeElement)
         return index >= 0 ? Option.wrap(lanes()[index]) : Option.None
     }

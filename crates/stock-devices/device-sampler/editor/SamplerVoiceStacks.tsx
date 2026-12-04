@@ -1,5 +1,5 @@
 import {int, isDefined, isNull, Optional, panic} from "@opendaw/lib-std"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {SamplerDevice} from "./SamplerDevice"
 import {SamplerModulation} from "./SamplerModulation"
 import {SamplerStacks} from "./SamplerStacks"
@@ -13,8 +13,8 @@ export namespace SamplerVoiceStacks {
     }
 
     // the rate of an LFO: hertz, or the note length it snaps to at the project tempo while synced
-    const rateControl = ({lifecycle, ui, project}: PluginEditorContext, rate: AutomatableParameterFieldAdapter<number>,
-                         sync: AutomatableParameterFieldAdapter<boolean>): HTMLElement => {
+    const rateControl = ({lifecycle, ui, project}: PluginEditorContext, rate: PluginEditorContext.Parameter<number>,
+                         sync: PluginEditorContext.Parameter<boolean>): HTMLElement => {
         const control = ui.parameterLabel(rate, {align: "end", flyout: true})
         const found = control.querySelector("label")
         const label: HTMLLabelElement = isNull(found) ? panic("rate control without label") : found
@@ -33,8 +33,8 @@ export namespace SamplerVoiceStacks {
 
     export const create = (context: PluginEditorContext): Result => {
         const {value, toggle, stack, tabbed} = SamplerStacks
-        const number = (name: string): AutomatableParameterFieldAdapter<number> => context.parameters.number(name)
-        const boolean = (name: string): AutomatableParameterFieldAdapter<boolean> => context.parameters.boolean(name)
+        const number = (name: string): PluginEditorContext.Parameter<number> => context.parameters.number(name)
+        const boolean = (name: string): PluginEditorContext.Parameter<boolean> => context.parameters.boolean(name)
         const [voices, glide, octave, transpose, tune, filterType, cutoff, resonance, volume, panning, mono] =
             ["voices", "glide", "octave", "transpose", "tune", "filterType", "cutoff", "resonance", "volume", "panning", "mono"]
                 .map(number)
@@ -42,7 +42,7 @@ export namespace SamplerVoiceStacks {
         const highlights: SamplerStacks.Highlights = new Map()
         const envelope = (prefix: string): ReadonlyArray<SamplerStacks.Cell> =>
             ["delay", "attack", "hold", "decay", "sustain", "release"].map(name => value(context, number(`${prefix}.${name}`)))
-        const lfoRate = (prefix: string): AutomatableParameterFieldAdapter<number> => number(`${prefix}.rate`)
+        const lfoRate = (prefix: string): PluginEditorContext.Parameter<number> => number(`${prefix}.rate`)
         const lfo = (prefix: string): ReadonlyArray<SamplerStacks.Cell> => {
             const rate = lfoRate(prefix)
             return [value(context, number(`${prefix}.shape`)),
@@ -55,7 +55,7 @@ export namespace SamplerVoiceStacks {
         const oscillators = tabbed("purple", 2, [{name: "LFO 1", cells: lfo("lfoA")}, {name: "LFO 2", cells: lfo("lfoB")}], highlights)
         const sourceTabs: ReadonlyArray<Optional<HTMLElement>> = [...envelopes.tabs, ...oscillators.tabs]
         const {Target} = SamplerModulation
-        const targetParameters = new Map<int, AutomatableParameterFieldAdapter<number>>([
+        const targetParameters = new Map<int, PluginEditorContext.Parameter<number>>([
             [Target.Pitch, tune], [Target.Cutoff, cutoff], [Target.Resonance, resonance], [Target.Gain, volume],
             [Target.Panning, panning], [Target.LfoARate, lfoRate("lfoA")], [Target.LfoBRate, lfoRate("lfoB")]
         ])

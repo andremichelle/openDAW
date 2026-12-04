@@ -91,7 +91,7 @@ describe("SamplerZones", () => {
         expect(keys(zones[0])).toEqual([0, 60, 127])
         expect(velocities(zones[0])).toEqual([1, 127])
         expect(zones[0].enabled.getValue()).toBe(true)
-        expect(zones[0].group.targetVertex.unwrap().box).toBe(group.box)
+        expect(SamplerFixture.target(zones[0].group)).toBe(group.box)
     })
     it("gives a new group an index above a gap", () => {
         const {access, group, edit} = setup([])
@@ -117,8 +117,8 @@ describe("SamplerZones", () => {
         expect(zones.map(zone => zone.sequence.getValue())).toEqual([2, 1, 1])
         expect(velocities(zones[0])).toEqual(velocities(zones[1]))
         expect(velocities(zones[2])).toEqual([65, 127])
-        expect(SamplerZones.sharesRange(zones[0], zones[1])).toBe(true)
-        expect(SamplerZones.sharesRange(zones[0], zones[2])).toBe(false)
+        expect(SamplerZones.sharesRange(access, zones[0], zones[1])).toBe(true)
+        expect(SamplerZones.sharesRange(access, zones[0], zones[2])).toBe(false)
     })
     it("leaves a zone alone whose name says nothing", () => {
         const {access, zones, edit} = setup(["noise.wav"])
@@ -163,7 +163,7 @@ describe("SamplerZones", () => {
         expect(keys(zones[0])).toEqual([40, 40, 42])
     })
     it("spreads velocity layers evenly per column", () => {
-        const {zones, edit} = setup(["a", "b", "c", "d"])
+        const {zones, edit, access} = setup(["a", "b", "c", "d"])
         edit(() => {
             layer(zones[0], 1, 10)
             layer(zones[1], 11, 20)
@@ -171,50 +171,50 @@ describe("SamplerZones", () => {
             place(zones[3], 70, 80)
             layer(zones[3], 5, 9)
         })
-        edit(() => SamplerZones.spreadVelocity(zones))
+        edit(() => SamplerZones.spreadVelocity(access, zones))
         expect(zones.slice(0, 3).map(velocities)).toEqual([[1, 42], [43, 85], [86, 127]])
         expect(velocities(zones[3])).toEqual([1, 127])
     })
     it("keeps round robins of a layer on the same velocities", () => {
-        const {zones, edit} = setup(["a", "b", "c"])
+        const {zones, edit, access} = setup(["a", "b", "c"])
         edit(() => {
             layer(zones[0], 1, 10)
             layer(zones[1], 1, 10)
             layer(zones[2], 11, 20)
         })
-        edit(() => SamplerZones.spreadVelocity(zones))
+        edit(() => SamplerZones.spreadVelocity(access, zones))
         expect(zones.map(velocities)).toEqual([[1, 64], [1, 64], [65, 127]])
     })
     it("crossfades neighbours and leaves outer edges alone", () => {
-        const {zones, edit} = setup(["a", "b"])
+        const {zones, edit, access} = setup(["a", "b"])
         edit(() => {
             place(zones[0], 40, 49, 45)
             place(zones[1], 50, 59, 55)
         })
-        edit(() => SamplerZones.crossfade(zones))
+        edit(() => SamplerZones.crossfade(access, zones))
         expect([zones[0].keyLow.getValue(), zones[0].keyHigh.getValue()]).toEqual([40, 50])
         expect([zones[1].keyLow.getValue(), zones[1].keyHigh.getValue()]).toEqual([49, 59])
         expect(zones.map(zone => zone.keyFade.getValue())).toEqual([2, 2])
         expect(zones.map(zone => zone.velocityFade.getValue())).toEqual([0, 0])
     })
     it("crossfades velocity layers", () => {
-        const {zones, edit} = setup(["a", "b"])
+        const {zones, edit, access} = setup(["a", "b"])
         edit(() => {
             layer(zones[0], 1, 64)
             layer(zones[1], 65, 127)
         })
-        edit(() => SamplerZones.crossfade(zones))
+        edit(() => SamplerZones.crossfade(access, zones))
         expect(zones.map(velocities)).toEqual([[1, 68], [61, 127]])
         expect(zones.map(zone => zone.velocityFade.getValue())).toEqual([8, 8])
     })
     it("does not widen zones a second time", () => {
-        const {zones, edit} = setup(["a", "b"])
+        const {zones, edit, access} = setup(["a", "b"])
         edit(() => {
             place(zones[0], 40, 49, 45)
             place(zones[1], 50, 59, 55)
         })
-        edit(() => SamplerZones.crossfade(zones))
-        edit(() => SamplerZones.crossfade(zones))
+        edit(() => SamplerZones.crossfade(access, zones))
+        edit(() => SamplerZones.crossfade(access, zones))
         expect([zones[0].keyHigh.getValue(), zones[1].keyLow.getValue()]).toEqual([50, 49])
     })
     it("does not crossfade zones of different groups or with a gap between", () => {
@@ -223,9 +223,9 @@ describe("SamplerZones", () => {
             place(zones[0], 40, 49)
             place(zones[1], 50, 59)
             place(zones[2], 62, 70)
-            SamplerZones.moveToGroup([zones[1]], SamplerZones.createGroup(access, "other"))
+            SamplerZones.moveToGroup(access, [zones[1]], SamplerZones.createGroup(access, "other"))
         })
-        edit(() => SamplerZones.crossfade(zones))
+        edit(() => SamplerZones.crossfade(access, zones))
         expect(zones.map(zone => zone.keyFade.getValue())).toEqual([0, 0, 0])
     })
     it("moves the root to the lowest key", () => {
@@ -244,20 +244,20 @@ describe("SamplerZones", () => {
         let copies: ReadonlyArray<Zone> = []
         edit(() => copies = SamplerZones.duplicate(access, zones))
         expect(copies).toHaveLength(1)
-        expect(SamplerZones.sharesRange(copies[0], zones[0])).toBe(true)
+        expect(SamplerZones.sharesRange(access, copies[0], zones[0])).toBe(true)
         expect([copies[0].sequence.getValue(), copies[0].gain.getValue(), copies[0].loopMode.getValue()]).toEqual([2, -6, 2])
-        expect(copies[0].file.targetVertex.unwrap().box).toBe(zones[0].file.targetVertex.unwrap().box)
+        expect(SamplerFixture.target(copies[0].file)).toBe(SamplerFixture.target(zones[0].file))
         expect(SamplerBoxes.zones(access)).toHaveLength(2)
     })
     it("removes a zone with its sample, but keeps a sample another zone plays", () => {
         const {access, zones, edit} = setup(["a", "b"])
         let copy: Zone = zones[0]
         edit(() => copy = SamplerZones.duplicate(access, [zones[0]])[0])
-        const [fileA, fileB] = zones.map(zone => zone.file.targetVertex.unwrap().box)
-        edit(() => SamplerZones.remove([zones[0], zones[1]]))
+        const [fileA, fileB] = zones.map(zone => SamplerFixture.target(zone.file))
+        edit(() => SamplerZones.remove(access, [zones[0], zones[1]]))
         expect(fileA.isAttached()).toBe(true)
         expect(fileB.isAttached()).toBe(false)
-        edit(() => SamplerZones.remove([copy]))
+        edit(() => SamplerZones.remove(access, [copy]))
         expect(fileA.isAttached()).toBe(false)
         expect(SamplerBoxes.zones(access)).toHaveLength(0)
     })
@@ -265,13 +265,13 @@ describe("SamplerZones", () => {
         const {access, zones, edit} = setup(["a"])
         let copy: Zone = zones[0]
         edit(() => copy = SamplerZones.duplicate(access, zones)[0])
-        const file = zones[0].file.targetVertex.unwrap().box
-        edit(() => SamplerZones.remove([zones[0], copy]))
+        const file = SamplerFixture.target(zones[0].file)
+        edit(() => SamplerZones.remove(access, [zones[0], copy]))
         expect(file.isAttached()).toBe(false)
     })
     it("takes zones off the map and cleans them up later", () => {
         const {access, zones, edit} = setup(["a", "b", "c"])
-        const files = zones.map(zone => zone.file.targetVertex.unwrap().box)
+        const files = zones.map(zone => SamplerFixture.target(zone.file))
         edit(() => SamplerZones.disable([zones[0], zones[2]]))
         expect(SamplerBoxes.zones(access)).toHaveLength(3)
         expect(files.every(file => file.isAttached())).toBe(true)
@@ -287,10 +287,10 @@ describe("SamplerZones", () => {
         const {access, group, zones, edit} = setup(["a", "b"])
         let other: Group = group
         edit(() => other = SamplerZones.createGroup(access, "other"))
-        edit(() => SamplerZones.moveToGroup([zones[1]], other))
-        expect(zones[0].group.targetVertex.unwrap().box).toBe(group.box)
-        expect(zones[1].group.targetVertex.unwrap().box).toBe(other.box)
-        expect(SamplerZones.sharesRange(zones[0], zones[1])).toBe(false)
+        edit(() => SamplerZones.moveToGroup(access, [zones[1]], other))
+        expect(SamplerFixture.target(zones[0].group)).toBe(group.box)
+        expect(SamplerFixture.target(zones[1].group)).toBe(other.box)
+        expect(SamplerZones.sharesRange(access, zones[0], zones[1])).toBe(false)
     })
 })
 
@@ -303,8 +303,8 @@ describe("SamplerZones.addSamples", () => {
         edit(() => created = SamplerZones.addSamples(access, group, [sample("Piano C4.wav"), sample("Piano E4.wav")]))
         expect(created).toHaveLength(2)
         expect(created.map(zone => zone.rootKey.getValue())).toEqual([60, 64])
-        expect(created.every(zone => zone.group.targetVertex.unwrap().box === group.box)).toBe(true)
-        const file = asInstanceOf(created[0].file.targetVertex.unwrap().box, AudioFileBox)
+        expect(created.every(zone => Object.is(SamplerFixture.target(zone.group), group.box))).toBe(true)
+        const file = asInstanceOf(SamplerFixture.target(created[0].file), AudioFileBox)
         expect(file.fileName.getValue()).toBe("Piano C4.wav")
         expect(file.endInSeconds.getValue()).toBe(1.5)
     })
@@ -314,7 +314,7 @@ describe("SamplerZones.addSamples", () => {
         let created: ReadonlyArray<Zone> = []
         edit(() => created = SamplerZones.addSamples(access, group, [sample("Kick.wav", uuid), sample("Kick.wav", uuid)]))
         expect(created).toHaveLength(2)
-        expect(created[0].file.targetVertex.unwrap().box).toBe(created[1].file.targetVertex.unwrap().box)
+        expect(SamplerFixture.target(created[0].file)).toBe(SamplerFixture.target(created[1].file))
     })
     it("uses the first group by index when none is given", () => {
         const {access, group, edit} = setup([])
@@ -323,7 +323,7 @@ describe("SamplerZones.addSamples", () => {
             SamplerZones.createGroup(access, "Second")
             created = SamplerZones.addSamples(access, undefined, [sample("Kick.wav")])
         })
-        expect(created[0].group.targetVertex.unwrap().box).toBe(group.box)
+        expect(SamplerFixture.target(created[0].group)).toBe(group.box)
     })
     it("creates a group when the device has none", () => {
         const {access, group, edit} = setup([])
@@ -333,7 +333,7 @@ describe("SamplerZones.addSamples", () => {
             created = SamplerZones.addSamples(access, undefined, [sample("Kick.wav")])
         })
         expect(SamplerBoxes.groups(access)).toHaveLength(1)
-        expect(created[0].group.targetVertex.unwrap().box).toBe(SamplerBoxes.groups(access)[0].box)
+        expect(SamplerFixture.target(created[0].group)).toBe(SamplerBoxes.groups(access)[0].box)
     })
     it("does nothing without samples, not even a group", () => {
         const {access, group, edit} = setup([])
@@ -542,7 +542,7 @@ describe("SamplerZones.addToStack", () => {
         expect(created.map(keys)).toEqual([[40, 42, 45], [40, 42, 45]])
         expect(created.map(velocities)).toEqual([[20, 90], [20, 90]])
         expect(created.map(zone => zone.sequence.getValue())).toEqual([2, 3])
-        expect(created.every(zone => SamplerZones.sharesRange(zone, zones[0]))).toBe(true)
+        expect(created.every(zone => SamplerZones.sharesRange(access, zone, zones[0]))).toBe(true)
     })
 })
 
@@ -551,13 +551,13 @@ describe("SamplerZones.replaceSample", () => {
         ({uuid: UUID.toString(uuid), name, bpm: 0, duration: 1, sample_rate: 48000, origin: "import" as const})
     it("points the zone at the new sample, resets its positions and drops the sample nothing plays any more", () => {
         const {access, zones, edit} = setup(["a.wav"])
-        const old = zones[0].file.targetVertex.unwrap().box
+        const old = SamplerFixture.target(zones[0].file)
         edit(() => {
             zones[0].sampleStart.setValue(100)
             zones[0].loopEnd.setValue(500)
             SamplerZones.replaceSample(access, zones, sample("b.wav"))
         })
-        const file = asInstanceOf(zones[0].file.targetVertex.unwrap().box, AudioFileBox)
+        const file = asInstanceOf(SamplerFixture.target(zones[0].file), AudioFileBox)
         expect(file.fileName.getValue()).toBe("b.wav")
         expect(old.isAttached()).toBe(false)
         expect(zones[0].sampleStart.getValue()).toBe(0)
@@ -565,7 +565,7 @@ describe("SamplerZones.replaceSample", () => {
     })
     it("keeps the old sample while another zone plays it", () => {
         const {access, group, zones, edit} = setup(["a.wav"])
-        const old = asInstanceOf(zones[0].file.targetVertex.unwrap().box, AudioFileBox)
+        const old = asInstanceOf(SamplerFixture.target(zones[0].file), AudioFileBox)
         edit(() => {
             SamplerZones.create(access, group, UUID.toString(old.address.uuid))
             SamplerZones.replaceSample(access, zones, sample("b.wav"))
@@ -574,10 +574,10 @@ describe("SamplerZones.replaceSample", () => {
     })
     it("survives replacing a sample by itself", () => {
         const {access, zones, edit} = setup(["a.wav"])
-        const old = asInstanceOf(zones[0].file.targetVertex.unwrap().box, AudioFileBox)
+        const old = asInstanceOf(SamplerFixture.target(zones[0].file), AudioFileBox)
         edit(() => SamplerZones.replaceSample(access, zones, sample("a.wav", old.address.uuid)))
         expect(old.isAttached()).toBe(true)
-        expect(zones[0].file.targetVertex.unwrap().box).toBe(old)
+        expect(SamplerFixture.target(zones[0].file)).toBe(old)
     })
 })
 
@@ -589,7 +589,7 @@ describe("SamplerZones.reorder and removeGroup", () => {
     })
     it("removes a group with its zones and their samples", () => {
         const {access, group, zones, edit} = setup(["a.wav"])
-        const file = zones[0].file.targetVertex.unwrap().box
+        const file = SamplerFixture.target(zones[0].file)
         let removed = false
         edit(() => {
             SamplerZones.createGroup(access, "Second")
@@ -599,7 +599,7 @@ describe("SamplerZones.reorder and removeGroup", () => {
         expect(group.box.isAttached()).toBe(false)
         expect(zones[0].box.isAttached()).toBe(false)
         expect(file.isAttached()).toBe(false)
-        expect(SamplerBoxes.count(SamplerBoxes.groupsField(access))).toBe(1)
+        expect(SamplerBoxes.count(access, SamplerBoxes.groupsField(access))).toBe(1)
     })
     it("keeps the last group", () => {
         const {access, group, edit} = setup(["a.wav"])

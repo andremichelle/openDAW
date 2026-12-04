@@ -1,5 +1,7 @@
 import {asInstanceOf, clamp, int, isDefined, Option, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {ArrayField, BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaObjectField, SchemaRegistry} from "@opendaw/lib-box"
+import {AudioFileBox} from "@opendaw/studio-boxes"
+import type {PluginEditorContext} from "./PluginEditorContext"
 
 // A plugin's own boxes in a collection field, numbered by their index field: what its editor and its script module
 // do with them (plans/opendaw-plugin-euclid.md, steps 3 and 5)
@@ -74,4 +76,33 @@ export namespace PluginBoxes {
             .flatMap(each => graph.findBox(UUID.parse(each)))
             .flatMap(target => PointerHub.validate(pointer, target).isEmpty() ? Option.wrap(target) : Option.None)
             .match({none: () => pointer.defer(), some: target => pointer.refer(target)})
+
+    // the field of a plugin box a pointer refers to, none when it refers to a box or nothing
+    export const targetField = (pointer: PointerField): Optional<Field> =>
+        pointer.targetVertex.mapOr(vertex => vertex instanceof Field ? vertex : undefined, undefined)
+
+    // the audio file with `uuid` goes when nothing points at it any more
+    export const releaseSample = (graph: BoxGraph, uuid: string): void => graph.findBox(UUID.parse(uuid)).ifSome(box => {
+        if (box instanceof AudioFileBox && box.isAttached() && box.pointerHub.isEmpty()) {box.delete()}
+    })
+
+    // the boxes of a plugin as its editor and its script module reach them
+    export const access = (graph: BoxGraph, ownTypes: ReadonlyArray<string>): PluginEditorContext.Boxes => {
+        const fieldOf = (field: PluginEditorContext.Field): Field => field instanceof Field ? field : panic(`${field.fieldName} is no field`)
+        const boxOf = (box: PluginEditorContext.Box): SchemaBox => box instanceof SchemaBox ? box : panic(`${box.name} is no plugin box`)
+        const pointerOf = (pointer: PluginEditorContext.Pointer): PointerField =>
+            pointer instanceof PointerField ? pointer : panic(`${pointer.fieldName} is no pointer`)
+        return {
+            collect: field => collect(fieldOf(field)),
+            append: (name, field, procedure) => append(graph, ownTypes, name, fieldOf(field), procedure),
+            move: (box, index) => move(boxOf(box), index),
+            remove: box => remove(boxOf(box)),
+            uuidOf: box => UUID.toString(boxOf(box).address.uuid),
+            targetOf: pointer => targetOf(pointerOf(pointer)),
+            targetField: pointer => targetField(pointerOf(pointer)),
+            refer: (pointer, target) => typeof target === "string" || !isDefined(target)
+                ? refer(graph, pointerOf(pointer), target) : pointerOf(pointer).refer(fieldOf(target)),
+            releaseSample: uuid => releaseSample(graph, uuid)
+        }
+    }
 }

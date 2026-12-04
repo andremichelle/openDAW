@@ -1,11 +1,11 @@
 import css from "./SamplerZoneEditor.sass?inline"
 import {
-    Arrays, clamp, EmptyExec, Errors, Exec, int, isDefined, isNull, Notifier, Option, Optional, Point, Procedure, Provider, RuntimeNotifier, Subscription, Terminable, Terminator, UUID
+    Arrays, clamp, EmptyExec, Errors, Exec, int, isDefined, isNull, Notifier, Option, Optional, Point, Procedure, Provider, RuntimeNotifier, Subscription, Terminable, Terminator
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Files, Html, Keyboard} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
-import type {PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
+
 import type {PluginEditorContext, Sample} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerDevice} from "./SamplerDevice"
@@ -23,7 +23,7 @@ const className = Html.adoptStyleSheet(css, "SamplerZoneEditor")
 
 type Zone = SamplerBoxes.Zone
 type Group = SamplerBoxes.Group
-type NumberField = PrimitiveField<number, PointerTypes>
+type NumberField = PluginEditorContext.Value<number>
 
 type Origin = {
     readonly zone: Zone
@@ -102,16 +102,16 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
     const label = context.fields.string("label")
     const refresh = lifecycle.own(new Notifier<void>())
     const observe = (update: Exec): Subscription => refresh.subscribe(update)
-    const zoneViews = new WeakMap<SchemaBox, Zone>()
-    const groupViews = new WeakMap<SchemaBox, Group>()
-    const zoneOf = (box: SchemaBox): Zone => {
+    const zoneViews = new WeakMap<PluginEditorContext.Box, Zone>()
+    const groupViews = new WeakMap<PluginEditorContext.Box, Group>()
+    const zoneOf = (box: PluginEditorContext.Box): Zone => {
         const known = zoneViews.get(box)
         if (isDefined(known)) {return known}
         const view = SamplerBoxes.zone(access, box)
         zoneViews.set(box, view)
         return view
     }
-    const groupView = (box: SchemaBox): Group => {
+    const groupView = (box: PluginEditorContext.Box): Group => {
         const known = groupViews.get(box)
         if (isDefined(known)) {return known}
         const view = SamplerBoxes.group(access, box)
@@ -120,13 +120,16 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
     }
     const allZones = (): ReadonlyArray<Zone> => context.boxes.collect(SamplerBoxes.zonesField(access)).map(zoneOf)
     const allGroups = (): ReadonlyArray<Group> => context.boxes.collect(SamplerBoxes.groupsField(access)).map(groupView)
-    const inGroup = (zone: Zone, group: Group): boolean => zone.group.targetVertex.mapOr(vertex => vertex === group.zones, false)
+    const inGroup = (zone: Zone, group: Group): boolean => access.boxes.targetField(zone.group) === group.zones
     const groupOf = (zone: Zone): Optional<Group> => allGroups().find(group => inGroup(zone, group))
     const readEntries = (): ReadonlyArray<SamplerZoneMap.Entry> => {
         const groups = allGroups()
         return SamplerZoneMap.entries(allZones(), zone => groups.find(group => inGroup(zone, group)))
     }
-    const byUuid = (left: Zone, right: Zone): int => UUID.Comparator(left.box.address.uuid, right.box.address.uuid)
+    const byUuid = (left: Zone, right: Zone): int => {
+        const [first, second] = [access.boxes.uuidOf(left.box), access.boxes.uuidOf(right.box)]
+        return first < second ? -1 : first > second ? 1 : 0
+    }
     const state: State = {
         entries: readEntries(), selection: Arrays.empty(), focused: undefined, shownGroup: undefined, pressed: -1,
         held: Terminable.Empty, drag: undefined, dragMoved: false, tableZones: Arrays.empty(), ownDrag: false,
@@ -219,7 +222,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         const groups = allGroups()
         const zones = allZones()
         const signature = `${isDefined(state.shownGroup) ? state.shownGroup.index.getValue() : -1}|` + groups.map(group =>
-            `${group.index.getValue()}/${group.label.getValue()}/${SamplerBoxes.count(group.zones)}`).join("|") + `|${zones.length}`
+            `${group.index.getValue()}/${group.label.getValue()}/${SamplerBoxes.count(access, group.zones)}`).join("|") + `|${zones.length}`
         if (signature === state.groupsSignature) {return}
         state.groupsSignature = signature
         state.groupScope?.terminate()
@@ -281,7 +284,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
             )
         }
         groupList.replaceChildren(row(undefined, "All", zones.length),
-            ...groups.map(group => row(group, group.label.getValue(), SamplerBoxes.count(group.zones))), addGroup)
+            ...groups.map(group => row(group, group.label.getValue(), SamplerBoxes.count(access, group.zones))), addGroup)
     }
     // one row per sample, a click selects every zone that plays it
     const updateZones = (): void => {
@@ -291,7 +294,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
             samples.set(sample, [...(samples.get(sample) ?? Arrays.empty()), zone])
         })
         const signature = Array.from(samples, ([sample, zones]) =>
-            `${sample}/${fileNameOf(zones[0])}/${zones.map(zone => `${UUID.toString(zone.box.address.uuid)}${zone.enabled.getValue()}`).join(",")}`).join("|")
+            `${sample}/${fileNameOf(zones[0])}/${zones.map(zone => `${access.boxes.uuidOf(zone.box)}${zone.enabled.getValue()}`).join(",")}`).join("|")
         if (signature !== state.zonesSignature) {
             state.zonesSignature = signature
             sampleControls.terminate()
@@ -308,7 +311,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
                 )
                 sampleControls.ownAll(
                     ui.sampleSource(row, () => {
-                        state.ownDrag = zones[0].file.targetVertex.nonEmpty()
+                        state.ownDrag = isDefined(access.boxes.targetOf(zones[0].file))
                         return zones[0].file
                     }),
                     Events.subscribe(row, "dragend", () => {state.ownDrag = false}))
@@ -417,7 +420,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         }
     }
     const removeGroup = async (group: Group): Promise<void> => {
-        const count = SamplerBoxes.count(group.zones)
+        const count = SamplerBoxes.count(access, group.zones)
         if (count > 0 && !await RuntimeNotifier.approve({
             headline: "Delete Group",
             message: `'${group.label.getValue()}' has ${SamplerText.count(count, "sample zone", "sample zones")}. `
@@ -755,7 +758,8 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
             refresh.notify()
         },
         framesOf,
-        nameOf: zone => fileNameOf(zone).replace(/\.[A-Za-z0-9]+$/, "")
+        nameOf: zone => fileNameOf(zone).replace(/\.[A-Za-z0-9]+$/, ""),
+        uuidOf: zone => access.boxes.uuidOf(zone.box)
     })
     const act = (text: string, action: Exec, separatorBefore: boolean = false): PluginEditorContext.MenuEntry => ({
         label: text, separatorBefore, action: () => {
@@ -782,13 +786,13 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         },
         act("Map by Name", () => SamplerZones.mapByName(access, state.selection), true),
         act("Spread Keys", () => SamplerZones.spreadKeys(state.selection)),
-        act("Spread Velocity", () => SamplerZones.spreadVelocity(state.selection)),
-        act("Crossfade", () => SamplerZones.crossfade(state.selection)),
+        act("Spread Velocity", () => SamplerZones.spreadVelocity(access, state.selection)),
+        act("Crossfade", () => SamplerZones.crossfade(access, state.selection)),
         act("Root to Low", () => SamplerZones.rootToLow(state.selection)),
         {label: "Duplicate", separatorBefore: true, action: () => created(() => SamplerZones.duplicate(access, state.selection))},
         {
             label: "Move to Group",
-            children: () => allGroups().map(group => act(group.label.getValue(), () => SamplerZones.moveToGroup(state.selection, group)))
+            children: () => allGroups().map(group => act(group.label.getValue(), () => SamplerZones.moveToGroup(access, state.selection, group)))
         },
         act("Delete", () => SamplerZones.disable(state.selection)),
         act("Restore", () => state.selection.forEach(zone => zone.enabled.setValue(true))),

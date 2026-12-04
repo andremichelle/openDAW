@@ -2,7 +2,7 @@ import css from "./NanoEditor.sass?inline"
 import {asDefined} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Waveform} from "./Waveform"
 import {attachMarkerDragging} from "./MarkerDragging"
 
@@ -13,11 +13,11 @@ export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project, edit} = context
     const number = (path: string) => parameters.number(path)
     const file = fields.pointer("file")
-    const input = (parameter: AutomatableParameterFieldAdapter<number>) =>
+    const input = (parameter: PluginEditorContext.Parameter<number>) =>
         ui.parameterLabel(parameter, {align: "end", flyout: true})
     const toggle = (path: string) => ui.checkbox(parameters.boolean(path), {icon: "Checkbox"},
         {framed: false, pointer: false, color: "shadow", activeColor: "green", className: "toggle"})
-    const row = (parameter: AutomatableParameterFieldAdapter<number>, name?: string, second?: boolean) => [
+    const row = (parameter: PluginEditorContext.Parameter<number>, name?: string, second?: boolean) => [
         <div className={Html.buildClassList("name", second === true && "second")}>{name ?? parameter.name}</div>,
         input(parameter)
     ]

@@ -1,5 +1,5 @@
 import {Color, isNull, Notifier, Nullable, Observer, Subscription, Terminable} from "@opendaw/lib-std"
-import type {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {biquad} from "./constants"
 import {UnitPainter} from "./UnitPainter"
@@ -12,22 +12,22 @@ export type ColorSet = {
 }
 
 export type Parameters = {
-    enabled: AutomatableParameterFieldAdapter<boolean>
-    frequency: AutomatableParameterFieldAdapter<number>
+    enabled: PluginEditorContext.Parameter<boolean>
+    frequency: PluginEditorContext.Parameter<number>
 }
 
 export type PassParameters = Parameters & {
-    order: AutomatableParameterFieldAdapter<number>
-    q: AutomatableParameterFieldAdapter<number>
+    order: PluginEditorContext.Parameter<number>
+    q: PluginEditorContext.Parameter<number>
 }
 
 export type ShelfParameters = Parameters & {
-    gain: AutomatableParameterFieldAdapter<number>
+    gain: PluginEditorContext.Parameter<number>
 }
 
 export type BellParameters = Parameters & {
-    gain: AutomatableParameterFieldAdapter<number>
-    q: AutomatableParameterFieldAdapter<number>
+    gain: PluginEditorContext.Parameter<number>
+    q: PluginEditorContext.Parameter<number>
 }
 
 export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> implements Terminable {
@@ -92,7 +92,7 @@ export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> 
         this.#subscriptions.terminate()
     }
 
-    protected abstract listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription
+    protected abstract listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription
 
     protected abstract getOrCreateCurve(painter: UnitPainter,
                                         frequencies: Float32Array,
@@ -137,7 +137,7 @@ export class LowPass extends CurveRenderer<PassParameters> {
         return new Curve(magResponse, strokePath, fillPath)
     }
 
-    protected listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription {
+    protected listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription {
         const {enabled, frequency, order, q} = this.parameters
         return Notifier.subscribeMany(observer, enabled, frequency, order, q)
     }
@@ -164,7 +164,7 @@ export class HighPass extends CurveRenderer<PassParameters> {
         return new Curve(magResponse, strokePath, fillPath)
     }
 
-    protected listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription {
+    protected listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription {
         const {enabled, frequency, order, q} = this.parameters
         return Notifier.subscribeMany(observer, enabled, frequency, order, q)
     }
@@ -189,7 +189,7 @@ export class LowShelf extends CurveRenderer<ShelfParameters> {
         return new Curve(magResponse, strokePath, fillPath)
     }
 
-    protected listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription {
+    protected listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription {
         const {enabled, frequency, gain} = this.parameters
         return Notifier.subscribeMany(observer, enabled, frequency, gain)
     }
@@ -214,7 +214,7 @@ export class HighShelf extends CurveRenderer<ShelfParameters> {
         return new Curve(magResponse, strokePath, fillPath)
     }
 
-    protected listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription {
+    protected listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription {
         const {enabled, frequency, gain} = this.parameters
         return Notifier.subscribeMany(observer, enabled, frequency, gain)
     }
@@ -241,7 +241,7 @@ export class Bell extends CurveRenderer<BellParameters> {
         return new Curve(magResponse, strokePath, fillPath)
     }
 
-    protected listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription {
+    protected listenParameters(observer: Observer<PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>>): Subscription {
         const {enabled, frequency, q, gain} = this.parameters
         return Notifier.subscribeMany(observer, enabled, frequency, q, gain)
     }

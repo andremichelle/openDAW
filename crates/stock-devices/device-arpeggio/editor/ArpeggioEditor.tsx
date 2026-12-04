@@ -2,7 +2,7 @@ import css from "./ArpeggioEditor.sass?inline"
 import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {ArpeggioLanes} from "./ArpeggioLanes"
 import {StepGrid} from "./StepGrid"
 
@@ -14,9 +14,9 @@ export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui} = context
     const stepRange = lifecycle.own(new DefaultObservableValue<int>(16))
     const lane = lifecycle.own(new DefaultObservableValue<int>(0))
-    const namesOf = (parameter: AutomatableParameterFieldAdapter<number>, count: int): ReadonlyArray<string> =>
+    const namesOf = (parameter: PluginEditorContext.Parameter<number>, count: int): ReadonlyArray<string> =>
         Array.from({length: count}, (_, index) => parameter.stringMapping.x(index).value)
-    const control = (area: string, parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
+    const control = (area: string, parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>,
                      menu?: ReadonlyArray<string>) => (
         <div className={Html.buildClassList("control", area)}>
             <h3>{parameter.name}</h3>

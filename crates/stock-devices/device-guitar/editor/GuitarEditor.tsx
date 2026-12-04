@@ -3,7 +3,7 @@ import {Arrays, clamp, DefaultObservableValue, int, Option, Terminator} from "@o
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Guitar} from "@opendaw/lib-dsp"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {FretDisplay} from "./FretDisplay"
 import {GuitarPatterns} from "./GuitarPatterns"
 import {GuitarStepGrid} from "./GuitarStepGrid"
@@ -24,7 +24,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const lane = lifecycle.own(new DefaultObservableValue<int>(0))
     const brush = lifecycle.own(new DefaultObservableValue<int>(GuitarPatterns.Down))
     const place = ({u: column, v: row}: Cell) => `row-${row + 1} column-${column + 1}`
-    const namesOf = (parameter: AutomatableParameterFieldAdapter<number>, count: int): ReadonlyArray<string> =>
+    const namesOf = (parameter: PluginEditorContext.Parameter<number>, count: int): ReadonlyArray<string> =>
         Arrays.create(index => parameter.stringMapping.x(index).value, count)
     const dragControl = (path: string, cell: Cell) => (
         <div className={`control ${place(cell)}`}>

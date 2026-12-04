@@ -1,10 +1,10 @@
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 type Construct = {
     context: PluginEditorContext
-    wave: AutomatableParameterFieldAdapter<number>
-    speed: AutomatableParameterFieldAdapter<number>
-    delay: AutomatableParameterFieldAdapter<number>
+    wave: PluginEditorContext.Parameter<number>
+    speed: PluginEditorContext.Parameter<number>
+    delay: PluginEditorContext.Parameter<number>
 }
 
 // The LFO shape over a few cycles (more with speed), dimmed across the delay ramp.

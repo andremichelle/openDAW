@@ -1,7 +1,7 @@
 import css from "./NoteFilterEditor.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "NoteFilterEditor")
 
@@ -9,8 +9,8 @@ const className = Html.adoptStyleSheet(css, "NoteFilterEditor")
 export default ({lifecycle, parameters, ui}: PluginEditorContext): HTMLElement => {
     const [min, max, transpose, key] = ["min", "max", "transpose", "key"].map(name => parameters.number(name))
     const set = parameters.boolean("set")
-    const input = (parameter: AutomatableParameterFieldAdapter<number>) => ui.parameterLabel(parameter, {align: "end", flyout: true})
-    const row = (parameter: AutomatableParameterFieldAdapter<number>) => [<div className="name">{parameter.name}</div>, input(parameter)]
+    const input = (parameter: PluginEditorContext.Parameter<number>) => ui.parameterLabel(parameter, {align: "end", flyout: true})
+    const row = (parameter: PluginEditorContext.Parameter<number>) => [<div className="name">{parameter.name}</div>, input(parameter)]
     const valueName: HTMLElement = <div className="name"/>
     const transposeInput: HTMLElement = <div className="swap">{input(transpose)}</div>
     const keyInput: HTMLElement = <div className="swap">{input(key)}</div>

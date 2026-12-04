@@ -1,9 +1,9 @@
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 type Construct = {
     context: PluginEditorContext
-    cutoff: AutomatableParameterFieldAdapter<number>
-    resonance: AutomatableParameterFieldAdapter<number>
+    cutoff: PluginEditorContext.Parameter<number>
+    resonance: PluginEditorContext.Parameter<number>
 }
 
 // The output low-pass as a magnitude curve on a log axis (60 Hz to 19 kHz, Dexed's cutoff mapping),

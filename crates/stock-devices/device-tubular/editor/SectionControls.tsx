@@ -1,8 +1,8 @@
 import {int, MutableObservableValue, ObservableValue, Observer, Subscription} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
-type Parameter = AutomatableParameterFieldAdapter<number>
+type Parameter = PluginEditorContext.Parameter<number>
 
 // Vaporisateur's label controls in the section grid (display column, six control columns, the title column)
 export namespace SectionControls {

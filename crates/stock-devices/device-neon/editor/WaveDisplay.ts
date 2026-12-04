@@ -1,4 +1,4 @@
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const TAU = Math.PI * 2
 
@@ -43,7 +43,7 @@ const sample = (wave: number, x: number): number => {
 }
 
 // A one-cycle glyph of the selected CZ waveform (full-DCW shape), the wave cells' icon; wave 2 shows index 0 as off
-export const WaveDisplay = ({lifecycle, ui, theme}: PluginEditorContext, parameter: AutomatableParameterFieldAdapter<number>,
+export const WaveDisplay = ({lifecycle, ui, theme}: PluginEditorContext, parameter: PluginEditorContext.Parameter<number>,
                             offValue: boolean): HTMLCanvasElement => {
     const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const value = parameter.getControlledValue()

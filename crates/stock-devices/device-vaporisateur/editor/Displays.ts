@@ -1,6 +1,6 @@
 import {Func, int, TAU} from "@opendaw/lib-std"
 import {BiquadCoeff, gainToDb} from "@opendaw/lib-dsp"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 // Vaporisateur's displays: a waveform, the filter's response, the envelope with its playing voices
 export namespace Displays {
@@ -42,8 +42,8 @@ export namespace Displays {
     export const paintingOf = ({context, width, height, devicePixelRatio}: PluginEditorContext.Canvas): Painting =>
         ({context, actualWidth: width, actualHeight: height, devicePixelRatio})
 
-    export const filter = (theme: PluginEditorContext.Theme, cutoff: AutomatableParameterFieldAdapter<number>,
-                           resonance: AutomatableParameterFieldAdapter<number>, order: AutomatableParameterFieldAdapter<number>) => {
+    export const filter = (theme: PluginEditorContext.Theme, cutoff: PluginEditorContext.Parameter<number>,
+                           resonance: PluginEditorContext.Parameter<number>, order: PluginEditorContext.Parameter<number>) => {
         const coeff = new BiquadCoeff()
         const responses = {frequency: new Float32Array(0), magnitude: new Float32Array(0), phase: new Float32Array(0)}
         return ({context, actualWidth, actualHeight, devicePixelRatio}: Painting): void => {
@@ -96,7 +96,7 @@ export namespace Displays {
         }
     }
 
-    export const envelope = (theme: PluginEditorContext.Theme, sustain: AutomatableParameterFieldAdapter<number>,
+    export const envelope = (theme: PluginEditorContext.Theme, sustain: PluginEditorContext.Parameter<number>,
                              envValues: Float32Array) =>
         ({context, actualWidth, actualHeight, devicePixelRatio}: Painting): void => {
             const padding = devicePixelRatio * 2

@@ -2,7 +2,7 @@ import css from "./KorpusEditor.sass?inline"
 import {Arrays, int, ValueGuide} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "KorpusEditor")
 
@@ -12,11 +12,11 @@ export default ({lifecycle, parameters, ui, edit}: PluginEditorContext): HTMLEle
     const [exciter, objectA, objectB, routing] = ["exciter", "objectA", "objectB", "routing"].map(parameter)
     const knob = (path: string, label?: string, guide?: ValueGuide.Options) =>
         ui.knob(parameter(path), {label, color: "black", guide, anchor: 0.0})
-    const optionLabels = (owner: AutomatableParameterFieldAdapter<number>, count: int) =>
+    const optionLabels = (owner: PluginEditorContext.Parameter<number>, count: int) =>
         Arrays.create(index => owner.stringMapping.x(index).value, count)
     const sizerLabels = [...optionLabels(exciter, 5), ...optionLabels(objectA, 6), ...optionLabels(objectB, 7),
         ...optionLabels(routing, 2)]
-    const dropdown = (owner: AutomatableParameterFieldAdapter<number>, count: int) => {
+    const dropdown = (owner: PluginEditorContext.Parameter<number>, count: int) => {
         const label: HTMLElement = <span/>
         lifecycle.own(owner.catchupAndSubscribe(observed => label.textContent = observed.getPrintValue().value))
         const value: HTMLElement = (

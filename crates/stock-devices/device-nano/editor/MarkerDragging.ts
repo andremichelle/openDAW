@@ -1,12 +1,12 @@
 import {clamp, Option, Subscription} from "@opendaw/lib-std"
 import {Dragging} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Waveform} from "./Waveform"
 
 // the reach of a marker in pixels, as the studio's value editors snap
 const SnapValueThresholdInPixels = 8
 
-type Marker = { parameter: AutomatableParameterFieldAdapter<number>, delta: number }
+type Marker = { parameter: PluginEditorContext.Parameter<number>, delta: number }
 
 const nearest = (markers: ReadonlyArray<Marker>): Option<Marker> => {
     const candidates = markers.filter(marker => Math.abs(marker.delta) <= SnapValueThresholdInPixels)

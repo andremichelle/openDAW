@@ -10,7 +10,8 @@ import {TunerRange, TunerTiming, TunerViewState} from "./TunerViewState"
 const className = Html.adoptStyleSheet(css, "TunerEditor")
 
 // Tuner's controls area: view, display or range, readout and reference above the meter or the pitch history
-export default ({lifecycle, box, parameters, fields, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+export default ({lifecycle, parameters, fields, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+    const enabled = fields.boolean("enabled")
     const reference = parameters.number("reference")
     const view = fields.number("view")
     const showFrequency = fields.boolean("showFrequency")
@@ -22,7 +23,7 @@ export default ({lifecycle, box, parameters, fields, ui, theme, project, edit}: 
     const renderer = new TunerRenderer(state, theme)
     const pending: { timer: Optional<number> } = {timer: undefined}
     const range = (): TunerRange => ({center: historyCenter.getValue(), span: historySpan.getValue()})
-    const update = () => state.update(performance.now(), box.enabled.getValue(),
+    const update = () => state.update(performance.now(), enabled.getValue(),
         reference.getControlledValue(), autoFollow.getValue(), range())
     const display = ui.canvas(canvas => {
         update()
@@ -45,7 +46,7 @@ export default ({lifecycle, box, parameters, fields, ui, theme, project, edit}: 
             if (state.receive(values, performance.now())) {refresh()}
         }),
         reference.subscribe(refresh),
-        box.enabled.subscribe(refresh),
+        enabled.subscribe(refresh),
         ...[view, showFrequency, strobe, autoFollow, historyCenter, historySpan].map(field => field.subscribe(refresh)),
         Dragging.attach(canvas, event => {
             if (view.getValue() !== 1) {return Option.None}

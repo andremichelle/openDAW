@@ -2,8 +2,8 @@
 // only sees as observed tables, so this is the test that a project's boxes reach the voices, on load and on
 // every later edit. Each sample is a constant, so the output level says which zone played.
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {BoxGraph, SchemaBox} from "@opendaw/lib-box"
+import {asInstanceOf, UUID} from "@opendaw/lib-std"
+import {BoxGraph, Field, PointerField, SchemaBox} from "@opendaw/lib-box"
 import {
     AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox
 } from "@opendaw/studio-boxes"
@@ -189,7 +189,7 @@ describe("sampler", () => {
         await edit(() => {
             loud = createFile(source, "loud")
             levels.push([loud, 0.4])
-            zone.file.refer(loud)
+            asInstanceOf(zone.file, PointerField).refer(loud)
             quiet.delete()
         })
         expect(beat() / added, "the repointed zone plays the other sample").toBeCloseTo(2.0, 2)
@@ -224,7 +224,7 @@ describe("sampler", () => {
         expect(beat() / one, "without round robin both zones sound").toBeCloseTo(3.0, 2)
         await edit(() => {
             cycling.roundRobin.setValue(1)
-            second.group.refer(layered.zones)
+            asInstanceOf(second.group, PointerField).refer(asInstanceOf(layered.zones, Field))
         })
         expect(beat() / one, "in different groups they are no round robins of each other").toBeCloseTo(3.0, 2)
     }, 60000)

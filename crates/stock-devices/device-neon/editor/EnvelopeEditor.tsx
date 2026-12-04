@@ -2,7 +2,6 @@ import css from "./EnvelopeEditor.sass?inline"
 import {clamp, DefaultObservableValue, EmptyExec, int, Terminator} from "@opendaw/lib-std"
 import {Events, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
-import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "NeonEnvelopeEditor")
@@ -14,7 +13,7 @@ type Construct = {
     lineIndex: DefaultObservableValue<int> // shared with the LINE tabs above
 }
 
-type NumberField = PrimitiveField<number, PointerTypes>
+type NumberField = PluginEditorContext.Value<number>
 
 // The measured envelope rate law (mirrors envelope.rs): seconds for a FULL 0-99 swing at `rate`,
 // log-time interpolated through the VirtualCZ decay-ladder knots.

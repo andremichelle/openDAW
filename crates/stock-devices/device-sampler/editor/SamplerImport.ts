@@ -103,7 +103,7 @@ export namespace SamplerImport {
             box.loopAlternate.setValue(zone.loopAlternate)
             created.count++
         })
-        SamplerZones.remove(oldZones)
+        SamplerZones.remove(access, oldZones)
         oldGroups.forEach(({box}) => box.delete())
         if (instrument.name.length > 0) {fields.string("label").setValue(instrument.name)}
         const envelope = instrument.envelope

@@ -1,9 +1,9 @@
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Tubular} from "./Tubular"
 
 type Construct = {
     context: PluginEditorContext
-    algorithm: AutomatableParameterFieldAdapter<number>
+    algorithm: PluginEditorContext.Parameter<number>
     // Operator box edge and outer padding in CSS pixels (the section uses 13/6, the nav miniature 6/2).
     box: number
     padding: number

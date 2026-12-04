@@ -2,7 +2,7 @@ import css from "./OpenDrumEditor.sass?inline"
 import {EmptyExec, Func, int, Option, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {OpenDrumSynth} from "./OpenDrumSynth"
 import {OpenDrumDisplay} from "./OpenDrumDisplay"
 
@@ -34,26 +34,28 @@ export namespace OpenDrumEditor {
         // "Noise Decay" shows as "Decay" under NOISE
         const shortName = (name: string, title: string): string =>
             name.toLowerCase().startsWith(`${title.toLowerCase()} `) ? name.slice(title.length + 1) : name
-        const controlOf = (parameter: AutomatableParameterFieldAdapter<number>, title: string, column: int, row: int) => (
+        const controlOf = (parameter: PluginEditorContext.Parameter<number>, title: string, column: int, row: int) => (
             <div className={Html.buildClassList("control", `column-${column}`, `row-${row}`)}>
                 <h3>{shortName(parameter.name, title)}</h3>
                 {ui.parameterLabel(parameter)}
             </div>
         )
         const groups: Array<Element> = []
-        const all: Array<AutomatableParameterFieldAdapter<number>> = []
+        const all: Array<PluginEditorContext.Parameter<number>> = []
+        const keys: Map<PluginEditorContext.Parameter<number>, int> = new Map()
         const columnCount = sections.reduce((column, {title, color, columns}) => {
             groups.push(<section className={`from-${column} span-${columns.length} color-${color}`}/>)
             groups.push(<h3 className={`head from-${column} span-${columns.length} color-${color}`}>{title}</h3>)
             columns.forEach((names, offset) => names.slice(0, Rows).forEach((name, row) => {
                 const parameter = parameters.number(name)
                 all.push(parameter)
+                keys.set(parameter, parameters.key(name))
                 groups.push(controlOf(parameter, title, column + offset, row))
             }))
             return column + columns.length
         }, 0)
         const now: Value = name => parameters.number(name).getControlledValue()
-        const ordered = [...all].sort((first, second) => first.address.fieldKeys[0] - second.address.fieldKeys[0])
+        const ordered = [...all].sort((first, second) => (keys.get(first) ?? 0) - (keys.get(second) ?? 0))
         const tempo = OpenDrumSynth.followsTempo(engine)
         const state: {
             picture: Option<OpenDrumSynth.Picture>, positions: Float32Array, showing: boolean,

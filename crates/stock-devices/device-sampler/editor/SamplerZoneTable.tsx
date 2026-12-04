@@ -4,7 +4,6 @@ import {
 import {createElement} from "@opendaw/lib-jsx"
 import {Events} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
-import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerValueLabel} from "./SamplerValueLabel"
@@ -12,8 +11,8 @@ import {SamplerZoneMap} from "./SamplerZoneMap"
 
 export namespace SamplerZoneTable {
     type Zone = SamplerBoxes.Zone
-    type NumberField = PrimitiveField<number, PointerTypes>
-    type BooleanField = PrimitiveField<boolean, PointerTypes>
+    type NumberField = PluginEditorContext.Value<number>
+    type BooleanField = PluginEditorContext.Value<boolean>
     export type Frames = { readonly numFrames: int, readonly sampleRate: number }
     export type Table = { readonly element: HTMLElement, readonly zoneAt: Func<EventTarget, Option<Zone>> }
     export interface Model {
@@ -25,6 +24,7 @@ export namespace SamplerZoneTable {
         readonly remove: Procedure<Zone>
         readonly framesOf: Func<Zone, Optional<Frames>>
         readonly nameOf: Func<Zone, string>
+        readonly uuidOf: Func<Zone, string>
     }
     interface Column {
         readonly title: string
@@ -218,7 +218,7 @@ export namespace SamplerZoneTable {
             const top = Math.max(0, Math.min(Math.floor(body.scrollTop / RowHeight), listed.length - inView))
             const first = Math.max(0, top - Overscan), last = Math.min(listed.length, top + inView + Overscan)
             const shown = listed.slice(first, last)
-            const next = `${first}/${listed.length}/${shown.map(zone => `${zone.box.address.toString()}/${model.nameOf(zone)}`).join("|")}`
+            const next = `${first}/${listed.length}/${shown.map(zone => `${model.uuidOf(zone)}/${model.nameOf(zone)}`).join("|")}`
             if (next !== state.signature) {
                 state.signature = next
                 before.style.height = `${first * RowHeight}px`

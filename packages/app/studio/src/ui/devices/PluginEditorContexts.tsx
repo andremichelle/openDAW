@@ -141,14 +141,43 @@ export namespace PluginEditorContexts {
             return receiver
         })
         const formatOf = <T, >(type: string, valid: PluginEditorContext.Valid<T>): PatternClipboard.Format<T> => ({type, valid})
-        const ownerOf = (owner: Optional<SchemaBox>): SchemaBox => !isDefined(owner) ? box
-            : owner === box || ownTypes.includes(owner.name) ? owner : panic(`${owner.name} is no box of this plugin`)
-        const fieldOf = (name: string, owner: Optional<SchemaBox>): Field => PluginBoxes.fieldAt(ownerOf(owner), name)
-        const numberField = (name: string, owner: Optional<SchemaBox>): PrimitiveField<number, PointerTypes> => {
+        const ownerOf = (owner: Optional<PluginEditorContext.Box>): SchemaBox => !isDefined(owner) ? box
+            : owner instanceof SchemaBox && (owner === box || ownTypes.includes(owner.name)) ? owner : panic(`${owner.name} is no box of this plugin`)
+        const fieldOf = (name: string, owner: Optional<PluginEditorContext.Box>): Field => PluginBoxes.fieldAt(ownerOf(owner), name)
+        const numberOf = (parameter: PluginEditorContext.Parameter<number>): AutomatableParameterFieldAdapter<number> =>
+            parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
+        const booleanOf = (parameter: PluginEditorContext.Parameter<boolean>): AutomatableParameterFieldAdapter<boolean> =>
+            parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
+        const parameterOf = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>)
+            : AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean> =>
+            parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
+        const pointerOf = (pointer: PluginEditorContext.Pointer): PointerField =>
+            pointer instanceof PointerField ? pointer : panic(`'${pointer.fieldName}' is no pointer of ${box.name}`)
+        const sideChainOf = (pointer: PluginEditorContext.Pointer) => {
+            const field = pointerOf(pointer)
+            return PluginDevices.isSideChain(field) ? field : panic(`${box.name}: '${field.fieldName}' is no sidechain pointer`)
+        }
+        const audioFilePointerOf = (pointer: PluginEditorContext.Pointer) => {
+            const field = pointerOf(pointer)
+            return PluginDevices.isAudioFile(field) ? field : panic(`${box.name}: '${field.fieldName}' is no audio file pointer`)
+        }
+        const soundfontPointerOf = (pointer: PluginEditorContext.Pointer) => {
+            const field = pointerOf(pointer)
+            return PluginDevices.isSoundfontFile(field) ? field : panic(`${box.name}: '${field.fieldName}' is no soundfont pointer`)
+        }
+        const modelPointerOf = (pointer: PluginEditorContext.Pointer) => {
+            const field = pointerOf(pointer)
+            return PluginDevices.isNeuralAmpModel(field) ? field : panic(`${box.name}: '${field.fieldName}' is no model pointer`)
+        }
+        const grooveOf = (pointer: PluginEditorContext.Pointer): PointerField<Pointers.Groove> => {
+            const field = pointerOf(pointer)
+            return isGroove(field) ? field : panic(`${field.fieldName} points at no groove`)
+        }
+        const numberField = (name: string, owner: Optional<PluginEditorContext.Box>): PrimitiveField<number, PointerTypes> => {
             const field = fieldOf(name, owner)
             return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number field`)
         }
-        const audioFileOf = (pointer: PointerField): Option<AudioFileBoxAdapter> => pointer.targetVertex
+        const audioFileOf = (pointer: PluginEditorContext.Pointer): Option<AudioFileBoxAdapter> => pointerOf(pointer).targetVertex
             .flatMap(({box: target}) => target instanceof AudioFileBox
                 ? Option.wrap(project.boxAdapters.adapterFor(target, AudioFileBoxAdapter)) : Option.None)
         const valueMenu = (text: Provider<string>, root: MenuItem, observe: Func<Exec, Subscription>): HTMLElement => {
@@ -167,7 +196,8 @@ export namespace PluginEditorContexts {
             box,
             parameters: {
                 number: path => SchemaParameters.knobOf(adapter.parameters, PluginBoxes.fieldAt(box, path)),
-                boolean: path => SchemaParameters.toggleOf(adapter.parameters, PluginBoxes.fieldAt(box, path))
+                boolean: path => SchemaParameters.toggleOf(adapter.parameters, PluginBoxes.fieldAt(box, path)),
+                key: path => PluginBoxes.fieldAt(box, path).address.fieldKeys[0]
             },
             fields: {
                 number: numberField,
@@ -177,12 +207,12 @@ export namespace PluginEditorContexts {
             },
             ui: {
                 knob: (parameter, options) => ControlBuilder.createKnob({
-                    lifecycle, editing, midiLearning, adapter, parameter, anchor: options?.anchor ?? parameter.anchor, options: options?.guide,
+                    lifecycle, editing, midiLearning, adapter, parameter: numberOf(parameter), anchor: options?.anchor ?? parameter.anchor, options: options?.guide,
                     label: options?.label, color: isDefined(options?.color) ? Colors[options.color] : undefined,
                     style: isDefined(options?.offset) ? {marginTop: `${options.offset}em`} : undefined
                 }),
                 toggle: parameter => (
-                    <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={parameter}/>
+                    <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={booleanOf(parameter)}/>
                 ),
                 radioGroup: (target, choices, options) => {
                     const appearance = options?.framed === false && options?.landscape !== true ? undefined : {
@@ -209,13 +239,16 @@ export namespace PluginEditorContexts {
                     if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
                     return radio(target, [...numbers, ...booleans])
                 },
-                parameterDropDown: (parameter, names) => (
-                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter}>
-                        <DropDown lifecycle={lifecycle} owner={EditWrapper.forAutomatableParameter(editing, parameter)}
-                                  provider={() => names.map((_, index) => index)} mapping={index => names[index]}/>
-                    </AutomationControl>
-                ),
+                parameterDropDown: (parameterProxy, names) => {
+                    const parameter = numberOf(parameterProxy)
+                    return (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={parameter}>
+                            <DropDown lifecycle={lifecycle} owner={EditWrapper.forAutomatableParameter(editing, parameter)}
+                                      provider={() => names.map((_, index) => index)} mapping={index => names[index]}/>
+                        </AutomationControl>
+                    )
+                },
                 dropDown: (field, values, options) => (
                     <DropDown lifecycle={lifecycle}
                               owner={field instanceof StringField ? EditWrapper.forValue(editing, field) : field}
@@ -237,7 +270,8 @@ export namespace PluginEditorContexts {
                     return {element, update: painter.requestUpdate}
                 },
                 icon: name => (<Icon symbol={IconSymbol.fromName(name)}/>),
-                parameterLabel: (parameter, options) => {
+                parameterLabel: (parameterProxy, options) => {
+                    const parameter = parameterOf(parameterProxy)
                     const menu = options?.menu
                     const shown: HTMLElement = <ParameterLabel lifecycle={lifecycle} parameter={parameter} framed={true}
                                                                classList={options?.align === "end" ? [] : ["center"]}/>
@@ -321,7 +355,7 @@ export namespace PluginEditorContexts {
                     menu.attach(Layers.get(anchor).flyout)
                 },
                 sidechainEntries: (pointer, select) => {
-                    const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
+                    const sideChain = sideChainOf(pointer)
                     const entryOf = (source: SidechainSource): PluginEditorContext.MenuEntry => {
                         switch (source.type) {
                             case "header": return {label: source.label, header: {icon: "OpenDAW", color: source.color}}
@@ -337,18 +371,21 @@ export namespace PluginEditorContexts {
                     }
                     return sidechainSources(project.rootBoxAdapter, deviceHost).map(entryOf)
                 },
-                sidechainButton: pointer => PluginDevices.isSideChain(pointer)
-                    ? <SidechainButton sideChain={pointer} rootBoxAdapter={project.rootBoxAdapter} deviceHost={deviceHost} editing={editing}/>
-                    : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`),
-                volumeSlider: (parameter, options) => (
-                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter}>
-                        <VolumeSlider lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                      markers={options?.markers?.map(({long, decibel}) => ({
-                                          length: long ? MarkerLength.Long : MarkerLength.Short, decibel
-                                      }))}/>
-                    </AutomationControl>
+                sidechainButton: pointer => (
+                    <SidechainButton sideChain={sideChainOf(pointer)} rootBoxAdapter={project.rootBoxAdapter} deviceHost={deviceHost} editing={editing}/>
                 ),
+                volumeSlider: (parameterProxy, options) => {
+                    const parameter = numberOf(parameterProxy)
+                    return (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={parameter}>
+                            <VolumeSlider lifecycle={lifecycle} editing={editing} parameter={parameter}
+                                          markers={options?.markers?.map(({long, decibel}) => ({
+                                              length: long ? MarkerLength.Long : MarkerLength.Short, decibel
+                                          }))}/>
+                        </AutomationControl>
+                    )
+                },
                 column: (title, content, options) => (
                     <Column ems={options?.rows ?? LKR} color={Colors[options?.color ?? "cream"]}>
                         <h5>{title}</h5>
@@ -356,19 +393,19 @@ export namespace PluginEditorContexts {
                     </Column>
                 ),
                 soundfont: (file, presetIndex) => SoundfontControls.create(lifecycle, service, boxGraph, editing,
-                    PluginDevices.isSoundfontFile(file) ? file : panic(`${box.name}: '${file.fieldName}' is no soundfont pointer`),
+                    soundfontPointerOf(file),
                     presetIndex instanceof Int32Field ? presetIndex : panic(`${box.name}: '${presetIndex.fieldName}' is no integer field`)),
                 neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
-                    PluginDevices.isNeuralAmpModel(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no model pointer`)),
+                    modelPointerOf(pointer)),
                 sampleTarget: (pointer, {drop, browse, menu: menuElement}) => {
-                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    const file = audioFilePointerOf(pointer)
                     const selector = new SampleSelector(service, SampleSelectStrategy.forDeviceFile(file))
                     lifecycle.own(selector.configureDrop(drop))
                     if (isDefined(browse)) {lifecycle.own(selector.configureBrowseClick(browse))}
                     if (isDefined(menuElement)) {lifecycle.own(selector.configureContextMenu(menuElement))}
                 },
                 sampleDropZone: (pointer, entries) => {
-                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    const file = audioFilePointerOf(pointer)
                     return <SampleDropZone lifecycle={lifecycle} service={service} file={file}
                                            menuItems={() => (entries?.() ?? []).map(entry => PluginEditorMenus.itemOf(entry, shortcutOf))}/>
                 },
@@ -376,7 +413,7 @@ export namespace PluginEditorContexts {
                     if (!PluginCatalogue.stock.some(manifest => manifest.boxType === box.name)) {
                         return panic(`${box.name}: only openDAW's own plugins may browse the sample library`)
                     }
-                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    const file = audioFilePointerOf(pointer)
                     return SampleLibraryMenu.entryOf(service, file, path, options?.separatorBefore)
                 },
                 deviceMenu: (entries, options) => {
@@ -395,15 +432,18 @@ export namespace PluginEditorContexts {
                                     : options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
                                 pointer={options?.pointer === true} stretch={options?.stretch}>{label}</MenuButton>
                 ),
-                parameterDrag: (parameter, element, options) => (
-                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter}>
-                        <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                                   supressValueFlyout={options?.flyout === false}>
-                            {element}
-                        </RelativeUnitValueDragging>
-                    </AutomationControl>
-                ),
+                parameterDrag: (parameterProxy, element, options) => {
+                    const parameter = numberOf(parameterProxy)
+                    return (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={parameter}>
+                            <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
+                                                       supressValueFlyout={options?.flyout === false}>
+                                {element}
+                            </RelativeUnitValueDragging>
+                        </AutomationControl>
+                    )
+                },
                 floatingInput: (anchor, value, options) => {
                     const rect = anchor.getBoundingClientRect()
                     const resolvers = Promise.withResolvers<string>()
@@ -415,10 +455,11 @@ export namespace PluginEditorContexts {
                 },
                 automation: (parameter, element, options) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter} offset={options?.offset}>{element}</AutomationControl>
+                                       tracks={unit().tracks} parameter={parameterOf(parameter)} offset={options?.offset}>{element}</AutomationControl>
                 ),
                 valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
-                automationEntries: parameter => {
+                automationEntries: parameterProxy => {
+                    const parameter = parameterOf(parameterProxy)
                     const tracks = unit().tracks
                     return [tracks.controls(parameter.field).isEmpty()
                         ? {label: "Create Automation", action: () => editing.modify(() => {
@@ -432,7 +473,7 @@ export namespace PluginEditorContexts {
                 }),
                 tooltip: (element, text) => TextTooltip.default(element, text),
                 grooveEditor: pointer => {
-                    const groove = isGroove(pointer) ? pointer : panic(`${pointer.fieldName} points at no groove`)
+                    const groove = grooveOf(pointer)
                     const element: HTMLElement = <div className={grooveEditorClass}/>
                     const contents = lifecycle.own(new Terminator())
                     const render = () => {
@@ -448,10 +489,7 @@ export namespace PluginEditorContexts {
                     return element
                 },
                 grooveMenu: (pointer, observe) => {
-                    const groove = (): PointerField<Pointers.Groove> => {
-                        const field = pointer()
-                        return isGroove(field) ? field : panic(`${field.fieldName} points at no groove`)
-                    }
+                    const groove = (): PointerField<Pointers.Groove> => grooveOf(pointer())
                     return valueMenu(() => GrooveMenus.tooltip(project, groove())().replace("Groove: ", ""),
                         MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
                 },
@@ -480,7 +518,7 @@ export namespace PluginEditorContexts {
                     content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}))),
                 header: element => {header?.push(element)},
                 sampleSource: (element, pointer) => DragAndDrop.installSource(element, () => Option.wrap(pointer()).flatMap(field =>
-                    field.targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
+                    pointerOf(field).targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
                     .mapOr((file): DragSample => {
                         const info = project.boxAdapters.adapterFor(file, AudioFileBoxAdapter).info
                         return {
@@ -506,10 +544,7 @@ export namespace PluginEditorContexts {
                     dialog.showModal()
                 },
                 grooveButton: (pointer, label, options) => {
-                    const groove = (): PointerField<Pointers.Groove> => {
-                        const field = pointer()
-                        return isGroove(field) ? field : panic(`${field.fieldName} points at no groove`)
-                    }
+                    const groove = (): PointerField<Pointers.Groove> => grooveOf(pointer())
                     return (
                         <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
                             GrooveMenus.choiceItems(project, [groove()])(parent))}
@@ -525,7 +560,7 @@ export namespace PluginEditorContexts {
             project: {
                 isPlaying: engine.isPlaying,
                 sampleRate: service.audioContext.sampleRate,
-                audioFileSeconds: pointer => pointer.targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox
+                audioFileSeconds: pointer => pointerOf(pointer).targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox
                     ? Option.wrap(target.endInSeconds.getValue() - target.startInSeconds.getValue()) : Option.None),
                 audioFile: pointer => audioFileOf(pointer).map(file => ({
                     name: file.fileName,
@@ -557,11 +592,11 @@ export namespace PluginEditorContexts {
                 subscribeToKeys: observer => project.timelineBoxAdapter.keyTrack.subscribe(() => observer()),
                 chordAt: position => project.timelineBoxAdapter.chordTrack.chordAt(position),
                 subscribeToChords: observer => project.timelineBoxAdapter.chordTrack.subscribe(() => observer()),
-                grooveName: pointer => pointer.targetVertex.mapOr(({box: target}) =>
+                grooveName: pointer => pointerOf(pointer).targetVertex.mapOr(({box: target}) =>
                     Grooves.adapterOf(project, Grooves.asGrooveBox(target)).label, GrooveMenus.NoneLabel),
                 override: (key, value) => engine.overrideDeviceField(box.address.uuid, key, value),
                 sidechainLabel: pointer => {
-                    const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
+                    const sideChain = sideChainOf(pointer)
                     const label = resolveSidechainLabel(sideChain, project.rootBoxAdapter, deviceHost)
                     return label.length > 0 ? Option.wrap(label) : Option.None
                 },
@@ -614,10 +649,10 @@ export namespace PluginEditorContexts {
                 isNoteOn: key => notes().isNoteOn(key),
                 subscribeToNotes: observer => notes().subscribe(() => observer()),
                 bpm: project.timelineBox.bpm,
-                previewSample: pointer => pointer.targetVertex
+                previewSample: pointer => pointerOf(pointer).targetVertex
                     .ifSome(({box: target}) => service.samplePlayback.toggle(UUID.toString(target.address.uuid))),
                 stopPreview: () => service.samplePlayback.eject(),
-                sampleFrames: pointer => PluginServices.sampleFrames(project, pointer),
+                sampleFrames: pointer => PluginServices.sampleFrames(project, pointerOf(pointer)),
                 selectedNotes: () => Option.wrap(project.selection.selected().map(({box: selected}) => selected)
                     .find((selected): selected is NoteRegionBox | NoteClipBox =>
                         selected instanceof NoteRegionBox || selected instanceof NoteClipBox)).map(selected => ({
@@ -629,14 +664,7 @@ export namespace PluginEditorContexts {
                             pitch: event.pitch.getValue(), velocity: event.velocity.getValue()})), [])
                 }))
             },
-            boxes: {
-                collect: PluginBoxes.collect,
-                append: (name, field, procedure) => PluginBoxes.append(boxGraph, ownTypes, name, field, procedure),
-                move: PluginBoxes.move,
-                remove: PluginBoxes.remove,
-                targetOf: PluginBoxes.targetOf,
-                refer: (pointer, uuid) => PluginBoxes.refer(boxGraph, pointer, uuid)
-            },
+            boxes: PluginBoxes.access(boxGraph, ownTypes),
             services,
             clipboard: {
                 write: (type, data) => ClipboardManager.write(PatternClipboard.encode({type}, data)),

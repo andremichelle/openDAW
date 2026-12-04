@@ -1,7 +1,7 @@
 import css from "./CorrodeEditor.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Corrode} from "./Corrode"
 import {CorrodeDisplay} from "./CorrodeDisplay"
 
@@ -17,7 +17,7 @@ const ModeTooltips: ReadonlyArray<string> = [
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui} = context
     const mode = parameters.number("mode")
-    const control = (parameter: AutomatableParameterFieldAdapter<number>): HTMLElement => (
+    const control = (parameter: PluginEditorContext.Parameter<number>): HTMLElement => (
         <div className="control">
             <h3>{parameter.name}</h3>
             {ui.parameterLabel(parameter)}

@@ -1,11 +1,11 @@
 import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const STAGES = 4
 const HOLD = 0.4 // the sustain hold between stage 3 and the release, in stage slots
 
-type Parameter = AutomatableParameterFieldAdapter<number>
+type Parameter = PluginEditorContext.Parameter<number>
 
 type Construct = {
     context: PluginEditorContext

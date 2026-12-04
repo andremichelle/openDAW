@@ -4,7 +4,7 @@ import {
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Surgeon} from "./Surgeon"
 import {SurgeonModel} from "./SurgeonModel"
 import {SurgeonPatterns} from "./SurgeonPatterns"
@@ -27,27 +27,27 @@ type CopiedPattern = { readonly pattern: SurgeonModel.Pattern, readonly groove: 
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, theme, project, boxes, clipboard, box} = context
     const {PatternCount, Off, LaneNames} = Surgeon
-    const live = ({field}: Surgeon.Spec): AutomatableParameterFieldAdapter<number> => parameters.number(`live.${field}`)
+    const live = ({field}: Surgeon.Spec): PluginEditorContext.Parameter<number> => parameters.number(`live.${field}`)
     const slot = parameters.number("slot")
     const selectedPattern = fields.number("pattern")
     const grooveOf = (pattern: int) => fields.pointer(`patterns.${pattern}.groove`)
     // a recording writes the switch where the engine takes it over
-    const patterns = new SurgeonPatterns(spec => live(spec).field, spec => live(spec).valueMapping,
+    const patterns = new SurgeonPatterns(({field}) => fields.number(`live.${field}`), spec => live(spec).valueMapping,
         (pattern, {field}) => fields.number(`patterns.${pattern}.${field}`), selectedPattern,
         target => slot.setValueAt(target, project.nextBar()))
     const act = (action: Exec): void => context.edit(action)
     const select = (target: int): void => act(() => patterns.select(target))
     const rollSeed = (): int => Math.floor(Math.random() * 100_000)
-    const dragging = (parameter: AutomatableParameterFieldAdapter<number>, guide?: ValueGuide.Options): HTMLElement =>
+    const dragging = (parameter: PluginEditorContext.Parameter<number>, guide?: ValueGuide.Options): HTMLElement =>
         ui.parameterLabel(parameter, {guide})
-    const control = (caption: string, parameter: AutomatableParameterFieldAdapter<number>, place: string = "") => (
+    const control = (caption: string, parameter: PluginEditorContext.Parameter<number>, place: string = "") => (
         <div className={Html.buildClassList("control", place)}>
             <h3>{caption}</h3>
             {dragging(parameter)}
         </div>
     )
     // a whole step every few pixels: the default track would pass several steps per pixel over 257 values
-    const inline = (caption: string, parameter: AutomatableParameterFieldAdapter<number>, values: int) => (
+    const inline = (caption: string, parameter: PluginEditorContext.Parameter<number>, values: int) => (
         <div className="inline">
             <h3>{caption}</h3>
             {dragging(parameter, {trackLength: values * PixelsPerStep})}

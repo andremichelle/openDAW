@@ -1,7 +1,7 @@
 import css from "./GateEditor.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {GateDisplay} from "./GateDisplay"
 
 const className = Html.adoptStyleSheet(css, "GateEditor")
@@ -11,7 +11,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project} = context
     const values = new Float32Array([Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY])
     lifecycle.own(project.floats(0, processorValues => values.set(processorValues)))
-    const control = (parameter: AutomatableParameterFieldAdapter<number>) => (
+    const control = (parameter: PluginEditorContext.Parameter<number>) => (
         <div className="control">
             <h3>{parameter.name}</h3>
             {ui.parameterLabel(parameter, {align: "end"})}

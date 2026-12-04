@@ -1,0 +1,294 @@
+# openDAW Plugin UI: behaviour, default factory, proxies
+
+Status: DRAFT 2026-12-04, analysis only, nothing implemented. Builds on plans/opendaw-plugins.md (sections 7 and 9),
+plans/opendaw-plugin-fold.md (section 3) and plans/script-views.md (section 2, the sandboxed frame).
+
+## 1. Goal
+
+1. A plugin editor builds its own elements. The host attaches behaviour to them (dragging, automation, MIDI learn,
+   menus, drops), it never hands out finished house controls.
+2. The house look comes from a library, the **DefaultFactory**. It builds the house elements and calls the behaviour.
+   Stock editors use it and look exactly as today. A third party may use it or draw its own.
+3. Everything an editor reads or changes reaches it through **interfaces**. In the studio's DOM the real objects
+   implement them. In a sandboxed frame (plans/opendaw-plugins.md section 9) proxies implement them over a message
+   port. The same editor source runs in both.
+4. Behaviour of every stock device stays identical (DOM compared in Chrome as in the device moves).
+
+## 2. Why the current API cannot stay
+
+1. **It cannot cross a frame.** `ui.knob(...)` returns an `HTMLElement` built in the studio's document. A sandboxed
+   editor runs in another realm on an opaque origin (`sandbox="allow-scripts"`), the host cannot put an element there.
+2. **The live objects cannot cross a frame either.** The context hands out `DeviceSchemaBox`,
+   `AutomatableParameterFieldAdapter`, `PrimitiveField`, `PointerField` and `SchemaBox`, the studio's own instances.
+3. **Every look is an option of the host contract.** `checkbox` has 10 options, `knob` 5, `menuButton` 7, and
+   `color`, `activeColor`, `framed`, `className` repeat on most methods. Once third parties build against it, every
+   option is frozen (the SDK rule is additive only).
+4. **A house restyle changes third party editors** without their author doing anything.
+5. **Own looks cost the behaviour.** A plugin drawing its own control must rebuild dragging, the automation and MIDI
+   learn menu and the value flyout, or use the two methods that attach them today (`parameterDrag`, `automation`).
+
+## 3. What exists (measured 2026-12-04)
+
+1. 46 plugins ship an editor (Apparat, Spielwerk and Werkstatt have none, they keep the script editor): 143 files,
+   13,848 lines in `crates/stock-devices/*/editor` and `crates/stock-devices/opendrum/opendrum/editor`.
+2. Editors import at runtime only `@opendaw/lib-std`, `lib-dom`, `lib-jsx` and `lib-dsp` (pure helpers: MidiKeys,
+   Harmony, gainToDb, BiquadCoeff and others). Studio types (`PluginEditorContext`, `AutomatableParameterFieldAdapter`
+   in 27 imports, `PrimitiveField`, `PointerField`, `SchemaBox`, `Sample`, `SoundfontBank`) are imported as types
+   only. So editors reach the studio through the context alone, which is what makes interfaces and proxies possible.
+3. The context (`packages/studio/adapters/src/plugins/PluginEditorContext.ts`) has `lifecycle`, `box`, `parameters`,
+   `fields`, `ui` (42 methods), `theme`, `project` (36 members), `boxes`, `clipboard`, `shortcuts`, `services`,
+   `edit`, `mark`, `revert`, `wasmWorker` and `scope`. The studio side is
+   `packages/app/studio/src/ui/devices/PluginEditorContexts.tsx` (702 lines).
+4. The house controls in `packages/app/studio/src/ui` split cleanly into drawing and host:
+   1. Drawing only, no studio imports: `Knob`, `ParameterLabel`, `Column`, `NumberInput`, `Icon` (already in
+      `@opendaw/studio-icons`), `ParameterToggleButton`, `EditWrapper`.
+   2. Drawing plus a shared part: `Checkbox`, `Button` and `RadioGroup` use `ButtonCheckboxRadio` (RadioGroup also
+      `TextTooltip`).
+   3. Tied to studio overlays: `MenuButton` and `DropDown` (Menu, Layers), `ValueLabel` and `VolumeSlider`
+      (Surface, FloatingTextInput, ValueTooltip), `RelativeUnitValueDragging` (dragging, flyout).
+   4. Tied to studio state: `AutomationControl` (automation menu, `MIDILearning`, `MapTarget` frame, control source
+      indicator).
+   5. Their sass uses `@/colors` (8 files) and `@/mixins` (19 files).
+5. The sandbox precedent works today: `ui/devices/script-view/ScriptViewFrame.tsx` and `view-runtime.js` run script
+   views in a sandboxed frame with one `MessagePort`. Messages `edit`, `gesture`, `key`, `wheel`, `stream`,
+   `param-enter` (value entry at x, y) and `param-menu` (the automation menu at x, y) already exist.
+
+## 4. Every UI method, its layer and what it needs
+
+Layers:
+
+1. **F**: DefaultFactory builds the element (drawing in the plugin's realm), then calls behaviour.
+2. **B**: behaviour, the host contract, attaches to a plugin element.
+3. **O**: overlay, the host draws it above everything (menus, inputs, tooltips, dialogs, windows). In a frame it opens
+   at coordinates, because the frame is a clip rect and nothing may draw outside it.
+4. **P**: studio panel, a studio feature with its own data and services (library, TONE3000, grooves). Section 7.
+
+"Plugins" counts the plugins whose editor uses the method.
+
+| Method | Plugins | Today | New | Needs from the host |
+|---|---|---|---|---|
+| knob | 15 | ControlBuilder: Column, ParameterLabelKnob, AutomationControl | F | B `parameter` |
+| toggle | 3 | ParameterToggleButton | F | B `parameter` |
+| radioGroup | 11 | RadioGroup over EditWrapper | F | B `choice` |
+| parameterDropDown | 1 | DropDown in AutomationControl | F | B `parameter`, O menu |
+| dropDown | 2 | DropDown | F | O menu |
+| canvas | 23 | CanvasPainter | F | nothing (frame local) |
+| icon | 9 | studio-icons | F | nothing |
+| parameterLabel | 19 | ParameterLabel, dragging or menu, AutomationControl | F | B `parameter`, O menu |
+| valueLabel | 1 | ValueLabel | F | O input, edit |
+| choiceLabel | 1 | ValueLabel.choice | F | O menu, edit |
+| numberInput | 3 | NumberInput | F | edit |
+| checkbox | 13 | Checkbox, Column, AutomationControl | F | B `parameter` or edit |
+| button | 4 | Button | F | nothing |
+| column | 6 | Column | F | nothing |
+| volumeSlider | 1 | VolumeSlider, AutomationControl | F | B `parameter`, O flyout |
+| menuButton | 5 | MenuButton | F | O menu |
+| valueMenu | 1 | MenuButton | F | O menu |
+| grooveButton | 3 | MenuButton, GrooveMenus | F | O menu with the groove entries (data from the host) |
+| grooveMenu | 1 | MenuButton, GrooveMenus | F | same |
+| sidechainButton | 2 | SidechainButton | F | O menu with `sidechainEntries` |
+| parameterDrag | 1 | RelativeUnitValueDragging, AutomationControl | B | becomes `parameter` |
+| automation | 5 | AutomationControl | B | becomes `parameter` without dragging |
+| contextMenu | 4 | ContextMenu | B | O menu |
+| tooltip | 6 | TextTooltip | B | O tooltip |
+| sampleTarget | 1 | SampleSelector | B | O browser, file picker, drop |
+| sampleDrop | 1 | DragAndDrop target | B | drag data forwarded into the frame |
+| sampleSource | 1 | DragAndDrop source | B | a drag started in the frame continues in the studio |
+| openMenu | 1 | Menu at anchor | O | coordinates instead of an anchor element |
+| floatingInput | 3 | FloatingTextInput | O | coordinates |
+| notify | 2 | RuntimeNotifier | O | `origin` becomes coordinates |
+| dialog | 2 | Dialog with a child context | O | the body is a new frame |
+| window | 1 | PluginWindows with a child context | O | the body is a new frame |
+| deviceMenu | 6 | entries in the device menu | O | entries as data, actions by id |
+| header | 1 | element in the device header | O | a frame cannot give the host an element, see section 6.6 |
+| sidechainEntries | 1 | entries from studio state | data | proxy of entries |
+| automationEntries | 1 | entries from the unit's tracks | data | proxy of entries |
+| libraryMenu | 1 | SampleLibraryMenu entry | data | proxy of entries, stock only |
+| soundfont | 1 | SoundfontControls | P | section 7 |
+| neuralAmpModel | 1 | NamModelControls | P | section 7 |
+| sampleDropZone | 1 | SampleDropZone | P | section 7 |
+| grooveEditor | 1 | GrooveEditor | P | section 7 |
+
+Result: 20 factory methods, 7 behaviours, 7 overlays, 3 entry providers, 4 studio panels. Today's `parameterDrag`
+and `automation` merge into one `parameter` behaviour with options.
+
+## 5. The behaviour contract (draft)
+
+`context.ui` keeps only methods that take the plugin's element or open an overlay. Sketch, names to settle:
+
+1. `parameter(element, parameter, options)`: dragging (relative unit value, guide, Escape cancels), a double click
+   opens the value input, the wheel changes the value when the studio preference allows it, the automation and MIDI
+   learn menu on right click, the value flyout, the control source indicator and the MIDI learn frame (today
+   `RelativeUnitValueDragging` and `AutomationControl`). Options switch parts off (`drag: false` for a label that
+   only shows the menu, `flyout: false`). One gesture is one undo step.
+2. `toggle(element, parameter)`: click flips, menu as above.
+3. `choice(element, target, value)`: click chooses `value` (radio groups, step buttons).
+4. `menu(element, entries)`: a menu below the element on click, `contextMenu(element, entries)` on right click.
+5. `tooltip(element, text)`.
+6. `sampleTarget`, `sampleDrop`, `sampleSource` as today.
+7. Overlays: `openMenu(at, entries)`, `floatingInput(at, value, options)`, `notify`, `dialog`, `window`, with `at`
+   a point in the editor's coordinates.
+8. Shortcuts (`shortcuts.on`) and the clipboard (`clipboard.install`) stay element based, see section 6.5.
+
+In the studio's DOM, `parameter` is today's `AutomationControl` plus `RelativeUnitValueDragging` around the element,
+so the stock DOM does not change. In a frame, the runtime handles the pointer events locally and sends `gesture`,
+`edit` and `param-menu` as script views do today.
+
+## 6. Interfaces instead of studio objects (the proxies)
+
+The context's types become interfaces of exactly what editors use (counted in the 143 files). The studio's objects
+already have these members, so in the studio's DOM they are passed unchanged. In a frame, proxies implement them.
+
+### 6.1 Parameter
+
+`AutomatableParameterFieldAdapter` becomes `PluginEditorContext.Parameter<T>` with: `name`, `anchor`, `getValue`,
+`setValue`, `setValueAt(value, position)` (Euclid, Surgeon), `getUnitValue`, `setUnitValue` (Corrode),
+`getControlledValue` (68 uses, modulated value for displays), `getControlledUnitValue`, `getPrintValue` (Neon,
+Korpus), `setPrintValue` (the value input of the behaviour), `valueMapping` (Korpus, Corrode, Vaporisateur, Sampler), `stringMapping` (Cubed, Korpus, Arpeggio, Sampler,
+Guitar), `subscribe`, `catchupAndSubscribe`.
+
+openDrum sorts parameters by `address.fieldKeys[0]`, the schema key. `parameters.key(name)` returns it, the address
+stays hidden.
+
+### 6.2 Field and pointer
+
+1. `PrimitiveField` becomes `Value<T>`: `getValue`, `setValue`, `subscribe`, `catchupAndSubscribe`.
+2. `PointerField` becomes `Pointer`: `fieldName`, `subscribe`, `catchupAndSubscribe`, `defer()` (Vocoder). Reading
+   its target is `boxes.targetOf(pointer)` (a uuid) or `boxes.targetField(pointer)` (a field of the plugin's boxes, a
+   Sampler group's zones), writing is `boxes.refer(pointer, uuid or field)`. The studio's own objects have these
+   members, so nothing is wrapped.
+3. Editors that use the graph directly are rewritten onto these:
+   1. Sampler: `targetVertex` (6 places) compares vertices, it compares uuids then. `pointerHub.size()` becomes
+      `boxes.collect(field).length`.
+   2. Sampler deletes audio files no zone uses (`file.isAttached()`, `file.pointerHub.isEmpty()`, `file.delete()` in
+      `SamplerZones.remove` and line 154). That is a box outside the plugin, so it becomes a host service, the same
+      rule the script context's `writeSample` has ("a sample nothing uses any more goes").
+   3. Sampler and Euclid read `box.address.uuid` and `address.toString()` for signatures and sorting. They use
+      `boxes.uuidOf(box)`.
+
+### 6.3 Box
+
+`SchemaBox` and `DeviceSchemaBox` become `Box`: `name`, `field(name)` (Euclid, Sampler), `isAttached()` and `delete()`.
+`delete` stays because the Sampler deletes zones without renumbering the others (`boxes.remove` renumbers). The uuid
+is `boxes.uuidOf(box)`. The device box is `context.box` as today.
+
+### 6.4 Project, services, theme
+
+| Kind | Members | In a frame |
+|---|---|---|
+| Pushed values | `isPlaying`, `position`, `bpm`, `sampleRate` | observable values the host sends on change |
+| Streams | `integers`, `floats`, `float`, `subscribeToNotes`, `isNoteOn` | the host sends the stream, as script views do |
+| Queries on project state | `keyAt`, `chordAt`, `tempoAt`, `grooveName`, `sidechainLabel`, `audioFileSeconds`, `audioFile`, `padKey`, `noteName`, `nextBar`, `selectedNotes` | synchronous today, see below |
+| Change notifications | `subscribeToKeys`, `subscribeToChords`, `subscribeToTempo`, `subscribeToUpdates`, `subscribeAudioFile` | messages |
+| Actions | `override`, `audition`, `previewSample`, `stopPreview`, `exportNotes`, `savePreset` | messages |
+| Inside an edit | `useSample` | must answer synchronously inside `edit`, see below |
+| Async already | `sampleFrames`, all of `services`, `clipboard.readBytes` and `writeBytes`, `wasmWorker.call` | messages, unchanged API |
+| Local | `theme` (CSS variables and font bytes as script views), `canvas`, `lifecycle`, `scope` | frame local |
+
+Two hard spots:
+
+1. **Synchronous queries.** `keyAt`, `chordAt` and `tempoAt` take any position. A frame cannot ask synchronously.
+   Either the host mirrors the key track, chord track and tempo map into the frame (small data, changes rarely), or
+   these become async. I recommend the mirror, it keeps the API and the stock editors unchanged.
+2. **`useSample` inside an edit.** It returns a uuid of the project's audio file and creates the file box when
+   missing, all inside the running transaction. In a frame the edit is recorded and sent. The runtime returns a
+   fresh uuid at once and the host creates the file box with that uuid when it applies the transaction.
+3. `audioFile(...).peaks.paint(context, ...)` draws with the studio's `PeaksPainter` into the plugin's canvas. In a
+   frame the host sends the peak data and the DefaultFactory library carries the painter (it is in
+   `@opendaw/lib-fusion`, pure).
+
+### 6.5 Edits in a frame
+
+1. The frame keeps a **replica of the plugin's own boxes** (the device box and the boxes its manifest declares),
+   built from the schema the catalogue already carries, fed by box graph updates as the Live Room sync does. Reads
+   (`getValue`, `collect`, `target`) stay synchronous.
+2. `edit(procedure)` runs on the replica, records the updates and sends them as one transaction. The host checks
+   every update (only the plugin's own boxes, schema field keys and types, value ranges, `__proto__` rejected, size
+   capped) and applies it in one `editing.modify`. A rejected transaction rolls the replica back.
+3. `mark`, `revert` and gestures map to the existing `gesture` message.
+4. The clipboard: a sandboxed frame has no clipboard access. Cmd+C and Cmd+V are forwarded keys, the host calls the
+   handler the frame registered (`install` sends the type, the frame answers `copy` and receives `paste`).
+5. Shortcuts: the frame forwards keys it did not handle (as script views), the host resolves the plugin's declared
+   shortcuts and sends the id back.
+
+### 6.6 What a frame cannot give the host
+
+1. `header(element)`: the Sampler puts its Editor button in the device header. In a frame this becomes a declared
+   header button (label or icon, an action id), drawn by the host.
+2. `deviceMenu`: entries become data with action ids, called back over the port.
+3. Drag and drop: the studio's drag data lives in memory (`AnyDragData`). The host forwards a drag over the frame
+   (type, sample, files) and the frame answers where it lands, as `locate` does today. A drag starting in the frame
+   (`sampleSource`) asks the host to start the studio drag.
+
+## 7. The four studio panels
+
+`soundfont`, `neuralAmpModel`, `sampleDropZone` and `grooveEditor` are complete studio features inside one editor
+each (Soundfont, NeuralAmp, Playfield Sample, Guitar). In the studio's DOM they stay as they are. For a frame each one
+decomposes into DefaultFactory elements plus host overlays and services:
+
+1. Soundfont: name label, preset menu (entries from a proxy), library and import as a host dialog.
+2. NeuralAmp model: name label, TONE3000 browser and file picker as host dialogs, pack stepping as an action.
+3. Sample drop zone: waveform canvas (peaks from the host), drop and browse through `sampleTarget`.
+4. Groove editor: the groove's settings as fields of the groove box, which is not the plugin's box. Needs a groove
+   proxy. Largest of the four.
+
+Decided 2026-12-04: right after phases 1 to 4, a sandboxed example plugin (a test plugin, not in the device browser)
+chooses and shows all four, so each one is decomposed and tested in a frame (phase 5).
+
+## 8. Where the code goes
+
+1. A new package `@opendaw/plugin-ui` (`packages/studio/plugin-ui`, name to confirm): the DefaultFactory and the
+   drawing components of section 3.4 (Knob, ParameterLabel, Column, Checkbox, Button, RadioGroup,
+   ButtonCheckboxRadio, NumberInput, ParameterToggleButton, the label part of ValueLabel and VolumeSlider) with their
+   sass and the `colors` and `mixins` partials they use.
+2. The studio imports them from there, so the studio's own editors (Tape, MIDI Output, Playfield, composites, every
+   remaining device editor) keep using the same components, one copy.
+3. Overlays stay in the studio (Menu, Layers, Surface, FloatingTextInput, ValueTooltip, TextTooltip), the behaviour
+   calls them.
+4. `PluginModules` hands `@opendaw/plugin-ui` to stock editors like lib-std, lib-jsx and lib-dom. A sandboxed editor
+   bundles it into its frame build.
+
+## 9. Phases
+
+Each phase keeps the studio working and every stock editor identical (Chrome DOM compare of every editor against
+dev, as in the device moves).
+
+1. **Interfaces.** `Parameter`, `Value`, `Pointer`, `Box` in `PluginEditorContext`, the studio passes its objects.
+   Sampler, Euclid and openDrum move off `targetVertex`, `pointerHub`, `address` and `delete` (section 6.2), the
+   audio file release becomes a host service. Acceptance: editors compile against the interfaces only, tests and
+   DOM compare unchanged.
+2. **Behaviour.** `parameter`, `toggle`, `choice`, `menu` and the overlay methods at coordinates. The studio builds
+   them from AutomationControl and RelativeUnitValueDragging. Acceptance: a test editor with its own elements gets
+   drag, menu, MIDI learn and flyout.
+3. **DefaultFactory.** The package of section 8, the 20 factory methods rebuilt as DefaultFactory functions on top
+   of the behaviour, the stock editors switch from `ui.knob(...)` to `DefaultFactory.knob(context, ...)`. The factory
+   methods leave `ui`. Acceptance: DOM compare identical for all 46 editors.
+4. **Frame transport.** The runtime in a sandboxed frame: replica, edits, gestures, overlays at coordinates, pushed
+   values and streams, mirrored key, chord and tempo data, keys, clipboard, drag forwarding. Acceptance: Fold,
+   Waveshaper and Euclid run in a frame on dev with the same editor source and behave as in the DOM.
+5. **Studio panels** (section 7): a sandboxed example plugin with a soundfont pointer, a model pointer, an audio
+   file pointer and a groove pointer that chooses and shows all four. Acceptance: each panel works in the frame as
+   it does in the studio's DOM (Soundfont, NeuralAmp, Playfield Sample, Guitar).
+
+Phase 4 is step 9 of plans/opendaw-plugins.md (sandboxed editors). Phases 1 to 3 change nothing visible.
+
+## 10. Not in this plan
+
+1. The plugin's script, migrate and import modules also run in the studio's realm today. Their trust for third
+   parties is a question of its own.
+2. Editor sizes in px instead of em (plans/opendaw-plugins.md step 5.5).
+
+## 11. Open checks
+
+1. A worker from a sandboxed frame (`wasmWorker`, the openDrum display renderer): allowed from an opaque origin with
+   a blob or data URL, to be confirmed with the CSP of script views.
+2. Pointer lock while dragging a knob inside a frame needs `allow-pointer-lock` in the sandbox. To confirm it does not
+   widen anything else.
+3. File pickers: a host dialog for every file the editor asks for (`services.importFiles` already is one).
+
+## 12. Decisions (André, 2026-12-04)
+
+1. The package is `@opendaw/plugin-ui` in `packages/studio/plugin-ui`.
+2. The factory methods leave `ui` entirely (phase 3), no thin wrappers.
+3. Key track, chord track and tempo map are mirrored into a frame, `keyAt`, `chordAt` and `tempoAt` stay synchronous.
+4. The four studio panels are built right after phase 4, in a sandboxed example plugin that chooses and shows them.

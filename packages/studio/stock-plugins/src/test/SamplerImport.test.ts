@@ -42,7 +42,7 @@ describe("SamplerImport.apply", () => {
         const zones = SamplerBoxes.zones(access)
         expect(zones).toHaveLength(2)
         const second = asDefined(zones.find(box => box.gain.getValue() === -6), "second")
-        expect(second.group.targetVertex.unwrap().box).toBe(groupsOf()[1].box)
+        expect(SamplerFixture.target(second.group)).toBe(groupsOf()[1].box)
         expect([second.loopMode.getValue(), second.loopStart.getValue(), second.loopEnd.getValue()]).toEqual([2, 5, 50])
         expect(device.label.getValue()).toBe("Grand")
     })
@@ -137,7 +137,7 @@ describe("SamplerImport.apply on a device that already uses the samples", () => 
         expect(oldFile.isAttached()).toBe(true)
         const zones = SamplerBoxes.zones(access)
         expect(zones).toHaveLength(1)
-        expect(zones[0].file.targetVertex.unwrap().box).toBe(oldFile)
+        expect(SamplerFixture.target(zones[0].file)).toBe(oldFile)
     })
 })
 

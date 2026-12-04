@@ -2,7 +2,7 @@ import css from "./NeonEditor.sass?inline"
 import {DefaultObservableValue, Errors, int, tryCatch} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Files, Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {CzSysex} from "./CzSysex"
 import {NeonPreset} from "./NeonPreset"
 import {EnvelopeEditor} from "./EnvelopeEditor"
@@ -28,7 +28,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         </div>
     )
     const flipped = (name: string): HTMLElement => <span className="flipped">{ui.icon(name)}</span>
-    const waveCell = (title: string, parameter: AutomatableParameterFieldAdapter<number>, offValue: boolean) => {
+    const waveCell = (title: string, parameter: PluginEditorContext.Parameter<number>, offValue: boolean) => {
         const name: HTMLElement = <span className="wave-name"/>
         lifecycle.own(parameter.catchupAndSubscribe(() => name.textContent = parameter.getPrintValue().value))
         return (

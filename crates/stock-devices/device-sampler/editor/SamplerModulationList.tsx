@@ -1,6 +1,6 @@
 import {Exec, int, isDefined, MutableObservableValue, Optional, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import type {PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
+
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerModulation} from "./SamplerModulation"
@@ -41,7 +41,7 @@ export namespace SamplerModulationList {
     }
 
     // an integer field as the text of its index, written as one edit
-    const editable = ({edit}: PluginEditorContext, field: PrimitiveField<number, PointerTypes>): MutableObservableValue<string> => {
+    const editable = ({edit}: PluginEditorContext, field: PluginEditorContext.Value<number>): MutableObservableValue<string> => {
         const model: MutableObservableValue<string> = {
             getValue: () => String(field.getValue()),
             setValue: (value: string) => edit(() => field.setValue(parseInt(value))),
@@ -66,14 +66,14 @@ export namespace SamplerModulationList {
             })}>{ui.icon("Add")}</div>
         )
         const rows: HTMLElement = <div className="rows">{add}</div>
-        const entries = new Map<SchemaBox, Row>()
+        const entries = new Map<PluginEditorContext.Box, Row>()
         const build = (slot: SamplerBoxes.Modulation): Row => {
             const scope = context.scope()
             const {ui: scoped} = scope.context
             const {source, target, amount} = slot
             const hover = (enabled: boolean): void => onHover(source.getValue(), target.getValue(), enabled)
             const names = (count: int): ReadonlyArray<string> => Array.from({length: count}, (_, index) => String(index))
-            const chooser = (field: PrimitiveField<number, PointerTypes>, labels: ReadonlyArray<string>): HTMLElement =>
+            const chooser = (field: PluginEditorContext.Value<number>, labels: ReadonlyArray<string>): HTMLElement =>
                 scoped.dropDown(editable(context, field), names(labels.length),
                     {label: value => labels[parseInt(value)] ?? "", color: "dark", activeColor: "gray"})
             const observe = (update: Exec): Terminable =>

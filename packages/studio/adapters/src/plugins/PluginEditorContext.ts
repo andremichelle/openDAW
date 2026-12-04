@@ -5,20 +5,21 @@ import type {
     Lifecycle,
     MutableObservableValue,
     ObservableValue,
+    Observer,
     Option,
     Optional,
     Procedure,
     Provider,
     StringMapping,
+    StringResult,
     Subscription,
     Terminable,
     unitValue,
-    ValueGuide
+    ValueGuide,
+    ValueMapping
 } from "@opendaw/lib-std"
 import type {AudioData, Harmony, ppqn} from "@opendaw/lib-dsp"
-import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
-import type {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
 import type {Sample} from "../sample/Sample"
 import type {SoundfontBank} from "../soundfont/SoundfontBank"
 
@@ -27,7 +28,7 @@ import type {SoundfontBank} from "../soundfont/SoundfontBank"
 // (plans/opendaw-plugin-fold.md, section 3).
 export interface PluginEditorContext {
     readonly lifecycle: Lifecycle
-    readonly box: DeviceSchemaBox
+    readonly box: PluginEditorContext.Box
     readonly parameters: PluginEditorContext.Parameters
     readonly fields: PluginEditorContext.Fields
     readonly ui: PluginEditorContext.UI
@@ -78,17 +79,65 @@ export namespace PluginEditorContext {
 
     // the automatable fields by their path of schema names ("highPass.frequency" in a nested object)
     export interface Parameters {
-        number(name: string): AutomatableParameterFieldAdapter<number>
-        boolean(name: string): AutomatableParameterFieldAdapter<boolean>
+        number(name: string): Parameter<number>
+        boolean(name: string): Parameter<boolean>
+        // the schema key of a parameter, for an order that follows the schema
+        key(name: string): int
+    }
+
+    // an automatable parameter of the device (the studio's AutomatableParameterFieldAdapter in its own page)
+    export interface Parameter<T extends number | boolean> {
+        readonly name: string
+        readonly anchor: unitValue
+        readonly valueMapping: ValueMapping<T>
+        readonly stringMapping: StringMapping<T>
+        getValue(): T
+        setValue(value: T): void
+        // takes effect at `position` (the next bar), at once without one
+        setValueAt(value: T, position: Option<ppqn>): void
+        getUnitValue(): unitValue
+        setUnitValue(value: unitValue): void
+        // the value with automation and modulation applied
+        getControlledValue(): T
+        getControlledUnitValue(): unitValue
+        getPrintValue(): Readonly<StringResult>
+        setPrintValue(text: string): void
+        subscribe(observer: Observer<Parameter<T>>): Subscription
+        catchupAndSubscribe(observer: Observer<Parameter<T>>): Subscription
+    }
+
+    // a field of one of the plugin's boxes, a collection its boxes point into
+    export interface Field {
+        readonly fieldName: string
+    }
+
+    // a plain value field, written inside `edit`
+    export interface Value<T extends number | boolean | string> extends Field, MutableObservableValue<T> {}
+
+    // a pointer field, its target read with `boxes.targetOf` and written with `boxes.refer`
+    export interface Pointer extends Field {
+        defer(): void
+        subscribe(observer: Observer<Pointer>): Subscription
+        catchupAndSubscribe(observer: Observer<Pointer>): Subscription
+    }
+
+    // the device box or one of the plugin's own boxes, its uuid read with `boxes.uuidOf`
+    export interface Box {
+        readonly name: string
+        field(name: string): Option<Field>
+        // false once deleted (or undone)
+        isAttached(): boolean
+        // deletes it without renumbering the others of its collection (`boxes.remove` renumbers)
+        delete(): void
     }
 
     // the plain fields by their schema field name, of the device or of one of the plugin's own boxes, written through `edit`
     export interface Fields {
-        number(name: string, owner?: SchemaBox): PrimitiveField<number, PointerTypes>
-        boolean(name: string, owner?: SchemaBox): PrimitiveField<boolean, PointerTypes>
-        string(name: string, owner?: SchemaBox): PrimitiveField<string, PointerTypes>
+        number(name: string, owner?: Box): Value<number>
+        boolean(name: string, owner?: Box): Value<boolean>
+        string(name: string, owner?: Box): Value<string>
         // a pointer by a path of names and array indices ("patterns.3.groove")
-        pointer(path: string, owner?: SchemaBox): PointerField
+        pointer(path: string, owner?: Box): Pointer
     }
 
     // shown by its label, by one of the studio's icons when `icon` names one, or by the plugin's own `element`
@@ -173,7 +222,7 @@ export namespace PluginEditorContext {
     // the house controls
     export interface UI {
         // `offset` moves the knob down by that many em, `guide` sets how dragging snaps
-        knob(parameter: AutomatableParameterFieldAdapter<number>, options?: {
+        knob(parameter: Parameter<number>, options?: {
             readonly anchor?: unitValue
             readonly offset?: number
             // the title above the knob, the parameter's name unless given
@@ -181,10 +230,10 @@ export namespace PluginEditorContext {
             readonly color?: keyof typeof Colors
             readonly guide?: ValueGuide.Options
         }): HTMLElement
-        toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
+        toggle(parameter: Parameter<boolean>): HTMLElement
         // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
-        radioGroup(target: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>
-                       | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
+        radioGroup(target: Parameter<number> | Parameter<boolean>
+                       | Value<number> | Value<boolean>
                        | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
             readonly framed?: boolean
             // the choices side by side in one frame
@@ -195,10 +244,10 @@ export namespace PluginEditorContext {
             readonly className?: string
         }): HTMLElement
         // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
-        parameterDropDown(parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>): HTMLElement
+        parameterDropDown(parameter: Parameter<number>, names: ReadonlyArray<string>): HTMLElement
         // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not or
         // coloured by `color` and `activeColor`
-        dropDown(field: PrimitiveField<string, PointerTypes> | MutableObservableValue<string>, values: ReadonlyArray<string>,
+        dropDown(field: Value<string> | MutableObservableValue<string>, values: ReadonlyArray<string>,
                  options?: {
                      readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
                      readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
@@ -208,7 +257,7 @@ export namespace PluginEditorContext {
         icon(name: string): HTMLElement
         // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
         // a boolean's label toggles on click, `menu` names a number's values to choose from
-        parameterLabel(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>, options?: {
+        parameterLabel(parameter: Parameter<number> | Parameter<boolean>, options?: {
             readonly align?: "center" | "end"
             readonly menu?: ReadonlyArray<string>
             readonly flyout?: boolean
@@ -222,14 +271,14 @@ export namespace PluginEditorContext {
         choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
         // typed values are clamped to `min` and `max` or passed through `guard`, `maxChars` sets its width, `strings`
         // shows and reads them (a pattern from 1)
-        numberInput(target: PrimitiveField<number, PointerTypes> | AutomatableParameterFieldAdapter<number> | MutableObservableValue<number>,
+        numberInput(target: Value<number> | Parameter<number> | MutableObservableValue<number>,
                     options?: {
                         readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
                         readonly guard?: Func<number, number>
                         readonly strings?: StringMapping<number>
                     }): HTMLElement
         // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
-        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean> | MutableObservableValue<boolean>,
+        checkbox(target: Value<boolean> | Parameter<boolean> | MutableObservableValue<boolean>,
                  content: string | { readonly icon: string, readonly label?: string },
                  options?: {
                      readonly framed?: boolean
@@ -244,9 +293,9 @@ export namespace PluginEditorContext {
                      readonly className?: string
                  }): HTMLElement
         // the studio's soundfont of a soundfont file pointer and the preset at `presetIndex`: library, import, presets
-        soundfont(file: PointerField, presetIndex: PrimitiveField<number, PointerTypes>): HTMLElement
+        soundfont(file: Pointer, presetIndex: Value<number>): HTMLElement
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
-        neuralAmpModel(pointer: PointerField): HTMLElement
+        neuralAmpModel(pointer: Pointer): HTMLElement
         // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
         // with `framed: false` and an element as content a plain house button (the Sampler's Editor button)
         button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
@@ -257,20 +306,20 @@ export namespace PluginEditorContext {
         // opens a menu of `entries` below `anchor` (a table cell choosing a value)
         openMenu(anchor: HTMLElement, entries: ReadonlyArray<MenuEntry>): void
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
-        volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
+        volumeSlider(parameter: Parameter<number>,
                      options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
         // the house column of a control: `title` above `content`, rows in em (the knob's by default)
         column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
         // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
-        sidechainButton(pointer: PointerField): HTMLElement
+        sidechainButton(pointer: Pointer): HTMLElement
         // the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit
-        sidechainEntries(pointer: PointerField, select?: Exec): ReadonlyArray<MenuEntry>
+        sidechainEntries(pointer: Pointer, select?: Exec): ReadonlyArray<MenuEntry>
         // the house drop zone of an audio file pointer: drop or choose a sample, `entries` added to its menu
-        sampleDropZone(pointer: PointerField, entries?: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
+        sampleDropZone(pointer: Pointer, entries?: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
         // a folder of the openDAW sample library (`path` of folder names) loading into an audio file pointer, stock plugins only
-        libraryMenu(pointer: PointerField, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
+        libraryMenu(pointer: Pointer, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
         // the studio's sample drop on `drop`, its sample browser on a click on `browse`, its sample menu on `menu`
-        sampleTarget(pointer: PointerField, elements: {
+        sampleTarget(pointer: Pointer, elements: {
             readonly drop: HTMLElement, readonly browse?: HTMLElement, readonly menu?: HTMLElement
         }): void
         // entries the host shows in the device's menu, first unless `last`
@@ -285,7 +334,7 @@ export namespace PluginEditorContext {
                        readonly tooltip?: string, readonly stretch?: boolean
                    }): HTMLElement
         // dragging the plugin's own element changes the parameter, with its automation menu and the value flyout
-        parameterDrag(parameter: AutomatableParameterFieldAdapter<number>, element: HTMLElement,
+        parameterDrag(parameter: Parameter<number>, element: HTMLElement,
                       options?: { readonly flyout?: boolean }): HTMLElement
         // the studio's floating text input at `anchor` (or at `at`, where a pointer is), resolves with the typed text,
         // rejects when cancelled
@@ -293,9 +342,9 @@ export namespace PluginEditorContext {
             readonly unit?: string, readonly numeric?: boolean, readonly at?: { readonly clientX: number, readonly clientY: number }
         }): Promise<string>
         // Create Automation, or Remove Automation when it has a track, for the plugin's own menus
-        automationEntries(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): ReadonlyArray<MenuEntry>
+        automationEntries(parameter: Parameter<number> | Parameter<boolean>): ReadonlyArray<MenuEntry>
         // the parameter's automation and MIDI learn menu on any element
-        automation(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
+        automation(parameter: Parameter<number> | Parameter<boolean>,
                    element: HTMLElement, options?: { readonly offset?: number }): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
@@ -304,9 +353,9 @@ export namespace PluginEditorContext {
                     exclusive?: boolean): Subscription
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
         // the studio's editor of the groove a pointer refers to (choosing it and its settings), drawn again when it changes
-        grooveEditor(pointer: PointerField): HTMLElement
+        grooveEditor(pointer: Pointer): HTMLElement
         // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
-        grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
+        grooveMenu(pointer: Provider<Pointer>, observe: Func<Exec, Subscription>): HTMLElement
         // samples, audio files and soundfonts dropped on `target` (`highlight` shows that it takes them): `locate` reads
         // where a drop lands at once and returns what takes the samples when they are ready, a soundfont goes to this
         // plugin's import module
@@ -318,13 +367,13 @@ export namespace PluginEditorContext {
         // an element in the device's header, beside its name
         header(element: HTMLElement): void
         // dragging `element` drags the sample `pointer` refers to, as the sample browser does (onto a track, a sampler)
-        sampleSource(element: HTMLElement, pointer: Provider<Optional<PointerField>>): Subscription
+        sampleSource(element: HTMLElement, pointer: Provider<Optional<Pointer>>): Subscription
         // the studio's notification, `origin` places it at an element
         notify(message: string, icon?: string, origin?: Element): void
         // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
         dialog(spec: Dialog, content: Func<PluginEditorContext, HTMLElement>): void
         // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
-        grooveButton(pointer: Provider<PointerField>, label: HTMLElement | string, options?: {
+        grooveButton(pointer: Provider<Pointer>, label: HTMLElement | string, options?: {
             readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
             readonly pointer?: boolean
         }): HTMLElement
@@ -356,7 +405,7 @@ export namespace PluginEditorContext {
     export interface Project {
         readonly isPlaying: ObservableValue<boolean>
         // the name of the output a sidechain pointer listens to, none when it listens to nothing
-        sidechainLabel(pointer: PointerField): Option<string>
+        sidechainLabel(pointer: Pointer): Option<string>
         // the key of the project's key track at `position`, and its changes
         keyAt(position: ppqn): Harmony.Key
         subscribeToKeys(observer: Exec): Subscription
@@ -364,15 +413,15 @@ export namespace PluginEditorContext {
         chordAt(position: ppqn): Option<Harmony.Chord>
         subscribeToChords(observer: Exec): Subscription
         // the name of the groove a pointer refers to, "None" without one
-        grooveName(pointer: PointerField): string
+        grooveName(pointer: Pointer): string
         // a transient value the device reads at `key`, not stored (a string plucked while it is tuned)
         override(key: int, value: number | boolean): void
         // the seconds of the audio file a pointer refers to, none without one
-        audioFileSeconds(pointer: PointerField): Option<number>
+        audioFileSeconds(pointer: Pointer): Option<number>
         // the sample a pointer refers to: its name, once loaded its frames and its peaks
-        audioFile(pointer: PointerField): Option<AudioFile>
+        audioFile(pointer: Pointer): Option<AudioFile>
         // notified when the pointer changes and while its sample loads
-        subscribeAudioFile(pointer: PointerField, observer: Procedure<AudioFileState>): Subscription
+        subscribeAudioFile(pointer: Pointer, observer: Procedure<AudioFileState>): Subscription
         // the sample rate the studio's audio runs at
         readonly sampleRate: number
         readonly position: ObservableValue<ppqn>
@@ -403,12 +452,12 @@ export namespace PluginEditorContext {
         // the project's tempo in bpm
         readonly bpm: ObservableValue<number>
         // plays the sample an audio file pointer refers to in the sample preview, stops it when it plays
-        previewSample(pointer: PointerField): void
+        previewSample(pointer: Pointer): void
         stopPreview(): void
         // inside an edit: the uuid of the project's audio file of a library sample, made when the project has none
         useSample(sample: Sample): string
         // the frames of the sample an audio file pointer refers to, none without one or when it cannot be loaded
-        sampleFrames(pointer: PointerField): Promise<Option<AudioData>>
+        sampleFrames(pointer: Pointer): Promise<Option<AudioData>>
         // a note region at the playhead (or a clip in the first free slot) on the unit's first notes track, in one edit,
         // false without a notes track
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
@@ -418,14 +467,19 @@ export namespace PluginEditorContext {
 
     // the plugin's own boxes in a collection field, as the script context has them
     export interface Boxes {
-        collect(field: Field): ReadonlyArray<SchemaBox>
-        append(name: string, field: Field, procedure?: Procedure<SchemaBox>): SchemaBox
-        move(box: SchemaBox, index: int): void
-        remove(box: SchemaBox): void
-        // the uuid of the box a pointer refers to, none if it refers to nothing
-        targetOf(pointer: PointerField): Optional<string>
-        // refers `pointer` to the box with `uuid`, defers it when there is none it may point to
-        refer(pointer: PointerField, uuid: Optional<string>): void
+        collect(field: Field): ReadonlyArray<Box>
+        append(name: string, field: Field, procedure?: Procedure<Box>): Box
+        move(box: Box, index: int): void
+        remove(box: Box): void
+        uuidOf(box: Box): string
+        // the uuid of the box a pointer refers to (or of the box of the field it refers to), none if it refers to nothing
+        targetOf(pointer: Pointer): Optional<string>
+        // the field of one of the plugin's boxes a pointer refers to (a group's zones), none otherwise
+        targetField(pointer: Pointer): Optional<Field>
+        // refers `pointer` to the box with `uuid` or to a field of the plugin's boxes, defers it when it may not point there
+        refer(pointer: Pointer, target: Optional<string> | Field): void
+        // inside an edit: the project's audio file with `uuid` goes when nothing uses it any more
+        releaseSample(uuid: string): void
     }
 
     // tells clipboard data of the expected shape

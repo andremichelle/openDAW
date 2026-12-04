@@ -1,5 +1,5 @@
 import {asInstanceOf, Func, panic, Provider, UUID} from "@opendaw/lib-std"
-import {BooleanField, BoxGraph, Float32Field, InstrumentDeviceSchemaBox, Int32Field, PointerField, StringField} from "@opendaw/lib-box"
+import {BooleanField, Box, BoxGraph, Float32Field, InstrumentDeviceSchemaBox, Int32Field, PointerField, SchemaBox, StringField} from "@opendaw/lib-box"
 import {AudioFileBox, AudioUnitBox} from "@opendaw/studio-boxes"
 import {PluginBoxes, PluginDevices, PluginEditorContext, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "../../../../../crates/stock-devices/device-sampler/editor/SamplerBoxes"
@@ -19,6 +19,9 @@ export namespace SamplerFixture {
 
     const OwnTypes: ReadonlyArray<string> = [SamplerBoxes.ZoneBox, SamplerBoxes.GroupBox, SamplerBoxes.ModulationBox]
 
+    // the box a pointer refers to, read from the graph
+    export const target = (pointer: PluginEditorContext.Pointer): Box => asInstanceOf(pointer, PointerField).targetVertex.unwrap("target").box
+
     // a bare device without the starting group and modulation, the transaction stays open when `open` is set
     export const create = (options: { open?: boolean } = {}): Fixture => {
         const {boxGraph, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
@@ -30,23 +33,17 @@ export namespace SamplerFixture {
         })
         const device = PluginDevices.createInstrument(boxGraph, "SamplerDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         if (options.open !== true) {boxGraph.endTransaction()}
+        const ownerOf = (owner?: PluginEditorContext.Box): SchemaBox => owner instanceof SchemaBox ? owner : device
         const fields: PluginEditorContext.Fields = {
             number: (name, owner) => {
-                const field = PluginBoxes.fieldAt(owner ?? device, name)
+                const field = PluginBoxes.fieldAt(ownerOf(owner), name)
                 return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number`)
             },
-            boolean: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), BooleanField),
-            string: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), StringField),
-            pointer: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), PointerField)
+            boolean: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(owner), name), BooleanField),
+            string: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(owner), name), StringField),
+            pointer: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(owner), name), PointerField)
         }
-        const boxes: PluginEditorContext.Boxes = {
-            collect: PluginBoxes.collect,
-            append: (name, field, procedure) => PluginBoxes.append(boxGraph, OwnTypes, name, field, procedure),
-            move: PluginBoxes.move,
-            remove: PluginBoxes.remove,
-            targetOf: PluginBoxes.targetOf,
-            refer: (pointer, uuid) => PluginBoxes.refer(boxGraph, pointer, uuid)
-        }
+        const boxes: PluginEditorContext.Boxes = PluginBoxes.access(boxGraph, OwnTypes)
         // what SamplerZones.fileOf did: the project's box of the sample, created when there is none
         const useSample = (sample: Sample): string => {
             const uuid = UUID.parse(sample.uuid)
@@ -58,8 +55,8 @@ export namespace SamplerFixture {
             }
             return UUID.toString(uuid)
         }
-        const fileName = (pointer: PointerField): string =>
-            pointer.targetVertex.mapOr(vertex => vertex.box instanceof AudioFileBox ? vertex.box.fileName.getValue() : "", "")
+        const fileName = (pointer: PluginEditorContext.Pointer): string =>
+            asInstanceOf(pointer, PointerField).targetVertex.mapOr(vertex => vertex.box instanceof AudioFileBox ? vertex.box.fileName.getValue() : "", "")
         const access: SamplerBoxes.Access = {device, fields, boxes, useSample, fileName}
         const file = (name: string): string =>
             UUID.toString(AudioFileBox.create(boxGraph, UUID.generate(), box => box.fileName.setValue(name)).address.uuid)

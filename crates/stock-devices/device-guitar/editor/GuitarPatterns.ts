@@ -1,7 +1,8 @@
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {clamp, Func, int} from "@opendaw/lib-std"
-import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 
-type NumberField = PrimitiveField<number, PointerTypes>
+
+type NumberField = PluginEditorContext.Value<number>
 
 // The built in patterns use one letter per step, see `parse` for the letters.
 export namespace GuitarPatterns {

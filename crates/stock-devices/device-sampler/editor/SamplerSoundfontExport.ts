@@ -1,5 +1,6 @@
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {clamp, int, isDefined, Optional} from "@opendaw/lib-std"
-import type {PointerField} from "@opendaw/lib-box"
+
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerImport} from "./SamplerImport"
 
@@ -7,7 +8,7 @@ import {SamplerImport} from "./SamplerImport"
 export namespace SamplerSoundfontExport {
     export type Description = {
         readonly instrument: SamplerImport.Instrument
-        readonly files: ReadonlyArray<PointerField> // a zone's pointer to the sample of each zone's `sample` index
+        readonly files: ReadonlyArray<PluginEditorContext.Pointer> // a zone's pointer to the sample of each zone's `sample` index
         readonly skipped: int // zones a soundfont cannot hold: further round robins and release triggers
     }
     export type Quantized = { readonly frames: Int16Array, readonly clipped: int }
@@ -37,8 +38,8 @@ export namespace SamplerSoundfontExport {
         const groups: Array<SamplerImport.Group> = groupBoxes.map(box => ({
             label: box.label.getValue(), roundRobin: 0, choke: box.choke.getValue(), trigger: 0
         }))
-        const files: Array<PointerField> = []
-        const fileBoxes: Array<unknown> = []
+        const files: Array<PluginEditorContext.Pointer> = []
+        const fileUuids: Array<string> = []
         const zones: Array<SamplerImport.Zone> = []
         let skipped = 0
         const stacks = new Set<string>()
@@ -46,8 +47,8 @@ export namespace SamplerSoundfontExport {
             .filter(zone => zone.enabled.getValue())
             .sort((left, right) => left.sequence.getValue() - right.sequence.getValue() || left.index.getValue() - right.index.getValue())
             .forEach(zone => {
-                const file = zone.file.targetVertex.unwrapOrNull()?.box
-                const group = groupBoxes.findIndex(box => zone.group.targetVertex.mapOr(vertex => vertex === box.zones, false))
+                const file = access.boxes.targetOf(zone.file)
+                const group = groupBoxes.findIndex(box => access.boxes.targetField(zone.group) === box.zones)
                 if (!isDefined(file) || group < 0) {return}
                 const {roundRobin, trigger} = groupBoxes[group]
                 // zones of a group on the same range take turns, whatever their sequence says: the first one stays
@@ -58,9 +59,9 @@ export namespace SamplerSoundfontExport {
                     skipped++
                     return
                 }
-                const known = fileBoxes.indexOf(file)
+                const known = fileUuids.indexOf(file)
                 const sample = known >= 0 ? known : files.push(zone.file) - 1
-                if (known < 0) {fileBoxes.push(file)}
+                if (known < 0) {fileUuids.push(file)}
                 const sampleEnd = zone.sampleEnd.getValue(), loopEnd = zone.loopEnd.getValue()
                 zones.push({
                     sample, group,

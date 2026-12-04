@@ -1,7 +1,7 @@
 import css from "./CompressorEditor.sass?inline"
 import {createElement, Frag} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {CompressionCurve} from "./CompressionCurve"
 import {Meters} from "./Meters"
 
@@ -12,7 +12,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project} = context
     const values = new Float32Array([Number.NEGATIVE_INFINITY, 0.0, Number.NEGATIVE_INFINITY])
     lifecycle.own(project.floats(0, processorValues => values.set(processorValues)))
-    const control = (parameter: AutomatableParameterFieldAdapter<number>) => (
+    const control = (parameter: PluginEditorContext.Parameter<number>) => (
         <Frag>
             <span>{parameter.name}</span>
             {ui.parameterLabel(parameter, {align: "end"})}

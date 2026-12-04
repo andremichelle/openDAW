@@ -1,9 +1,9 @@
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Func, int, Procedure, ValueMapping} from "@opendaw/lib-std"
-import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 import {Surgeon} from "./Surgeon"
 import {SurgeonModel} from "./SurgeonModel"
 
-type NumberField = PrimitiveField<number, PointerTypes>
+type NumberField = PluginEditorContext.Value<number>
 
 // Surgeon's patterns: the live controls are the selected pattern, its stored values are only brought up to date when
 // it is left. Every write happens inside the caller's edit.

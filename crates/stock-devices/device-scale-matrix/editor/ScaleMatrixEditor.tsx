@@ -3,7 +3,7 @@ import {int, isDefined, Nullable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
-import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {ScaleMatrix} from "./ScaleMatrix"
 
 const className = Html.adoptStyleSheet(css, "ScaleMatrixEditor")
@@ -19,7 +19,7 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
         ? project.keyAt(project.position.getValue()) : ScaleMatrix.keyOf(root.getValue(), scale.getValue())
     const outputClass = (input: int, key: Harmony.Key): Nullable<int> =>
         ScaleMatrix.outputClass(input, key, isCustom(), step => custom[step].getValue())
-    const parameterInput = (parameter: AutomatableParameterFieldAdapter<number>) => (
+    const parameterInput = (parameter: PluginEditorContext.Parameter<number>) => (
         <div className="parameter">
             <div className="name">{parameter.name}</div>
             {ui.parameterLabel(parameter, {align: "end"})}

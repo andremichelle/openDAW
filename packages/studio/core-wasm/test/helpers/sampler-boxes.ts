@@ -1,5 +1,5 @@
 // The Sampler plugin's boxes for engine tests: the device, its groups, zones and modulation slots as the editor's views
-import {asInstanceOf, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {
     BooleanField, BoxGraph, Field, Float32Field, InstrumentDeviceSchemaBox, Int32Field, PointerField, PointerTypes, PrimitiveField,
     SchemaBox, StringField
@@ -11,26 +11,21 @@ import {SamplerBoxes} from "../../../../../crates/stock-devices/device-sampler/e
 const OwnTypes: ReadonlyArray<string> = [SamplerBoxes.ZoneBox, SamplerBoxes.GroupBox, SamplerBoxes.ModulationBox]
 
 export namespace SamplerTestBoxes {
+    const ownerOf = (device: SchemaBox, owner?: PluginEditorContext.Box): SchemaBox => owner instanceof SchemaBox ? owner : device
+
     export const fields = (device: SchemaBox): PluginEditorContext.Fields => ({
-        number: (name: string, owner?: SchemaBox): PrimitiveField<number, PointerTypes> => {
-            const field = PluginBoxes.fieldAt(owner ?? device, name)
+        number: (name: string, owner?: PluginEditorContext.Box): PrimitiveField<number, PointerTypes> => {
+            const field = PluginBoxes.fieldAt(ownerOf(device, owner), name)
             return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number`)
         },
-        boolean: (name: string, owner?: SchemaBox) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), BooleanField),
-        string: (name: string, owner?: SchemaBox) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), StringField),
-        pointer: (name: string, owner?: SchemaBox) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), PointerField)
+        boolean: (name: string, owner?: PluginEditorContext.Box) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), BooleanField),
+        string: (name: string, owner?: PluginEditorContext.Box) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), StringField),
+        pointer: (name: string, owner?: PluginEditorContext.Box) => asInstanceOf(PluginBoxes.fieldAt(ownerOf(device, owner), name), PointerField)
     })
 
     export const access = (graph: BoxGraph, device: SchemaBox): SamplerBoxes.Access => ({
         device, fields: fields(device),
-        boxes: {
-            collect: PluginBoxes.collect,
-            append: (name: string, field: Field, procedure?: Procedure<SchemaBox>) => PluginBoxes.append(graph, OwnTypes, name, field, procedure),
-            move: PluginBoxes.move,
-            remove: PluginBoxes.remove,
-            targetOf: PluginBoxes.targetOf,
-            refer: (pointer: PointerField, uuid: Optional<string>) => PluginBoxes.refer(graph, pointer, uuid)
-        },
+        boxes: PluginBoxes.access(graph, OwnTypes),
         useSample: sample => {
             const uuid = UUID.parse(sample.uuid)
             return UUID.toString(graph.findBox<AudioFileBox>(uuid).unwrapOrElse(() => AudioFileBox.create(graph, uuid, box => {
@@ -38,7 +33,7 @@ export namespace SamplerTestBoxes {
                 box.endInSeconds.setValue(sample.duration)
             })).address.uuid)
         },
-        fileName: pointer => pointer.targetVertex.mapOr(({box}) => box instanceof AudioFileBox ? box.fileName.getValue() : "", "")
+        fileName: pointer => asInstanceOf(pointer, PointerField).targetVertex.mapOr(({box}) => box instanceof AudioFileBox ? box.fileName.getValue() : "", "")
     })
 
     // a bare Sampler (no group, no modulation) at `host`, `setup` sets its fields
@@ -58,8 +53,8 @@ export namespace SamplerTestBoxes {
     export const zone = (graph: BoxGraph, sampler: SchemaBox, owner: SamplerBoxes.Group, file: AudioFileBox): SamplerBoxes.Zone => {
         const scope = access(graph, sampler)
         const created = SamplerBoxes.zone(scope, scope.boxes.append(SamplerBoxes.ZoneBox, SamplerBoxes.zonesField(scope)))
-        created.group.refer(owner.zones)
-        created.file.refer(file)
+        scope.boxes.refer(created.group, owner.zones)
+        scope.boxes.refer(created.file, UUID.toString(file.address.uuid))
         return created
     }
 
