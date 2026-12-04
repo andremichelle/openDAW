@@ -49,9 +49,9 @@ import {PluginWindows} from "@/ui/devices/PluginWindows"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData, DragSample} from "@/ui/AnyDragData"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
-import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
+import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DefaultTheme} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
 import {MenuToggle} from "@/ui/components/MenuToggle"
@@ -472,16 +472,7 @@ export namespace PluginEditorContexts {
                     return context
                 }
             },
-            theme: {
-                color: (name, opacity, brightness) => {
-                    const color = isDefined(brightness) ? Colors[name].brightness(brightness) : Colors[name]
-                    return (isDefined(opacity) ? color.opacity(opacity) : color).toString()
-                },
-                display: opacity => DisplayPaint.strokeStyle(opacity),
-                displayFill: () => DisplayPaint.fillStyle(),
-                grid: opacity => DisplayPaint.gridStyle(opacity),
-                font: (size, weight) => `${weight === true ? "bold " : typeof weight === "number" ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
-            },
+            theme: DefaultTheme.of(Fonts.Rubik["font-family"]),
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark(),
             revert: () => editing.revertPending(),

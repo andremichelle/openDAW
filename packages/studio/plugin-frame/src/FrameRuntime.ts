@@ -1,0 +1,114 @@
+import * as LibStd from "@opendaw/lib-std"
+import {isDefined, Option, Terminator} from "@opendaw/lib-std"
+import * as LibJsx from "@opendaw/lib-jsx"
+import * as LibDom from "@opendaw/lib-dom"
+import * as PluginUi from "@opendaw/plugin-ui"
+import {UiHost} from "@opendaw/plugin-ui"
+import {DeviceSchemaBox} from "@opendaw/lib-box"
+import {PluginEditorContext, PluginModules} from "@opendaw/studio-adapters"
+import {FrameProtocol} from "./FrameProtocol"
+import {FrameReplica} from "./FrameReplica"
+import {FrameContext} from "./FrameContext"
+import {FrameOverlays} from "./FrameOverlays"
+
+type Editor = { readonly default: LibStd.Func<PluginEditorContext, HTMLElement> }
+
+const isEditor = (value: unknown): value is Editor =>
+    isDefined(value) && typeof Reflect.get(Object(value), "default") === "function"
+
+const isHostMessage = (value: unknown): value is FrameProtocol.HostMessage =>
+    typeof value === "object" && isDefined(value) && typeof Reflect.get(value, "type") === "string"
+
+// The runtime of a plugin editor in a sandboxed frame: waits for the studio's port, builds the replica and the context,
+// loads the editor and reports its size
+export namespace FrameRuntime {
+    const shared: ReadonlyMap<string, object> = new Map<string, object>([
+        ["@opendaw/lib-std", LibStd], ["@opendaw/lib-jsx", LibJsx], ["@opendaw/lib-dom", LibDom], ["@opendaw/plugin-ui", PluginUi]
+    ])
+
+    const start = (port: MessagePort): void => {
+        const send = (message: FrameProtocol.FrameMessage): void => port.postMessage(message)
+        const report = (reason: unknown): void => send({type: "error", message: String(reason instanceof Error ? reason.stack ?? reason.message : reason)})
+        globalThis.addEventListener("error", event => report(event.error ?? event.message))
+        globalThis.addEventListener("unhandledrejection", event => report(event.reason))
+        const lifecycle = new Terminator()
+        const overlays = lifecycle.own(new FrameOverlays(send))
+        const state: { replica: Option<FrameReplica>, parameters: Option<FrameContext.Parameters> } =
+            {replica: Option.None, parameters: Option.None}
+        const parameterOf = (key: string) => state.parameters.flatMap(({numbers, booleans}) =>
+            Option.wrap([...numbers, ...booleans].find(parameter => parameter.key === key)))
+        const project: FrameContext.ProjectValues = {
+            isPlaying: new LibStd.DefaultObservableValue(false),
+            position: new LibStd.DefaultObservableValue(0),
+            bpm: new LibStd.DefaultObservableValue(120)
+        }
+        const init = async (message: FrameProtocol.Init): Promise<void> => {
+            await Promise.all(message.fonts.map(({weight, bytes}) => {
+                const face = new FontFace(message.fontFamily, bytes, {weight: String(weight)})
+                document.fonts.add(face)
+                return face.load()
+            }))
+            const replica = new FrameReplica(message.schemas)
+            replica.apply(message.tasks)
+            const box = replica.graph.findBox(message.device)
+                .map(found => found instanceof DeviceSchemaBox ? found : LibStd.panic(`${found.name} is no device`))
+                .unwrap("The device box was not sent")
+            const parameters = FrameContext.parametersOf(box, replica)
+            state.replica = Option.wrap(replica)
+            state.parameters = Option.wrap(parameters)
+            message.controlled.forEach(({key, value}) => parameterOf(key).ifSome(parameter => parameter.control(value)))
+            message.sources.forEach(({key, sources}) => parameterOf(key).ifSome(parameter => parameter.setSources(sources)))
+            UiHost.install(overlays.host)
+            const context = FrameContext.create({
+                lifecycle, replica, box, ownTypes: message.ownTypes, parameters, project,
+                sampleRate: message.sampleRate, fontFamily: message.fontFamily, send, overlays
+            })
+            const module = await PluginModules.loadCode(message.editor, shared, url => import(/* @vite-ignore */ url))
+            if (!isEditor(module)) {return LibStd.panic("The editor exports no default function")}
+            document.body.style.cssText = message.inherited
+            const root = document.createElement("div")
+            root.className = "frame-root"
+            const editor = module.default(context)
+            root.append(editor)
+            document.body.append(root)
+            lifecycle.own(LibDom.Html.watchResize(editor, () => {
+                const {width, height} = editor.getBoundingClientRect()
+                send({type: "size", width: Math.ceil(width), height: Math.ceil(height)})
+            }))
+            send({type: "ready"})
+        }
+        port.onmessage = (event: MessageEvent) => {
+            const message: unknown = event.data
+            if (!isHostMessage(message) || overlays.receive(message)) {return}
+            switch (message.type) {
+                case "init":
+                    init(message).catch(report)
+                    break
+                case "updates":
+                    state.replica.ifSome(replica => replica.apply(message.tasks))
+                    break
+                case "controlled":
+                    parameterOf(message.key).ifSome(parameter => parameter.control(message.value))
+                    break
+                case "sources":
+                    parameterOf(message.key).ifSome(parameter => parameter.setSources(message.sources))
+                    break
+                case "terminate":
+                    lifecycle.terminate()
+                    port.close()
+                    break
+            }
+        }
+    }
+
+    // the studio hands over the port once, with the first message to the frame's window
+    export const listen = (): void => {
+        LibDom.AnimationFrame.start(window)
+        globalThis.addEventListener("message", (event: MessageEvent) => {
+            const [port] = event.ports
+            if (isDefined(port)) {start(port)}
+        }, {once: true})
+    }
+}
+
+FrameRuntime.listen()

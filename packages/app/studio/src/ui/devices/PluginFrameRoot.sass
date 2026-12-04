@@ -1,0 +1,15 @@
+@use "@/mixins"
+
+html, body
+  margin: 0
+  background: transparent
+  overflow: hidden
+
+div.frame-root
+  display: contents
+
+  h5
+    @include mixins.DeviceLabel
+
+  > *
+    @include mixins.Control

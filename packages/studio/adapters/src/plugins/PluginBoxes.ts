@@ -1,6 +1,5 @@
 import {asInstanceOf, clamp, int, isDefined, Option, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {ArrayField, BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaObjectField, SchemaRegistry} from "@opendaw/lib-box"
-import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {PluginEditorContext} from "./PluginEditorContext"
 
 // A plugin's own boxes in a collection field, numbered by their index field: what its editor and its script module
@@ -83,7 +82,7 @@ export namespace PluginBoxes {
 
     // the audio file with `uuid` goes when nothing points at it any more
     export const releaseSample = (graph: BoxGraph, uuid: string): void => graph.findBox(UUID.parse(uuid)).ifSome(box => {
-        if (box instanceof AudioFileBox && box.isAttached() && box.pointerHub.isEmpty()) {box.delete()}
+        if (box.name === "AudioFileBox" && box.isAttached() && box.pointerHub.isEmpty()) {box.delete()}
     })
 
     // the boxes of a plugin as its editor and its script module reach them

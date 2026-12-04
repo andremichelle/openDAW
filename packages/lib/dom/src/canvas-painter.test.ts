@@ -1,18 +1,21 @@
+// @vitest-environment jsdom
 import {afterEach, beforeEach, describe, expect, it, vi} from "vitest"
 
 const harness = vi.hoisted(() => ({frames: new Set<() => void>(), resizes: new Set<(entry: ResizeObserverEntry) => void>()}))
-vi.mock("@opendaw/lib-dom", () => ({
+vi.mock("./frames", () => ({
     AnimationFrame: {add: (frame: () => void) => {
         harness.frames.add(frame)
         return {terminate: () => harness.frames.delete(frame)}
-    }},
+    }}
+}))
+vi.mock("./html", () => ({
     Html: {watchResize: (_target: Element, callback: (entry: ResizeObserverEntry) => void) => {
         harness.resizes.add(callback)
         return {terminate: () => harness.resizes.delete(callback)}
     }}
 }))
-import {CanvasPainter, CanvasUnitPainter} from "./painter"
-import {LinearScale} from "./scale"
+import {CanvasPainter, CanvasUnitPainter} from "./canvas-painter"
+import {LinearScale} from "./canvas-scale"
 
 // the painter reads only the content box of an entry
 const observation = (width: number, height: number) => ({contentRect: {width, height}}) as ResizeObserverEntry

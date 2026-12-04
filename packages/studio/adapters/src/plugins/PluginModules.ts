@@ -53,4 +53,9 @@ export namespace PluginModules {
             .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url}: ${response.status}`)))
             .then(code => importer(blobUrl(rewrite(code, shimUrls))))
     }
+
+    // a module from its code (a sandboxed frame receives the editor's code over its port)
+    export const loadCode = (code: string, shared: ReadonlyMap<string, object>,
+                             importer: Func<string, Promise<unknown>>): Promise<unknown> =>
+        importer(blobUrl(rewrite(code, shimUrlsFor(shared))))
 }

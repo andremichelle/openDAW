@@ -28,7 +28,7 @@ import {
     StreamDeclaration
 } from "@opendaw/studio-adapters"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
-import {Fonts} from "@/ui/Fonts"
+import {FontBytes} from "@/ui/FontBytes"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Layers} from "@/ui/surface/Layers.tsx"
 import {DisplayPaint} from "@/ui/devices/DisplayPaint"
@@ -68,15 +68,6 @@ const STREAM_KEY_BASE = 0x1000 // mirrors the script bridge: device address + [0
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:"
 
 const isRecord = (value: unknown): value is Message => typeof value === "object" && value !== null
-
-type FontBytes = ReadonlyArray<{ weight: number, bytes: ArrayBuffer }>
-
-const fonts: { bytes: Nullable<Promise<FontBytes>> } = {bytes: null}
-
-const loadFonts = (): Promise<FontBytes> => fonts.bytes ??= Promise.all(
-    [Fonts.Rubik, Fonts.RubikBold].map(font => fetch(String(font.src))
-        .then(response => response.arrayBuffer())
-        .then(bytes => ({weight: Number(font["font-weight"]), bytes}))))
 
 // the studio colours plus the display colours every stock device display paints with (DisplayPaint)
 const colorMap = (): { [name: string]: string } => ({
@@ -325,7 +316,7 @@ export const ScriptViewFrame = ({
             send({type: "param-sources", name, sources: sourcesOf(name)})
         })
         if (collections.length > 0 || bufferDeclarations.length > 0) {send({type: "data", data: readData()})}
-        loadFonts()
+        FontBytes.load()
             .then(fonts => target.postMessage({fonts}, "*", [channel.port2]))
             .catch(() => target.postMessage({fonts: []}, "*", [channel.port2]))
     }

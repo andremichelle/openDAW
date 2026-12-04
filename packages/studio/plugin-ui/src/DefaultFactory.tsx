@@ -6,8 +6,7 @@ import {
     Provider, StringMapping, Subscription, unitValue, ValueGuide
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Html} from "@opendaw/lib-dom"
-import {CanvasPainter} from "@opendaw/studio-core"
+import {CanvasPainter, Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@opendaw/studio-icons"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"

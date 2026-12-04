@@ -5,7 +5,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 export type Edits = Pick<Editing, "modify" | "mark" | "revertPending">
 
 export namespace Edits {
-    export const of = ({edit, mark, revert}: PluginEditorContext): Edits => ({
+    export const of = ({edit, mark, revert}: Pick<PluginEditorContext, "edit" | "mark" | "revert">): Edits => ({
         modify: (modifier, markStep) => {
             edit(() => {modifier()}, markStep)
             return Option.None

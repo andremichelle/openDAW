@@ -1,6 +1,7 @@
 import {asDefined, Exec, Procedure, Terminable, Terminator} from "@opendaw/lib-std"
-import {AnimationFrame, Html} from "@opendaw/lib-dom"
-import {Scale} from "./scale"
+import {AnimationFrame} from "./frames"
+import {Html} from "./html"
+import {Scale} from "./canvas-scale"
 
 export class CanvasPainter implements Terminable {
     readonly #rendering: CanvasRenderer

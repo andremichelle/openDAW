@@ -277,6 +277,51 @@ dev, as in the device moves).
 
 Phase 4 is step 9 of plans/opendaw-plugins.md (sandboxed editors). Phases 1 to 3 change nothing visible.
 
+### 9.1 Phase 4 in steps
+
+Every step keeps stock editors in the studio's DOM. A debug setting (Settings, Debug, "Plugin editors in a frame",
+off) shows every plugin editor in a frame instead, so dev can compare both with the same editor source.
+
+1. **Frame and runtime.** `CanvasPainter` moves out of studio-core (plugin-ui needs nothing of it). A new package
+   `@opendaw/plugin-frame` (`packages/studio/plugin-frame`) holds the frame runtime, built by esbuild into one script
+   with lib-std, lib-jsx, lib-dom, lib-box, lib-dsp and plugin-ui. The studio's `PluginFrame` builds the `srcdoc`
+   (the CSP of script views plus `blob:` for scripts, so the runtime loads editor.js with `PluginModules` as the studio
+   does), hands over the port, the studio's CSS variables, its global stylesheet and the fonts, and sizes the frame to
+   what the editor draws. Acceptance: Fold shows in a frame with its values, no console errors.
+2. **Replica and edits.** The frame keeps the device box and the plugin's own boxes in a `BoxGraph` built from the
+   catalogue's schema. The host sends them as `UpdateTask`s (as `SyncSource` does for the engine), filtered to those
+   boxes, pointers out of them kept as addresses. `edit` runs on the replica, records the tasks and sends them as one
+   transaction. The host checks them (only these boxes, existing fields of the right type, numbers in range, no
+   `__proto__`, size capped) and applies them in one `editing.modify`, a rejected one rolls the replica back. `mark`
+   and `revert` are the gesture messages. Parameters read the replica, the controlled value and the control sources
+   are pushed. Acceptance: Fold's knobs and radio group change the device, undo and automation show in the frame.
+3. **Behaviour and overlays.** In the frame `ui.parameter` drags locally and asks the host for the value input, the
+   flyout and the automation menu at coordinates. `menu`, `openMenu` and `contextMenu` send entries as data, the host
+   draws the menu and calls back the chosen id. `UiHost` of the frame sends tooltips and text inputs at coordinates.
+   Keys the frame does not take and the wheel go to the studio. Acceptance: Waveshaper in a frame behaves as in the
+   DOM, its equation menu included.
+4. **Project mirror.** Pushed values (`isPlaying`, `position`, `bpm`, `sampleRate`), streams (`integers`, `floats`,
+   `float`), the key track, chord track and tempo map mirrored with their notifications, `noteName`, `nextBar` from the
+   mirrored meter, `subscribeToUpdates`, `exportNotes` and `selectedNotes` as messages, groove entries and names as
+   data, the clipboard and shortcuts as forwarded keys (section 6.5). Acceptance: Euclid in a frame behaves as in the
+   DOM.
+5. What no acceptance editor uses throws "not available in a frame yet" until it is built: drag and drop (section 6.6),
+   dialogs and windows (a new frame each), `header`, `deviceMenu`, `wasmWorker`, `services`, `scope`, the four panels
+   (phase 5).
+
+Status 2026-12-04: steps 1 and 2 work in Chrome. Fold shows in a frame, its knobs drag and its radio group sets the
+oversampling, each change is one undo step of the studio and undo and redo reach the frame. With the setting off all 47
+editors render the DOM of phase 3 and every studio stylesheet compiles byte identical. `CanvasPainter` moved into
+lib-dom, `DisplayPaint`, the theme and `RelativeUnitValueDragging` into plugin-ui, so the studio and a frame share them.
+
+Status step 3: Waveshaper works in a frame. Its dropdown opens the studio's menu below the frame's button and the chosen
+entry runs in the frame, a right click on a knob shows the automation and MIDI learn menu, Create Automation lights the
+control source ring, a double click types a value in the studio's text input, keys pressed in the frame reach the
+studio's shortcuts (undo) and unused wheel events scroll the device panel. Menus travel as data with action ids, the
+studio closes a menu before it triggers the chosen entry, so the frame keeps the actions of the last closed menu.
+The control source ring moved into plugin-ui (`ControlSourceIndicator`, same class prefix, CSS byte identical).
+Open: MIDI learn map mode (ring and click to map) is not mirrored into a frame yet.
+
 ## 10. Not in this plan
 
 1. The plugin's script, migrate and import modules also run in the studio's realm today. Their trust for third
