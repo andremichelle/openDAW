@@ -1,14 +1,13 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {IconSymbol, AudioUnitType} from "@opendaw/studio-enums"
-import {
-    AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NeonDeviceBox,
-    VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NeonDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 // A preset applied INSIDE a layer of an Instrument Composite replaces that layer's instrument only. It used to
 // go through `replaceAudioUnit`, which swapped the unit's instrument, i.e. the whole composite.
@@ -29,7 +28,7 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
         source.boxGraph.beginTransaction()
         const unit = createUnit(source)
         const neon = InstrumentFactories.Neon.create(source.boxGraph, unit.input, "Preset Neon", IconSymbol.Piano)
-        DelayDeviceBox.create(source.boxGraph, UUID.generate(), box => {
+        PluginDevices.createEffect(source.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
@@ -53,7 +52,7 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
             factory.create(boxGraph, cell.instrument, factory.defaultName, factory.defaultIcon)
             return cell
         })
-        const layerDelay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const layerDelay = PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(layers[0].audioEffects)
             box.index.setValue(0)
         })
@@ -86,7 +85,7 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
         expect(instrumentOf(layers[1])[0]).toBeInstanceOf(VaporisateurDeviceBox)
         expect(boxGraph.boxes().filter(box => box instanceof AudioUnitBox).length, "no preset unit is grafted in")
             .toBe(2)
-        expect(boxGraph.boxes().filter(box => box instanceof DelayDeviceBox), "the preset's unit effects stay out")
+        expect(boxGraph.boxes().filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")), "the preset's unit effects stay out")
             .toStrictEqual([layerDelay])
     })
 

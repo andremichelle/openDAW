@@ -167,6 +167,41 @@ export interface DattorroReverbEffect extends AudioEffect {
 }
 
 /**
+ * Echoes the input signal with time-based repeats
+ * @group Audio Effects
+ */
+export interface DelayEffect extends AudioEffect {
+    /** Always "Delay" */
+    readonly key: "Delay"
+    /** Delay time index (0-20): Off, 1/128, 1/96, 1/64, 1/48, 1/32, 1/24, 3/64, 1/16, 1/12, 3/32, 1/8, 1/6, 3/16, 1/4, 5/16, 1/3, 3/8, 7/16, 1/2, 1/1 (default 13 = 3/16) */
+    delay: float
+    /** Feedback (0.0 to 1.0, default 0.5) */
+    feedback: unitValue
+    /** Cross-channel feedback (0.0 to 1.0, default 1.0) */
+    cross: unitValue
+    /** Feedback filter (-1.0 = lowpass, 0.0 = off, 1.0 = highpass, default 0.0) */
+    filter: bipolar
+    /** Wet level in dB (default -6) */
+    wet: float
+    /** Dry level in dB (default 0) */
+    dry: float
+    /** Pre-delay left, same index table as delay (default 8 = 1/16) */
+    preSyncTimeLeft: float
+    /** Pre-delay left in ms (0 to 1000, default 0) */
+    preMillisTimeLeft: float
+    /** Pre-delay right, same index table as delay (default 0 = Off) */
+    preSyncTimeRight: float
+    /** Pre-delay right in ms (0 to 1000, default 0) */
+    preMillisTimeRight: float
+    /** Additional delay time in ms (0 to 1000, default 0) */
+    delayMillis: float
+    /** LFO speed in Hz (0.1 to 5, default 0.1) */
+    lfoSpeed: float
+    /** LFO depth in ms (0 to 50, default 0) */
+    lfoDepth: float
+}
+
+/**
  * The rhythm of a Euclid lane in one pattern
  * @group MIDI Effect Parts
  */
@@ -608,6 +643,8 @@ export interface PluginAudioEffects {
     "Crusher": CrusherEffect
     /** {@link DattorroReverbEffect} */
     "DattorroReverb": DattorroReverbEffect
+    /** {@link DelayEffect} */
+    "Delay": DelayEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
     /** {@link GateEffect} */

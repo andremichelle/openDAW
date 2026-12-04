@@ -1,16 +1,7 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
+import {installStockMigrations} from "../plugins/StockMigrations.test-helper"
 import {Option, UUID, ValueMapping} from "@opendaw/lib-std"
-import {
-    ArpeggioDeviceBox,
-    AudioUnitBox,
-    CaptureMidiBox,
-    DelayDeviceBox,
-    TrackBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox,
-    VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioUnitBox, CaptureMidiBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
@@ -18,6 +9,8 @@ import {TrackType} from "../timeline/TrackType"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PresetHeader} from "./PresetHeader"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 // A preset saved before the Arpeggio had 18 modes (version 0) must enter a project migrated, otherwise the
 // next project load would migrate automation that was already drawn in the new units.
@@ -34,11 +27,11 @@ const buildLegacyPreset = (): ArrayBuffer => {
         box.modeIndex.setValue(1)
         box.version.setValue(0)
     })
-    DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+    PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.delayMusical.setValue(9)
-        box.version.setValue(0)
+        DeviceFields.typed(box, "delayMusical", Float32Field).setValue(9)
+        DeviceFields.typed(box, "version", Int32Field).setValue(0)
     })
     const track = TrackBox.create(boxGraph, UUID.generate(), box => {
         box.type.setValue(TrackType.Value)
@@ -68,6 +61,9 @@ const decodeInto = (bytes: ArrayBuffer) => {
     return target
 }
 
+// a Delay is a plugin, its migration comes with its migrate.js
+beforeAll(installStockMigrations)
+
 describe("PresetDecoder migrates versioned devices", () => {
     it("decode: a legacy arp arrives at version 1 with its automation remapped", () => {
         const {boxGraph} = decodeInto(buildLegacyPreset())
@@ -79,9 +75,9 @@ describe("PresetDecoder migrates versioned devices", () => {
     })
     it("decode: a legacy delay arrives at version 1", () => {
         const {boxGraph} = decodeInto(buildLegacyPreset())
-        const delay = boxGraph.boxes().find((box): box is DelayDeviceBox => box instanceof DelayDeviceBox)!
-        expect(delay.version.getValue()).toBe(1)
-        expect(delay.delayMusical.getValue()).toBe(8)
+        const delay = boxGraph.boxes().find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox"))!
+        expect(DeviceFields.typed(delay, "version", Int32Field).getValue()).toBe(1)
+        expect(DeviceFields.typed(delay, "delayMusical", Float32Field).getValue()).toBe(8)
     })
     it("insertEffectChain: a legacy arp chain arrives at version 1", () => {
         const target = ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})

@@ -5,7 +5,6 @@ import {
     AudioSinkDeviceBox,
     StereoCompositeBox,
     MidSideCompositeBox,
-    DelayDeviceBox,
     ModularDeviceBox,
     NeuralAmpDeviceBox,
     WclapDeviceBox,
@@ -22,7 +21,7 @@ import {
 export type EffectBox =
     | ArpeggioDeviceBox | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox
-    | DelayDeviceBox
+   
     | ModularDeviceBox | UnknownAudioEffectDeviceBox
     | NeuralAmpDeviceBox | WclapDeviceBox
     | AudioSinkDeviceBox

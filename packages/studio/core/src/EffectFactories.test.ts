@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
-import {Option, Terminable, UUID} from "@opendaw/lib-std"
+import {EmptyProcedure, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EffectFactories} from "./EffectFactories"
 import type {ProjectEnv} from "./project/ProjectEnv"
 
@@ -11,7 +11,7 @@ describe("EffectFactories.keyOfBox", () => {
     graph.beginTransaction()
     const make = (name: keyof BoxIO.TypeMap) => BoxIO.create(name, graph, UUID.generate())
     it("resolves regular <Key>DeviceBox effects to their factory key", () => {
-        expect(EffectFactories.keyOfBox(make("DelayDeviceBox"))).toBe("Delay")
+        expect(EffectFactories.keyOfBox(PluginDevices.createEffect(graph, "DelayDeviceBox", UUID.generate(), EmptyProcedure))).toBe("Delay")
         expect(EffectFactories.keyOfBox(make("ArpeggioDeviceBox"))).toBe("Arpeggio")
         expect(EffectFactories.keyOfBox(make("WerkstattDeviceBox"))).toBe("Werkstatt")
     })

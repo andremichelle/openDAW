@@ -1,4 +1,3 @@
-import {DelayDeviceBox} from "./audio-effects/DelayDeviceBox"
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
@@ -68,7 +67,6 @@ export const DeviceDefinitions = [
     DeviceInterfaceKnobBox,
     ModularDeviceBox,
     MasteringDeviceBox,
-    DelayDeviceBox,
     VaporisateurDeviceBox,
     MIDIOutputDeviceBox,
     MIDIOutputBox,

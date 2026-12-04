@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {DelayDeviceBox, PlayfieldDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, PlayfieldPads, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
+import {PlayfieldDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
 import type {Project} from "../../../project/Project"
 import {PadsClipboard} from "./PadsClipboard"
@@ -42,7 +42,7 @@ describe("PadsClipboard", () => {
             const {cellBox} = api.createPlayfieldPad(playfield, 38, InstrumentFactories.Vaporisateur).result()
             cellBox.gain.setValue(-6)
             cellBox.pan.setValue(0.25)
-            DelayDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(cellBox.audioEffects))
+            PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => box.host.refer(cellBox.audioEffects))
             api.createPlayfieldPad(playfield, 40, InstrumentFactories.Nano)
             return cellBox
         }).unwrap()

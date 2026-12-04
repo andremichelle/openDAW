@@ -11,7 +11,7 @@ import {BiquadCoeff, BiquadMono} from "@opendaw/lib-dsp"
 import {buildEffectProject, renderEffect} from "./helpers/effect-harness"
 import {PluginDevices} from "@opendaw/studio-adapters"
 import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
-import {RevampBands} from "@opendaw/studio-core"
+import {RevampBands} from "../../core/src/RevampBands"
 
 const SR = 48_000
 const QUANTA = 32

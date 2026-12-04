@@ -2,14 +2,13 @@ import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Grooves, InstrumentCompositeBoxAdapter, InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
-import {
-    AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, DelayDeviceBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, AudioUnitBox, MidiFxBundlerBox, GrooveStackBox, InstrumentCompositeBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
 import {AudioUnitAsLayer} from "./AudioUnitAsLayer"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -52,12 +51,12 @@ describe("wrap an instrument into a Composite", () => {
             const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
             const synth = instrumentBox as VaporisateurDeviceBox
             const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
-            const delayA = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
-            const delayB = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
+            const delayA = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
+            const delayB = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             const lane = TrackBox.create(boxGraph, UUID.generate(), box => {
                 box.tracks.refer(audioUnitBox.tracks)
                 box.type.setValue(TrackType.Value)
-                box.target.refer(delayB.feedback)
+                box.target.refer(DeviceFields.typed(delayB, "feedback", Float32Field))
                 box.index.setValue(1)
             })
             return {audioUnitBox, synth, pitch, delayA, delayB, lane}
@@ -75,7 +74,7 @@ describe("wrap an instrument into a Composite", () => {
         expect([delayA.index.getValue(), delayB.index.getValue()], "chain order kept").toStrictEqual([0, 1])
         expect(audioUnitBox.midiEffects.pointerHub.incoming().length, "the unit's chains are empty").toBe(0)
         expect(audioUnitBox.audioEffects.pointerHub.incoming().length).toBe(0)
-        expect(lane.target.targetAddress.unwrap().toString(), "the lane still targets the moved delay").toBe(delayB.feedback.address.toString())
+        expect(lane.target.targetAddress.unwrap().toString(), "the lane still targets the moved delay").toBe(DeviceFields.typed(delayB, "feedback", Float32Field).address.toString())
         expect(lane.tracks.targetAddress.unwrap().toString(), "the lane stays on the unit").toBe(audioUnitBox.tracks.address.toString())
         const layers = boxAdapters.adapterFor(composite[0], InstrumentCompositeBoxAdapter).cells.adapters()
         expect(layers.length).toBe(1)
@@ -113,7 +112,7 @@ describe("paste an audio unit as a layer", () => {
             const sourceUnit = source.audioUnitBox
             const nano = source.instrumentBox as NanoDeviceBox
             api.insertEffect(sourceUnit.midiEffects, EffectFactories.MidiNamed.Pitch)
-            const delay = api.insertEffect(sourceUnit.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
+            const delay = api.insertEffect(sourceUnit.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             sourceUnit.volume.setValue(-6.0)
             sourceUnit.panning.setValue(0.25)
             sourceUnit.mute.setValue(true)
@@ -129,7 +128,7 @@ describe("paste an audio unit as a layer", () => {
             TrackBox.create(boxGraph, UUID.generate(), box => {
                 box.tracks.refer(sourceUnit.tracks)
                 box.type.setValue(TrackType.Value)
-                box.target.refer(delay.feedback)
+                box.target.refer(DeviceFields.typed(delay, "feedback", Float32Field))
                 box.index.setValue(2)
             })
             TrackBox.create(boxGraph, UUID.generate(), box => {
@@ -163,8 +162,8 @@ describe("paste an audio unit as a layer", () => {
         expect(pasted[1].clips.pointerHub.incoming().map(pointer => pointer.box.name)).toStrictEqual(["NoteClipBox"])
         expect(pasted[2].target.targetAddress.unwrap().toString(), "the lane follows the cloned Nano")
             .toBe((instrumentBox as NanoDeviceBox).volume.address.toString())
-        const delayCopy = cellBox.audioEffects.pointerHub.incoming()[0].box as DelayDeviceBox
-        expect(pasted[3].target.targetAddress.unwrap().toString()).toBe(delayCopy.feedback.address.toString())
+        const delayCopy = cellBox.audioEffects.pointerHub.incoming()[0].box as EffectDeviceSchemaBox
+        expect(pasted[3].target.targetAddress.unwrap().toString()).toBe(DeviceFields.typed(delayCopy, "feedback", Float32Field).address.toString())
         expect(pasted[4].target.targetAddress.unwrap().toString(), "the unit's volume lane becomes the layer's gain lane")
             .toBe(cellBox.gain.address.toString())
         expect(tracksOf(sourceUnit).length, "the source is untouched").toBe(4)
@@ -274,17 +273,17 @@ describe("wrap effects into an FX Composite", () => {
             const {audioUnitBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
             const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const [delayA, delayB, delayC] = [0, 1, 2].map(() =>
-                api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox)
+                api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox)
             const lane = TrackBox.create(boxGraph, UUID.generate(), box => {
                 box.tracks.refer(audioUnitBox.tracks)
                 box.type.setValue(TrackType.Value)
-                box.target.refer(delayB.feedback)
+                box.target.refer(DeviceFields.typed(delayB, "feedback", Float32Field))
                 box.index.setValue(1)
             })
             return {audioUnitBox, pitch, delayA, delayB, delayC, lane}
         }).unwrap()
         const chain = () => boxes.audioUnitBox.audioEffects.pointerHub.incoming()
-            .map(pointer => pointer.box as DelayDeviceBox | AudioEffectCompositeBox)
+            .map(pointer => pointer.box as EffectDeviceSchemaBox | AudioEffectCompositeBox)
             .toSorted((left, right) => left.index.getValue() - right.index.getValue())
         return {project, ...boxes, chain}
     }
@@ -302,7 +301,7 @@ describe("wrap effects into an FX Composite", () => {
         expect(delayC.host.targetAddress.unwrap().toString()).toBe(cells[0].audioEffects.address.toString())
         expect([delayB.index.getValue(), delayC.index.getValue()], "chain order kept").toStrictEqual([0, 1])
         expect(lane.target.targetAddress.unwrap().toString(), "the lane still targets the moved delay")
-            .toBe(delayB.feedback.address.toString())
+            .toBe(DeviceFields.typed(delayB, "feedback", Float32Field).address.toString())
         project.terminate()
     })
 
@@ -409,7 +408,7 @@ describe("wrap effects into an FX Bundler", () => {
             const pitchA = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const pitchB = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const [delayA, delayB, delayC] = [0, 1, 2].map(() =>
-                api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox)
+                api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox)
             return {audioUnitBox, pitchA, pitchB, delayA, delayB, delayC}
         }).unwrap()
         return {project, ...boxes}

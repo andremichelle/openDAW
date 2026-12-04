@@ -1,6 +1,6 @@
 import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
-import {ArpeggioDeviceBox, AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, DelayDeviceBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry, DeviceFields} from "@opendaw/lib-box"
+import {ArpeggioDeviceBox, AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
@@ -144,12 +144,12 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "DelayDeviceBox",
-        create: ({boxGraph}, hostField, index): DelayDeviceBox =>
-            DelayDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Delay")
                 box.index.setValue(index)
                 box.host.refer(hostField)
-                box.version.setValue(1)
+                DeviceFields.typed(box, "version", Int32Field).setValue(1)
             })
     }
 

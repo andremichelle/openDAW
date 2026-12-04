@@ -1,11 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {FxBundler, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
-import {AudioFxBundlerBox, AudioUnitBox, DelayDeviceBox, FxBundlerMacroBox, FxBundlerMappingBox} from "@opendaw/studio-boxes"
+import {AudioFxBundlerBox, AudioUnitBox, FxBundlerMacroBox, FxBundlerMappingBox} from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
-import {DeviceFields, BooleanField} from "@opendaw/lib-box"
+import {DeviceFields, BooleanField, EffectDeviceSchemaBox, Float32Field} from "@opendaw/lib-box"
 
 // Macros and mappings belong to their bundler: they travel with it, never with a single device copied out of it,
 // and a mapping whose device leaves the bundler goes.
@@ -52,14 +52,14 @@ const setup = async () => {
     const scene = project.editing.modify(() => {
         const {audioUnitBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
         const bundler = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.AudioFxBundler) as AudioFxBundlerBox
-        const delay = api.insertEffect(bundler.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
+        const delay = api.insertEffect(bundler.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
         const macro = FxBundlerMacroBox.create(boxGraph, UUID.generate(), box => {
             box.bundler.refer(bundler.macros)
             box.label.setValue("Space")
         })
         FxBundlerMappingBox.create(boxGraph, UUID.generate(), box => {
             box.macro.refer(macro.mappings)
-            box.target.refer(delay.feedback)
+            box.target.refer(DeviceFields.typed(delay, "feedback", Float32Field))
         })
         return {audioUnitBox, bundler, delay}
     }).unwrap()
@@ -143,7 +143,7 @@ describe("FX Bundler macros", () => {
                 DeviceFields.typed(box, "invertR", BooleanField).setValue(true)
             })] as const).unwrap()
         const [off, on, number] = project.editing.modify(() => [FxBundler.map(macro, DeviceFields.typed(stereoTool, "invertL", BooleanField)),
-            FxBundler.map(macro, DeviceFields.typed(stereoTool, "invertR", BooleanField)), FxBundler.map(macro, delay.wet)]).unwrap()
+            FxBundler.map(macro, DeviceFields.typed(stereoTool, "invertR", BooleanField)), FxBundler.map(macro, DeviceFields.typed(delay, "wet", Float32Field))]).unwrap()
         expect([off.min.getValue(), off.max.getValue()]).toEqual([0, 1])
         expect([on.min.getValue(), on.max.getValue()]).toEqual([0, -1])
         expect([number.min.getValue(), number.max.getValue()]).toEqual([0, 0.5])
@@ -159,7 +159,7 @@ describe("FX Bundler macros", () => {
                 box.host.refer(bundler.audioEffects)
                 box.index.setValue(1)
             })
-            const deep = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const deep = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(innerBundler.audioEffects)
                 box.index.setValue(0)
             })

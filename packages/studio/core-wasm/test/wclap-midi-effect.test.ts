@@ -6,9 +6,7 @@ import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
-import {
-    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, MIDIOutputBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapMidiEffectBox
-} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox, MIDIOutputBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
 import {DeviceFields, EffectDeviceSchemaBox, Int32Field} from "@opendaw/lib-box"
 import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import type {WclapBundle} from "../src/wclap/wclap-bridge"
@@ -252,7 +250,7 @@ describe("WebCLAP note effect, held notes", () => {
     }, 60000)
 
     it("keeps the note when a rewire leaves the MIDI effects as they are", async () => {
-        expect((await holdThenChange(({source, unit}) => DelayDeviceBox.create(source, UUID.generate(), box => {
+        expect((await holdThenChange(({source, unit}) => PluginDevices.createEffect(source, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }))).notes).toEqual(["+60/0"])
@@ -273,7 +271,7 @@ describe("WebCLAP note effect, held notes", () => {
     }, 60000)
 
     it("keeps a plugin instrument's voice when a rewire leaves the MIDI effects as they are", async () => {
-        const {peakAfter} = await holdThenChange(({source, unit}) => DelayDeviceBox.create(source, UUID.generate(), box => {
+        const {peakAfter} = await holdThenChange(({source, unit}) => PluginDevices.createEffect(source, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }), 0, {instrument: "vaporisateur"})

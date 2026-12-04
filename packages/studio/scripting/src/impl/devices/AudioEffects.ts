@@ -5,7 +5,6 @@ import {
     AudioFileBox,
     AudioSinkDeviceBox,
     AudioUnitBox,
-    DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
     NeuralAmpDeviceBox,
@@ -28,7 +27,6 @@ import {
     AudioEffects,
     AuxAudioUnit,
     DeepPartial,
-    DelayEffect,
     FrequencySplitEffect,
     GroupAudioUnit,
     NeuralAmpEffect,
@@ -71,7 +69,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
    
-    | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl
+    | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl
     | SinkEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
@@ -84,33 +82,6 @@ export class UnsupportedAudioEffectImpl extends AudioEffectFacade<UnsupportedAud
     constructor(context: Context, box: UnsupportedAudioEffectBox) {
         super(context, box)
         this.key = box instanceof WclapDeviceBox ? "WebCLAP" : box instanceof ModularDeviceBox ? "Modular" : "Unknown"
-    }
-}
-
-export class DelayEffectImpl extends AudioEffectFacade<DelayDeviceBox> implements DelayEffect {
-    readonly key = "Delay" as const
-    declare delay: int
-    declare delayMillis: float
-    declare preSyncTimeLeft: int
-    declare preMillisTimeLeft: float
-    declare preSyncTimeRight: int
-    declare preMillisTimeRight: float
-    declare feedback: unitValue
-    declare cross: unitValue
-    declare lfoSpeed: float
-    declare lfoDepth: float
-    declare filter: bipolar
-    declare wet: float
-    declare dry: float
-
-    constructor(context: Context, box: DelayDeviceBox) {
-        super(context, box)
-        this.bind({
-            delay: box.delayMusical, delayMillis: box.delayMillis, preSyncTimeLeft: box.preSyncTimeLeft,
-            preMillisTimeLeft: box.preMillisTimeLeft, preSyncTimeRight: box.preSyncTimeRight,
-            preMillisTimeRight: box.preMillisTimeRight, feedback: box.feedback, cross: box.cross,
-            lfoSpeed: box.lfoSpeed, lfoDepth: box.lfoDepth, filter: box.filter, wet: box.wet, dry: box.dry
-        })
     }
 }
 
@@ -315,7 +286,6 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
 
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
-        if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {

@@ -18,6 +18,7 @@
     "node_modules",
     "scripts",
     "**/*.test.ts",
+    "**/*.test-helper.ts",
     "vitest.config.ts"
   ]
 }

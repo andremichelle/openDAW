@@ -1,7 +1,7 @@
-import {Box, BoxGraph, EffectDeviceSchemaBox, Field} from "@opendaw/lib-box"
+import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
 import {Arrays, int, isDefined, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {ArpeggioDeviceBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, DelayDeviceBox, FrequencySplitBox, MidSideCompositeBox, NeuralAmpDeviceBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, NeuralAmpDeviceBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
@@ -11,7 +11,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
    
-    | DelayDeviceBox | EffectDeviceSchemaBox | NeuralAmpDeviceBox
+    | EffectDeviceSchemaBox | NeuralAmpDeviceBox
    
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -220,11 +220,11 @@ export namespace DeviceBoxes {
             case "DattorroReverb":
                 return PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Delay":
-                return DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
-                    box.version.setValue(1)
+                    DeviceFields.typed(box, "version", Int32Field).setValue(1)
                 })
             case "Fold":
                 return PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", host, index, label, projectTargets(boxGraph))

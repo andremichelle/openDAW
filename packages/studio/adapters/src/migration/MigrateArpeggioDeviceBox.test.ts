@@ -1,22 +1,11 @@
 import {describe, expect, it} from "vitest"
-import {BoxGraph, Field} from "@opendaw/lib-box"
+import {BoxGraph, Field, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 import {clamp, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {
-    ArpeggioDeviceBox,
-    BoxIO,
-    BoxVisitor,
-    DelayDeviceBox,
-    LfoModulatorBox,
-    ModulationBox,
-    TrackBox,
-    ValueClipBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, BoxIO, BoxVisitor, LfoModulatorBox, ModulationBox, TrackBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
 import {migrateArpeggioDeviceBox, migrateArpeggioModeUnit} from "./MigrateArpeggioDeviceBox"
 import {DeviceMigration} from "./DeviceMigration"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 type Graph = BoxGraph<BoxIO.TypeMap>
 
@@ -109,10 +98,10 @@ describe("migrateArpeggioDeviceBox", () => {
     it("copies a collection shared with another parameter and leaves the other untouched", () => {
         const graph = new BoxGraph<BoxIO.TypeMap>()
         const arp = createArp(graph)
-        const delay = transact(graph, () => DelayDeviceBox.create(graph, UUID.generate(), box => box.version.setValue(1)))
+        const delay = transact(graph, () => PluginDevices.createEffect(graph, "DelayDeviceBox", UUID.generate(), box => DeviceFields.typed(box, "version", Int32Field).setValue(1)))
         const collection = createCollection(graph, [0, 0.5, 1])
         const ours = addRegion(graph, createTrack(graph, arp.modeIndex), collection)
-        const theirs = addRegion(graph, createTrack(graph, delay.feedback), collection)
+        const theirs = addRegion(graph, createTrack(graph, DeviceFields.typed(delay, "feedback", Float32Field)), collection)
         migrate(graph, arp)
         expect(units(collectionOf(theirs))).toEqual([0, 0.5, 1])
         expect(collectionOf(theirs)).toBe(collection)

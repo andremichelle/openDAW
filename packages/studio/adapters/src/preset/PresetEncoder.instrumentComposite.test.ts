@@ -1,9 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
-import {
-    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -40,12 +38,12 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         const pad = layer(composite, 0, PAD)
         InstrumentFactories.Vaporisateur.create(boxGraph, pad.instrument, "Pad synth", IconSymbol.Piano)
         PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {box.host.refer(pad.midiEffects); box.index.setValue(0)})
-        DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(pad.audioEffects); box.index.setValue(0)})
+        PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(pad.audioEffects); box.index.setValue(0)})
         const stack = layer(composite, 1, STACK)
         const inner = InstrumentFactories.InstrumentComposite.create(boxGraph, stack.instrument, "Inner", IconSymbol.Stack)
         const deep = layer(inner, 0, DEEP)
         InstrumentFactories.Nano.create(boxGraph, deep.instrument, "Deep nano", IconSymbol.Piano)
-        DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(0)})
+        PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(0)})
         boxGraph.endTransaction()
         return PresetEncoder.encode(unit) as ArrayBuffer
     }
@@ -75,7 +73,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
         expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
         expect(hostOf(boxes.find(box => box instanceof NanoDeviceBox)!)).toBe(cell(DEEP))
-        const delayHosts = boxes.filter(box => box instanceof DelayDeviceBox).map(hostOf)
+        const delayHosts = boxes.filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")).map(hostOf)
         expect(delayHosts.length).toBe(2)
         expect(delayHosts).toContain(cell(PAD))
         expect(delayHosts, "the unit-level delay stays on the unit").toContain(unit)
@@ -109,7 +107,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         })
         const synth = InstrumentFactories.Vaporisateur.create(source.boxGraph, cell.instrument, "Layer lead", IconSymbol.Piano)
         synth.cutoff.setValue(0.25)
-        DelayDeviceBox.create(source.boxGraph, UUID.generate(), box => {box.host.refer(cell.audioEffects); box.index.setValue(0)})
+        PluginDevices.createEffect(source.boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(cell.audioEffects); box.index.setValue(0)})
         source.boxGraph.endTransaction()
         const bytes = PresetEncoder.encodeLayerInstrument(synth) as ArrayBuffer
         // Onto a plain unit, like any instrument preset.

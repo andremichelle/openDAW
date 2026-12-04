@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {DeviceFields, EffectDeviceSchemaBox, Float32Field} from "@opendaw/lib-box"
-import {InstrumentCompositeBox, DelayDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {InstrumentCompositeBox, TrackBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, ProjectSkeleton, TrackBoxAdapter} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
 import {TrackOrder} from "./TrackOrder"
@@ -40,14 +40,14 @@ describe("TrackOrder", () => {
             const layerA = api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
             const layerB = api.createCompositeLayer(composite, InstrumentFactories.Nano).result()
             const layerPitch = asInstanceOf(api.insertEffect(layerA.cellBox.midiEffects, EffectFactories.MidiNamed.Pitch), EffectDeviceSchemaBox)
-            const layerDelay = api.insertEffect(layerA.cellBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
-            const unitDelay = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
+            const layerDelay = api.insertEffect(layerA.cellBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
+            const unitDelay = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             const unitPitch = asInstanceOf(api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch), EffectDeviceSchemaBox)
             // Created in a deliberately WRONG order, the key must sort them.
             return {
-                "unit delay": api.createAutomationTrack(audioUnitBox, unitDelay.feedback),
+                "unit delay": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(unitDelay, "feedback", Float32Field)),
                 "layer B synth": api.createAutomationTrack(audioUnitBox, layerB.instrumentBox.volume),
-                "layer A delay": api.createAutomationTrack(audioUnitBox, layerDelay.feedback),
+                "layer A delay": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerDelay, "feedback", Float32Field)),
                 "layer A strip": api.createAutomationTrack(audioUnitBox, layerA.cellBox.gain),
                 "layer A synth": api.createAutomationTrack(audioUnitBox, layerA.instrumentBox.cutoff),
                 "unit pitch": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(unitPitch, "cents", Float32Field)),

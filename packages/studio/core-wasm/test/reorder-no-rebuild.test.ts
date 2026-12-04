@@ -42,7 +42,7 @@ describe("reorder does not rebuild devices", () => {
         await settle()
         engine.bind()
 
-        // The reorder is step 117 (PRIMITIVE on both DelayDeviceBox and EffectDeviceSchemaBox `index`, field 2). Drive
+        // The reorder is step 117 (PRIMITIVE on both EffectDeviceSchemaBox and EffectDeviceSchemaBox `index`, field 2). Drive
         // up to AT=117 (just before it), capturing the applied list per step so we can invert exactly.
         const REORDER = 117
         const applied: Array<ReadonlyArray<Update>> = []

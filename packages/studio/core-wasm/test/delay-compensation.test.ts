@@ -3,7 +3,7 @@
 // sits on one path. Uncompensated the master shows two impulses 240 frames apart, compensated a single one.
 import {describe, expect, it} from "vitest"
 import {UUID, asDefined} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, DelayDeviceBox, MidSideCompositeBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, MidSideCompositeBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -250,7 +250,7 @@ describe("plugin delay compensation", () => {
     it("settling leaves a project without latency bit-identical", async () => {
         const project = () => build((skeleton, scripts) => {
             const unit = impulseUnit(skeleton, 1, scripts)
-            DelayDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(1)})
+            PluginDevices.createEffect(skeleton.boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(1)})
             PluginDevices.createEffect(skeleton.boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(2)})
         })
         const render = async (settled: boolean) => {

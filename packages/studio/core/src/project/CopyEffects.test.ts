@@ -1,15 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {IndexedBox} from "@opendaw/lib-box"
+import {IndexedBox, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    AudioUnitBox,
-    DelayDeviceBox,
-    LfoModulatorBox,
-    ModulationBox
-} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, LfoModulatorBox, ModulationBox} from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
@@ -51,16 +44,16 @@ describe("ProjectApi.copyEffects", () => {
         const {api, editing} = project
         const {unit, delayA, delayB} = editing.modify(() => {
             const unit = api.createAnyInstrument(InstrumentFactories.Vaporisateur).audioUnitBox
-            const delayA = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
-            const delayB = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
-            delayA.feedback.setValue(0.8)
+            const delayA = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
+            const delayB = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
+            DeviceFields.typed(delayA, "feedback", Float32Field).setValue(0.8)
             return {unit, delayA, delayB}
         }).unwrap()
         const copies = editing.modify(() => api.copyEffects(unit.audioEffects, [delayA], 1)).unwrap()
         expect(copies.length).toBe(1)
-        const copy = copies[0] as DelayDeviceBox
+        const copy = copies[0] as EffectDeviceSchemaBox
         expect(copy).not.toBe(delayA)
-        expect(copy.feedback.getValue()).toBeCloseTo(0.8)
+        expect(DeviceFields.typed(copy, "feedback", Float32Field).getValue()).toBeCloseTo(0.8)
         expect(uuidsOf(chainOf(unit))).toEqual(uuidsOf([delayA, copy, delayB]))
         expect(chainOf(unit).map(box => box.index.getValue())).toEqual([0, 1, 2])
         project.terminate()
@@ -91,19 +84,19 @@ describe("ProjectApi.copyEffects", () => {
         const {api, editing, boxGraph, rootBox} = project
         const {unit, delay, lfo} = editing.modify(() => {
             const unit = api.createAnyInstrument(InstrumentFactories.Vaporisateur).audioUnitBox
-            const delay = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as DelayDeviceBox
+            const delay = api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             const lfo = LfoModulatorBox.create(boxGraph, UUID.generate(), box => box.collection.refer(rootBox.modulators))
             ModulationBox.create(boxGraph, UUID.generate(), box => {
                 box.source.refer(lfo.assignments)
-                box.target.refer(delay.feedback)
+                box.target.refer(DeviceFields.typed(delay, "feedback", Float32Field))
                 box.depth.setValue(-0.5)
             })
             return {unit, delay, lfo}
         }).unwrap()
-        const [copy] = editing.modify(() => api.copyEffects(unit.audioEffects, [delay], 1)).unwrap() as ReadonlyArray<DelayDeviceBox>
+        const [copy] = editing.modify(() => api.copyEffects(unit.audioEffects, [delay], 1)).unwrap() as ReadonlyArray<EffectDeviceSchemaBox>
         const modulations = boxGraph.boxes().filter((box): box is ModulationBox => box instanceof ModulationBox)
         expect(modulations.length).toBe(2)
-        const onCopy = modulations.find(box => box.target.targetVertex.unwrap().address.equals(copy.feedback.address))
+        const onCopy = modulations.find(box => box.target.targetVertex.unwrap().address.equals(DeviceFields.typed(copy, "feedback", Float32Field).address))
         expect(isDefined(onCopy)).toBe(true)
         expect(onCopy?.source.targetVertex.unwrap().address.equals(lfo.assignments.address)).toBe(true)
         expect(onCopy?.depth.getValue()).toBeCloseTo(-0.5)

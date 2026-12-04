@@ -1,9 +1,9 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, AudioUnitBox, DelayDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventCollectionBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventCollectionBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
 import {AudioData, PPQN, TimeBase} from "@opendaw/lib-dsp"
-import {BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField, Int32Field} from "@opendaw/lib-box"
 import {Project, OfflineEngineRenderer, DefaultSampleLoader} from "@opendaw/studio-core"
 import type {Peaks} from "@opendaw/lib-fusion"
 import {StudioService} from "@/service/StudioService"
@@ -61,10 +61,10 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Delay",
-        addToUnit: (boxGraph, unit) => DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.version.setValue(1)
+            DeviceFields.typed(box, "version", Int32Field).setValue(1)
         })
     },
     {

@@ -1,6 +1,7 @@
 {
     "id": "opendaw.delay",
     "key": "Delay",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Delay",
     "icon": "Time",
@@ -13,5 +14,10 @@
         "space"
     ],
     "boxType": "DelayDeviceBox",
-    "module": "device_delay.wasm"
+    "module": "device_delay.wasm",
+    "editor": "editor.js",
+    "migrate": "migrate.js",
+    "create": {
+        "version": 1
+    }
 }

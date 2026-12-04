@@ -9,7 +9,7 @@ import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, No
 import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
-import {RevampBands} from "@opendaw/studio-core"
+import {RevampBands} from "../../core/src/RevampBands"
 
 // A 440 Hz sine (pitch 69).
 const SYNTH = `class Processor {

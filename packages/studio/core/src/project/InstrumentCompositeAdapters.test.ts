@@ -3,9 +3,7 @@ import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     AudioEffectCompositeCellBoxAdapter, AudioUnitBoxAdapter, DeviceHost, Devices,
     InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
-import {
-    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, TrackBox, WerkstattParameterBox
-} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, TrackBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
 import {Box} from "@opendaw/lib-box"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
 import type {ProjectEnv} from "./ProjectEnv"
@@ -94,7 +92,7 @@ describe("Instrument Composite adapters", () => {
         const {composite, cellBox, delay} = project.editing.modify(() => {
             const composite = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite).instrumentBox as InstrumentCompositeBox
             const {cellBox} = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(cellBox.audioEffects)
                 box.index.setValue(0)
             })
@@ -132,7 +130,7 @@ describe("Instrument Composite adapters", () => {
             const first = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
             project.api.createCompositeLayer(composite, InstrumentFactories.Nano).result()
             project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.audioEffects)
                 box.index.setValue(0)
             })
@@ -355,7 +353,7 @@ describe("Instrument Composite adapters", () => {
             first.instrumentBox.label.setValue("Stack")
             first.cellBox.gain.setValue(-9.0)
             project.api.createCompositeLayer(first.instrumentBox, InstrumentFactories.Nano).result()
-            DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.audioEffects)
                 box.index.setValue(0)
             })
@@ -398,7 +396,7 @@ describe("Instrument Composite adapters", () => {
                 box.host.refer(cell.midiEffects)
                 box.index.setValue(0)
             })
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(0)
             })

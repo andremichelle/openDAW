@@ -3,47 +3,13 @@ import * as path from "node:path"
 import {spawnSync} from "node:child_process"
 import * as os from "node:os"
 import {asDefined, asInstanceOf, Class, isDefined, isInstanceOf, Observer, Option, Subscription, Terminable, UUID} from "@opendaw/lib-std"
-import {Box, Field, IndexedBox} from "@opendaw/lib-box"
+import {Box, Field, IndexedBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {AudioData, AudioInfo, Interpolation, PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {AudioSendRouting, AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {Peaks} from "@opendaw/lib-fusion"
+import {AudioBusBox, AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioUnitBox, AuxSendBox, CaptureAudioBox, CaptureMidiBox, MarkerBox, MasteringDeviceBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RootBox, SignatureEventBox, TrackBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, WarpMarkerBox, WclapInstrumentBox, WclapParameterBox} from "@opendaw/studio-boxes"
 import {
-    AudioBusBox,
-    AudioClipBox,
-    AudioFileBox,
-    AudioPitchStretchBox,
-    AudioRegionBox,
-    AudioUnitBox,
-    AuxSendBox,
-    CaptureAudioBox,
-    CaptureMidiBox,
-    DelayDeviceBox,
-    MarkerBox,
-    MasteringDeviceBox,
-    NoteClipBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    RootBox,
-    SignatureEventBox,
-    TrackBox,
-    ValueClipBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox,
-    WarpMarkerBox,
-    WclapInstrumentBox,
-    WclapParameterBox
-} from "@opendaw/studio-boxes"
-import {
-    AudioLease,
-    InstrumentFactories,
-    InterpolationFieldAdapter,
-    ProjectSkeleton,
-    SampleLoader,
-    SampleLoaderManager,
-    SampleLoaderState,
-    TrackType
+    AudioLease, InstrumentFactories, InterpolationFieldAdapter, ProjectSkeleton, SampleLoader, SampleLoaderManager, SampleLoaderState, TrackType, PluginDevices
 } from "@opendaw/studio-adapters"
 import {DeviceState} from "./DeviceState"
 import {ProjectMigration} from "../project/ProjectMigration"
@@ -312,7 +278,7 @@ export const buildProject = (): ProjectSkeleton => {
     synth.panning.setValue(-0.25)
     synth.mute.setValue(true)
     InstrumentFactories.Vaporisateur.create(boxGraph, synth.input, "Lead", IconSymbol.Piano)
-    const delay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+    const delay = PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
         box.host.refer(synth.audioEffects)
         box.index.setValue(0)
         box.label.setValue("Echo")
@@ -335,7 +301,7 @@ export const buildProject = (): ProjectSkeleton => {
         })
     const notesA = track(synth, TrackType.Notes, 0)
     const notesB = track(synth, TrackType.Notes, 1)
-    const delayWet = track(synth, TrackType.Value, 2, delay.wet)
+    const delayWet = track(synth, TrackType.Value, 2, DeviceFields.typed(delay, "wet", Float32Field))
     const volume = track(synth, TrackType.Value, 3, synth.volume)
     const mute = track(synth, TrackType.Value, 4, synth.mute)
     track(synth, TrackType.Value, 5, synth.panning)

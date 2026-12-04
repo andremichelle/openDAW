@@ -2,7 +2,7 @@ import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
 import {PluginEditors} from "@/ui/devices/PluginEditors"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioBusBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioSinkDeviceBox, FrequencySplitBox, StereoCompositeBox, MidSideCompositeBox, BoxVisitor, DelayDeviceBox, MIDIOutputDeviceBox, ModularDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox, InstrumentCompositeBox, PlayfieldDeviceBox, PlayfieldSampleBox, SoundfontDeviceBox, SpielwerkDeviceBox, TapeDeviceBox, UnknownAudioEffectDeviceBox, UnknownMidiEffectDeviceBox, NeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumPercDeviceBox, OpenDrumBellDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumShakerDeviceBox, OpenDrumHatDeviceBox, OpenDrumRimDeviceBox, OpenDrumTomDeviceBox, OpenDrumClapDeviceBox, OpenDrumSnareDeviceBox, TubularDeviceBox, SurgeonDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, ArpeggioDeviceBox, AudioBusBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioSinkDeviceBox, FrequencySplitBox, StereoCompositeBox, MidSideCompositeBox, BoxVisitor, MIDIOutputDeviceBox, ModularDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox, InstrumentCompositeBox, PlayfieldDeviceBox, PlayfieldSampleBox, SoundfontDeviceBox, SpielwerkDeviceBox, TapeDeviceBox, UnknownAudioEffectDeviceBox, UnknownMidiEffectDeviceBox, NeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumPercDeviceBox, OpenDrumBellDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumShakerDeviceBox, OpenDrumHatDeviceBox, OpenDrumRimDeviceBox, OpenDrumTomDeviceBox, OpenDrumClapDeviceBox, OpenDrumSnareDeviceBox, TubularDeviceBox, SurgeonDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
 import {FxBundlerDeviceEditor} from "@/ui/devices/fx-bundler/FxBundlerDeviceEditor"
 import {FrequencySplitDeviceEditor} from "@/ui/devices/audio-effects/FrequencySplit/FrequencySplitDeviceEditor"
@@ -18,7 +18,6 @@ import {
     FrequencySplitBoxAdapter,
     StereoCompositeBoxAdapter,
     MidSideCompositeBoxAdapter,
-    DelayDeviceBoxAdapter,
     DeviceHost,
     MIDIOutputDeviceBoxAdapter,
     ModularDeviceBoxAdapter,
@@ -345,12 +344,6 @@ export namespace DeviceEditorFactory {
                                        adapter={service.project.boxAdapters.adapterFor(box, AudioSinkDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
             ),
-            visitDelayDeviceBox: (box: DelayDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/DelayDeviceEditor"), ({DelayDeviceEditor}) => (
-                <DelayDeviceEditor lifecycle={lifecycle}
-                                   service={service}
-                                   adapter={service.project.boxAdapters.adapterFor(box, DelayDeviceBoxAdapter)}
-                                   deviceHost={deviceHost}/>
-            )),
             visitModularDeviceBox: (box: ModularDeviceBox) => (
                 <ModularDeviceEditor lifecycle={lifecycle}
                                      service={service}

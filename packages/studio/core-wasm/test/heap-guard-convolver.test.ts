@@ -7,7 +7,7 @@ import {describe, expect, it} from "vitest"
 import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {AudioFileBox, AudioUnitBox, DelayDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox} from "@opendaw/studio-boxes"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -143,7 +143,7 @@ const deleteConvolver = (device: EffectDeviceSchemaBox): void => {
     file.delete()
 }
 
-type Effect = EffectDeviceSchemaBox | DelayDeviceBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox
+type Effect = EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox
 
 const LOAD_STEPS = [0, 1, 2, 3, 5, 8, 13, 21, 34, 64]
 
@@ -261,7 +261,7 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
         const reindex = (): void => devices.forEach((device, index) => device.index.setValue(index))
         const creators: ReadonlyArray<(index: number) => Effect> = [
             index => insertConvolver(test.graph, test.unit, fileFor(test.graph, pick(irs), "ir"), index),
-            index => DelayDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
+            index => PluginDevices.createEffect(test.graph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
             index => PluginDevices.createEffect(test.graph, "CompressorDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
             index => PluginDevices.createEffect(test.graph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
             index => PluginDevices.createEffect(test.graph, "DattorroReverbDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)})
