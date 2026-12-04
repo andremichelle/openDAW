@@ -7,8 +7,11 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CubedActions} from "./CubedActions"
 import {PatternControls} from "./PatternControls"
 import {PatternGrid} from "./PatternGrid"
+import {RandomizeDialog} from "./RandomizeDialog"
 
 const className = Html.adoptStyleSheet(css, "CubedEditor")
+
+export const RandomizeView = RandomizeDialog.view
 
 // Cubed's controls area: the waveform and the knobs, the pattern controls and the step grid
 export default (context: PluginEditorContext): HTMLElement => {

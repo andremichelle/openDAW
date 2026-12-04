@@ -1,7 +1,7 @@
 import css from "./NeonEditor.sass?inline"
 import {DefaultObservableValue, Errors, int, tryCatch} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
-import {Files, Html} from "@opendaw/lib-dom"
+import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CzSysex} from "./CzSysex"
@@ -41,7 +41,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             </div>
         )
     }
-    const loadPreset = () => Files.open({types: [{description: "Casio CZ SysEx", accept: {"application/octet-stream": [".syx"]}}]})
+    const loadPreset = () => context.services.openFiles({types: [{description: "Casio CZ SysEx", accept: {"application/octet-stream": [".syx"]}}]})
         .then(async ([file]) => {
             const bytes = new Uint8Array(await file.arrayBuffer())
             const decoded = tryCatch(() => CzSysex.decode(bytes))

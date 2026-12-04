@@ -11,6 +11,8 @@ import {FrameReplica} from "./FrameReplica"
 import {FrameContext} from "./FrameContext"
 import {FrameOverlays} from "./FrameOverlays"
 import {FrameProject} from "./FrameProject"
+import {FrameDrops} from "./FrameDrops"
+import {FrameNotifier} from "./FrameNotifier"
 
 type Editor = { readonly default: LibStd.Func<PluginEditorContext, HTMLElement> }
 
@@ -38,6 +40,9 @@ export namespace FrameRuntime {
         globalThis.addEventListener("unhandledrejection", event => report(event.reason))
         const lifecycle = new Terminator()
         const overlays = lifecycle.own(new FrameOverlays(send))
+        const drops = new FrameDrops(send)
+        const notifier = new FrameNotifier(send)
+        LibStd.RuntimeNotifier.install(notifier)
         // updates, controlled values and sources arriving while the fonts load wait for the replica
         const state: {
             replica: Option<FrameReplica>, parameters: Option<FrameContext.Parameters>, project: Option<FrameProject>,
@@ -65,16 +70,20 @@ export namespace FrameRuntime {
             message.sources.forEach(({key, sources}) => parameterOf(key).ifSome(parameter => parameter.setSources(sources)))
             state.waiting.splice(0).forEach(receive)
             UiHost.install(overlays.host)
+            const exports: { module: LibStd.Option<object> } = {module: Option.None}
+            const {view} = message
             const context = FrameContext.create({
                 lifecycle, replica, box, ownTypes: message.ownTypes, parameters, project,
-                sampleRate: message.sampleRate, fontFamily: message.fontFamily, send, overlays
+                sampleRate: message.sampleRate, development: message.development, fontFamily: message.fontFamily, send, overlays, drops, exports,
+                root: !isDefined(view)
             })
             const module = await PluginModules.loadCode(message.editor, shared, url => import(/* @vite-ignore */ url))
             if (!isEditor(module)) {return LibStd.panic("The editor exports no default function")}
+            exports.module = Option.wrap(module)
             document.body.style.cssText = message.inherited
             const root = document.createElement("div")
-            root.className = "frame-root"
-            const editor = module.default(context)
+            root.className = isDefined(view) ? `frame-root ${view.kind}` : "frame-root"
+            const editor = isDefined(view) ? buildView(view, module, context) : module.default(context)
             root.append(editor)
             document.body.append(root)
             lifecycle.own(LibDom.Html.watchResize(editor, () => {
@@ -83,8 +92,31 @@ export namespace FrameRuntime {
             }))
             send({type: "ready"})
         }
+        // a dialog's view reports its buttons, a press runs the button's action, which may close the dialog
+        const buttons: Array<LibStd.Procedure<LibStd.Exec>> = []
+        const buildView = ({kind, name, input}: FrameProtocol.View, module: object, context: PluginEditorContext): HTMLElement => {
+            const exported: unknown = Reflect.get(module, name)
+            if (typeof exported !== "function") {return LibStd.panic(`The editor module exports no view '${name}'`)}
+            if (kind === "window") {
+                const element: unknown = exported(context)
+                return element instanceof HTMLElement ? element : LibStd.panic(`The view '${name}' returns no element`)
+            }
+            const body: unknown = exported(context, input, (value: LibStd.JSONValue) => send({type: "view-output", value}))
+            const element: unknown = Reflect.get(Object(body), "element")
+            const list: unknown = Reflect.get(Object(body), "buttons")
+            if (!(element instanceof HTMLElement) || !Array.isArray(list)) {return LibStd.panic(`The view '${name}' returns no dialog body`)}
+            const shown = list.flatMap(button => {
+                const text: unknown = Reflect.get(Object(button), "text")
+                const action: unknown = Reflect.get(Object(button), "action")
+                if (typeof text !== "string" || typeof action !== "function") {return []}
+                buttons.push(close => action(close))
+                return [{text, primary: Reflect.get(Object(button), "primary") === true}]
+            })
+            send({type: "view-buttons", buttons: shown})
+            return element
+        }
         const receive = (message: FrameProtocol.HostMessage): void => {
-            if (overlays.receive(message) || state.project.mapOr(project => project.receive(message), false)) {return}
+            if (overlays.receive(message) || drops.receive(message) || notifier.receive(message) || state.project.mapOr(project => project.receive(message), false)) {return}
             switch (message.type) {
                 case "init":
                     init(message).catch(report)
@@ -107,6 +139,9 @@ export namespace FrameRuntime {
                     break
                 case "sources":
                     parameterOf(message.key).ifSome(parameter => parameter.setSources(message.sources))
+                    break
+                case "dialog-button":
+                    buttons.at(message.index)?.(() => send({type: "dialog-close"}))
                     break
                 case "terminate":
                     lifecycle.terminate()

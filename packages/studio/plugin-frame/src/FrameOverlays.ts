@@ -1,6 +1,6 @@
 import {
     DefaultObservableValue, Exec, Func, getOrProvide, int, isDefined, Option, Procedure, Provider, Subscription, Terminable,
-    Terminator
+    Terminator, tryCatch
 } from "@opendaw/lib-std"
 import {AnimationFrame, Events} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -11,6 +11,7 @@ type MenuEntry = PluginEditorContext.MenuEntry
 type Client = { readonly clientX: number, readonly clientY: number }
 type Section = { readonly type: "entries", readonly entries: ReadonlyArray<MenuEntry> } | { readonly type: "parameter", readonly key: string }
 type ContextSource = { readonly element: Element, readonly collect: Func<Client, Section>, readonly exclusive: boolean }
+type DeviceMenu = { readonly entries: Provider<ReadonlyArray<MenuEntry>>, readonly last: boolean }
 
 // The overlays of a frame drawn by the studio: tooltips, the text input and menus travel as data and come back as
 // results and action ids, keys and unused wheel events go to the studio
@@ -23,6 +24,8 @@ export class FrameOverlays {
     readonly #actions: Map<int, ReadonlyArray<Exec>>
     readonly #closed: Map<int, Exec>
     readonly #contexts: Array<ContextSource>
+    readonly #deviceMenus: Array<DeviceMenu>
+    readonly #header: { element: Option<HTMLElement> }
     readonly #wheelControls: DefaultObservableValue<boolean>
     readonly #ids: { next: int, context: int, closed: int }
 
@@ -33,9 +36,11 @@ export class FrameOverlays {
         this.#actions = new Map()
         this.#closed = new Map()
         this.#contexts = []
+        this.#deviceMenus = []
+        this.#header = {element: Option.None}
         this.#wheelControls = new DefaultObservableValue(false)
         this.#ids = {next: 0, context: -1, closed: -1}
-        this.#terminator.ownAll(this.#forwardKeys(), this.#forwardWheel(), this.#listenToContextMenu())
+        this.#terminator.ownAll(this.#forwardKeys(), this.#forwardWheel(), this.#listenToContextMenu(), this.#syncDeviceMenu())
     }
 
     get host(): UiHost {
@@ -109,6 +114,15 @@ export class FrameOverlays {
         })
     }
 
+    // the entries join the device menu, before the studio's own unless `last`
+    deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, last: boolean): void {this.#deviceMenus.push({entries, last})}
+
+    // the studio draws a button with the element's text in the device's header, its click clicks the element
+    header(element: HTMLElement): void {
+        this.#header.element = Option.wrap(element)
+        this.#send({type: "header", label: (element.textContent ?? "").trim()})
+    }
+
     floatingInput(anchor: Element, value: string, options?: {
         readonly unit?: string, readonly numeric?: boolean, readonly at?: Client
     }): Promise<string> {
@@ -140,6 +154,12 @@ export class FrameOverlays {
                 this.#ids.closed = message.id
                 this.#closed.get(message.id)?.()
                 this.#closed.delete(message.id)
+                return true
+            case "header-click":
+                this.#header.element.ifSome(element => {
+                    const target = element.querySelector("input, button")
+                    if (target instanceof HTMLElement) {target.click()} else {element.click()}
+                })
                 return true
             case "wheel-controls":
                 this.#wheelControls.setValue(message.enabled)
@@ -203,6 +223,30 @@ export class FrameOverlays {
             if (!event.isTrusted || event.defaultPrevented) {return}
             const {deltaX, deltaY, deltaMode, clientX, clientY, metaKey, ctrlKey, shiftKey, altKey} = event
             this.#send({type: "wheel", init: {deltaX, deltaY, deltaMode, clientX, clientY, metaKey, ctrlKey, shiftKey, altKey}})
+        })
+    }
+
+    // the studio builds the device menu when it opens, so the frame sends the entries whenever they change
+    #syncDeviceMenu(): Terminable {
+        const id = this.#ids.next++
+        const sent = {json: "", failed: false}
+        return AnimationFrame.add(() => {
+            if (this.#deviceMenus.length === 0 || sent.failed) {return}
+            const actions: Array<Exec> = []
+            const dataOf = (last: boolean) => this.#dataOf(this.#deviceMenus
+                .filter(menu => menu.last === last).flatMap(({entries}) => entries()), actions, 0)
+            const result = tryCatch(() => [dataOf(false), dataOf(true)] as const)
+            if (result.status === "failure") {
+                // a failing entry is reported once, the menu keeps what was sent last
+                sent.failed = true
+                throw result.error
+            }
+            const [first, last] = result.value
+            this.#actions.set(id, actions)
+            const json = JSON.stringify([first, last])
+            if (json === sent.json) {return}
+            sent.json = json
+            this.#send({type: "device-menu", id, first, last})
         })
     }
 

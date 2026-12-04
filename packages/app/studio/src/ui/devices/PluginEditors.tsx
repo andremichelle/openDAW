@@ -33,8 +33,8 @@ export namespace PluginEditors {
         .then(({manifest: {editor, boxes}, url}) => !isDefined(editor) || !(box instanceof DeviceSchemaBox) ? Option.None
             : fetch(url(editor))
                 .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url(editor)}: ${response.status}`)))
-                .then(code => Option.wrap<Controls>(() => PluginFrames.create({
-                    lifecycle, service, box, editor: code, ownTypes: (boxes ?? []).map(({class: {name}}) => name),
+                .then(code => Option.wrap<Controls>(host => PluginFrames.create({
+                    lifecycle, service, box, editor: code, host, ownTypes: (boxes ?? []).map(({class: {name}}) => name),
                     adapter: service.project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
                 }))))
 

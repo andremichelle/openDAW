@@ -2,6 +2,7 @@ import type {
     Exec,
     Func,
     int,
+    JSONValue,
     Lifecycle,
     MutableObservableValue,
     ObservableValue,
@@ -38,6 +39,8 @@ export interface PluginEditorContext {
     readonly clipboard: PluginEditorContext.Clipboard
     readonly shortcuts: PluginEditorContext.Shortcuts
     readonly services: PluginEditorContext.Services
+    // a development build of the studio (localhost, dev.opendaw.studio), for tools meant for the plugin's developers
+    readonly development: boolean
     // changes the project as one undo step; `mark` false joins the change to the previous step (a drag in progress)
     edit(procedure: Exec, mark?: boolean): void
     // ends an undo step, the next edit starts a new one
@@ -61,12 +64,25 @@ export namespace PluginEditorContext {
         // the studio's reader of soundfont files (.sf2, .sf3, .dls), none when it cannot be loaded, it throws on what it
         // cannot read
         soundfontReader(): Promise<Option<Func<ArrayBuffer, SoundfontBank.Bank>>>
+        // the soundfont in `buffer` read by the studio (also in a frame): none when the reader cannot be loaded, rejects
+        // when the bytes are no soundfont it can read
+        readSoundfont(buffer: ArrayBuffer): Promise<Option<SoundfontBank.Bank>>
+        // files chosen in the studio's file picker (also in a frame), rejects with an AbortError when cancelled
+        openFiles(options: { readonly types?: ReadonlyArray<FileType>, readonly multiple?: boolean }): Promise<ReadonlyArray<File>>
+        // `buffer` saved to a file chosen in the studio's file picker, resolves with its name, rejects with an AbortError
+        // when cancelled
+        saveFile(buffer: ArrayBuffer, options: { readonly suggestedName?: string, readonly types?: ReadonlyArray<FileType> }): Promise<string>
         // an audio file stored in the sample library without tempo detection, the project keeps it as made by its user
         importSample(name: string, buffer: ArrayBuffer): Promise<Sample>
         // samples of the library filed under a folder path
         fileSamples(folder: ReadonlyArray<string>, samples: ReadonlyArray<Sample>): Promise<void>
         // audio files stored as samples with progress, the ones that cannot be read reported and left out
         importFiles(files: ReadonlyArray<File>): Promise<ReadonlyArray<Sample>>
+    }
+    // a type of a file picker: {description: "Soundfont", accept: {"application/octet-stream": [".sf2"]}}
+    export interface FileType {
+        readonly description: string
+        readonly accept: Readonly<Record<`${string}/${string}`, ReadonlyArray<`.${string}`>>>
     }
     export interface Scope extends Terminable {
         readonly context: PluginEditorContext
@@ -273,7 +289,8 @@ export namespace PluginEditorContext {
         // plugin's import module
         sampleDrop(target: HTMLElement, highlight: HTMLElement, locate: Func<DragEvent, Procedure<ReadonlyArray<Sample>>>): Subscription
         // the plugin's window of this device, brought to front when it is open, closed with the device or the project;
-        // `content` builds it with a context of its own, ended when the window closes
+        // `content` builds it with a context of its own, ended when the window closes; in a frame `content` is an export
+        // of the editor module, its own frame builds it
         window(spec: { readonly title: string, readonly icon: string, readonly width: int, readonly height: int },
                content: Func<PluginEditorContext, HTMLElement>): void
         // an element in the device's header, beside its name
@@ -284,6 +301,9 @@ export namespace PluginEditorContext {
         notify(message: string, icon?: string, origin?: Element): void
         // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
         dialog(spec: Dialog, content: Func<PluginEditorContext, HTMLElement>): void
+        // a modal dialog of a view the editor module exports: it builds its body and buttons with a context of its own
+        // (in a frame, in a frame of its own) from `input`, what it sends arrives at `receive`
+        dialog(spec: DialogHead, view: DialogView, input: JSONValue, receive: Procedure<JSONValue>): void
         // whether `target` is one of the device's parameters or a plain field, not a model of the plugin's own
         isParameter(target: unknown): target is Parameter<number> | Parameter<boolean>
         isValue(target: unknown): target is Value<number> | Value<boolean> | Value<string>
@@ -293,14 +313,28 @@ export namespace PluginEditorContext {
         grooveName(pointer: Pointer): string
     }
 
-    // a button closes the dialog with `close`
-    export interface Dialog {
+    export interface DialogHead {
         readonly headline: string
         readonly icon: string
         // the dialog grows with its content
         readonly growWidth?: boolean
-        readonly buttons: ReadonlyArray<{ readonly text: string, readonly primary?: boolean, readonly action: Procedure<Exec> }>
     }
+    // a button closes the dialog with `close`
+    export interface DialogButton {
+        readonly text: string
+        readonly primary?: boolean
+        readonly action: Procedure<Exec>
+    }
+    export interface Dialog extends DialogHead {
+        readonly buttons: ReadonlyArray<DialogButton>
+    }
+    // the body of a dialog view and its buttons
+    export interface DialogBody {
+        readonly element: HTMLElement
+        readonly buttons: ReadonlyArray<DialogButton>
+    }
+    // builds a dialog's body from the opener's `input`, `send` hands values back to the opener
+    export type DialogView = (context: PluginEditorContext, input: JSONValue, send: Procedure<JSONValue>) => DialogBody
     // the notes of a region or clip, positions from its start
     export interface Notes {
         readonly kind: "region" | "clip"

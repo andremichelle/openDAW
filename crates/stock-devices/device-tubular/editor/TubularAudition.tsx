@@ -1,12 +1,12 @@
 import css from "./TubularAudition.sass?inline"
 import {byte, EmptyExec, Errors, int, isDefined, tryCatch, UUID} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
-import {Files, Html} from "@opendaw/lib-dom"
+import {Html} from "@opendaw/lib-dom"
 import {PPQN} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Dx7Sysex} from "./Dx7Sysex"
-import {TubularCartridge} from "./TubularCartridges"
+import {TubularCartridge, TubularCartridges} from "./TubularCartridges"
 import {TubularPreset} from "./TubularPreset"
 
 const className = Html.adoptStyleSheet(css, "TubularAudition")
@@ -32,11 +32,12 @@ export namespace TubularAudition {
         tryCatch(() => localStorage.setItem(StorageKey, JSON.stringify(Array.from(keepers))))
     }
 
-    export const open = (context: PluginEditorContext, cartridges: ReadonlyArray<TubularCartridge>): void => {
+    // the dialog's body, it loads the bundled banks itself
+    export const view = (context: PluginEditorContext): PluginEditorContext.DialogBody => {
         const {ui, project, fields} = context
         const factory = DefaultFactory.of(context)
         const keepers = loadKeepers()
-        const banks: Array<TubularCartridge> = [...cartridges]
+        const banks: Array<TubularCartridge> = []
         const cursor = {bank: 0, index: 0}
         const audition = (): void => {
             Phrase.forEach((pitch, step) => setTimeout(() => project.audition(pitch, 0.8, PPQN.Quarter), step * 110))
@@ -60,7 +61,7 @@ export namespace TubularAudition {
             storeKeepers(keepers)
             render()
         }
-        const loadFile = (): Promise<void> => Files.open({types: [{description: "DX7 SysEx", accept: {"application/octet-stream": [".syx"]}}]})
+        const loadFile = (): Promise<void> => context.services.openFiles({types: [{description: "DX7 SysEx", accept: {"application/octet-stream": [".syx"]}}]})
             .then(async ([file]) => {
                 const bytes = new Uint8Array(await file.arrayBuffer())
                 const decoded = tryCatch(() => Dx7Sysex.decode(bytes))
@@ -94,6 +95,7 @@ export namespace TubularAudition {
             list.querySelector(".current")?.scrollIntoView({block: "nearest"})
         }
         content.addEventListener("keydown", (event: KeyboardEvent) => {
+            if (banks.length === 0) {return}
             switch (event.code) {
                 case "ArrowRight": select(cursor.bank, cursor.index + 1, true); break
                 case "ArrowLeft": select(cursor.bank, cursor.index - 1, true); break
@@ -143,7 +145,7 @@ export namespace TubularAudition {
         const exportList = (): void => {
             const json = JSON.stringify(keeperEntries().map(({cartridge, index}) =>
                 ({file: cartridge.file, index, name: cartridge.voices[index].name})), null, 2)
-            Files.save(new TextEncoder().encode(json).buffer, {
+            context.services.saveFile(new TextEncoder().encode(json).buffer, {
                 suggestedName: "tubular-keepers.json",
                 types: [{description: "JSON", accept: {"application/json": [".json"]}}]
             }).then(EmptyExec, (error: unknown) => {if (!Errors.isAbort(error)) {ui.notify(String(error), "Warning")}})
@@ -157,9 +159,20 @@ export namespace TubularAudition {
             })),
             {label: "Load DX7 .syx…", separatorBefore: true, action: () => {loadFile().finally(() => content.focus())}}
         ]
-        select(cursor.bank, cursor.index, false)
-        ui.dialog({
-            headline: "Audition Cartridges", icon: "System", growWidth: true, buttons: [
+        TubularCartridges.load().then(list => {
+            banks.push(...list)
+            select(cursor.bank, cursor.index, false)
+            content.focus()
+        }, (error: unknown) => ui.notify(String(error), "Warning"))
+        replaceChildren(content,
+            <div className="bank">
+                {factory.menuButton(bankLabel, bankEntries, {colored: false})}
+                {status}
+            </div>,
+            list,
+            <div className="help">← → voice · ↑ ↓ bank · space play · K keep · click a row to play, the star to keep</div>)
+        return {
+            element: content, buttons: [
                 {text: "Export list", action: () => {
                     exportList()
                     content.focus()
@@ -169,16 +182,6 @@ export namespace TubularAudition {
                 }},
                 {text: "Close", primary: true, action: close => close()}
             ]
-        }, () => {
-            replaceChildren(content,
-                <div className="bank">
-                    {factory.menuButton(bankLabel, bankEntries, {colored: false})}
-                    {status}
-                </div>,
-                list,
-                <div className="help">← → voice · ↑ ↓ bank · space play · K keep · click a row to play, the star to keep</div>)
-            setTimeout(() => content.focus(), 0)
-            return content
-        })
+        }
     }
 }

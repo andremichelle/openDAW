@@ -335,6 +335,23 @@ a frame. Still throwing: `ui.deviceMenu` (Cubed, Neon, Stereo Tool, Convolver, T
 `project.audioFileSeconds` (Convolver), `ui.neuralAmpModel`, `ui.sampleTarget` (Nano), `ui.header` (Sampler),
 `ui.soundfont`, `scope` (Tubular).
 
+Status step 5 (in progress): the device menu (entries sent when they change, actions by id), the header button (drawn
+by the studio with the element's text, its click clicks the element), `notify`, `scope`, sidechain labels and sources
+(choosing one refers the replica's pointer in one edit, the studio checks the source is one it offers), audio files
+(name, length, frames, peaks drawn by lib-fusion in the frame, loading states while watched), `automationEntries`,
+`override`, `audition`, sample preview, `savePreset`, `padKey`, the unit's notes, `services.select`, drops (the studio
+tells what it drags, desktop files arrive in the frame), `sampleTarget`, `sampleSource`, `libraryMenu`, `useSample`,
+`releaseSample` and `refer` to an audio file (sent with the edit, the studio makes and releases the files in the same
+undo step), `sampleFrames` and the sample services. 43 of 47 editors load in a frame, the four missing ones need the
+studio panels of phase 5 (Zeitgeist, Convolver, NeuralAmp, Soundfont).
+
+Dialogs and windows are views, like a WebCLAP's GUI: an export of the editor module, built in a frame of its own
+with a replica of the same boxes. `ui.window` takes the export itself (the Sampler exports `SamplerZoneEditor`).
+`ui.dialog(head, view, input, receive)` is the new form: the view returns its body and its buttons, `input` and
+what it sends are JSON, the studio draws headline and buttons. The old form with a closure stays for the page, a
+frame refuses it. Cubed's randomizer and Tubular's audition moved to views. The studio's icon symbols go into every
+frame's document. `development` tells an editor it runs in a development build (localhost, dev), frames get it from the studio. Tubular's audition (a developer tool) stays greyed out in a frame, a frame cannot fetch its banks. `wasmWorker` runs in the studio, the frame relays calls, aborts and terminate. `services.soundfontReader` returns a synchronous parser a frame cannot have, the new `services.readSoundfont(buffer)` reads in the studio (the Sampler uses it). The frame installs a RuntimeNotifier whose info, approve and progress the studio shows. A sandboxed frame cannot show a file picker: `services.openFiles` and `services.saveFile` show the studio's (types as `FileType`, checked when they come from a frame), the 8 calls of Cubed, Neon, Sampler and Tubular use them.
+
 ## 10. Not in this plan
 
 1. The plugin's script, migrate and import modules also run in the studio's realm today. Their trust for third

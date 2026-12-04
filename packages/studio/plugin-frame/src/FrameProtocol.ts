@@ -1,7 +1,8 @@
 import type {ControlSource, int, JSONValue, Optional, unitValue, UUID} from "@opendaw/lib-std"
 import type {Harmony, Interpolation, ppqn} from "@opendaw/lib-dsp"
-import type {PluginEditorContext} from "@opendaw/studio-adapters"
-import type {UpdateTask} from "@opendaw/lib-box"
+import type {PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
+import type {AddressLayout, UpdateTask} from "@opendaw/lib-box"
+import type {Colors} from "@opendaw/studio-enums"
 
 export type FrameTasks = ReadonlyArray<UpdateTask<Record<string, unknown>>>
 
@@ -22,13 +23,18 @@ export namespace FrameProtocol {
         readonly controlled: ReadonlyArray<Controlled>
         readonly sources: ReadonlyArray<Sources>
         readonly sampleRate: number
+        readonly development: boolean
         readonly fontFamily: string
         readonly fonts: ReadonlyArray<Font>
         // the inherited styles of the place the frame stands in (font size, colour)
         readonly inherited: string
         // the plugin's working shortcuts by id, rebound ones included
         readonly shortcuts: ReadonlyArray<{ readonly id: string, readonly shortcut: JSONValue }>
+        // a dialog's or window's frame builds the editor module's export `name` instead of the editor
+        readonly view: Optional<View>
     }
+
+    export type View = { readonly kind: "dialog" | "window", readonly name: string, readonly input: JSONValue }
 
     export type Transport = {
         readonly type: "transport", readonly isPlaying: boolean, readonly position: ppqn, readonly bpm: number,
@@ -53,14 +59,37 @@ export namespace FrameProtocol {
     }
 
     // what the studio knows of the unit, sent again when it changes
+    // `automated` names the parameters with an automation track by key, `padKey` the Playfield pad the device sits in
     export type Unit = {
         readonly type: "unit", readonly noteNames: ReadonlyArray<Optional<string>>, readonly hasNotesTrack: boolean,
-        readonly selectedNotes: Optional<PluginEditorContext.Notes>
+        readonly selectedNotes: Optional<PluginEditorContext.Notes>, readonly automated: ReadonlyArray<string>,
+        readonly padKey: Optional<int>
     }
 
     // the groove pointers of the plugin's boxes by address: the groove's name and the menu choosing it, `action` marks
     // an entry the studio triggers when the frame names its index path
     export type Groove = { readonly key: string, readonly name: string, readonly entries: ReadonlyArray<MenuData> }
+
+    // a sidechain pointer's label and the sources it can listen to, `address` the output a source refers to
+    export type SidechainSource =
+        | { readonly type: "header", readonly label: string, readonly color: keyof typeof Colors }
+        | { readonly type: "group", readonly label: string, readonly children: ReadonlyArray<SidechainSource> }
+        | { readonly type: "source", readonly label: string, readonly address: AddressLayout }
+    export type Sidechain = { readonly key: string, readonly label: Optional<string>, readonly sources: ReadonlyArray<SidechainSource> }
+
+    export type Peaks = {
+        readonly stages: ReadonlyArray<{ readonly shift: int, readonly numPeaks: int, readonly dataOffset: int }>
+        readonly data: ReadonlyArray<Int32Array>, readonly numFrames: int, readonly numChannels: int
+    }
+
+    // the audio file an audio file pointer refers to, its peaks once loaded
+    export type AudioFile = {
+        readonly key: string, readonly seconds: Optional<number>, readonly name: Optional<string>,
+        readonly info: Optional<{ readonly numFrames: int, readonly sampleRate: number }>, readonly peaks: Optional<Peaks>
+    }
+
+    // what the studio drags: a frame cannot read its drag data, files from the desktop the frame sees itself
+    export type DragKind = "none" | "sample" | "soundfont" | "other"
 
     export type StreamKind = "integers" | "floats" | "float"
 
@@ -119,11 +148,45 @@ export namespace FrameProtocol {
         | { readonly type: "clipboard", readonly entryType: string, readonly json: string }
         | { readonly type: "clipboard-data", readonly id: int, readonly json: Optional<string> }
         | { readonly type: "bytes", readonly id: int, readonly data: Optional<ArrayBuffer> }
+        | { readonly type: "header-click" }
+        | { readonly type: "dialog-button", readonly index: int }
+        // a value the dialog `id` this frame opened sends
+        | { readonly type: "dialog-output", readonly id: int, readonly value: JSONValue }
+        | {
+        readonly type: "frames", readonly id: int,
+        readonly frames: Optional<{ readonly sampleRate: number, readonly numberOfFrames: int, readonly channels: ReadonlyArray<Float32Array> }>
+    }
+        | { readonly type: "service-result", readonly id: int, readonly samples: ReadonlyArray<Sample>, readonly error: Optional<string> }
+        // a soundfont the studio read, none when its reader cannot be loaded
+        | { readonly type: "soundfont", readonly id: int, readonly bank: Optional<SoundfontBank.Bank>, readonly error: Optional<string> }
+        // a notifier dialog's answer, true for an approve's approve, and the cancel of a progress
+        | { readonly type: "notifier-answer", readonly id: int, readonly approved: boolean }
+        | { readonly type: "notifier-cancel", readonly id: int }
+        // the files of a picker, or the name a file was saved under, `aborted` when it was cancelled
+        | {
+        readonly type: "files-result", readonly id: int, readonly files: ReadonlyArray<File>, readonly name: string,
+        readonly error: Optional<string>, readonly aborted: boolean
+    }
+        | { readonly type: "worker-result", readonly id: int, readonly output: Optional<ArrayBuffer>, readonly error: Optional<string> }
+        // `soundfonts` tells whether the plugin's import module takes a dropped soundfont
+        | { readonly type: "drag", readonly kind: DragKind, readonly soundfonts: boolean }
+        | { readonly type: "drop-samples", readonly id: int, readonly samples: ReadonlyArray<Sample> }
+        // a folder of the sample library for the audio file pointer `key`, `action` marks a sample to load
+        | { readonly type: "library", readonly key: string, readonly path: string, readonly entries: ReadonlyArray<MenuData> }
+        // the keys of the unit's notes that sound, while the frame watches them
+        | { readonly type: "notes", readonly on: ReadonlyArray<int> }
+        | { readonly type: "select-result", readonly id: int, readonly index: Optional<int> }
+        | { readonly type: "preset-saved", readonly id: int, readonly error: Optional<string> }
+        | { readonly type: "sidechains", readonly sidechains: ReadonlyArray<Sidechain> }
+        | { readonly type: "audio-file" } & AudioFile
+        | { readonly type: "audio-file-state", readonly key: string, readonly state: PluginEditorContext.AudioFileState }
 
     // `positions` names the parameters a pattern change sets at a later position (the next bar), by key
+    // `samples` the audio files the edit uses (made when missing), `releases` those that go when nothing points at them
     export type Transaction = {
         readonly type: "transaction", readonly tasks: FrameTasks, readonly mark: boolean,
-        readonly positions: ReadonlyArray<{ readonly key: string, readonly position: number }>
+        readonly positions: ReadonlyArray<{ readonly key: string, readonly position: number }>,
+        readonly samples: ReadonlyArray<Sample>, readonly releases: ReadonlyArray<string>
     }
 
     export type FrameMessage =
@@ -158,6 +221,88 @@ export namespace FrameProtocol {
         | { readonly type: "clipboard-result", readonly id: int, readonly pasted: boolean }
         | { readonly type: "bytes-write", readonly entryType: string, readonly data: ArrayBuffer }
         | { readonly type: "bytes-read", readonly id: int, readonly entryType: string }
+        // the device menu's entries before and after the studio's own, sent again when they change
+        | {
+        readonly type: "device-menu", readonly id: number, readonly first: ReadonlyArray<MenuData>,
+        readonly last: ReadonlyArray<MenuData>
+    }
+        // the button the editor puts in the device's header, drawn by the studio
+        | { readonly type: "header", readonly label: string }
+        | { readonly type: "notify", readonly message: string, readonly icon: Optional<string> }
+        | {
+        readonly type: "notifier-info", readonly id: int, readonly headline: Optional<string>, readonly message: string,
+        readonly okText: Optional<string>
+    }
+        | {
+        readonly type: "notifier-approve", readonly id: int, readonly headline: Optional<string>, readonly message: string,
+        readonly approveText: Optional<string>, readonly cancelText: Optional<string>
+    }
+        | {
+        readonly type: "notifier-progress", readonly id: int, readonly headline: string, readonly message: Optional<string>,
+        readonly progress: Optional<number>, readonly cancelable: boolean, readonly delayed: boolean
+    }
+        | { readonly type: "notifier-update", readonly id: int, readonly message: Optional<string>, readonly progress: Optional<number> }
+        // ends a progress, or closes an info whose request was aborted
+        | { readonly type: "notifier-close", readonly id: int }
+        | { readonly type: "automation", readonly key: string, readonly create: boolean }
+        | { readonly type: "override", readonly key: int, readonly value: number | boolean }
+        // a note held until `audition-stop` with its id, or played for `duration`
+        | { readonly type: "audition", readonly id: int, readonly pitch: int, readonly velocity: number, readonly duration: Optional<ppqn> }
+        | { readonly type: "audition-stop", readonly id: int }
+        | { readonly type: "preview-sample", readonly key: string }
+        | { readonly type: "stop-preview" }
+        | { readonly type: "save-preset", readonly id: int, readonly uuid: string, readonly name: string, readonly description: string }
+        | { readonly type: "notes-watch", readonly watch: boolean }
+        | {
+        readonly type: "select", readonly id: int, readonly headline: string, readonly message: string,
+        readonly choices: ReadonlyArray<string>, readonly okText: Optional<string>
+    }
+        // a drop on a sample drop target: dropped `files`, else the studio's drag, answered with `drop-samples`
+        | { readonly type: "sample-drop", readonly id: int, readonly files: ReadonlyArray<File> }
+        // the studio's sample selection of the audio file pointer `key`
+        | {
+        readonly type: "sample-target", readonly key: string, readonly action: "drop" | "browse" | "remove",
+        readonly files: ReadonlyArray<File>, readonly shift: boolean
+    }
+        // a drag of the sample the pointer `key` refers to started in the frame
+        | { readonly type: "sample-source", readonly key: string }
+        | { readonly type: "library-watch", readonly key: string, readonly path: ReadonlyArray<string> }
+        | { readonly type: "library-choose", readonly key: string, readonly path: string, readonly choice: ReadonlyArray<int> }
+        | {
+        readonly type: "dialog", readonly id: int, readonly name: string, readonly headline: string, readonly icon: string,
+        readonly growWidth: boolean, readonly input: JSONValue
+    }
+        | {
+        readonly type: "window", readonly name: string, readonly title: string, readonly icon: string,
+        readonly width: int, readonly height: int
+    }
+        // the buttons of a dialog's view, its output and its close
+        | { readonly type: "view-buttons", readonly buttons: ReadonlyArray<{ readonly text: string, readonly primary: boolean }> }
+        | { readonly type: "view-output", readonly value: JSONValue }
+        | { readonly type: "dialog-close" }
+        | { readonly type: "sample-frames", readonly id: int, readonly key: string }
+        | { readonly type: "read-soundfont", readonly id: int, readonly data: ArrayBuffer }
+        | {
+        readonly type: "open-files", readonly id: int, readonly types: ReadonlyArray<PluginEditorContext.FileType>,
+        readonly multiple: boolean
+    }
+        | {
+        readonly type: "save-file", readonly id: int, readonly data: ArrayBuffer, readonly suggestedName: Optional<string>,
+        readonly types: ReadonlyArray<PluginEditorContext.FileType>
+    }
+        // the editor worker `file` the studio runs for the frame as `worker`, its calls and their aborts
+        | { readonly type: "worker-start", readonly worker: int, readonly file: string }
+        | {
+        readonly type: "worker-call", readonly worker: int, readonly id: int, readonly method: string, readonly input: ArrayBuffer,
+        readonly maxResultBytes: int
+    }
+        | { readonly type: "worker-abort", readonly id: int }
+        | { readonly type: "worker-end", readonly worker: int }
+        | { readonly type: "import-sample", readonly id: int, readonly name: string, readonly data: ArrayBuffer }
+        | { readonly type: "import-files", readonly id: int, readonly files: ReadonlyArray<File> }
+        | { readonly type: "file-samples", readonly id: int, readonly folder: ReadonlyArray<string>, readonly samples: ReadonlyArray<Sample> }
+        // the loading states of the audio file pointer `key` while `watch`
+        | { readonly type: "audio-file-watch", readonly key: string, readonly watch: boolean }
         // `exclusive` keeps the studio's menus around the frame out
         | {
         readonly type: "context-menu", readonly id: number, readonly clientX: number, readonly clientY: number,

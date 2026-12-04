@@ -1,6 +1,7 @@
 @use "@/mixins"
 
 html, body
+  height: 100%
   margin: 0
   background: transparent
   overflow: hidden
@@ -13,3 +14,10 @@ div.frame-root
 
   > *
     @include mixins.Control
+
+  &.dialog > *
+    width: max-content
+
+  &.window > *
+    width: 100%
+    height: 100%

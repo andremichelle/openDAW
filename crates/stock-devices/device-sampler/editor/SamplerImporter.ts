@@ -1,5 +1,4 @@
 import {DefaultObservableValue, Errors, int, isDefined, Option, Optional, Procedure, RuntimeNotifier} from "@opendaw/lib-std"
-import {Files} from "@opendaw/lib-dom"
 import type {PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerImport} from "./SamplerImport"
@@ -11,7 +10,7 @@ import {SamplerText} from "./SamplerText"
 // written in one edit
 export namespace SamplerImporter {
     const Folder = "Multi Samples"
-    const Accept: OpenFilePickerOptions = {
+    const Accept: Parameters<PluginEditorContext.Services["openFiles"]>[0] = {
         multiple: true,
         types: [{description: "Soundfont, or SFZ with its samples", accept: {"application/octet-stream": [".sf2", ".sf3", ".dls", ".sfz", ".wav"]}}]
     }
@@ -97,17 +96,19 @@ export namespace SamplerImporter {
     }
 
     const importSoundfont = async (context: PluginEditorContext, file: File): Promise<void> => {
-        const reader = await context.services.soundfontReader()
-        if (reader.isEmpty()) {
-            await RuntimeNotifier.info({headline: "Import Failed", message: "The soundfont reader could not be loaded."})
-            return
-        }
-        const parsed = await file.arrayBuffer().then(buffer => Option.wrap(reader.unwrap()(buffer)), () => Option.None)
-        if (parsed.isEmpty()) {
+        // none when the file cannot be read, then none inside when the reader cannot be loaded
+        const read: Option<Option<SoundfontBank.Bank>> = await file.arrayBuffer()
+            .then(buffer => context.services.readSoundfont(buffer)).then(bank => Option.wrap(bank), () => Option.None)
+        if (read.isEmpty()) {
             await RuntimeNotifier.info({headline: "Import Failed", message: `'${file.name}' is not a soundfont that can be read.`})
             return
         }
-        await importBank(context, parsed.unwrap(), stem(file.name))
+        const bank = read.unwrap()
+        if (bank.isEmpty()) {
+            await RuntimeNotifier.info({headline: "Import Failed", message: "The soundfont reader could not be loaded."})
+            return
+        }
+        await importBank(context, bank.unwrap(), stem(file.name))
     }
 
     const importSfz = async (context: PluginEditorContext, file: File, files: ReadonlyArray<File>): Promise<void> => {
@@ -136,7 +137,7 @@ export namespace SamplerImporter {
 
     // a soundfont, or an SFZ file with its samples, chosen from the disk
     export const browse = async (context: PluginEditorContext): Promise<void> => {
-        const opened = await Files.open(Accept).then(files => Option.wrap(files), (error: unknown) =>
+        const opened = await context.services.openFiles(Accept).then(files => Option.wrap(files), (error: unknown) =>
             Errors.isAbort(error) ? Option.None : Promise.reject(error))
         if (opened.isEmpty()) {return}
         const files = opened.unwrap()

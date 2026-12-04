@@ -1,5 +1,5 @@
 import {ByteArrayInput, ByteArrayOutput, clamp, EmptyExec, Func, Option, tryCatch} from "@opendaw/lib-std"
-import {Clipboard, Files} from "@opendaw/lib-dom"
+import {Clipboard} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {AblPattern} from "./AblPattern"
 import {CubedPatternData} from "./CubedPatternData"
@@ -65,7 +65,7 @@ export namespace CubedActions {
             notify(`${kind === "region" ? "Region" : "Clip"} imported`, "Cube")
         })
         const loadAbl = (): void => {
-            Files.open({types: [{description: "AudioRealism ABL pattern", accept: {"text/plain": [".pat"]}}]})
+            context.services.openFiles({types: [{description: "AudioRealism ABL pattern", accept: {"text/plain": [".pat"]}}]})
                 .then(async ([file]) => {
                     const text = new TextDecoder().decode(new Uint8Array(await file.arrayBuffer()))
                     const parsed = tryCatch(() => AblPattern.parse(text))

@@ -106,6 +106,24 @@ export namespace DragAndDrop {
 
     export const current = (): Option<AnyDragData> => dragging
 
+    // a drag that started in a plugin editor's frame: the studio's targets see `data` until the drag ends here
+    export const begin = (data: AnyDragData): void => {
+        dragging = Option.wrap(data)
+        session.terminate()
+        const end = () => {
+            dragging = Option.None
+            session.terminate()
+        }
+        let begun = false
+        session.ownAll(
+            Events.subscribe(document, "dragover", () => begun = true, {capture: true}),
+            Events.subscribe(document, "dragend", end, {capture: true}),
+            Events.subscribe(document, "drop", () => setTimeout(end)),
+            Events.subscribe(document, "pointermove", () => {if (begun) {end()}}, {capture: true}),
+            Events.subscribe(document, "pointerdown", end, {capture: true})
+        )
+    }
+
     export const isCopy = (event: DragEvent, data: AnyDragData): boolean => event.altKey || data.copy === true
 
     export interface Process {

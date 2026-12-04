@@ -1,9 +1,14 @@
-import {asInstanceOf, int, isDefined, Option} from "@opendaw/lib-std"
+import {asInstanceOf, int, isDefined, Option, panic, Terminable, unitValue, UUID} from "@opendaw/lib-std"
 import {ppqn} from "@opendaw/lib-dsp"
-import {AudioBusBoxAdapter, AudioUnitBoxAdapter, PluginEditorContext, TrackType} from "@opendaw/studio-adapters"
-import {NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
-import {Project} from "@opendaw/studio-core"
+import {Box} from "@opendaw/lib-box"
+import {
+    AudioBusBoxAdapter, AudioFileBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, DeviceBoxUtils, DeviceHost, InstrumentCompositeCellBoxAdapter, InstrumentFactories,
+    NoteLifeCycle, PluginEditorContext, PresetEncoder, TrackType
+} from "@opendaw/studio-adapters"
+import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {PluginPackages, PresetStorage, Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
+import {DragSample} from "@/ui/AnyDragData"
 
 // What a plugin editor reads from and writes to the project, the same for an editor in the page and in a frame
 export namespace PluginProjectQueries {
@@ -46,4 +51,60 @@ export namespace PluginProjectQueries {
                 .map(event => ({position: event.position.getValue(), duration: event.duration.getValue(),
                     pitch: event.pitch.getValue(), velocity: event.velocity.getValue()})), [])
         }))
+
+    // a note played on the unit, held until the returned terminable ends or for `duration`
+    export const audition = (project: Project, unit: AudioUnitBoxAdapter, pitch: int, velocity: unitValue, duration?: ppqn): Terminable => {
+        const {engine} = project
+        if (!isDefined(duration)) {return NoteLifeCycle.start(signal => engine.noteSignal(signal), unit.uuid, pitch, velocity)}
+        engine.noteSignal({type: "note-audition", uuid: unit.uuid, pitch, duration, velocity})
+        return Terminable.Empty
+    }
+
+    // the pad of a Playfield cell the device sits in
+    export const padKey = (deviceHost: DeviceHost): Option<int> => deviceHost.asCompositeCell().flatMap(cell =>
+        cell instanceof InstrumentCompositeCellBoxAdapter && cell.isPad ? Option.wrap(cell.indexField.getValue()) : Option.None)
+
+    // the unit as an instrument preset of the device `boxName`
+    export const savePreset = async (boxName: string, unit: AudioUnitBoxAdapter,
+                                     {uuid, name, description}: { readonly uuid: string, readonly name: string, readonly description: string }) => {
+        const audioUnitBox = unit.box
+        const bytes = PresetEncoder.encode(audioUnitBox, {
+            excludeEffect: (effect: Box) => DeviceBoxUtils.isChainEffectOf(effect, audioUnitBox)
+        })
+        const now = Date.now()
+        const key = PluginPackages.byBoxType(boxName).mapOr(({manifest}) => manifest.key, boxName)
+        const isInstrument = (entry: string): entry is InstrumentFactories.Keys => Object.keys(InstrumentFactories.Named).includes(entry)
+        const device = isInstrument(key) ? key : panic(`${key} is no instrument`)
+        const id = UUID.validateString(uuid) ? uuid : panic(`${uuid} is no uuid`)
+        await PresetStorage.save({category: "instrument", uuid: id, name, device, description, created: now, modified: now}, bytes)
+    }
+
+    export const isAutomated = (unit: AudioUnitBoxAdapter, parameter: AutomatableParameterFieldAdapter): boolean =>
+        unit.tracks.controls(parameter.field).nonEmpty()
+
+    // Create Automation (a value track, unless the parameter has one) or Remove Automation, in one edit
+    export const automate = (project: Project, unit: AudioUnitBoxAdapter, parameter: AutomatableParameterFieldAdapter,
+                             create: boolean): void => {
+        const {tracks} = unit
+        if (create) {
+            project.editing.modify(() => {
+                if (parameter.track.isEmpty()) {tracks.create(TrackType.Value, parameter.field)}
+            })
+        } else {
+            project.editing.modify(() => parameter.track.ifSome(track => tracks.delete(track)))
+        }
+    }
+
+    // the drag of an audio file, as the sample browser starts it
+    export const dragSample = (project: Project, file: AudioFileBox): DragSample => {
+        const info = project.boxAdapters.adapterFor(file, AudioFileBoxAdapter).info
+        return {
+            type: "sample",
+            sample: {
+                uuid: UUID.toString(file.address.uuid), name: file.fileName.getValue(), bpm: 0,
+                duration: file.endInSeconds.getValue(),
+                sample_rate: info.mapOr(({sampleRate}) => sampleRate, 0), origin: "import"
+            }
+        }
+    }
 }

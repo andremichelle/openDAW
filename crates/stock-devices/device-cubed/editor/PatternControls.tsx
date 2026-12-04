@@ -29,10 +29,12 @@ export const PatternControls = ({context, stepRange}: Construct) => {
     const randomize = (options: CubedRandomizeOptions) => context.edit(() => CubedPatterns.randomize(context, options))
     const onRandomClick = (event: MouseEvent) => {
         if (event.shiftKey) {
-            RandomizeDialog.show(context, currentOptions(), followKey, projectKey, options => {
-                randomizeOptions.setValue(options)
-                randomize(options)
-            }, options => randomizeOptions.setValue(options))
+            ui.dialog({headline: "Randomizer", icon: "Random"}, RandomizeDialog.view,
+                RandomizeDialog.encode(currentOptions(), followKey.getValue()), value => RandomizeDialog.output(value).ifSome(output => {
+                    if (output.kind === "follow") {return followKey.setValue(output.value)}
+                    randomizeOptions.setValue(output.options)
+                    if (output.kind === "randomize") {randomize(output.options)}
+                }))
         } else {
             randomize(currentOptions())
         }

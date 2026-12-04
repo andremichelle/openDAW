@@ -13,14 +13,15 @@ import {SamplerZones} from "./SamplerZones"
 const className = Html.adoptStyleSheet(css, "SamplerEditor")
 const headerClassName = Html.adoptStyleSheet(headerCss, "SamplerHeaderButton")
 
+export {SamplerZoneEditor}
+
 // The Sampler's controls area: the voice parameters and the modulation slots, its header opens the sample zone window
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, ui, edit} = context
     const factory = DefaultFactory.of(context)
     const access = SamplerBoxes.accessOf(context)
     const {stacks, highlight} = SamplerVoiceStacks.create(context)
-    const openWindow = (): void => ui.window({title: "Sample Zones", icon: "Waveform", width: 1040, height: 556},
-        windowContext => SamplerZoneEditor(windowContext))
+    const openWindow = (): void => ui.window({title: "Sample Zones", icon: "Waveform", width: 1040, height: 556}, SamplerZoneEditor)
     // 12px makes the button 18px high: at the header's 11px it is 16.5px and sits half a pixel off the icons
     const button = factory.button(<span className={headerClassName}>Editor</span>, openWindow,
         {framed: false, color: "green", activeColor: "bright", pointer: true})

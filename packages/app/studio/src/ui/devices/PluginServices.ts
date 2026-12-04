@@ -1,4 +1,5 @@
-import {DefaultObservableValue, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, isRecord, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginEditorContext, Sample, SampleLoader} from "@opendaw/studio-adapters"
 import {ExternalLib, Project, ResourceStructures, SampleStorage, StructureFile} from "@opendaw/studio-core"
@@ -18,6 +19,12 @@ export namespace PluginServices {
             soundfontReader: async () => {
                 const library = await ExternalLib.Soundfont()
                 return library.status === "resolved" ? Option.wrap((buffer: ArrayBuffer) => library.value(buffer)) : Option.None
+            },
+            openFiles: ({types, multiple}) => Files.open({types: pickerTypes(types), multiple}),
+            saveFile: (buffer, {suggestedName, types}) => Files.save(buffer, {suggestedName, types: pickerTypes(types)}),
+            readSoundfont: async buffer => {
+                const library = await ExternalLib.Soundfont()
+                return library.status === "resolved" ? Option.wrap(library.value(buffer)) : Option.None
             },
             importSample: async (name, arrayBuffer) => {
                 // a tempo of 0 is "none": no detection, these are notes and hits, not loops
@@ -59,6 +66,31 @@ export namespace PluginServices {
     }
 
     // inside an edit: the project's audio file of `sample`, made when there is none
+    const isMime = (value: string): value is `${string}/${string}` => /^[\w.+-]+\/[\w.+*-]+$/.test(value)
+    const isExtension = (value: string): value is `.${string}` => /^\.[\w-]{1,16}$/.test(value)
+
+    // file types a frame sent: the valid ones, the rest left out
+    export const fileTypes = (value: unknown): Array<PluginEditorContext.FileType> => (Array.isArray(value) ? value : [])
+        .slice(0, 16).filter(isRecord).map(({description, accept}) => {
+            const types: Record<`${string}/${string}`, ReadonlyArray<`.${string}`>> = {}
+            if (isRecord(accept)) {
+                Object.entries(accept).slice(0, 16).forEach(([mime, extensions]) => {
+                    if (isMime(mime) && Array.isArray(extensions)) {
+                        types[mime] = extensions.slice(0, 32).filter((extension: unknown): extension is `.${string}` =>
+                            typeof extension === "string" && isExtension(extension))
+                    }
+                })
+            }
+            return {description: typeof description === "string" ? description.slice(0, 256) : "", accept: types}
+        })
+
+    const pickerTypes = (types: Optional<ReadonlyArray<PluginEditorContext.FileType>>): Optional<Array<FilePickerAcceptType>> =>
+        types?.map(({description, accept}) => {
+            const copy: Record<`${string}/${string}`, Array<`.${string}`>> = {}
+            Object.entries(accept).forEach(([mime, extensions]) => {if (isMime(mime)) {copy[mime] = [...extensions]}})
+            return {description, accept: copy}
+        })
+
     export const useSample = ({boxGraph}: Project, sample: Sample): string => {
         const uuid = UUID.parse(sample.uuid)
         return UUID.toString(boxGraph.findBox<AudioFileBox>(uuid).unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {

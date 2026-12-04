@@ -1,5 +1,4 @@
 import {DefaultObservableValue, Errors, isDefined, Option, Optional, panic, RuntimeNotifier} from "@opendaw/lib-std"
-import {Files} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerImport} from "./SamplerImport"
@@ -8,7 +7,7 @@ import {SamplerText} from "./SamplerText"
 
 // Saves a Sampler as a soundfont (.sf2)
 export namespace SamplerExporter {
-    const Types: Array<FilePickerAcceptType> = [{description: "Soundfont", accept: {"application/octet-stream": [".sf2"]}}]
+    const Types: ReadonlyArray<PluginEditorContext.FileType> = [{description: "Soundfont", accept: {"application/octet-stream": [".sf2"]}}]
 
     const stem = (name: string): string => name.replace(/\.[A-Za-z0-9]+$/, "")
 
@@ -54,7 +53,7 @@ export namespace SamplerExporter {
             approveText: "Save"
         })
         if (!approved) {return}
-        await Files.save(buffer, {suggestedName: `${instrument.name}.sf2`, types: Types})
+        await context.services.saveFile(buffer, {suggestedName: `${instrument.name}.sf2`, types: Types})
             .then(() => undefined, (error: unknown) => Errors.isAbort(error) ? undefined : panic(String(error)))
     }
 }

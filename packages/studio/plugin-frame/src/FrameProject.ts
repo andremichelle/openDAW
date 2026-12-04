@@ -1,15 +1,18 @@
 import {
-    DefaultObservableValue, Exec, int, isDefined, Notifier, Option, Optional, panic, Procedure, Provider, Subscription, Terminable,
+    DefaultObservableValue, Errors, Exec, int, JSONValue, isDefined, Notifier, Option, Optional, panic, Procedure, Provider, Subscription, Terminable,
     Terminator, tryCatch
 } from "@opendaw/lib-std"
 import {Events, Shortcut, ShortcutManager} from "@opendaw/lib-dom"
-import {EventCollection, Harmony, ppqn, ValueEvent} from "@opendaw/lib-dsp"
-import {PointerField} from "@opendaw/lib-box"
-import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {AudioData, EventCollection, Harmony, ppqn, ValueEvent} from "@opendaw/lib-dsp"
+import {Address, PointerField} from "@opendaw/lib-box"
+import {Pointers} from "@opendaw/studio-enums"
+import {Peaks, PeaksPainter, SamplePeaks} from "@opendaw/lib-fusion"
+import type {PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
 import {ClipboardPayload} from "@opendaw/plugin-ui"
 import {FrameProtocol} from "./FrameProtocol"
 
 type Valid<T> = PluginEditorContext.Valid<T>
+type AudioFile = { readonly data: FrameProtocol.AudioFile, readonly file: Option<PluginEditorContext.AudioFile> }
 type Stream = { readonly kind: FrameProtocol.StreamKind, readonly procedure: Procedure<Int32Array | Float32Array | number> }
 
 // The studio's project as a frame sees it: the transport, the key and chord tracks and the unit mirrored from the studio,
@@ -32,6 +35,15 @@ export class FrameProject {
     readonly #watched: Set<string>
     readonly #shortcuts: ReadonlyMap<string, Shortcut>
     readonly #grooves: Map<string, FrameProtocol.Groove>
+    readonly #sidechains: Map<string, FrameProtocol.Sidechain>
+    readonly #audioFiles: Map<string, AudioFile>
+    // the last states of a watched audio file: the file, then its latest loading state
+    readonly #audioStates: Map<string, Array<PluginEditorContext.AudioFileState>>
+    readonly #audioObservers: Map<string, Set<Procedure<PluginEditorContext.AudioFileState>>>
+    readonly #notes: { on: ReadonlySet<int>, notifier: Notifier<void> }
+    readonly #libraries: Map<string, ReadonlyArray<FrameProtocol.MenuData>>
+    readonly #dialogs: Map<int, Procedure<JSONValue>>
+    readonly #requests: Map<int, Procedure<FrameProtocol.HostMessage>>
     readonly #state: {
         nextBar: Optional<ppqn>, keys: Omit<FrameProtocol.Keys, "type">, chords: Omit<FrameProtocol.Chords, "type">,
         unit: Omit<FrameProtocol.Unit, "type">, tempo: { bpm: number, events: Option<EventCollection<ValueEvent>> }, ids: int
@@ -53,13 +65,21 @@ export class FrameProject {
         this.#clipboard = new Map()
         this.#watched = new Set()
         this.#grooves = new Map()
+        this.#sidechains = new Map()
+        this.#audioFiles = new Map()
+        this.#audioStates = new Map()
+        this.#audioObservers = new Map()
+        this.#notes = {on: new Set(), notifier: new Notifier()}
+        this.#libraries = new Map()
+        this.#dialogs = new Map()
+        this.#requests = new Map()
         this.#shortcuts = new Map(shortcuts.flatMap(({id, shortcut}): ReadonlyArray<readonly [string, Shortcut]> =>
             Shortcut.fromJSON(shortcut).mapOr(each => [[id, each]], [])))
         this.#state = {
             nextBar: undefined,
             keys: {enabled: false, key: Harmony.DefaultKey, events: []},
             chords: {enabled: false, events: []},
-            unit: {noteNames: [], hasNotesTrack: false, selectedNotes: undefined},
+            unit: {noteNames: [], hasNotesTrack: false, selectedNotes: undefined, automated: [], padKey: undefined},
             tempo: {bpm: 120, events: Option.None},
             ids: 0
         }
@@ -109,6 +129,209 @@ export class FrameProject {
             }
         }
         return entries.map((entry, index) => entryOf(entry, [index]))
+    }
+
+    sidechainLabel(pointer: PluginEditorContext.Pointer): Option<string> {
+        return Option.wrap(this.#sidechainOf(pointer).label)
+    }
+
+    // the sources a sidechain pointer can listen to, choosing one refers the replica's pointer and runs `select` in one edit
+    sidechainEntries(pointer: PluginEditorContext.Pointer, select: Optional<Exec>, edit: Procedure<Exec>)
+        : ReadonlyArray<PluginEditorContext.MenuEntry> {
+        const field = FrameProject.#fieldOf(pointer)
+        const entryOf = (source: FrameProtocol.SidechainSource): PluginEditorContext.MenuEntry => {
+            switch (source.type) {
+                case "header":
+                    return {label: source.label, header: {icon: "OpenDAW", color: source.color}}
+                case "group":
+                    return {label: source.label, children: () => source.children.map(entryOf)}
+                case "source": {
+                    const address = Address.reconstruct(source.address)
+                    return {
+                        label: source.label, checked: field.targetAddress.mapOr(other => other.equals(address), false),
+                        action: () => edit(() => {
+                            select?.()
+                            field.targetAddress = Option.wrap(address)
+                        })
+                    }
+                }
+            }
+        }
+        return this.#sidechainOf(pointer).sources.map(entryOf)
+    }
+
+    audioFileSeconds(pointer: PluginEditorContext.Pointer): Option<number> {
+        return this.#audioFileOf(pointer).flatMap(({data: {seconds}}) => Option.wrap(seconds))
+    }
+
+    audioFile(pointer: PluginEditorContext.Pointer): Option<PluginEditorContext.AudioFile> {
+        return this.#audioFileOf(pointer).flatMap(({file}) => file)
+    }
+
+    // the studio loads the file while it is watched and sends its states, a new observer gets the last ones first
+    subscribeAudioFile(pointer: PluginEditorContext.Pointer, observer: Procedure<PluginEditorContext.AudioFileState>): Subscription {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const observers = this.#audioObservers.get(key) ?? new Set()
+        if (observers.size === 0) {
+            this.#audioObservers.set(key, observers)
+            this.#send({type: "audio-file-watch", key, watch: true})
+        }
+        observers.add(observer)
+        this.#audioStates.get(key)?.forEach(state => observer(state))
+        return Terminable.create(() => {
+            observers.delete(observer)
+            if (observers.size > 0) {return}
+            this.#audioObservers.delete(key)
+            this.#audioStates.delete(key)
+            this.#send({type: "audio-file-watch", key, watch: false})
+        })
+    }
+
+    // a folder of the sample library loading into an audio file pointer, the studio sends its entries once it has them
+    libraryMenu(pointer: PluginEditorContext.Pointer, path: ReadonlyArray<string>, separatorBefore: Optional<boolean>)
+        : PluginEditorContext.MenuEntry {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const joined = path.join("/")
+        const libraryKey = `${key}|${joined}`
+        if (!this.#libraries.has(libraryKey)) {
+            this.#libraries.set(libraryKey, [{label: "Loading...", selectable: false}])
+            this.#send({type: "library-watch", key, path})
+        }
+        const entryOf = (data: FrameProtocol.MenuData, choice: ReadonlyArray<int>): PluginEditorContext.MenuEntry => {
+            const {label, checked, selectable, children, action} = data
+            return {
+                label, checked, selectable,
+                children: isDefined(children) ? () => children.map((child, index) => entryOf(child, [...choice, index])) : undefined,
+                action: isDefined(action) ? () => this.#send({type: "library-choose", key, path: joined, choice}) : undefined
+            }
+        }
+        return {
+            label: path.at(-1) ?? "Library", separatorBefore,
+            children: () => (this.#libraries.get(libraryKey) ?? []).map((entry, index) => entryOf(entry, [index]))
+        }
+    }
+
+    sampleFrames(pointer: PluginEditorContext.Pointer): Promise<Option<AudioData>> {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const {promise, resolve} = Promise.withResolvers<Option<AudioData>>()
+        this.#request(id => this.#send({type: "sample-frames", id, key}), answer => {
+            if (answer.type !== "frames") {return}
+            resolve(Option.wrap(answer.frames).map(({sampleRate, numberOfFrames, channels}) => {
+                const data = AudioData.create(sampleRate, numberOfFrames, channels.length)
+                channels.forEach((channel, index) => data.frames[index].set(channel))
+                return data
+            }))
+        })
+        return promise
+    }
+
+    // the studio's sample services, answered with the samples they made
+    services(ask: Procedure<int>): Promise<ReadonlyArray<Sample>> {
+        const {promise, resolve, reject} = Promise.withResolvers<ReadonlyArray<Sample>>()
+        this.#request(ask, answer => {
+            if (answer.type !== "service-result") {return}
+            if (isDefined(answer.error)) {reject(new Error(answer.error))} else {resolve(answer.samples)}
+        })
+        return promise
+    }
+
+    readSoundfont(data: ArrayBuffer): Promise<Option<SoundfontBank.Bank>> {
+        const {promise, resolve, reject} = Promise.withResolvers<Option<SoundfontBank.Bank>>()
+        this.#request(id => this.#send({type: "read-soundfont", id, data}), answer => {
+            if (answer.type !== "soundfont") {return}
+            if (isDefined(answer.error)) {reject(new Error(answer.error))} else {resolve(Option.wrap(answer.bank))}
+        })
+        return promise
+    }
+
+    openFiles({types, multiple}: Parameters<PluginEditorContext.Services["openFiles"]>[0]): Promise<ReadonlyArray<File>> {
+        return this.#files(id => this.#send({type: "open-files", id, types: types ?? [], multiple: multiple === true}))
+            .then(answer => answer.files)
+    }
+
+    saveFile(data: ArrayBuffer, {suggestedName, types}: Parameters<PluginEditorContext.Services["saveFile"]>[1]): Promise<string> {
+        return this.#files(id => this.#send({type: "save-file", id, data, suggestedName, types: types ?? []}))
+            .then(answer => answer.name)
+    }
+
+    // the studio runs the worker, a call aborted here is rejected at once and the studio aborts it too
+    wasmWorker(file: string): PluginEditorContext.WasmWorker {
+        const worker = this.#state.ids++
+        this.#send({type: "worker-start", worker, file})
+        return {
+            call: (method, input, {maxResultBytes, signal}) => {
+                if (signal?.aborted === true) {return Promise.reject(signal.reason)}
+                const {promise, resolve, reject} = Promise.withResolvers<ArrayBuffer>()
+                const call = {id: -1}
+                const abort = (): void => {
+                    this.#requests.delete(call.id)
+                    this.#send({type: "worker-abort", id: call.id})
+                    reject(signal?.reason)
+                }
+                this.#request(id => {
+                    call.id = id
+                    this.#send({type: "worker-call", worker, id, method, input, maxResultBytes})
+                }, answer => {
+                    signal?.removeEventListener("abort", abort)
+                    if (answer.type !== "worker-result") {return}
+                    if (isDefined(answer.output)) {resolve(answer.output)} else {reject(new Error(answer.error ?? `${file} failed`))}
+                })
+                signal?.addEventListener("abort", abort, {once: true})
+                return promise
+            },
+            terminate: () => this.#send({type: "worker-end", worker})
+        }
+    }
+
+    // the studio opens the view `name` in a dialog, what it sends arrives at `receive`
+    dialog({headline, icon, growWidth}: PluginEditorContext.DialogHead, name: string, input: JSONValue, receive: Procedure<JSONValue>): void {
+        const id = this.#state.ids++
+        this.#dialogs.set(id, receive)
+        this.#send({type: "dialog", id, name, headline, icon, growWidth: growWidth === true, input})
+    }
+
+    isAutomated(key: string): boolean {return this.#state.unit.automated.includes(key)}
+
+    padKey(): Option<int> {return Option.wrap(this.#state.unit.padKey)}
+
+    audition(pitch: int, velocity: number, duration: Optional<ppqn>): Terminable {
+        const id = this.#state.ids++
+        this.#send({type: "audition", id, pitch, velocity, duration})
+        return isDefined(duration) ? Terminable.Empty : Terminable.create(() => this.#send({type: "audition-stop", id}))
+    }
+
+    isNoteOn(key: int): boolean {return this.#notes.on.has(key)}
+
+    // the studio sends the sounding notes while anyone listens
+    subscribeToNotes(observer: Exec): Subscription {
+        if (this.#notes.notifier.isEmpty()) {this.#send({type: "notes-watch", watch: true})}
+        const subscription = this.#notes.notifier.subscribe(observer)
+        return Terminable.create(() => {
+            subscription.terminate()
+            if (this.#notes.notifier.isEmpty()) {this.#send({type: "notes-watch", watch: false})}
+        })
+    }
+
+    savePreset({uuid, name, description}: { readonly uuid: string, readonly name: string, readonly description: string }): Promise<void> {
+        const {promise, resolve, reject} = Promise.withResolvers<void>()
+        this.#request(id => this.#send({type: "save-preset", id, uuid, name, description}), message => {
+            if (message.type !== "preset-saved") {return}
+            if (isDefined(message.error)) {reject(new Error(message.error))} else {resolve()}
+        })
+        return promise
+    }
+
+    select<T>({headline, message, choices, okText}: {
+        readonly headline: string, readonly message: string,
+        readonly choices: ReadonlyArray<{ readonly text: string, readonly value: T }>, readonly okText?: string
+    }): Promise<Option<T>> {
+        const {promise, resolve} = Promise.withResolvers<Option<T>>()
+        this.#request(id => this.#send({type: "select", id, headline, message, choices: choices.map(({text}) => text), okText}),
+            answer => {
+                if (answer.type !== "select-result") {return}
+                resolve(Option.wrap(isDefined(answer.index) ? choices.at(answer.index)?.value : undefined))
+            })
+        return promise
     }
 
     selectedNotes(): Option<PluginEditorContext.Notes> {return Option.wrap(this.#state.unit.selectedNotes)}
@@ -229,14 +452,63 @@ export class FrameProject {
                 return true
             }
             case "unit": {
-                const {noteNames, hasNotesTrack, selectedNotes} = message
-                this.#state.unit = {noteNames, hasNotesTrack, selectedNotes}
+                const {noteNames, hasNotesTrack, selectedNotes, automated, padKey} = message
+                this.#state.unit = {noteNames, hasNotesTrack, selectedNotes, automated, padKey}
+                return true
+            }
+            case "dialog-output":
+                this.#dialogs.get(message.id)?.(message.value)
+                return true
+            case "library":
+                this.#libraries.set(`${message.key}|${message.path}`, message.entries)
+                return true
+            case "notes":
+                this.#notes.on = new Set(message.on)
+                this.#notes.notifier.notify()
+                return true
+            case "select-result":
+            case "frames":
+            case "service-result":
+            case "soundfont":
+            case "files-result":
+            case "worker-result":
+            case "preset-saved": {
+                const answer = this.#requests.get(message.id)
+                this.#requests.delete(message.id)
+                answer?.(message)
                 return true
             }
             case "grooves":
                 this.#grooves.clear()
                 message.grooves.forEach(groove => this.#grooves.set(groove.key, groove))
                 return true
+            case "sidechains":
+                this.#sidechains.clear()
+                message.sidechains.forEach(sidechain => this.#sidechains.set(sidechain.key, sidechain))
+                return true
+            case "audio-file": {
+                const {key, name, info, peaks} = message
+                const decoded = Option.wrap(peaks).map(({stages, data, numFrames, numChannels}) => new SamplePeaks(
+                    stages.map(({shift, numPeaks, dataOffset}) => new Peaks.Stage(shift, numPeaks, dataOffset)), data, numFrames, numChannels))
+                const file: Option<PluginEditorContext.AudioFile> = Option.wrap(name).map(fileName => ({
+                    name: fileName, info: Option.wrap(info),
+                    peaks: decoded.map(each => ({
+                        numFrames: each.numFrames, numChannels: each.numChannels,
+                        paint: (context, channel, layout) => PeaksPainter.renderPixelStrips(context, each, channel, layout)
+                    }))
+                }))
+                this.#audioFiles.set(key, {data: message, file})
+                return true
+            }
+            case "audio-file-state": {
+                const {key, state} = message
+                if (!this.#audioObservers.has(key)) {return true}
+                const states = this.#audioStates.get(key) ?? []
+                if (state.type === "none" || state.type === "file") {states.splice(0, states.length, state)} else {states.splice(1, 1, state)}
+                this.#audioStates.set(key, states)
+                this.#audioObservers.get(key)?.forEach(observer => observer(state))
+                return true
+            }
             case "updated":
                 this.#updates.notify()
                 return true
@@ -269,9 +541,42 @@ export class FrameProject {
         this.#streams.clear()
     }
 
+    static #fieldOf(pointer: PluginEditorContext.Pointer): PointerField {
+        return pointer instanceof PointerField ? pointer : panic("The pointer is no field of this plugin")
+    }
+
     #grooveOf(pointer: PluginEditorContext.Pointer): FrameProtocol.Groove {
-        const field = pointer instanceof PointerField ? pointer : panic("The pointer is no field of this plugin")
+        const field = FrameProject.#fieldOf(pointer)
         return this.#grooves.get(field.address.toString()) ?? panic(`${field.fieldName} points at no groove`)
+    }
+
+    #sidechainOf(pointer: PluginEditorContext.Pointer): FrameProtocol.Sidechain {
+        const field = FrameProject.#fieldOf(pointer)
+        return this.#sidechains.get(field.address.toString()) ?? panic(`${field.fieldName} is no sidechain pointer`)
+    }
+
+    #audioFileOf(pointer: PluginEditorContext.Pointer): Option<AudioFile> {
+        const field = FrameProject.#fieldOf(pointer)
+        if (field.pointerType !== Pointers.AudioFile) {return panic(`${field.fieldName} is no audio file pointer`)}
+        return Option.wrap(this.#audioFiles.get(field.address.toString()))
+    }
+
+    // a cancelled picker rejects with an AbortError, as it does in the studio
+    #files(ask: Procedure<int>): Promise<Extract<FrameProtocol.HostMessage, { type: "files-result" }>> {
+        const {promise, resolve, reject} = Promise.withResolvers<Extract<FrameProtocol.HostMessage, { type: "files-result" }>>()
+        this.#request(ask, answer => {
+            if (answer.type !== "files-result") {return}
+            if (answer.aborted) {return reject(Errors.AbortError)}
+            if (isDefined(answer.error)) {return reject(new Error(answer.error))}
+            resolve(answer)
+        })
+        return promise
+    }
+
+    #request(ask: Procedure<int>, answer: Procedure<FrameProtocol.HostMessage>): void {
+        const id = this.#state.ids++
+        this.#requests.set(id, answer)
+        ask(id)
     }
 
     #watch(type: string): void {

@@ -1,4 +1,8 @@
-import {isDefined} from "@opendaw/lib-std"
+import {EmptyExec, isDefined, panic} from "@opendaw/lib-std"
+import {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PluginPackages} from "@opendaw/studio-core"
+import {WasmWorker} from "@opendaw/lib-wasm-worker"
+import WasmWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 
 // The wasm modules of plugin editors' workers, compiled once per url, a failed compile is tried again
 export namespace EditorWorkers {
@@ -14,5 +18,17 @@ export namespace EditorWorkers {
         module.catch(() => compiled.delete(url))
         compiled.set(url, module)
         return module
+    }
+
+    // the editor worker `file` of the plugin of `boxName`, it must be one its manifest lists
+    export const start = (boxName: string, file: string): PluginEditorContext.WasmWorker => {
+        const plugin = PluginPackages.byBoxType(boxName).unwrap(`${boxName} is no plugin`)
+        if (!(plugin.manifest.editorWorkers ?? []).includes(file)) {return panic(`${boxName}: '${file}' is no editor worker`)}
+        const started = compile(plugin.url(file))
+            .then(module => WasmWorker.create({name: file, module, endpoint: WasmWorker.fromUrl(WasmWorkerUrl, file)}))
+        return {
+            call: (method, input, options) => started.then(worker => worker.call(method, input, options)),
+            terminate: () => {started.then(worker => worker.terminate(), EmptyExec)}
+        }
     }
 }

@@ -1,11 +1,12 @@
 import {
-    asDefined, asInstanceOf, DefaultObservableValue, Exec, isDefined, Optional, panic, Procedure, Terminator
+    asDefined, asInstanceOf, DefaultObservableValue, EmptyExec, EmptyProcedure, Exec, Func, isDefined, JSONValue, Option, Optional,
+    panic, Procedure, Terminator, UUID
 } from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
 import {
-    BooleanField, DeviceSchemaBox, Field, Float32Field, Int32Field, PointerField, PointerTypes, PrimitiveField, SchemaBox, StringField
+    Address, BooleanField, DeviceSchemaBox, Field, Float32Field, Int32Field, PointerField, PointerTypes, PrimitiveField, SchemaBox, StringField
 } from "@opendaw/lib-box"
-import {PluginBoxes, PluginEditorContext, SchemaParameters} from "@opendaw/studio-adapters"
+import {PluginBoxes, PluginEditorContext, type Sample, SchemaParameters} from "@opendaw/studio-adapters"
 import {ControlSourceIndicator, DefaultTheme, Edits, RelativeUnitValueDragging, UiHost} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
 import {FrameProtocol} from "./FrameProtocol"
@@ -13,6 +14,7 @@ import {FrameParameter} from "./FrameParameter"
 import {FrameReplica} from "./FrameReplica"
 import {FrameOverlays} from "./FrameOverlays"
 import {FrameProject} from "./FrameProject"
+import {DropKind, FrameDrops} from "./FrameDrops"
 
 type Construct = {
     readonly lifecycle: Terminator
@@ -22,9 +24,15 @@ type Construct = {
     readonly parameters: FrameContext.Parameters
     readonly project: FrameProject
     readonly sampleRate: number
+    readonly development: boolean
     readonly fontFamily: string
     readonly send: Procedure<FrameProtocol.FrameMessage>
     readonly overlays: FrameOverlays
+    readonly drops: FrameDrops
+    // the editor module once loaded, a dialog's or window's view is one of its exports
+    readonly exports: { module: Option<object> }
+    // a scope's context adds nothing to the device menu, as in the studio
+    readonly root: boolean
 }
 
 // The editor context inside a frame: reads the replica, edits it and sends the edit to the studio
@@ -51,8 +59,8 @@ export namespace FrameContext {
         return {numbers, booleans}
     }
 
-    export const create = ({lifecycle, replica, box, ownTypes, parameters, project, sampleRate, fontFamily, send, overlays}: Construct)
-        : PluginEditorContext => {
+    export const create = (construct: Construct): PluginEditorContext => {
+        const {lifecycle, replica, box, ownTypes, parameters, project, sampleRate, development, fontFamily, send, overlays, drops, exports, root} = construct
         const ownerOf = (owner: Optional<PluginEditorContext.Box>): SchemaBox => !isDefined(owner) ? box
             : owner instanceof SchemaBox && (owner === box || ownTypes.includes(owner.name)) ? owner : panic(`${owner.name} is no box of this plugin`)
         const fieldOf = (name: string, owner: Optional<PluginEditorContext.Box>): Field => PluginBoxes.fieldAt(ownerOf(owner), name)
@@ -64,18 +72,35 @@ export namespace FrameContext {
             const field = PluginBoxes.fieldAt(box, path)
             return list.find(parameter => parameter.field === field) ?? panic(`'${path}' is no parameter of ${box.name}`)
         }
-        const edit = (procedure: Exec, mark: boolean = true): void => replica.record(procedure).ifSome(({tasks, positions}) => {
-            if (tasks.length === 0) {return}
-            send({type: "transaction", tasks, mark, positions: Array.from(positions, ([key, position]) => ({key, position}))})
-        })
+        // the audio files an edit uses and releases, sent with it
+        const files = {samples: new Map<string, Sample>(), releases: new Set<string>()}
+        const edit = (procedure: Exec, mark: boolean = true): void => {
+            if (!replica.graph.inTransaction()) {
+                files.samples.clear()
+                files.releases.clear()
+            }
+            replica.record(procedure).ifSome(({tasks, positions}) => {
+                const samples = Array.from(files.samples.values())
+                const releases = Array.from(files.releases)
+                if (tasks.length === 0 && releases.length === 0) {return}
+                send({type: "transaction", tasks, mark, positions: Array.from(positions, ([key, position]) => ({key, position})), samples, releases})
+            })
+        }
         const mark = (): void => send({type: "mark"})
         const revert = (): void => send({type: "revert"})
         const edits = Edits.of({edit, mark, revert})
         const mapMode = new DefaultObservableValue(false)
         const keyOf = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>): string =>
             parameter instanceof FrameParameter ? parameter.key : panic(`${parameter.name} is no parameter of ${box.name}`)
+        const pointerOf = (pointer: PluginEditorContext.Pointer): PointerField =>
+            pointer instanceof PointerField ? pointer : panic("The pointer is no field of this plugin")
+        const pointerKeyOf = (pointer: PluginEditorContext.Pointer): string => pointerOf(pointer).address.toString()
         const isBooleanParameter = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>)
             : parameter is PluginEditorContext.Parameter<boolean> => typeof parameter.getValue() === "boolean"
+        const boxes = PluginBoxes.access(replica.graph, ownTypes)
+        const exportOf = (view: unknown): string => exports.module.flatMap(module => Option.wrap(Object.entries(module)
+            .find(([name, value]) => name !== "default" && value === view)).map(([name]) => name))
+            .unwrap("A dialog's or window's view in a frame is an export of the editor module")
         const context: PluginEditorContext = {
             lifecycle,
             box,
@@ -94,11 +119,26 @@ export namespace FrameContext {
                 soundfont: () => unavailable("ui.soundfont"),
                 neuralAmpModel: () => unavailable("ui.neuralAmpModel"),
                 openMenu: (anchor, entries) => {overlays.openMenu(anchor, entries)},
-                sidechainEntries: () => unavailable("ui.sidechainEntries"),
+                sidechainEntries: (pointer, select) => project.sidechainEntries(pointer, select, procedure => edit(procedure)),
                 sampleDropZone: () => unavailable("ui.sampleDropZone"),
-                libraryMenu: () => unavailable("ui.libraryMenu"),
-                sampleTarget: () => unavailable("ui.sampleTarget"),
-                deviceMenu: () => unavailable("ui.deviceMenu"),
+                libraryMenu: (pointer, path, options) => project.libraryMenu(pointer, path, options?.separatorBefore),
+                sampleTarget: (pointer, {drop, browse, menu}) => {
+                    const field = pointerOf(pointer)
+                    const key = field.address.toString()
+                    const target = (action: "drop" | "browse" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
+                        send({type: "sample-target", key, action, files, shift})
+                    lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
+                        (event, _kind, files) => target("drop", files, event.shiftKey)))
+                    if (isDefined(browse)) {lifecycle.own(Events.subscribe(browse, "click", () => target("browse", [], false)))}
+                    if (isDefined(menu)) {
+                        lifecycle.own(overlays.contextMenu(menu, () => ({
+                            type: "entries", entries: [{
+                                label: "Remove Sample", selectable: field.nonEmpty(), action: () => target("remove", [], false)
+                            }]
+                        })))
+                    }
+                },
+                deviceMenu: (entries, options) => {if (root) {overlays.deviceMenu(entries, options?.last === true)}},
                 parameter: (element, parameter, options) => {
                     const key = keyOf(parameter)
                     const flip = (target: PluginEditorContext.Parameter<boolean>): HTMLElement => {
@@ -123,7 +163,12 @@ export namespace FrameContext {
                 choice: (element, target, value) => Events.subscribe(element, "click", () => edit(() => target.setValue(value))),
                 menu: (element, entries) => overlays.menuToggle(element, entries),
                 floatingInput: (anchor, value, options) => overlays.floatingInput(anchor, value, options),
-                automationEntries: () => unavailable("ui.automationEntries"),
+                automationEntries: parameter => {
+                    const key = keyOf(parameter)
+                    return [project.isAutomated(key)
+                        ? {label: "Remove Automation", action: () => send({type: "automation", key, create: false})}
+                        : {label: "Create Automation", action: () => send({type: "automation", key, create: true})}]
+                },
                 contextMenu: (element, entries, exclusive) =>
                     overlays.contextMenu(element, client => ({type: "entries", entries: entries(client)}), exclusive),
                 tooltip: (element, text) => UiHost.get().tooltip(element, () => {
@@ -131,12 +176,38 @@ export namespace FrameContext {
                     return {clientX: rect.left, clientY: rect.bottom + 8, text: text()}
                 }),
                 grooveEditor: () => unavailable("ui.grooveEditor"),
-                notify: () => unavailable("ui.notify"),
-                sampleDrop: () => unavailable("ui.sampleDrop"),
-                window: () => unavailable("ui.window"),
-                header: () => unavailable("ui.header"),
-                sampleSource: () => unavailable("ui.sampleSource"),
-                dialog: () => unavailable("ui.dialog"),
+                notify: (message, icon) => send({type: "notify", message, icon}),
+                sampleDrop: (target, highlight, locate) => drops.target(target, highlight,
+                    (kind: DropKind) => kind === "sample" || kind === "file" || (kind === "soundfont" && drops.soundfonts),
+                    (event, kind, files) => {
+                        if (kind === "soundfont") {return drops.samples([], EmptyProcedure)}
+                        drops.samples(files, locate(event))
+                    }),
+                window: ({title, icon, width, height}, content) =>
+                    send({type: "window", name: exportOf(content), title, icon, width, height}),
+                header: element => {if (root) {overlays.header(element)}},
+                sampleSource: (element, pointer) => {
+                    element.draggable = true
+                    return Events.subscribe(element, "dragstart", (event: DragEvent) => {
+                        const field = pointer()
+                        const transfer = event.dataTransfer
+                        if (!isDefined(field) || !isDefined(transfer) || pointerOf(field).isEmpty()) {
+                            event.preventDefault()
+                            return
+                        }
+                        transfer.setData("application/json", "{custom: true}")
+                        transfer.effectAllowed = "copyMove"
+                        send({type: "sample-source", key: pointerOf(field).address.toString()})
+                    })
+                },
+                dialog: (spec: PluginEditorContext.Dialog | PluginEditorContext.DialogHead,
+                         content: Func<PluginEditorContext, HTMLElement> | PluginEditorContext.DialogView,
+                         input?: JSONValue, receive?: Procedure<JSONValue>): void => {
+                    if (Array.isArray(Reflect.get(spec, "buttons"))) {
+                        return panic("A dialog in a frame shows a view: ui.dialog(head, view, input, receive)")
+                    }
+                    project.dialog(spec, exportOf(content), input ?? null, value => receive?.(value))
+                },
                 isParameter: (target): target is PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean> =>
                     target instanceof FrameParameter,
                 isValue: (target): target is PluginEditorContext.Value<number> | PluginEditorContext.Value<boolean> | PluginEditorContext.Value<string> =>
@@ -147,16 +218,16 @@ export namespace FrameContext {
             theme: DefaultTheme.of(fontFamily),
             project: {
                 isPlaying: project.isPlaying,
-                sidechainLabel: () => unavailable("project.sidechainLabel"),
+                sidechainLabel: pointer => project.sidechainLabel(pointer),
                 keyAt: position => project.keyAt(position),
                 subscribeToKeys: observer => project.subscribeToKeys(observer),
                 chordAt: position => project.chordAt(position),
                 subscribeToChords: observer => project.subscribeToChords(observer),
                 grooveName: pointer => project.grooveName(pointer),
-                override: () => unavailable("project.override"),
-                audioFileSeconds: () => unavailable("project.audioFileSeconds"),
-                audioFile: () => unavailable("project.audioFile"),
-                subscribeAudioFile: () => unavailable("project.subscribeAudioFile"),
+                override: (key, value) => send({type: "override", key, value}),
+                audioFileSeconds: pointer => project.audioFileSeconds(pointer),
+                audioFile: pointer => project.audioFile(pointer),
+                subscribeAudioFile: (pointer, observer) => project.subscribeAudioFile(pointer, observer),
                 sampleRate,
                 position: project.position,
                 nextBar: () => project.nextBar(),
@@ -166,38 +237,60 @@ export namespace FrameContext {
                     (values): values is Float32Array => values instanceof Float32Array),
                 float: (key, procedure) => project.stream("float", key, procedure,
                     (value): value is number => typeof value === "number"),
-                audition: () => unavailable("project.audition"),
-                savePreset: () => unavailable("project.savePreset"),
-                padKey: () => unavailable("project.padKey"),
+                audition: (pitch, velocity, duration) => project.audition(pitch, velocity, duration),
+                savePreset: spec => project.savePreset(spec),
+                padKey: () => project.padKey(),
                 tempoAt: position => project.tempoAt(position),
                 subscribeToTempo: observer => project.subscribeToTempo(observer),
                 noteName: note => project.noteName(note),
                 subscribeToUpdates: observer => project.subscribeToUpdates(observer),
-                isNoteOn: () => unavailable("project.isNoteOn"),
-                subscribeToNotes: () => unavailable("project.subscribeToNotes"),
+                isNoteOn: key => project.isNoteOn(key),
+                subscribeToNotes: observer => project.subscribeToNotes(observer),
                 bpm: project.bpm,
-                previewSample: () => unavailable("project.previewSample"),
-                stopPreview: () => unavailable("project.stopPreview"),
-                useSample: () => unavailable("project.useSample"),
-                sampleFrames: () => unavailable("project.sampleFrames"),
+                previewSample: pointer => send({type: "preview-sample", key: pointerKeyOf(pointer)}),
+                stopPreview: () => send({type: "stop-preview"}),
+                useSample: sample => {
+                    files.samples.set(sample.uuid, sample)
+                    return sample.uuid
+                },
+                sampleFrames: pointer => project.sampleFrames(pointer),
                 exportNotes: (name, duration, notes, target) => project.exportNotes(name, duration, notes, target),
                 selectedNotes: () => project.selectedNotes()
             },
-            boxes: {...PluginBoxes.access(replica.graph, ownTypes), releaseSample: () => unavailable("boxes.releaseSample")},
+            boxes: {
+                ...boxes,
+                // an audio file is no box of the replica, the studio checks the target
+                refer: (pointer, target) => {
+                    if (typeof target === "string" && replica.graph.findBox(UUID.parse(target)).isEmpty()) {
+                        pointerOf(pointer).targetAddress = Option.wrap(Address.compose(UUID.parse(target)))
+                    } else {
+                        boxes.refer(pointer, target)
+                    }
+                },
+                releaseSample: uuid => {files.releases.add(uuid)}
+            },
             clipboard: project.clipboard,
             shortcuts: project.shortcuts,
             services: {
-                select: () => unavailable("services.select"),
-                soundfontReader: () => unavailable("services.soundfontReader"),
-                importSample: () => unavailable("services.importSample"),
-                fileSamples: () => unavailable("services.fileSamples"),
-                importFiles: () => unavailable("services.importFiles")
+                select: spec => project.select(spec),
+                soundfontReader: () => panic("services.soundfontReader returns a parser, in a frame use services.readSoundfont"),
+                readSoundfont: data => project.readSoundfont(data),
+                openFiles: options => project.openFiles(options),
+                saveFile: (data, options) => project.saveFile(data, options),
+                importSample: (name, data) => project.services(id => send({type: "import-sample", id, name, data}))
+                    .then(samples => samples.at(0) ?? panic(`${name} was not imported`)),
+                fileSamples: (folder, samples) => project.services(id => send({type: "file-samples", id, folder, samples})).then(EmptyExec),
+                importFiles: files => project.services(id => send({type: "import-files", id, files}))
             },
             edit,
             mark,
             revert,
-            wasmWorker: () => unavailable("wasmWorker"),
-            scope: () => unavailable("scope")
+            development,
+            wasmWorker: file => lifecycle.own(project.wasmWorker(file)),
+            scope: () => {
+                const scope = lifecycle.own(new Terminator())
+                return {context: create({...construct, lifecycle: scope, root: false}), terminate: () => scope.terminate()}
+            }
         }
         return context
     }

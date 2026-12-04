@@ -3,7 +3,7 @@ import {
     Arrays, clamp, EmptyExec, Errors, Exec, int, isDefined, isNull, Notifier, Option, Optional, Point, Procedure, Provider, RuntimeNotifier, Subscription, Terminable, Terminator
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Events, Files, Html, Keyboard} from "@opendaw/lib-dom"
+import {Events, Html, Keyboard} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
 
 import type {PluginEditorContext, Sample} from "@opendaw/studio-adapters"
@@ -92,7 +92,7 @@ const MaxKey = SamplerZoneMap.NumKeys - 1
 const {RoundRobinNames, TriggerNames} = SamplerDevice
 const MarkerReach = 6
 const ClickReach = 3
-const WavFiles: OpenFilePickerOptions = {types: [{description: "wav-file", accept: {"audio/wav": [".wav"]}}], multiple: true}
+const WavFiles: Parameters<PluginEditorContext.Services["openFiles"]>[0] = {types: [{description: "wav-file", accept: {"audio/wav": [".wav"]}}], multiple: true}
 
 const {numberIn} = SamplerValueLabel
 // The content of the sample zone window: the key × velocity map with its piano, the groups, sample zones and
@@ -550,7 +550,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         refresh.notify()
     }
     const browse = async (): Promise<void> => {
-        const opened = await Files.open(WavFiles).then(files => Option.wrap(files), (error: unknown) =>
+        const opened = await context.services.openFiles(WavFiles).then(files => Option.wrap(files), (error: unknown) =>
             Errors.isAbort(error) ? Option.None : Promise.reject(error))
         if (opened.isEmpty()) {return}
         added(addSamples(state.shownGroup, await context.services.importFiles(opened.unwrap())))

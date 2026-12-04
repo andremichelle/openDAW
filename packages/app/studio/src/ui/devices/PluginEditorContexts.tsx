@@ -1,9 +1,10 @@
 import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
 import {
     asInstanceOf,
-    EmptyExec,
     Exec,
+    Func,
     isDefined,
+    JSONValue,
     Lifecycle,
     Option,
     Optional,
@@ -15,11 +16,10 @@ import {
     Terminator,
     UUID
 } from "@opendaw/lib-std"
-import {Clipboard, deferNextFrame, Events, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
+import {Browser, Clipboard, deferNextFrame, Events, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
     BooleanField,
-    Box,
     DeviceSchemaBox,
     Field,
     InstrumentDeviceSchemaBox,
@@ -32,25 +32,24 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
-    SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
+    AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceHost, Grooves, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    SchemaParameters} from "@opendaw/studio-adapters"
 import {
     ClipboardEntry,
     ClipboardManager,
     ContextMenu,
     MenuItem,
-    PluginPackages,
-    PresetStorage
+    PluginPackages
 } from "@opendaw/studio-core"
 import {AudioFileBox} from "@opendaw/studio-boxes"
-import {Dialog} from "@/ui/components/Dialog"
 import {PluginServices} from "@/ui/devices/PluginServices"
 import {PluginWindows} from "@/ui/devices/PluginWindows"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData, DragSample} from "@/ui/AnyDragData"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
-import {IconSymbol, Pointers} from "@opendaw/studio-enums"
+import {Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
+import {PluginDialogs} from "@/ui/devices/PluginDialogs"
 import {PluginProjectQueries} from "@/ui/devices/PluginProjectQueries"
 import {DefaultTheme} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
@@ -69,8 +68,6 @@ import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/dev
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
-import {WasmWorker} from "@opendaw/lib-wasm-worker"
-import WasmWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
@@ -89,6 +86,9 @@ const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groov
 // The host's side of the plugin framework: the context a plugin's editor draws its controls area with, built on the
 // house components (plans/opendaw-plugin-fold.md, section 3).
 export namespace PluginEditorContexts {
+    // a development build: localhost or dev.opendaw.studio
+    export const isDevelopment = (): boolean => Browser.isLocalHost() || location.origin.includes("dev.opendaw.studio")
+
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
                            box: DeviceSchemaBox, deviceHost: DeviceHost,
                            menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> },
@@ -251,12 +251,9 @@ export namespace PluginEditorContexts {
                 },
                 automationEntries: parameterProxy => {
                     const parameter = parameterOf(parameterProxy)
-                    const tracks = unit().tracks
-                    return [tracks.controls(parameter.field).isEmpty()
-                        ? {label: "Create Automation", action: () => editing.modify(() => {
-                            if (parameter.track.isEmpty()) {tracks.create(TrackType.Value, parameter.field)}
-                        })}
-                        : {label: "Remove Automation", action: () => editing.modify(() => parameter.track.ifSome(track => tracks.delete(track)))}]
+                    return [!PluginProjectQueries.isAutomated(unit(), parameter)
+                        ? {label: "Create Automation", action: () => PluginProjectQueries.automate(project, unit(), parameter, true)}
+                        : {label: "Remove Automation", action: () => PluginProjectQueries.automate(project, unit(), parameter, false)}]
                 },
                 contextMenu: (element, entries, exclusive) => ContextMenu.subscribe(element, collector => {
                     if (exclusive === true) {collector.stopPropagation()}
@@ -305,29 +302,18 @@ export namespace PluginEditorContexts {
                 header: element => {header?.push(element)},
                 sampleSource: (element, pointer) => DragAndDrop.installSource(element, () => Option.wrap(pointer()).flatMap(field =>
                     pointerOf(field).targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
-                    .mapOr((file): DragSample => {
-                        const info = project.boxAdapters.adapterFor(file, AudioFileBoxAdapter).info
-                        return {
-                            type: "sample",
-                            sample: {
-                                uuid: UUID.toString(file.address.uuid), name: file.fileName.getValue(), bpm: 0,
-                                duration: file.endInSeconds.getValue(),
-                                sample_rate: info.mapOr(({sampleRate}) => sampleRate, 0), origin: "import"
-                            }
-                        }
-                    }, null)),
-                dialog: ({headline, icon, buttons, growWidth}, content) => {
+                    .mapOr((file): DragSample => PluginProjectQueries.dragSample(project, file), null)),
+                dialog: (spec: PluginEditorContext.Dialog | PluginEditorContext.DialogHead,
+                         content: Func<PluginEditorContext, HTMLElement> | PluginEditorContext.DialogView,
+                         input?: JSONValue, receive?: Procedure<JSONValue>): void => {
                     const scope = lifecycle.own(new Terminator())
-                    const body = content(PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}))
-                    const dialog: HTMLDialogElement = (
-                        <Dialog headline={headline} icon={IconSymbol.fromName(icon)} cancelable={true} growWidth={growWidth}
-                                buttons={buttons.map(({text, primary, action}) => ({
-                                    text, primary, onClick: handler => action(() => handler.close())
-                                }))}>{body}</Dialog>
-                    )
-                    document.body.appendChild(dialog)
-                    dialog.addEventListener("close", () => scope.terminate(), {once: true})
-                    dialog.showModal()
+                    const context = PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []})
+                    const body = content(context, input ?? null, value => receive?.(value))
+                    if (body instanceof HTMLElement) {
+                        PluginDialogs.show(spec, body, PluginDialogs.isDialog(spec) ? spec.buttons : [], scope)
+                    } else {
+                        PluginDialogs.show(spec, body.element, body.buttons, scope)
+                    }
                 },
                 isParameter: (target): target is PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean> =>
                     target instanceof AutomatableParameterFieldAdapter,
@@ -384,27 +370,11 @@ export namespace PluginEditorContexts {
                 integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, procedure),
-                audition: (pitch, velocity, duration) => {
-                    if (!isDefined(duration)) {return NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity)}
-                    engine.noteSignal({type: "note-audition", uuid: unit().uuid, pitch, duration, velocity})
-                    return Terminable.Empty
-                },
-                savePreset: async ({uuid, name, description}) => {
-                    const audioUnitBox = unit().box
-                    const bytes = PresetEncoder.encode(audioUnitBox, {
-                        excludeEffect: (effect: Box) => DeviceBoxUtils.isChainEffectOf(effect, audioUnitBox)
-                    })
-                    const now = Date.now()
-                    const key = PluginPackages.byBoxType(box.name).mapOr(({manifest}) => manifest.key, box.name)
-                    const isInstrument = (entry: string): entry is InstrumentFactories.Keys => Object.keys(InstrumentFactories.Named).includes(entry)
-                    const device = isInstrument(key) ? key : panic(`${key} is no instrument`)
-                    const id = UUID.validateString(uuid) ? uuid : panic(`${uuid} is no uuid`)
-                    await PresetStorage.save({category: "instrument", uuid: id, name, device, description, created: now, modified: now}, bytes)
-                },
+                audition: (pitch, velocity, duration) => PluginProjectQueries.audition(project, unit(), pitch, velocity, duration),
+                savePreset: spec => PluginProjectQueries.savePreset(box.name, unit(), spec),
                 tempoAt: position => project.tempoMap.getTempoAt(position),
                 subscribeToTempo: observer => project.tempoMap.subscribe(() => observer()),
-                padKey: () => deviceHost.asCompositeCell().flatMap(cell =>
-                    cell instanceof InstrumentCompositeCellBoxAdapter && cell.isPad ? Option.wrap(cell.indexField.getValue()) : Option.None),
+                padKey: () => PluginProjectQueries.padKey(deviceHost),
                 noteName: note => PluginProjectQueries.noteName(unit(), note),
                 subscribeToUpdates,
                 exportNotes: (name, duration, notes, target) =>
@@ -453,17 +423,8 @@ export namespace PluginEditorContexts {
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark(),
             revert: () => editing.revertPending(),
-            wasmWorker: file => {
-                const plugin = PluginPackages.byBoxType(box.name).unwrap(`${box.name} is no plugin`)
-                if (!(plugin.manifest.editorWorkers ?? []).includes(file)) {return panic(`${box.name}: '${file}' is no editor worker`)}
-                const started = EditorWorkers.compile(plugin.url(file))
-                    .then(module => WasmWorker.create({name: file, module, endpoint: WasmWorker.fromUrl(WasmWorkerUrl, file)}))
-                const handle: PluginEditorContext.WasmWorker = {
-                    call: (method, input, options) => started.then(worker => worker.call(method, input, options)),
-                    terminate: () => {started.then(worker => worker.terminate(), EmptyExec)}
-                }
-                return lifecycle.own(handle)
-            },
+            development: isDevelopment(),
+            wasmWorker: file => lifecycle.own(EditorWorkers.start(box.name, file)),
             scope: () => {
                 const scope = lifecycle.own(new Terminator())
                 return {

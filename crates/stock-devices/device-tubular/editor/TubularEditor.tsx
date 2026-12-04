@@ -1,7 +1,7 @@
 import css from "./TubularEditor.sass?inline"
-import {DefaultObservableValue, EmptyExec, int, Option, Terminable, tryCatch} from "@opendaw/lib-std"
+import {DefaultObservableValue, EmptyExec, EmptyProcedure, int, Option, Terminable, tryCatch} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
-import {Events, Files, Html} from "@opendaw/lib-dom"
+import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Dx7Sysex} from "./Dx7Sysex"
@@ -12,6 +12,8 @@ import {TubularPreset} from "./TubularPreset"
 import {TubularSections} from "./TubularSections"
 
 const className = Html.adoptStyleSheet(css, "TubularEditor")
+
+export const TubularAuditionView = TubularAudition.view
 
 // a 2 × 5 grid of round tab buttons (Out, Algo, LFO, Pitch, OP 1-6) on the left, the selected section on the right
 type Tab = { label: string, group: string, icon?: string }
@@ -41,7 +43,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         out: scope => TubularSections.out(scope)
     }
     const loadFile = (): void => {
-        Files.open({types: [{description: "DX7 SysEx", accept: {"application/octet-stream": [".syx"]}}]})
+        context.services.openFiles({types: [{description: "DX7 SysEx", accept: {"application/octet-stream": [".syx"]}}]})
             .then(async ([file]) => {
                 const bytes = new Uint8Array(await file.arrayBuffer())
                 const decoded = tryCatch(() => Dx7Sysex.decode(bytes))
@@ -72,11 +74,10 @@ export default (context: PluginEditorContext): HTMLElement => {
         shown.scope = Option.wrap(scope)
         replaceChildren(section, sections[Tabs[selected].group](scope.context, selected))
     }))
-    const auditionable = location.hostname === "localhost" || location.origin.includes("dev.opendaw.studio")
     ui.deviceMenu(() => [
-        ...(auditionable ? [{
+        ...(context.development ? [{
             label: "Audition cartridges…", separatorBefore: true, selectable: TubularCartridges.loaded().nonEmpty(),
-            action: () => TubularCartridges.loaded().ifSome(list => TubularAudition.open(context, list))
+            action: () => ui.dialog({headline: "Audition Cartridges", icon: "System", growWidth: true}, TubularAudition.view, null, EmptyProcedure)
         }] : []),
         {label: "Load DX7 .syx…", separatorBefore: true, action: loadFile}
     ], {last: true})
