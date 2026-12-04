@@ -241,8 +241,12 @@ export namespace PluginEditorContext {
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
         // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
+        // `tinyTriangle` marks it a menu, `color` and `tooltip` replace the house colours, `stretch` fills its cell
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
-                   options?: { readonly colored?: boolean, readonly pointer?: boolean }): HTMLElement
+                   options?: {
+                       readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean
+                       readonly color?: keyof typeof Colors, readonly tooltip?: string, readonly stretch?: boolean
+                   }): HTMLElement
         // dragging the plugin's own element changes the parameter, with its automation menu and the value flyout
         parameterDrag(parameter: AutomatableParameterFieldAdapter<number>, element: HTMLElement,
                       options?: { readonly flyout?: boolean }): HTMLElement
@@ -256,7 +260,8 @@ export namespace PluginEditorContext {
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
         // `exclusive` keeps the menus of the elements around it closed
-        contextMenu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>, exclusive?: boolean): Subscription
+        contextMenu(element: HTMLElement, entries: Func<{ readonly clientX: number, readonly clientY: number }, ReadonlyArray<MenuEntry>>,
+                    exclusive?: boolean): Subscription
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
         // the studio's editor of the groove a pointer refers to (choosing it and its settings), drawn again when it changes
         grooveEditor(pointer: PointerField): HTMLElement
@@ -269,6 +274,7 @@ export namespace PluginEditorContext {
         // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
         grooveButton(pointer: Provider<PointerField>, label: HTMLElement | string, options?: {
             readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
+            readonly pointer?: boolean
         }): HTMLElement
     }
 
@@ -300,6 +306,13 @@ export namespace PluginEditorContext {
         // the key of the project's key track at `position`, and its changes
         keyAt(position: ppqn): Harmony.Key
         subscribeToKeys(observer: Exec): Subscription
+        // the chord of the project's chord track at `position`, and its changes
+        chordAt(position: ppqn): Option<Harmony.Chord>
+        subscribeToChords(observer: Exec): Subscription
+        // the name of the groove a pointer refers to, "None" without one
+        grooveName(pointer: PointerField): string
+        // a transient value the device reads at `key`, not stored (a string plucked while it is tuned)
+        override(key: int, value: number | boolean): void
         // the seconds of the audio file a pointer refers to, none without one
         audioFileSeconds(pointer: PointerField): Option<number>
         // the sample a pointer refers to: its name, once loaded its frames and its peaks

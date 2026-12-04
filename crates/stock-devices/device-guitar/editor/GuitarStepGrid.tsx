@@ -1,28 +1,25 @@
 import css from "./GuitarStepGrid.sass?inline"
-import {clamp, DefaultObservableValue, Editing, int, Lifecycle, ObservableValue, Terminator} from "@opendaw/lib-std"
+import {clamp, DefaultObservableValue, int, ObservableValue, Terminator} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
-import {GuitarDeviceBoxAdapter, GuitarPatterns} from "@opendaw/studio-adapters"
-import {LiveStreamReceiver} from "@opendaw/lib-fusion"
-import {ContextMenu, MenuItem} from "@opendaw/studio-core"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {GuitarPatterns} from "./GuitarPatterns"
 
 const className = Html.adoptStyleSheet(css, "GuitarStepGrid")
 
 export const Lanes: ReadonlyArray<string> = ["Velocity", "Strings", "Speed"]
 
 type Construct = {
-    lifecycle: Lifecycle
-    editing: Editing
-    adapter: GuitarDeviceBoxAdapter
+    context: PluginEditorContext
     page: DefaultObservableValue<int>
     lane: DefaultObservableValue<int>
     brush: DefaultObservableValue<int>
     slot: ObservableValue<int>
-    receiver: LiveStreamReceiver
 }
 
-export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, slot, receiver}: Construct) => {
-    const {box} = adapter
+// the stroke row and the velocity, strings or speed lane of a page of sixteen steps
+export const GuitarStepGrid = ({context, page, lane, brush, slot}: Construct) => {
+    const {lifecycle, fields, ui, project} = context
     const element: HTMLElement = <div className={className}/>
     const inner = lifecycle.own(new Terminator())
     const silent = (kind: int) => kind === GuitarPatterns.Rest || kind === GuitarPatterns.Stop
@@ -30,7 +27,7 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
         || kind === GuitarPatterns.Bass || kind === GuitarPatterns.Alternate
     const rebuild = () => {
         inner.terminate()
-        const pattern = GuitarPatterns.slot(box, slot.getValue())
+        const pattern = GuitarPatterns.slot(path => fields.number(path), slot.getValue())
         const custom = () => pattern.library.setValue(-1)
         const columns = Array.from({length: 16}, (_, column) => page.getValue() * 16 + column)
         const indexCells: ReadonlyArray<HTMLElement> = columns.map(index => {
@@ -41,14 +38,14 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
             return cell
         })
         const playCells: ReadonlyArray<HTMLElement> = columns.map(() => <div className="play"/>)
-        inner.own(receiver.subscribeIntegers(adapter.address.append(0), array => {
+        inner.own(project.integers(0, array => {
             const playing = array[0]
             playCells.forEach((cell, column) => cell.classList.toggle("on", columns[column] === playing))
         }))
         const strokeCells: ReadonlyArray<HTMLElement> = columns.map(index => {
             const cell: HTMLElement = <div className="stroke"/>
-            const kindField = pattern.stepKinds.getField(index)
-            const stringsField = pattern.stepStrings.getField(index)
+            const kindField = pattern.kinds[index]
+            const stringsField = pattern.strings[index]
             const render = () => {
                 const kind = kindField.getValue()
                 const entry = GuitarPatterns.Kinds.find(candidate => candidate.kind === kind)
@@ -62,7 +59,7 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
             inner.ownAll(kindField.subscribe(render), stringsField.subscribe(render), pattern.length.subscribe(render),
                 Events.subscribe(cell, "click", (event: MouseEvent) => {
                     if (event.ctrlKey) {return}
-                    editing.modify(() => {
+                    context.edit(() => {
                         const kind = brush.getValue()
                         GuitarPatterns.setStroke(pattern, index, kindField.getValue() === kind ? GuitarPatterns.Rest : kind)
                     })
@@ -72,21 +69,21 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
         })
         const laneIndex = lane.getValue()
         const stringsLane = laneIndex === 1
-        const valuesOf = laneIndex === 0 ? pattern.stepVelocities : pattern.stepSpeeds
+        const valuesOf = laneIndex === 0 ? pattern.velocities : pattern.speeds
         const laneCells: ReadonlyArray<HTMLElement> = columns.map(index => {
-            const kindField = pattern.stepKinds.getField(index)
+            const kindField = pattern.kinds[index]
             if (stringsLane) {
-                const field = pattern.stepStrings.getField(index)
-                const bendsField = pattern.stepBends.getField(index)
+                const field = pattern.strings[index]
+                const bendsField = pattern.bends[index]
                 const stateOf = (string: int) => (field.getValue() & (1 << string)) === 0
                     ? 0 : 1 + GuitarPatterns.bendOf(bendsField.getValue(), string)
-                const setState = (string: int, state: int) => editing.modify(() => {
+                const setState = (string: int, state: int) => context.edit(() => {
                     const on = state > 0
                     field.setValue(on ? field.getValue() | (1 << string) : field.getValue() & ~(1 << string))
                     bendsField.setValue(GuitarPatterns.withBend(bendsField.getValue(), string, on ? state - 1 : 0))
                     custom()
                 })
-                const setStrings = (mask: int) => editing.modify(() => {
+                const setStrings = (mask: int) => context.edit(() => {
                     field.setValue(mask)
                     bendsField.setValue(0)
                     custom()
@@ -99,16 +96,14 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
                             if (event.ctrlKey) {return}
                             setState(string, stateOf(string) === 0 ? 1 : 0)
                         }),
-                        ContextMenu.subscribe(dot, collector => {
-                            collector.stopPropagation()
-                            collector.addItems(
-                                ...GuitarPatterns.Bends.map((label, amount) => MenuItem.default({
-                                    label: amount === 0 ? "No Bend" : `Bend ${label}`, checked: stateOf(string) === amount + 1
-                                }).setTriggerProcedure(() => setState(string, amount + 1))),
-                                MenuItem.default({label: "All Strings", separatorBefore: true})
-                                    .setTriggerProcedure(() => setStrings(GuitarPatterns.AllStrings)),
-                                MenuItem.default({label: "No Strings"}).setTriggerProcedure(() => setStrings(0)))
-                        }))
+                        ui.contextMenu(dot, () => [
+                            ...GuitarPatterns.Bends.map((label, amount) => ({
+                                label: amount === 0 ? "No Bend" : `Bend ${label}`, checked: stateOf(string) === amount + 1,
+                                action: () => setState(string, amount + 1)
+                            })),
+                            {label: "All Strings", separatorBefore: true, action: () => setStrings(GuitarPatterns.AllStrings)},
+                            {label: "No Strings", action: () => setStrings(0)}
+                        ], true))
                     return dot
                 })
                 const cell: HTMLElement = <div className="lane strings">{dots}</div>
@@ -132,7 +127,7 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
             }
             const fill: HTMLElement = <div className="fill"/>
             const cell: HTMLElement = <div className="lane">{fill}</div>
-            const field = valuesOf.getField(index)
+            const field = valuesOf[index]
             const render = () => {
                 const value = field.getValue()
                 fill.style.setProperty("--value", String(value / 100))
@@ -157,7 +152,7 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
             const drag = inner.own(new Terminator())
             inner.own(Events.subscribe(laneArea, "pointerdown", (event: PointerEvent) => {
                 if (!Events.isPrimaryButton(event) || event.ctrlKey) {return}
-                let mark = true
+                const mark = {first: true}
                 const paint = (pointer: PointerEvent) => {
                     const column = laneCells.findIndex(cell => {
                         const rect = cell.getBoundingClientRect()
@@ -165,16 +160,16 @@ export const GuitarStepGrid = ({lifecycle, editing, adapter, page, lane, brush, 
                     })
                     if (column < 0) {return}
                     const index = columns[column]
-                    if (silent(pattern.stepKinds.getField(index).getValue())) {return}
+                    if (silent(pattern.kinds[index].getValue())) {return}
                     const rect = laneCells[column].getBoundingClientRect()
                     const value = Math.round(clamp(1.0 - (pointer.clientY - rect.top - 3) / (rect.height - 6), 0.0, 1.0) * 100)
-                    const field = valuesOf.getField(index)
+                    const field = valuesOf[index]
                     if (field.getValue() === value) {return}
-                    editing.modify(() => {
+                    context.edit(() => {
                         field.setValue(value)
                         custom()
-                    }, mark)
-                    mark = false
+                    }, mark.first)
+                    mark.first = false
                 }
                 paint(event)
                 drag.terminate()

@@ -1,8 +1,6 @@
 import {
     ApparatDeviceBox,
     AudioFileBox,
-    GuitarDeviceBox,
-    GuitarPattern,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
     MIDIOutputDeviceBox,
@@ -28,11 +26,10 @@ import {
     PointerTypes,
     StringField
 } from "@opendaw/lib-box"
-import {ClassicWaveform, Guitar as DSPGuitar} from "@opendaw/lib-dsp"
+import {ClassicWaveform} from "@opendaw/lib-dsp"
 import {VoicingMode} from "@opendaw/studio-enums"
 import {
     CellInstrument,
-    GuitarPatterns,
     InstrumentFactories,
     InstrumentFactory,
     NanoFields,
@@ -47,10 +44,6 @@ import {
     Apparat,
     AudioEffects,
     DeepPartial,
-    Guitar,
-    GuitarSlot,
-    GuitarStep,
-    GuitarStroke,
     InstrumentAudioUnit,
     InstrumentComposite,
     InstrumentCompositeLayer,
@@ -100,7 +93,7 @@ import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
     | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | TubularImpl
-    | GuitarImpl
+   
    
    
     | ApparatImpl | InstrumentCompositeImpl | UnsupportedInstrumentImpl | AnyPluginInstrumentImpl
@@ -713,136 +706,6 @@ export class TubularImpl extends InstrumentFacade<TubularDeviceBox> implements T
     }
 }
 
-// WASM CONTRACT: the index is the stroke kind of `GuitarPatterns` (patterns field 42, step-kinds key 1)
-const GuitarStrokes: ReadonlyArray<GuitarStroke> = ["rest", "down", "up", "mute", "chuck", "bass", "alternate", "pick", "stop", "chop"]
-
-const createGuitarStep = (context: Context, pattern: GuitarPattern, name: string, index: int): GuitarStep => {
-    const kind = pattern.stepKinds.getField(index)
-    const strings = pattern.stepStrings.getField(index)
-    const velocity = pattern.stepVelocities.getField(index)
-    const speed = pattern.stepSpeeds.getField(index)
-    const bend = pattern.stepBends.getField(index)
-    const write = (procedure: () => void) => context.edit(() => {
-        procedure()
-        pattern.library.setValue(-1)
-    })
-    return Object.freeze({
-        get stroke(): GuitarStroke {return GuitarStrokes[kind.getValue()] ?? "rest"},
-        set stroke(value: GuitarStroke) {
-            write(() => GuitarPatterns.setStroke(pattern, index, GuitarStrokes.indexOf(Guard.oneOf(value, GuitarStrokes, `${name}.stroke`))))
-        },
-        get strings(): int {return strings.getValue()},
-        set strings(value: int) {write(() => strings.setValue(Guard.int32({min: 0, max: 63}, value, `${name}.strings`)))},
-        get velocity(): int {return velocity.getValue()},
-        set velocity(value: int) {write(() => velocity.setValue(Guard.int32({min: 0, max: 100}, value, `${name}.velocity`)))},
-        get speed(): int {return speed.getValue()},
-        set speed(value: int) {write(() => speed.setValue(Guard.int32({min: 0, max: 100}, value, `${name}.speed`)))},
-        get bends(): ReadonlyArray<int> {return Array.from({length: 6}, (_, string) => GuitarPatterns.bendOf(bend.getValue(), string))},
-        set bends(values: ReadonlyArray<int>) {
-            if (!Array.isArray(values) || values.length !== 6) {panic(new RangeError(`${name}.bends: expected 6 amounts`))}
-            write(() => bend.setValue(values.reduce((packed, value, string) =>
-                GuitarPatterns.withBend(packed, string, Guard.int32({min: 0, max: 4}, value, `${name}.bends.${string}`)), 0)))
-        }
-    })
-}
-
-const createGuitarSlot = (context: Context, pattern: GuitarPattern, index: int): GuitarSlot => {
-    const steps = Object.freeze(Array.from({length: GuitarPatterns.StepCount},
-        (_, stepIndex) => createGuitarStep(context, pattern, `patterns.${index}.steps.${stepIndex}`, stepIndex)))
-    return Object.freeze({
-        steps,
-        get length(): int {return pattern.length.getValue()},
-        set length(value: int) {
-            context.edit(() => GuitarPatterns.setLength(pattern,
-                Guard.int32({min: 1, max: GuitarPatterns.StepCount}, value, `patterns.${index}.length`)))
-        },
-        setSteps: (values: ReadonlyArray<Partial<GuitarStep>>): void => context.edit(() => {
-            if (!Array.isArray(values)) {return panic(new TypeError("setSteps: expected an array"))}
-            if (values.length > steps.length) {return panic(new RangeError(`setSteps: at most ${steps.length} steps`))}
-            if (values.length === 0) {return panic(new RangeError("setSteps: at least one step"))}
-            values.forEach((value, stepIndex) => {
-                const {stroke, ...rest} = value
-                if (isDefined(stroke)) {steps[stepIndex].stroke = stroke}
-                Props.apply(steps[stepIndex], rest, `steps.${stepIndex}`)
-            })
-            GuitarPatterns.setLength(pattern, values.length)
-        }),
-        load: (name: string): void => {
-            const library = GuitarPatterns.Library.findIndex(entry => entry.name === Guard.string(name, "load"))
-            if (library < 0) {return panic(new RangeError(`load: no pattern named '${name}'`))}
-            context.edit(() => GuitarPatterns.load(pattern, library))
-        }
-    })
-}
-
-export class GuitarImpl extends InstrumentFacade<GuitarDeviceBox> implements Guitar {
-    readonly key = "Guitar" as const
-    declare mode: 0 | 1
-    declare rate: 0 | 1 | 2
-    declare speed: unitValue
-    declare speedVariation: unitValue
-    declare velocity: unitValue
-    declare velocityVariation: unitValue
-    declare tilt: bipolar
-    declare position: int
-    declare tuning: int
-    declare body: int
-    declare damping: unitValue
-    declare dampingVariation: unitValue
-    declare pluck: unitValue
-    declare pluckVariation: unitValue
-    declare tension: unitValue
-    declare spot: unitValue
-    declare pick: int
-    declare spread: unitValue
-    declare volume: float
-    declare slot: int
-    declare chord: int
-    readonly patterns: ReadonlyArray<GuitarSlot>
-
-    constructor(context: Context, box: GuitarDeviceBox) {
-        super(context, box)
-        this.bind({
-            mode: box.mode, rate: box.rate, speed: box.speed, speedVariation: box.speedVariation, velocity: box.velocity,
-            velocityVariation: box.velocityVariation, tilt: box.tilt, position: box.position,
-            tuning: box.tuning, body: box.body, damping: box.damping, dampingVariation: box.dampingVariation,
-            pluck: box.pluck, pluckVariation: box.pluckVariation, tension: box.tension, spot: box.spot,
-            pick: box.pick, spread: box.spread, volume: box.volume, slot: box.slot, chord: box.chord
-        })
-        this.patterns = Object.freeze(box.patterns.fields().map((pattern, index) => createGuitarSlot(context, pattern, index)))
-    }
-
-    get groove(): Nullable<AnyGroove> {return GrooveImpls.read(this.context, this.box.groove)}
-    set groove(value: Nullable<AnyGroove>) {GrooveImpls.write(this.context, this.box.groove, value)}
-
-    get patternNames(): ReadonlyArray<string> {return GuitarPatterns.Library.map(({name}) => name)}
-
-    get shapes(): ReadonlyArray<ReadonlyArray<int>> {
-        return this.box.shapes.fields().map(field => DSPGuitar.unpackShape(field.getValue()))
-    }
-
-    setShape(index: int, frets: ReadonlyArray<int>): void {
-        const slot = Guard.int32({length: this.box.shapes.fields().length}, index, "setShape")
-        if (!Array.isArray(frets) || frets.length !== DSPGuitar.Strings) {
-            return panic(new RangeError(`setShape: expected ${DSPGuitar.Strings} frets`))
-        }
-        const checked = frets.map((fret, string) => Guard.int32({min: -1, max: DSPGuitar.MaxFret}, fret, `setShape.frets.${string}`))
-        this.context.edit(() => this.box.shapes.getField(slot).setValue(DSPGuitar.packShape(checked)))
-    }
-
-    get notes(): ReadonlyArray<int> {return this.box.notes.fields().map(field => field.getValue())}
-
-    setNotes(notes: ReadonlyArray<int>): void {
-        if (!Array.isArray(notes) || notes.length !== DSPGuitar.Strings) {
-            return panic(new RangeError(`setNotes: expected ${DSPGuitar.Strings} notes`))
-        }
-        const checked = notes.map((note, string) => {
-            const value = Guard.int32({min: DSPGuitar.Off, max: DSPGuitar.HighestNote}, note, `setNotes.${string}`)
-            return value === DSPGuitar.Off ? value : Math.max(DSPGuitar.LowestNote, value)
-        })
-        this.context.edit(() => checked.forEach((note, string) => this.box.notes.getField(string).setValue(note)))
-    }
-}
 
 export class ApparatImpl extends InstrumentFacade<ApparatDeviceBox> implements Apparat {
     readonly key = "Apparat" as const
@@ -872,7 +735,6 @@ export namespace InstrumentImpls {
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}
         if (box instanceof TapeDeviceBox) {return new TapeImpl(context, box)}
         if (box instanceof TubularDeviceBox) {return new TubularImpl(context, box)}
-        if (box instanceof GuitarDeviceBox) {return new GuitarImpl(context, box)}
         if (box instanceof ApparatDeviceBox) {return new ApparatImpl(context, box)}
         if (box instanceof InstrumentCompositeBox) {return new InstrumentCompositeImpl(context, box)}
         if (InstrumentImpls.isUnsupportedBox(box)) {return new UnsupportedInstrumentImpl(context, box)}

@@ -1,8 +1,21 @@
 import {describe, expect, it} from "vitest"
-import {Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
-import {BoxIO, GuitarDeviceBox} from "@opendaw/studio-boxes"
-import {GuitarPatterns} from "./GuitarPatterns"
+import {Option, panic, UUID} from "@opendaw/lib-std"
+import {
+    BoxGraph,
+    Float32Field,
+    InstrumentDeviceSchemaBox,
+    Int32Field,
+    PointerTypes,
+    PrimitiveField
+} from "@opendaw/lib-box"
+import {AudioUnitBox, BoxIO} from "@opendaw/studio-boxes"
+import {InstrumentFactories, PluginBoxes, PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {GuitarPatterns} from "../../../../../crates/stock-devices/device-guitar/editor/GuitarPatterns"
+
+const numberOf = (box: InstrumentDeviceSchemaBox) => (path: string): PrimitiveField<number, PointerTypes> => {
+    const field = PluginBoxes.fieldAt(box, path)
+    return field instanceof Int32Field || field instanceof Float32Field ? field : panic(path)
+}
 
 // projects store the pattern index, so the original patterns must keep their positions
 const OriginalNames = [
@@ -28,8 +41,8 @@ describe("GuitarPatterns", () => {
     it("snapshot and apply round trip and clamp foreign values", () => {
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         boxGraph.beginTransaction()
-        const box = GuitarDeviceBox.create(boxGraph, UUID.generate())
-        const [source, target] = [GuitarPatterns.slot(box, 0), GuitarPatterns.slot(box, 1)]
+        const box = PluginDevices.createInstrument(boxGraph, "GuitarDeviceBox", UUID.generate())
+        const [source, target] = [GuitarPatterns.slot(numberOf(box), 0), GuitarPatterns.slot(numberOf(box), 1)]
         GuitarPatterns.load(source, GuitarPatterns.DefaultPattern)
         GuitarPatterns.apply(target, GuitarPatterns.snapshot(source))
         expect(GuitarPatterns.snapshot(target)).toEqual(GuitarPatterns.snapshot(source))
@@ -41,20 +54,37 @@ describe("GuitarPatterns", () => {
     it("sets strokes and lengths like the editor and turns the slot custom", () => {
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         boxGraph.beginTransaction()
-        const pattern = GuitarPatterns.slot(GuitarDeviceBox.create(boxGraph, UUID.generate()), 0)
+        const pattern = GuitarPatterns.slot(numberOf(PluginDevices.createInstrument(boxGraph, "GuitarDeviceBox", UUID.generate())), 0)
         GuitarPatterns.load(pattern, GuitarPatterns.DefaultPattern)
         GuitarPatterns.setStroke(pattern, 0, GuitarPatterns.Pick)
-        expect(pattern.stepStrings.getField(0).getValue()).toBe(0)
+        expect(pattern.strings[0].getValue()).toBe(0)
         expect(pattern.library.getValue()).toBe(-1)
-        pattern.stepStrings.getField(0).setValue(0b001000)
+        pattern.strings[0].setValue(0b001000)
         GuitarPatterns.setStroke(pattern, 0, GuitarPatterns.Down)
-        expect(pattern.stepStrings.getField(0).getValue()).toBe(GuitarPatterns.AllStrings)
-        pattern.stepStrings.getField(0).setValue(0b111100)
+        expect(pattern.strings[0].getValue()).toBe(GuitarPatterns.AllStrings)
+        pattern.strings[0].setValue(0b111100)
         GuitarPatterns.setStroke(pattern, 0, GuitarPatterns.Up)
-        expect(pattern.stepStrings.getField(0).getValue()).toBe(0b111100)
+        expect(pattern.strings[0].getValue()).toBe(0b111100)
         GuitarPatterns.load(pattern, GuitarPatterns.DefaultPattern)
         GuitarPatterns.setLength(pattern, 6)
         expect([pattern.length.getValue(), pattern.library.getValue()]).toEqual([6, -1])
+    })
+    it("starts a new Guitar with the seeded library patterns", () => {
+        const {boxGraph, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
+            ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
+        boxGraph.beginTransaction()
+        const unit = () => AudioUnitBox.create(boxGraph, UUID.generate(), box => {
+            box.collection.refer(rootBox.audioUnits)
+            box.output.refer(primaryAudioBusBox.input)
+        })
+        const created = InstrumentFactories.Guitar.create(boxGraph, unit().input, "Guitar", InstrumentFactories.Guitar.defaultIcon)
+        const host = unit().input
+        const reference = PluginDevices.createInstrument(boxGraph, "GuitarDeviceBox", UUID.generate(), box => box.host.refer(host))
+        GuitarPatterns.SeedNames.forEach((name, index) => GuitarPatterns.load(GuitarPatterns.slot(numberOf(reference), index),
+            GuitarPatterns.Library.findIndex(pattern => pattern.name === name)))
+        boxGraph.endTransaction()
+        Array.from({length: GuitarPatterns.SlotCount}, (_, index) => expect(GuitarPatterns.snapshot(GuitarPatterns.slot(numberOf(created), index)))
+            .toEqual(GuitarPatterns.snapshot(GuitarPatterns.slot(numberOf(reference), index))))
     })
     it("packs a bend per string", () => {
         const packed = GuitarPatterns.withBend(GuitarPatterns.withBend(0, 0, 4), 4, 2)

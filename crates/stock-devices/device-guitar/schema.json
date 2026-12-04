@@ -1,0 +1,697 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "GuitarDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "mode",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Chords",
+                            "Keys"
+                        ],
+                        "description": "0 = strum the chord track with the pattern, 1 = play notes only (default 0)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "rate",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Rate",
+                        "labels": [
+                            "½×",
+                            "1×",
+                            "2×"
+                        ],
+                        "description": "Pattern speed: 0 = eighths, 1 = sixteenths, 2 = thirty-seconds (default 1)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "speed",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.3,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Speed",
+                        "description": "How long a strum takes to cross the strings, higher is slower (0.0 to 1.0, default 0.3)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "speed-variation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.2,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "± Speed",
+                        "description": "Strum timing variation (0.0 to 1.0, default 0.2)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "velocity",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.8,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Velocity",
+                        "description": "Velocity (0.0 to 1.0, default 0.8)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "velocity-variation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.75,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "± Velocity",
+                        "description": "Velocity variation per stroke, the same for all its strings (0.0 to 1.0, default 0.75)"
+                    }
+                },
+                "18": {
+                    "type": "int32",
+                    "name": "position",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Position",
+                        "labels": [
+                            "Open",
+                            "3rd",
+                            "5th",
+                            "7th",
+                            "9th",
+                            "12th"
+                        ],
+                        "description": "Neck position: 0 = Open, 1 = 3rd, 2 = 5th, 3 = 7th, 4 = 9th, 5 = 12th fret (default 0)"
+                    }
+                },
+                "19": {
+                    "type": "int32",
+                    "name": "tuning",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Tuning",
+                        "labels": [
+                            "Standard",
+                            "Drop D",
+                            "Open G",
+                            "DADGAD",
+                            "Bass",
+                            "Custom"
+                        ],
+                        "description": "Tuning: 0 = Standard, 1 = Drop D, 2 = Open G, 3 = DADGAD, 4 = Bass, 5 = Custom, which plays {@link Guitar.notes} (default 0)"
+                    }
+                },
+                "20": {
+                    "type": "int32",
+                    "name": "body",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 9
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Body",
+                        "labels": [
+                            "Off",
+                            "Dreadnought",
+                            "Classical",
+                            "Parlor",
+                            "Jumbo",
+                            "Archtop",
+                            "Electric Neck",
+                            "Electric Bridge",
+                            "Acoustic Bass",
+                            "Electric Bass"
+                        ],
+                        "description": "Body: 0 = Off, 1 = Dreadnought, 2 = Classical, 3 = Parlor, 4 = Jumbo, 5 = Archtop, 6 = Electric Neck, 7 = Electric Bridge, 8 = Acoustic Bass, 9 = Electric Bass (default 1)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "damping",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.33,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Damping",
+                        "description": "String damping, higher rings shorter and darker (0.0 to 1.0, default 0.33)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "damping-variation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "± Damping",
+                        "description": "Damping variation per pluck (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "pluck",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Pluck",
+                        "description": "Pick brightness (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "pluck-variation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "± Pluck",
+                        "description": "Pick brightness variation per pluck (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "tension",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tension",
+                        "description": "Shortens the ringing strings up to two octaves higher, every pick still sounds like the full string (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "spread",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.6,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Spread",
+                        "description": "Stereo spread of the strings (0.0 to 1.0, default 0.6)"
+                    }
+                },
+                "29": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -6,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (default -6)"
+                    }
+                },
+                "36": {
+                    "type": "float32",
+                    "name": "spot",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.2,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Spot",
+                        "description": "Where the pick hits the string, from the bridge to the middle (0.0 to 1.0, default 0.2)"
+                    }
+                },
+                "37": {
+                    "type": "int32",
+                    "name": "pick",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 3,
+                    "constraints": {
+                        "min": 0,
+                        "max": 3
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Pick",
+                        "labels": [
+                            "Finger",
+                            "Thumb",
+                            "Nail",
+                            "Plectrum"
+                        ],
+                        "description": "What plucks the strings: 0 = Finger, 1 = Thumb, 2 = Nail, 3 = Plectrum (default 3)"
+                    }
+                },
+                "38": {
+                    "type": "pointer",
+                    "name": "groove",
+                    "pointerType": "Groove",
+                    "mandatory": false,
+                    "fallback": false,
+                    "description": "Sets the six open notes of the Custom tuning, low string first: a MIDI note from 24 to 88 or -1 for a string that is off, out of range notes are clamped */\n    setNotes(notes: ReadonlyArray<int>): void\n    /** The groove the pattern plays through, null for none. Set a groove of the project or null."
+                },
+                "39": {
+                    "type": "float32",
+                    "name": "tilt",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tilt",
+                        "anchor": 0.5,
+                        "description": "Strum level across the strings: above 0 the treble strings are louder, below 0 the bass strings (-1.0 to 1.0, default 0.0)"
+                    }
+                },
+                "41": {
+                    "type": "int32",
+                    "name": "slot",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Slot",
+                        "offset": 1,
+                        "description": "The slot that plays (0 to 15, default 0), a change takes over at once"
+                    }
+                },
+                "42": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 16,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "GuitarPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "array",
+                                    "name": "step-kinds",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": {
+                                            "min": 0,
+                                            "max": 9
+                                        },
+                                        "unit": ""
+                                    }
+                                },
+                                "2": {
+                                    "type": "array",
+                                    "name": "step-strings",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 63,
+                                        "constraints": {
+                                            "min": 0,
+                                            "max": 63
+                                        },
+                                        "unit": ""
+                                    }
+                                },
+                                "3": {
+                                    "type": "array",
+                                    "name": "step-velocities",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 80,
+                                        "constraints": {
+                                            "min": 0,
+                                            "max": 100
+                                        },
+                                        "unit": "%"
+                                    }
+                                },
+                                "4": {
+                                    "type": "array",
+                                    "name": "step-speeds",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 50,
+                                        "constraints": {
+                                            "min": 0,
+                                            "max": 100
+                                        },
+                                        "unit": "%"
+                                    }
+                                },
+                                "5": {
+                                    "type": "int32",
+                                    "name": "length",
+                                    "value": 16,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 64
+                                    },
+                                    "unit": ""
+                                },
+                                "6": {
+                                    "type": "int32",
+                                    "name": "library",
+                                    "value": -1,
+                                    "constraints": {
+                                        "min": -1,
+                                        "max": 255
+                                    },
+                                    "unit": ""
+                                },
+                                "7": {
+                                    "type": "array",
+                                    "name": "step-bends",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": {
+                                            "min": 0,
+                                            "max": 262143
+                                        },
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "The 16 pattern slots, a new Guitar fills them with built in patterns"
+                },
+                "43": {
+                    "type": "int32",
+                    "name": "chord",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Chord",
+                        "labels": [
+                            "Chord Track",
+                            "Shape 1",
+                            "Shape 2",
+                            "Shape 3",
+                            "Shape 4",
+                            "Shape 5",
+                            "Shape 6",
+                            "Shape 7",
+                            "Shape 8",
+                            "Shape 9",
+                            "Shape 10",
+                            "Shape 11",
+                            "Shape 12",
+                            "Shape 13",
+                            "Shape 14",
+                            "Shape 15",
+                            "Shape 16"
+                        ],
+                        "description": "0 strums the chord track, 1 to 16 the custom shape of that number (default 0). An empty shape strums the chord track"
+                    }
+                },
+                "44": {
+                    "type": "array",
+                    "name": "shapes",
+                    "length": 16,
+                    "element": {
+                        "type": "int32",
+                        "value": 1073741823,
+                        "constraints": "any",
+                        "unit": ""
+                    },
+                    "script": false,
+                    "description": "The 16 custom shapes, each six frets from the low E: -1 mutes a string, 0 is open, up to 24"
+                },
+                "45": {
+                    "type": "array",
+                    "name": "notes",
+                    "length": 6,
+                    "element": {
+                        "type": "int32",
+                        "value": -1,
+                        "constraints": {
+                            "min": -1,
+                            "max": 88
+                        },
+                        "unit": ""
+                    },
+                    "script": false,
+                    "description": "Sets a custom shape (0 to 15) from six frets, low E first: -1 mutes a string, 0 is open, up to 24, out of range frets are clamped */\n    setShape(index: int, frets: ReadonlyArray<int>): void\n    /** The six open notes of the Custom tuning, low string first: a MIDI note from 24 to 88 or -1 for a string that is off. All off plays Standard"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

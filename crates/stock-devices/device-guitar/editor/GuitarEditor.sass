@@ -1,11 +1,7 @@
-@use "@/mixins"
-
 component
   display: flex
   column-gap: 1em
-  @include mixins.Control
 
-  // labels, sections and rotated titles borrowed from ArpeggioDeviceEditor
   > .labels
     display: grid
     grid-template-rows: repeat(10, 1fr)
@@ -79,7 +75,6 @@ component
       button > label
         font-size: 0.5em
 
-      // borrowed from ParameterLabel (framed, center)
       button.tiny-triangle:after
         top: 0
         font-size: 0.5em
@@ -97,7 +92,6 @@ component
         text-overflow: ellipsis
         color: var(--color-gray)
 
-  // toolbar borrowed from ArpeggioDeviceEditor
   > .sequencer
     display: flex
     flex-direction: column
@@ -172,3 +166,26 @@ component
               &.active
                 background: rgba(white, 0.08)
                 box-shadow: 0 0 0 0.5px var(--color-orange) inset
+
+  > .labels
+    @for $row from 1 through 9
+      > .row-#{$row}
+        grid-row: #{$row} / #{$row + 2}
+
+    @for $column from 1 through 2
+      > .column-#{$column}
+        grid-column: #{$column} / #{$column + 1}
+
+    @each $from, $to in (1, 7), (7, 9), (9, 11), (1, 5), (5, 9)
+      > section.rows-#{$from}-#{$to}
+        grid-row: #{$from} / #{$to}
+
+      > h3.rotated.rows-#{$from}-#{$to}
+        grid-area: #{$from} / -1 / #{$to} / -1
+
+    @each $name in blue, purple, orange, yellow, green, cream
+      > .color-#{$name}
+        --color: var(--color-#{$name})
+
+  .field.pages span
+    margin: 0 1px

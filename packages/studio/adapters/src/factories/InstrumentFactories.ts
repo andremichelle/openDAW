@@ -2,7 +2,6 @@ import {
     ApparatDeviceBox,
     AudioFileBox,
     BoxIO,
-    GuitarDeviceBox,
     WclapInstrumentBox,
     TubularDeviceBox,
     MIDIOutputDeviceBox,
@@ -24,7 +23,6 @@ import {InstrumentBox} from "./InstrumentBox"
 import {PluginCatalogue} from "../plugins/PluginCatalogue"
 import {PluginDevices} from "../plugins/PluginDevices"
 import {TrackType} from "../timeline/TrackType"
-import {GuitarPatterns} from "../devices/instruments/GuitarPatterns"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
 import {SamplerModulation} from "../devices/instruments/Sampler/SamplerModulation"
 import {SamplerZones} from "../devices/instruments/Sampler/SamplerZones"
@@ -154,20 +152,16 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph))
     }
 
-    export const Guitar: InstrumentFactory<void, GuitarDeviceBox> = {
+    export const Guitar: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Guitar"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): GuitarDeviceBox =>
-            GuitarDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.host.refer(host)
-                GuitarPatterns.seed(box)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "GuitarDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const Vaporisateur: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {

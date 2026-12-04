@@ -345,8 +345,13 @@ export namespace PluginEditorContexts {
                 },
                 menuButton: (label, entries, options) => (
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
-                                appearance={options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
-                                pointer={options?.pointer === true}>{label}</MenuButton>
+                                appearance={isDefined(options?.color) || options?.tinyTriangle === true || isDefined(options?.tooltip)
+                                    ? {
+                                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                        tinyTriangle: options?.tinyTriangle, tooltip: options?.tooltip
+                                    }
+                                    : options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
+                                pointer={options?.pointer === true} stretch={options?.stretch}>{label}</MenuButton>
                 ),
                 parameterDrag: (parameter, element, options) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
@@ -380,7 +385,7 @@ export namespace PluginEditorContexts {
                 },
                 contextMenu: (element, entries, exclusive) => ContextMenu.subscribe(element, collector => {
                     if (exclusive === true) {collector.stopPropagation()}
-                    collector.addItems(...entries().map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))
+                    collector.addItems(...entries(collector.client).map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))
                 }),
                 tooltip: (element, text) => TextTooltip.default(element, text),
                 grooveEditor: pointer => {
@@ -433,7 +438,8 @@ export namespace PluginEditorContexts {
                                         framed: options?.framed, tinyTriangle: options?.tinyTriangle,
                                         color: isDefined(options?.color) ? Colors[options.color] : undefined,
                                         tooltip: () => GrooveMenus.tooltip(project, groove())()
-                                    }}>{label}</MenuButton>
+                                    }}
+                                    pointer={options?.pointer === true}>{label}</MenuButton>
                     )
                 }
             },
@@ -470,6 +476,11 @@ export namespace PluginEditorContexts {
                 },
                 keyAt: position => project.timelineBoxAdapter.keyTrack.keyAt(position),
                 subscribeToKeys: observer => project.timelineBoxAdapter.keyTrack.subscribe(() => observer()),
+                chordAt: position => project.timelineBoxAdapter.chordTrack.chordAt(position),
+                subscribeToChords: observer => project.timelineBoxAdapter.chordTrack.subscribe(() => observer()),
+                grooveName: pointer => pointer.targetVertex.mapOr(({box: target}) =>
+                    Grooves.adapterOf(project, Grooves.asGrooveBox(target)).label, GrooveMenus.NoneLabel),
+                override: (key, value) => engine.overrideDeviceField(box.address.uuid, key, value),
                 sidechainLabel: pointer => {
                     const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
                     const label = resolveSidechainLabel(sideChain, project.rootBoxAdapter, deviceHost)

@@ -12,6 +12,8 @@ export interface PluginScriptContext {
     bind(target: object, fields: PluginScriptContext.Spec, redirect?: Func<PluginScriptContext.Field, PluginScriptContext.Field>): void
     // a primitive field of one of the plugin's boxes by its path ("lowShelf.gain", "stepKinds.3")
     field(box: SchemaBox, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
+    // a number field of one of the plugin's boxes by its path ("patterns.3.length")
+    number(box: SchemaBox, path: string): PrimitiveField<number, PointerTypes>
     // the groove a groove pointer of one of the plugin's boxes refers to, as scripts see grooves, or null
     readGroove(box: SchemaBox, path: string): unknown
     // points a groove pointer at a groove a script passed (one of the project's), or at none with null

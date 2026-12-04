@@ -1,5 +1,5 @@
 import {Func, isDefined, Option, panic} from "@opendaw/lib-std"
-import {DeviceSchemaBox, PointerField, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
+import {DeviceSchemaBox, Float32Field, Int32Field, PointerField, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     PluginBoxes,
@@ -61,6 +61,10 @@ export namespace PluginScripts {
         },
         readGroove: (owner, path) => GrooveImpls.read(context, grooveAt(owner, path)),
         writeGroove: (owner, path, groove) => GrooveImpls.write(context, grooveAt(owner, path), groove),
+        number: (owner, path) => {
+            const field = PluginBoxes.fieldAt(owner, path)
+            return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${path}' of ${owner.name} is no number`)
+        },
         collect: PluginBoxes.collect,
         append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
         move: PluginBoxes.move,

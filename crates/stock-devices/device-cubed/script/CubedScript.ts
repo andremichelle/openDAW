@@ -25,8 +25,7 @@ export default (context: PluginScriptContext, facade: object): void => {
             get note(): number {return read().note},
             set note(value: unknown) {
                 if (typeof value !== "number" || !Number.isFinite(value)) {panic(new TypeError(`${name}.note: expected a number`))}
-                const note = Math.round(Number(value))
-                if (note < 0 || note > 127) {panic(new RangeError(`${name}.note: ${note} must be in [0, 127]`))}
+                const note = clamp(Math.round(Number(value)), 0, 127)
                 const {active, slide, accent} = read()
                 write(note, active, slide, accent)
             },

@@ -1,8 +1,21 @@
-import {clamp, int} from "@opendaw/lib-std"
-import {GuitarDeviceBox, GuitarPattern} from "@opendaw/studio-boxes"
+import {clamp, Func, int} from "@opendaw/lib-std"
+import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
+
+type NumberField = PrimitiveField<number, PointerTypes>
 
 // The built in patterns use one letter per step, see `parse` for the letters.
 export namespace GuitarPatterns {
+    // the fields of one pattern slot, its lanes step by step
+    export type Pattern = {
+        readonly kinds: ReadonlyArray<NumberField>
+        readonly strings: ReadonlyArray<NumberField>
+        readonly velocities: ReadonlyArray<NumberField>
+        readonly speeds: ReadonlyArray<NumberField>
+        readonly bends: ReadonlyArray<NumberField>
+        readonly length: NumberField
+        readonly library: NumberField
+    }
+
     // WASM CONTRACT: the stroke kinds mirror `strum.rs` in device-guitar
     export const Rest = 0
     export const Down = 1
@@ -32,11 +45,11 @@ export namespace GuitarPatterns {
         {kind: Rest, glyph: "·", label: "Rest"}
     ]
 
-    export type Pattern = { readonly style: string, readonly name: string, readonly text: string }
-    const style = (name: string, entries: ReadonlyArray<[string, string]>): ReadonlyArray<Pattern> =>
+    export type Entry = { readonly style: string, readonly name: string, readonly text: string }
+    const style = (name: string, entries: ReadonlyArray<[string, string]>): ReadonlyArray<Entry> =>
         entries.map(([pattern, text]) => ({style: name, name: pattern, text}))
 
-    export const Library: ReadonlyArray<Pattern> = [
+    export const Library: ReadonlyArray<Entry> = [
         ...style("Strumming", [
             ["Down Quarters", "D...D...D...D..."], ["Down Eighths", "D.D.D.D.D.D.D.D."], ["Down Up Eighths", "D.U.D.U.D.U.D.U."],
             ["Pop", "D...D.U...U.D.U."], ["Folk", "D.D..UDUD.D..UDU"], ["Island", "D.DU.UDUD.DU.UDU"],
@@ -155,19 +168,19 @@ export namespace GuitarPatterns {
         }
     })
 
-    export const write = (pattern: GuitarPattern, steps: ReadonlyArray<Step>, length: int): void => {
+    export const write = (pattern: Pattern, steps: ReadonlyArray<Step>, length: int): void => {
         for (let index = 0; index < StepCount; index++) {
             const step = steps[index] ?? {kind: Rest, strings: AllStrings, velocity: 80, speed: 50}
-            pattern.stepKinds.getField(index).setValue(step.kind)
-            pattern.stepStrings.getField(index).setValue(step.strings)
-            pattern.stepVelocities.getField(index).setValue(step.velocity)
-            pattern.stepSpeeds.getField(index).setValue(step.speed)
-            pattern.stepBends.getField(index).setValue(0)
+            pattern.kinds[index].setValue(step.kind)
+            pattern.strings[index].setValue(step.strings)
+            pattern.velocities[index].setValue(step.velocity)
+            pattern.speeds[index].setValue(step.speed)
+            pattern.bends[index].setValue(0)
         }
         pattern.length.setValue(clamp(length, 1, StepCount))
     }
 
-    export const load = (pattern: GuitarPattern, index: int): void => {
+    export const load = (pattern: Pattern, index: int): void => {
         const steps = parse(Library[index].text)
         write(pattern, steps, steps.length)
         pattern.library.setValue(index)
@@ -183,23 +196,23 @@ export namespace GuitarPatterns {
         readonly library: int
     }
 
-    export const snapshot = (pattern: GuitarPattern): Snapshot => ({
-        kinds: pattern.stepKinds.fields().map(field => field.getValue()),
-        strings: pattern.stepStrings.fields().map(field => field.getValue()),
-        velocities: pattern.stepVelocities.fields().map(field => field.getValue()),
-        speeds: pattern.stepSpeeds.fields().map(field => field.getValue()),
-        bends: pattern.stepBends.fields().map(field => field.getValue()),
+    export const snapshot = (pattern: Pattern): Snapshot => ({
+        kinds: pattern.kinds.map(field => field.getValue()),
+        strings: pattern.strings.map(field => field.getValue()),
+        velocities: pattern.velocities.map(field => field.getValue()),
+        speeds: pattern.speeds.map(field => field.getValue()),
+        bends: pattern.bends.map(field => field.getValue()),
         length: pattern.length.getValue(),
         library: pattern.library.getValue()
     })
 
-    export const apply = (pattern: GuitarPattern, {kinds, strings, velocities, speeds, bends, length, library}: Snapshot): void => {
+    export const apply = (pattern: Pattern, {kinds, strings, velocities, speeds, bends, length, library}: Snapshot): void => {
         for (let index = 0; index < StepCount; index++) {
-            pattern.stepKinds.getField(index).setValue(clamp(kinds[index] ?? Rest, Rest, Chop))
-            pattern.stepStrings.getField(index).setValue((strings[index] ?? AllStrings) & AllStrings)
-            pattern.stepVelocities.getField(index).setValue(clamp(velocities[index] ?? 80, 0, 100))
-            pattern.stepSpeeds.getField(index).setValue(clamp(speeds[index] ?? 50, 0, 100))
-            pattern.stepBends.getField(index).setValue(sanitizeBends(bends[index] ?? 0))
+            pattern.kinds[index].setValue(clamp(kinds[index] ?? Rest, Rest, Chop))
+            pattern.strings[index].setValue((strings[index] ?? AllStrings) & AllStrings)
+            pattern.velocities[index].setValue(clamp(velocities[index] ?? 80, 0, 100))
+            pattern.speeds[index].setValue(clamp(speeds[index] ?? 50, 0, 100))
+            pattern.bends[index].setValue(sanitizeBends(bends[index] ?? 0))
         }
         pattern.length.setValue(clamp(length, 1, StepCount))
         pattern.library.setValue(library >= 0 && library < Library.length ? library : -1)
@@ -208,44 +221,48 @@ export namespace GuitarPatterns {
     export const strums = (kind: int): boolean => kind === Down || kind === Up || kind === Mute || kind === Chop
 
     // A pick starts without strings, a strum after a stroke that ignored them takes all six again.
-    export const setStroke = (pattern: GuitarPattern, index: int, kind: int): void => {
-        const previous = pattern.stepKinds.getField(index).getValue()
+    export const setStroke = (pattern: Pattern, index: int, kind: int): void => {
+        const previous = pattern.kinds[index].getValue()
         if (kind === Pick && previous !== Pick) {
-            pattern.stepStrings.getField(index).setValue(0)
-            pattern.stepBends.getField(index).setValue(0)
+            pattern.strings[index].setValue(0)
+            pattern.bends[index].setValue(0)
         } else if (strums(kind) && !strums(previous)) {
-            pattern.stepStrings.getField(index).setValue(AllStrings)
-            pattern.stepBends.getField(index).setValue(0)
+            pattern.strings[index].setValue(AllStrings)
+            pattern.bends[index].setValue(0)
         } else if (!strums(kind) && kind !== Pick) {
-            pattern.stepBends.getField(index).setValue(0)
+            pattern.bends[index].setValue(0)
         }
-        pattern.stepKinds.getField(index).setValue(kind)
+        pattern.kinds[index].setValue(kind)
         pattern.library.setValue(-1)
     }
 
-    export const setLength = (pattern: GuitarPattern, length: int): void => {
+    export const setLength = (pattern: Pattern, length: int): void => {
         pattern.length.setValue(clamp(length, 1, StepCount))
         pattern.library.setValue(-1)
     }
 
-    export const slot = (box: GuitarDeviceBox, index: int): GuitarPattern =>
-        box.patterns.getField(clamp(index, 0, SlotCount - 1))
-
-    export const seed = (box: GuitarDeviceBox): void => SeedNames.forEach((name, index) =>
-        load(slot(box, index), Library.findIndex(pattern => pattern.name === name)))
+    // the slot `index` of a plugin box by the number field at a path
+    export const slot = (field: Func<string, NumberField>, index: int): Pattern => {
+        const at = `patterns.${clamp(index, 0, SlotCount - 1)}`
+        const lane = (name: string) => Array.from({length: StepCount}, (_, step) => field(`${at}.${name}.${step}`))
+        return {
+            kinds: lane("stepKinds"), strings: lane("stepStrings"), velocities: lane("stepVelocities"), speeds: lane("stepSpeeds"),
+            bends: lane("stepBends"), length: field(`${at}.length`), library: field(`${at}.library`)
+        }
+    }
 
     // Rotates every lane within the pattern length, positive moves the steps to the left.
-    export const rotate = (pattern: GuitarPattern, offset: int): void => {
+    export const rotate = (pattern: Pattern, offset: int): void => {
         const length = pattern.length.getValue()
-        for (const array of [pattern.stepKinds, pattern.stepStrings, pattern.stepVelocities, pattern.stepSpeeds, pattern.stepBends]) {
-            const fields = array.fields().slice(0, length)
+        for (const array of [pattern.kinds, pattern.strings, pattern.velocities, pattern.speeds, pattern.bends]) {
+            const fields = array.slice(0, length)
             const values = fields.map(field => field.getValue())
             fields.forEach((field, index) => field.setValue(values[(((index + offset) % length) + length) % length]))
         }
         pattern.library.setValue(-1)
     }
 
-    export const clear = (pattern: GuitarPattern): void => {
+    export const clear = (pattern: Pattern): void => {
         write(pattern, [], pattern.length.getValue())
         pattern.library.setValue(-1)
     }

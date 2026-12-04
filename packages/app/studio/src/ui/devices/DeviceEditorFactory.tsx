@@ -27,7 +27,6 @@ import {
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     TubularDeviceBox,
-    GuitarDeviceBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
@@ -59,7 +58,6 @@ import {
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
     TubularDeviceBoxAdapter,
-    GuitarDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
@@ -132,12 +130,6 @@ export namespace DeviceEditorFactory {
                                   adapter={service.project.boxAdapters.adapterFor(box, TapeDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
             ),
-            visitGuitarDeviceBox: (box: GuitarDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/GuitarDeviceEditor"), ({GuitarDeviceEditor}) => (
-                <GuitarDeviceEditor lifecycle={lifecycle}
-                                    service={service}
-                                    adapter={service.project.boxAdapters.adapterFor(box, GuitarDeviceBoxAdapter)}
-                                    deviceHost={deviceHost}/>
-            )),
             visitWclapInstrumentBox: (box: WclapInstrumentBox): JsxValue => (
                 <WclapDeviceEditor lifecycle={lifecycle}
                                    service={service}
