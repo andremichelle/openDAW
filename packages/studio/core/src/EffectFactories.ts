@@ -26,7 +26,6 @@ import {
     StereoCompositeBox,
     AudioSinkDeviceBox,
     SpielwerkDeviceBox,
-    VocoderDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
 } from "@opendaw/studio-boxes"
@@ -480,8 +479,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "VocoderDeviceBox",
-        create: ({boxGraph}, hostField, index): VocoderDeviceBox =>
-            VocoderDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "VocoderDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Vocoder")
                 box.index.setValue(index)
                 box.host.refer(hostField)

@@ -12,7 +12,6 @@ import {
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     StereoCompositeBox,
-    VocoderDeviceBox,
     WerkstattDeviceBox,
     ModularDeviceBox,
     UnknownAudioEffectDeviceBox,
@@ -47,7 +46,6 @@ import {
     SinkEffect,
     StereoSplitEffect,
     MidSideSplitEffect,
-    VocoderEffect,
     WerkstattEffect, UnsupportedAudioEffect,
     AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
@@ -81,7 +79,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 export type AnyAudioEffectImpl =
     | ConvolverEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
-    | SinkEffectImpl | VocoderEffectImpl
+    | SinkEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
 
@@ -208,39 +206,6 @@ export class SinkEffectImpl extends AudioEffectFacade<AudioSinkDeviceBox> implem
             }
             this.box.targetBus.refer(Sends.validateTarget(target).input)
         })
-    }
-}
-
-export class VocoderEffectImpl extends SideChainableEffect<VocoderDeviceBox> implements VocoderEffect {
-    readonly key = "Vocoder" as const
-    declare carrierMinFreq: float
-    declare carrierMaxFreq: float
-    declare modulatorMinFreq: float
-    declare modulatorMaxFreq: float
-    declare qStart: float
-    declare qEnd: float
-    declare envAttack: float
-    declare envRelease: float
-    declare gain: float
-    declare mix: unitValue
-    declare bandCount: 8 | 12 | 16
-
-    constructor(context: Context, box: VocoderDeviceBox) {
-        super(context, box)
-        this.bind({
-            carrierMinFreq: box.carrierMinFreq, carrierMaxFreq: box.carrierMaxFreq,
-            modulatorMinFreq: box.modulatorMinFreq, modulatorMaxFreq: box.modulatorMaxFreq,
-            qStart: box.qStart, qEnd: box.qEnd, envAttack: box.envAttack, envRelease: box.envRelease,
-            gain: box.gain, mix: box.mix, bandCount: box.bandCount
-        })
-    }
-
-    get modulatorSource(): "noise-pink" | "noise-white" | "input" {
-        return this.box.modulatorSource.getValue() as "noise-pink" | "noise-white" | "input"
-    }
-    set modulatorSource(value: "noise-pink" | "noise-white" | "input") {
-        const validated = Guard.oneOf(value, ["noise-pink", "noise-white", "input"], "modulatorSource")
-        this.context.edit(() => this.box.modulatorSource.setValue(validated))
     }
 }
 
@@ -410,7 +375,6 @@ export namespace AudioEffectImpls {
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
-        if (box instanceof VocoderDeviceBox) {return new VocoderEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}

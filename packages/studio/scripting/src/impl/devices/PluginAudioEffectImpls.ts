@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit, SideChainSource} from "../../Api"
-import type {AutotuneEffect, CompressorEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, GateEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
+import type {AutotuneEffect, CompressorEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, GateEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, VocoderEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -111,7 +111,7 @@ export class StereoToolEffectImpl extends PluginAudioEffectImpl implements Stere
     declare invertL: boolean
     declare invertR: boolean
     declare swap: boolean
-    declare panningMixing: int
+    declare panningMixing: 0 | 1
 }
 
 export class TidalEffectImpl extends PluginAudioEffectImpl implements TidalEffect {
@@ -135,6 +135,23 @@ export class TunerEffectImpl extends PluginAudioEffectImpl implements TunerEffec
     declare strobe: boolean
 }
 
+export class VocoderEffectImpl extends PluginAudioEffectImpl implements VocoderEffect {
+    declare readonly key: "Vocoder"
+    declare carrierMinFreq: float
+    declare carrierMaxFreq: float
+    declare modulatorMinFreq: float
+    declare modulatorMaxFreq: float
+    declare qEnd: float
+    declare qStart: float
+    declare envRelease: float
+    declare mix: unitValue
+    declare bandCount: 8 | 12 | 16
+    declare modulatorSource: "noise-pink" | "noise-white" | "input"
+    declare envAttack: float
+    declare gain: float
+    declare sideChain: Nullable<SideChainSource>
+}
+
 export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements WaveshaperEffect {
     declare readonly key: "Waveshaper"
     declare equation: "hardclip" | "cubicSoft" | "tanh" | "sigmoid" | "arctan" | "asymmetric"
@@ -143,7 +160,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -162,6 +179,7 @@ export namespace PluginAudioEffectImpls {
             case "StereoToolDeviceBox": return Option.wrap(new StereoToolEffectImpl(context, box, "StereoTool", audioUnitOf))
             case "TidalDeviceBox": return Option.wrap(new TidalEffectImpl(context, box, "Tidal", audioUnitOf))
             case "TunerDeviceBox": return Option.wrap(new TunerEffectImpl(context, box, "Tuner", audioUnitOf))
+            case "VocoderDeviceBox": return Option.wrap(new VocoderEffectImpl(context, box, "Vocoder", audioUnitOf))
             case "WaveshaperDeviceBox": return Option.wrap(new WaveshaperEffectImpl(context, box, "Waveshaper", audioUnitOf))
             default: return Option.None
         }

@@ -68,6 +68,8 @@ export namespace PluginEditorContext {
         readonly shortcut?: string
         readonly children?: Provider<ReadonlyArray<MenuEntry>>
         readonly action?: Exec
+        // drawn as a header row: one of the studio's icons and a colour
+        readonly header?: { readonly icon: string, readonly color: keyof typeof Colors }
     }
 
     // a plain number edited by dragging and typing: shown by `print` as value and unit
@@ -141,6 +143,8 @@ export namespace PluginEditorContext {
         column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
         // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
         sidechainButton(pointer: PointerField): HTMLElement
+        // the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit
+        sidechainEntries(pointer: PointerField, select?: Exec): ReadonlyArray<MenuEntry>
         // entries the host shows first in the device's menu
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>): void
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
@@ -164,6 +168,10 @@ export namespace PluginEditorContext {
     // what the editor reads from around its device
     export interface Project {
         readonly isPlaying: ObservableValue<boolean>
+        // the name of the output a sidechain pointer listens to, none when it listens to nothing
+        sidechainLabel(pointer: PointerField): Option<string>
+        // the sample rate the studio's audio runs at
+        readonly sampleRate: number
         readonly position: ObservableValue<ppqn>
         // where a pattern change takes effect: the next bar while playing, none when stopped
         nextBar(): Option<ppqn>

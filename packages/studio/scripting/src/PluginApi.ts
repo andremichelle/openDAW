@@ -334,7 +334,7 @@ export interface StereoToolEffect extends AudioEffect {
     /** Swap channels (default false) */
     swap: boolean
     /** Panning law */
-    panningMixing: int
+    panningMixing: 0 | 1
 }
 
 /**
@@ -403,6 +403,41 @@ export interface VelocityEffect extends MIDIEffect {
 }
 
 /**
+ * Classic analysis/synthesis vocoder with independent carrier and modulator ranges.
+ * @group Audio Effects
+ */
+export interface VocoderEffect extends AudioEffect {
+    /** Always "Vocoder" */
+    readonly key: "Vocoder"
+    /** Lowest carrier band in Hz (20 to 20000, default 100) */
+    carrierMinFreq: float
+    /** Highest carrier band in Hz (20 to 20000, default 12000) */
+    carrierMaxFreq: float
+    /** Lowest modulator band in Hz (20 to 20000, default 100) */
+    modulatorMinFreq: float
+    /** Highest modulator band in Hz (20 to 20000, default 12000) */
+    modulatorMaxFreq: float
+    /** Filter Q at the highest band (1 to 60, default 2) */
+    qEnd: float
+    /** Filter Q at the lowest band (1 to 60, default 20) */
+    qStart: float
+    /** Envelope release in ms (1 to 1000, default 30) */
+    envRelease: float
+    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
+    mix: unitValue
+    /** Number of bands (8, 12 or 16, default 16) */
+    bandCount: 8 | 12 | 16
+    /** Modulator source when no sidechain is set (default "noise-pink") */
+    modulatorSource: "noise-pink" | "noise-white" | "input"
+    /** Envelope attack in ms (0.1 to 100, default 5) */
+    envAttack: float
+    /** Output gain in dB (-20 to 20, default 0) */
+    gain: float
+    /** External detection source (null = the effect listens to its own input) */
+    sideChain: Nullable<SideChainSource>
+}
+
+/**
  * Applies nonlinear waveshaping distortion
  * @group Audio Effects
  */
@@ -448,6 +483,8 @@ export interface PluginAudioEffects {
     "Tidal": TidalEffect
     /** {@link TunerEffect} */
     "Tuner": TunerEffect
+    /** {@link VocoderEffect} */
+    "Vocoder": VocoderEffect
     /** {@link WaveshaperEffect} */
     "Waveshaper": WaveshaperEffect
 }

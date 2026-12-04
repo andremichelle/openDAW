@@ -1,6 +1,7 @@
 {
     "id": "opendaw.vocoder",
     "key": "Vocoder",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Vocoder",
     "icon": "Vocoder",
@@ -12,5 +13,6 @@
         "modulation"
     ],
     "boxType": "VocoderDeviceBox",
-    "module": "device_vocoder.wasm"
+    "module": "device_vocoder.wasm",
+    "editor": "editor.js"
 }

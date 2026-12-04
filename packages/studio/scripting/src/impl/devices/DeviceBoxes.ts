@@ -18,7 +18,6 @@ import {
     ChordKeysDeviceBox,
     SpielwerkDeviceBox,
     StereoCompositeBox,
-    VocoderDeviceBox,
     WerkstattDeviceBox,
     RootBox,
     ZeitgeistDeviceBox
@@ -33,7 +32,7 @@ export type MIDIEffectBox =
 export type AudioEffectBox =
     | ConvolverDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | NeuralAmpDeviceBox | RevampDeviceBox
-    | VocoderDeviceBox
+   
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
 
@@ -372,7 +371,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Vocoder":
-                return VocoderDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "VocoderDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

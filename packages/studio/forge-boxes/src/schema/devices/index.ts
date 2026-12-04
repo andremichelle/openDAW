@@ -39,7 +39,6 @@ import {WclapDeviceBox} from "./audio-effects/WclapDeviceBox"
 import {WclapParameterBox} from "./audio-effects/WclapParameterBox"
 import {WclapMidiEffectBox} from "./midi-effects/WclapMidiEffectBox"
 import {WclapSampleBox} from "./audio-effects/WclapSampleBox"
-import {VocoderDeviceBox} from "./audio-effects/VocoderDeviceBox"
 import {WerkstattDeviceBox} from "./audio-effects/WerkstattDeviceBox"
 import {WerkstattParameterBox} from "./audio-effects/WerkstattParameterBox"
 import {WerkstattSampleBox} from "./audio-effects/WerkstattSampleBox"
@@ -112,7 +111,6 @@ export const DeviceDefinitions = [
     WclapParameterBox,
     WclapMidiEffectBox,
     WclapSampleBox,
-    VocoderDeviceBox,
     WerkstattDeviceBox,
     WerkstattParameterBox,
     WerkstattSampleBox,

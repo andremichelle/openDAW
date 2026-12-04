@@ -9,12 +9,12 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Arrays, isDefined, Option, Optional, panic, Terminable, UUID} from "@opendaw/lib-std"
-import {Address, BooleanField, BoxGraph, Constraints, Float32Field, Int32Field, PrimitiveType} from "@opendaw/lib-box"
+import {Address, BooleanField, BoxGraph, Constraints, DeviceFields, Float32Field, Int32Field, PrimitiveType} from "@opendaw/lib-box"
 import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
 import {deviceModuleFile} from "./helpers/load-full-engine"
-import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, ConvolverDeviceBox, DelayDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, ScaleMatrixDeviceBox, ChordKeysDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, VaporisateurDeviceBox, VocoderDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, ConvolverDeviceBox, DelayDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, ScaleMatrixDeviceBox, ChordKeysDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {
     ArpeggioDeviceBoxAdapter, AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
@@ -23,7 +23,7 @@ import {
     OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter, NeuralAmpDeviceBoxAdapter,
     ScaleMatrixDeviceBoxAdapter, ChordKeysDeviceBoxAdapter, ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     RevampDeviceBoxAdapter, SampleLoader, SampleLoaderManager,
-    VaporisateurDeviceBoxAdapter, VocoderDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
+    VaporisateurDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
     StepsModulatorBoxAdapter, PluginDevices} from "@opendaw/studio-adapters"
 import {DEVICE_STACK_SIZE, DeviceExports, parseDylink} from "../src/device-linker"
 
@@ -115,7 +115,7 @@ const buildBoxes = () => {
     const reverb = PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(9)})
     const stereoTool = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(10)})
     const tidal = PluginDevices.createEffect(boxGraph, "TidalDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(11)})
-    const vocoder = VocoderDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(12)})
+    const vocoder = PluginDevices.createEffect(boxGraph, "VocoderDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(12)})
     const waveshaper = createWaveshaper(boxGraph, effectUnit.audioEffects, {equation: "hardclip", inputGain: 0, outputGain: 0, mix: 1}, 13)
     const autotune = PluginDevices.createEffect(boxGraph, "AutotuneDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(14)})
     const arpeggio = ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(0)})
@@ -351,7 +351,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "velocity", file: "device_velocity.wasm",
         createAdapter: context => new PluginMidiEffectAdapter(context, boxes.velocity), tsOnly: []},
     {name: "vocoder", file: "device_vocoder.wasm",
-        createAdapter: context => new VocoderDeviceBoxAdapter(context, boxes.vocoder), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.vocoder), tsOnly: []},
     {name: "waveshaper", file: "device_waveshaper.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.waveshaper), tsOnly: []}
 ]
@@ -499,7 +499,7 @@ describe("box constraints vs TS BoxAdapter value mappings", () => {
 // so the schema must advertise that set instead of a plain range a headless writer would read as 8..16.
 describe("vocoder band-count", () => {
     it("advertises its discrete values", () => {
-        const {bandCount} = boxes.vocoder
+        const bandCount = DeviceFields.typed(boxes.vocoder, "bandCount", Int32Field)
         expect(bandCount.constraints).toEqual({values: [8, 12, 16]})
         expect(bandCount.initValue).toBe(16)
     })

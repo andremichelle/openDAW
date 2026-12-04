@@ -43,7 +43,8 @@ const typeOf = (field: Json): string | undefined => {
             return Array.isArray(values) ? values.map(value => JSON.stringify(String(value))).join(" | ") : "string"
         }
         case "int32": {
-            const length = object(field.constraints).length
+            const {length, values} = object(field.constraints)
+            if (Array.isArray(values)) {return values.map(value => String(value)).join(" | ")}
             return typeof length === "number" ? Array.from({length}, (_, index) => String(index)).join(" | ") : "int"
         }
         case "pointer": return field.pointerType === "SideChain" ? "Nullable<SideChainSource>" : undefined

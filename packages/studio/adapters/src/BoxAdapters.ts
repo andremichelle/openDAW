@@ -116,7 +116,6 @@ import {
     KorpusDeviceBox,
     GuitarDeviceBox,
     VaporisateurDeviceBox,
-    VocoderDeviceBox,
     WarpMarkerBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
@@ -214,7 +213,6 @@ import {SoundfontDeviceBoxAdapter} from "./devices/instruments/SoundfontDeviceBo
 import {SoundfontFileBoxAdapter} from "./soundfont/SoundfontFileBoxAdapter"
 import {MasteringDeviceBoxAdapter} from "./devices/audio-effects/MasteringDeviceBoxAdapter"
 import {MIDIOutputDeviceBoxAdapter} from "./devices/instruments/MIDIOutputDeviceBoxAdapter"
-import {VocoderDeviceBoxAdapter} from "./devices/audio-effects/VocoderDeviceBoxAdapter"
 import {ConvolverDeviceBoxAdapter} from "./devices/audio-effects/ConvolverDeviceBoxAdapter"
 import {NeuralAmpDeviceBoxAdapter} from "./devices/audio-effects/NeuralAmpDeviceBoxAdapter"
 import {WclapDeviceBoxAdapter} from "./devices/audio-effects/WclapDeviceBoxAdapter"
@@ -393,7 +391,6 @@ export class BoxAdapters implements Terminable {
             visitValueEventCollectionBox: (box: ValueEventCollectionBox): BoxAdapter => new ValueEventCollectionBoxAdapter(this.#context, box),
             visitValueRegionBox: (box: ValueRegionBox) => new ValueRegionBoxAdapter(this.#context, box),
             visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => new VaporisateurDeviceBoxAdapter(this.#context, box),
-            visitVocoderDeviceBox: (box: VocoderDeviceBox) => new VocoderDeviceBoxAdapter(this.#context, box),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
             visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
             visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box),

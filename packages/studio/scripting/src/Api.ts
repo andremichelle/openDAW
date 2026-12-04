@@ -535,39 +535,6 @@ export interface SinkEffect extends AudioEffect {
 }
 
 /**
- * Classic analysis/synthesis vocoder
- * @group Audio Effects
- */
-export interface VocoderEffect extends AudioEffect, SideChainable {
-    /** Always "Vocoder" */
-    readonly key: "Vocoder"
-    /** Lowest carrier band in Hz (20 to 20000, default 100) */
-    carrierMinFreq: float
-    /** Highest carrier band in Hz (20 to 20000, default 12000) */
-    carrierMaxFreq: float
-    /** Lowest modulator band in Hz (20 to 20000, default 100) */
-    modulatorMinFreq: float
-    /** Highest modulator band in Hz (20 to 20000, default 12000) */
-    modulatorMaxFreq: float
-    /** Filter Q at the lowest band (1 to 60, default 20) */
-    qStart: float
-    /** Filter Q at the highest band (1 to 60, default 2) */
-    qEnd: float
-    /** Envelope attack in ms (0.1 to 100, default 5) */
-    envAttack: float
-    /** Envelope release in ms (1 to 1000, default 30) */
-    envRelease: float
-    /** Output gain in dB (-20 to 20, default 0) */
-    gain: float
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: unitValue
-    /** Number of bands (8, 12 or 16, default 16) */
-    bandCount: 8 | 12 | 16
-    /** Modulator source when no sidechain is set (default "noise-pink") */
-    modulatorSource: "noise-pink" | "noise-white" | "input"
-}
-
-/**
  * Scriptable audio effect. See {@link ScriptDevice}
  * @group Audio Effects
  */
@@ -757,8 +724,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */
     "Revamp": RevampEffect
-    /** {@link VocoderEffect} */
-    "Vocoder": VocoderEffect
     /** {@link WerkstattEffect} */
     "Werkstatt": WerkstattEffect
     /** {@link SinkEffect} */

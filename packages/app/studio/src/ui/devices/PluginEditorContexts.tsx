@@ -39,7 +39,7 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
-import {SidechainButton} from "@/ui/devices/SidechainButton"
+import {resolveSidechainLabel, SidechainButton, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
@@ -190,6 +190,23 @@ export namespace PluginEditorContexts {
                                            tracks={unit().tracks} parameter={target}>{control}</AutomationControl>
                     ) : control
                 },
+                sidechainEntries: (pointer, select) => {
+                    const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
+                    const entryOf = (source: SidechainSource): PluginEditorContext.MenuEntry => {
+                        switch (source.type) {
+                            case "header": return {label: source.label, header: {icon: "OpenDAW", color: source.color}}
+                            case "group": return {label: source.label, children: () => source.children().map(entryOf)}
+                            case "source": return {
+                                label: source.label, checked: sideChain.targetAddress.mapOr(other => other.equals(source.address), false),
+                                action: () => editing.modify(() => {
+                                    select?.()
+                                    sideChain.targetAddress = Option.wrap(source.address)
+                                })
+                            }
+                        }
+                    }
+                    return sidechainSources(project.rootBoxAdapter, deviceHost).map(entryOf)
+                },
                 sidechainButton: pointer => PluginDevices.isSideChain(pointer)
                     ? <SidechainButton sideChain={pointer} rootBoxAdapter={project.rootBoxAdapter} deviceHost={deviceHost} editing={editing}/>
                     : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`),
@@ -230,6 +247,12 @@ export namespace PluginEditorContexts {
             },
             project: {
                 isPlaying: engine.isPlaying,
+                sampleRate: service.audioContext.sampleRate,
+                sidechainLabel: pointer => {
+                    const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
+                    const label = resolveSidechainLabel(sideChain, project.rootBoxAdapter, deviceHost)
+                    return label.length > 0 ? Option.wrap(label) : Option.None
+                },
                 position: engine.position,
                 nextBar: () => PatternSwitch.at(project),
                 integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),

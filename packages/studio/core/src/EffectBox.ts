@@ -16,7 +16,6 @@ import {
     RevampDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
-    VocoderDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox,
@@ -30,7 +29,7 @@ export type EffectBox =
     | SpielwerkDeviceBox | WclapMidiEffectBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
     | DelayDeviceBox | RevampDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox
-    | ConvolverDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
+    | ConvolverDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox
     | AudioSinkDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
     | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox
