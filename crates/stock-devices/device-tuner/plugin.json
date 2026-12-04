@@ -1,6 +1,7 @@
 {
     "id": "opendaw.tuner",
     "key": "Tuner",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Tuner",
     "icon": "Note",
@@ -12,5 +13,6 @@
         "utility"
     ],
     "boxType": "TunerDeviceBox",
-    "module": "device_tuner.wasm"
+    "module": "device_tuner.wasm",
+    "editor": "editor.js"
 }

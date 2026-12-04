@@ -1,27 +1,26 @@
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {isAbsent, Optional} from "@opendaw/lib-std"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {Colors} from "@opendaw/studio-enums"
-import {Fonts} from "@/ui/Fonts"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {TunerCanvasLayout, TunerLayout} from "./TunerCanvasLayout"
 import {TunerHistoryAxis} from "./TunerHistoryAxis"
 import {TunerPoint, TunerTiming, TunerViewState} from "./TunerViewState"
 
 export class TunerRenderer {
     readonly #state: TunerViewState
+    readonly #theme: PluginEditorContext.Theme
     #context: Optional<CanvasRenderingContext2D>
     #frame: TunerCanvasLayout.Frame
 
-    constructor(state: TunerViewState) {
+    constructor(state: TunerViewState, theme: PluginEditorContext.Theme) {
         this.#state = state
+        this.#theme = theme
         this.#frame = TunerCanvasLayout.fit(TunerLayout.minWidth, TunerLayout.height)
     }
 
-    paint(painter: CanvasPainter, now: number, histogram: boolean, strobe: boolean, frequency: boolean, reference: number): void {
-        const context = painter.context
+    paint(canvas: PluginEditorContext.Canvas, now: number, histogram: boolean, strobe: boolean, frequency: boolean, reference: number): void {
+        const context = canvas.context
         this.#context = context
-        this.#frame = TunerCanvasLayout.fit(painter.actualWidth, painter.actualHeight, painter.devicePixelRatio)
+        this.#frame = TunerCanvasLayout.fit(canvas.width, canvas.height, canvas.devicePixelRatio)
         context.setTransform(this.#frame.scale, 0, 0, this.#frame.scale, 0, this.#frame.y)
         if (histogram) {this.#history(now)}
         else {this.#meter(strobe)}
@@ -48,14 +47,14 @@ export class TunerRenderer {
             if (selected) {
                 context.save()
                 context.globalAlpha = display.opacity
-                context.fillStyle = Colors.green.toString()
+                context.fillStyle = this.#theme.color("green")
                 context.fillRect(this.#frame.keyLeft, top, TunerLayout.keyWidth, height)
                 context.restore()
             }
-            this.#line(this.#frame.left, y, this.#frame.historyRight, y, DisplayPaint.gridStyle())
+            this.#line(this.#frame.left, y, this.#frame.historyRight, y, this.#theme.grid())
             if (selected || TunerHistoryAxis.labeled(note, rows)) {
                 this.#text(MidiKeys.toFullString(note), this.#frame.keyCenter, y + font * 0.35, font,
-                    selected ? Colors.panelBackground.toString() : Colors.shadow.toString())
+                    selected ? this.#theme.color("panelBackground") : this.#theme.color("shadow"))
             }
         }
         context.restore()
@@ -78,7 +77,7 @@ export class TunerRenderer {
             } else {context.lineTo(x, y)}
             cursor.previous = point
         }
-        context.strokeStyle = Colors.green.toString()
+        context.strokeStyle = this.#theme.color("green")
         context.lineWidth = TunerLayout.traceWidth
         context.stroke()
         context.restore()
@@ -109,19 +108,19 @@ export class TunerRenderer {
         const context = this.#context
         if (isAbsent(context)) {return}
         const {display, visible, cents, phase} = this.#state
-        const guide = DisplayPaint.strokeStyle(visible ? 0.6 : 0.35)
+        const guide = this.#theme.display(visible ? 0.6 : 0.35)
         this.#line(this.#frame.meterLeft, TunerLayout.meterY, this.#frame.meterRight, TunerLayout.meterY, guide)
         for (let value = -TunerLayout.centsLimit; value <= TunerLayout.centsLimit; value += TunerLayout.tickStep) {
             const x = TunerCanvasLayout.meterX(this.#frame, value)
             this.#line(x, TunerLayout.tickTop, x, TunerLayout.tickBottom, guide)
         }
         this.#line(this.#frame.center, TunerLayout.zeroTop, this.#frame.center,
-            TunerLayout.zeroBottom, Colors.green.toString(), TunerLayout.zeroWidth)
-        this.#text("0", this.#frame.center, TunerLayout.scaleLabelY, this.#frame.labelFont, Colors.gray.toString())
+            TunerLayout.zeroBottom, this.#theme.color("green"), TunerLayout.zeroWidth)
+        this.#text("0", this.#frame.center, TunerLayout.scaleLabelY, this.#frame.labelFont, this.#theme.color("gray"))
         this.#text("−50", this.#frame.left, TunerLayout.scaleLabelY, this.#frame.labelFont,
-            Colors.shadow.toString(), "left")
+            this.#theme.color("shadow"), "left")
         this.#text("+50", this.#frame.right, TunerLayout.scaleLabelY, this.#frame.labelFont,
-            Colors.shadow.toString(), "right")
+            this.#theme.color("shadow"), "right")
         context.save()
         context.globalAlpha = display.opacity
         if (strobe) {
@@ -150,8 +149,8 @@ export class TunerRenderer {
         const midi = visible ? display.midi : display.last
         const [note, value] = this.#readoutTexts(midi, frequency, reference)
         if (!visible || display.opacity < 1) {
-            this.#text(note, this.#frame.left, TunerLayout.readoutY, this.#frame.readoutFont, Colors.shadow.toString(), "left")
-            this.#text(value, this.#frame.right, TunerLayout.readoutY, this.#frame.readoutFont, Colors.shadow.toString(), "right")
+            this.#text(note, this.#frame.left, TunerLayout.readoutY, this.#frame.readoutFont, this.#theme.color("shadow"), "left")
+            this.#text(value, this.#frame.right, TunerLayout.readoutY, this.#frame.readoutFont, this.#theme.color("shadow"), "right")
         }
         if (!visible) {return}
         context.save()
@@ -169,12 +168,12 @@ export class TunerRenderer {
             frequency ? `${hz.toFixed(1)} Hz` : `${cents > 0 ? "+" : ""}${(cents === 0 ? 0 : cents).toFixed(1)} ct`]
     }
 
-    #color(): string {return (Math.abs(this.#state.cents) <= 5 ? Colors.green : Colors.orange).toString()}
+    #color(): string {return this.#theme.color(Math.abs(this.#state.cents) <= 5 ? "green" : "orange")}
 
     #text(value: string, x: number, y: number, size: number, fill: string, align: CanvasTextAlign = "center"): void {
         const context = this.#context
         if (isAbsent(context)) {return}
-        context.font = `300 ${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
+        context.font = this.#theme.font(size, 300)
         context.textAlign = align
         context.fillStyle = fill
         context.fillText(value, x, y)

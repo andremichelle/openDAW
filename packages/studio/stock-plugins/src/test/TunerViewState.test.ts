@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {TunerViewState} from "./TunerViewState"
+import {TunerViewState} from "../../../../../crates/stock-devices/device-tuner/editor/TunerViewState"
 
 const range = {center: 69, span: 6}
 const signal = new Float32Array([440, 1, -20])

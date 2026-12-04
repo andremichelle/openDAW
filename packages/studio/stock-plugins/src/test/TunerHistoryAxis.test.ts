@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
-import {TunerLayout} from "./TunerCanvasLayout"
-import {TunerHistoryAxis} from "./TunerHistoryAxis"
+import {TunerLayout} from "../../../../../crates/stock-devices/device-tuner/editor/TunerCanvasLayout"
+import {TunerHistoryAxis} from "../../../../../crates/stock-devices/device-tuner/editor/TunerHistoryAxis"
 
 describe("tuner history key axis", () => {
     it("centers the target key and places higher notes above it", () => {

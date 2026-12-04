@@ -43,7 +43,6 @@ import {
     StereoToolDeviceBox,
     TapeDeviceBox,
     TidalDeviceBox,
-    TunerDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     NeonDeviceBox,
@@ -112,7 +111,6 @@ import {
     StereoToolDeviceBoxAdapter,
     TapeDeviceBoxAdapter,
     TidalDeviceBoxAdapter,
-    TunerDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
     NeonDeviceBoxAdapter,
@@ -484,11 +482,6 @@ export namespace DeviceEditorFactory {
                 <TidalDeviceEditor lifecycle={lifecycle}
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, TidalDeviceBoxAdapter)}
-                                   deviceHost={deviceHost}/>
-            )),
-            visitTunerDeviceBox: (box: TunerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/TunerDeviceEditor"), ({TunerDeviceEditor}) => (
-                <TunerDeviceEditor lifecycle={lifecycle} service={service}
-                                   adapter={service.project.boxAdapters.adapterFor(box, TunerDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
             )),
             visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/AutotuneDeviceEditor"), ({AutotuneDeviceEditor}) => (

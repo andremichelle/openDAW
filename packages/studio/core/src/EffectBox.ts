@@ -24,7 +24,6 @@ import {
     ReverbDeviceBox,
     StereoToolDeviceBox,
     TidalDeviceBox,
-    TunerDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     VocoderDeviceBox,
@@ -41,7 +40,7 @@ export type EffectBox =
     | SpielwerkDeviceBox | WclapMidiEffectBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
     | MaximizerDeviceBox | DelayDeviceBox | ReverbDeviceBox | RevampDeviceBox | StereoToolDeviceBox | TidalDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
-    | TunerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
+    | AutotuneDeviceBox | ConvolverDeviceBox | CorrodeDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
     | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox

@@ -1,4 +1,4 @@
-import type {Exec, Func, int, Lifecycle, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue} from "@opendaw/lib-std"
+import type {Exec, Func, int, Lifecycle, MutableObservableValue, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue} from "@opendaw/lib-std"
 import type {ppqn} from "@opendaw/lib-dsp"
 import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
@@ -41,8 +41,9 @@ export namespace PluginEditorContext {
     }
 
     export interface Choice {
-        readonly value: number
+        readonly value: number | boolean
         readonly label: string
+        readonly tooltip?: string
     }
 
     // a canvas in device pixels, drawn again on `update`
@@ -94,7 +95,10 @@ export namespace PluginEditorContext {
         // `offset` moves the knob down by that many em
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue, readonly offset?: number }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
-        radioGroup(field: PrimitiveField<number, PointerTypes>, choices: ReadonlyArray<Choice>): HTMLElement
+        // one of `choices` for a number or boolean field written as one undo step, or for a model that writes itself;
+        // framed unless the options say otherwise
+        radioGroup(target: PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes> | MutableObservableValue<number | boolean>,
+                   choices: ReadonlyArray<Choice>, options?: { readonly framed?: boolean }): HTMLElement
         // a menu choosing the string field's value from `values`, shown by `label`
         dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
                  options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
@@ -106,6 +110,8 @@ export namespace PluginEditorContext {
         parameterLabel(parameter: AutomatableParameterFieldAdapter<number>, options?: {
             readonly align?: "center" | "end"
             readonly flyout?: boolean
+            // false leaves out the automation and MIDI learn menu
+            readonly automation?: boolean
         }): HTMLElement
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
@@ -192,6 +198,6 @@ export namespace PluginEditorContext {
         // the display's grid colour
         grid(opacity?: number): string
         // a CSS font for a canvas: the house font at `size` pixels
-        font(size: number, bold?: boolean): string
+        font(size: number, weight?: number): string
     }
 }

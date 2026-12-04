@@ -24,7 +24,6 @@ export namespace DeviceManualUrls {
     export const Reverb = "manuals/devices/audio/reverb"
     export const Corrode = "manuals/devices/audio/corrode"
     export const Tidal = "manuals/devices/audio/tidal"
-    export const Tuner = "manuals/devices/audio/tuner"
     export const Revamp = "manuals/devices/audio/revamp"
     export const Modular = "manuals/devices/audio/modular"
     export const NeuralAmp = "manuals/devices/audio/neural-amp"

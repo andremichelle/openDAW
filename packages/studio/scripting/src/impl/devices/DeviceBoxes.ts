@@ -68,7 +68,7 @@ export namespace DeviceBoxes {
     export const AudioEffectLabels: Record<keyof AudioEffects, string> = {
         Autotune: "Autotune", Compressor: "Compressor", Convolver: "Convolver", Corrode: "Corrode", Crusher: "Crusher",
         DattorroReverb: "Dattorro Reverb", Delay: "Delay", Fold: "Fold", Gate: "Gate", Maximizer: "Maximizer",
-        NeuralAmp: "Tone3000", Revamp: "Revamp", Reverb: "Reverb", StereoTool: "Stereo Tool", Tidal: "Tidal",
+        NeuralAmp: "Tone3000", Revamp: "Revamp", Reverb: "Reverb", StereoTool: "Stereo Tool", Tidal: "Tidal", Tuner: "Tuner",
         Vocoder: "Vocoder", Waveshaper: "Waveshaper", Werkstatt: "Werkstatt", Composite: "FX Composite",
         StereoSplit: "Stereo Split", MidSideSplit: "Mid/Side Split", FrequencySplit: "Frequency Split", Sink: "Sink",
         FxBundler: "FX Bundler"
@@ -97,6 +97,7 @@ export namespace DeviceBoxes {
             case "ConvolverDeviceBox": return "Convolver"
             case "CorrodeDeviceBox": return "Corrode"
             case "CrusherDeviceBox": return "Crusher"
+            case "TunerDeviceBox": return "Tuner"
             case "DattorroReverbDeviceBox": return "DattorroReverb"
             case "DelayDeviceBox": return "Delay"
             case "FoldDeviceBox": return "Fold"
@@ -287,6 +288,12 @@ export namespace DeviceBoxes {
                 })
             case "Crusher":
                 return PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
+                    box.label.setValue(label)
+                    box.index.setValue(index)
+                    box.host.refer(host)
+                })
+            case "Tuner":
+                return PluginDevices.createEffect(boxGraph, "TunerDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

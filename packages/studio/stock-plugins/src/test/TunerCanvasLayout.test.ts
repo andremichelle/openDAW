@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {TunerCanvasLayout} from "./TunerCanvasLayout"
+import {TunerCanvasLayout} from "../../../../../crates/stock-devices/device-tuner/editor/TunerCanvasLayout"
 
 describe("tuner display proportions", () => {
     it("centers zero on the meter and bounds markers to the scale", () => {

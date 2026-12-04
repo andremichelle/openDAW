@@ -4,7 +4,7 @@ import type {float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {CrusherEffect, FoldEffect, WaveshaperEffect} from "../../PluginApi"
+import type {CrusherEffect, FoldEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -23,6 +23,17 @@ export class FoldEffectImpl extends PluginAudioEffectImpl implements FoldEffect 
     declare volume: float
 }
 
+export class TunerEffectImpl extends PluginAudioEffectImpl implements TunerEffect {
+    declare readonly key: "Tuner"
+    declare reference: float
+    declare view: int
+    declare showFrequency: boolean
+    declare autoFollow: boolean
+    declare historyCenter: float
+    declare historySpan: float
+    declare strobe: boolean
+}
+
 export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements WaveshaperEffect {
     declare readonly key: "Waveshaper"
     declare equation: "hardclip" | "cubicSoft" | "tanh" | "sigmoid" | "arctan" | "asymmetric"
@@ -31,7 +42,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = CrusherEffectImpl | FoldEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = CrusherEffectImpl | FoldEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -40,6 +51,7 @@ export namespace PluginAudioEffectImpls {
         switch (box.name) {
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))
+            case "TunerDeviceBox": return Option.wrap(new TunerEffectImpl(context, box, "Tuner", audioUnitOf))
             case "WaveshaperDeviceBox": return Option.wrap(new WaveshaperEffectImpl(context, box, "Waveshaper", audioUnitOf))
             default: return Option.None
         }

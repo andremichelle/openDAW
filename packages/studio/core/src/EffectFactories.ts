@@ -36,7 +36,6 @@ import {
     AudioSinkDeviceBox,
     TidalDeviceBox,
     SpielwerkDeviceBox,
-    TunerDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
@@ -329,8 +328,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "TunerDeviceBox",
-        create: ({boxGraph}, hostField, index): TunerDeviceBox =>
-            TunerDeviceBox.create(boxGraph, UUID.generate(), box => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "TunerDeviceBox", UUID.generate(), box => {
                 box.label.setValue("Tuner")
                 box.index.setValue(index)
                 box.host.refer(hostField)

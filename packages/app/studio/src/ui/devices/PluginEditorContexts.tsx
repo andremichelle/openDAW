@@ -1,5 +1,5 @@
 import css from "./PluginEditorContexts.sass?inline"
-import {asInstanceOf, Exec, Func, isDefined, Lifecycle, Option, Optional, panic, Provider, Subscription} from "@opendaw/lib-std"
+import {asInstanceOf, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Provider, Subscription} from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
@@ -108,12 +108,19 @@ export namespace PluginEditorContexts {
                 toggle: parameter => (
                     <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={parameter}/>
                 ),
-                radioGroup: (field, choices) => (
-                    <RadioGroup lifecycle={lifecycle}
-                                appearance={{framed: true}}
-                                model={EditWrapper.forValue(editing, field)}
-                                elements={choices.map(({value, label}) => ({value, element: (<span>{label}</span>)}))}/>
-                ),
+                radioGroup: (target, choices, options) => {
+                    const appearance = options?.framed === false ? undefined : {framed: true}
+                    const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
+                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string }>) => (
+                        <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model}
+                                    elements={values.map(({value, label, tooltip}) => ({value, tooltip, element: (<span>{label}</span>)}))}/>
+                    )
+                    const booleans = choices.flatMap(({value, label, tooltip}) => typeof value === "boolean" ? [{value, label, tooltip}] : [])
+                    const numbers = choices.flatMap(({value, label, tooltip}) => typeof value === "number" ? [{value, label, tooltip}] : [])
+                    if (target instanceof BooleanField) {return radio(EditWrapper.forValue(editing, target), booleans)}
+                    if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
+                    return radio(target, [...numbers, ...booleans])
+                },
                 dropDown: (field, values, options) => (
                     <DropDown lifecycle={lifecycle}
                               owner={EditWrapper.forValue(editing, field)}
@@ -129,16 +136,19 @@ export namespace PluginEditorContexts {
                     return {element, update: painter.requestUpdate}
                 },
                 icon: name => (<Icon symbol={IconSymbol.fromName(name)}/>),
-                parameterLabel: (parameter, options) => (
-                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter}>
+                parameterLabel: (parameter, options) => {
+                    const label: HTMLElement = (
                         <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
                                                    supressValueFlyout={options?.flyout !== true}>
                             <ParameterLabel lifecycle={lifecycle} parameter={parameter} framed={true}
                                             classList={options?.align === "end" ? [] : ["center"]}/>
                         </RelativeUnitValueDragging>
-                    </AutomationControl>
-                ),
+                    )
+                    return options?.automation === false ? label : (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={parameter}>{label}</AutomationControl>
+                    )
+                },
                 valueLabel: (spec, observe) => styled(SamplerValueLabel.create(lifecycle, editing, observe,
                     {...spec, name: "", parse: spec.parse ?? SamplerValueLabel.numberIn})),
                 choiceLabel: ({names, get, set, available}, observe) => styled(SamplerValueLabel.choice(lifecycle, observe,
@@ -225,7 +235,7 @@ export namespace PluginEditorContexts {
                 color: (name, opacity) => (isDefined(opacity) ? Colors[name].opacity(opacity) : Colors[name]).toString(),
                 display: opacity => DisplayPaint.strokeStyle(opacity),
                 grid: opacity => DisplayPaint.gridStyle(opacity),
-                font: (size, bold) => `${bold === true ? "bold " : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
+                font: (size, weight) => `${isDefined(weight) ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark()

@@ -129,6 +129,29 @@ export interface PitchEffect extends MIDIEffect {
 }
 
 /**
+ * Tune monophonic instruments with target, strobe and pitch-history views
+ * @group Audio Effects
+ */
+export interface TunerEffect extends AudioEffect {
+    /** Always "Tuner" */
+    readonly key: "Tuner"
+    /** reference */
+    reference: float
+    /** view */
+    view: int
+    /** showFrequency */
+    showFrequency: boolean
+    /** autoFollow */
+    autoFollow: boolean
+    /** historyCenter */
+    historyCenter: float
+    /** historySpan */
+    historySpan: float
+    /** strobe */
+    strobe: boolean
+}
+
+/**
  * Manipulates the velocity of incoming notes
  * @group MIDI Effects
  */
@@ -175,6 +198,8 @@ export interface PluginAudioEffects {
     "Crusher": CrusherEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
+    /** {@link TunerEffect} */
+    "Tuner": TunerEffect
     /** {@link WaveshaperEffect} */
     "Waveshaper": WaveshaperEffect
 }

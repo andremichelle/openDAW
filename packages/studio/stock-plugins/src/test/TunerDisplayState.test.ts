@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {TunerDisplayState} from "./TunerDisplayState"
+import {TunerDisplayState} from "../../../../../crates/stock-devices/device-tuner/editor/TunerDisplayState"
 
 describe("tuner visual release", () => {
     it("holds briefly, fades smoothly, and clears instead of showing a stale pitch forever", () => {
