@@ -74,9 +74,10 @@ export type SidechainSource =
     | { readonly type: "source", readonly label: string, readonly address: Address }
 
 export const sidechainSources = (rootBoxAdapter: RootBoxAdapter, deviceHost?: DeviceHost): ReadonlyArray<SidechainSource> => {
-    const sourceOf = (output: LabeledAudioOutput): SidechainSource => output.children().mapOr((children): SidechainSource => ({
-        type: "group", label: output.label, children: () => Array.from(children, child => sourceOf(child))
-    }), {type: "source", label: output.label, address: output.address})
+    // the children are read again on every visit, an output gives them as a generator that runs once
+    const sourceOf = (output: LabeledAudioOutput): SidechainSource => output.children().nonEmpty()
+        ? {type: "group", label: output.label, children: () => output.children().mapOr(children => Array.from(children, sourceOf), [])}
+        : {type: "source", label: output.label, address: output.address}
     // Scoped source: the input of each composite this device is inside, offered only to its own devices
     const inputs = isDefined(deviceHost) ? enclosingInputsOf(deviceHost) : []
     return [

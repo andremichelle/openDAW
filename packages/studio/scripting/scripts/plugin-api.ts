@@ -50,7 +50,8 @@ const typeOf = (field: Json): string | undefined => {
         case "pointer": return field.pointerType === "SideChain" ? "Nullable<SideChainSource>" : undefined
         case "array": {
             const element = typeOf(object(field.element))
-            return isDefinedType(element) && object(field.element).type !== "array" ? `ReadonlyArray<${element}>` : undefined
+            const primitive = ["int32", "float32", "boolean", "string"].includes(String(object(field.element).type))
+            return isDefinedType(element) && primitive ? `ReadonlyArray<${element}>` : undefined
         }
         default: return undefined
     }

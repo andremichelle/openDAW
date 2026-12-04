@@ -169,7 +169,7 @@ const proposeScript = (): void => {
         const match = new RegExp(`export interface ${name}\\b([^{]*)\\{([\\s\\S]*?)\\n\\}`).exec(api)
         if (!isDefined(match)) {return []}
         const own = Array.from(match[2].matchAll(/\/\*\*\s*([\s\S]*?)\s*\*\/\s*\n\s*(?:readonly )?(\w+)\??:/g),
-            ([, doc, member]): readonly [string, string] => [member, doc.replace(/^\*\s*/, "").replace(/\s*\n\s*\*\s*/g, " ").trim()])
+            ([, doc, member]): readonly [string, string] => [member, doc.replace(/^\*\s*/, "").replace(/(\s*\n\s*\*)+\s*/g, " ").trim()])
         const bases = Array.from(match[1].matchAll(/\b(\w+)\b/g), ([base]) => base).filter(base => base !== "extends")
         return [...bases.flatMap(membersOf), ...own]
     }
