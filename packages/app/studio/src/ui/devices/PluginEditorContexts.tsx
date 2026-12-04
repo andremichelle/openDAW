@@ -240,7 +240,7 @@ export namespace PluginEditorContexts {
                 color: (name, opacity) => (isDefined(opacity) ? Colors[name].opacity(opacity) : Colors[name]).toString(),
                 display: opacity => DisplayPaint.strokeStyle(opacity),
                 grid: opacity => DisplayPaint.gridStyle(opacity),
-                font: (size, weight) => `${isDefined(weight) ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
+                font: (size, weight) => `${weight === true ? "bold " : typeof weight === "number" ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark()

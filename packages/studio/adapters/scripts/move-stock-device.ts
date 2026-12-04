@@ -1,14 +1,8 @@
-// Prepares a stock device's move to a plugin (packages/studio/stock-plugins/docs/moving-a-stock-device.md), run while
-// its generated class and adapter still exist: `npx tsx scripts/move-stock-device.ts <BoxName>`
-// 1. writes the forge schema as crates/stock-devices/<crate>/schema.json, pointer types by name, with the parameter
-//    entries that make the schema show every parameter as the old adapter did, and reports what it cannot match
-// 2. records fixtures/stock/<BoxName>.json (the default and an edited box as the generated class writes them, the old
-//    adapter's parameters as they map, show and parse) and fixtures/stock/<BoxName>.od with its checksum (a project with
-//    the device and an automation of its first parameter), StockPluginParity.test.ts checks the plugin against them
+// `npx tsx scripts/move-stock-device.ts <BoxName>` before the class goes: schema.json and fixtures/stock (moving-a-stock-device.md)
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
-import {asInstanceOf, isDefined, Option, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Nullable, Option, panic, UUID} from "@opendaw/lib-std"
 import {
     BooleanField, Box, BoxGraph, BoxSchema, EffectDeviceSchemaBox, Field, Float32Field, Int32Field, InstrumentDeviceSchemaBox,
     ObjectField, PointerField, PointerTypes, SchemaBox, StringField
@@ -18,6 +12,7 @@ import {Pointers} from "@opendaw/studio-enums"
 import {DeviceDefinitions} from "../../forge-boxes/src/schema/devices"
 import {ProjectSkeleton} from "../src/project/ProjectSkeleton"
 import {TrackType} from "../src/timeline/TrackType"
+import {PluginSchemas} from "../src/plugins/PluginSchemas"
 import {SchemaParameters} from "../src/devices/plugins/SchemaParameters"
 import {StockDeviceRecords} from "./StockDeviceRecords"
 
@@ -25,7 +20,7 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
 const FIXTURES = path.resolve(root, "../src/plugins/fixtures/stock")
 
-type Json = null | boolean | number | string | ReadonlyArray<Json> | { readonly [key: string]: Json }
+type Json = Nullable<boolean | number | string | ReadonlyArray<Json> | { readonly [key: string]: Json }>
 type JsonRecord = { [key: string]: Json }
 
 const boxName = process.argv[2] ?? panic("usage: move-stock-device.ts <BoxName>")
@@ -38,44 +33,43 @@ const crate = readdirSync(STOCK_DEVICES).map(name => path.join(STOCK_DEVICES, na
         && JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")).boxType === boxName)
     ?? panic(`no crate's plugin.json names ${boxName}`)
 
-// pointer types by name in the file, by number for the boxes built here
+// pointer types by name in the file
 const named = (value: unknown, key: string = ""): Json => {
-    if (Array.isArray(value)) {return value.map(entry => key === "accepts" ? Pointers[entry] : named(entry))}
-    if (typeof value === "object" && value !== null) {
+    if (Array.isArray(value)) {return value.map(entry => key === "accepts" && typeof entry === "number" ? Pointers[entry] : named(entry))}
+    if (typeof value === "object" && isDefined(value)) {
         return Object.fromEntries(Object.entries(value).map(([name, entry]) =>
             [name, name === "pointerType" && typeof entry === "number" ? Pointers[entry] : named(entry, name)]))
     }
-    return value as Json
+    return typeof value === "boolean" || typeof value === "number" || typeof value === "string" ? value : null
 }
-const numbered = (value: Json, key: string = ""): Json => {
-    if (Array.isArray(value)) {return value.map(entry => key === "accepts" && typeof entry === "string" ? Pointers[entry as keyof typeof Pointers] : numbered(entry))}
-    if (typeof value === "object" && value !== null) {
-        return Object.fromEntries(Object.entries(value).map(([name, entry]) =>
-            [name, name === "pointerType" && typeof entry === "string" ? Pointers[entry as keyof typeof Pointers] : numbered(entry, name)]))
-    }
-    return value
-}
+const isList = (value: Json): value is ReadonlyArray<Json> => Array.isArray(value)
+const recordOf = (value: Json): JsonRecord => typeof value === "object" && isDefined(value) && !isList(value) ? {...value} : {}
+const isBoxSchema = (value: unknown): value is BoxSchema<PointerTypes> =>
+    typeof value === "object" && isDefined(value) && Reflect.get(value, "type") === "box"
+const isBoxName = (name: string): name is keyof BoxIO.TypeMap => BoxIO.names.some(each => each === name)
+if (!isBoxName(boxName)) {panic(`${boxName} has no generated class`)}
+const generatedName: keyof BoxIO.TypeMap = isBoxName(boxName) ? boxName : panic(boxName)
 
-const schemaJson = named(forge) as JsonRecord
-const kind = (schemaJson.tags as JsonRecord)["device-type"]
+const schemaJson = recordOf(named(forge))
+const kind = recordOf(schemaJson.tags)["device-type"]
 
 // the generated class and its old adapter
 const graph = new BoxGraph<BoxIO.TypeMap>(Option.None)
 const context = StockDeviceRecords.context(graph)
 graph.beginTransaction()
-const generated = BoxIO.create(boxName as keyof BoxIO.TypeMap, graph, UUID.parse("0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0"))
+const generated = BoxIO.create(generatedName, graph, UUID.parse("0f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0"))
 graph.endTransaction()
 const old = StockDeviceRecords.parameters(context, generated)
 
 // the schema field (and its path of names) behind a field key path
 const fieldSchemaOf = (keys: ReadonlyArray<number>): { schema: JsonRecord, names: ReadonlyArray<string> } => {
-    let fields = ((schemaJson.class as JsonRecord).fields) as JsonRecord
+    let fields = recordOf(recordOf(schemaJson.class).fields)
     let schema: JsonRecord = {}
     const names: Array<string> = []
     keys.forEach((key, index) => {
-        schema = fields[String(key)] as JsonRecord
+        schema = recordOf(fields[String(key)])
         names.push(String(schema.name))
-        if (index < keys.length - 1) {fields = ((schema.class as JsonRecord).fields) as JsonRecord}
+        if (index < keys.length - 1) {fields = recordOf(recordOf(schema.class).fields)}
     })
     return {schema, names}
 }
@@ -86,7 +80,8 @@ const decimalsOf = (text: string): number => text.includes(".") ? text.length - 
 const describeAll = (): ReadonlyArray<SchemaParameters.Description> => {
     const probe = new BoxGraph(Option.None)
     probe.beginTransaction()
-    const schema = numbered(schemaJson) as unknown as BoxSchema<PointerTypes>
+    const numbered: unknown = PluginSchemas.pointerNumbers(schemaJson)
+    const schema = isBoxSchema(numbered) ? numbered : panic("the converted schema is no box schema")
     const box: SchemaBox = kind === "instrument"
         ? InstrumentDeviceSchemaBox.create(probe, UUID.generate(), schema)
         : EffectDeviceSchemaBox.create(probe, UUID.generate(), schema)
@@ -101,7 +96,7 @@ const propose = (): void => {
     old.forEach(parameter => {
         const keys = parameter.field.address.fieldKeys
         const {schema} = fieldSchemaOf(Array.from(keys))
-        const entry: JsonRecord = {...(schema.parameter as JsonRecord ?? {})}
+        const entry: JsonRecord = recordOf(schema.parameter ?? null)
         entry.name = parameter.name
         if ((parameter.anchor ?? 0) !== 0) {entry.anchor = parameter.anchor}
         const description = described.get(keys.join("/"))
@@ -141,10 +136,10 @@ old.forEach(parameter => {
     const keys = keysOf(parameter.field)
     const description = described.get(keys)
     if (!isDefined(description)) {return}
-    const problems = StockDeviceRecords.compare(StockDeviceRecords.record(parameter), {
-        name: description.name, anchor: description.type === "number" ? description.anchor : undefined,
-        valueMapping: description.valueMapping, stringMapping: description.stringMapping
-    })
+    const recorded = StockDeviceRecords.record(parameter)
+    const problems = description.type === "number"
+        ? StockDeviceRecords.compare(recorded, description)
+        : StockDeviceRecords.compare(recorded, {...description, anchor: undefined})
     problems.forEach(problem => unmatched.push(`${keys} ${parameter.name}: ${problem}`))
 })
 
@@ -163,9 +158,9 @@ if (!isDefined(manifest.version)) {
 // fixtures: the default box, every primitive field changed, a project automating the first parameter
 const hex = (bytes: Uint8Array): string => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")
 const edit = (fields: ReadonlyArray<Field>, schemaFields: JsonRecord): void => fields.forEach(field => {
-    const schema = schemaFields[String(field.fieldKey)] as JsonRecord
-    if (!isDefined(schema) || schema.deprecated === true) {return}
-    if (field instanceof ObjectField) {return edit(field.fields(), (schema.class as JsonRecord).fields as JsonRecord)}
+    const schema = recordOf(schemaFields[String(field.fieldKey)] ?? null)
+    if (!isDefined(schema.type) || schema.deprecated === true) {return}
+    if (field instanceof ObjectField) {return edit(field.fields(), recordOf(recordOf(schema.class).fields))}
     if (field instanceof BooleanField) {return field.setValue(!field.getValue())}
     if (field instanceof StringField) {
         const values = schema.values
@@ -175,7 +170,7 @@ const edit = (fields: ReadonlyArray<Field>, schemaFields: JsonRecord): void => f
         const constraints = schema.constraints
         const next = (min: number, max: number) => field.getValue() === max ? min : Math.min(max, field.getValue() + 1)
         if (constraints === "index") {return field.setValue(2)}
-        const record: JsonRecord = typeof constraints === "object" && !Array.isArray(constraints) && isDefined(constraints) ? {...constraints} : {}
+        const record = recordOf(constraints ?? null)
         if (isDefined(record.min)) {return field.setValue(next(Number(record.min), Number(record.max)))}
         if (isDefined(record.length)) {return field.setValue(next(0, Number(record.length) - 1))}
         if (Array.isArray(record.values)) {return field.setValue(Number(record.values[record.values.length - 1]))}
@@ -185,7 +180,7 @@ const edit = (fields: ReadonlyArray<Field>, schemaFields: JsonRecord): void => f
         const constraints = schema.constraints
         if (constraints === "unipolar") {return field.setValue(field.getValue() === 0.375 ? 0.625 : 0.375)}
         if (constraints === "bipolar") {return field.setValue(-0.375)}
-        const record: JsonRecord = typeof constraints === "object" && !Array.isArray(constraints) && isDefined(constraints) ? {...constraints} : {}
+        const record = recordOf(constraints ?? null)
         if (isDefined(record.min)) {return field.setValue(Number(record.min) + (Number(record.max) - Number(record.min)) * 0.375)}
         return field.setValue(field.getValue() - 1.25)
     }
@@ -193,8 +188,8 @@ const edit = (fields: ReadonlyArray<Field>, schemaFields: JsonRecord): void => f
 const fixtureOf = (uuid: string, editing: boolean) => {
     const fixtureGraph = new BoxGraph<BoxIO.TypeMap>(Option.None)
     fixtureGraph.beginTransaction()
-    const box: Box = BoxIO.create(boxName as keyof BoxIO.TypeMap, fixtureGraph, UUID.parse(uuid))
-    if (editing) {edit(box.fields(), (schemaJson.class as JsonRecord).fields as JsonRecord)}
+    const box: Box = BoxIO.create(generatedName, fixtureGraph, UUID.parse(uuid))
+    if (editing) {edit(box.fields(), recordOf(recordOf(schemaJson.class).fields))}
     fixtureGraph.endTransaction()
     return {uuid, bytes: hex(new Uint8Array(box.toArrayBuffer())), checksum: hex(new Uint8Array(fixtureGraph.checksum()))}
 }
@@ -207,10 +202,10 @@ const unit = AudioUnitBox.create(boxGraph, UUID.parse("1a2b3c4d-5e6f-4a7b-8c9d-0
     box.output.refer(primaryAudioBusBox.input)
     box.index.setValue(1)
 })
-const device = BoxIO.create(boxName as keyof BoxIO.TypeMap, boxGraph, UUID.parse("2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"), box => {
+const device = BoxIO.create(generatedName, boxGraph, UUID.parse("2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e"), box => {
     const target = kind === "midi-effect" ? unit.midiEffects : kind === "instrument" ? unit.input : unit.audioEffects
     asInstanceOf(box.record()["1"], PointerField).refer(target)
-    edit(box.fields(), (schemaJson.class as JsonRecord).fields as JsonRecord)
+    edit(box.fields(), recordOf(recordOf(schemaJson.class).fields))
 })
 const projectContext = StockDeviceRecords.context(boxGraph)
 const automated = Option.wrap(StockDeviceRecords.parameters(projectContext, device)[0]).map(parameter => parameter.field)

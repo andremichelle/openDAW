@@ -144,7 +144,7 @@ const PLUGINS = [
         .filter(({schema, kind, boxes, boxType}) => isDefined(schema) && kind === "midi-effect" && (boxes ?? []).length === 0
             && !["VelocityDeviceBox", "PitchDeviceBox"].includes(boxType))
         .map(({id, version, boxType}) => ({
-            file: `${id}-${version}.odplug`, boxType, peak: -1.0,
+            file: `${id}-${version}.odplug`, boxType, peak: 0.0,
             project: () => heldNoteProject(INSTRUMENT, (source, host) => PluginDevices.createEffect(source, boxType, UUID.generate(), box => {
                 box.host.refer(host)
                 box.index.setValue(0)

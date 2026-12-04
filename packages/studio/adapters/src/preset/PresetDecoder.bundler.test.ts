@@ -75,6 +75,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
             .toSorted((left, right) => ((left instanceof EffectDeviceSchemaBox && left.name === "CrusherDeviceBox") ? 0 : 1) - ((right instanceof EffectDeviceSchemaBox && right.name === "CrusherDeviceBox") ? 0 : 1))
         expect(inner.length).toBe(2)
         expect(inner[0]).toBeInstanceOf(EffectDeviceSchemaBox)
+        expect(inner[0].name).toBe("CrusherDeviceBox")
         expect(inner[1]).toBeInstanceOf(StereoToolDeviceBox)
         expect(inner.map(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox") || box instanceof StereoToolDeviceBox ? box.index.getValue() : -1))
             .toStrictEqual([0, 1])
@@ -116,6 +117,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
         const top = target.unit.audioEffects.pointerHub.incoming().map(({box}) => box)
         expect(top.length).toBe(1)
         expect(top[0]).toBeInstanceOf(EffectDeviceSchemaBox)
+        expect(top[0].name).toBe("CrusherDeviceBox")
     })
 
     it("a saved bundler round-trips with its chain", () => {

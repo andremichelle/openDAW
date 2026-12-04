@@ -1747,7 +1747,7 @@ describe("DevicesClipboardHandler", () => {
         const pastedEffectsOf = (audioUnit: AudioUnitBox): ReadonlyArray<EffectDeviceSchemaBox> =>
             audioUnit.audioEffects.pointerHub.incoming()
                 .map(({box}) => box)
-                .filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox")) as EffectDeviceSchemaBox[]
+                .filter((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox")
         const bundleOf = (skeleton: ProjectSkeleton, device: Box): ArrayBufferLike =>
             ClipboardUtils.serializeBoxes([device, ...collectDeviceDependencies(device, skeleton.boxGraph)])
         const pasteInto = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, data: ArrayBufferLike): void => {

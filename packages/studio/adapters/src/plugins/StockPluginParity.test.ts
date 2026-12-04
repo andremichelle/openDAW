@@ -4,7 +4,7 @@
 // field bytes and its automation still targets the same field, and every parameter maps, shows and parses as before.
 import {describe, expect, it} from "vitest"
 import {readdirSync, readFileSync} from "node:fs"
-import {ByteArrayInput, Option, UUID} from "@opendaw/lib-std"
+import {ByteArrayInput, isDefined, Option, UUID} from "@opendaw/lib-std"
 import {BoxGraph, DeviceSchemaBox, GraphBytes, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO, TrackBox} from "@opendaw/studio-boxes"
 import {PluginDevices} from "./PluginDevices"
@@ -100,7 +100,7 @@ describe("stock devices moved to plugins", () => {
             fixture.parameters.forEach(parameter => {
                 const now = live.get(parameter.keys)
                 expect(now, parameter.keys).toBeDefined()
-                if (now !== undefined) {expect(StockDeviceRecords.compare(parameter, now), parameter.name).toEqual([])}
+                if (isDefined(now)) {expect(StockDeviceRecords.compare(parameter, now), parameter.name).toEqual([])}
             })
             adapter.terminate()
         })

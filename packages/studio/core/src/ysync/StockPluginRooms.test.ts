@@ -4,7 +4,7 @@
 // for it (SchemaBoxParity.test.ts). Every parameter edited on either side reaches the other, the rooms converge.
 import {describe, expect, it} from "vitest"
 import * as Y from "yjs"
-import {isDefined, Option, Procedure, UUID} from "@opendaw/lib-std"
+import {isDefined, isNotNull, Option, Procedure, UUID} from "@opendaw/lib-std"
 import {Box, BoxGraph, BoxSchema, EffectDeviceSchemaBox, PointerTypes, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {PluginCatalogue, PluginDevices, ProjectSkeleton, SchemaParameters} from "@opendaw/studio-adapters"
@@ -12,7 +12,7 @@ import {YSync} from "./YSync"
 
 const PLUGIN_ONLY = ["parameter", "values", "description"]
 const withoutParameters = (value: unknown): unknown => Array.isArray(value) ? value.map(withoutParameters)
-    : value !== null && typeof value === "object"
+    : typeof value === "object" && isNotNull(value)
         ? Object.fromEntries(Object.entries(value).filter(([key]) => !PLUGIN_ONLY.includes(key))
             .map(([key, entry]) => [key, withoutParameters(entry)]))
         : value
@@ -63,7 +63,9 @@ describe("stock effects as plugins in a Live Room", () => {
             box.host.refer(current.kind === "midi-effect" ? primaryAudioUnitBox.midiEffects : primaryAudioUnitBox.audioEffects)
             box.index.setValue(0)
         }))
+        const created = bytesOf(host.graph, uuid)
         edit(host, graph => setAll(graph, uuid, 0.37))
+        expect(bytesOf(host.graph, uuid)).not.toEqual(created)
         deliver(host, guest)
         expect(bytesOf(guest.graph, uuid)).toEqual(bytesOf(host.graph, uuid))
         const before = bytesOf(guest.graph, uuid)

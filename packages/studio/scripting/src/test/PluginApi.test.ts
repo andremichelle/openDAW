@@ -5,9 +5,11 @@ import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 import {PLUGIN_API_FILE, PLUGIN_IMPLS_FILE, renderPluginApi, renderPluginImpls} from "../../scripts/plugin-api"
-import {asInstanceOf, isDefined, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, panic, UUID} from "@opendaw/lib-std"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {Facades} from "../impl/Facades"
+import {DeviceBoxes} from "../impl/devices/DeviceBoxes"
+import type {AudioEffects, MIDIEffects} from "../Api"
 import {SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {PluginCatalogue, PluginDevices, SchemaParameters} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"
@@ -109,7 +111,10 @@ describe("Plugin script API", () => {
         .map(({key, kind}) => [key, kind]))("a script creates %s and sets every parameter through its facade", (key, kind) => {
         const {project} = createFixture()
         const unit = project.addInstrumentUnit("Vaporisateur")
-        const effect: object = kind === "midi-effect" ? unit.addMIDIEffect(key as never) : unit.addAudioEffect(key as never)
+        const isMIDIKey = (name: string): name is keyof MIDIEffects => Object.keys(DeviceBoxes.MIDIEffectLabels).includes(name)
+        const isAudioKey = (name: string): name is keyof AudioEffects => Object.keys(DeviceBoxes.AudioEffectLabels).includes(name)
+        const effect: object = kind === "midi-effect" && isMIDIKey(key) ? unit.addMIDIEffect(key)
+            : isAudioKey(key) ? unit.addAudioEffect(key) : panic(`${key} is no effect key`)
         expect(Reflect.get(effect, "key")).toBe(key)
         const box = asInstanceOf(Facades.boxOf(effect), SchemaBox)
         const descriptions = SchemaParameters.describe(box)

@@ -95,8 +95,7 @@ export namespace PluginEditorContext {
         // `offset` moves the knob down by that many em
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue, readonly offset?: number }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
-        // one of `choices` for a parameter, a number or boolean field written as one undo step, or a model that writes
-        // itself; framed unless the options say otherwise, in theme colours when given
+        // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
         radioGroup(target: AutomatableParameterFieldAdapter<number> | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
                        | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
             readonly framed?: boolean
@@ -109,8 +108,7 @@ export namespace PluginEditorContext {
         canvas(paint: Procedure<Canvas>): Display
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
-        // a parameter's framed value: drag to change, its automation and MIDI learn menu; centred and without the value
-        // flyout unless the options say otherwise
+        // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
         parameterLabel(parameter: AutomatableParameterFieldAdapter<number>, options?: {
             readonly align?: "center" | "end"
             readonly flyout?: boolean
@@ -201,7 +199,7 @@ export namespace PluginEditorContext {
         display(opacity?: number): string
         // the display's grid colour
         grid(opacity?: number): string
-        // a CSS font for a canvas: the house font at `size` pixels
-        font(size: number, weight?: number): string
+        // the house font for a canvas at `size` pixels, `weight` a CSS weight or true for bold
+        font(size: number, weight?: number | boolean): string
     }
 }
