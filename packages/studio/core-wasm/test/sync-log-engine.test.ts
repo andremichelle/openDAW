@@ -1,12 +1,13 @@
 // Drive the REAL engine.wasm through a Sync Log forward to the end, then backward to the start, asserting
 // the engine's checksum tracks the source box graph at every step. Reproduces the runtime trap on rewind.
 
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {ByteArrayInput} from "@opendaw/lib-std"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
-import {Synchronization, UpdateTask} from "@opendaw/lib-box"
+import {Synchronization, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -16,6 +17,7 @@ const ODSL = path.resolve(__dirname, "./fixtures/odsl/test.odsl")
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
+    input_reserve(len: number): number; box_schema_register(len: number): number
     input_ptr(): number
     input_capacity(): number
     checksum_ptr(): number
@@ -31,6 +33,8 @@ const loadEngine = async (): Promise<{engine: EngineExports, memory: WebAssembly
     const engine = new WebAssembly.Instance(module, {env: {memory, __indirect_function_table: table, host_perf_now: () => performance.now() * 1000.0}})
         .exports as unknown as EngineExports
     engine.init(48000)
+    // as the studio: the schemas of the plugin boxes reach the engine before the first box
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
     return {engine, memory}
 }
 

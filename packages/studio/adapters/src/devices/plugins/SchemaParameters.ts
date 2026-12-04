@@ -111,6 +111,7 @@ export namespace SchemaParameters {
 
     const floatMapping = (constraints: Float32Field["constraints"],
                           parameter: Optional<ParameterSchema>): Option<ValueMapping<number>> => {
+        if (isDefined(parameter?.labels)) {return Option.wrap(ValueMapping.values(parameter.labels.map((_, index) => index)))}
         if (constraints === "unipolar") {return Option.wrap(ValueMapping.unipolar())}
         if (constraints === "bipolar") {return Option.wrap(ValueMapping.bipolar())}
         if (constraints === "decibel") {return Option.wrap(ValueMapping.DefaultDecibel)}
@@ -129,6 +130,8 @@ export namespace SchemaParameters {
                          parameter: Optional<ParameterSchema>): StringMapping<number> => {
         const fractionDigits = parameter?.fractionDigits
         if (parameter?.format === "frequency") {return Frequency}
+        if (parameter?.format === "bipolar-percent") {return StringMapping.percent({bipolar: true, fractionDigits: fractionDigits ?? 0})}
+        if (isDefined(parameter?.labels)) {return StringMapping.indices(parameter.unit ?? unit, parameter.labels)}
         if (constraints === "unipolar" || constraints === "bipolar") {return StringMapping.percent({fractionDigits: fractionDigits ?? 0})}
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1, unitPrefix: parameter?.unitPrefix})
     }

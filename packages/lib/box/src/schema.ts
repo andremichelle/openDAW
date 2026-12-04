@@ -47,11 +47,12 @@ export type PointerFieldSchema<E extends PointerTypes> = {
 export type ParameterSchema = {
     readonly name?: string // the display name, else the field name
     readonly curve?: { readonly type: "power", readonly exponent: number } | { readonly type: "center", readonly center: number }
-    readonly labels?: ReadonlyArray<string> // stepped values shown as names
+    readonly labels?: ReadonlyArray<string> // stepped values shown as names, a float steps through 0 to the last index
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
-    readonly format?: "frequency" // Hz below 1 kHz, kHz above, typed with a unit prefix
+    // "frequency": Hz below 1 kHz, kHz above, typed with a prefix; "bipolar-percent": a unipolar value as -100 to 100 %
+    readonly format?: "frequency" | "bipolar-percent"
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from

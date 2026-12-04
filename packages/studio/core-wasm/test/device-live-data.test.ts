@@ -4,7 +4,7 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -70,7 +70,7 @@ describe("device live data", () => {
         const revamp = RevampDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(1)
         })
-        const tidal = TidalDeviceBox.create(source, UUID.generate(), box => {
+        const tidal = PluginDevices.createEffect(source, "TidalDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(2)
         })
         const gate = GateDeviceBox.create(source, UUID.generate(), box => {

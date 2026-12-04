@@ -668,27 +668,6 @@ export interface SinkEffect extends AudioEffect {
 }
 
 /**
- * Tremolo and auto-pan
- * @group Audio Effects
- */
-export interface TidalEffect extends AudioEffect {
-    /** Always "Tidal" */
-    readonly key: "Tidal"
-    /** Waveform slope (-1.0 to 1.0, default -0.25) */
-    slope: bipolar
-    /** Waveform symmetry (0.0 to 1.0, default 0.5) */
-    symmetry: unitValue
-    /** Rate in cycles per bar (0 to 16, default 3) */
-    rate: float
-    /** Depth (0.0 to 1.0, default 0.75) */
-    depth: unitValue
-    /** Phase offset in degrees (-180 to 180, default 0) */
-    offset: float
-    /** Phase offset between channels in degrees (-180 to 180, default 0; 180 = auto-pan) */
-    channelOffset: float
-}
-
-/**
  * Classic analysis/synthesis vocoder
  * @group Audio Effects
  */
@@ -919,8 +898,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */
     "Revamp": RevampEffect
-    /** {@link TidalEffect} */
-    "Tidal": TidalEffect
     /** {@link VocoderEffect} */
     "Vocoder": VocoderEffect
     /** {@link WerkstattEffect} */

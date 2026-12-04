@@ -108,7 +108,6 @@ import {
     SoundfontFileBox,
     SpielwerkDeviceBox,
     TapeDeviceBox,
-    TidalDeviceBox,
     TimelineBox,
     TrackBox,
     TransientMarkerBox,
@@ -224,7 +223,6 @@ import {CompressorDeviceBoxAdapter} from "./devices/audio-effects/CompressorDevi
 import {GateDeviceBoxAdapter} from "./devices/audio-effects/GateDeviceBoxAdapter"
 import {AutotuneDeviceBoxAdapter} from "./devices/audio-effects/AutotuneDeviceBoxAdapter"
 import {MIDIOutputDeviceBoxAdapter} from "./devices/instruments/MIDIOutputDeviceBoxAdapter"
-import {TidalDeviceBoxAdapter} from "./devices/audio-effects/TidalDeviceBoxAdapter"
 import {VocoderDeviceBoxAdapter} from "./devices/audio-effects/VocoderDeviceBoxAdapter"
 import {ConvolverDeviceBoxAdapter} from "./devices/audio-effects/ConvolverDeviceBoxAdapter"
 import {DattorroReverbDeviceBoxAdapter} from "./devices/audio-effects/DattorroReverbDeviceBoxAdapter"
@@ -318,7 +316,6 @@ export class BoxAdapters implements Terminable {
             visitDattorroReverbDeviceBox: (box: DattorroReverbDeviceBox) => new DattorroReverbDeviceBoxAdapter(this.#context, box),
             visitDelayDeviceBox: (box: DelayDeviceBox) => new DelayDeviceBoxAdapter(this.#context, box),
             visitDeviceInterfaceKnobBox: (box: DeviceInterfaceKnobBox) => new DeviceInterfaceKnobAdapter(this.#context, box),
-            visitTidalDeviceBox: (box: TidalDeviceBox) => new TidalDeviceBoxAdapter(this.#context, box),
             visitGrooveShuffleBox: (box: GrooveShuffleBox) => new GrooveShuffleBoxAdapter(this.#context, box),
             visitGrooveFunctionBox: (box: GrooveFunctionBox) => new GrooveFunctionBoxAdapter(this.#context, box),
             visitGrooveRandomBox: (box: GrooveRandomBox) => new GrooveRandomBoxAdapter(this.#context, box),

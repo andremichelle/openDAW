@@ -166,6 +166,8 @@ export namespace PluginEditorContext {
         // the integers or floats the device broadcasts on its address extended by `key`, on its own address without one
         integers(key: Optional<int>, procedure: Procedure<Int32Array>): Subscription
         floats(key: Optional<int>, procedure: Procedure<Float32Array>): Subscription
+        // a single float the device broadcasts (a phase), not an array
+        float(key: Optional<int>, procedure: Procedure<number>): Subscription
         // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned)
         audition(pitch: int, velocity: unitValue): Terminable
         // the name the unit's input gives a note (a Playfield pad), none for a plain instrument

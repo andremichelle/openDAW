@@ -1,12 +1,13 @@
 // A JS string field may hold lone UTF-16 surrogates (e.g. a WebCLAP parameter name decoded from malformed
 // UTF-8). The engine mirror used to decode string fields lossily (U+FFFD), so its checksum diverged from the
 // source graph and the studio restarted the engine in a loop. The mirror must re-serialize every string byte-exact.
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {Communicator} from "@opendaw/lib-runtime"
-import {BoxGraph, SyncSource, Synchronization, UpdateTask} from "@opendaw/lib-box"
+import {BoxGraph, SyncSource, Synchronization, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO, CaptureMidiBox, WclapInstrumentBox, WclapParameterBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -15,6 +16,7 @@ import {createSyncLoopback} from "../src/sync/loopback"
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
+    input_reserve(len: number): number; box_schema_register(len: number): number
     input_reserve(len: number): number
     checksum_ptr(): number
     init(sampleRate: number): void
@@ -28,6 +30,8 @@ const loadEngine = async () => {
     const engine = new WebAssembly.Instance(module, {env: {memory, __indirect_function_table: table, host_perf_now: () => performance.now() * 1000.0}})
         .exports as unknown as EngineExports
     engine.init(48000)
+    // as the studio: the schemas of the plugin boxes reach the engine before the first box
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
     return {engine, memory}
 }
 

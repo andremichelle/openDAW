@@ -7,12 +7,13 @@
 // The task now carries its primitiveType from emission, so the stream is self-contained and the engine
 // applies update-then-delete in order, ending up mirroring the source exactly.
 
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {Communicator} from "@opendaw/lib-runtime"
-import {BoxGraph, SyncSource, Synchronization, UpdateTask} from "@opendaw/lib-box"
+import {BoxGraph, SyncSource, Synchronization, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO, ValueEventBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
 import {createSyncLoopback} from "../src/sync/loopback"
@@ -20,6 +21,7 @@ import {createSyncLoopback} from "../src/sync/loopback"
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
+    input_reserve(len: number): number; box_schema_register(len: number): number
     input_reserve(len: number): number
     checksum_ptr(): number
     init(sampleRate: number): void
@@ -33,6 +35,8 @@ const loadEngine = async (): Promise<{engine: EngineExports, memory: WebAssembly
     const engine = new WebAssembly.Instance(module, {env: {memory, __indirect_function_table: table, host_perf_now: () => performance.now() * 1000.0}})
         .exports as unknown as EngineExports
     engine.init(48000)
+    // as the studio: the schemas of the plugin boxes reach the engine before the first box
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
     return {engine, memory}
 }
 

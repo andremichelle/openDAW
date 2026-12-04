@@ -4,11 +4,12 @@
 // engine + device modules through the actual reorder transaction (step 117 swaps the delay & gate index) and
 // asserts toggling it forward/back never reconstructs a device (`device_build_count` stays put).
 
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
-import {SyncSource, Synchronization, Update, UpdateTask} from "@opendaw/lib-box"
+import {SyncSource, Synchronization, Update, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -21,6 +22,8 @@ describe("reorder does not rebuild devices", () => {
     it("toggling the delay/gate reorder reuses the processors", async () => {
         const commits = readCommits(new Uint8Array(readFileSync(ODSL)).buffer as ArrayBuffer)
         const {engine, memory, deviceBuilds} = await loadFullEngine()
+        // as the studio: the schemas of the plugin boxes reach the engine before the first box
+        SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
         const {boxGraph: source} = ProjectSkeleton.decode(commits[0].payload)
         const steps = decodeSteps(commits)
         const target: Synchronization<BoxIO.TypeMap> = {

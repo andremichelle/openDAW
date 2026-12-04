@@ -30,7 +30,6 @@ import {
     RevampDeviceBox,
     StereoCompositeBox,
     AudioSinkDeviceBox,
-    TidalDeviceBox,
     SpielwerkDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
@@ -408,11 +407,11 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "TidalDeviceBox",
-        create: ({boxGraph}, hostField, index): TidalDeviceBox =>
-            TidalDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "TidalDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Tidal")
                 box.index.setValue(index)
-                box.depth.setValue(0.75)
+                DeviceFields.typed(box, "depth", Float32Field).setValue(0.75)
                 box.host.refer(hostField)
             })
     }

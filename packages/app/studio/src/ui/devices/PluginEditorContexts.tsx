@@ -229,6 +229,7 @@ export namespace PluginEditorContexts {
                 nextBar: () => PatternSwitch.at(project),
                 integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
+                float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 audition: (pitch, velocity) => NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity),
                 noteName: note => unit().inputAdapter.flatMap(input =>
                     input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note)),

@@ -16,7 +16,6 @@ import {
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     StereoCompositeBox,
-    TidalDeviceBox,
     VocoderDeviceBox,
     WerkstattDeviceBox,
     ModularDeviceBox,
@@ -56,7 +55,6 @@ import {
     SinkEffect,
     StereoSplitEffect,
     MidSideSplitEffect,
-    TidalEffect,
     VocoderEffect,
     WerkstattEffect, UnsupportedAudioEffect,
     AudioFxBundlerEffect, FxBundlerMacro
@@ -109,7 +107,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 export type AnyAudioEffectImpl =
     | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | DattorroReverbEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
-    | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
+    | SinkEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
 
@@ -328,24 +326,6 @@ export class SinkEffectImpl extends AudioEffectFacade<AudioSinkDeviceBox> implem
     }
 }
 
-export class TidalEffectImpl extends AudioEffectFacade<TidalDeviceBox> implements TidalEffect {
-    readonly key = "Tidal" as const
-    declare slope: bipolar
-    declare symmetry: unitValue
-    declare rate: float
-    declare depth: unitValue
-    declare offset: float
-    declare channelOffset: float
-
-    constructor(context: Context, box: TidalDeviceBox) {
-        super(context, box)
-        this.bind({
-            slope: box.slope, symmetry: box.symmetry, rate: box.rate, depth: box.depth,
-            offset: box.offset, channelOffset: box.channelOffset
-        })
-    }
-}
-
 export class VocoderEffectImpl extends SideChainableEffect<VocoderDeviceBox> implements VocoderEffect {
     readonly key = "Vocoder" as const
     declare carrierMinFreq: float
@@ -549,7 +529,6 @@ export namespace AudioEffectImpls {
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
-        if (box instanceof TidalDeviceBox) {return new TidalEffectImpl(context, box)}
         if (box instanceof VocoderDeviceBox) {return new VocoderEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))

@@ -106,6 +106,31 @@ describe("SchemaParameters", () => {
         expect(cutoff.stringMapping.y("2.54kHz")).toEqual({type: "explicit", value: 2540})
     })
 
+    it("steps a float through labels and shows a unipolar value as a bipolar percent", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [rate, symmetry] = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterLabelsTestBox", fields: {
+                    10: {
+                        type: "float32", name: "rate", pointerRules: Automatable, unit: "",
+                        constraints: {min: 0, max: 2, scaling: "linear"}, parameter: {labels: ["1/1", "1/2", "1/4"]}
+                    },
+                    11: {
+                        type: "float32", name: "symmetry", pointerRules: Automatable, unit: "%",
+                        constraints: "unipolar", parameter: {format: "bipolar-percent", fractionDigits: 1}
+                    }
+                }
+            }
+        }))
+        graph.endTransaction()
+        if (rate.type !== "number" || symmetry.type !== "number") {throw new Error("no numbers")}
+        expect([0.0, 0.5, 1.0].map(unit => rate.valueMapping.y(unit))).toEqual([0, 1, 2])
+        expect(rate.stringMapping.x(1)).toEqual({value: "1/2", unit: ""})
+        expect(symmetry.stringMapping.x(0.25)).toEqual(StringMapping.percent({bipolar: true, fractionDigits: 1}).x(0.25))
+        expect(symmetry.stringMapping.x(0.25).value).toBe("-50.0")
+    })
+
     it("shows and types a number with metric prefixes", () => {
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()

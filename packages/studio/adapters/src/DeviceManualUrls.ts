@@ -19,7 +19,6 @@ export namespace DeviceManualUrls {
     export const DattorroReverb = "manuals/devices/audio/dattorro-reverb"
     export const Compressor = "manuals/devices/audio/compressor"
     export const Gate = "manuals/devices/audio/gate"
-    export const Tidal = "manuals/devices/audio/tidal"
     export const Revamp = "manuals/devices/audio/revamp"
     export const Modular = "manuals/devices/audio/modular"
     export const NeuralAmp = "manuals/devices/audio/neural-amp"

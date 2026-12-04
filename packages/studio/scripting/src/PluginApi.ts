@@ -203,6 +203,27 @@ export interface StereoToolEffect extends AudioEffect {
 }
 
 /**
+ * Shape rhythm and space through volume and pan.
+ * @group Audio Effects
+ */
+export interface TidalEffect extends AudioEffect {
+    /** Always "Tidal" */
+    readonly key: "Tidal"
+    /** slope */
+    slope: bipolar
+    /** symmetry */
+    symmetry: unitValue
+    /** rate */
+    rate: float
+    /** depth */
+    depth: unitValue
+    /** offset */
+    offset: float
+    /** channel-offset */
+    channelOffset: float
+}
+
+/**
  * Tune monophonic instruments with target, strobe and pitch-history views
  * @group Audio Effects
  */
@@ -280,6 +301,8 @@ export interface PluginAudioEffects {
     "Reverb": ReverbEffect
     /** {@link StereoToolEffect} */
     "StereoTool": StereoToolEffect
+    /** {@link TidalEffect} */
+    "Tidal": TidalEffect
     /** {@link TunerEffect} */
     "Tuner": TunerEffect
     /** {@link WaveshaperEffect} */

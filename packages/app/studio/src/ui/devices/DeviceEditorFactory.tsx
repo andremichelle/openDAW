@@ -38,7 +38,6 @@ import {
     SoundfontDeviceBox,
     SpielwerkDeviceBox,
     TapeDeviceBox,
-    TidalDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     NeonDeviceBox,
@@ -102,7 +101,6 @@ import {
     SoundfontDeviceBoxAdapter,
     SpielwerkDeviceBoxAdapter,
     TapeDeviceBoxAdapter,
-    TidalDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
     NeonDeviceBoxAdapter,
@@ -457,12 +455,6 @@ export namespace DeviceEditorFactory {
                                             service={service}
                                             adapter={service.project.boxAdapters.adapterFor(box, DattorroReverbDeviceBoxAdapter)}
                                             deviceHost={deviceHost}/>
-            )),
-            visitTidalDeviceBox: (box: TidalDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/TidalDeviceEditor"), ({TidalDeviceEditor}) => (
-                <TidalDeviceEditor lifecycle={lifecycle}
-                                   service={service}
-                                   adapter={service.project.boxAdapters.adapterFor(box, TidalDeviceBoxAdapter)}
-                                   deviceHost={deviceHost}/>
             )),
             visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/AutotuneDeviceEditor"), ({AutotuneDeviceEditor}) => (
                 <AutotuneDeviceEditor lifecycle={lifecycle}

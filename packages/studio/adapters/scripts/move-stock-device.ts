@@ -122,7 +122,11 @@ const propose = (): void => {
             if (printed.some((text, index) => text.value !== shown[index]?.value) && printed.every(text => /^-?[\d.]+$/.test(text.value))) {
                 entry.fractionDigits = digits
             }
-            if (parameter.field instanceof Int32Field && printed.some(text => !/^-?[\d.]+$/.test(text.value))) {
+            if (schema.constraints === "unipolar" && printed.some(text => text.value.startsWith("-"))) {
+                entry.format = "bipolar-percent"
+                delete entry.unit
+            }
+            if (printed.some(text => !/^-?[\d.]+$/.test(text.value))) {
                 const min = parameter.valueMapping.y(0.0)
                 const max = parameter.valueMapping.y(1.0)
                 if (typeof min === "number" && typeof max === "number" && max - min < 64) {

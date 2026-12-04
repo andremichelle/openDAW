@@ -37,7 +37,6 @@ import {AutotuneDeviceBox} from "./audio-effects/AutotuneDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
-import {TidalDeviceBox} from "./audio-effects/TidalDeviceBox"
 import {DattorroReverbDeviceBox} from "./audio-effects/DattorroReverbDeviceBox"
 import {GateDeviceBox} from "./audio-effects/GateDeviceBox"
 import {NeuralAmpDeviceBox} from "./audio-effects/NeuralAmpDeviceBox"
@@ -86,7 +85,6 @@ export const DeviceDefinitions = [
     AutotuneDeviceBox,
     DattorroReverbDeviceBox,
     ConvolverDeviceBox,
-    TidalDeviceBox,
     RevampDeviceBox,
     VaporisateurDeviceBox,
     MIDIOutputDeviceBox,

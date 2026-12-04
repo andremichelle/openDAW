@@ -1,6 +1,7 @@
 {
     "id": "opendaw.tidal",
     "key": "Tidal",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Tidal",
     "icon": "Tidal",
@@ -13,5 +14,6 @@
         "panning"
     ],
     "boxType": "TidalDeviceBox",
-    "module": "device_tidal.wasm"
+    "module": "device_tidal.wasm",
+    "editor": "editor.js"
 }

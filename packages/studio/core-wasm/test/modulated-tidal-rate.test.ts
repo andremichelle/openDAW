@@ -5,20 +5,11 @@
 // unreachable" (packages/studio/core-wasm/build-wasm.sh).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {
-    ApparatDeviceBox,
-    AudioUnitBox,
-    LfoModulatorBox,
-    ModulationBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    TidalDeviceBox,
-    TrackBox
-} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, LfoModulatorBox, ModulationBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const DC = `class Processor {
     voices = []
@@ -44,10 +35,10 @@ describe("modulated tidal rate", () => {
             box.host.refer(unit.input)
             box.code.setValue("// @apparat js 1 1\n" + DC)
         })
-        const tidal = TidalDeviceBox.create(source, UUID.generate(), box => {
+        const tidal = PluginDevices.createEffect(source, "TidalDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.depth.setValue(1.0)
+            DeviceFields.typed(box, "depth", Float32Field).setValue(1.0)
         })
         const notes = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(0)
@@ -78,7 +69,7 @@ describe("modulated tidal rate", () => {
         })
         ModulationBox.create(source, UUID.generate(), box => {
             box.source.refer(lfo.assignments)
-            box.target.refer(tidal.rate)
+            box.target.refer(DeviceFields.typed(tidal, "rate", Float32Field))
             box.depth.setValue(1.0)
         })
         source.endTransaction()

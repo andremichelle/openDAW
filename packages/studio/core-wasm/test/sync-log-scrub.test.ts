@@ -2,11 +2,12 @@
 // engine sync is a real async pipeline, then assert it settles exactly on the final target with the engine
 // checksum matching the source. Catches the driver restart race and any pipeline race a scrub can trigger.
 
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
-import {SyncSource, Synchronization, UpdateTask} from "@opendaw/lib-box"
+import {SyncSource, Synchronization, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -16,6 +17,7 @@ const ODSL = path.resolve(__dirname, "./fixtures/odsl/test.odsl")
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
+    input_reserve(len: number): number; box_schema_register(len: number): number
     input_ptr(): number; checksum_ptr(): number
     init(sampleRate: number): void; bind(): number; apply_updates(len: number): number
 }
@@ -27,6 +29,8 @@ const loadEngine = async () => {
     const engine = new WebAssembly.Instance(module, {env: {memory, __indirect_function_table: table, host_perf_now: () => performance.now() * 1000.0}})
         .exports as unknown as EngineExports
     engine.init(48000)
+    // as the studio: the schemas of the plugin boxes reach the engine before the first box
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
     return {engine, memory}
 }
 
