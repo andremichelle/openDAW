@@ -11,6 +11,8 @@ export interface PluginScriptContext {
     edit<R>(procedure: Provider<R>): R
     // accessors on `target`, one per field, validated like every scripted value, lists and objects nested
     bind(target: object, fields: PluginScriptContext.Spec, redirect?: Func<PluginScriptContext.Field, PluginScriptContext.Field>): void
+    // an accessor on `target` that takes only one of `values`, as its editor shows only those (a stepped rate)
+    choice(target: object, key: string, field: PrimitiveField<number, PointerTypes>, values: ReadonlyArray<number>): void
     // a primitive field of one of the plugin's boxes by its path ("lowShelf.gain", "stepKinds.3")
     field(box: SchemaBox, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
     // a number field of one of the plugin's boxes by its path ("patterns.3.length")

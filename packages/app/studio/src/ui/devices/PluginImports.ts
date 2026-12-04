@@ -1,13 +1,12 @@
 import {
-    asInstanceOf, DefaultObservableValue, isDefined, Option, Procedure, RuntimeNotifier, Terminator, UUID
+    asInstanceOf, DefaultObservableValue, isDefined, Option, Procedure, RuntimeNotifier, Terminable, Terminator, UUID
 } from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
-    InstrumentFactories, InstrumentFactory, PluginAdapters, PluginEditorContext, PluginImportModule, PluginImportModules, PluginModules, Soundfont,
-    SoundfontBank
+    InstrumentFactories, InstrumentFactory, PluginAdapters, PluginEditorContext, PluginImportModule, PluginImportModules, PluginModules, Soundfont
 } from "@opendaw/studio-adapters"
-import {PluginPackage, PluginPackages, Project} from "@opendaw/studio-core"
+import {PluginPackage, PluginPackages, Project, SoundfontLoading} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {Dialogs} from "@/ui/components/dialogs"
 import {PluginEditorContexts} from "@/ui/devices/PluginEditorContexts"
@@ -44,30 +43,15 @@ export namespace PluginImports {
     export const appendDevice: Placement = (project, factory) =>
         asInstanceOf(project.api.createInstrument(factory).instrumentBox, InstrumentDeviceSchemaBox)
 
-    const loadFromLibrary = (project: Project, soundfont: Soundfont) => Promises.tryCatch(new Promise<SoundfontBank.Bank>((resolve, reject) => {
+    const loadFromLibrary = async (project: Project, soundfont: Soundfont) => {
         const loader = project.soundfontManager.getOrCreate(UUID.parse(soundfont.uuid))
         const progress = new DefaultObservableValue(0.0)
-        const dialog = Dialogs.progress({headline: "Loading Soundfont", message: soundfont.name, progress})
-        const subscription = loader.subscribe(state => {
-            if (state.type === "progress") {
-                progress.setValue(state.progress)
-            } else if (state.type === "loaded") {
-                done()
-                resolve(loader.soundfont.unwrap("soundfont"))
-            } else if (state.type === "error") {
-                done()
-                reject(new Error(state.reason))
-            }
-        })
-        const done = () => {
-            subscription.terminate()
-            dialog.terminate()
-        }
-        if (loader.state.type === "loaded") {
-            done()
-            resolve(loader.soundfont.unwrap("soundfont"))
-        }
-    }))
+        const dialog: Terminable = loader.state.type === "loaded" ? Terminable.Empty
+            : Dialogs.progress({headline: "Loading Soundfont", message: soundfont.name, progress})
+        const bank = await Promises.tryCatch(SoundfontLoading.bank(loader, value => progress.setValue(value)))
+        dialog.terminate()
+        return bank
+    }
 
     // a soundfont of the library loaded and handed to the plugin, which chooses its preset and stores its samples once
     export const prepare = async (service: StudioService, soundfont: Soundfont, existing: boolean): Promise<Option<Procedure<PluginEditorContext>>> => {

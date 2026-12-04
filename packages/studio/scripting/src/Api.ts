@@ -1841,7 +1841,7 @@ export interface GrooveShuffle extends Groove {
     readonly kind: "Shuffle"
     /** Shuffle amount (0.0 to 1.0, default 0.6) */
     amount: unitValue
-    /** Shuffle grid in PPQN (default 1/8) */
+    /** Shuffle grid in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 480 = 1/8) */
     duration: ppqn
 }
 
@@ -1854,7 +1854,7 @@ export interface GrooveFunction extends Groove {
     readonly kind: "Power" | "S-Curve"
     /** Amount (0.0 to 1.0, default 0.75): 0.5 is straight, below bends the inverse curve */
     amount: unitValue
-    /** Cell duration in PPQN (default 1/4) */
+    /** Cell duration in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 960 = 1/4) */
     duration: ppqn
 }
 
@@ -1867,7 +1867,7 @@ export interface GrooveRandom extends Groove {
     readonly kind: "Random"
     /** Amount (0.0 to 1.0, default 0.75): 0.5 is straight, below bends the inverse curve */
     amount: unitValue
-    /** Cell duration in PPQN (default 1 bar) */
+    /** Cell duration in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 3840 = 1 bar) */
     duration: ppqn
     /** Random seed (0 to 999999, default 1) */
     seed: int

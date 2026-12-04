@@ -155,14 +155,10 @@ export class StereoToolEffectImpl extends PluginAudioEffectImpl implements Stere
     declare panningMixing: 0 | 1
 }
 
-export class TidalEffectImpl extends PluginAudioEffectImpl implements TidalEffect {
+export interface TidalEffectImpl extends TidalEffect {}
+
+export class TidalEffectImpl extends PluginAudioEffectImpl {
     declare readonly key: "Tidal"
-    declare slope: bipolar
-    declare symmetry: unitValue
-    declare rate: float
-    declare depth: unitValue
-    declare offset: float
-    declare channelOffset: float
 }
 
 export class TunerEffectImpl extends PluginAudioEffectImpl implements TunerEffect {

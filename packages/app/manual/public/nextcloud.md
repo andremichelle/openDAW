@@ -1,4 +1,4 @@
-# {icon:Nextcloud} Nextcloud
+# Nextcloud
 
 ## What is Nextcloud?
 

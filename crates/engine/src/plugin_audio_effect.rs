@@ -60,6 +60,7 @@ pub(crate) struct PluginAudioEffect {
     device_output: [Box<[f32]>; 2], // the device's stereo output buffers ([left, right])
     uuid: Uuid,
     type_name: String,
+    webclap: bool,
     reported_non_finite: bool,
     in_feedback: bool,
     in_offsets: Box<[u32]>,
@@ -110,6 +111,7 @@ impl PluginAudioEffect {
             sample_rate,
             meter: engine_env::meter::Meter::new(sample_rate),
             uuid,
+            webclap: crate::is_webclap(&type_name),
             type_name,
             reported_non_finite: false,
             in_feedback: false,
@@ -302,12 +304,13 @@ impl Processor for PluginAudioEffect {
             core::mem::swap(&mut self.input_ports, unsafe { INPUTS.get() });
         }
         if let Some((channel, frame)) = crate::first_non_finite(&self.device_output[0], &self.device_output[1]) {
-            if self.in_feedback {
+            if self.in_feedback || self.webclap {
                 self.device_output.iter_mut().for_each(|samples| samples.fill(0.0));
                 self.reset();
                 if !self.reported_non_finite {
                     self.reported_non_finite = true;
-                    crate::notice(format_args!("non-finite\t{}", boxgraph::address::uuid_to_string(&self.uuid)));
+                    let kind = if self.in_feedback {"non-finite"} else {"plugin-non-finite"};
+                    crate::notice(format_args!("{}\t{}", kind, boxgraph::address::uuid_to_string(&self.uuid)));
                 }
             } else if !self.reported_non_finite {
                 self.reported_non_finite = true;

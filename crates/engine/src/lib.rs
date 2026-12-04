@@ -4361,6 +4361,11 @@ pub(crate) fn report_error(args: core::fmt::Arguments) {
     *written = writer.written;
 }
 
+// a WebCLAP's output is not ours to fix: it is silenced and reset instead of failing the engine
+pub(crate) fn is_webclap(type_name: &str) -> bool {
+    matches!(type_name, "WclapDeviceBox" | "WclapInstrumentBox")
+}
+
 pub(crate) fn first_non_finite(left: &[f32], right: &[f32]) -> Option<(usize, usize)> {
     let frame = |channel: &[f32]| channel.iter().position(|sample| !sample.is_finite());
     frame(left).map(|index| (0, index)).or_else(|| frame(right).map(|index| (1, index)))
@@ -4486,7 +4491,16 @@ mod tests {
 
 #[cfg(test)]
 mod non_finite_report_tests {
-    use super::{first_non_finite, report_error, report_message_clear, report_message_len, report_message_ptr};
+    use super::{first_non_finite, is_webclap, report_error, report_message_clear, report_message_len, report_message_ptr};
+
+    #[test]
+    fn only_webclap_audio_devices_are_silenced_outside_a_loop() {
+        assert!(is_webclap("WclapDeviceBox"));
+        assert!(is_webclap("WclapInstrumentBox"));
+        assert!(!is_webclap("RevampDeviceBox"));
+        assert!(!is_webclap("TubularDeviceBox"));
+        assert!(!is_webclap("WclapMidiEffectBox"));
+    }
 
     #[test]
     fn finds_the_first_non_finite_sample_per_channel_order() {

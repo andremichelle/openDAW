@@ -16,6 +16,8 @@
     "boxType": "TidalDeviceBox",
     "module": "device_tidal.wasm",
     "editor": "editor.js",
+    "script": "script.js",
+    "migrate": "migrate.js",
     "create": {
         "depth": 0.75
     }

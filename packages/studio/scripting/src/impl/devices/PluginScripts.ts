@@ -77,6 +77,7 @@ export namespace PluginScripts {
         box: device,
         edit: procedure => context.edit(procedure),
         bind: (target, fields, redirect) => {Fields.bind(context, target, fields, "", redirect)},
+        choice: (target, key, field, values) => Fields.choice(context, target, key, field, values),
         field: (owner, path) => {
             const field = PluginBoxes.fieldAt(owner, path)
             return field instanceof PrimitiveField ? field : panic(`'${path}' of ${owner.name} is no plain value`)

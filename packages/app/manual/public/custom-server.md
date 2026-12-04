@@ -1,4 +1,4 @@
-# {icon:Server} Custom Server
+# Custom Server
 
 ## What is a Custom Server?
 
