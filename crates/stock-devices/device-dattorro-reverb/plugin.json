@@ -1,6 +1,7 @@
 {
     "id": "opendaw.dattorro-reverb",
     "key": "DattorroReverb",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Dattorro Reverb",
     "icon": "Dattorro",
@@ -12,5 +13,6 @@
         "space"
     ],
     "boxType": "DattorroReverbDeviceBox",
-    "module": "device_dattorro_reverb.wasm"
+    "module": "device_dattorro_reverb.wasm",
+    "editor": "editor.js"
 }

@@ -1,0 +1,286 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "DattorroReverbDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "preDelay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1000,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Pre-Delay",
+                        "fractionDigits": 0
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "bandwidth",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.9999,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Bandwidth"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "inputDiffusion1",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.75,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tank 1"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "inputDiffusion2",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.625,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tank 2"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "decay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.75,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "decayDiffusion1",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.7,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tank 1"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "decayDiffusion2",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tank 2"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "damping",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.005,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Damping"
+                    }
+                },
+                "18": {
+                    "type": "float32",
+                    "name": "excursionRate",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Rate"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "excursionDepth",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.7,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Depth"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "wet",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -6,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Wet",
+                        "unit": "db",
+                        "fractionDigits": 2
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "dry",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Dry",
+                        "unit": "db",
+                        "fractionDigits": 2
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

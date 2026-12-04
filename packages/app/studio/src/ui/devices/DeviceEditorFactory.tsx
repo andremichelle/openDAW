@@ -17,7 +17,6 @@ import {
     BoxVisitor,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
     DelayDeviceBox,
     GateDeviceBox,
     MIDIOutputDeviceBox,
@@ -79,7 +78,6 @@ import {
     MidSideCompositeBoxAdapter,
     CompressorDeviceBoxAdapter,
     ConvolverDeviceBoxAdapter,
-    DattorroReverbDeviceBoxAdapter,
     DelayDeviceBoxAdapter,
     DeviceHost,
     GateDeviceBoxAdapter,
@@ -449,12 +447,6 @@ export namespace DeviceEditorFactory {
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ConvolverDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )),
-            visitDattorroReverbDeviceBox: (box: DattorroReverbDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/DattorroReverbDeviceEditor"), ({DattorroReverbDeviceEditor}) => (
-                <DattorroReverbDeviceEditor lifecycle={lifecycle}
-                                            service={service}
-                                            adapter={service.project.boxAdapters.adapterFor(box, DattorroReverbDeviceBoxAdapter)}
-                                            deviceHost={deviceHost}/>
             )),
             visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/AutotuneDeviceEditor"), ({AutotuneDeviceEditor}) => (
                 <AutotuneDeviceEditor lifecycle={lifecycle}

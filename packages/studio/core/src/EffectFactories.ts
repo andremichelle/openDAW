@@ -11,7 +11,6 @@ import {
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
@@ -252,8 +251,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "DattorroReverbDeviceBox",
-        create: ({boxGraph}, hostField, index): DattorroReverbDeviceBox =>
-            DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "DattorroReverbDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Dattorro Reverb")
                 box.index.setValue(index)
                 box.host.refer(hostField)

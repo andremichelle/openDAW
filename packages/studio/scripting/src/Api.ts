@@ -479,39 +479,6 @@ export interface ConvolverEffect extends AudioEffect {
 }
 
 /**
- * Dense algorithmic reverb based on Dattorro's design
- * @group Audio Effects
- */
-export interface DattorroReverbEffect extends AudioEffect {
-    /** Always "DattorroReverb" */
-    readonly key: "DattorroReverb"
-    /** Pre-delay in ms (0 to 1000, default 0) */
-    preDelay: float
-    /** Input bandwidth (0.0 to 1.0, default 0.9999) */
-    bandwidth: unitValue
-    /** Input diffusion 1 (0.0 to 1.0, default 0.75) */
-    inputDiffusion1: unitValue
-    /** Input diffusion 2 (0.0 to 1.0, default 0.625) */
-    inputDiffusion2: unitValue
-    /** Decay (0.0 to 1.0, default 0.75) */
-    decay: unitValue
-    /** Decay diffusion 1 (0.0 to 1.0, default 0.7) */
-    decayDiffusion1: unitValue
-    /** Decay diffusion 2 (0.0 to 1.0, default 0.5) */
-    decayDiffusion2: unitValue
-    /** High frequency damping (0.0 to 1.0, default 0.005) */
-    damping: unitValue
-    /** Modulation rate (0.0 to 1.0, default 0.5) */
-    excursionRate: unitValue
-    /** Modulation depth (0.0 to 1.0, default 0.7) */
-    excursionDepth: unitValue
-    /** Wet level in dB (default -6) */
-    wet: float
-    /** Dry level in dB (default 0) */
-    dry: float
-}
-
-/**
  * Stereo delay with tempo-synced times
  * @group Audio Effects
  */
@@ -888,8 +855,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "Compressor": CompressorEffect
     /** {@link ConvolverEffect} */
     "Convolver": ConvolverEffect
-    /** {@link DattorroReverbEffect} */
-    "DattorroReverb": DattorroReverbEffect
     /** {@link DelayEffect} */
     "Delay": DelayEffect
     /** {@link GateEffect} */

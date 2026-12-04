@@ -11,7 +11,6 @@ import {
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
@@ -36,7 +35,7 @@ export type MIDIEffectBox =
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
-    | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | DattorroReverbDeviceBox
+    | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
@@ -294,7 +293,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "DattorroReverb":
-                return DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "DattorroReverbDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

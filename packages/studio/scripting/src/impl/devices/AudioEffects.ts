@@ -8,7 +8,6 @@ import {
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
@@ -37,7 +36,6 @@ import {
     AuxAudioUnit,
     CompressorEffect,
     ConvolverEffect,
-    DattorroReverbEffect,
     DeepPartial,
     DelayEffect,
     FrequencySplitEffect,
@@ -105,7 +103,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 }
 
 export type AnyAudioEffectImpl =
-    | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | DattorroReverbEffectImpl
+    | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
@@ -185,32 +183,6 @@ export class ConvolverEffectImpl extends AudioEffectFacade<ConvolverDeviceBox> i
     }
     set impulse(sample: Nullable<Sample>) {
         AudioFiles.assign(this.context, this.box.file, () => isNull(sample) ? null : AudioFiles.use(this.context, sample))
-    }
-}
-
-export class DattorroReverbEffectImpl extends AudioEffectFacade<DattorroReverbDeviceBox> implements DattorroReverbEffect {
-    readonly key = "DattorroReverb" as const
-    declare preDelay: float
-    declare bandwidth: unitValue
-    declare inputDiffusion1: unitValue
-    declare inputDiffusion2: unitValue
-    declare decay: unitValue
-    declare decayDiffusion1: unitValue
-    declare decayDiffusion2: unitValue
-    declare damping: unitValue
-    declare excursionRate: unitValue
-    declare excursionDepth: unitValue
-    declare wet: float
-    declare dry: float
-
-    constructor(context: Context, box: DattorroReverbDeviceBox) {
-        super(context, box)
-        this.bind({
-            preDelay: box.preDelay, bandwidth: box.bandwidth, inputDiffusion1: box.inputDiffusion1,
-            inputDiffusion2: box.inputDiffusion2, decay: box.decay, decayDiffusion1: box.decayDiffusion1,
-            decayDiffusion2: box.decayDiffusion2, damping: box.damping, excursionRate: box.excursionRate,
-            excursionDepth: box.excursionDepth, wet: box.wet, dry: box.dry
-        })
     }
 }
 
@@ -523,7 +495,6 @@ export namespace AudioEffectImpls {
         if (box instanceof AutotuneDeviceBox) {return new AutotuneEffectImpl(context, box)}
         if (box instanceof CompressorDeviceBox) {return new CompressorEffectImpl(context, box)}
         if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
-        if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}

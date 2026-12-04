@@ -3,12 +3,13 @@
 // (live edit sync), and asserts audio KEEPS flowing. Dattorro as control.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ConvolverDeviceBox, DattorroReverbDeviceBox} from "@opendaw/studio-boxes"
+import {ConvolverDeviceBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, peakOf, allFinite} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
 
 const renderInserting = async (insert: (source: BoxGraph, unit: AudioUnitBox) => Box): Promise<{before: Float32Array, after: Float32Array}> => {
     let unitBox: AudioUnitBox | null = null
@@ -53,7 +54,7 @@ describe("convolver live insertion", () => {
 
     it("control: inserting a dattorro mid-playback keeps the audio flowing", async () => {
         const {before, after} = await renderInserting((source, unit) =>
-            DattorroReverbDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "DattorroReverbDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
             }))

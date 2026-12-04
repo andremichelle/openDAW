@@ -38,6 +38,39 @@ export interface CrusherEffect extends AudioEffect {
 }
 
 /**
+ * Dense algorithmic reverb based on Dattorro's design, capable of infinite decay
+ * @group Audio Effects
+ */
+export interface DattorroReverbEffect extends AudioEffect {
+    /** Always "DattorroReverb" */
+    readonly key: "DattorroReverb"
+    /** preDelay */
+    preDelay: float
+    /** bandwidth */
+    bandwidth: unitValue
+    /** inputDiffusion1 */
+    inputDiffusion1: unitValue
+    /** inputDiffusion2 */
+    inputDiffusion2: unitValue
+    /** decay */
+    decay: unitValue
+    /** decayDiffusion1 */
+    decayDiffusion1: unitValue
+    /** decayDiffusion2 */
+    decayDiffusion2: unitValue
+    /** damping */
+    damping: unitValue
+    /** excursionRate */
+    excursionRate: unitValue
+    /** excursionDepth */
+    excursionDepth: unitValue
+    /** wet */
+    wet: float
+    /** dry */
+    dry: float
+}
+
+/**
  * The rhythm of a Euclid lane in one pattern
  * @group MIDI Effect Parts
  */
@@ -293,6 +326,8 @@ export interface PluginAudioEffects {
     "Corrode": CorrodeEffect
     /** {@link CrusherEffect} */
     "Crusher": CrusherEffect
+    /** {@link DattorroReverbEffect} */
+    "DattorroReverb": DattorroReverbEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
     /** {@link MaximizerEffect} */

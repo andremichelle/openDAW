@@ -119,7 +119,9 @@ const propose = (): void => {
                 entry.unitPrefix = true
             } else if (printed.some((text, index) => text.unit !== shown[index]?.unit)) {entry.unit = printed[0].unit}
             const digits = Math.max(...printed.filter(text => /^-?\d/.test(text.value)).map(text => decimalsOf(text.value)), 0)
-            if (printed.some((text, index) => text.value !== shown[index]?.value) && printed.every(text => /^-?[\d.]+$/.test(text.value))) {
+            const numeric = (text: { value: string }): boolean => /^-?[\d.]+$/.test(text.value)
+            if (printed.some((text, index) => numeric(text) && text.value !== shown[index]?.value) && printed.some(numeric)
+                && printed.every(text => numeric(text) || !/\d/.test(text.value))) {
                 entry.fractionDigits = digits
             }
             if (schema.constraints === "unipolar" && printed.some(text => text.value.startsWith("-"))) {
