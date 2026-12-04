@@ -8,7 +8,6 @@ import {
     InstrumentCompositeCellBox,
     MIDIOutputDeviceBox,
     MIDIOutputParameterBox,
-    NeonDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
     OpenDrumKickDeviceBox,
@@ -78,10 +77,6 @@ import {
     MIDIEffects,
     MIDIOutput,
     MIDIOutputParameter,
-    Neon,
-    NeonEnvelope,
-    NeonLine,
-    NeonVibrato,
     Surgeon,
     OpenDrumKick,
     OpenDrumSnare,
@@ -134,7 +129,7 @@ import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
-    | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
+    | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | TubularImpl | SurgeonImpl | CubedImpl
     | GuitarImpl
     | OpenDrumKickImpl | OpenDrumSnareImpl | OpenDrumClapImpl | OpenDrumTomImpl | OpenDrumRimImpl | OpenDrumHatImpl
     | OpenDrumShakerImpl | OpenDrumCymbalImpl | OpenDrumBellImpl | OpenDrumPercImpl
@@ -706,39 +701,6 @@ export class TapeImpl extends InstrumentFacade<TapeDeviceBox> implements Tape {
     constructor(context: Context, box: TapeDeviceBox) {
         super(context, box)
         this.bind({flutter: box.flutter, wow: box.wow, noise: box.noise, saturation: box.saturation})
-    }
-}
-
-export class NeonImpl extends InstrumentFacade<NeonDeviceBox> implements Neon {
-    readonly key = "Neon" as const
-    declare lineSelect: 0 | 1 | 2 | 3
-    declare modulation: 0 | 1 | 2
-    declare octave: int
-    declare detune: float
-    declare glideTime: unitValue
-    declare tune: float
-    declare voicingMode: VoicingMode
-    declare readonly vibrato: NeonVibrato
-    declare readonly lines: ReadonlyArray<NeonLine>
-    declare readonly envelopes: ReadonlyArray<NeonEnvelope>
-
-    constructor(context: Context, box: NeonDeviceBox) {
-        super(context, box)
-        const envelope = (field: NeonDeviceBox["envelopes"] extends { fields(): ReadonlyArray<infer E> } ? E : never): FieldSpec => ({
-            rate1: field.rate1, rate2: field.rate2, rate3: field.rate3, rate4: field.rate4,
-            rate5: field.rate5, rate6: field.rate6, rate7: field.rate7, rate8: field.rate8,
-            level1: field.level1, level2: field.level2, level3: field.level3, level4: field.level4,
-            level5: field.level5, level6: field.level6, level7: field.level7, level8: field.level8,
-            sustain: field.sustain, end: field.end
-        })
-        this.bind({
-            lineSelect: box.lineSelect, modulation: box.modulation, octave: box.octave, detune: box.detune,
-            glideTime: box.glideTime, tune: box.tune, voicingMode: box.voicingMode,
-            vibrato: {wave: box.vibrato.wave, delay: box.vibrato.delay, rate: box.vibrato.rate, depth: box.vibrato.depth},
-            lines: box.lines.fields().map(line =>
-                ({wave1: line.wave1, wave2: line.wave2, dcwKeyFollow: line.dcwKeyFollow, dcaKeyFollow: line.dcaKeyFollow})),
-            envelopes: box.envelopes.fields().map(envelope)
-        })
     }
 }
 
@@ -1365,7 +1327,6 @@ export namespace InstrumentImpls {
         if (box instanceof SamplerDeviceBox) {return new SamplerImpl(context, box)}
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}
         if (box instanceof TapeDeviceBox) {return new TapeImpl(context, box)}
-        if (box instanceof NeonDeviceBox) {return new NeonImpl(context, box)}
         if (box instanceof TubularDeviceBox) {return new TubularImpl(context, box)}
         if (box instanceof SurgeonDeviceBox) {return new SurgeonImpl(context, box)}
         if (box instanceof OpenDrumKickDeviceBox) {return new OpenDrumKickImpl(context, box)}

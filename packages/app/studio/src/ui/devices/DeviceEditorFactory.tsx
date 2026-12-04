@@ -26,7 +26,6 @@ import {
     TapeDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
-    NeonDeviceBox,
     OpenDrumKickDeviceBox,
     OpenDrumPercDeviceBox,
     OpenDrumBellDeviceBox,
@@ -71,7 +70,6 @@ import {
     TapeDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
-    NeonDeviceBoxAdapter,
     OpenDrumKickDeviceBoxAdapter,
     OpenDrumPercDeviceBoxAdapter,
     OpenDrumBellDeviceBoxAdapter,
@@ -169,12 +167,6 @@ export namespace DeviceEditorFactory {
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, GuitarDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            )),
-            visitNeonDeviceBox: (box: NeonDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/NeonDeviceEditor"), ({NeonDeviceEditor}) => (
-                <NeonDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, NeonDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
             )),
             visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumKickDeviceEditor"), ({OpenDrumKickDeviceEditor}) => (
                 <OpenDrumKickDeviceEditor lifecycle={lifecycle}

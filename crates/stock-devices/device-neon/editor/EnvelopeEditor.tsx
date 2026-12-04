@@ -1,29 +1,20 @@
 import css from "./EnvelopeEditor.sass?inline"
-import {clamp, DefaultObservableValue, Editing, int, Lifecycle, Terminator} from "@opendaw/lib-std"
+import {clamp, DefaultObservableValue, EmptyExec, int, Terminator} from "@opendaw/lib-std"
 import {Events, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
-import {Address, Float32Field, Int32Field} from "@opendaw/lib-box"
-import {LiveStreamReceiver} from "@opendaw/lib-fusion"
-import {NeonEnvelope} from "@opendaw/studio-boxes"
-import {RadioGroup} from "@/ui/components/RadioGroup"
-import {TextTooltip} from "@/ui/surface/TextTooltip"
-import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
-import {Surface} from "@/ui/surface/Surface"
+import type {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "NeonEnvelopeEditor")
 
 const STAGES = 8
 
 type Construct = {
-    lifecycle: Lifecycle
-    editing: Editing
-    envelopes: ReadonlyArray<NeonEnvelope> // ALL SIX: line1 pitch/DCW/DCA, line2 pitch/DCW/DCA
+    context: PluginEditorContext
     lineIndex: DefaultObservableValue<int> // shared with the LINE tabs above
-    receiver: LiveStreamReceiver
-    address: Address // the engine's playhead broadcast (device address + [0])
 }
+
+type NumberField = PrimitiveField<number, PointerTypes>
 
 // The measured envelope rate law (mirrors envelope.rs): seconds for a FULL 0-99 swing at `rate`,
 // log-time interpolated through the VirtualCZ decay-ladder knots.
@@ -51,14 +42,20 @@ const fullSwingSeconds = (rate: number): number => {
 const formatSeconds = (seconds: number): string =>
     seconds < 1.0 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(2)} s`
 
-const rateFields = (envelope: NeonEnvelope): ReadonlyArray<Float32Field> => [
-    envelope.rate1, envelope.rate2, envelope.rate3, envelope.rate4,
-    envelope.rate5, envelope.rate6, envelope.rate7, envelope.rate8
-]
-const levelFields = (envelope: NeonEnvelope): ReadonlyArray<Float32Field> => [
-    envelope.level1, envelope.level2, envelope.level3, envelope.level4,
-    envelope.level5, envelope.level6, envelope.level7, envelope.level8
-]
+// one of the six envelopes (line 1 pitch, DCW, DCA, then line 2) by its fields
+type Envelope = {
+    readonly rates: ReadonlyArray<NumberField>, readonly levels: ReadonlyArray<NumberField>
+    readonly sustain: NumberField, readonly end: NumberField
+}
+
+const envelopeOf = ({fields}: PluginEditorContext, index: int): Envelope => ({
+    rates: Array.from({length: STAGES}, (_, stage) => fields.number(`envelopes.${index}.rate${stage + 1}`)),
+    levels: Array.from({length: STAGES}, (_, stage) => fields.number(`envelopes.${index}.level${stage + 1}`)),
+    sustain: fields.number(`envelopes.${index}.sustain`),
+    end: fields.number(`envelopes.${index}.end`)
+})
+const rateFields = (envelope: Envelope): ReadonlyArray<NumberField> => envelope.rates
+const levelFields = (envelope: Envelope): ReadonlyArray<NumberField> => envelope.levels
 
 // The tabbed 8-stage envelope editor (PITCH / DCW / DCA of the line selected by the shared L1/L2
 // selector). Canvas: drag the NEAREST handle RELATIVE to its values (dx per slot = full rate range,
@@ -67,7 +64,9 @@ const levelFields = (envelope: NeonEnvelope): ReadonlyArray<Float32Field> => [
 const PLAYHEAD_STRIDE = 12 // (position, level) x 6 envelopes per sounding voice, -2 closes the stream
 const PLAYHEAD_VALUES = 16 * PLAYHEAD_STRIDE + 1 // the engine's full voice pool
 
-export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiver, address}: Construct) => {
+export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
+    const {lifecycle, ui, project, theme} = context
+    const envelopes: ReadonlyArray<Envelope> = Array.from({length: 6}, (_, index) => envelopeOf(context, index))
     const playheads = new Float32Array(PLAYHEAD_VALUES).fill(-2)
     const tabIndex = lifecycle.own(new DefaultObservableValue<int>(2))
     const selectedStage = lifecycle.own(new DefaultObservableValue<int>(0))
@@ -81,9 +80,8 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             {levelValue}
         </div>
     )
-    const canvas: HTMLCanvasElement = (<canvas/>)
     const lane: HTMLElement = (<div className="lane"/>)
-    const active = (): NeonEnvelope => envelopes[lineIndex.getValue() * 3 + tabIndex.getValue()]
+    const active = (): Envelope => envelopes[lineIndex.getValue() * 3 + tabIndex.getValue()]
     const handleX = (stage: int, rate: number): number => (stage + (99.0 - rate) / 99.0) / STAGES
     const showStage = (stage: int) => {
         selectedStage.setValue(stage)
@@ -100,22 +98,13 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
     // Click-to-type on the readout: TIME resolves back through the measured rate law (rate from the
     // wanted swing time and the stage's level delta), LEVEL is the raw 0-99 value.
     const editNumber = (anchor: HTMLElement, current: number, unit: string, apply: (value: number) => void) => {
-        const rect = anchor.getBoundingClientRect()
-        const resolvers = Promise.withResolvers<string>()
-        resolvers.promise.then(input => {
+        ui.floatingInput(anchor, String(current), {unit, numeric: true}).then(input => {
             const value = Number.parseFloat(input.replace(",", "."))
             if (Number.isFinite(value)) {
-                editing.modify(() => apply(value))
-                editing.mark()
+                context.edit(() => apply(value))
+                context.mark()
             }
-        }, () => {})
-        Surface.get(anchor).flyout.appendChild(
-            <FloatingTextInput position={{x: rect.left, y: rect.top + (rect.height >> 1)}}
-                               value={String(current)}
-                               unit={unit}
-                               numeric
-                               resolvers={resolvers}/>
-        )
+        }, EmptyExec)
     }
     lifecycle.ownAll(
         Events.subscribe(timeValue, "pointerdown", (event: PointerEvent) => {
@@ -146,8 +135,8 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             })
         })
     )
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+    const display = ui.canvas(({context: graphics, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+        const context = graphics
         const envelope = active()
         const rates = rateFields(envelope).map(field => field.getValue())
         const levels = levelFields(envelope).map(field => field.getValue())
@@ -186,14 +175,14 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             path.lineTo(handleX(stage, rates[stage]) * actualWidth, levelToY(levels[stage]))
             path.lineTo((stage + 1) * slot, levelToY(levels[stage]))
         }
-        context.strokeStyle = DisplayPaint.strokeStyle(0.75)
+        context.strokeStyle = theme.display(0.75)
         context.lineWidth = devicePixelRatio
         context.stroke(path)
         path.lineTo(endX, levelToY(0))
         path.lineTo(0, levelToY(0))
         const gradient = context.createLinearGradient(0, top, 0, bottom)
-        gradient.addColorStop(0.0, DisplayPaint.strokeStyle(0.12))
-        gradient.addColorStop(1.0, DisplayPaint.strokeStyle(0.0))
+        gradient.addColorStop(0.0, theme.display(0.12))
+        gradient.addColorStop(1.0, theme.display(0.0))
         context.fillStyle = gradient
         context.fill(path)
         for (let stage = 0; stage < STAGES; stage++) {
@@ -201,7 +190,7 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             const y = levelToY(levels[stage])
             context.beginPath()
             context.arc(x, y, devicePixelRatio * 2.5, 0.0, Math.PI * 2)
-            context.fillStyle = stage < end ? DisplayPaint.strokeStyle(0.9) : DisplayPaint.strokeStyle(0.12)
+            context.fillStyle = stage < end ? theme.display(0.9) : theme.display(0.12)
             context.fill()
         }
         const envelopeOffset = (lineIndex.getValue() * 3 + tabIndex.getValue()) * 2
@@ -216,11 +205,12 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             const y = levelToY(playheads[base + envelopeOffset + 1] * 99.0)
             context.beginPath()
             context.arc(x, y, devicePixelRatio * 1.5, 0.0, Math.PI * 2)
-            context.fillStyle = DisplayPaint.fillStyle()
+            context.fillStyle = theme.displayFill()
             context.fill()
         }
-    }))
-    lifecycle.own(receiver.subscribeFloats(address, values => {
+    })
+    const canvas = display.element
+    lifecycle.own(project.floats(0, values => {
         // The first delivery after subscribing is the engine's still-zeroed buffer (the -2 terminator
         // only appears once the engine has processed a block) — zeros would parse as six playheads
         // parked on the curve origin. Only accept frames carrying a valid terminator.
@@ -233,7 +223,7 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
         }
         if (!terminated) {return}
         playheads.set(values.subarray(0, playheads.length))
-        painter.requestUpdate()
+        display.update()
     }))
     const rebuildLane = () => {
         const envelope = active()
@@ -272,7 +262,7 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             Math.abs(event.clientX - sustainX) <= Math.abs(event.clientX - endX) ? "sustain" : "end"
         const apply = (clientX: number) => {
             const slot = slotAt(clientX)
-            editing.modify(() => {
+            context.edit(() => {
                 if (marker === "sustain") {
                     envelope.sustain.setValue(slot)
                 } else {
@@ -285,25 +275,24 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
         const up = () => {
             lane.removeEventListener("pointermove", move)
             lane.removeEventListener("pointerup", up)
-            editing.mark()
+            context.mark()
         }
         lane.addEventListener("pointermove", move)
         lane.addEventListener("pointerup", up)
     }))
-    lifecycle.own(TextTooltip.default(lane, () =>
-        "Drag S (sustain, left of 1 = off) and E (end) to their stages"))
+    lifecycle.own(ui.tooltip(lane, () => "Drag S (sustain, left of 1 = off) and E (end) to their stages"))
     const fieldWatcher = lifecycle.own(new Terminator())
     const watchActive = () => {
         fieldWatcher.terminate()
         const envelope = active()
-        const fields: ReadonlyArray<Float32Field | Int32Field> =
+        const fields: ReadonlyArray<NumberField> =
             [...rateFields(envelope), ...levelFields(envelope), envelope.sustain, envelope.end]
         fields.forEach(field => fieldWatcher.own(field.subscribe(() => {
-            painter.requestUpdate()
+            display.update()
             rebuildLane()
             showStage(selectedStage.getValue())
         })))
-        painter.requestUpdate()
+        display.update()
         rebuildLane()
         showStage(selectedStage.getValue())
     }
@@ -333,7 +322,7 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
                 const deltaLevel = (downY - moveEvent.clientY) / rect.height * 99.0 * fine
                 const rate = clamp(startRate - deltaRate, 0.0, 99.0)
                 const level = clamp(startLevel + deltaLevel, 0.0, 99.0)
-                editing.modify(() => {
+                context.edit(() => {
                     rates[stage].setValue(rate)
                     levels[stage].setValue(level)
                 }, false)
@@ -342,7 +331,7 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
             const up = () => {
                 canvas.removeEventListener("pointermove", move)
                 canvas.removeEventListener("pointerup", up)
-                editing.mark()
+                context.mark()
             }
             canvas.addEventListener("pointermove", move)
             canvas.addEventListener("pointerup", up)
@@ -352,14 +341,8 @@ export const EnvelopeEditor = ({lifecycle, editing, envelopes, lineIndex, receiv
     return (
         <div className={className}>
             <div className="tabs">
-                <RadioGroup lifecycle={lifecycle}
-                            model={tabIndex}
-                            style={{fontSize: "9px"}}
-                            elements={[
-                                {value: 0, element: <span>PITCH</span>},
-                                {value: 1, element: <span>DCW</span>},
-                                {value: 2, element: <span>DCA</span>}
-                            ]}/>
+                {ui.radioGroup(tabIndex, [{value: 0, label: "PITCH"}, {value: 1, label: "DCW"}, {value: 2, label: "DCA"}],
+                    {framed: false, className: "small"})}
                 {readout}
             </div>
             {canvas}

@@ -1,18 +1,4 @@
-import css from "./WaveDisplay.sass?inline"
-import {Lifecycle} from "@opendaw/lib-std"
-import {Html} from "@opendaw/lib-dom"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
-import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
-
-const className = Html.adoptStyleSheet(css, "NeonWaveDisplay")
-
-type Construct = {
-    lifecycle: Lifecycle
-    parameter: AutomatableParameterFieldAdapter<number>
-    offValue?: boolean // wave2: index 0 renders as "off" (flat), shapes shifted by one
-}
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
 
 const TAU = Math.PI * 2
 
@@ -56,13 +42,12 @@ const sample = (wave: number, x: number): number => {
     return window * (Math.cos(TAU * ((x * k) % 1.0)) - 1.0) + 1.0
 }
 
-// A one-cycle glyph of the SELECTED CZ waveform (full-DCW shape) — the wave cells' icon.
-export const WaveDisplay = ({lifecycle, parameter, offValue}: Construct) => {
-    const canvas: HTMLCanvasElement = (<canvas className={className}/>)
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+// A one-cycle glyph of the selected CZ waveform (full-DCW shape), the wave cells' icon; wave 2 shows index 0 as off
+export const WaveDisplay = ({lifecycle, ui, theme}: PluginEditorContext, parameter: AutomatableParameterFieldAdapter<number>,
+                            offValue: boolean): HTMLCanvasElement => {
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const value = parameter.getControlledValue()
-        const wave = offValue === true ? value - 1 : value
+        const wave = offValue ? value - 1 : value
         context.clearRect(0, 0, actualWidth, actualHeight)
         context.lineWidth = devicePixelRatio
         const padding = devicePixelRatio * 2
@@ -81,23 +66,24 @@ export const WaveDisplay = ({lifecycle, parameter, offValue}: Construct) => {
                 if (x === 0) {path.moveTo(x, y)} else {path.lineTo(x, y)}
             }
         }
-        context.strokeStyle = DisplayPaint.strokeStyle(wave < 0 ? 0.35 : 0.75)
+        context.strokeStyle = theme.display(wave < 0 ? 0.35 : 0.75)
         context.stroke(path)
         context.setLineDash([])
         path.lineTo(actualWidth, middle)
         path.lineTo(0, middle)
         const gradient = context.createLinearGradient(0, top, 0, bottom)
-        gradient.addColorStop(0.0, DisplayPaint.strokeStyle(0.2))
-        gradient.addColorStop(0.5, DisplayPaint.strokeStyle(0.0))
-        gradient.addColorStop(1.0, DisplayPaint.strokeStyle(0.2))
+        gradient.addColorStop(0.0, theme.display(0.2))
+        gradient.addColorStop(0.5, theme.display(0.0))
+        gradient.addColorStop(1.0, theme.display(0.2))
         context.fillStyle = gradient
         context.fill(path)
         context.beginPath()
         context.moveTo(0, middle)
         context.lineTo(actualWidth, middle)
-        context.strokeStyle = DisplayPaint.strokeStyle(0.25)
+        context.strokeStyle = theme.display(0.25)
         context.stroke()
-    }))
-    lifecycle.own(parameter.subscribe(() => painter.requestUpdate()))
-    return canvas
+    })
+    lifecycle.own(parameter.subscribe(() => display.update()))
+    display.element.classList.add("wave-display")
+    return display.element
 }

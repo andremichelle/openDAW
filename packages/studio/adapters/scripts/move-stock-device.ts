@@ -231,7 +231,8 @@ const proposeScript = (): void => {
         const schema = recordOf(value)
         if (COMMON_FIELDS.has(String(schema.name))) {return}
         const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
-        if (composed.has(name) && schema.type === "array") {schema.script = false}
+        // a list of objects binds as a list of objects, a composed list of values (Arpeggio's steps) stays out
+        if (composed.has(name) && schema.type === "array" && recordOf(schema.element).type !== "object") {schema.script = false}
         // a field the old facade neither bound nor documented stays out of the script API (a migration's version)
         const primitive = ["int32", "float32", "boolean", "string"].includes(String(schema.type))
         if (primitive && facade !== "" && !COMMON_FIELDS.has(String(schema.name)) && !scriptNames.has(name)

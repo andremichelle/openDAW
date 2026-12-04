@@ -3,7 +3,6 @@ import {
     ApparatDeviceBox,
     CubedDeviceBox,
     GuitarDeviceBox,
-    NeonDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
     OpenDrumKickDeviceBox,
@@ -30,7 +29,6 @@ export type InstrumentBox =
     | InstrumentDeviceSchemaBox
     | GuitarDeviceBox
     | TapeDeviceBox
-    | NeonDeviceBox
     | WclapInstrumentBox
     | TubularDeviceBox
     | SurgeonDeviceBox

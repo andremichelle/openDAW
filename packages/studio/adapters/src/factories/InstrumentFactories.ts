@@ -4,7 +4,6 @@ import {
     BoxIO,
     CubedDeviceBox,
     GuitarDeviceBox,
-    NeonDeviceBox,
     WclapInstrumentBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
@@ -132,35 +131,16 @@ export namespace InstrumentFactories {
                 box.host.refer(host)
             })
     }
-    export const Neon: InstrumentFactory<void, NeonDeviceBox> = {
+    export const Neon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Neon"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): NeonDeviceBox =>
-            NeonDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                // The init tone: line 1 saw, DCW fully open, organ-style DCA (full until note-off, short
-                // release stage). Envelope array order: line1 pitch/DCW/DCA, line2 pitch/DCW/DCA.
-                for (const line of [0, 1]) {
-                    const dcw = box.envelopes.fields()[line * 3 + 1]
-                    dcw.rate1.setInitValue(99)
-                    dcw.level1.setInitValue(99)
-                    dcw.sustain.setInitValue(1)
-                    dcw.end.setInitValue(2)
-                    dcw.rate2.setInitValue(99)
-                    const dca = box.envelopes.fields()[line * 3 + 2]
-                    dca.rate1.setInitValue(99)
-                    dca.level1.setInitValue(99)
-                    dca.sustain.setInitValue(1)
-                    dca.end.setInitValue(2)
-                    dca.rate2.setInitValue(70)
-                }
-                box.host.refer(host)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "NeonDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const Cubed: InstrumentFactory<void, CubedDeviceBox> = {

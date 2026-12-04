@@ -70,6 +70,8 @@ import {Column} from "@/ui/devices/Column"
 import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 import {Button} from "@/ui/components/Button"
+import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
+import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
@@ -157,14 +159,15 @@ export namespace PluginEditorContexts {
                         activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
                     }
                     const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
-                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string, icon?: string }>) => (
+                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string, icon?: string, element?: HTMLElement }>) => (
                         <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model} className={options?.className}
-                                    elements={values.map(({value, label, tooltip, icon}) => ({
-                                        value, tooltip, element: isDefined(icon) ? <Icon symbol={IconSymbol.fromName(icon)}/> : (<span>{label}</span>)
+                                    elements={values.map(({value, label, tooltip, icon, element}) => ({
+                                        value, tooltip, element: isDefined(element) ? element
+                                            : isDefined(icon) ? <Icon symbol={IconSymbol.fromName(icon)}/> : (<span>{label}</span>)
                                     }))}/>
                     )
-                    const booleans = choices.flatMap(({value, label, tooltip, icon}) => typeof value === "boolean" ? [{value, label, tooltip, icon}] : [])
-                    const numbers = choices.flatMap(({value, label, tooltip, icon}) => typeof value === "number" ? [{value, label, tooltip, icon}] : [])
+                    const booleans = choices.flatMap(({value, label, tooltip, icon, element}) => typeof value === "boolean" ? [{value, label, tooltip, icon, element}] : [])
+                    const numbers = choices.flatMap(({value, label, tooltip, icon, element}) => typeof value === "number" ? [{value, label, tooltip, icon, element}] : [])
                     if (target instanceof AutomatableParameterFieldAdapter) {
                         return isBooleanParameter(target)
                             ? radio(EditWrapper.forAutomatableParameter(editing, target), booleans)
@@ -333,6 +336,23 @@ export namespace PluginEditorContexts {
                                 appearance={options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
                                 pointer={options?.pointer === true}>{label}</MenuButton>
                 ),
+                parameterDrag: (parameter, element, options) => (
+                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                       tracks={unit().tracks} parameter={parameter}>
+                        <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
+                                                   supressValueFlyout={options?.flyout === false}>
+                            {element}
+                        </RelativeUnitValueDragging>
+                    </AutomationControl>
+                ),
+                floatingInput: (anchor, value, options) => {
+                    const rect = anchor.getBoundingClientRect()
+                    const resolvers = Promise.withResolvers<string>()
+                    Surface.get(anchor).flyout.appendChild(
+                        <FloatingTextInput position={{x: rect.left, y: rect.top + (rect.height >> 1)}} value={value}
+                                           unit={options?.unit} numeric={options?.numeric} resolvers={resolvers}/>)
+                    return resolvers.promise
+                },
                 automation: (parameter, element) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                                        tracks={unit().tracks} parameter={parameter}>{element}</AutomationControl>

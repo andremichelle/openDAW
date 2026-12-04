@@ -8,9 +8,12 @@
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, NeonDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {CzSysex, NeonPreset, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {panic, UUID} from "@opendaw/lib-std"
+import {Float32Field, Int32Field} from "@opendaw/lib-box"
+import {AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {PluginBoxes, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {CzSysex} from "../../../../crates/stock-devices/device-neon/editor/CzSysex"
+import {NeonPreset} from "../../../../crates/stock-devices/device-neon/editor/NeonPreset"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -188,10 +191,13 @@ const renderProbe = async (probe: Probe, seconds: number): Promise<Float32Array>
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    const neon = NeonDeviceBox.create(source, UUID.generate(), (box: NeonDeviceBox) => {
+    const neon = PluginDevices.createInstrument(source, "NeonDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
     })
-    NeonPreset.apply(neon, tone)
+    NeonPreset.apply(fieldPath => {
+        const field = PluginBoxes.fieldAt(neon, fieldPath)
+        return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${fieldPath}' is no number`)
+    }, tone)
     const track = TrackBox.create(source, UUID.generate(), (box: TrackBox) => {
         box.type.setValue(TrackType.Notes)
         box.enabled.setValue(true)

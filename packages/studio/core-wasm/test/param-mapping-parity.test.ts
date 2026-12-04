@@ -27,7 +27,6 @@ import {deviceModuleFile} from "./helpers/load-full-engine"
 import {
     AudioFileBox,
     AudioUnitBox,
-    NeonDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
     OpenDrumKickDeviceBox,
@@ -58,7 +57,7 @@ import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
-    NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
+    TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
     OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
@@ -170,7 +169,7 @@ const buildBoxes = () => {
     const playfieldUnit = createUnit(4)
     const vaporisateur = PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(vaporisateurUnit.input))
     const neonUnit = createUnit(5)
-    const neon = NeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(neonUnit.input))
+    const neon = PluginDevices.createInstrument(boxGraph, "NeonDeviceBox", UUID.generate(), box => box.host.refer(neonUnit.input))
     const tubularUnit = createUnit(30)
     const tubular = TubularDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(tubularUnit.input))
     const surgeonUnit = createUnit(41)
@@ -322,7 +321,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "gate", file: "device_gate.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.gate), tsOnly: []},
     {name: "neon", file: "device_neon.wasm",
-        createAdapter: context => new NeonDeviceBoxAdapter(context, boxes.neon), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.neon), tsOnly: []},
     {name: "tubular", file: "device_tubular.wasm",
         createAdapter: context => new TubularDeviceBoxAdapter(context, boxes.tubular), tsOnly: []},
     {name: "surgeon", file: "device_surgeon.wasm",

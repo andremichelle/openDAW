@@ -1,6 +1,7 @@
 {
     "id": "opendaw.neon",
     "key": "Neon",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Neon",
     "icon": "Neon",
@@ -12,5 +13,88 @@
         "phase-distortion"
     ],
     "boxType": "NeonDeviceBox",
-    "module": "device_neon.wasm"
+    "module": "device_neon.wasm",
+    "editor": "editor.js",
+    "create": {
+        "envelopes.1.rate1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.1.level1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.1.sustain": {
+            "type": "init",
+            "value": 1
+        },
+        "envelopes.1.end": {
+            "type": "init",
+            "value": 2
+        },
+        "envelopes.1.rate2": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.2.rate1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.2.level1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.2.sustain": {
+            "type": "init",
+            "value": 1
+        },
+        "envelopes.2.end": {
+            "type": "init",
+            "value": 2
+        },
+        "envelopes.2.rate2": {
+            "type": "init",
+            "value": 70
+        },
+        "envelopes.4.rate1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.4.level1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.4.sustain": {
+            "type": "init",
+            "value": 1
+        },
+        "envelopes.4.end": {
+            "type": "init",
+            "value": 2
+        },
+        "envelopes.4.rate2": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.5.rate1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.5.level1": {
+            "type": "init",
+            "value": 99
+        },
+        "envelopes.5.sustain": {
+            "type": "init",
+            "value": 1
+        },
+        "envelopes.5.end": {
+            "type": "init",
+            "value": 2
+        },
+        "envelopes.5.rate2": {
+            "type": "init",
+            "value": 70
+        }
+    }
 }

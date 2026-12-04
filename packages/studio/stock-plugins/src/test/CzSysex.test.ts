@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {CzSysex, CzTone} from "./CzSysex"
+import {CzSysex, CzTone} from "../../../../../crates/stock-devices/device-neon/editor/CzSysex"
 
 const envelope = (rates: number[], levels: number[], sustain: number, end: number) =>
     ({rates, levels, sustain, end})

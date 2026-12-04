@@ -57,12 +57,13 @@ export namespace PluginEditorContext {
         pointer(path: string, owner?: SchemaBox): PointerField
     }
 
-    // shown by its label, or by one of the studio's icons when `icon` names one
+    // shown by its label, by one of the studio's icons when `icon` names one, or by the plugin's own `element`
     export interface Choice {
         readonly value: number | boolean
         readonly label: string
         readonly tooltip?: string
         readonly icon?: string
+        readonly element?: HTMLElement
     }
 
     // a canvas in device pixels, drawn again on `update`
@@ -227,6 +228,11 @@ export namespace PluginEditorContext {
         // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
                    options?: { readonly colored?: boolean, readonly pointer?: boolean }): HTMLElement
+        // dragging the plugin's own element changes the parameter, with its automation menu and the value flyout
+        parameterDrag(parameter: AutomatableParameterFieldAdapter<number>, element: HTMLElement,
+                      options?: { readonly flyout?: boolean }): HTMLElement
+        // the studio's floating text input at `anchor`, resolves with the typed text, rejects when cancelled
+        floatingInput(anchor: HTMLElement, value: string, options?: { readonly unit?: string, readonly numeric?: boolean }): Promise<string>
         // the parameter's automation and MIDI learn menu on any element
         automation(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
                    element: HTMLElement): HTMLElement

@@ -41,7 +41,6 @@ import {
     MarkerBox,
     KeyEventBox,
     ChordEventBox,
-    NeonDeviceBox,
     OpenDrumKickDeviceBox,
     OpenDrumPercDeviceBox,
     OpenDrumBellDeviceBox,
@@ -142,7 +141,6 @@ import {SpielwerkDeviceBoxAdapter} from "./devices/midi-effects/SpielwerkDeviceB
 import {ApparatDeviceBoxAdapter} from "./devices/instruments/ApparatDeviceBoxAdapter"
 import {CubedDeviceBoxAdapter} from "./devices/instruments/CubedDeviceBoxAdapter"
 import {GuitarDeviceBoxAdapter} from "./devices/instruments/GuitarDeviceBoxAdapter"
-import {NeonDeviceBoxAdapter} from "./devices/instruments/NeonDeviceBoxAdapter"
 import {OpenDrumKickDeviceBoxAdapter} from "./devices/instruments/OpenDrumKickDeviceBoxAdapter"
 import {OpenDrumPercDeviceBoxAdapter} from "./devices/instruments/OpenDrumPercDeviceBoxAdapter"
 import {OpenDrumBellDeviceBoxAdapter} from "./devices/instruments/OpenDrumBellDeviceBoxAdapter"
@@ -296,7 +294,6 @@ export class BoxAdapters implements Terminable {
             visitModuleDelayBox: (box: ModuleDelayBox) => new ModuleDelayAdapter(this.#context, box),
             visitModuleGainBox: (box: ModuleGainBox) => new ModuleGainAdapter(this.#context, box),
             visitModuleMultiplierBox: (box: ModuleMultiplierBox) => new ModuleMultiplierAdapter(this.#context, box),
-            visitNeonDeviceBox: (box: NeonDeviceBox) => new NeonDeviceBoxAdapter(this.#context, box),
             visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox) => new OpenDrumKickDeviceBoxAdapter(this.#context, box),
             visitOpenDrumPercDeviceBox: (box: OpenDrumPercDeviceBox) =>
                 new OpenDrumPercDeviceBoxAdapter(this.#context, box),

@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {IconSymbol, AudioUnitType} from "@opendaw/studio-enums"
-import {AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NeonDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
 import {PresetEncoder} from "./PresetEncoder"
@@ -75,8 +75,9 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
         expect(composite.cells.pointerHub.incoming().length, "both layers survive").toBe(2)
         const [replaced] = instrumentOf(layers[0])
         expect(instrumentOf(layers[0]).length).toBe(1)
-        expect(replaced).toBeInstanceOf(NeonDeviceBox)
-        expect((replaced as NeonDeviceBox).label.getValue()).toBe("Glass Bells")
+        expect(replaced).toBeInstanceOf(InstrumentDeviceSchemaBox)
+        expect(replaced?.name).toBe("NeonDeviceBox")
+        expect((replaced as InstrumentDeviceSchemaBox).label.getValue()).toBe("Glass Bells")
         expect(oldNeon.isAttached(), "the old instrument is gone").toBe(false)
         expect([layers[0].index.getValue(), layers[0].gain.getValue()], "the layer keeps its place and strip")
             .toStrictEqual([0, -6.0])
