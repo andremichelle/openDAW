@@ -8,7 +8,7 @@ import {
 import {Box, PointerField} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
-import {Grooves, isGrooveBox} from "@opendaw/studio-adapters"
+import {GrooveDurations, Grooves, isGrooveBox} from "@opendaw/studio-adapters"
 import {int, isAbsent, Nullable, panic, unitValue} from "@opendaw/lib-std"
 import {AnyGroove, GrooveFunction, GrooveOffset, GrooveRandom, GrooveShuffle, GrooveStack} from "../Api"
 import {Context} from "./Context"
@@ -27,7 +27,8 @@ export class GrooveShuffleImpl extends Facade<GrooveShuffleBox> implements Groov
 
     private constructor(context: Context, box: GrooveShuffleBox) {
         super(context, box)
-        this.bind({label: box.label, amount: box.amount, duration: box.duration})
+        this.bind({label: box.label, amount: box.amount})
+        this.choice("duration", box.duration, GrooveDurations.PPQNs)
     }
 }
 
@@ -42,7 +43,8 @@ export class GrooveFunctionImpl extends Facade<GrooveFunctionBox> implements Gro
 
     private constructor(context: Context, box: GrooveFunctionBox) {
         super(context, box)
-        this.bind({label: box.label, amount: box.amount, duration: box.duration})
+        this.bind({label: box.label, amount: box.amount})
+        this.choice("duration", box.duration, GrooveDurations.PPQNs)
     }
 
     get kind(): "Power" | "S-Curve" {return this.box.function.getValue() === 1 ? "S-Curve" : "Power"}
@@ -64,10 +66,9 @@ export class GrooveRandomImpl extends Facade<GrooveRandomBox> implements GrooveR
 
     private constructor(context: Context, box: GrooveRandomBox) {
         super(context, box)
-        this.bind({
-            label: box.label, amount: box.amount, duration: box.duration,
-            seed: box.seed, roughness: box.roughness, steps: box.steps
-        })
+        this.bind({label: box.label, amount: box.amount})
+        this.choice("duration", box.duration, GrooveDurations.PPQNs)
+        this.bind({seed: box.seed, roughness: box.roughness, steps: box.steps})
     }
 }
 

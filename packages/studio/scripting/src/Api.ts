@@ -901,8 +901,8 @@ export interface TidalEffect extends AudioEffect {
     slope: bipolar
     /** Waveform symmetry (0.0 to 1.0, default 0.5) */
     symmetry: unitValue
-    /** Rate in cycles per bar (0 to 16, default 3) */
-    rate: float
+    /** Rate step index (0-16), the length of one cycle: 1/1, 1/2, 1/3, 1/4, 3/16, 1/6, 1/8, 3/32, 1/12, 1/16, 3/64, 1/24, 1/32, 1/48, 1/64, 1/96, 1/128 (default 3 = 1/4) */
+    rate: int
     /** Depth (0.0 to 1.0, default 0.75) */
     depth: unitValue
     /** Phase offset in degrees (-180 to 180, default 0) */
@@ -3922,7 +3922,7 @@ export interface GrooveShuffle extends Groove {
     readonly kind: "Shuffle"
     /** Shuffle amount (0.0 to 1.0, default 0.6) */
     amount: unitValue
-    /** Shuffle grid in PPQN (default 1/8) */
+    /** Shuffle grid in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 480 = 1/8) */
     duration: ppqn
 }
 
@@ -3935,7 +3935,7 @@ export interface GrooveFunction extends Groove {
     readonly kind: "Power" | "S-Curve"
     /** Amount (0.0 to 1.0, default 0.75): 0.5 is straight, below bends the inverse curve */
     amount: unitValue
-    /** Cell duration in PPQN (default 1/4) */
+    /** Cell duration in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 960 = 1/4) */
     duration: ppqn
 }
 
@@ -3948,7 +3948,7 @@ export interface GrooveRandom extends Groove {
     readonly kind: "Random"
     /** Amount (0.0 to 1.0, default 0.75): 0.5 is straight, below bends the inverse curve */
     amount: unitValue
-    /** Cell duration in PPQN (default 1 bar) */
+    /** Cell duration in PPQN, one of 160 (1/24), 240 (1/16), 320 (1/12), 480 (1/8), 640 (1/6), 720 (3/16), 960 (1/4), 1280 (1/3), 1440 (3/8), 1920 (1/2), 2880 (3/4), 3840 (1 bar), 7680, 11520, 15360, 23040, 30720, 46080, 61440 (16 bars) (default 3840 = 1 bar) */
     duration: ppqn
     /** Random seed (0 to 999999, default 1) */
     seed: int

@@ -86,6 +86,17 @@ export namespace Fields {
         })
     }
 
+    // a bound field that takes only one of `values`, as its editor shows only those
+    export const choice = (context: Context, target: object, key: string, field: AnyPrimitiveField,
+                           values: ReadonlyArray<number>): void => {
+        specs.set(target, {...(specs.get(target) ?? {}), [key]: field})
+        Object.defineProperty(target, key, {
+            enumerable: true,
+            get: () => attached(field, key).getValue(),
+            set: (value: unknown) => context.edit(() => attached(field, key).setValue(Guard.oneOf(Guard.number(value, key), values, key)))
+        })
+    }
+
     const attached = (field: AnyPrimitiveField, name: string): AnyPrimitiveField =>
         field.isAttached() ? field : panic(`${name}: ${field.box.name} has been removed`)
 }

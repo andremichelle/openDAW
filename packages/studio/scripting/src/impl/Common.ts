@@ -24,6 +24,9 @@ export abstract class Facade<B extends Box = Box> {
     remove(): void {this.#context.edit(() => this.box.delete())}
 
     protected bind(spec: FieldSpec): void {Fields.bind(this.#context, this, spec)}
+    protected choice(key: string, field: AnyPrimitiveField, values: ReadonlyArray<number>): void {
+        Fields.choice(this.#context, this, key, field, values)
+    }
 
     toString(): string {return `${this.constructor.name}(${this.uuid})`}
 }
