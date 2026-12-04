@@ -18,7 +18,7 @@ import {StudioService} from "@/service/StudioService.ts"
 import {
     AutomatableParameterFieldAdapter,
     InstrumentCompositeCellBoxAdapter,
-    NanoDeviceBoxAdapter,
+    NanoFields,
     NoteLifeCycle,
     PlayfieldDeviceBoxAdapter,
     PlayfieldPads
@@ -54,7 +54,7 @@ export const BusySlot = ({
                              lifecycle, service, adapter, sampleSelector, pad, octave, semitone
                          }: Construct) => {
     const {editing, engine, userEditingManager, boxAdapters} = service.project
-    let nano: Option<NanoDeviceBoxAdapter> = Option.None
+    let nano: Option<NanoFields.View> = Option.None
     const scope = new Float32Array(PlayfieldPads.ScopePoints)
     let scopePeak = 0.0
     const labelName: HTMLElement = (<div className="label"/>)
@@ -140,7 +140,7 @@ export const BusySlot = ({
             }
         }
     })
-    const observeFile = (device: NanoDeviceBoxAdapter) => device.box.file.catchupAndSubscribe(pointer => {
+    const observeFile = (device: NanoFields.View) => device.fileField.catchupAndSubscribe(pointer => {
         fileHandlerSubscription.terminate()
         fileHandlerSubscription = Terminable.Empty
         waveformPainter.requestUpdate()

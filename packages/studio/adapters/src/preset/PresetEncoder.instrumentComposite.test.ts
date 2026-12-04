@@ -1,12 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     AudioUnitBox,
     CaptureMidiBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
 import {PluginDevices} from "../plugins/PluginDevices"
@@ -79,7 +78,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         expect(hostOf(inner), "the nested composite stays inside its layer").toBe(cell(STACK))
         expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
         expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof NanoDeviceBox)!)).toBe(cell(DEEP))
+        expect(hostOf(boxes.find(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox"))!)).toBe(cell(DEEP))
         const delayHosts = boxes.filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")).map(hostOf)
         expect(delayHosts.length).toBe(2)
         expect(delayHosts).toContain(cell(PAD))
@@ -99,7 +98,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         expect(inputs.length).toBe(1)
         expect(inputs[0]).toBeInstanceOf(InstrumentCompositeBox)
         expect(boxGraph.boxes().filter(box => box instanceof InstrumentCompositeCellBox).length).toBe(3)
-        expect(boxGraph.boxes().filter(box => box instanceof NanoDeviceBox).map(box => box.label.getValue()))
+        expect(boxGraph.boxes().filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox")).map(box => box.label.getValue()))
             .toStrictEqual(["Deep nano"])
     })
 

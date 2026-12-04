@@ -10,7 +10,6 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
     TrackBox
 } from "@opendaw/studio-boxes"
@@ -18,7 +17,14 @@ import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
-import {DeviceFields, Float32Field, Int32Field, PointerField} from "@opendaw/lib-box"
+import {
+    DeviceFields,
+    Float32Field,
+    Int32Field,
+    PointerField,
+    InstrumentDeviceSchemaBox,
+    BooleanField
+} from "@opendaw/lib-box"
 
 type UnitFx = "none" | "arp" | "stateless"
 
@@ -40,7 +46,7 @@ const renderLeft = async (pads: ReadonlyArray<{note: number, panning: number}>, 
         })
         const pad = PlayfieldPads.create(source, playfield, file, note)
         pad.pan.setValue(panning)
-        pad.instrument.pointerHub.incoming().forEach(({box}) => asInstanceOf(box, NanoDeviceBox).oneShot.setValue(false))
+        pad.instrument.pointerHub.incoming().forEach(({box}) => DeviceFields.typed(asInstanceOf(box, InstrumentDeviceSchemaBox), "oneShot", BooleanField).setValue(false))
     })
     if (fx === "arp") {
         PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {

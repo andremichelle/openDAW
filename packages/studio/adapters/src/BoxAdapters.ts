@@ -64,7 +64,6 @@ import {
     ModuleDelayBox,
     ModuleGainBox,
     ModuleMultiplierBox,
-    NanoDeviceBox,
     SamplerDeviceBox,
     SamplerZoneBox,
     SamplerGroupBox,
@@ -159,7 +158,6 @@ import {OpenDrumClapDeviceBoxAdapter} from "./devices/instruments/OpenDrumClapDe
 import {OpenDrumSnareDeviceBoxAdapter} from "./devices/instruments/OpenDrumSnareDeviceBoxAdapter"
 import {TubularDeviceBoxAdapter} from "./devices/instruments/TubularDeviceBoxAdapter"
 import {SurgeonDeviceBoxAdapter} from "./devices/instruments/SurgeonDeviceBoxAdapter"
-import {NanoDeviceBoxAdapter} from "./devices/instruments/NanoDeviceBoxAdapter"
 import {SamplerDeviceBoxAdapter} from "./devices/instruments/SamplerDeviceBoxAdapter"
 import {SamplerZoneBoxAdapter} from "./devices/instruments/Sampler/SamplerZoneBoxAdapter"
 import {SamplerGroupBoxAdapter} from "./devices/instruments/Sampler/SamplerGroupBoxAdapter"
@@ -324,7 +322,6 @@ export class BoxAdapters implements Terminable {
                 new OpenDrumSnareDeviceBoxAdapter(this.#context, box),
             visitTubularDeviceBox: (box: TubularDeviceBox) => new TubularDeviceBoxAdapter(this.#context, box),
             visitSurgeonDeviceBox: (box: SurgeonDeviceBox) => new SurgeonDeviceBoxAdapter(this.#context, box),
-            visitNanoDeviceBox: (box: NanoDeviceBox) => new NanoDeviceBoxAdapter(this.#context, box),
             visitSamplerDeviceBox: (box: SamplerDeviceBox) => new SamplerDeviceBoxAdapter(this.#context, box),
             visitSamplerZoneBox: (box: SamplerZoneBox) => new SamplerZoneBoxAdapter(this.#context, box),
             visitSamplerGroupBox: (box: SamplerGroupBox) => new SamplerGroupBoxAdapter(this.#context, box),

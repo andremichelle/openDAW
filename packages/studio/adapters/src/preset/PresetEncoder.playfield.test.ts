@@ -4,7 +4,6 @@ import {
     AudioFileBox,
     CaptureMidiBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox
 } from "@opendaw/studio-boxes"
@@ -16,7 +15,7 @@ import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
 import {PluginDevices} from "../plugins/PluginDevices"
-import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 // #265: Saving a Playfield as an instrument preset dropped effects placed in sample slots.
 // The instrument-preset path excludes the audio-unit effect chain, but the predicate excluded
@@ -53,7 +52,7 @@ describe("PresetEncoder (Playfield slot effects, #265)", () => {
         const effects = target.boxGraph.boxes().filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox"))
         expect(effects.length).toBe(1)
         expect(target.boxGraph.boxes().some(box => box instanceof PlayfieldSampleBox)).toBe(false)
-        expect(target.boxGraph.boxes().filter(box => box instanceof NanoDeviceBox)).toHaveLength(1)
+        expect(target.boxGraph.boxes().filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox"))).toHaveLength(1)
         return effects[0].host.targetVertex.unwrap().box
     }
 

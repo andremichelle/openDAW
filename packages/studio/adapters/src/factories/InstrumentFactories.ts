@@ -19,7 +19,6 @@ import {
     OpenDrumClapDeviceBox,
     OpenDrumSnareDeviceBox,
     MIDIOutputDeviceBox,
-    NanoDeviceBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
     PlayfieldDeviceBox,
@@ -32,7 +31,7 @@ import {
 } from "@opendaw/studio-boxes"
 import {byte, isDefined, Optional, Procedure, UUID} from "@opendaw/lib-std"
 import {ClassicWaveform} from "@opendaw/lib-dsp"
-import {Box, BoxGraph, Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
+import {Box, BoxGraph, DeviceFields, Field, InstrumentDeviceSchemaBox, PointerField} from "@opendaw/lib-box"
 import {IconSymbol, Pointers, VoicingMode} from "@opendaw/studio-enums"
 import {DeviceManualUrls} from "../DeviceManualUrls"
 import {InstrumentFactory} from "./InstrumentFactory"
@@ -70,19 +69,18 @@ export namespace InstrumentFactories {
         })
     }
 
-    export const Nano: InstrumentFactory<AudioFileBox, NanoDeviceBox> = {
+    export const Nano: InstrumentFactory<AudioFileBox, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Nano"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 attachment?: AudioFileBox): NanoDeviceBox => NanoDeviceBox.create(boxGraph, UUID.generate(), box => {
-            box.label.setValue(name)
-            box.icon.setValue(IconSymbol.toName(icon))
-            if (isDefined(attachment)) {box.file.refer(attachment)}
-            box.host.refer(host)
-        })
+                 attachment?: AudioFileBox): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "NanoDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph), box => {
+                    if (isDefined(attachment)) {DeviceFields.typed(box, "file", PointerField).refer(attachment)}
+                })
     }
 
     export type PlayfieldAttachment = ReadonlyArray<{

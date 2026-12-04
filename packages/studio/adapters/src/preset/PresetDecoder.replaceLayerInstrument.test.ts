@@ -5,7 +5,6 @@ import {
     AudioUnitBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     NeonDeviceBox,
     VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
@@ -14,7 +13,7 @@ import {InstrumentFactories} from "../factories/InstrumentFactories"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PluginDevices} from "../plugins/PluginDevices"
-import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 // A preset applied INSIDE a layer of an Instrument Composite replaces that layer's instrument only. It used to
 // go through `replaceAudioUnit`, which swapped the unit's instrument, i.e. the whole composite.
@@ -128,7 +127,7 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
         target.boxGraph.endTransaction()
         expect(result.isSuccess()).toBe(true)
         expect(instrumentOf(layers[0]).map(box => box.name)).toStrictEqual(["NeonDeviceBox"])
-        expect(NanoDeviceBox).toBeDefined()
+        expect(InstrumentDeviceSchemaBox).toBeDefined()
         expect(InstrumentCompositeBox).toBeDefined()
     })
 })

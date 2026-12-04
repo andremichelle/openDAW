@@ -17,7 +17,6 @@ import {
     OpenDrumClapDeviceBox,
     OpenDrumSnareDeviceBox,
     MIDIOutputDeviceBox,
-    NanoDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
     SamplerDeviceBox,
@@ -48,7 +47,6 @@ export type InstrumentBox =
     | OpenDrumTomDeviceBox
     | OpenDrumClapDeviceBox
     | OpenDrumSnareDeviceBox
-    | NanoDeviceBox
     | PlayfieldDeviceBox
     | SamplerDeviceBox
     | InstrumentCompositeBox

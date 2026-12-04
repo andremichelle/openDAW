@@ -1,8 +1,8 @@
 // Euclid in front of a Playfield: every pad pulls its own replica of the effect, the editor reads one report.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, GrooveShuffleBox, NanoDeviceBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
-import {DeviceFields, Int32Field} from "@opendaw/lib-box"
+import {AudioFileBox, AudioUnitBox, GrooveShuffleBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
+import {DeviceFields, Int32Field, InstrumentDeviceSchemaBox, BooleanField} from "@opendaw/lib-box"
 import {PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {EuclidBox} from "./helpers/euclid-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -30,7 +30,7 @@ describe("Euclid on a Playfield", () => {
             })
             const pad = PlayfieldPads.create(source, playfield, file, note)
             pad.pan.setValue(panning)
-            pad.instrument.pointerHub.incoming().forEach(({box}) => asInstanceOf(box, NanoDeviceBox).oneShot.setValue(false))
+            pad.instrument.pointerHub.incoming().forEach(({box}) => DeviceFields.typed(asInstanceOf(box, InstrumentDeviceSchemaBox), "oneShot", BooleanField).setValue(false))
         })
         const device = EuclidBox.create(source, unit.midiEffects, {pattern: 1, length: 16})
         const groove = GrooveShuffleBox.create(source, UUID.generate(), box => {

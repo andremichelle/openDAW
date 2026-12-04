@@ -8,7 +8,6 @@ import {
     InstrumentCompositeCellBox,
     MIDIOutputDeviceBox,
     MIDIOutputParameterBox,
-    NanoDeviceBox,
     NeonDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
@@ -54,6 +53,7 @@ import {
     GuitarPatterns,
     InstrumentFactories,
     InstrumentFactory,
+    NanoFields,
     PlayfieldPads,
     SamplerZones
 } from "@opendaw/studio-adapters"
@@ -80,7 +80,6 @@ import {
     MIDIEffects,
     MIDIOutput,
     MIDIOutputParameter,
-    Nano,
     Neon,
     NeonEnvelope,
     NeonLine,
@@ -141,7 +140,7 @@ import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
-    | VaporisateurImpl | PlayfieldImpl | NanoImpl | SamplerImpl | SoundfontImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
+    | VaporisateurImpl | PlayfieldImpl | SamplerImpl | SoundfontImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
     | GuitarImpl
     | OpenDrumKickImpl | OpenDrumSnareImpl | OpenDrumClapImpl | OpenDrumTomImpl | OpenDrumRimImpl | OpenDrumHatImpl
     | OpenDrumShakerImpl | OpenDrumCymbalImpl | OpenDrumBellImpl | OpenDrumPercImpl
@@ -208,7 +207,7 @@ export class PlayfieldSlotImpl extends Facade<InstrumentCompositeCellBox> implem
         return PlayfieldPads.isPad(box) && PlayfieldSlotImpl.#nanoOf(box).nonEmpty()
     }
 
-    static #nanoOf(box: InstrumentCompositeCellBox): Option<NanoDeviceBox> {return PlayfieldPads.nanoBoxOf(box)}
+    static #nanoOf(box: InstrumentCompositeCellBox): Option<InstrumentDeviceSchemaBox> {return PlayfieldPads.nanoBoxOf(box)}
 
     declare note: int
     declare key: int
@@ -228,14 +227,15 @@ export class PlayfieldSlotImpl extends Facade<InstrumentCompositeCellBox> implem
     declare panning: bipolar
     readonly #midiChain: EffectChain<AnyMIDIEffectImpl>
     readonly #audioChain: EffectChain<AnyAudioEffectImpl>
-    readonly #boundNano: Nullable<NanoDeviceBox>
+    readonly #boundNano: Nullable<InstrumentDeviceSchemaBox>
 
     private constructor(context: Context, box: InstrumentCompositeCellBox) {
         super(context, box)
-        const nano = PlayfieldSlotImpl.#nanoOf(box).unwrap("a slot plays a Nano")
-        this.#boundNano = nano
+        const nanoBox = PlayfieldSlotImpl.#nanoOf(box).unwrap("a slot plays a Nano")
+        this.#boundNano = nanoBox
+        const nano = NanoFields.of(nanoBox)
         this.bind({note: box.index, key: box.key, minimized: box.minimized, mute: box.mute, solo: box.solo,
-            exclude: box.exclude, volume: box.gain, panning: box.pan, icon: nano.icon, enabled: nano.enabled,
+            exclude: box.exclude, volume: box.gain, panning: box.pan, icon: nanoBox.icon, enabled: nanoBox.enabled,
             polyphone: nano.polyphone, pitch: nano.tune, sampleStart: nano.sampleStart, sampleEnd: nano.sampleEnd,
             attack: nano.attack, release: nano.release})
         this.#midiChain = new EffectChain<AnyMIDIEffectImpl>(context, box.midiEffects, box => MIDIEffectImpls.wrap(context, box))
@@ -277,7 +277,7 @@ export class PlayfieldSlotImpl extends Facade<InstrumentCompositeCellBox> implem
             props, index) as unknown as AudioEffects[K]
     }
 
-    #nano(): NanoDeviceBox {return PlayfieldSlotImpl.#nanoOf(this.box).unwrap("slot plays no sample")}
+    #nano(): NanoFields.Fields {return NanoFields.of(PlayfieldSlotImpl.#nanoOf(this.box).unwrap("slot plays no sample"))}
 }
 
 export class PlayfieldImpl extends InstrumentFacade<PlayfieldDeviceBox> implements Playfield {
@@ -498,45 +498,6 @@ export class InstrumentCompositeImpl extends InstrumentFacade<InstrumentComposit
             return Props.apply(InstrumentCompositeLayerImpl.wrap(this.context, cellBox), layer) as unknown as
                 InstrumentCompositeLayer & {readonly instrument: LayerInstruments[K]}
         })
-    }
-}
-
-export class NanoImpl extends InstrumentFacade<NanoDeviceBox> implements Nano {
-    readonly key = "Nano" as const
-    declare volume: float
-    declare octave: int
-    declare tune: float
-    declare rootKey: int
-    declare attack: float
-    declare release: float
-    declare sampleStart: unitValue
-    declare sampleEnd: unitValue
-    declare loop: boolean
-    declare loopFade: float
-    declare loopStart: unitValue
-    declare loopEnd: unitValue
-    declare panning: bipolar
-    declare polyphone: boolean
-    declare oneShot: boolean
-    declare fixedPitch: boolean
-    declare tail: boolean
-
-    constructor(context: Context, box: NanoDeviceBox) {
-        super(context, box)
-        this.bind({
-            volume: box.volume, octave: box.octave, tune: box.tune, rootKey: box.rootKey, attack: box.attack, release: box.release,
-            sampleStart: box.sampleStart, sampleEnd: box.sampleEnd, loop: box.loop, loopFade: box.loopFade,
-            loopStart: box.loopStart, loopEnd: box.loopEnd, panning: box.panning, polyphone: box.polyphone,
-            oneShot: box.oneShot, fixedPitch: box.fixedPitch, tail: box.tail
-        })
-    }
-
-    get sample(): Nullable<Sample> {
-        const fileBox = Accessors.pointerBox(this.box.file, AudioFileBox)
-        return isNull(fileBox) ? null : AudioFiles.toSample(this.context, fileBox)
-    }
-    set sample(sample: Nullable<Sample>) {
-        AudioFiles.assign(this.context, this.box.file, () => isNull(sample) ? null : AudioFiles.use(this.context, sample))
     }
 }
 
@@ -1465,7 +1426,6 @@ export namespace InstrumentImpls {
         }
         if (box instanceof VaporisateurDeviceBox) {return new VaporisateurImpl(context, box)}
         if (box instanceof PlayfieldDeviceBox) {return new PlayfieldImpl(context, box)}
-        if (box instanceof NanoDeviceBox) {return new NanoImpl(context, box)}
         if (box instanceof SamplerDeviceBox) {return new SamplerImpl(context, box)}
         if (box instanceof SoundfontDeviceBox) {return new SoundfontImpl(context, box)}
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}

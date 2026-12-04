@@ -1,0 +1,129 @@
+import css from "./NanoEditor.sass?inline"
+import {asDefined} from "@opendaw/lib-std"
+import {createElement} from "@opendaw/lib-jsx"
+import {Html} from "@opendaw/lib-dom"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import {Waveform} from "./Waveform"
+import {attachMarkerDragging} from "./MarkerDragging"
+
+const className = Html.adoptStyleSheet(css, "NanoEditor")
+
+// Nano's controls area: the sample with its markers and playheads, play mode, pitch, envelope, region, loop and mix
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, ui, project, edit} = context
+    const number = (path: string) => parameters.number(path)
+    const file = fields.pointer("file")
+    const input = (parameter: AutomatableParameterFieldAdapter<number>) =>
+        ui.parameterLabel(parameter, {align: "end", flyout: true})
+    const toggle = (path: string) => ui.checkbox(parameters.boolean(path), {icon: "Checkbox"},
+        {framed: false, pointer: false, color: "shadow", activeColor: "green", className: "toggle"})
+    const row = (parameter: AutomatableParameterFieldAdapter<number>, name?: string, second?: boolean) => [
+        <div className={Html.buildClassList("name", second === true && "second")}>{name ?? parameter.name}</div>,
+        input(parameter)
+    ]
+    const stack = (group: string, heading: string, upper: string, lower: string) => (
+        <div className={`parameter-stack ${group}`}>
+            <div className="label">{heading}</div>
+            {row(number(upper))}
+            {row(number(lower))}
+        </div>
+    )
+    const fileNameLabel: HTMLElement = <span className="file-name"/>
+    const dropHint: HTMLElement = (
+        <div className="drop-hint">
+            {ui.icon("Waveform")}
+            <span>drop audio here</span>
+        </div>
+    )
+    const waveform = ui.canvas(canvas => Waveform.paint(context, canvas))
+    const playbackCanvas: HTMLCanvasElement = <canvas className="playheads"/>
+    const display: HTMLElement = (
+        <div className="display">
+            {waveform.element}
+            {playbackCanvas}
+            {dropHint}
+            {fileNameLabel}
+        </div>
+    )
+    ui.sampleTarget(file, {drop: display, browse: dropHint, menu: waveform.element})
+    const playbackContext: CanvasRenderingContext2D = asDefined(playbackCanvas.getContext("2d"))
+    lifecycle.ownAll(
+        project.subscribeAudioFile(file, state => {
+            switch (state.type) {
+                case "none":
+                    dropHint.classList.remove("hidden")
+                    fileNameLabel.textContent = ""
+                    break
+                case "file":
+                    dropHint.classList.add("hidden")
+                    fileNameLabel.textContent = state.name
+                    break
+                case "loaded":
+                    fileNameLabel.textContent = state.name
+                    break
+                case "progress":
+                    fileNameLabel.textContent = `Loading... (${Math.round(state.progress * 100.0)}%)`
+                    break
+                case "error":
+                    fileNameLabel.textContent = state.reason
+                    break
+            }
+            waveform.update()
+        }),
+        ...["sampleStart", "sampleEnd", "loopStart", "loopEnd", "loopFade"].map(path => number(path).subscribe(waveform.update)),
+        parameters.boolean("loop").subscribe(waveform.update),
+        attachMarkerDragging(waveform.element, context),
+        project.floats(1001, positions => {
+            playbackCanvas.width = playbackCanvas.clientWidth
+            playbackCanvas.height = playbackCanvas.clientHeight
+            project.audioFile(file).flatMap(audio => audio.info).ifSome(({numFrames}) => {
+                playbackContext.fillStyle = context.theme.color("blue")
+                for (const position of positions) {
+                    if (position === -1) {break}
+                    playbackContext.fillRect(Math.round(position / numFrames * playbackCanvas.width), 0, 1, playbackCanvas.height)
+                }
+            })
+        })
+    )
+    ui.deviceMenu(() => [{
+        label: "Reverse", separatorBefore: true, action: () => edit(() => {
+            const [sampleStart, sampleEnd] = [number("sampleStart"), number("sampleEnd")]
+            const start = sampleStart.getValue()
+            sampleStart.setValue(sampleEnd.getValue())
+            sampleEnd.setValue(start)
+        })
+    }], {last: true})
+    return (
+        <div className={className}>
+            {display}
+            <div className="parameter-stack wide play">
+                <div className="label">Play</div>
+                {row(number("rootKey"))}
+                {ui.automation(parameters.boolean("polyphone"), ui.radioGroup(parameters.boolean("polyphone"),
+                    [{value: false, label: "Mono"}, {value: true, label: "Poly"}], {className: "mode"}))}
+                <div className="name">Fixed</div>
+                {toggle("fixedPitch")}
+                <div className="name second">Shot</div>
+                {toggle("oneShot")}
+            </div>
+            {stack("pitch", "Pitch", "tune", "octave")}
+            {stack("envelope", "Envelope", "attack", "release")}
+            <div className="parameter-stack wide waveform">
+                <div className="label">Waveform</div>
+                {row(number("sampleStart"))}
+                <div className="name second">Tail</div>
+                {toggle("tail")}
+                {row(number("sampleEnd"))}
+            </div>
+            <div className="parameter-stack wide loop">
+                <div className="label">Loop</div>
+                {row(number("loopStart"), "Start")}
+                {row(number("loopFade"), "Fade", true)}
+                {row(number("loopEnd"), "End")}
+                <div className="name second">On</div>
+                {toggle("loop")}
+            </div>
+            {stack("mix", "Mix", "volume", "panning")}
+        </div>
+    )
+}

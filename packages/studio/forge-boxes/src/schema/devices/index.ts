@@ -15,7 +15,6 @@ import {OpenDrumRimDeviceBox} from "./instruments/OpenDrumRimDeviceBox"
 import {OpenDrumTomDeviceBox} from "./instruments/OpenDrumTomDeviceBox"
 import {OpenDrumClapDeviceBox} from "./instruments/OpenDrumClapDeviceBox"
 import {OpenDrumSnareDeviceBox} from "./instruments/OpenDrumSnareDeviceBox"
-import {NanoDeviceBox} from "./instruments/NanoDeviceBox"
 import {PlayfieldDeviceBox, PlayfieldSampleBox} from "./instruments/PlayfieldDeviceBox"
 import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
 import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
@@ -82,7 +81,6 @@ export const DeviceDefinitions = [
     OpenDrumTomDeviceBox,
     OpenDrumClapDeviceBox,
     OpenDrumSnareDeviceBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     SamplerDeviceBox,

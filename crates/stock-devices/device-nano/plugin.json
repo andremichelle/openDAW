@@ -1,6 +1,7 @@
 {
     "id": "opendaw.nano",
     "key": "Nano",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Nano",
     "icon": "NanoWave",
@@ -11,5 +12,6 @@
         "sampler"
     ],
     "boxType": "NanoDeviceBox",
-    "module": "device_nano.wasm"
+    "module": "device_nano.wasm",
+    "editor": "editor.js"
 }

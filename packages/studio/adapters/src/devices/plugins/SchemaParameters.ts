@@ -122,7 +122,10 @@ export namespace SchemaParameters {
         if (field.deprecated) {return Option.None}
         if (schema.type === "boolean" && field instanceof BooleanField && automatable(schema.pointerRules)) {
             const reset = schema.parameter?.reset
-            return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping: StringMapping.bool,
+            const labels = schema.parameter?.labels
+            if (isDefined(labels) && labels.length !== 2) {return panic(`'${schema.name}': a boolean takes 2 labels, off and on`)}
+            const stringMapping = isDefined(labels) ? StringMapping.values("", [false, true], [...labels]) : StringMapping.bool
+            return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping,
                 name: nameOf(schema, schema.parameter, prefix), reset: typeof reset === "boolean" ? reset : undefined})
         }
         if (schema.type === "float32" && field instanceof Float32Field && automatable(schema.pointerRules)) {

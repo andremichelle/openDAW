@@ -16,6 +16,7 @@ import {
     Procedure,
     Provider,
     Subscription,
+    Terminable,
     Terminator
 } from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
@@ -69,6 +70,9 @@ import {Column} from "@/ui/devices/Column"
 import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 import {Button} from "@/ui/components/Button"
+import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
+import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/devices/audio-effects/NeuralAmp/NamModelControls"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
@@ -109,6 +113,9 @@ export namespace PluginEditorContexts {
             const field = fieldOf(name, owner)
             return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number field`)
         }
+        const audioFileOf = (pointer: PointerField): Option<AudioFileBoxAdapter> => pointer.targetVertex
+            .flatMap(({box: target}) => target instanceof AudioFileBox
+                ? Option.wrap(project.boxAdapters.adapterFor(target, AudioFileBoxAdapter)) : Option.None)
         const valueMenu = (text: Provider<string>, root: MenuItem, observe: Func<Exec, Subscription>): HTMLElement => {
             const label: HTMLElement = <label className={Html.buildClassList("value", valueClass)}/>
             const show = (): void => {label.textContent = text()}
@@ -150,12 +157,16 @@ export namespace PluginEditorContexts {
                     }
                     const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
                                                                   values: ReadonlyArray<{ value: T, label: string, tooltip?: string }>) => (
-                        <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model}
+                        <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model} className={options?.className}
                                     elements={values.map(({value, label, tooltip}) => ({value, tooltip, element: (<span>{label}</span>)}))}/>
                     )
                     const booleans = choices.flatMap(({value, label, tooltip}) => typeof value === "boolean" ? [{value, label, tooltip}] : [])
                     const numbers = choices.flatMap(({value, label, tooltip}) => typeof value === "number" ? [{value, label, tooltip}] : [])
-                    if (target instanceof AutomatableParameterFieldAdapter) {return radio(EditWrapper.forAutomatableParameter(editing, target), numbers)}
+                    if (target instanceof AutomatableParameterFieldAdapter) {
+                        return isBooleanParameter(target)
+                            ? radio(EditWrapper.forAutomatableParameter(editing, target), booleans)
+                            : radio(EditWrapper.forAutomatableParameter(editing, target), numbers)
+                    }
                     if (target instanceof BooleanField) {return radio(EditWrapper.forValue(editing, target), booleans)}
                     if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
                     return radio(target, [...numbers, ...booleans])
@@ -219,6 +230,7 @@ export namespace PluginEditorContexts {
                     const automatable = target instanceof AutomatableParameterFieldAdapter
                     const checkbox: HTMLElement = (
                         <Checkbox lifecycle={lifecycle}
+                                  className={options?.className}
                                   model={automatable ? EditWrapper.forAutomatableParameter(editing, target) : EditWrapper.forValue(editing, target)}
                                   appearance={{
                                       framed: options?.framed ?? true, cursor: options?.pointer === false ? undefined : "pointer",
@@ -287,6 +299,13 @@ export namespace PluginEditorContexts {
                 ),
                 neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
                     PluginDevices.isNeuralAmpModel(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no model pointer`)),
+                sampleTarget: (pointer, {drop, browse, menu: menuElement}) => {
+                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    const selector = new SampleSelector(service, SampleSelectStrategy.forDeviceFile(file))
+                    lifecycle.own(selector.configureDrop(drop))
+                    if (isDefined(browse)) {lifecycle.own(selector.configureBrowseClick(browse))}
+                    if (isDefined(menuElement)) {lifecycle.own(selector.configureContextMenu(menuElement))}
+                },
                 sampleDropZone: (pointer, entries) => {
                     const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
                     return <SampleDropZone lifecycle={lifecycle} service={service} file={file}
@@ -348,6 +367,32 @@ export namespace PluginEditorContexts {
                 sampleRate: service.audioContext.sampleRate,
                 audioFileSeconds: pointer => pointer.targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox
                     ? Option.wrap(target.endInSeconds.getValue() - target.startInSeconds.getValue()) : Option.None),
+                audioFile: pointer => audioFileOf(pointer).map(file => ({
+                    name: file.fileName,
+                    info: file.info.map(({numberOfFrames, sampleRate}) => ({numFrames: numberOfFrames, sampleRate})),
+                    peaks: file.peaks.map(peaks => ({
+                        numFrames: peaks.numFrames, numChannels: peaks.numChannels,
+                        paint: (context, channel, layout) => PeaksPainter.renderPixelStrips(context, peaks, channel, layout)
+                    }))
+                })),
+                subscribeAudioFile: (pointer, observer) => {
+                    const loading = new Terminator()
+                    const subscription = pointer.catchupAndSubscribe(() => {
+                        loading.terminate()
+                        audioFileOf(pointer).match({
+                            none: () => observer({type: "none"}),
+                            some: file => {
+                                observer({type: "file", name: file.fileName})
+                                loading.own(file.getOrCreateLoader().subscribe(state => {
+                                    if (state.type === "loaded") {observer({type: "loaded", name: file.fileName})}
+                                    else if (state.type === "progress") {observer({type: "progress", progress: state.progress})}
+                                    else if (state.type === "error") {observer({type: "error", reason: state.reason})}
+                                }))
+                            }
+                        })
+                    })
+                    return Terminable.many(subscription, loading)
+                },
                 keyAt: position => project.timelineBoxAdapter.keyTrack.keyAt(position),
                 subscribeToKeys: observer => project.timelineBoxAdapter.keyTrack.subscribe(() => observer()),
                 sidechainLabel: pointer => {
@@ -415,7 +460,8 @@ export namespace PluginEditorContexts {
                 font: (size, weight) => `${weight === true ? "bold " : typeof weight === "number" ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
-            mark: () => editing.mark()
+            mark: () => editing.mark(),
+            revert: () => editing.revertPending()
         }
     }
 }

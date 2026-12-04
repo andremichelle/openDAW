@@ -1,10 +1,12 @@
-import {clamp, Editing, Option, Terminable} from "@opendaw/lib-std"
+import {clamp, Option, Subscription} from "@opendaw/lib-std"
 import {Dragging} from "@opendaw/lib-dom"
-import {AutomatableParameterFieldAdapter, NanoDeviceBoxAdapter} from "@opendaw/studio-adapters"
-import {SnapValueThresholdInPixels} from "@/ui/timeline/editors/value/ValueMoveModifier"
-import {loopRangeOf} from "./WaveformPainter"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import {Waveform} from "./Waveform"
 
-type Marker = {parameter: AutomatableParameterFieldAdapter, delta: number}
+// the reach of a marker in pixels, as the studio's value editors snap
+const SnapValueThresholdInPixels = 8
+
+type Marker = { parameter: AutomatableParameterFieldAdapter<number>, delta: number }
 
 const nearest = (markers: ReadonlyArray<Marker>): Option<Marker> => {
     const candidates = markers.filter(marker => Math.abs(marker.delta) <= SnapValueThresholdInPixels)
@@ -14,16 +16,18 @@ const nearest = (markers: ReadonlyArray<Marker>): Option<Marker> => {
 }
 
 // Drag the region markers, or the loop markers while looping. A region marker within reach always wins.
-export const attachMarkerDragging = (canvas: HTMLCanvasElement, editing: Editing, adapter: NanoDeviceBoxAdapter): Terminable =>
-    Dragging.attach(canvas, ({clientX}: PointerEvent) => {
+export const attachMarkerDragging = (canvas: HTMLCanvasElement, context: PluginEditorContext): Subscription => {
+    const {parameters} = context
+    return Dragging.attach(canvas, ({clientX}: PointerEvent) => {
         const {left, width} = canvas.getBoundingClientRect()
-        const {sampleStart, sampleEnd, loop, loopStart, loopEnd} = adapter.namedParameter
+        const [sampleStart, sampleEnd, loopStart, loopEnd] = ["sampleStart", "sampleEnd", "loopStart", "loopEnd"]
+            .map(path => parameters.number(path))
         const delta = (position: number) => clientX - (left + position * width)
         const region = nearest([
             {parameter: sampleStart, delta: delta(sampleStart.getValue())},
             {parameter: sampleEnd, delta: delta(sampleEnd.getValue())}
         ])
-        const loopMarkers = loop.getValue() ? loopRangeOf(adapter).map(({lo, hi}) => {
+        const loopMarkers = parameters.boolean("loop").getValue() ? Waveform.loopRangeOf(context).map(({lo, hi}) => {
             const [loParameter, hiParameter] = loopStart.getValue() <= loopEnd.getValue() ? [loopStart, loopEnd] : [loopEnd, loopStart]
             return nearest([{parameter: loParameter, delta: delta(lo)}, {parameter: hiParameter, delta: delta(hi)}])
         }).unwrapOrElse(Option.None) : Option.None
@@ -31,9 +35,10 @@ export const attachMarkerDragging = (canvas: HTMLCanvasElement, editing: Editing
         return marker.map(({parameter, delta}) => ({
             update: ({clientX}: Dragging.Event): void => {
                 const {left, width} = canvas.getBoundingClientRect()
-                editing.modify(() => parameter.setValue(clamp((clientX - delta - left) / width, 0.0, 1.0)), false)
+                context.edit(() => parameter.setValue(clamp((clientX - delta - left) / width, 0.0, 1.0)), false)
             },
-            cancel: () => editing.revertPending(),
-            approve: () => editing.mark()
+            cancel: () => context.revert(),
+            approve: () => context.mark()
         } satisfies Dragging.Process))
     })
+}

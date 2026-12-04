@@ -10,7 +10,6 @@ import {
     MidiFxBundlerBox,
     GrooveStackBox,
     InstrumentCompositeBox,
-    NanoDeviceBox,
     NoteClipBox,
     NoteEventCollectionBox,
     NoteRegionBox,
@@ -23,7 +22,7 @@ import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHand
 import {AudioUnitAsLayer} from "./AudioUnitAsLayer"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
-import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -125,7 +124,7 @@ describe("paste an audio unit as a layer", () => {
         const {source, sourceUnit, composite, compositeUnit, noteTrack} = project.editing.modify(() => {
             const source = api.createAnyInstrument(InstrumentFactories.Nano)
             const sourceUnit = source.audioUnitBox
-            const nano = source.instrumentBox as NanoDeviceBox
+            const nano = source.instrumentBox as InstrumentDeviceSchemaBox
             api.insertEffect(sourceUnit.midiEffects, EffectFactories.MidiNamed.Pitch)
             const delay = api.insertEffect(sourceUnit.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             sourceUnit.volume.setValue(-6.0)
@@ -137,7 +136,7 @@ describe("paste an audio unit as a layer", () => {
             TrackBox.create(boxGraph, UUID.generate(), box => {
                 box.tracks.refer(sourceUnit.tracks)
                 box.type.setValue(TrackType.Value)
-                box.target.refer(nano.volume)
+                box.target.refer(DeviceFields.typed(nano, "volume", Float32Field))
                 box.index.setValue(1)
             })
             TrackBox.create(boxGraph, UUID.generate(), box => {
@@ -176,7 +175,7 @@ describe("paste an audio unit as a layer", () => {
         expect(pasted[1].regions.pointerHub.incoming().map(pointer => pointer.box.name)).toStrictEqual(["NoteRegionBox"])
         expect(pasted[1].clips.pointerHub.incoming().map(pointer => pointer.box.name)).toStrictEqual(["NoteClipBox"])
         expect(pasted[2].target.targetAddress.unwrap().toString(), "the lane follows the cloned Nano")
-            .toBe((instrumentBox as NanoDeviceBox).volume.address.toString())
+            .toBe(DeviceFields.typed((instrumentBox as InstrumentDeviceSchemaBox), "volume", Float32Field).address.toString())
         const delayCopy = cellBox.audioEffects.pointerHub.incoming()[0].box as EffectDeviceSchemaBox
         expect(pasted[3].target.targetAddress.unwrap().toString()).toBe(DeviceFields.typed(delayCopy, "feedback", Float32Field).address.toString())
         expect(pasted[4].target.targetAddress.unwrap().toString(), "the unit's volume lane becomes the layer's gain lane")
@@ -395,7 +394,8 @@ describe("paste an audio unit as a layer with grooves", () => {
             api.pasteAudioUnitAsPad(playfield, 38, entry.data).result()).unwrap()
         expect(PlayfieldPads.padsOf(playfield)).toEqual([cellBox])
         expect(cellBox.index.getValue()).toBe(38)
-        expect(instrumentBox).toBeInstanceOf(NanoDeviceBox)
+        expect(instrumentBox).toBeInstanceOf(InstrumentDeviceSchemaBox)
+        expect(instrumentBox?.name).toBe("NanoDeviceBox")
         expect(project.boxGraph.boxes().filter(box => box instanceof NoteRegionBox).length).toBe(regions + 1)
         project.terminate()
     })

@@ -85,14 +85,17 @@ export namespace PluginDevices {
             box.host.refer(host)
         })
 
-    // a new instrument of a stock plugin with its label and icon at `host`, started as its plugin.json says
+    // a new instrument of a stock plugin with its label and icon at `host`, started as its plugin.json says, then
+    // as `procedure` says (a sample the factory was given)
     export const createStockInstrument = (graph: BoxGraph, boxType: string, host: Field, label: string, icon: string,
-                                          targets: Readonly<Record<string, Optional<Box>>>): InstrumentDeviceSchemaBox =>
+                                          targets: Readonly<Record<string, Optional<Box>>>,
+                                          procedure?: Procedure<InstrumentDeviceSchemaBox>): InstrumentDeviceSchemaBox =>
         createInstrument(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.icon.setValue(icon)
             const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
             if (isDefined(create)) {applyCreate(box, create, targets)}
+            procedure?.(box)
             box.host.refer(host)
         })
 

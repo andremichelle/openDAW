@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isInstanceOf} from "@opendaw/lib-std"
-import {InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox} from "@opendaw/studio-boxes"
+import {InstrumentCompositeCellBox, PlayfieldDeviceBox, PlayfieldSampleBox} from "@opendaw/studio-boxes"
 import {renderOd} from "./helpers/render-od"
+import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 // playfield.od rendered on the former slot player and migrated to Nano pads. The Nano envelopes round differently
 // and release without the slot's hold, so the renders match within a tolerance, not bit for bit.
@@ -14,7 +15,7 @@ describe("playfield migration render", () => {
         const playfield = asInstanceOf(migrated.boxGraph.boxes().find(box => isInstanceOf(box, PlayfieldDeviceBox)), PlayfieldDeviceBox)
         const pads = playfield.pads.pointerHub.incoming().map(({box}) => asInstanceOf(box, InstrumentCompositeCellBox))
         expect(pads.length).toBeGreaterThan(0)
-        pads.forEach(pad => expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, NanoDeviceBox)).toBe(true))
+        pads.forEach(pad => expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true))
         const energy = legacy.output.reduce((sum, value) => sum + value * value, 0)
         expect(energy, "the slot player is audible").toBeGreaterThan(1.0)
         const difference = legacy.output.reduce((sum, value, index) => sum + (value - migrated.output[index]) ** 2, 0)

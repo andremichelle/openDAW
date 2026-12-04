@@ -37,6 +37,8 @@ export interface PluginEditorContext {
     edit(procedure: Exec, mark?: boolean): void
     // ends an undo step, the next edit starts a new one
     mark(): void
+    // drops the edits since the last mark (a cancelled drag)
+    revert(): void
 }
 
 export namespace PluginEditorContext {
@@ -107,6 +109,30 @@ export namespace PluginEditorContext {
         readonly available?: Provider<boolean>
     }
 
+    export interface AudioFile {
+        readonly name: string
+        readonly info: Option<{ readonly numFrames: int, readonly sampleRate: number }>
+        readonly peaks: Option<Peaks>
+    }
+
+    export type AudioFileState =
+        | { readonly type: "none" }
+        | { readonly type: "file", readonly name: string }
+        | { readonly type: "progress", readonly progress: unitValue }
+        | { readonly type: "loaded", readonly name: string }
+        | { readonly type: "error", readonly reason: string }
+
+    // a sample's peaks: `paint` draws a channel's frames u0 to u1 into x0 to x1 and y0 to y1, v0 to v1 the level range
+    export interface Peaks {
+        readonly numFrames: int
+        readonly numChannels: int
+        paint(context: CanvasRenderingContext2D, channel: int, layout: PeaksLayout): void
+    }
+
+    export type PeaksLayout = {
+        u0: number, u1: number, x0: number, x1: number, v0: number, v1: number, y0: number, y1: number
+    }
+
     // the house controls
     export interface UI {
         // `offset` moves the knob down by that many em, `guide` sets how dragging snaps
@@ -120,11 +146,14 @@ export namespace PluginEditorContext {
         }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
         // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
-        radioGroup(target: AutomatableParameterFieldAdapter<number> | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
+        radioGroup(target: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>
+                       | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
                        | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
             readonly framed?: boolean
             readonly color?: keyof typeof Colors
             readonly activeColor?: keyof typeof Colors
+            // a class of the plugin's stylesheet on the group
+            readonly className?: string
         }): HTMLElement
         // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
         parameterDropDown(parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>): HTMLElement
@@ -164,6 +193,8 @@ export namespace PluginEditorContext {
                      // false keeps the default cursor
                      readonly pointer?: boolean
                      readonly tooltip?: string
+                     // a class of the plugin's stylesheet on the checkbox
+                     readonly className?: string
                  }): HTMLElement
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
         neuralAmpModel(pointer: PointerField): HTMLElement
@@ -183,6 +214,10 @@ export namespace PluginEditorContext {
         sampleDropZone(pointer: PointerField, entries?: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
         // a folder of the openDAW sample library (`path` of folder names) loading into an audio file pointer, stock plugins only
         libraryMenu(pointer: PointerField, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
+        // the studio's sample drop on `drop`, its sample browser on a click on `browse`, its sample menu on `menu`
+        sampleTarget(pointer: PointerField, elements: {
+            readonly drop: HTMLElement, readonly browse?: HTMLElement, readonly menu?: HTMLElement
+        }): void
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
         // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
@@ -220,6 +255,10 @@ export namespace PluginEditorContext {
         subscribeToKeys(observer: Exec): Subscription
         // the seconds of the audio file a pointer refers to, none without one
         audioFileSeconds(pointer: PointerField): Option<number>
+        // the sample a pointer refers to: its name, once loaded its frames and its peaks
+        audioFile(pointer: PointerField): Option<AudioFile>
+        // notified when the pointer changes and while its sample loads
+        subscribeAudioFile(pointer: PointerField, observer: Procedure<AudioFileState>): Subscription
         // the sample rate the studio's audio runs at
         readonly sampleRate: number
         readonly position: ObservableValue<ppqn>

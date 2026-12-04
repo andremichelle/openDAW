@@ -10,13 +10,12 @@ import {
     AudioUnitBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     NoteClipBox,
     NoteEventCollectionBox,
     TrackBox,
     WerkstattParameterBox
 } from "@opendaw/studio-boxes"
-import {Box} from "@opendaw/lib-box"
+import {Box, InstrumentDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
@@ -47,10 +46,10 @@ const createProject = async (): Promise<Project> => {
     return Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
 }
 
-const lane = (project: Project, audioUnitBox: AudioUnitBox, nano: NanoDeviceBox): TrackBox =>
+const lane = (project: Project, audioUnitBox: AudioUnitBox, nano: InstrumentDeviceSchemaBox): TrackBox =>
     TrackBox.create(project.boxGraph, UUID.generate(), box => {
         box.tracks.refer(audioUnitBox.tracks)
-        box.target.refer(nano.volume)
+        box.target.refer(DeviceFields.typed(nano, "volume", Float32Field))
         box.type.setValue(TrackType.Value)
         box.index.setValue(1)
     })
@@ -259,10 +258,10 @@ describe("Instrument Composite adapters", () => {
         const project = await createProject()
         const {plain, composed, target} = project.editing.modify(() => {
             const plain = project.api.createAnyInstrument(InstrumentFactories.Nano)
-            lane(project, plain.audioUnitBox, plain.instrumentBox as NanoDeviceBox)
+            lane(project, plain.audioUnitBox, plain.instrumentBox as InstrumentDeviceSchemaBox)
             const composed = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite)
             const target = project.api.createCompositeLayer(composed.instrumentBox as InstrumentCompositeBox, InstrumentFactories.Nano).result()
-            lane(project, composed.audioUnitBox, target.instrumentBox as NanoDeviceBox)
+            lane(project, composed.audioUnitBox, target.instrumentBox as InstrumentDeviceSchemaBox)
             return {plain, composed, target}
         }).unwrap()
         const tracksOf = (audioUnitBox: AudioUnitBox) => audioUnitBox.tracks.pointerHub.incoming()

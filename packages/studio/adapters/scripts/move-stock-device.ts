@@ -150,6 +150,13 @@ const propose = (): void => {
             unmatched.push(`${keys.join("/")} ${parameter.name}: the schema makes no parameter of it (constraints ${JSON.stringify(schema.constraints)})`)
             return
         }
+        if (description.type === "boolean" && parameter.field instanceof BooleanField) {
+            // a switch the old adapter named other than On and Off (Nano's Mono and Poly)
+            const labels = [false, true].map(value => parameter.stringMapping.x(value).value)
+            if (labels.some((label, index) => label !== description.stringMapping.x(index === 1).value)) {entry.labels = labels}
+            schema.parameter = entry
+            return
+        }
         if (description.type === "number" && (parameter.field instanceof Float32Field || parameter.field instanceof Int32Field)) {
             const probes = StockDeviceRecords.probes(parameter)
             const printed = probes.map(value => parameter.stringMapping.x(value))
@@ -212,7 +219,7 @@ const proposeScript = (): void => {
         const bases = Array.from(match[1].matchAll(/\b(\w+)\b/g), ([base]) => base).filter(base => base !== "extends")
         return [...bases.flatMap(membersOf), ...own]
     }
-    const docs = new Map([`${key}Effect`, `${key}Instrument`].flatMap(membersOf))
+    const docs = new Map([`${key}Effect`, `${key}Instrument`, key].flatMap(membersOf))
     Object.values(recordOf(recordOf(schemaJson.class).fields)).forEach(value => {
         const schema = recordOf(value)
         if (COMMON_FIELDS.has(String(schema.name))) {return}

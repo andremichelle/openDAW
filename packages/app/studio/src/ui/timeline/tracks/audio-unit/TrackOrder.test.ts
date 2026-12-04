@@ -46,7 +46,7 @@ describe("TrackOrder", () => {
             // Created in a deliberately WRONG order, the key must sort them.
             return {
                 "unit delay": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(unitDelay, "feedback", Float32Field)),
-                "layer B synth": api.createAutomationTrack(audioUnitBox, layerB.instrumentBox.volume),
+                "layer B synth": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerB.instrumentBox, "volume", Float32Field)),
                 "layer A delay": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerDelay, "feedback", Float32Field)),
                 "layer A strip": api.createAutomationTrack(audioUnitBox, layerA.cellBox.gain),
                 "layer A synth": api.createAutomationTrack(audioUnitBox, layerA.instrumentBox.cutoff),

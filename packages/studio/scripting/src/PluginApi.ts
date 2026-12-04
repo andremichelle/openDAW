@@ -442,6 +442,51 @@ export interface MaximizerEffect extends AudioEffect {
 }
 
 /**
+ * Polyphonic sampler with root key, region, crossfade loop and envelope
+ * @group Instruments
+ */
+export interface Nano extends Instrument {
+    /** Always "Nano" */
+    readonly key: "Nano"
+    /** Volume in dB (default -3) */
+    volume: float
+    /** Octave shift (-3 to 3, default 0) */
+    octave: int
+    /** Fine tune in cents (-1200 to 1200, default 0) */
+    tune: float
+    /** The MIDI note that plays the sample at its native rate (0 to 127, default 60) */
+    rootKey: int
+    /** The sample (null = none) */
+    sample: Nullable<Sample>
+    /** Release in seconds (0.001 to 8, default 0.1) */
+    release: float
+    /** Attack in seconds (0.001 to 5, default 0.003) */
+    attack: float
+    /** Region start as a fraction of the sample (default 0). A start past the end plays backwards. */
+    sampleStart: unitValue
+    /** Region end as a fraction of the sample (default 1) */
+    sampleEnd: unitValue
+    /** Cycle the loop range while a note holds (default false) */
+    loop: boolean
+    /** Loop crossfade in seconds (0.001 to 1, default 0.05) */
+    loopFade: float
+    /** Loop start as a fraction of the sample, clamped inside the region (default 0) */
+    loopStart: unitValue
+    /** Loop end as a fraction of the sample, clamped inside the region (default 1) */
+    loopEnd: unitValue
+    /** Pan (-1.0 to 1.0, default 0.0) */
+    panning: bipolar
+    /** Several notes at once (default true). Mono fades the sounding note out in 5 ms on each new note. */
+    polyphone: boolean
+    /** Ignore the note-off and play to the region end (default false). A loop still ends on the note-off. */
+    oneShot: boolean
+    /** Every note plays at the root key, ignoring the played key (default false). */
+    fixedPitch: boolean
+    /** The region end releases a one-shot, which plays on into the sample, and fades a held note out over 5 ms (default false). */
+    tail: boolean
+}
+
+/**
  * Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.
  * @group Audio Effects
  */
@@ -825,4 +870,6 @@ export interface PluginMIDIEffects {
 export interface PluginInstruments {
     /** {@link Korpus} */
     "Korpus": Korpus
+    /** {@link Nano} */
+    "Nano": Nano
 }

@@ -1,12 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     AudioUnitBox,
     CaptureMidiBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
@@ -65,7 +64,7 @@ describe("Instrument Composite copy paths", () => {
         expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
         expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")!)).toBe(cell(PAD))
         expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof NanoDeviceBox)!)).toBe(cell(DEEP))
+        expect(hostOf(boxes.find((box): box is InstrumentDeviceSchemaBox => box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox")!)).toBe(cell(DEEP))
         expect(boxes.filter(box => box instanceof AudioUnitBox && box.type.getValue() !== AudioUnitType.Output).length).toBe(1)
     })
 

@@ -40,7 +40,6 @@ import {
     OpenDrumCymbalDeviceBox,
     OpenDrumBellDeviceBox,
     OpenDrumPercDeviceBox,
-    NanoDeviceBox,
     SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -60,9 +59,9 @@ import {
 import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
-    PluginAudioEffectAdapter, PluginMidiEffectAdapter,
+    PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
     NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
-    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter,
+    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     VaporisateurDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -198,7 +197,7 @@ const buildBoxes = () => {
     const openDrumBell = OpenDrumBellDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumBellUnit.input))
     const openDrumPercUnit = createUnit(99)
     const openDrumPerc = OpenDrumPercDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
-    const nano = NanoDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(nanoUnit.input))
+    const nano = PluginDevices.createInstrument(boxGraph, "NanoDeviceBox", UUID.generate(), box => box.host.refer(nanoUnit.input))
     const samplerUnit = createUnit(40)
     const sampler = SamplerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(samplerUnit.input))
     const playfield = PlayfieldDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(playfieldUnit.input))
@@ -353,7 +352,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "maximizer", file: "device_maximizer.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.maximizer), tsOnly: []},
     {name: "nano", file: "device_nano.wasm",
-        createAdapter: context => new NanoDeviceBoxAdapter(context, boxes.nano), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.nano), tsOnly: []},
     {name: "sampler", file: "device_sampler.wasm",
         createAdapter: context => new SamplerDeviceBoxAdapter(context, boxes.sampler), tsOnly: []},
     {name: "neural-amp", file: "device_neural_amp.wasm",
