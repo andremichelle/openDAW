@@ -9,8 +9,8 @@ publish = false
 crate-type = ["lib"]
 
 [dependencies]
-abi = {path = "../abi"}
-math = {path = "../math"}
-dsp = {path = "../dsp"}
+abi = {path = "../../../abi"}
+math = {path = "../../../math"}
+dsp = {path = "../../../dsp"}
 libm = "0.2"
 opendrum = {path = "../opendrum"}

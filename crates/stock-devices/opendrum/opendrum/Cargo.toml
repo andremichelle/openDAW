@@ -9,5 +9,5 @@ publish = false
 crate-type = ["lib"]
 
 [dependencies]
-dsp = {path = "../dsp"}
+dsp = {path = "../../../dsp"}
 libm = "0.2"
