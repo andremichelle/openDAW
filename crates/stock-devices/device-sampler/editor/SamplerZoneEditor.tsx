@@ -7,6 +7,7 @@ import {Events, Files, Html, Keyboard} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
 
 import type {PluginEditorContext, Sample} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerDevice} from "./SamplerDevice"
 import {SamplerExporter} from "./SamplerExporter"
@@ -98,6 +99,7 @@ const {numberIn} = SamplerValueLabel
 // modulation slots, the focused zone's sample and fields, and every parameter of the device panel.
 export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, ui, project, theme, edit} = context
+    const factory = DefaultFactory.of(context)
     const access = SamplerBoxes.accessOf(context)
     const label = context.fields.string("label")
     const refresh = lifecycle.own(new Notifier<void>())
@@ -166,11 +168,11 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
     const hasModifier = (event: MouseEvent): boolean => event.shiftKey || event.metaKey || event.ctrlKey
     const framesOf = (zone: Zone): Optional<SamplerZoneTable.Frames> =>
         project.audioFile(zone.file).flatMap(file => file.info).unwrapOrUndefined()
-    const mapDisplay = ui.canvas(({context: graphics, width, height, devicePixelRatio}) =>
+    const mapDisplay = factory.canvas(({context: graphics, width, height, devicePixelRatio}) =>
         SamplerZoneMap.paint(graphics, width, height, devicePixelRatio, mapState(), theme))
-    const keysDisplay = ui.canvas(({context: graphics, width, height, devicePixelRatio}) =>
+    const keysDisplay = factory.canvas(({context: graphics, width, height, devicePixelRatio}) =>
         SamplerZoneMap.paintKeyboard(graphics, width, height, devicePixelRatio, mapState(), theme))
-    const waveformDisplay = ui.canvas(({context: graphics, width, height, devicePixelRatio}) =>
+    const waveformDisplay = factory.canvas(({context: graphics, width, height, devicePixelRatio}) =>
         SamplerZoneMap.paintWaveform(graphics, width, height, devicePixelRatio, state.focused, theme,
             zone => project.audioFile(zone.file)))
     const displays: ReadonlyArray<PluginEditorContext.Display> = [mapDisplay, keysDisplay, waveformDisplay]
@@ -198,7 +200,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         return `Group ${free(names.length + 1)}`
     }
     const addGroup: HTMLElement = (
-        <div className="add" onclick={() => edit(() => {SamplerZones.createGroup(access, newGroupName())})}>{ui.icon("Add")}</div>
+        <div className="add" onclick={() => edit(() => {SamplerZones.createGroup(access, newGroupName())})}>{factory.icon("Add")}</div>
     )
     const groupList: HTMLElement = <div className="rows"/>
     const zoneList: HTMLElement = <div className="rows"/>
@@ -228,7 +230,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         state.groupScope?.terminate()
         const scope = context.scope()
         state.groupScope = scope
-        const {ui: scoped} = scope.context
+        const scoped = DefaultFactory.of(scope.context)
         const stop = (event: Event): void => event.stopPropagation()
         const pick = (group: Group, names: ReadonlyArray<string>, field: NumberField): HTMLElement => (
             <span className="setting" onclick={stop} ondblclick={stop}>
@@ -278,7 +280,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
                         <div className="remove" onclick={(event: MouseEvent) => {
                             event.stopPropagation()
                             removeGroup(group)
-                        }}>{ui.icon("Close")}</div>
+                        }}>{factory.icon("Close")}</div>
                     )}
                 </div>
             )
@@ -801,7 +803,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
     const element: HTMLElement = (
         <div className={className}>
             <header>
-                {ui.menuButton(<label><span>Sample Zones</span>{ui.icon("Dropdown")}</label>, menu,
+                {factory.menuButton(<label><span>Sample Zones</span>{factory.icon("Dropdown")}</label>, menu,
                     {color: "shadow", activeColor: "gray"})}
                 {presetName}
                 {sampleCount}

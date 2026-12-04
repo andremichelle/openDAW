@@ -1,16 +1,10 @@
-import css from "./SidechainButton.sass?inline"
-import {createElement} from "@opendaw/lib-jsx"
 import {Editing, isDefined, Option, Provider} from "@opendaw/lib-std"
 import {Address, PointerField, StringField} from "@opendaw/lib-box"
-import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
     AudioEffectCompositeCellBoxAdapter, AudioFxBundlerDeviceBoxAdapter, DeviceHost, FxBundler, LabeledAudioOutput, RootBoxAdapter
 } from "@opendaw/studio-adapters"
 import {MenuItem} from "@opendaw/studio-core"
-import {MenuButton} from "@/ui/components/MenuButton"
-
-const className = Html.adoptStyleSheet(css, "SidechainButton")
 
 type Construct = {
     editing: Editing
@@ -19,18 +13,6 @@ type Construct = {
     // The host of the device this button configures, so the picker can offer the INPUT of any composite this
     // device sits inside — a source only its OWN nested devices should be able to tap.
     deviceHost?: DeviceHost
-}
-
-export const SidechainButton = (construct: Construct) => {
-    const {sideChain} = construct
-    return (
-        <MenuButton onInit={button => {
-            button.classList.add(className)
-            sideChain.catchupAndSubscribe(pointer =>
-                button.classList.toggle("has-source", pointer.nonEmpty()))
-        }} root={MenuItem.root().setRuntimeChildrenProcedure(parent => populateSidechainMenu(parent, construct))}
-                    appearance={{tinyTriangle: true}}>Sidechain</MenuButton>
-    )
 }
 
 type EnclosingInput = { readonly labelField: StringField, readonly address: Address }

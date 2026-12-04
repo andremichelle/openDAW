@@ -4,6 +4,7 @@ import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Files, Html} from "@opendaw/lib-dom"
 import {PPQN} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Dx7Sysex} from "./Dx7Sysex"
 import {TubularCartridge} from "./TubularCartridges"
 import {TubularPreset} from "./TubularPreset"
@@ -33,6 +34,7 @@ export namespace TubularAudition {
 
     export const open = (context: PluginEditorContext, cartridges: ReadonlyArray<TubularCartridge>): void => {
         const {ui, project, fields} = context
+        const factory = DefaultFactory.of(context)
         const keepers = loadKeepers()
         const banks: Array<TubularCartridge> = [...cartridges]
         const cursor = {bank: 0, index: 0}
@@ -170,7 +172,7 @@ export namespace TubularAudition {
         }, () => {
             replaceChildren(content,
                 <div className="bank">
-                    {ui.menuButton(bankLabel, bankEntries, {colored: false})}
+                    {factory.menuButton(bankLabel, bankEntries, {colored: false})}
                     {status}
                 </div>,
                 list,

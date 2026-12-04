@@ -3,6 +3,7 @@ import {asDefined} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Waveform} from "./Waveform"
 import {attachMarkerDragging} from "./MarkerDragging"
 
@@ -11,11 +12,12 @@ const className = Html.adoptStyleSheet(css, "NanoEditor")
 // Nano's controls area: the sample with its markers and playheads, play mode, pitch, envelope, region, loop and mix
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const number = (path: string) => parameters.number(path)
     const file = fields.pointer("file")
     const input = (parameter: PluginEditorContext.Parameter<number>) =>
-        ui.parameterLabel(parameter, {align: "end", flyout: true})
-    const toggle = (path: string) => ui.checkbox(parameters.boolean(path), {icon: "Checkbox"},
+        factory.parameterLabel(parameter, {align: "end", flyout: true})
+    const toggle = (path: string) => factory.checkbox(parameters.boolean(path), {icon: "Checkbox"},
         {framed: false, pointer: false, color: "shadow", activeColor: "green", className: "toggle"})
     const row = (parameter: PluginEditorContext.Parameter<number>, name?: string, second?: boolean) => [
         <div className={Html.buildClassList("name", second === true && "second")}>{name ?? parameter.name}</div>,
@@ -31,11 +33,11 @@ export default (context: PluginEditorContext): HTMLElement => {
     const fileNameLabel: HTMLElement = <span className="file-name"/>
     const dropHint: HTMLElement = (
         <div className="drop-hint">
-            {ui.icon("Waveform")}
+            {factory.icon("Waveform")}
             <span>drop audio here</span>
         </div>
     )
-    const waveform = ui.canvas(canvas => Waveform.paint(context, canvas))
+    const waveform = factory.canvas(canvas => Waveform.paint(context, canvas))
     const playbackCanvas: HTMLCanvasElement = <canvas className="playheads"/>
     const display: HTMLElement = (
         <div className="display">
@@ -99,7 +101,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             <div className="parameter-stack wide play">
                 <div className="label">Play</div>
                 {row(number("rootKey"))}
-                {ui.parameter(ui.radioGroup(parameters.boolean("polyphone"),
+                {ui.parameter(factory.radioGroup(parameters.boolean("polyphone"),
                     [{value: false, label: "Mono"}, {value: true, label: "Poly"}], {className: "mode"}),
                     parameters.boolean("polyphone"), {change: false})}
                 <div className="name">Fixed</div>

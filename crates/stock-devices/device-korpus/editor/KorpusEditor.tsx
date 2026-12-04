@@ -3,15 +3,18 @@ import {Arrays, int, ValueGuide} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "KorpusEditor")
 
 // Korpus's controls area: the exciter, the two resonating objects and their routing
-export default ({lifecycle, parameters, ui, edit}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, ui, edit} = context
+    const factory = DefaultFactory.of(context)
     const parameter = (path: string) => parameters.number(path)
     const [exciter, objectA, objectB, routing] = ["exciter", "objectA", "objectB", "routing"].map(parameter)
     const knob = (path: string, label?: string, guide?: ValueGuide.Options) =>
-        ui.knob(parameter(path), {label, color: "black", guide, anchor: 0.0})
+        factory.knob(parameter(path), {label, color: "black", guide, anchor: 0.0})
     const optionLabels = (owner: PluginEditorContext.Parameter<number>, count: int) =>
         Arrays.create(index => owner.stringMapping.x(index).value, count)
     const sizerLabels = [...optionLabels(exciter, 5), ...optionLabels(objectA, 6), ...optionLabels(objectB, 7),
@@ -25,7 +28,7 @@ export default ({lifecycle, parameters, ui, edit}: PluginEditorContext): HTMLEle
                 {label}
             </div>
         )
-        return ui.parameter(ui.menuButton(value, () => Arrays.create(index => ({
+        return ui.parameter(factory.menuButton(value, () => Arrays.create(index => ({
             label: owner.stringMapping.x(index).value, checked: index === owner.getValue(),
             action: () => edit(() => owner.setValue(index))
         }), count), {colored: false, pointer: true}), owner, {change: false})

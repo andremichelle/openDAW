@@ -1,4 +1,5 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Tubular} from "./Tubular"
 
 type Construct = {
@@ -44,13 +45,15 @@ const place = (roles: ReadonlyArray<Tubular.OperatorRole>): ReadonlyArray<Placed
 }
 
 export const TubularAlgorithmDisplay = ({
-                                            context: {lifecycle, ui, theme},
+                                            context: editor,
                                             algorithm,
                                             box: boxSize,
                                             padding: paddingSize,
                                             labels
                                         }: Construct) => {
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const {lifecycle, theme} = editor
+    const factory = DefaultFactory.of(editor)
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const roles = Tubular.roles(algorithm.getValue())
         const placed = place(roles)
         const columns = Math.max(...placed.map(entry => entry.x)) + 1

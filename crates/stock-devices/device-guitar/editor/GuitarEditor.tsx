@@ -4,6 +4,7 @@ import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Guitar} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {FretDisplay} from "./FretDisplay"
 import {GuitarPatterns} from "./GuitarPatterns"
 import {GuitarStepGrid} from "./GuitarStepGrid"
@@ -18,6 +19,7 @@ type Cell = { u: int, v: int }
 // Guitar's controls area: the fretboard, the pattern sequencer and the strum, play, neck, pick, string and out controls
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project, clipboard} = context
+    const factory = DefaultFactory.of(context)
     const number = (path: string) => parameters.number(path)
     const [slot, chord, position] = [number("slot"), number("chord"), number("position")]
     const page = lifecycle.own(new DefaultObservableValue<int>(0))
@@ -29,13 +31,13 @@ export default (context: PluginEditorContext): HTMLElement => {
     const dragControl = (path: string, cell: Cell) => (
         <div className={`control ${place(cell)}`}>
             <h3>{number(path).name}</h3>
-            {ui.parameterLabel(number(path))}
+            {factory.parameterLabel(number(path))}
         </div>
     )
     const menuControl = (path: string, count: int, cell: Cell) => (
         <div className={`control ${place(cell)}`}>
             <h3>{number(path).name}</h3>
-            {ui.parameterLabel(number(path), {menu: namesOf(number(path), count)})}
+            {factory.parameterLabel(number(path), {menu: namesOf(number(path), count)})}
         </div>
     )
     const groove = () => fields.pointer("groove")
@@ -44,7 +46,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const grooveControl = (cell: Cell) => (
         <div className={`control groove ${place(cell)}`}>
             <h3>Groove</h3>
-            {ui.grooveButton(groove, grooveName, {tinyTriangle: true, pointer: true})}
+            {factory.grooveButton(groove, grooveName, {tinyTriangle: true, pointer: true})}
         </div>
     )
     const section = (name: string, color: string, rows: [int, int], edge: string) => [
@@ -142,29 +144,29 @@ export default (context: PluginEditorContext): HTMLElement => {
     ]
     lifecycle.own(chord.catchupAndSubscribe(owner => chordName.textContent =
         owner.getControlledValue() === 0 ? "Chord Track" : `Shape ${owner.getControlledValue()}`))
-    const chordSelector: HTMLElement = ui.parameter(ui.menuButton(chordName, chordEntries,
+    const chordSelector: HTMLElement = ui.parameter(factory.menuButton(chordName, chordEntries,
         {tinyTriangle: true, color: "shadow", tooltip: "Chord source", pointer: true}), chord, {change: false})
     const lengthField: HTMLElement = <div className="field"/>
     replaceChildren(lengthField, <label>Length</label>,
-        ui.numberInput(lengthModel, {maxChars: 2, guard: value => clamp(value, 1, GuitarPatterns.StepCount)}))
+        factory.numberInput(lengthModel, {maxChars: 2, guard: value => clamp(value, 1, GuitarPatterns.StepCount)}))
     const toolbar: HTMLElement = (
         <div className="toolbars">
             <div className="toolbar">
                 <div className="field">
                     <label>{slot.name}</label>
-                    {ui.parameter(ui.numberInput(slot, {
+                    {ui.parameter(factory.numberInput(slot, {
                         strings: slot.stringMapping, guard: value => clamp(value, 0, GuitarPatterns.SlotCount - 1)
                     }), slot, {change: false})}
                 </div>
                 <div className="field wide menu">
-                    {ui.menuButton(patternName, patternEntries, {tinyTriangle: true, color: "dark", pointer: true, stretch: true})}
+                    {factory.menuButton(patternName, patternEntries, {tinyTriangle: true, color: "dark", pointer: true, stretch: true})}
                 </div>
                 <div className="field">
                     <div className="group">
-                        {ui.button("<", () => walkPattern(-1), {color: "blue", tooltip: "Previous library pattern"})}
-                        {ui.button(">", () => walkPattern(1), {color: "blue", tooltip: "Next library pattern"})}
+                        {factory.button("<", () => walkPattern(-1), {color: "blue", tooltip: "Previous library pattern"})}
+                        {factory.button(">", () => walkPattern(1), {color: "blue", tooltip: "Next library pattern"})}
                     </div>
-                    {ui.button("Clear", () => context.edit(() => GuitarPatterns.clear(currentPattern())),
+                    {factory.button("Clear", () => context.edit(() => GuitarPatterns.clear(currentPattern())),
                         {color: "green", tooltip: "Clear the pattern"})}
                 </div>
                 {lengthField}
@@ -173,15 +175,15 @@ export default (context: PluginEditorContext): HTMLElement => {
                 <div className="field wide">{brushes}</div>
                 <div className="field">
                     <div className="group">
-                        {ui.button("<", () => context.edit(() => GuitarPatterns.rotate(currentPattern(), 1)),
+                        {factory.button("<", () => context.edit(() => GuitarPatterns.rotate(currentPattern(), 1)),
                             {color: "orange", tooltip: "Shift steps left"})}
-                        {ui.button(">", () => context.edit(() => GuitarPatterns.rotate(currentPattern(), -1)),
+                        {factory.button(">", () => context.edit(() => GuitarPatterns.rotate(currentPattern(), -1)),
                             {color: "orange", tooltip: "Shift steps right"})}
                     </div>
                 </div>
                 <div className="field pages">
                     <label>Page</label>
-                    {ui.radioGroup(page, [0, 1, 2, 3].map(value => ({value, label: String(value + 1)})), {framed: false})}
+                    {factory.radioGroup(page, [0, 1, 2, 3].map(value => ({value, label: String(value + 1)})), {framed: false})}
                 </div>
             </div>
         </div>

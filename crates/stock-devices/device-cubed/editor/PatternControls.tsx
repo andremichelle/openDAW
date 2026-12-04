@@ -3,6 +3,7 @@ import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CubedPatternData} from "./CubedPatternData"
 import {CubedPatterns} from "./CubedPatterns"
 import {CubedRandomize, CubedRandomizeOptions} from "./CubedRandomize"
@@ -18,6 +19,7 @@ type Construct = {
 // the pattern, randomize, groove, rotate, clear, length and the shown range of steps
 export const PatternControls = ({context, stepRange}: Construct) => {
     const {lifecycle, parameters, fields, ui, project} = context
+    const factory = DefaultFactory.of(context)
     const patternIndex = parameters.number("patternIndex")
     const randomizeOptions = lifecycle.own(new DefaultObservableValue<CubedRandomizeOptions>(CubedRandomize.Default))
     const followKey = lifecycle.own(new DefaultObservableValue<boolean>(true))
@@ -35,34 +37,34 @@ export const PatternControls = ({context, stepRange}: Construct) => {
             randomize(currentOptions())
         }
     }
-    const groove = ui.grooveButton(() => fields.pointer("groove"), "Groove", {framed: true, color: "purple"})
+    const groove = factory.grooveButton(() => fields.pointer("groove"), "Groove", {framed: true, color: "purple"})
     groove.classList.add("groove")
     return (
         <div className={className}>
             <div className="field">
                 <label>Pattern</label>
-                {ui.parameter(ui.numberInput(patternIndex, {
+                {ui.parameter(factory.numberInput(patternIndex, {
                     strings: patternIndex.stringMapping, guard: value => clamp(value, 0, CubedPatterns.Count - 1)
                 }), patternIndex, {change: false, offset: 2})}
             </div>
             <div className="field">
-                {ui.button({icon: "Random"}, onRandomClick, {color: "orange", tooltip: "Random (Shift for options)"})}
+                {factory.button({icon: "Random"}, onRandomClick, {color: "orange", tooltip: "Random (Shift for options)"})}
                 {groove}
                 <div className="group">
-                    {ui.button("<", () => context.edit(() => CubedPatterns.rotate(context, 1)), {color: "blue"})}
-                    {ui.button(">", () => context.edit(() => CubedPatterns.rotate(context, -1)), {color: "blue"})}
+                    {factory.button("<", () => context.edit(() => CubedPatterns.rotate(context, 1)), {color: "blue"})}
+                    {factory.button(">", () => context.edit(() => CubedPatterns.rotate(context, -1)), {color: "blue"})}
                 </div>
-                {ui.button("Clear", () => context.edit(() => CubedPatterns.clear(context)), {color: "green"})}
+                {factory.button("Clear", () => context.edit(() => CubedPatterns.clear(context)), {color: "green"})}
             </div>
             <div className="field">
                 <label>Length</label>
                 <div className="length">
-                    {ui.numberInput(CubedPatterns.lengthModel(context), {guard: value => clamp(value, 1, CubedPatternData.MaxSteps)})}
+                    {factory.numberInput(CubedPatterns.lengthModel(context), {guard: value => clamp(value, 1, CubedPatternData.MaxSteps)})}
                 </div>
             </div>
             <div className="field steps">
                 <label>Steps</label>
-                {ui.radioGroup(stepRange, [16, 32, 48, 64].map(value => ({value, label: String(value)})), {framed: false})}
+                {factory.radioGroup(stepRange, [16, 32, 48, 64].map(value => ({value, label: String(value)})), {framed: false})}
             </div>
         </div>
     )

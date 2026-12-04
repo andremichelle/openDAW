@@ -2,6 +2,7 @@ import {Func, isDefined, panic} from "@opendaw/lib-std"
 import * as LibStd from "@opendaw/lib-std"
 import * as LibJsx from "@opendaw/lib-jsx"
 import * as LibDom from "@opendaw/lib-dom"
+import * as PluginUi from "@opendaw/plugin-ui"
 import {PluginEditorContext, PluginModules} from "@opendaw/studio-adapters"
 import {SharedModules} from "@opendaw/stock-plugins/src/SharedModules"
 
@@ -12,7 +13,8 @@ export type EditorModule = { readonly default: Func<PluginEditorContext, HTMLEle
 // (plans/opendaw-plugin-fold.md, section 5.4).
 export namespace PluginEditorModules {
     const instances: ReadonlyMap<string, object> = new Map<string, object>([
-        ["@opendaw/lib-std", LibStd], ["@opendaw/lib-jsx", LibJsx], ["@opendaw/lib-dom", LibDom]
+        ["@opendaw/lib-std", LibStd], ["@opendaw/lib-jsx", LibJsx], ["@opendaw/lib-dom", LibDom],
+        ["@opendaw/plugin-ui", PluginUi]
     ])
     const loaded: Map<string, Promise<EditorModule>> = new Map()
 

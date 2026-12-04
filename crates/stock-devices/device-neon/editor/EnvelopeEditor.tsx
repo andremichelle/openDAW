@@ -3,6 +3,7 @@ import {clamp, DefaultObservableValue, EmptyExec, int, Terminator} from "@openda
 import {Events, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "NeonEnvelopeEditor")
 
@@ -65,6 +66,7 @@ const PLAYHEAD_VALUES = 16 * PLAYHEAD_STRIDE + 1 // the engine's full voice pool
 
 export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
     const {lifecycle, ui, project, theme} = context
+    const factory = DefaultFactory.of(context)
     const envelopes: ReadonlyArray<Envelope> = Array.from({length: 6}, (_, index) => envelopeOf(context, index))
     const playheads = new Float32Array(PLAYHEAD_VALUES).fill(-2)
     const tabIndex = lifecycle.own(new DefaultObservableValue<int>(2))
@@ -134,7 +136,7 @@ export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
             })
         })
     )
-    const display = ui.canvas(({context: graphics, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context: graphics, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const context = graphics
         const envelope = active()
         const rates = rateFields(envelope).map(field => field.getValue())
@@ -340,7 +342,7 @@ export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
     return (
         <div className={className}>
             <div className="tabs">
-                {ui.radioGroup(tabIndex, [{value: 0, label: "PITCH"}, {value: 1, label: "DCW"}, {value: 2, label: "DCA"}],
+                {factory.radioGroup(tabIndex, [{value: 0, label: "PITCH"}, {value: 1, label: "DCW"}, {value: 2, label: "DCA"}],
                     {framed: false, className: "small"})}
                 {readout}
             </div>

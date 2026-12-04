@@ -1,6 +1,7 @@
 import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const STAGES = 4
 const HOLD = 0.4 // the sustain hold between stage 3 and the release, in stage slots
@@ -19,7 +20,8 @@ type Construct = {
 // rate 4 releases to L4. A segment's width follows its rate (99 = instant, 0 = slowest), so the drawing
 // reads like Dexed's. Drag a point: horizontal = rate, vertical = level, shift = fine.
 export const DxEnvelopeEditor = ({context, rates, levels, centred}: Construct) => {
-    const {lifecycle, ui, theme} = context
+    const {lifecycle, theme} = context
+    const factory = DefaultFactory.of(context)
     const selectedStage = lifecycle.own(new DefaultObservableValue<int>(0))
     // Segment widths as fractions of the canvas: each stage grows as its rate slows, the sustain hold after
     // stage 3 keeps a fixed share, all normalised to the full width.
@@ -37,7 +39,7 @@ export const DxEnvelopeEditor = ({context, rates, levels, centred}: Construct) =
         return {widths, hold, xs}
     }
     const startLevel = (levelValues: ReadonlyArray<number>): number => centred === true ? levelValues[3] : 0.0
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const rateValues = rates.map(parameter => parameter.getValue())
         const levelValues = levels.map(parameter => parameter.getValue())
         const {xs, hold} = layout(rateValues)

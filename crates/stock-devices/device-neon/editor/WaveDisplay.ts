@@ -1,4 +1,5 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const TAU = Math.PI * 2
 
@@ -43,9 +44,11 @@ const sample = (wave: number, x: number): number => {
 }
 
 // A one-cycle glyph of the selected CZ waveform (full-DCW shape), the wave cells' icon; wave 2 shows index 0 as off
-export const WaveDisplay = ({lifecycle, ui, theme}: PluginEditorContext, parameter: PluginEditorContext.Parameter<number>,
+export const WaveDisplay = (context: PluginEditorContext, parameter: PluginEditorContext.Parameter<number>,
                             offValue: boolean): HTMLCanvasElement => {
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const {lifecycle, theme} = context
+    const factory = DefaultFactory.of(context)
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const value = parameter.getControlledValue()
         const wave = offValue ? value - 1 : value
         context.clearRect(0, 0, actualWidth, actualHeight)

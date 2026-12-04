@@ -3,6 +3,7 @@ import {clamp, Option, TAU} from "@opendaw/lib-std"
 import {Dragging, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Corrode} from "./Corrode"
 import {CorrodeCurve} from "./CorrodeCurve"
 
@@ -12,12 +13,14 @@ const HandleRadius = 6
 const Rows = 5
 
 // the band the noise or the sine sits in, the handle drags frequency and amount, with alt the width
-export const CorrodeDisplay = ({lifecycle, parameters, ui, theme, edit, mark}: PluginEditorContext): HTMLElement => {
+export const CorrodeDisplay = (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, theme, edit, mark} = context
+    const factory = DefaultFactory.of(context)
     const mode = parameters.number("mode")
     const frequency = parameters.number("frequency")
     const bandwidth = parameters.number("width")
     const amount = parameters.number("amount")
-    const display = ui.canvas(({context, width, height, devicePixelRatio: ratio}) => {
+    const display = factory.canvas(({context, width, height, devicePixelRatio: ratio}) => {
         context.clearRect(0, 0, width, height)
         const inset = HandleRadius * ratio
         const plotWidth = width - 2.0 * inset

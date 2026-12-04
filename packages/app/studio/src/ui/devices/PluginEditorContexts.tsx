@@ -1,21 +1,14 @@
-import css from "./PluginEditorContexts.sass?inline"
 import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
-import toggleCss from "./PluginParameterToggle.sass?inline"
 import {
     asInstanceOf,
-    clamp,
     EmptyExec,
     Exec,
-    isAbsent,
-    Func,
     isDefined,
     Lifecycle,
-    MutableObservableValue,
     Option,
     Optional,
     panic,
     Procedure,
-    Provider,
     RuntimeNotifier,
     Subscription,
     Terminable,
@@ -42,7 +35,6 @@ import {
     AudioBusBoxAdapter, AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
 import {
-    CanvasPainter,
     ClipboardEntry,
     ClipboardManager,
     ContextMenu,
@@ -59,19 +51,9 @@ import {AnyDragData, DragSample} from "@/ui/AnyDragData"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
-import {ControlBuilder} from "@/ui/devices/ControlBuilder"
-import {ParameterToggleButton} from "@/ui/devices/ParameterToggleButton"
-import {RadioGroup} from "@/ui/components/RadioGroup"
-import {EditWrapper} from "@/ui/wrapper/EditWrapper"
 import {DisplayPaint} from "@/ui/devices/DisplayPaint"
-import {DropDown} from "@/ui/composite/DropDown"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
-import {ParameterLabel} from "@/ui/components/ParameterLabel"
-import {ValueLabel} from "@/ui/devices/ValueLabel"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {Checkbox} from "@/ui/components/Checkbox"
-import {MenuButton} from "@/ui/components/MenuButton"
 import {MenuToggle} from "@/ui/components/MenuToggle"
 import {Menu} from "@/ui/components/Menu"
 import {Layers} from "@/ui/surface/Layers"
@@ -82,15 +64,10 @@ import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {SampleDropZone} from "@/ui/devices/SampleDropZone"
 import {GrooveEditor} from "@/ui/grooves/GrooveEditor"
 import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
-import {resolveSidechainLabel, SidechainButton, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
+import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
-import {MarkerLength, VolumeSlider} from "@/ui/components/VolumeSlider"
-import {Column} from "@/ui/devices/Column"
-import {LKR} from "@/ui/devices/constants"
-import {Icon} from "@/ui/components/Icon"
-import {Button} from "@/ui/components/Button"
 import {WasmWorker} from "@opendaw/lib-wasm-worker"
 import WasmWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
@@ -102,9 +79,7 @@ import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/devices/audio-effects/NeuralAmp/NamModelControls"
 import {SoundfontControls} from "@/ui/devices/instruments/Soundfont/SoundfontControls"
 
-const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
 const grooveEditorClass = Html.adoptStyleSheet(grooveEditorCss, "PluginGrooveEditor")
-const toggleClass = Html.adoptStyleSheet(toggleCss, "PluginParameterToggle")
 const isBooleanParameter = (parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): parameter is AutomatableParameterFieldAdapter<boolean> =>
     typeof parameter.getValue() === "boolean"
 
@@ -145,10 +120,6 @@ export namespace PluginEditorContexts {
         const ownerOf = (owner: Optional<PluginEditorContext.Box>): SchemaBox => !isDefined(owner) ? box
             : owner instanceof SchemaBox && (owner === box || ownTypes.includes(owner.name)) ? owner : panic(`${owner.name} is no box of this plugin`)
         const fieldOf = (name: string, owner: Optional<PluginEditorContext.Box>): Field => PluginBoxes.fieldAt(ownerOf(owner), name)
-        const numberOf = (parameter: PluginEditorContext.Parameter<number>): AutomatableParameterFieldAdapter<number> =>
-            parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
-        const booleanOf = (parameter: PluginEditorContext.Parameter<boolean>): AutomatableParameterFieldAdapter<boolean> =>
-            parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
         const parameterOf = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>)
             : AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean> =>
             parameter instanceof AutomatableParameterFieldAdapter ? parameter : panic(`'${parameter.name}' is no parameter of ${box.name}`)
@@ -181,19 +152,8 @@ export namespace PluginEditorContexts {
         const audioFileOf = (pointer: PluginEditorContext.Pointer): Option<AudioFileBoxAdapter> => pointerOf(pointer).targetVertex
             .flatMap(({box: target}) => target instanceof AudioFileBox
                 ? Option.wrap(project.boxAdapters.adapterFor(target, AudioFileBoxAdapter)) : Option.None)
-        const valueMenu = (text: Provider<string>, root: MenuItem, observe: Func<Exec, Subscription>): HTMLElement => {
-            const label: HTMLElement = <label className={Html.buildClassList("value", valueClass)}/>
-            const show = (): void => {label.textContent = text()}
-            lifecycle.own(observe(show))
-            show()
-            return (<MenuButton root={root} appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>)
-        }
         const flipOnClick = (element: HTMLElement, parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement => {
             lifecycle.own(Events.subscribe(element, "click", () => editing.modify(() => parameter.setValue(!parameter.getValue()))))
-            return element
-        }
-        const styled = (element: HTMLElement): HTMLElement => {
-            element.classList.add(valueClass)
             return element
         }
         return {
@@ -211,148 +171,6 @@ export namespace PluginEditorContexts {
                 pointer: (path, owner) => asInstanceOf(fieldOf(path, owner), PointerField)
             },
             ui: {
-                knob: (parameter, options) => ControlBuilder.createKnob({
-                    lifecycle, editing, midiLearning, adapter, parameter: numberOf(parameter), anchor: options?.anchor ?? parameter.anchor, options: options?.guide,
-                    label: options?.label, color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                    style: isDefined(options?.offset) ? {marginTop: `${options.offset}em`} : undefined
-                }),
-                toggle: parameter => (
-                    <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={booleanOf(parameter)}/>
-                ),
-                radioGroup: (target, choices, options) => {
-                    const appearance = options?.framed === false && options?.landscape !== true ? undefined : {
-                        framed: options?.framed !== false, landscape: options?.landscape,
-                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                        activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
-                    }
-                    const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
-                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string, icon?: string, element?: HTMLElement }>) => (
-                        <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model} className={options?.className}
-                                    elements={values.map(({value, label, tooltip, icon, element}) => ({
-                                        value, tooltip, element: isDefined(element) ? element
-                                            : isDefined(icon) ? <Icon symbol={IconSymbol.fromName(icon)}/> : (<span>{label}</span>)
-                                    }))}/>
-                    )
-                    const booleans = choices.flatMap(({value, label, tooltip, icon, element}) => typeof value === "boolean" ? [{value, label, tooltip, icon, element}] : [])
-                    const numbers = choices.flatMap(({value, label, tooltip, icon, element}) => typeof value === "number" ? [{value, label, tooltip, icon, element}] : [])
-                    if (target instanceof AutomatableParameterFieldAdapter) {
-                        return isBooleanParameter(target)
-                            ? radio(EditWrapper.forAutomatableParameter(editing, target), booleans)
-                            : radio(EditWrapper.forAutomatableParameter(editing, target), numbers)
-                    }
-                    if (target instanceof BooleanField) {return radio(EditWrapper.forValue(editing, target), booleans)}
-                    if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
-                    return radio(target, [...numbers, ...booleans])
-                },
-                parameterDropDown: (parameterProxy, names) => {
-                    const parameter = numberOf(parameterProxy)
-                    return (
-                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                           tracks={unit().tracks} parameter={parameter}>
-                            <DropDown lifecycle={lifecycle} owner={EditWrapper.forAutomatableParameter(editing, parameter)}
-                                      provider={() => names.map((_, index) => index)} mapping={index => names[index]}/>
-                        </AutomationControl>
-                    )
-                },
-                dropDown: (field, values, options) => (
-                    <DropDown lifecycle={lifecycle}
-                              owner={field instanceof StringField ? EditWrapper.forValue(editing, field) : field}
-                              provider={() => values}
-                              appearance={isDefined(options?.color) || isDefined(options?.activeColor)
-                                  ? {
-                                      color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
-                                  }
-                                  : options?.framed === false ? undefined
-                                      : {framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
-                              mapping={options?.label ?? (value => value)}
-                              width={options?.width}/>
-                ),
-                canvas: paint => {
-                    const element: HTMLCanvasElement = <canvas/>
-                    const painter = lifecycle.own(new CanvasPainter(element, ({context, devicePixelRatio, actualWidth, actualHeight}) =>
-                        paint({context, devicePixelRatio, width: actualWidth, height: actualHeight})))
-                    return {element, update: painter.requestUpdate}
-                },
-                icon: name => (<Icon symbol={IconSymbol.fromName(name)}/>),
-                parameterLabel: (parameterProxy, options) => {
-                    const parameter = parameterOf(parameterProxy)
-                    const menu = options?.menu
-                    const shown: HTMLElement = <ParameterLabel lifecycle={lifecycle} parameter={parameter} framed={true}
-                                                               classList={options?.align === "end" ? [] : ["center"]}/>
-                    const label: HTMLElement = isBooleanParameter(parameter) ? (
-                        <div className={toggleClass}
-                             onclick={() => editing.modify(() => parameter.setValue(!parameter.getValue()))}>{shown}</div>
-                    ) : isDefined(menu) ? (
-                        <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => parent.addMenuItem(
-                            ...menu.map((name, index) => MenuItem.default({label: name, checked: index === parameter.getValue()})
-                                .setTriggerProcedure(() => editing.modify(() => parameter.setValue(index))))))}
-                                    pointer>{shown}</MenuButton>
-                    ) : (
-                        <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                                   supressValueFlyout={options?.flyout !== true} options={options?.guide}>
-                            {shown}
-                        </RelativeUnitValueDragging>
-                    )
-                    return options?.automation === false ? label : (
-                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                           tracks={unit().tracks} parameter={parameter}>{label}</AutomationControl>
-                    )
-                },
-                valueLabel: (spec, observe) => styled(ValueLabel.create(lifecycle, editing, observe,
-                    {...spec, name: "", parse: spec.parse ?? ValueLabel.numberIn})),
-                choiceLabel: ({names, get, set, available}, observe) => styled(ValueLabel.choice(lifecycle, observe,
-                    {names, get, set: index => editing.modify(() => set(index)), available})),
-                numberInput: (target, options) => {
-                    const guard = options?.guard
-                    return (
-                        <NumberInput lifecycle={lifecycle}
-                                     model={target instanceof AutomatableParameterFieldAdapter ? EditWrapper.forAutomatableParameter(editing, target)
-                                         : target instanceof Int32Field || target instanceof Float32Field ? EditWrapper.forValue(editing, target) : target}
-                                     step={options?.step} maxChars={options?.maxChars} mapper={options?.strings}
-                                     guard={isDefined(guard) ? {guard} : isDefined(options?.min) || isDefined(options?.max)
-                                         ? {guard: value => clamp(value, options?.min ?? -Infinity, options?.max ?? Infinity)} : undefined}/>
-                    )
-                },
-                checkbox: (target, content, options) => {
-                    const automatable = target instanceof AutomatableParameterFieldAdapter
-                    const checkbox: HTMLElement = (
-                        <Checkbox lifecycle={lifecycle}
-                                  className={options?.className}
-                                  model={automatable ? EditWrapper.forAutomatableParameter(editing, target)
-                                      : target instanceof BooleanField ? EditWrapper.forValue(editing, target) : target}
-                                  appearance={{
-                                      framed: options?.framed ?? true, cursor: options?.pointer === false ? undefined : "pointer",
-                                      color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
-                                      tooltip: options?.tooltip
-                                  }}>
-                            {typeof content === "string" ? <span>{content}</span> : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
-                            {typeof content === "string" || isAbsent(content.label) ? false : <span>{content.label}</span>}
-                        </Checkbox>
-                    )
-                    const control: HTMLElement = isDefined(options?.title) ? (
-                        <Column ems={options.rows ?? LKR} color={Colors.cream}>
-                            <h5>{options.title}</h5>
-                            {checkbox}
-                        </Column>
-                    ) : checkbox
-                    return automatable ? (
-                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                           tracks={unit().tracks} parameter={target}>{control}</AutomationControl>
-                    ) : control
-                },
-                button: (content, onClick, options) => (
-                    <Button lifecycle={lifecycle} onClick={onClick}
-                            appearance={{
-                                framed: options?.framed ?? true, color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
-                                cursor: options?.pointer === true ? "pointer" : undefined, tooltip: options?.tooltip
-                            }}>
-                        {typeof content === "string" ? content
-                            : content instanceof HTMLElement ? content : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
-                    </Button>
-                ),
                 openMenu: (anchor, entries) => {
                     const rect = anchor.getBoundingClientRect()
                     const menu = Menu.create(PluginEditorMenus.rootOf(() => entries, shortcutOf))
@@ -376,27 +194,6 @@ export namespace PluginEditorContexts {
                     }
                     return sidechainSources(project.rootBoxAdapter, deviceHost).map(entryOf)
                 },
-                sidechainButton: pointer => (
-                    <SidechainButton sideChain={sideChainOf(pointer)} rootBoxAdapter={project.rootBoxAdapter} deviceHost={deviceHost} editing={editing}/>
-                ),
-                volumeSlider: (parameterProxy, options) => {
-                    const parameter = numberOf(parameterProxy)
-                    return (
-                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                           tracks={unit().tracks} parameter={parameter}>
-                            <VolumeSlider lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                          markers={options?.markers?.map(({long, decibel}) => ({
-                                              length: long ? MarkerLength.Long : MarkerLength.Short, decibel
-                                          }))}/>
-                        </AutomationControl>
-                    )
-                },
-                column: (title, content, options) => (
-                    <Column ems={options?.rows ?? LKR} color={Colors[options?.color ?? "cream"]}>
-                        <h5>{title}</h5>
-                        {content}
-                    </Column>
-                ),
                 soundfont: (file, presetIndex) => SoundfontControls.create(lifecycle, service, boxGraph, editing,
                     soundfontPointerOf(file),
                     presetIndex instanceof Int32Field ? presetIndex : panic(`${box.name}: '${presetIndex.fieldName}' is no integer field`)),
@@ -425,18 +222,6 @@ export namespace PluginEditorContexts {
                     const target = options?.last === true ? menu.last : menu.first
                     target.push(parent => entries().forEach(entry => parent.addMenuItem(PluginEditorMenus.itemOf(entry, shortcutOf))))
                 },
-                menuButton: (label, entries, options) => (
-                    <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
-                                appearance={isDefined(options?.color) || isDefined(options?.activeColor)
-                                || options?.tinyTriangle === true || isDefined(options?.tooltip)
-                                    ? {
-                                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                        activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
-                                        tinyTriangle: options?.tinyTriangle, tooltip: options?.tooltip
-                                    }
-                                    : options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
-                                pointer={options?.pointer === true} stretch={options?.stretch}>{label}</MenuButton>
-                ),
                 parameter: (element, parameterProxy, options) => {
                     const parameter = parameterOf(parameterProxy)
                     const changing: HTMLElement = options?.change === false ? element
@@ -463,7 +248,6 @@ export namespace PluginEditorContexts {
                                            unit={options?.unit} numeric={options?.numeric} resolvers={resolvers}/>)
                     return resolvers.promise
                 },
-                valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
                 automationEntries: parameterProxy => {
                     const parameter = parameterOf(parameterProxy)
                     const tracks = unit().tracks
@@ -493,11 +277,6 @@ export namespace PluginEditorContexts {
                     lifecycle.own(groove.subscribe(render))
                     render()
                     return element
-                },
-                grooveMenu: (pointer, observe) => {
-                    const groove = (): PointerField<Pointers.Groove> => grooveOf(pointer())
-                    return valueMenu(() => GrooveMenus.tooltip(project, groove())().replace("Groove: ", ""),
-                        MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
                 sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
@@ -549,19 +328,12 @@ export namespace PluginEditorContexts {
                     dialog.addEventListener("close", () => scope.terminate(), {once: true})
                     dialog.showModal()
                 },
-                grooveButton: (pointer, label, options) => {
-                    const groove = (): PointerField<Pointers.Groove> => grooveOf(pointer())
-                    return (
-                        <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
-                            GrooveMenus.choiceItems(project, [groove()])(parent))}
-                                    appearance={{
-                                        framed: options?.framed, tinyTriangle: options?.tinyTriangle,
-                                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                        tooltip: () => GrooveMenus.tooltip(project, groove())()
-                                    }}
-                                    pointer={options?.pointer === true}>{label}</MenuButton>
-                    )
-                }
+                isParameter: (target): target is PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean> =>
+                    target instanceof AutomatableParameterFieldAdapter,
+                isValue: (target): target is PluginEditorContext.Value<number> | PluginEditorContext.Value<boolean> | PluginEditorContext.Value<string> =>
+                    target instanceof Int32Field || target instanceof Float32Field || target instanceof BooleanField || target instanceof StringField,
+                grooveEntries: pointer => GrooveMenus.choiceEntries(project, [grooveOf(pointer)]),
+                grooveName: pointer => GrooveMenus.nameOf(project, grooveOf(pointer))
             },
             project: {
                 isPlaying: engine.isPlaying,

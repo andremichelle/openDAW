@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Mixing} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {AutoGainButton} from "./AutoGainButton"
 
 const className = Html.adoptStyleSheet(css, "StereoToolEditor")
@@ -15,6 +16,7 @@ const PanningLaws: ReadonlyArray<readonly [string, Mixing]> = [["Linear", Mixing
 // Stereo Tool's controls area: volume with auto gain, panning, stereo width and the invert and swap switches
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters, fields, ui, edit} = context
+    const factory = DefaultFactory.of(context)
     const panningMixing = fields.number("panningMixing")
     ui.deviceMenu(() => [{
         label: "Panning", children: () => PanningLaws.map(([label, value]) => ({
@@ -26,12 +28,12 @@ export default (context: PluginEditorContext): HTMLElement => {
     ]
     return (
         <div className={className}>
-            {ui.knob(parameters.number("volume"), {guide: CommonDecibel})}
+            {factory.knob(parameters.number("volume"), {guide: CommonDecibel})}
             {AutoGainButton(context)}
-            {ui.knob(parameters.number("panning"), {guide: Center, anchor: 0.5})}
-            {ui.knob(parameters.number("stereo"), {guide: Center, anchor: 0.5})}
+            {factory.knob(parameters.number("panning"), {guide: Center, anchor: 0.5})}
+            {factory.knob(parameters.number("stereo"), {guide: Center, anchor: 0.5})}
             <div className="checkboxes">
-                {switches.map(([label, name, color, icon]) => ui.checkbox(parameters.boolean(name), {icon},
+                {switches.map(([label, name, color, icon]) => factory.checkbox(parameters.boolean(name), {icon},
                     {framed: false, color: "cream", activeColor: color, title: label, rows: [0.625]}))}
             </div>
         </div>

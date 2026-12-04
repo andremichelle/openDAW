@@ -2,6 +2,7 @@ import {Exec, int, isDefined, MutableObservableValue, Optional, Terminable} from
 import {createElement} from "@opendaw/lib-jsx"
 
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerModulation} from "./SamplerModulation"
 import {SamplerValueLabel} from "./SamplerValueLabel"
@@ -55,7 +56,8 @@ export namespace SamplerModulationList {
     }
 
     export const create = (context: PluginEditorContext, onHover: Hover): HTMLElement => {
-        const {lifecycle, ui, project, edit} = context
+        const {lifecycle, project, edit} = context
+        const factory = DefaultFactory.of(context)
         const access = SamplerBoxes.accessOf(context)
         const add: HTMLElement = (
             <div className="add" onclick={() => edit(() => {
@@ -63,13 +65,13 @@ export namespace SamplerModulationList {
                     .reduce((highest, entry) => Math.max(highest, entry.index.getValue() + 1), 0)
                 const created = context.boxes.append(SamplerBoxes.ModulationBox, SamplerBoxes.modulationsField(access))
                 SamplerBoxes.modulation(access, created).index.setValue(index)
-            })}>{ui.icon("Add")}</div>
+            })}>{factory.icon("Add")}</div>
         )
         const rows: HTMLElement = <div className="rows">{add}</div>
         const entries = new Map<PluginEditorContext.Box, Row>()
         const build = (slot: SamplerBoxes.Modulation): Row => {
             const scope = context.scope()
-            const {ui: scoped} = scope.context
+            const scoped = DefaultFactory.of(scope.context)
             const {source, target, amount} = slot
             const hover = (enabled: boolean): void => onHover(source.getValue(), target.getValue(), enabled)
             const names = (count: int): ReadonlyArray<string> => Array.from({length: count}, (_, index) => String(index))
@@ -93,7 +95,7 @@ export namespace SamplerModulationList {
                     <div className="remove" onclick={() => {
                         hover(false)
                         edit(() => slot.box.delete())
-                    }}>{ui.icon("Close")}</div>
+                    }}>{factory.icon("Close")}</div>
                 </div>
             )
             return {row, scope}

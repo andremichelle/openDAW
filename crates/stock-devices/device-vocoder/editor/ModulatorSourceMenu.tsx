@@ -2,6 +2,7 @@ import css from "./ModulatorSourceMenu.sass?inline"
 import {Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "ModulatorSourceMenu")
 
@@ -21,7 +22,9 @@ const parseMode = (raw: string): ModulatorMode => {
 }
 
 // the modulator: a noise, the vocoder's own input, or an output it listens to through its sidechain
-export const ModulatorSourceMenu = ({lifecycle, fields, ui, project, edit}: PluginEditorContext): HTMLElement => {
+export const ModulatorSourceMenu = (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, fields, ui, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const modulatorSource = fields.string("modulatorSource")
     const sideChain = fields.pointer("sideChain")
     const mode = () => parseMode(modulatorSource.getValue())
@@ -42,7 +45,7 @@ export const ModulatorSourceMenu = ({lifecycle, fields, ui, project, edit}: Plug
         }
     }
     const label: HTMLElement = <span>Pink</span>
-    const button = ui.menuButton(label, () => [
+    const button = factory.menuButton(label, () => [
         {label: "Noise", header: {icon: "OpenDAW", color: "orange"}},
         internal("White", "noise-white"),
         internal("Pink", "noise-pink"),

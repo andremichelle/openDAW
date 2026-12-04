@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {AnimationFrame, Html} from "@opendaw/lib-dom"
 import {BiquadCoeff, gainToDb} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "VocoderTransform")
 
@@ -30,8 +31,10 @@ export const enum DisplayMode {
 }
 
 // the band filters of carrier and modulator, linked, or a live spectrum behind them
-export const VocoderTransform = ({lifecycle, parameters, fields, ui, theme, project}: PluginEditorContext,
+export const VocoderTransform = (context: PluginEditorContext,
                                  displayMode: MutableObservableValue<number>, spectrum: Float32Array): HTMLElement => {
+    const {lifecycle, parameters, fields, theme, project} = context
+    const factory = DefaultFactory.of(context)
     const sampleRate = project.sampleRate
     const biquad = new BiquadCoeff()
     const carrierFreq = new Float32Array(MAX_BANDS)
@@ -50,7 +53,7 @@ export const VocoderTransform = ({lifecycle, parameters, fields, ui, theme, proj
         return label
     })
     const OVERSAMPLE = 2
-    const painter = ui.canvas(({context, width: actualWidth, height: actualHeight}) => {
+    const painter = factory.canvas(({context, width: actualWidth, height: actualHeight}) => {
         const W = actualWidth
         const H = actualHeight
         if (W === 0 || H === 0) {return}

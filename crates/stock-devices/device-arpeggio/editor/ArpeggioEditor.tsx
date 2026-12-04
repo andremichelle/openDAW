@@ -3,6 +3,7 @@ import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {ArpeggioLanes} from "./ArpeggioLanes"
 import {StepGrid} from "./StepGrid"
 
@@ -11,7 +12,8 @@ const MaxSeed = 999999
 
 // Arpeggio's controls area: the walk, time and note controls, the step sequencer with its toolbar
 export default (context: PluginEditorContext): HTMLElement => {
-    const {lifecycle, parameters, fields, ui} = context
+    const {lifecycle, parameters, fields} = context
+    const factory = DefaultFactory.of(context)
     const stepRange = lifecycle.own(new DefaultObservableValue<int>(16))
     const lane = lifecycle.own(new DefaultObservableValue<int>(0))
     const namesOf = (parameter: PluginEditorContext.Parameter<number>, count: int): ReadonlyArray<string> =>
@@ -20,7 +22,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                      menu?: ReadonlyArray<string>) => (
         <div className={Html.buildClassList("control", area)}>
             <h3>{parameter.name}</h3>
-            {ui.parameterLabel(parameter, {menu})}
+            {factory.parameterLabel(parameter, {menu})}
         </div>
     )
     const menuControl = (area: string, path: string, count: int) => {
@@ -35,28 +37,28 @@ export default (context: PluginEditorContext): HTMLElement => {
         <div className="toolbar">
             <div className="field">
                 <label>Length</label>
-                {ui.numberInput(fields.number("patternLength"), {maxChars: 2, min: 1, max: ArpeggioLanes.StepCount})}
+                {factory.numberInput(fields.number("patternLength"), {maxChars: 2, min: 1, max: ArpeggioLanes.StepCount})}
             </div>
             <div className="field steps">
                 <label>Steps</label>
-                {ui.radioGroup(stepRange, [16, 32, 48, 64].map(value => ({value, label: String(value)})), {framed: false})}
+                {factory.radioGroup(stepRange, [16, 32, 48, 64].map(value => ({value, label: String(value)})), {framed: false})}
             </div>
             <div className="field">
                 <div className="group">
-                    {ui.button("<", () => context.edit(() => ArpeggioLanes.rotate(context, 1)), {color: "blue"})}
-                    {ui.button(">", () => context.edit(() => ArpeggioLanes.rotate(context, -1)), {color: "blue"})}
+                    {factory.button("<", () => context.edit(() => ArpeggioLanes.rotate(context, 1)), {color: "blue"})}
+                    {factory.button(">", () => context.edit(() => ArpeggioLanes.rotate(context, -1)), {color: "blue"})}
                 </div>
-                {ui.button("Clear", () => context.edit(() => ArpeggioLanes.clear(context)), {color: "green"})}
+                {factory.button("Clear", () => context.edit(() => ArpeggioLanes.clear(context)), {color: "green"})}
             </div>
             <div className="field">
                 <label>Seed</label>
-                {ui.numberInput(fields.number("seed"), {maxChars: 6, min: 0, max: MaxSeed})}
-                {ui.button({icon: "Random"}, () => context.edit(() =>
+                {factory.numberInput(fields.number("seed"), {maxChars: 6, min: 0, max: MaxSeed})}
+                {factory.button({icon: "Random"}, () => context.edit(() =>
                     fields.number("seed").setValue(Math.floor(Math.random() * MaxSeed))), {color: "orange", tooltip: "Reseed"})}
             </div>
             <div className="field">
                 <label>Chords</label>
-                {ui.checkbox(parameters.boolean("followChords"), {icon: "Checkbox"},
+                {factory.checkbox(parameters.boolean("followChords"), {icon: "Checkbox"},
                     {framed: false, pointer: false, activeColor: "orange", tooltip: "Follow the chord track"})}
             </div>
         </div>

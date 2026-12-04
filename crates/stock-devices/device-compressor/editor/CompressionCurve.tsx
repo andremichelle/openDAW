@@ -4,19 +4,22 @@ import {TAU} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {GainComputer} from "@opendaw/lib-dsp/ctagdrc"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Vertical} from "./Vertical"
 
 const className = Html.adoptStyleSheet(css, "CompressionCurve")
 
 // the transfer curve with the knee, a dot at the current input level (values: input, reduction, output in dB)
-export const CompressionCurve = ({lifecycle, parameters, ui, theme}: PluginEditorContext, values: Float32Array): HTMLElement => {
+export const CompressionCurve = (context: PluginEditorContext, values: Float32Array): HTMLElement => {
+    const {lifecycle, parameters, theme} = context
+    const factory = DefaultFactory.of(context)
     const {innerHeight: size, scale} = Vertical
     const [threshold, ratio, knee] = ["threshold", "ratio", "knee"].map(name => parameters.number(name))
     const numSegments = 7
     const segmentSize = size / numSegments
     const gridColor = theme.grid(0.12)
     const computer = new GainComputer()
-    const canvasPainter = ui.canvas(({context, devicePixelRatio}) => {
+    const canvasPainter = factory.canvas(({context, devicePixelRatio}) => {
         context.scale(devicePixelRatio, devicePixelRatio)
         context.save()
         context.lineWidth = 1.0 / devicePixelRatio

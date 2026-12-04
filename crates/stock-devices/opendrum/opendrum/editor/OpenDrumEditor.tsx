@@ -3,6 +3,7 @@ import {EmptyExec, Func, int, Option, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {OpenDrumSynth} from "./OpenDrumSynth"
 import {OpenDrumDisplay} from "./OpenDrumDisplay"
 
@@ -31,13 +32,14 @@ export namespace OpenDrumEditor {
     // an openDrum instrument's controls: the hit's picture, which plays the hit when pressed, and its sections
     export const create = (context: PluginEditorContext, {engine, contour, sections}: Construct): HTMLElement => {
         const {lifecycle, parameters, ui, project, theme} = context
+        const factory = DefaultFactory.of(context)
         // "Noise Decay" shows as "Decay" under NOISE
         const shortName = (name: string, title: string): string =>
             name.toLowerCase().startsWith(`${title.toLowerCase()} `) ? name.slice(title.length + 1) : name
         const controlOf = (parameter: PluginEditorContext.Parameter<number>, title: string, column: int, row: int) => (
             <div className={Html.buildClassList("control", `column-${column}`, `row-${row}`)}>
                 <h3>{shortName(parameter.name, title)}</h3>
-                {ui.parameterLabel(parameter)}
+                {factory.parameterLabel(parameter)}
             </div>
         )
         const groups: Array<Element> = []
@@ -65,7 +67,7 @@ export namespace OpenDrumEditor {
             picture: Option.None, positions: new Float32Array([-1]), showing: false, renderer: Option.None,
             rendering: false, outdated: false, requested: "", retried: false, stale: false
         }
-        const display = ui.canvas(({context: graphics, width, height, devicePixelRatio}) => {
+        const display = factory.canvas(({context: graphics, width, height, devicePixelRatio}) => {
             graphics.clearRect(0, 0, width, height)
             state.picture.ifSome(current =>
                 OpenDrumDisplay.paint(graphics, width, height, devicePixelRatio, current, state.positions, theme))

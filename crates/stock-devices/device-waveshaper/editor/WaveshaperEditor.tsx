@@ -4,14 +4,17 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {dbToGain, Waveshaper} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "WaveshaperEditor")
 
 // Waveshaper's controls area: the transfer curve at the current input gain with the equation menu, input, mix, output
-export default ({lifecycle, parameters, fields, ui, theme}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, theme} = context
+    const factory = DefaultFactory.of(context)
     const inputGain = parameters.number("inputGain")
     const equation = fields.string("equation")
-    const display = ui.canvas(({context, devicePixelRatio, width, height}) => {
+    const display = factory.canvas(({context, devicePixelRatio, width, height}) => {
         const range = 1.5
         const inputGainValue = dbToGain(inputGain.getControlledValue())
         const name = equation.getValue()
@@ -61,13 +64,13 @@ export default ({lifecycle, parameters, fields, ui, theme}: PluginEditorContext)
         <div className={className}>
             <div className="display">
                 <div className="equation-select">
-                    {ui.dropDown(equation, Waveshaper.Equations, {label: value => value.toUpperCase(), width: "72px"})}
+                    {factory.dropDown(equation, Waveshaper.Equations, {label: value => value.toUpperCase(), width: "72px"})}
                 </div>
                 {display.element}
             </div>
-            <div className="input">{ui.knob(inputGain, {anchor: 0.0})}</div>
-            <div className="mix">{ui.knob(parameters.number("mix"), {anchor: 1.0})}</div>
-            <div className="output">{ui.knob(parameters.number("outputGain"), {anchor: 0.5})}</div>
+            <div className="input">{factory.knob(inputGain, {anchor: 0.0})}</div>
+            <div className="mix">{factory.knob(parameters.number("mix"), {anchor: 1.0})}</div>
+            <div className="output">{factory.knob(parameters.number("outputGain"), {anchor: 0.5})}</div>
         </div>
     )
 }

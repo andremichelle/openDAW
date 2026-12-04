@@ -1,4 +1,5 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 type Construct = {
     context: PluginEditorContext
@@ -8,7 +9,9 @@ type Construct = {
 }
 
 // The LFO shape over a few cycles (more with speed), dimmed across the delay ramp.
-export const TubularLfoDisplay = ({context: {lifecycle, ui, theme}, wave, speed, delay}: Construct) => {
+export const TubularLfoDisplay = ({context: editor, wave, speed, delay}: Construct) => {
+    const {lifecycle, theme} = editor
+    const factory = DefaultFactory.of(editor)
     const shape = (kind: number, phase: number): number => {
         const t = phase - Math.floor(phase)
         switch (kind) {
@@ -23,7 +26,7 @@ export const TubularLfoDisplay = ({context: {lifecycle, ui, theme}, wave, speed,
             }
         }
     }
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 4
         const cycles = 2.0 + speed.getValue() / 99.0 * 6.0
         const ramp = delay.getValue() / 99.0

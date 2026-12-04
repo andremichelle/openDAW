@@ -4,12 +4,15 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {ScaleMatrix} from "./ScaleMatrix"
 
 const className = Html.adoptStyleSheet(css, "ScaleMatrixEditor")
 
 // Scale Matrix's controls area: the key, follow, the input to output grid (a click edits the custom grid), root and scale
-export default ({lifecycle, parameters, fields, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, theme, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const root = parameters.number("root")
     const scale = parameters.number("scale")
     const follow = parameters.boolean("follow")
@@ -22,12 +25,12 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
     const parameterInput = (parameter: PluginEditorContext.Parameter<number>) => (
         <div className="parameter">
             <div className="name">{parameter.name}</div>
-            {ui.parameterLabel(parameter, {align: "end"})}
+            {factory.parameterLabel(parameter, {align: "end"})}
         </div>
     )
     const keyName: HTMLElement = <span/>
     const state = {activity: 0}
-    const display = ui.canvas(({context, width, height}) => {
+    const display = factory.canvas(({context, width, height}) => {
         const cell = Math.floor(Math.min(width, height) / 12)
         const gap = Math.max(1, Math.round(cell * 0.12))
         const key = currentKey()
@@ -105,7 +108,7 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
                     {keyName}
                     <div className="follow">
                         <span>{follow.name}</span>
-                        {ui.checkbox(follow, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green", pointer: false})}
+                        {factory.checkbox(follow, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green", pointer: false})}
                     </div>
                 </header>
                 {cells}

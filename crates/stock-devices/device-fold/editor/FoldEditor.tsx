@@ -4,15 +4,18 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {dbToGain, wavefold} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "FoldEditor")
 
 // Fold's controls area: the oversampling, the folded sine at the current drive, drive and volume
 // (plans/opendaw-plugin-fold.md, section 3)
-export default ({lifecycle, parameters, fields, ui, theme}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, theme} = context
+    const factory = DefaultFactory.of(context)
     const drive = parameters.number("drive")
     const volume = parameters.number("volume")
-    const display = ui.canvas(({context, devicePixelRatio, width, height}) => {
+    const display = factory.canvas(({context, devicePixelRatio, width, height}) => {
         const scale = 16 // oversampling of the drawing
         const w = width * scale
         const h2 = height * scale * 0.5
@@ -40,14 +43,14 @@ export default ({lifecycle, parameters, fields, ui, theme}: PluginEditorContext)
         <div className={className}>
             <div className="oversampling">
                 <h1>Oversampling</h1>
-                {ui.radioGroup(fields.number("overSampling"), [
+                {factory.radioGroup(fields.number("overSampling"), [
                     {value: 0, label: "2"}, {value: 1, label: "4"}, {value: 2, label: "8"}
                 ])}
             </div>
             {display.element}
             <div className="controls">
-                <div className="drive">{ui.knob(drive)}</div>
-                <div className="volume">{ui.knob(volume)}</div>
+                <div className="drive">{factory.knob(drive)}</div>
+                <div className="volume">{factory.knob(volume)}</div>
             </div>
         </div>
     )

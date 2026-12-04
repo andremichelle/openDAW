@@ -5,6 +5,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {SamplerBoxes} from "./SamplerBoxes"
 import {SamplerValueLabel} from "./SamplerValueLabel"
 import {SamplerZoneMap} from "./SamplerZoneMap"
@@ -172,6 +173,7 @@ export namespace SamplerZoneTable {
 
     export const create = (context: PluginEditorContext, observe: Func<Exec, Subscription>, model: Model): Table => {
         const {lifecycle, ui, edit} = context
+        const factory = DefaultFactory.of(context)
         const all = columns(model.framesOf)
         const groups = all.filter((column, index) => index === 0 || all[index - 1].group !== column.group).map(({group}) => group)
         const body: HTMLElement = <div className="body"/>
@@ -198,13 +200,13 @@ export namespace SamplerZoneTable {
                 const values: ReadonlyArray<HTMLElement> = all.map(column => {
                     const value: HTMLElement = (
                         <span className={`cell ${column.group.toLowerCase()} ${column.kind}`}>
-                            {column.kind === "toggle" && ui.icon("Checkbox")}
+                            {column.kind === "toggle" && factory.icon("Checkbox")}
                         </span>
                     )
                     cells.set(value, {zone, column, element: value})
                     return value
                 })
-                const remove: HTMLElement = <div className="remove">{ui.icon("Close")}</div>
+                const remove: HTMLElement = <div className="remove">{factory.icon("Close")}</div>
                 removes.set(remove, zone)
                 Array.from(remove.querySelectorAll("*")).forEach(child => removes.set(child, zone))
                 return {zone, values, element: <div className="row">{name}{values}{remove}</div>}

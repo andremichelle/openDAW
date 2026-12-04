@@ -219,99 +219,14 @@ export namespace PluginEditorContext {
         u0: number, u1: number, x0: number, x1: number, v0: number, v1: number, y0: number, y1: number
     }
 
-    // the house controls
+    // the host's behaviour on the plugin's elements, its overlays and its data, the house controls are @opendaw/plugin-ui
     export interface UI {
-        // `offset` moves the knob down by that many em, `guide` sets how dragging snaps
-        knob(parameter: Parameter<number>, options?: {
-            readonly anchor?: unitValue
-            readonly offset?: number
-            // the title above the knob, the parameter's name unless given
-            readonly label?: string
-            readonly color?: keyof typeof Colors
-            readonly guide?: ValueGuide.Options
-        }): HTMLElement
-        toggle(parameter: Parameter<boolean>): HTMLElement
-        // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
-        radioGroup(target: Parameter<number> | Parameter<boolean>
-                       | Value<number> | Value<boolean>
-                       | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
-            readonly framed?: boolean
-            // the choices side by side in one frame
-            readonly landscape?: boolean
-            readonly color?: keyof typeof Colors
-            readonly activeColor?: keyof typeof Colors
-            // a class of the plugin's stylesheet on the group
-            readonly className?: string
-        }): HTMLElement
-        // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
-        parameterDropDown(parameter: Parameter<number>, names: ReadonlyArray<string>): HTMLElement
-        // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not or
-        // coloured by `color` and `activeColor`
-        dropDown(field: Value<string> | MutableObservableValue<string>, values: ReadonlyArray<string>,
-                 options?: {
-                     readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
-                     readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
-                 }): HTMLElement
-        canvas(paint: Procedure<Canvas>): Display
-        // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
-        icon(name: string): HTMLElement
-        // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
-        // a boolean's label toggles on click, `menu` names a number's values to choose from
-        parameterLabel(parameter: Parameter<number> | Parameter<boolean>, options?: {
-            readonly align?: "center" | "end"
-            readonly menu?: ReadonlyArray<string>
-            readonly flyout?: boolean
-            // false leaves out the automation and MIDI learn menu
-            readonly automation?: boolean
-            // how dragging snaps and how far it travels
-            readonly guide?: ValueGuide.Options
-        }): HTMLElement
-        // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
-        valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
-        choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
-        // typed values are clamped to `min` and `max` or passed through `guard`, `maxChars` sets its width, `strings`
-        // shows and reads them (a pattern from 1)
-        numberInput(target: Value<number> | Parameter<number> | MutableObservableValue<number>,
-                    options?: {
-                        readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
-                        readonly guard?: Func<number, number>
-                        readonly strings?: StringMapping<number>
-                    }): HTMLElement
-        // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
-        checkbox(target: Value<boolean> | Parameter<boolean> | MutableObservableValue<boolean>,
-                 content: string | { readonly icon: string, readonly label?: string },
-                 options?: {
-                     readonly framed?: boolean
-                     readonly color?: keyof typeof Colors
-                     readonly activeColor?: keyof typeof Colors
-                     readonly title?: string
-                     readonly rows?: ReadonlyArray<number>
-                     // false keeps the default cursor
-                     readonly pointer?: boolean
-                     readonly tooltip?: string
-                     // a class of the plugin's stylesheet on the checkbox
-                     readonly className?: string
-                 }): HTMLElement
         // the studio's soundfont of a soundfont file pointer and the preset at `presetIndex`: library, import, presets
         soundfont(file: Pointer, presetIndex: Value<number>): HTMLElement
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
         neuralAmpModel(pointer: Pointer): HTMLElement
-        // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
-        // with `framed: false` and an element as content a plain house button (the Sampler's Editor button)
-        button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
-               options?: {
-                   readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors, readonly tooltip?: string
-                   readonly framed?: boolean, readonly pointer?: boolean
-               }): HTMLElement
         // opens a menu of `entries` below `anchor` (a table cell choosing a value)
         openMenu(anchor: HTMLElement, entries: ReadonlyArray<MenuEntry>): void
-        // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
-        volumeSlider(parameter: Parameter<number>,
-                     options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
-        // the house column of a control: `title` above `content`, rows in em (the knob's by default)
-        column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
-        // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
-        sidechainButton(pointer: Pointer): HTMLElement
         // the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit
         sidechainEntries(pointer: Pointer, select?: Exec): ReadonlyArray<MenuEntry>
         // the house drop zone of an audio file pointer: drop or choose a sample, `entries` added to its menu
@@ -324,15 +239,6 @@ export namespace PluginEditorContext {
         }): void
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
-        // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
-        // `tinyTriangle` marks it a menu, `color`, `activeColor` and `tooltip` replace the house colours, `stretch` fills
-        // its cell
-        menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
-                   options?: {
-                       readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean
-                       readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
-                       readonly tooltip?: string, readonly stretch?: boolean
-                   }): HTMLElement
         // the plugin's own element changes the parameter: a number by dragging, the wheel and typing after a double click,
         // a boolean by a click, with the value flyout and the automation and MIDI learn menu, returned wrapped
         parameter(element: HTMLElement, parameter: Parameter<number> | Parameter<boolean>, options?: {
@@ -356,16 +262,12 @@ export namespace PluginEditorContext {
         }): Promise<string>
         // Create Automation, or Remove Automation when it has a track, for the plugin's own menus
         automationEntries(parameter: Parameter<number> | Parameter<boolean>): ReadonlyArray<MenuEntry>
-        // a menu shown as a value label, its text redrawn when `observe` notifies
-        valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
         // `exclusive` keeps the menus of the elements around it closed
         contextMenu(element: HTMLElement, entries: Func<{ readonly clientX: number, readonly clientY: number }, ReadonlyArray<MenuEntry>>,
                     exclusive?: boolean): Subscription
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
         // the studio's editor of the groove a pointer refers to (choosing it and its settings), drawn again when it changes
         grooveEditor(pointer: Pointer): HTMLElement
-        // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
-        grooveMenu(pointer: Provider<Pointer>, observe: Func<Exec, Subscription>): HTMLElement
         // samples, audio files and soundfonts dropped on `target` (`highlight` shows that it takes them): `locate` reads
         // where a drop lands at once and returns what takes the samples when they are ready, a soundfont goes to this
         // plugin's import module
@@ -382,11 +284,13 @@ export namespace PluginEditorContext {
         notify(message: string, icon?: string, origin?: Element): void
         // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
         dialog(spec: Dialog, content: Func<PluginEditorContext, HTMLElement>): void
-        // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
-        grooveButton(pointer: Provider<Pointer>, label: HTMLElement | string, options?: {
-            readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
-            readonly pointer?: boolean
-        }): HTMLElement
+        // whether `target` is one of the device's parameters or a plain field, not a model of the plugin's own
+        isParameter(target: unknown): target is Parameter<number> | Parameter<boolean>
+        isValue(target: unknown): target is Value<number> | Value<boolean> | Value<string>
+        // the menu choosing the groove `pointer` refers to: go to it, none, every groove, new
+        grooveEntries(pointer: Pointer): ReadonlyArray<MenuEntry>
+        // the name of the groove `pointer` refers to, "None" when it refers to none
+        grooveName(pointer: Pointer): string
     }
 
     // a button closes the dialog with `close`

@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Guitar, Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {GuitarFields} from "./GuitarFields"
 
 const className = Html.adoptStyleSheet(css, "GuitarFretDisplay")
@@ -26,6 +27,7 @@ type Construct = {
 // the fretboard: the chord or shape played, the live strings, the tuning strip and a shape's editor
 export const FretDisplay = ({context, selector}: Construct) => {
     const {lifecycle, parameters, fields, ui, theme, project} = context
+    const factory = DefaultFactory.of(context)
     const [chord, tuningParameter, positionParameter, mode] =
         [parameters.number("chord"), parameters.number("tuning"), parameters.number("position"), parameters.number("mode")]
     const openStrings = () => GuitarFields.openStrings(context)
@@ -47,7 +49,7 @@ export const FretDisplay = ({context, selector}: Construct) => {
         return fretted.length === 0 || Math.max(...fretted) <= Frets - 1 ? 1 : clamp(Math.min(...fretted), 1, MaxBase)
     }
     const live: { frets: ReadonlyArray<int>, lit: int } = {frets: muted(), lit: 0}
-    const display = ui.canvas(({devicePixelRatio, context: graphics, width: actualWidth, height: actualHeight}) => {
+    const display = factory.canvas(({devicePixelRatio, context: graphics, width: actualWidth, height: actualHeight}) => {
         const {tab, lit, base, open, custom} = shown
         const top = Margin.top * devicePixelRatio
         const left = Margin.left * devicePixelRatio

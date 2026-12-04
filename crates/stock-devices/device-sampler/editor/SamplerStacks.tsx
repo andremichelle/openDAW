@@ -2,6 +2,7 @@ import {Arrays, int, isDefined} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 // Groups of name and value cells under one coloured head, the cells filling the rows left to right
 export namespace SamplerStacks {
@@ -11,12 +12,12 @@ export namespace SamplerStacks {
     // the name elements of a cell's key, lit while something points at it
     export type Highlights = Map<object, Array<HTMLElement>>
 
-    export const value = ({ui}: PluginEditorContext, parameter: PluginEditorContext.Parameter<number>): Cell =>
-        ({name: parameter.name, control: ui.parameterLabel(parameter, {align: "end"}), key: parameter})
+    export const value = (context: PluginEditorContext, parameter: PluginEditorContext.Parameter<number>): Cell =>
+        ({name: parameter.name, control: DefaultFactory.of(context).parameterLabel(parameter, {align: "end"}), key: parameter})
 
-    export const toggle = ({ui}: PluginEditorContext, parameter: PluginEditorContext.Parameter<boolean>): Cell => ({
+    export const toggle = (context: PluginEditorContext, parameter: PluginEditorContext.Parameter<boolean>): Cell => ({
         name: parameter.name, key: parameter,
-        control: ui.checkbox(parameter, {icon: "Checkbox"},
+        control: DefaultFactory.of(context).checkbox(parameter, {icon: "Checkbox"},
             {framed: false, pointer: false, color: "shadow", activeColor: "green", className: "toggle"})
     })
 

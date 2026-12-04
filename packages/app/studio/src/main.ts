@@ -9,9 +9,11 @@ import {initializeColors} from "@opendaw/studio-enums"
 import {DisplayPaint} from "@/ui/devices/DisplayPaint"
 import {Browser, Html} from "@opendaw/lib-dom"
 import {mountMobileContestPage} from "@/ui/pages/contest/MobileContestPage"
+import {StudioUiHost} from "@/ui/StudioUiHost"
 
 initializeColors(document.documentElement)
 DisplayPaint.initialize(document.documentElement)
+StudioUiHost.install()
 const mobileContest = /^\/contests\/([^/]+)\/?$/.exec(location.pathname)
 if (Browser.isMobile() && mobileContest !== null) {
     mountMobileContestPage(document.body, mobileContest[1])

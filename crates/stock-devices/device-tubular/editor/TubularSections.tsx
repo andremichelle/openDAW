@@ -1,6 +1,7 @@
 import {int} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {DxEnvelopeEditor} from "./DxEnvelopeEditor"
 import {SectionControls} from "./SectionControls"
 import {Spectrum} from "../../device-neural-amp/editor/Spectrum"
@@ -33,9 +34,9 @@ export namespace TubularSections {
     }
 
     export const lfo = (context: PluginEditorContext) => {
-        const {ui} = context
+        const factory = DefaultFactory.of(context)
         const number = (path: string) => context.parameters.number(path)
-        const flipped = (name: string): HTMLElement => <span className="flipped">{ui.icon(name)}</span>
+        const flipped = (name: string): HTMLElement => <span className="flipped">{factory.icon(name)}</span>
         return (
             <div className="section-grid rows-4">
                 {band("blue", [1, 2], [6, 8], "WAVE")}

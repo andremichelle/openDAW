@@ -3,6 +3,7 @@ import {AnimationFrame, Html} from "@opendaw/lib-dom"
 import {unitValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "GateDisplay")
 
@@ -11,14 +12,16 @@ const DB_MAX = 6.0
 const HISTORY_SIZE = 128 + 1
 
 // input, output and envelope over the last frames against the threshold and return (values: input, output, envelope dB)
-export const GateDisplay = ({lifecycle, parameters, ui, theme}: PluginEditorContext, values: Float32Array): HTMLElement => {
+export const GateDisplay = (context: PluginEditorContext, values: Float32Array): HTMLElement => {
+    const {lifecycle, parameters, theme} = context
+    const factory = DefaultFactory.of(context)
     const inputHistory = new Float32Array(HISTORY_SIZE).fill(Number.MAX_VALUE)
     const outputHistory = new Float32Array(HISTORY_SIZE).fill(Number.MAX_VALUE)
     const envelopeHistory = new Float32Array(HISTORY_SIZE).fill(Number.MAX_VALUE)
     const cursor = {writeIndex: 0}
     const threshold = parameters.number("threshold")
     const returnParameter = parameters.number("return")
-    const painter = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const painter = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         context.clearRect(0, 0, actualWidth, actualHeight)
         const lineWidth = 2.0 / devicePixelRatio
         const normToY = (normalized: unitValue) => {

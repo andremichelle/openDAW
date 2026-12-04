@@ -24,6 +24,7 @@ describe("plugin docs", () => {
         expect(docs).toContain("`@opendaw/lib-jsx`")
         expect(docs).toContain(`"id": "opendaw.fold"`)
         expect(docs).toContain(`"name": "FoldDeviceBox"`)
-        expect(docs).toContain("export default ({lifecycle, parameters, fields, ui, theme}: PluginEditorContext)")
+        expect(docs).toContain("const factory = DefaultFactory.of(context)")
+        expect(docs).toContain("export interface DefaultFactory")
     })
 })

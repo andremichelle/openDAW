@@ -1,0 +1,504 @@
+@use "colors"
+
+@mixin width-available
+  //noinspection CssInvalidPropertyValue
+  width: -moz-available
+  width: -webkit-fill-available
+
+@mixin height-available
+  //noinspection CssInvalidPropertyValue
+  height: -moz-available
+  height: -webkit-fill-available
+
+@mixin controllable
+  &.automated, .automated &
+    border-radius: 1px
+    outline-offset: 1px
+    outline: 0.5px hsl(from var(--display-stroke) h s l / 0.5) solid
+    background-color: rgba(white, 0.02)
+
+@mixin clips-aware
+  &:not(.clips-visible *)
+    margin-left: 1px
+
+@mixin form-element
+  color: var(--color-gray)
+  background-color: rgba(black, 0.08)
+  box-shadow: 0 0 0 1px rgba(white, 0.08)
+  padding: 0.25em 0.5em
+  top: -0.25em
+  position: relative
+  border-radius: 1px
+
+  &::placeholder
+    font-size: 0.875em
+    opacity: 0.5
+
+@mixin dragging
+  &.dragging
+    opacity: 0.1
+
+@mixin unit-type-colors
+  &
+    --color: var(--color-green)
+
+  &.aux
+    --color: var(--color-purple)
+
+  &.bus
+    --color: var(--color-orange)
+
+  &.output
+    --color: var(--color-blue)
+
+@mixin markdown
+  color: var(--color-gray)
+
+  h1
+    margin: 0 0 1rem 0
+
+  h2, h3, h4, h5, h6, p
+    margin: 0 0 0.75rem 0
+
+  ul
+    padding-inline-start: 1em
+
+  table
+    border-collapse: collapse
+    margin: 1rem 0
+
+    th, td
+      padding: 0.125em 2em 0.125em 0
+      text-align: left
+
+    th
+      padding-bottom: 0.5em
+      border-bottom: 1px solid var(--color-green)
+
+    tbody
+      background: linear-gradient(to bottom, var(--color-green) -16em, transparent 0.75em)
+
+    td
+      padding-top: 0.75em
+
+  li
+    margin: 0.5rem 0
+    position: relative
+    line-height: 1.5em
+
+    > svg
+      top: 1px !important
+      position: relative
+      margin: -0.25em 0
+
+  code
+    font-size: 90%
+    color: var(--color-purple)
+    padding: 2px 4px
+    border-radius: 3px
+    background-color: rgba(black, 0.4)
+    cursor: pointer
+    display: inline-block
+
+  h1
+    color: var(--color-blue)
+
+  h2
+    margin-top: 1.5rem
+    color: var(--color-green)
+
+  h3
+    margin-top: 1.5rem
+    color: var(--color-orange)
+
+  a
+    color: var(--color-purple)
+
+  strong
+    color: white
+    font-weight: bolder
+
+  hr
+    margin: 2rem 0
+    height: 1px
+    border: none
+    background-color: rgba(white, 0.1)
+
+@mixin Control()
+  padding: 0.5em 0.25em
+  height: 192px
+  width: min-content
+
+@mixin ControlLayout($numColumns)
+  display: grid
+  grid-template: repeat(3, 3.5em) / repeat($numColumns, 3.5em)
+  row-gap: 0.25em
+  @include Control
+
+@mixin Input($ident: right)
+  display: flex
+  flex-direction: row
+  column-gap: 2px
+  min-height: 2em
+  font-size: 10px
+  align-items: center
+  border-radius: 0.5em
+  width: min-content
+  cursor: default
+
+  .disabled &, &.disabled
+    opacity: 0.3
+    pointer-events: none
+
+    > div[contenteditable]
+      color: var(--color-dark)
+
+  &.negative > div[contenteditable]
+    color: var(--color-red)
+
+  &.invalid:not(:focus-within)
+    > div[contenteditable]
+      color: transparent
+      position: relative
+
+      &:after
+        content: "-"
+        color: var(--color-dark)
+        position: absolute
+        left: 50%
+        transform: translateX(-50%)
+
+  > div[contenteditable]
+    appearance: none
+    border: none
+    outline: none
+    color: var(--color-blue)
+    background-color: rgba(black, 0.12)
+    box-shadow: 0 0 0 0.5px rgba(white, 0.1)
+    text-align: $ident
+    padding: 0.125em 0.25em
+    border-radius: 1px
+    height: min-content
+    white-space: nowrap
+
+    &:focus
+      color: var(--color-gray)
+
+@mixin floating($semitransparent: true)
+  font-size: 0.75rem
+  font-weight: inherit
+  font-family: inherit
+  display: flex
+  padding: 0.5em 0
+  outline: none
+  border: none
+  border-radius: 0.5em
+  color: var(--color-bright)
+  box-shadow: 0 0 0 0.5px rgba(white, 0.1), 0 2em 1.5em 0 rgba(black, 0.3)
+  z-index: 9999
+
+  @if $semitransparent
+    backdrop-filter: blur(2px)
+    background-color: color-mix(in srgb, var(--color-panel-background-dark), transparent 5%)
+  @else
+    background-color: var(--color-panel-background-dark)
+
+$library-triangle-hit: 6px
+$library-marker-opacity: 0.8
+$library-guide-left: 2.5px
+
+@mixin triangle-toggle
+  box-sizing: content-box
+  width: $library-triangle-hit
+  padding-left: 0.5em
+  padding-right: 0.5em
+  margin-left: -0.5em
+  align-self: stretch
+  justify-self: start
+  display: flex
+  align-items: center
+  justify-content: center
+
+  &::before
+    content: ""
+    width: 0
+    height: 0
+    border-left: 5px solid color-mix(in srgb, currentColor, transparent 33%)
+    border-top: 3px solid transparent
+    border-bottom: 3px solid transparent
+    transition: transform 0.12s ease
+
+@mixin tiny-triangle
+  content: "▾"
+  font-size: 0.625em
+  position: relative
+  top: 0.75em
+  left: 0
+
+@mixin midi-map-ring
+  &.midi-map
+    box-shadow: 0 0 0 1px var(--color-purple)
+
+    &.midi-map-mapped
+      box-shadow: 0 0 0 1px var(--color-orange)
+
+    &.midi-map-target
+      box-shadow: 0 0 0 1px var(--color-white)
+
+@mixin color-icon-tile($size: 18px)
+  box-sizing: border-box
+  width: $size
+  height: $size
+  padding: 1px
+  border-radius: 2px
+  color: rgba(black, 0.86)
+  display: flex
+  align-items: center
+  justify-content: center
+  background-color: var(--color)
+
+  > svg
+    width: $size - 2 !important
+    height: $size - 2 !important
+    min-width: $size - 2 !important
+    min-height: $size - 2 !important
+
+@mixin library-item-outer
+  grid-column: 1 / -1
+  display: grid
+  grid-template-columns: subgrid
+  row-gap: 0.375em
+
+@mixin library-item-header
+  grid-column: 1 / -1
+  display: grid
+  grid-template-columns: subgrid
+  align-items: center
+  column-gap: inherit
+  padding: 0
+  cursor: pointer
+  color: var(--color-dark)
+
+  &.accept-drop
+    background-color: rgba(white, 0.04)
+    outline: 0.5px dashed var(--color)
+    outline-offset: -0.5px
+
+  > span.triangle
+    @include triangle-toggle
+    color: var(--color)
+    opacity: $library-marker-opacity
+
+  > div.icon
+    @include color-icon-tile(18px)
+
+  > span.name
+    font-size: 1em
+    white-space: nowrap
+
+  > span.brief
+    opacity: 0.5
+    font-style: italic
+    overflow: hidden
+    white-space: nowrap
+    text-overflow: ellipsis
+
+@mixin library-device-row
+  grid-column: 1 / -1
+  display: grid
+  grid-template-columns: subgrid
+  align-items: center
+  padding: 1px
+  margin-bottom: 3px
+  border-radius: 3px
+  cursor: pointer
+  color: var(--color-dark)
+  transition: background-color 0.2s ease-out
+
+  &.open
+    border-radius: 3px 3px 0 0
+    background-color: color-mix(in srgb, var(--color-panel-background-bright), var(--color-panel-background) 50%)
+
+  &.accept-drop
+    background-color: rgba(white, 0.04)
+    outline: 0.5px dashed var(--color)
+    outline-offset: -0.5px
+
+  > div.icon
+    @include color-icon-tile(18px)
+    transition: border-radius 0.2s ease-out
+
+    &.external
+      background-color: transparent
+      padding: 0
+      color: inherit
+
+      > img
+        width: 100%
+        height: 100%
+        object-fit: contain
+
+  > span.name
+    white-space: nowrap
+
+  > span.brief
+    opacity: 0.5
+    font-style: italic
+    overflow: hidden
+    white-space: nowrap
+    text-overflow: ellipsis
+    transition: opacity 0.2s ease-out
+
+  &.open > span.brief
+    opacity: 0
+
+  &:hover > span.name
+    color: var(--color-white)
+
+  &.open > span.name
+    color: var(--color)
+
+@mixin library-item-states($header-selector)
+  &.empty > #{$header-selector} > span.triangle
+    cursor: default
+    pointer-events: auto
+
+    &::before
+      visibility: hidden
+
+  &.expanded > #{$header-selector} > span.triangle::before
+    transform: rotate(90deg)
+
+@mixin library-preset-list
+  grid-column: 1 / -1
+  display: grid
+  grid-template-columns: subgrid
+  row-gap: 0.375em
+  padding: 0
+  position: relative
+
+  &.hidden
+    display: none
+
+  &::before
+    content: ""
+    position: absolute
+    left: $library-guide-left
+    top: 3px
+    bottom: 3px
+    width: 1px
+    background-color: color-mix(in srgb, var(--color), transparent 33%)
+    opacity: $library-marker-opacity
+    pointer-events: none
+
+@mixin corner-frame($color: rgba(white, 0.06))
+  position: relative
+
+  &::before,
+  &::after
+    content: ""
+    top: 0
+    left: 0
+    width: 100%
+    height: 100%
+    position: absolute
+    background-image: linear-gradient($color, $color), linear-gradient($color, $color), linear-gradient($color, $color), linear-gradient($color, $color)
+    background-repeat: no-repeat
+    pointer-events: none
+
+  &::before
+    background-size: 1px 3px, 2px 1px, 1px 2px, 3px 1px
+    background-position: 0 0, 1px 0, 100% calc(100% - 1px), 100% 100%
+
+  &::after
+    background-size: 1px 2px, 3px 1px, 1px 2px, 3px 1px
+    background-position: 100% 1px, 100% 0, 0 calc(100% - 1px), 0 100%
+
+@mixin drop-corners($color: var(--color-blue))
+  $horizontal: linear-gradient(to right, $color 8px, transparent 8px, transparent calc(100% - 8px), $color 0)
+  $vertical: linear-gradient(to bottom, $color 8px, transparent 8px, transparent calc(100% - 8px), $color 0)
+  background-image: $horizontal, $horizontal, $vertical, $vertical
+  background-position: top, bottom, left, right
+  background-size: 100% 2px, 100% 2px, 2px 100%, 2px 100%
+  background-repeat: no-repeat
+
+@mixin device-chain-containers
+  display: flex
+  pointer-events: none
+  width: max-content
+  column-gap: 0.125em
+
+  > div
+    display: flex
+    pointer-events: auto
+
+  &.frozen
+    filter: saturate(0) opacity(0.3)
+
+    *
+      pointer-events: none !important
+
+  > div.midi-container
+    border-top: 1px var(--color-orange) solid
+    background: linear-gradient(to bottom, var(--color-orange) -500%, transparent 20%)
+
+  > div.source-container
+    border-top: 1px var(--color-green) solid
+    background: linear-gradient(to bottom, var(--color-green) -500%, transparent 20%)
+
+    &.as-audio
+      border-top-color: var(--color-blue)
+      background: linear-gradient(to bottom, var(--color-blue) -500%, transparent 20%)
+
+  > div.audio-container
+    border-top: 1px var(--color-blue) solid
+    background: linear-gradient(to bottom, var(--color-blue) -500%, transparent 20%)
+
+@mixin server-dialog-form($row-columns: 1fr auto)
+  padding: 1em 0
+  display: grid
+  row-gap: 16px
+  width: 28em
+  color: var(--color-shadow)
+
+  > p
+    margin: 0
+
+  > .fields
+    display: grid
+    grid-template-columns: auto 1fr
+    column-gap: 1em
+    row-gap: 0.5em
+    align-items: center
+
+    > input
+      margin: 0
+      top: 0
+      height: 1.5em
+      box-sizing: border-box
+      min-width: 0
+
+    > .row
+      display: grid
+      grid-template-columns: $row-columns
+      column-gap: 0.5em
+      align-items: center
+      justify-items: start
+
+      > input
+        margin: 0
+        top: 0
+        height: 1.5em
+        box-sizing: border-box
+        min-width: 0
+        width: 100%
+
+  > .status
+    height: 1.5em
+    line-height: 1.5em
+    white-space: nowrap
+    overflow: hidden
+    text-overflow: ellipsis
+
+    &.error
+      color: var(--color-red)

@@ -5,6 +5,7 @@ import {
 import {createElement} from "@opendaw/lib-jsx"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Surgeon} from "./Surgeon"
 import {SurgeonModel} from "./SurgeonModel"
 import {SurgeonPatterns} from "./SurgeonPatterns"
@@ -26,6 +27,7 @@ type CopiedPattern = { readonly pattern: SurgeonModel.Pattern, readonly groove: 
 // Surgeon's controls area: the pattern tiles, the loops display, the loops and the sound with its lane amounts
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, theme, project, boxes, clipboard, box} = context
+    const factory = DefaultFactory.of(context)
     const {PatternCount, Off, LaneNames} = Surgeon
     const live = ({field}: Surgeon.Spec): PluginEditorContext.Parameter<number> => parameters.number(`live.${field}`)
     const slot = parameters.number("slot")
@@ -39,7 +41,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const select = (target: int): void => act(() => patterns.select(target))
     const rollSeed = (): int => Math.floor(Math.random() * 100_000)
     const dragging = (parameter: PluginEditorContext.Parameter<number>, guide?: ValueGuide.Options): HTMLElement =>
-        ui.parameterLabel(parameter, {guide})
+        factory.parameterLabel(parameter, {guide})
     const control = (caption: string, parameter: PluginEditorContext.Parameter<number>, place: string = "") => (
         <div className={Html.buildClassList("control", place)}>
             <h3>{caption}</h3>
@@ -123,7 +125,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         SurgeonModel.RatePulses[clamp(live(Surgeon.Rate).getValue(), 0, SurgeonModel.RatePulses.length - 1)]
     const playingStep = (): int => Math.max(0, Math.floor(project.position.getValue() / stepPulses()))
     const painted = {step: -1}
-    const display = ui.canvas(({context: graphics, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context: graphics, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const pattern = patterns.liveModel()
         const playing = project.isPlaying.getValue()
         const sounding = slot.getValue() !== Off
@@ -290,7 +292,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const tabs: ReadonlyArray<HTMLElement> = ["LOOPS", "TONE", "SHAPE"].map(label => <h3 className="tab">{label}</h3>)
     tabs.forEach((tab, index) => lifecycle.own(Events.subscribe(tab, "click", () => selectedTab.setValue(index))))
     const selectedGroove = () => grooveOf(selectedPattern.getValue())
-    const grooveButton: HTMLElement = ui.grooveButton(selectedGroove, <label>Groove{ui.icon("Dropdown")}</label>)
+    const grooveButton: HTMLElement = factory.grooveButton(selectedGroove, <label>Groove{factory.icon("Dropdown")}</label>)
     const grooveIndicator: HTMLElement = <div className="indicator"/>
     const updateGroove = () => grooveIndicator.classList.toggle("set", isDefined(boxes.targetOf(selectedGroove())))
     lifecycle.ownAll(selectedPattern.subscribe(updateGroove),

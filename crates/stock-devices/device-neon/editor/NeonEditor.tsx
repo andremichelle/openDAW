@@ -3,6 +3,7 @@ import {DefaultObservableValue, Errors, int, tryCatch} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Files, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CzSysex} from "./CzSysex"
 import {NeonPreset} from "./NeonPreset"
 import {EnvelopeEditor} from "./EnvelopeEditor"
@@ -18,16 +19,17 @@ const EnvelopeFields = ["rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "r
 // line's waves, key follows and envelopes on the right
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, edit} = context
+    const factory = DefaultFactory.of(context)
     const number = (path: string) => parameters.number(path)
-    const knob = (path: string, label?: string) => ui.knob(number(path), {label, anchor: 0.0})
+    const knob = (path: string, label?: string) => factory.knob(number(path), {label, anchor: 0.0})
     const radioCell = (title: string, path: string, choices: ReadonlyArray<PluginEditorContext.Choice>, size: int,
                        span?: int) => (
         <div className={Html.buildClassList("cell", span === 2 && "span-2")}>
             <h5>{title}</h5>
-            {ui.radioGroup(number(path), choices, {framed: false, className: `radios size-${size}`})}
+            {factory.radioGroup(number(path), choices, {framed: false, className: `radios size-${size}`})}
         </div>
     )
-    const flipped = (name: string): HTMLElement => <span className="flipped">{ui.icon(name)}</span>
+    const flipped = (name: string): HTMLElement => <span className="flipped">{factory.icon(name)}</span>
     const waveCell = (title: string, parameter: PluginEditorContext.Parameter<number>, offValue: boolean) => {
         const name: HTMLElement = <span className="wave-name"/>
         lifecycle.own(parameter.catchupAndSubscribe(() => name.textContent = parameter.getPrintValue().value))
@@ -108,7 +110,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             </div>
             <div className="block right">
                 <div className="line-tabs">
-                    {ui.radioGroup(lineIndex, [{value: 0, label: "LINE 1"}, {value: 1, label: "LINE 2"}],
+                    {factory.radioGroup(lineIndex, [{value: 0, label: "LINE 1"}, {value: 1, label: "LINE 2"}],
                         {framed: false, className: "tabs"})}
                 </div>
                 <div className="line-body">

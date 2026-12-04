@@ -3,6 +3,7 @@ import {Arrays, int, linear, TAU, unitValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "VelocityEditor")
 
@@ -10,12 +11,14 @@ type Particle = { readonly original: unitValue, readonly computed: unitValue, li
 
 // Velocity's controls area: the notes travelling from their original to their computed velocity, the magnet's range
 // and anchor, the six knobs
-export default ({lifecycle, parameters, ui, theme, project}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, theme, project} = context
+    const factory = DefaultFactory.of(context)
     const magnetPosition = parameters.number("magnetPosition")
     const magnetStrength = parameters.number("magnetStrength")
     const particleLifeTime = 20
     const velocities: Array<Particle> = []
-    const display = ui.canvas(({context, devicePixelRatio, width: deviceWidth, height: deviceHeight}) => {
+    const display = factory.canvas(({context, devicePixelRatio, width: deviceWidth, height: deviceHeight}) => {
         const width = deviceWidth / devicePixelRatio
         const height = deviceHeight / devicePixelRatio
         const pad = 4
@@ -76,7 +79,7 @@ export default ({lifecycle, parameters, ui, theme, project}: PluginEditorContext
         display.update()
     }))
     const icon = (name: string, color: string): HTMLElement => {
-        const element = ui.icon(name)
+        const element = factory.icon(name)
         element.classList.add(color)
         return element
     }
@@ -89,7 +92,7 @@ export default ({lifecycle, parameters, ui, theme, project}: PluginEditorContext
                 {icon("Add", "offset")}
             </div>
             {["magnetPosition", "magnetStrength", "randomSeed", "randomAmount", "offset", "mix"].map(name =>
-                ui.knob(parameters.number(name), {anchor: name === "offset" ? 0.5 : 0.0}))}
+                factory.knob(parameters.number(name), {anchor: name === "offset" ? 0.5 : 0.0}))}
         </div>
     )
 }

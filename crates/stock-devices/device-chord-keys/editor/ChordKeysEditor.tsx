@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {ChordKeys} from "./ChordKeys"
 import {ChordKeysKeyboard} from "./ChordKeysKeyboard"
 
@@ -13,7 +14,9 @@ const Octaves: int = 3
 const Degrees: ReadonlyArray<int> = [1, 2, 3, 4, 5, 6, 7]
 
 // Chord Keys' controls area: root, scale, follow and voice leading, the sounding chord on a keyboard and the degrees
-export default ({lifecycle, parameters, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, ui, theme, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const root = parameters.number("root")
     const scale = parameters.number("scale")
     const follow = parameters.boolean("follow")
@@ -28,16 +31,16 @@ export default ({lifecycle, parameters, ui, theme, project, edit}: PluginEditorC
     const degreeCells: ReadonlyArray<HTMLElement> = degreeNames.map((name, index) => (
         <div><span className="number">{String(index + 1)}</span>{name}</div>
     ))
-    const keyboard = ui.canvas(({context, width, height}) => ChordKeysKeyboard.draw(theme, context, width, height,
+    const keyboard = factory.canvas(({context, width, height}) => ChordKeysKeyboard.draw(theme, context, width, height,
         state.outputLow, Octaves, pitch => state.sounding.includes(pitch), () => ""))
     const select = (parameter: PluginEditorContext.Parameter<number>, names: ReadonlyArray<string>, wide: boolean) => (
         <div className={Html.buildClassList("parameter", "select", wide && "wide")}>
             <div className="name">{parameter.name}</div>
-            {ui.parameterDropDown(parameter, names)}
+            {factory.parameterDropDown(parameter, names)}
         </div>
     )
     const toggle = (parameter: PluginEditorContext.Parameter<boolean>) => {
-        const checkbox = ui.checkbox(parameter, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green"})
+        const checkbox = factory.checkbox(parameter, {icon: "Checkbox"}, {framed: false, color: "shadow", activeColor: "green"})
         return (
             <div className="parameter switch" onclick={(event: MouseEvent) => {
                 if (isInstanceOf(event.target, Node) && checkbox.contains(event.target)) {return}

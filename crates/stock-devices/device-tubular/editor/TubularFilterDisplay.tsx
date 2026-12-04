@@ -1,4 +1,5 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 type Construct = {
     context: PluginEditorContext
@@ -8,8 +9,10 @@ type Construct = {
 
 // The output low-pass as a magnitude curve on a log axis (60 Hz to 19 kHz, Dexed's cutoff mapping),
 // 24 dB per octave with a resonance peak; flat when the cutoff is fully open (the filter is bypassed).
-export const TubularFilterDisplay = ({context: {lifecycle, ui, theme}, cutoff, resonance}: Construct) => {
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+export const TubularFilterDisplay = ({context: editor, cutoff, resonance}: Construct) => {
+    const {lifecycle, theme} = editor
+    const factory = DefaultFactory.of(editor)
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 4
         const top = padding
         const bottom = actualHeight - padding

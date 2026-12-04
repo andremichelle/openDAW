@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {gainToDb} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "AutoGainButton")
 
@@ -11,9 +12,11 @@ const MinDuration = 1000 // ms
 const TargetDb = -0.1
 
 // pressed for at least a second, it sets the volume so the loudest peak meanwhile lands at -0.1 dB (at most +12 dB)
-export const AutoGainButton = ({lifecycle, parameters, ui, project, edit}: PluginEditorContext): HTMLElement => {
+export const AutoGainButton = (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const volume = parameters.number("volume")
-    const icon = ui.icon("AutoGain")
+    const icon = factory.icon("AutoGain")
     const button: HTMLElement = <div className={className}>{icon}</div>
     const probing = lifecycle.own(new Terminator())
     const state = {max: 0.0, startTime: 0.0, canProbe: true}
@@ -51,5 +54,5 @@ export const AutoGainButton = ({lifecycle, parameters, ui, project, edit}: Plugi
             }, {once: true})
         )
     }))
-    return ui.column("Auto Gain", button)
+    return factory.column("Auto Gain", button)
 }

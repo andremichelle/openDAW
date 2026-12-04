@@ -3,6 +3,7 @@ import {DefaultObservableValue, Func, int, isDefined} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Displays} from "./Displays"
 import {Logo} from "./Logo"
 
@@ -16,17 +17,18 @@ const Waveforms: ReadonlyArray<PluginEditorContext.Choice> = [
 // Vaporisateur's controls area: play mode and unison, the oscillators and noise, filter, LFO and envelope
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui, project, theme} = context
+    const factory = DefaultFactory.of(context)
     const number = (path: string) => parameters.number(path)
     const label = (parameter: PluginEditorContext.Parameter<number>, threshold?: number) => [
         <h3>{parameter.name}</h3>,
-        ui.parameterLabel(parameter, {guide: isDefined(threshold) ? {snap: {threshold}} : undefined})
+        factory.parameterLabel(parameter, {guide: isDefined(threshold) ? {snap: {threshold}} : undefined})
     ]
     const waveformSelector = (parameter: PluginEditorContext.Parameter<number>) => [
         <h3>{parameter.name}</h3>,
-        ui.parameter(ui.radioGroup(parameter, Waveforms, {framed: false, className: "small"}), parameter, {change: false})
+        ui.parameter(factory.radioGroup(parameter, Waveforms, {framed: false, className: "small"}), parameter, {change: false})
     ]
     const display = (paint: Func<Displays.Painting, void>, ...observed: ReadonlyArray<PluginEditorContext.Parameter<number>>) => {
-        const canvas = ui.canvas(painting => paint(Displays.paintingOf(painting)))
+        const canvas = factory.canvas(painting => paint(Displays.paintingOf(painting)))
         observed.forEach(parameter => lifecycle.own(parameter.catchupAndSubscribe(canvas.update)))
         return canvas
     }
@@ -90,7 +92,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                 <div/>
                 <div>
                     <h3>Play-Mode</h3>
-                    {ui.radioGroup(number("voicingMode"), [{value: 0, label: "MONO"}, {value: 1, label: "POLY"}],
+                    {factory.radioGroup(number("voicingMode"), [{value: 0, label: "MONO"}, {value: 1, label: "POLY"}],
                         {framed: false, className: "small"})}
                 </div>
                 <div>{label(number("glideTime"))}</div>

@@ -3,6 +3,7 @@ import {AnimationFrame, Context2d, Html} from "@opendaw/lib-dom"
 import {TAU} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "Display")
 
@@ -14,7 +15,9 @@ type Particle = {
 }
 
 // boxes receding with the decay, narrowed by the bandwidth, particles flying in on the input peaks
-export const Display = ({lifecycle, parameters, ui, theme, project}: PluginEditorContext): HTMLElement => {
+export const Display = (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, theme, project} = context
+    const factory = DefaultFactory.of(context)
     const [bandwidth, decay, damping] = ["bandwidth", "decay", "damping"].map(name => parameters.number(name))
     const peaks = {max: 0.0}
     return (
@@ -29,7 +32,7 @@ export const Display = ({lifecycle, parameters, ui, theme, project}: PluginEdito
                     unitZ: Math.random(),
                     energy: 0.0
                 }))
-                const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+                const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
                     const x1 = actualWidth - padding
                     const y1 = actualHeight - padding
                     const decayValue = decay.getControlledValue()

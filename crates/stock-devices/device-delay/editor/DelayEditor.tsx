@@ -3,17 +3,20 @@ import {isDefined} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "DelayEditor")
 
 // Delay's controls area: the pre-delays of both sides, the delay, cross, filter and feedback, the LFO and the mix
-export default ({parameters, ui}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {parameters} = context
+    const factory = DefaultFactory.of(context)
     const control = (area: string, path: string, name?: string, threshold?: number) => {
         const parameter = parameters.number(path)
         return (
             <div className={Html.buildClassList("control", area)}>
                 <h3>{name ?? parameter.name}</h3>
-                {ui.parameterLabel(parameter, {guide: isDefined(threshold) ? {snap: {threshold}} : undefined})}
+                {factory.parameterLabel(parameter, {guide: isDefined(threshold) ? {snap: {threshold}} : undefined})}
             </div>
         )
     }

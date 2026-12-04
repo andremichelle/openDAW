@@ -3,6 +3,7 @@ import {clamp, isDefined, MutableObservableValue, Option, Optional} from "@opend
 import {Dragging, Events, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {TunerRangeGesture} from "./TunerRangeGesture"
 import {TunerRenderer} from "./TunerRenderer"
 import {TunerRange, TunerTiming, TunerViewState} from "./TunerViewState"
@@ -10,7 +11,9 @@ import {TunerRange, TunerTiming, TunerViewState} from "./TunerViewState"
 const className = Html.adoptStyleSheet(css, "TunerEditor")
 
 // Tuner's controls area: view, display or range, readout and reference above the meter or the pitch history
-export default ({lifecycle, parameters, fields, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, theme, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const enabled = fields.boolean("enabled")
     const reference = parameters.number("reference")
     const view = fields.number("view")
@@ -25,7 +28,7 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
     const range = (): TunerRange => ({center: historyCenter.getValue(), span: historySpan.getValue()})
     const update = () => state.update(performance.now(), enabled.getValue(),
         reference.getControlledValue(), autoFollow.getValue(), range())
-    const display = ui.canvas(canvas => {
+    const display = factory.canvas(canvas => {
         update()
         renderer.paint(canvas, performance.now(), view.getValue() === 1, strobe.getValue(),
             showFrequency.getValue(), reference.getControlledValue())
@@ -83,11 +86,11 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
         }
     }
     const displayHeading: HTMLElement = <h1/>
-    const meterDisplay = ui.radioGroup(strobe, [
+    const meterDisplay = factory.radioGroup(strobe, [
         {value: false, label: "Needle", tooltip: "A marker points at the deviation"},
         {value: true, label: "Strobe", tooltip: "Stripes move while out of tune and stand still in tune"}
     ], {framed: false})
-    const historyDisplay = ui.radioGroup(follow, [
+    const historyDisplay = factory.radioGroup(follow, [
         {value: true, label: "Follow", tooltip: "The note range follows the played note"},
         {value: false, label: "Fixed", tooltip: "Drag to pan and zoom, double-click to follow again"}
     ], {framed: false})
@@ -102,7 +105,7 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
             <div className="controls">
                 <div>
                     <h1>View</h1>
-                    {ui.radioGroup(view, [
+                    {factory.radioGroup(view, [
                         {value: 0, label: "Meter", tooltip: "Deviation from the nearest note"},
                         {value: 1, label: "History", tooltip: "Pitch of the last eight seconds"}
                     ], {framed: false})}
@@ -113,14 +116,14 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
                 </div>
                 <div>
                     <h1>Readout</h1>
-                    {ui.radioGroup(showFrequency, [
+                    {factory.radioGroup(showFrequency, [
                         {value: false, label: "Cents", tooltip: "Deviation in cents"},
                         {value: true, label: "Hz", tooltip: "Frequency in Hertz"}
                     ], {framed: false})}
                 </div>
                 <div>
                     <h1>Reference</h1>
-                    {ui.parameterLabel(reference, {align: "end", flyout: true, automation: false})}
+                    {factory.parameterLabel(reference, {align: "end", flyout: true, automation: false})}
                 </div>
             </div>
             {canvas}

@@ -1,6 +1,7 @@
 import {clamp} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 type Construct = {
     context: PluginEditorContext
@@ -13,14 +14,15 @@ type Construct = {
 // break point moves horizontally, an end moves vertically through zero (flipping the curve's sign), shift
 // = fine.
 export const TubularScalingDisplay = ({context, operator}: Construct) => {
-    const {lifecycle, ui, theme, parameters} = context
+    const {lifecycle, theme, parameters} = context
+    const factory = DefaultFactory.of(context)
     const [breakPoint, leftDepth, rightDepth, leftCurve, rightCurve] = ["breakPoint", "leftDepth", "rightDepth", "leftCurve", "rightCurve"]
         .map(name => parameters.number(`${operator}.${name}`))
     const shape = (curve: number, distance: number): number => {
         const magnitude = curve === 0 || curve === 3 ? distance : (Math.exp(distance * 4.0) - 1.0) / (Math.exp(4.0) - 1.0)
         return curve < 2 ? -magnitude : magnitude
     }
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 3
         const mid = actualHeight / 2
         const amplitude = mid - padding

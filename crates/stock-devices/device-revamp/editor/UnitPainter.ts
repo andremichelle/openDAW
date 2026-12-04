@@ -1,5 +1,6 @@
 import {asDefined, Exec, isNull, Nullable, Procedure} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Scale} from "./Scales"
 
 export class UnitPainter {
@@ -10,13 +11,13 @@ export class UnitPainter {
     #canvas: Nullable<PluginEditorContext.Canvas> = null
     #isResized: boolean = true
 
-    constructor(ui: PluginEditorContext.UI,
+    constructor(factory: DefaultFactory,
                 xAxis: Scale,
                 yAxis: Scale,
                 render: Procedure<UnitPainter>) {
         this.#xAxis = xAxis
         this.#yAxis = yAxis
-        this.#display = ui.canvas(canvas => {
+        this.#display = factory.canvas(canvas => {
             const previous = this.#canvas
             this.#isResized = isNull(previous) || previous.width !== canvas.width || previous.height !== canvas.height
                 || previous.devicePixelRatio !== canvas.devicePixelRatio

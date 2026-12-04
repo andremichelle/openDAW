@@ -5,6 +5,7 @@ import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
 
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Euclid} from "./Euclid"
 import {EuclidClipboard} from "./EuclidClipboard"
 import {EuclidRhythm} from "./EuclidRhythm"
@@ -29,6 +30,7 @@ type Tracked = {
 // Euclid's controls area: the pattern tiles, the circle of the selected lane, the lanes and the selected lane's rhythm
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, box, parameters, fields, ui, theme, project, boxes, clipboard, shortcuts, edit, mark} = context
+    const factory = DefaultFactory.of(context)
     const pattern = parameters.number("pattern")
     const length = parameters.number("length")
     const rate = parameters.number("rate")
@@ -91,14 +93,14 @@ export default (context: PluginEditorContext): HTMLElement => {
     )
     const at = (column: int, row: int): Array<string> => [`column-${column}`, `row-${row}`]
     const parameter = (caption: string, field: PluginEditorContext.Parameter<number>, area: string): HTMLElement =>
-        control(caption, ui.parameterLabel(field), area)
+        control(caption, factory.parameterLabel(field), area)
     const numberIn = (text: string): Optional<number> => {
         const match = /-?\d+(?:[.,]\d+)?/.exec(text)
         return isDefined(match) ? parseFloat(match[0].replace(",", ".")) : undefined
     }
     const value = (min: number, max: number, step: number, print: (value: number) => readonly [string, string],
                    get: () => number, set: (value: number) => void, parse = numberIn): HTMLElement =>
-        ui.valueLabel({min, max, step, print, parse, get, set, available: () => lane().nonEmpty()}, observe)
+        factory.valueLabel({min, max, step, print, parse, get, set, available: () => lane().nonEmpty()}, observe)
     const integer = (value: number): readonly [string, string] => [String(Math.round(value)), ""]
     const percent = (value: number): readonly [string, string] => [String(Math.round(value * 100)), "%"]
     const fromPercent = (text: string): Optional<number> => {
@@ -112,7 +114,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         value(min, 1, 0.01, percent, () => lane().mapOr(each => pick(laneOf(each)).getValue(), 0),
             next => lane().ifSome(each => pick(laneOf(each)).setValue(next)), fromPercent)
     const choice = (names: ReadonlyArray<string>, field: () => Option<NumberField>): HTMLElement =>
-        ui.choiceLabel({
+        factory.choiceLabel({
             names, get: () => field().mapOr(each => each.getValue(), 0),
             set: index => field().ifSome(each => each.setValue(index)),
             available: () => lane().nonEmpty()
@@ -128,7 +130,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             checked: lane().mapOr(each => Math.floor(laneOf(each).note.getValue() / 12) === octave, false),
             children: () => Arrays.create(index => octave * 12 + index, 12).filter(note => note < 128).map(noteEntry)
         })
-        return ui.valueMenu(() => lane().mapOr(each => labelOf(laneOf(each).note.getValue()), "–"),
+        return factory.valueMenu(() => lane().mapOr(each => labelOf(laneOf(each).note.getValue()), "–"),
             () => Arrays.create(octave => octaveEntry(octave), 11), observe)
     }
     const factor = (): number => Euclid.GlobalFactors[rate.getValue()] ?? 1
@@ -430,7 +432,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         })
     }
     let playing: int = -1
-    const display = ui.canvas(({context: graphics, width, height}) => {
+    const display = factory.canvas(({context: graphics, width, height}) => {
         graphics.clearRect(0, 0, width, height)
         lane().ifSome(each => {
             const rhythm = rhythmOf(each, edited)
@@ -463,7 +465,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             {tiles}
             {parameter("Length", length, "length")}
             {parameter("Rate", rate, "rate")}
-            {control("Groove", ui.grooveMenu(() => grooveOf(edited), observe), "groove")}
+            {control("Groove", factory.grooveMenu(() => grooveOf(edited), observe), "groove")}
             <header>{display.element}</header>
             {head("LANES", "lanes")}
             <div className="lanes-area">

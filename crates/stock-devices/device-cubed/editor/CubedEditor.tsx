@@ -3,6 +3,7 @@ import {DefaultObservableValue, int, ValueGuide} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CubedActions} from "./CubedActions"
 import {PatternControls} from "./PatternControls"
 import {PatternGrid} from "./PatternGrid"
@@ -12,14 +13,15 @@ const className = Html.adoptStyleSheet(css, "CubedEditor")
 // Cubed's controls area: the waveform and the knobs, the pattern controls and the step grid
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui} = context
-    const knob = (path: string, guide?: ValueGuide.Options) => ui.knob(parameters.number(path), {guide, color: "black"})
+    const factory = DefaultFactory.of(context)
+    const knob = (path: string, guide?: ValueGuide.Options) => factory.knob(parameters.number(path), {guide, color: "black"})
     const waveform = parameters.number("waveform")
     const stepRange = lifecycle.own(new DefaultObservableValue<int>(16))
     const element: HTMLElement = (
         <div className={className}>
             <div className="controls">
                 <div className="waveform">
-                    {ui.parameter(ui.radioGroup(waveform, [
+                    {ui.parameter(factory.radioGroup(waveform, [
                         {value: 0, label: "Sawtooth", icon: "Sawtooth"},
                         {value: 1, label: "Square", icon: "Square"}
                     ], {framed: false, landscape: true, activeColor: "orange"}), waveform, {change: false})}

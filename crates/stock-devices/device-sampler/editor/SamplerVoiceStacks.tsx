@@ -1,5 +1,6 @@
 import {int, isDefined, isNull, Optional, panic} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {SamplerDevice} from "./SamplerDevice"
 import {SamplerModulation} from "./SamplerModulation"
 import {SamplerStacks} from "./SamplerStacks"
@@ -13,9 +14,11 @@ export namespace SamplerVoiceStacks {
     }
 
     // the rate of an LFO: hertz, or the note length it snaps to at the project tempo while synced
-    const rateControl = ({lifecycle, ui, project}: PluginEditorContext, rate: PluginEditorContext.Parameter<number>,
+    const rateControl = (context: PluginEditorContext, rate: PluginEditorContext.Parameter<number>,
                          sync: PluginEditorContext.Parameter<boolean>): HTMLElement => {
-        const control = ui.parameterLabel(rate, {align: "end", flyout: true})
+        const {lifecycle, project} = context
+        const factory = DefaultFactory.of(context)
+        const control = factory.parameterLabel(rate, {align: "end", flyout: true})
         const found = control.querySelector("label")
         const label: HTMLLabelElement = isNull(found) ? panic("rate control without label") : found
         const update = (): void => {

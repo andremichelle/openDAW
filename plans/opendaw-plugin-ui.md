@@ -255,16 +255,19 @@ chooses and shows all four, so each one is decomposed and tested in a frame (pha
 Each phase keeps the studio working and every stock editor identical (Chrome DOM compare of every editor against
 dev, as in the device moves).
 
-1. **Interfaces.** `Parameter`, `Value`, `Pointer`, `Box` in `PluginEditorContext`, the studio passes its objects.
+1. ~~**Interfaces.** `Parameter`, `Value`, `Pointer`, `Box` in `PluginEditorContext`, the studio passes its objects.
    Sampler, Euclid and openDrum move off `targetVertex`, `pointerHub`, `address` and `delete` (section 6.2), the
    audio file release becomes a host service. Acceptance: editors compile against the interfaces only, tests and
-   DOM compare unchanged.
-2. **Behaviour.** `parameter`, `toggle`, `choice`, `menu` and the overlay methods at coordinates. The studio builds
+   DOM compare unchanged.~~
+2. ~~**Behaviour.** `parameter`, `toggle`, `choice`, `menu` and the overlay methods at coordinates. The studio builds
    them from AutomationControl and RelativeUnitValueDragging. Acceptance: a test editor with its own elements gets
-   drag, menu, MIDI learn and flyout.
-3. **DefaultFactory.** The package of section 8, the 20 factory methods rebuilt as DefaultFactory functions on top
-   of the behaviour, the stock editors switch from `ui.knob(...)` to `DefaultFactory.knob(context, ...)`. The factory
-   methods leave `ui`. Acceptance: DOM compare identical for all 46 editors.
+   drag, menu, MIDI learn and flyout.~~
+3. ~~**DefaultFactory.** The package of section 8, the 20 factory methods rebuilt as DefaultFactory functions on top
+   of the behaviour, the stock editors switch from `ui.knob(...)` to `factory.knob(...)` with
+   `const factory = DefaultFactory.of(context)`. The factory methods leave `ui`, the context gains `isParameter`,
+   `isValue`, `grooveEntries` and `grooveName`. The moved components reach the studio's overlays (tooltips, value
+   flyout, text input, wheel preference) through `UiHost`, which the studio installs at boot. Acceptance: DOM compare
+   identical for all 46 editors.~~
 4. **Frame transport.** The runtime in a sandboxed frame: replica, edits, gestures, overlays at coordinates, pushed
    values and streams, mirrored key, chord and tempo data, keys, clipboard, drag forwarding. Acceptance: Fold,
    Waveshaper and Euclid run in a frame on dev with the same editor source and behave as in the DOM.
@@ -294,3 +297,5 @@ Phase 4 is step 9 of plans/opendaw-plugins.md (sandboxed editors). Phases 1 to 3
 2. The factory methods leave `ui` entirely (phase 3), no thin wrappers.
 3. Key track, chord track and tempo map are mirrored into a frame, `keyAt`, `chordAt` and `tempoAt` stay synchronous.
 4. The four studio panels are built right after phase 4, in a sandboxed example plugin that chooses and shows them.
+5. The moved components reach overlays through a host registry (`UiHost`), the studio installs its own, a frame's
+   runtime installs one that sends coordinates.

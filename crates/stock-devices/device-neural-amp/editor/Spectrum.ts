@@ -1,5 +1,6 @@
 import {int, isNull, linear, Nullable} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const MinFrequency = 20
 const MaxFrequency = 20000
@@ -11,9 +12,11 @@ const gainToDb = (gain: number): number => Math.log(gain) / LogDb
 
 // The amp's output spectrum (live stream key 0xFFF) on 20 Hz to 20 kHz and -60 to -3 dB, filled below the curve
 export namespace Spectrum {
-    export const create = ({lifecycle, ui, project, theme}: PluginEditorContext): HTMLCanvasElement => {
+    export const create = (context: PluginEditorContext): HTMLCanvasElement => {
+        const {lifecycle, project, theme} = context
+        const factory = DefaultFactory.of(context)
         const holder: { spectrum: Nullable<Float32Array> } = {spectrum: null}
-        const display = ui.canvas(({context, width, height}) => {
+        const display = factory.canvas(({context, width, height}) => {
             const {spectrum} = holder
             if (isNull(spectrum)) {return}
             context.clearRect(0, 0, width, height)

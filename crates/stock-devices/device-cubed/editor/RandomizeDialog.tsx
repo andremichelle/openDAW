@@ -13,6 +13,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {CubedContour, CubedRandomize, CubedRandomizeOptions} from "./CubedRandomize"
 
 const className = Html.adoptStyleSheet(css, "CubedRandomizeDialog")
@@ -44,7 +45,9 @@ export namespace RandomizeDialog {
                     close()
                 }}
             ]
-        }, ({lifecycle, ui}) => {
+        }, dialog => {
+            const {lifecycle} = dialog
+            const factory = DefaultFactory.of(dialog)
             const root = lifecycle.own(new DefaultObservableValue<int>(options.root))
             const scale = lifecycle.own(new DefaultObservableValue<string>(options.scale.name))
             const octave = lifecycle.own(new DefaultObservableValue<int>(options.octave))
@@ -74,33 +77,33 @@ export namespace RandomizeDialog {
             })
             const percentInput = (model: MutableObservableValue<number>) => (
                 <div className="percent">
-                    {ui.numberInput(model, {strings: Percent, step: 0.05, guard: value => clamp(Math.round(value * 100) / 100, 0.0, 1.0)})}
+                    {factory.numberInput(model, {strings: Percent, step: 0.05, guard: value => clamp(Math.round(value * 100) / 100, 0.0, 1.0)})}
                     <span className="unit">%</span>
                 </div>
             )
-            const checkbox = (model: MutableObservableValue<boolean>, tooltip?: string) => ui.checkbox(model, {icon: "Checkbox"},
+            const checkbox = (model: MutableObservableValue<boolean>, tooltip?: string) => factory.checkbox(model, {icon: "Checkbox"},
                 {color: "shadow", activeColor: "orange", framed: true, pointer: false, tooltip})
             return (
                 <div className={className}>
                     <span>Root</span>
                     <div className="wide">
-                        {ui.radioGroup(root, MidiKeys.Names.English.map((name, value) => ({value, label: name})), {framed: false})}
+                        {factory.radioGroup(root, MidiKeys.Names.English.map((name, value) => ({value, label: name})), {framed: false})}
                     </div>
                     <span>Scale</span>
                     <div className="scale">
-                        {ui.dropDown(scale, MidiKeys.StockScales.map(({name}) => name), {width: "7.5em", framed: false})}
+                        {factory.dropDown(scale, MidiKeys.StockScales.map(({name}) => name), {width: "7.5em", framed: false})}
                     </div>
                     <span>Project Key</span>
                     {checkbox(followKey, "Root and Scale follow the key at the play position")}
                     <span>Contour</span>
-                    {ui.radioGroup(contour, CubedRandomize.Contours.map((value, index) => ({value: index, label: ContourLabels[value]})),
+                    {factory.radioGroup(contour, CubedRandomize.Contours.map((value, index) => ({value: index, label: ContourLabels[value]})),
                         {framed: false})}
                     <span>Octave</span>
-                    {ui.numberInput(octave, {guard: value => clamp(Math.round(value), 0, 7)})}
+                    {factory.numberInput(octave, {guard: value => clamp(Math.round(value), 0, 7)})}
                     <span>Spanning</span>
-                    {ui.numberInput(octaves, {guard: value => clamp(Math.round(value), 1, 4)})}
+                    {factory.numberInput(octaves, {guard: value => clamp(Math.round(value), 1, 4)})}
                     <span>Motif</span>
-                    {ui.radioGroup(motif, CubedRandomize.Motifs.map(value => ({value, label: value === 0 ? "Off" : String(value)})),
+                    {factory.radioGroup(motif, CubedRandomize.Motifs.map(value => ({value, label: value === 0 ? "Off" : String(value)})),
                         {framed: false})}
                     <span>Density</span>
                     {percentInput(density)}

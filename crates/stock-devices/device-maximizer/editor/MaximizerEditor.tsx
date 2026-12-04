@@ -3,6 +3,7 @@ import {Arrays} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Meters} from "./Meters"
 
 const className = Html.adoptStyleSheet(css, "MaximizerEditor")
@@ -11,7 +12,9 @@ const className = Html.adoptStyleSheet(css, "MaximizerEditor")
 const Markers = Arrays.create(index => ({long: (3 - index) % 3 === 0, decibel: 3 - index}), 28)
 
 // Maximizer's controls area: input, reduction and output meters, lookahead and the threshold slider
-export default ({lifecycle, parameters, fields, ui, theme, project, edit}: PluginEditorContext): HTMLElement => {
+export default (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, fields, theme, project, edit} = context
+    const factory = DefaultFactory.of(context)
     const lookahead = fields.boolean("lookahead")
     // the peak broadcasts: [peakL, peakR, rmsL, rmsR]
     const inputPeaks = new Float32Array(4)
@@ -31,7 +34,7 @@ export default ({lifecycle, parameters, fields, ui, theme, project, edit}: Plugi
         <div className={className}>
             <Meters lifecycle={lifecycle} theme={theme} inputPeaks={inputPeaks} outputPeaks={outputPeaks} reduction={reduction}/>
             {lookaheadButton}
-            <div className="slider-section">{ui.volumeSlider(parameters.number("threshold"), {markers: Markers})}</div>
+            <div className="slider-section">{factory.volumeSlider(parameters.number("threshold"), {markers: Markers})}</div>
         </div>
     )
 }

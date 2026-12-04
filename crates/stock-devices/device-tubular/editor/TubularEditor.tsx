@@ -3,6 +3,7 @@ import {DefaultObservableValue, EmptyExec, int, Option, Terminable, tryCatch} fr
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Files, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Dx7Sysex} from "./Dx7Sysex"
 import {TubularAlgorithmDisplay} from "./TubularAlgorithmDisplay"
 import {TubularAudition} from "./TubularAudition"
@@ -29,6 +30,7 @@ const selectedTab = new DefaultObservableValue<int>(0)
 // Tubular's controls area: the section tabs with the algorithm miniature, the selected section
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui} = context
+    const factory = DefaultFactory.of(context)
     const cartridges = TubularCartridges.load()
     cartridges.catch((error: unknown) => console.warn(error))
     const sections: Record<string, (scope: PluginEditorContext, index: int) => HTMLElement> = {
@@ -52,7 +54,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     }
     const tabs: ReadonlyArray<HTMLElement> = Tabs.map(({label, group, icon}, index) => {
         const element: HTMLElement = (
-            <div className={`tab ${group}`}>{icon === undefined ? <span>{String(index - FirstOperatorTab + 1)}</span> : ui.icon(icon)}</div>
+            <div className={`tab ${group}`}>{icon === undefined ? <span>{String(index - FirstOperatorTab + 1)}</span> : factory.icon(icon)}</div>
         )
         lifecycle.ownAll(
             Events.subscribe(element, "click", () => selectedTab.setValue(index)),

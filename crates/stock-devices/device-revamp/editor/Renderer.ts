@@ -1,6 +1,7 @@
 import {int, isDefined, isNull, linear, Nullable, Optional} from "@opendaw/lib-std"
 import {gainToDb, LowBandAnalyser} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Bell, BellParameters, CurveRenderer, HighPass, HighShelf, LowPass, LowShelf, Parameters, PassParameters, ShelfParameters} from "./Curves"
 import {ColorSets, curveSampleRate} from "./constants"
 import {Scale} from "./Scales"
@@ -64,9 +65,10 @@ export const plotSpectrum = (context: CanvasRenderingContext2D,
     context.fill(path2D)
 }
 
-export const createCurveRenderer = ({lifecycle, parameters, ui}: PluginEditorContext,
+export const createCurveRenderer = (editor: PluginEditorContext,
                                     xAxis: Scale,
                                     yAxis: Scale): HTMLCanvasElement => {
+    const {lifecycle, parameters} = editor
     const band = (name: string): Parameters => ({
         enabled: parameters.boolean(`${name}.enabled`),
         frequency: parameters.number(`${name}.frequency`)
@@ -84,7 +86,7 @@ export const createCurveRenderer = ({lifecycle, parameters, ui}: PluginEditorCon
         new LowPass(pass("lowPass"), ColorSets[6], curveSampleRate)
     ]
     const state: { responseArrays: Nullable<[Float32Array, Float32Array, Float32Array]> } = {responseArrays: null}
-    const canvasPainter = new UnitPainter(ui, xAxis, yAxis, painter => {
+    const canvasPainter = new UnitPainter(DefaultFactory.of(editor), xAxis, yAxis, painter => {
         if (isNull(state.responseArrays) || state.responseArrays[0].length !== painter.actualWidth) {
             const n = Math.ceil(painter.actualWidth)
             state.responseArrays = [new Float32Array(n), new Float32Array(n), new Float32Array(n)]

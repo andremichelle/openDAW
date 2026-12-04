@@ -4,18 +4,21 @@ import {Arrays, TAU} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {TidalComputer} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "Display")
 
 // the modulation curve of both channels over one cycle and its surroundings, dots at the playing phase
-export const Display = ({lifecycle, parameters, ui, theme, project}: PluginEditorContext): HTMLElement => {
+export const Display = (context: PluginEditorContext): HTMLElement => {
+    const {lifecycle, parameters, theme, project} = context
+    const factory = DefaultFactory.of(context)
     const computer = new TidalComputer()
     const [depth, slope, symmetry, offset, channelOffset] = ["depth", "slope", "symmetry", "offset", "channelOffset"]
         .map(name => parameters.number(name))
     const state = {processorPhase: 0.0}
     const uMin = -0.5
     const uMax = 1.5
-    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
+    const display = factory.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const processorPhase = state.processorPhase
         const fullOffset = offset.getControlledValue() / 360.0
         const channelPhase: number = channelOffset.getControlledValue() / 360.0
