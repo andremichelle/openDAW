@@ -1,6 +1,5 @@
 import {DelayDeviceBox} from "./audio-effects/DelayDeviceBox"
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
-import {RevampDeviceBox} from "./audio-effects/RevampDeviceBox"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
@@ -24,7 +23,6 @@ import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
 import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
 import {SamplerGroupBox} from "./instruments/SamplerGroupBox"
 import {SamplerModulationBox} from "./instruments/SamplerModulationBox"
-import {ZeitgeistDeviceBox} from "./midi-effects/ZeitGeistDeviceBox"
 import {UnknownAudioEffectDevice} from "./audio-effects/UnknownAudioEffectDevice"
 import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
 import {SoundfontDeviceBox} from "./instruments/SoundfontDeviceBox"
@@ -71,7 +69,6 @@ export const DeviceDefinitions = [
     ModularDeviceBox,
     MasteringDeviceBox,
     DelayDeviceBox,
-    RevampDeviceBox,
     VaporisateurDeviceBox,
     MIDIOutputDeviceBox,
     MIDIOutputBox,
@@ -99,7 +96,6 @@ export const DeviceDefinitions = [
     SamplerModulationBox,
     TapeDeviceBox,
     ArpeggioDeviceBox,
-    ZeitgeistDeviceBox,
     NeuralAmpDeviceBox,
     WclapDeviceBox,
     WclapParameterBox,

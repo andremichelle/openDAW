@@ -30,10 +30,11 @@ export namespace SchemaParameters {
         | {
         readonly type: "number", readonly field: PrimitiveField<number, PointerTypes>, readonly valueMapping: ValueMapping<number>
         readonly stringMapping: StringMapping<number>, readonly name: string, readonly anchor: Optional<number>
+        readonly reset: Optional<number>
     }
         | {
         readonly type: "boolean", readonly field: BooleanField<PointerTypes>, readonly valueMapping: ValueMapping<boolean>
-        readonly stringMapping: StringMapping<boolean>, readonly name: string
+        readonly stringMapping: StringMapping<boolean>, readonly name: string, readonly reset: Optional<boolean>
     }
 
     export const describe = (box: SchemaBox): ReadonlyArray<Description> => collect(box.record(), box.schema.class.fields, "")
@@ -53,15 +54,23 @@ export namespace SchemaParameters {
     export const toggle = ({switches}: Parameters, name: string): AutomatableParameterFieldAdapter<boolean> =>
         Option.wrap(switches.find(({field}) => field.fieldName === name)).unwrap(`no boolean parameter '${name}'`)
 
+    // a plugin's parameter of a field anywhere in its box (a nested band's "highPass.frequency")
+    export const knobOf = ({knobs}: Parameters, field: Field): AutomatableParameterFieldAdapter<number> =>
+        Option.wrap(knobs.find(knob => knob.field === field)).unwrap(`'${field.fieldName}' is no number parameter`)
+
+    export const toggleOf = ({switches}: Parameters, field: Field): AutomatableParameterFieldAdapter<boolean> =>
+        Option.wrap(switches.find(toggle => toggle.field === field)).unwrap(`'${field.fieldName}' is no boolean parameter`)
+
     export const create = (set: ParameterAdapterSet, box: SchemaBox): Parameters => {
         const knobs: Array<AutomatableParameterFieldAdapter<number>> = []
         const switches: Array<AutomatableParameterFieldAdapter<boolean>> = []
         describe(box).forEach(description => {
             if (description.type === "boolean") {
-                switches.push(set.createParameter(description.field, description.valueMapping, description.stringMapping, description.name))
+                switches.push(set.createParameter(description.field, description.valueMapping, description.stringMapping, description.name,
+                    undefined, description.reset))
             } else {
                 knobs.push(set.createParameter(description.field, description.valueMapping, description.stringMapping,
-                    description.name, description.anchor))
+                    description.name, description.anchor, description.reset))
             }
         })
         return {knobs, switches}
@@ -100,16 +109,19 @@ export namespace SchemaParameters {
     }
 
     const descriptionOf = (field: Field, schema: Described, prefix: string): Option<Description> => {
+        if (field.deprecated) {return Option.None}
         if (schema.type === "boolean" && field instanceof BooleanField && automatable(schema.pointerRules)) {
+            const reset = schema.parameter?.reset
             return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping: StringMapping.bool,
-                name: nameOf(schema, schema.parameter, prefix)})
+                name: nameOf(schema, schema.parameter, prefix), reset: typeof reset === "boolean" ? reset : undefined})
         }
         if (schema.type === "float32" && field instanceof Float32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
             checkFloat(schema.name, schema.constraints, parameter)
             return floatMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: floatFormat(schema.constraints, schema.unit, parameter),
-                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
+                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
+                reset: typeof parameter?.reset === "number" ? parameter.reset : undefined
             }))
         }
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
@@ -119,7 +131,8 @@ export namespace SchemaParameters {
             }
             return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping),
-                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
+                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
+                reset: typeof parameter?.reset === "number" ? parameter.reset : undefined
             }))
         }
         return Option.None

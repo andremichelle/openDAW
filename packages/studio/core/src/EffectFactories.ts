@@ -1,35 +1,9 @@
 import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
-import {
-    ArpeggioDeviceBox,
-    AudioUnitBox,
-    PlayfieldDeviceBox,
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    AudioFxBundlerBox,
-    MidiFxBundlerBox,
-    DelayDeviceBox,
-    FrequencySplitBox,
-    MidSideCompositeBox,
-    ModularAudioInputBox,
-    ModularAudioOutputBox,
-    ModularBox,
-    ModularDeviceBox,
-    ModuleConnectionBox,
-    NeuralAmpDeviceBox,
-    WclapDeviceBox,
-    WclapMidiEffectBox,
-    RevampDeviceBox,
-    StereoCompositeBox,
-    AudioSinkDeviceBox,
-    SpielwerkDeviceBox,
-    WerkstattDeviceBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, DelayDeviceBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
-import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
 export namespace EffectFactories {
     // the engine's distributor maps the fixed entries by index
@@ -136,23 +110,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "ZeitgeistDeviceBox",
-        create: (
-            {boxGraph, rootBoxAdapter},
-            hostField,
-            index
-        ): ZeitgeistDeviceBox => {
-            const shuffleBox = rootBoxAdapter.groove.box
-            return ZeitgeistDeviceBox.create(
-                boxGraph,
-                UUID.generate(),
-                (box) => {
-                    box.label.setValue("Zeitgeist")
-                    box.groove.refer(shuffleBox)
-                    box.index.setValue(index)
-                    box.host.refer(hostField)
-                }
-            )
-        }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ZeitgeistDeviceBox", hostField, index, "Zeitgeist", {groove: rootBoxAdapter.groove.box})
     }
 
     export const Spielwerk: EffectFactory = {
@@ -330,12 +289,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "RevampDeviceBox",
-        create: ({boxGraph}, hostField, index): RevampDeviceBox =>
-            RevampDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                EffectParameterDefaults.defaultRevampDeviceBox(box)
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", hostField, index, "Revamp", {groove: rootBoxAdapter.groove.box})
     }
 
     export const NeuralAmp: EffectFactory = {

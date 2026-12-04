@@ -1,6 +1,5 @@
 import {Box, BoxGraph, Field} from "@opendaw/lib-box"
 import {isDefined, Maybe, UUID} from "@opendaw/lib-std"
-import {Pointers} from "@opendaw/studio-enums"
 import {
     BoxIO,
     BoxVisitor,
@@ -53,7 +52,7 @@ const copyCollection = (boxGraph: BoxGraph<BoxIO.TypeMap>, source: ValueEventCol
 }
 
 // Must run inside a transaction. Collections shared with other targets are copied before rewriting.
-export const migrateAutomation = <P extends Pointers>(boxGraph: BoxGraph<BoxIO.TypeMap>, target: Field<P>,
+export const migrateAutomation = (boxGraph: BoxGraph<BoxIO.TypeMap>, target: Field,
                                                      map: (unit: number) => number): void => {
     const owners: Array<Owner> = target.pointerHub.incoming()
         .map(pointer => asTrack(pointer.box))

@@ -48,7 +48,8 @@ const typeOf = (field: Json): string | undefined => {
             return typeof length === "number" ? Array.from({length}, (_, index) => String(index)).join(" | ") : "int"
         }
         case "pointer": return field.pointerType === "SideChain" ? "Nullable<SideChainSource>"
-            : field.pointerType === "AudioFile" ? "Nullable<Sample>" : undefined
+            : field.pointerType === "AudioFile" ? "Nullable<Sample>"
+                : field.pointerType === "Groove" ? "Nullable<AnyGroove>" : undefined
         case "array": {
             const element = typeOf(object(field.element))
             const primitive = ["int32", "float32", "boolean", "string"].includes(String(object(field.element).type))
@@ -58,7 +59,8 @@ const typeOf = (field: Json): string | undefined => {
     }
 }
 
-// a plugin with a script module brings its declarations (script/script.d.ts), they replace the generated ones
+// a plugin with a script module or with nested objects brings its declarations (script/script.d.ts), they replace the
+// generated ones
 export type PluginFiles = { readonly manifest: unknown, readonly schema: unknown, readonly declarations?: string }
 
 // every stock plugin with a schema: its manifest and its schema
@@ -71,8 +73,10 @@ export const readPlugins = (stockDevices: string = STOCK_DEVICES): ReadonlyArray
         // schema.json lists the plugin's box types, the device box is the one the manifest names
         const schema = Array.isArray(list) ? list.find(box => object(object(box).class).name === manifest.boxType) : undefined
         const declarationsFile = path.join(folder, "script", "script.d.ts")
-        if (typeof manifest.script !== "string") {return {manifest, schema}}
-        if (!existsSync(declarationsFile)) {throw new Error(`${String(manifest.id)}: a script module needs script/script.d.ts`)}
+        if (!existsSync(declarationsFile)) {
+            if (typeof manifest.script === "string") {throw new Error(`${String(manifest.id)}: a script module needs script/script.d.ts`)}
+            return {manifest, schema}
+        }
         return {manifest, schema, declarations: readFileSync(declarationsFile, "utf8").trim()}
     })
 
@@ -83,7 +87,7 @@ const pluginsOf = (files: ReadonlyArray<PluginFiles>) => files
 
 // a parameter can name itself for scripts when its field name is taken (a field "key" next to the device's key)
 const scriptNameOf = (field: Json): string => {
-    const script = field.type === "pointer" ? field.script : object(field.parameter).script
+    const script = field.type === "pointer" || field.type === "array" ? field.script : object(field.parameter).script
     return typeof script === "string" ? script : identifierOf(String(field.name))
 }
 
@@ -91,19 +95,20 @@ const scriptNameOf = (field: Json): string => {
 const scriptFieldsOf = (schema: Json): ReadonlyArray<{ readonly name: string, readonly type: string, readonly field: Json }> =>
     Object.entries(object(object(schema.class).fields))
         .map(([fieldKey, value]) => ({fieldKey: Number(fieldKey), field: object(value)}))
-        .filter(({field}) => !COMMON.has(String(field.name)) && field.deprecated !== true && typeOf(field) !== undefined)
+        .filter(({field}) => !COMMON.has(String(field.name)) && field.deprecated !== true && field.script !== false && typeOf(field) !== undefined)
         .sort((a, b) => a.fieldKey - b.fieldKey)
         .map(({field}) => ({name: scriptNameOf(field), type: String(typeOf(field)), field}))
 
 const isDefinedType = (type: string | undefined): type is string => type !== undefined
 // a list of values is read-only, its elements are set one by one
-const memberOf = (name: string, type: string): string => type.startsWith("ReadonlyArray<") ? `readonly ${name}: ${type}` : `${name}: ${type}`
+const memberOf = (name: string, type: string): string =>
+    type.startsWith("ReadonlyArray<") || type === "Nullable<AnyGroove>" ? `readonly ${name}: ${type}` : `${name}: ${type}`
 const numberTypesIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> => [
     ...["bipolar", "float", "int", "unitValue"].filter(type => texts.some(text => text.includes(`: ${type}\n`) || text.includes(`<${type}>`))),
     ...(texts.some(text => text.includes(": Nullable<")) ? ["Nullable"] : [])
 ]
 const sideChainIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> =>
-    ["Sample", "SideChainSource"].filter(name => texts.some(text => new RegExp(`\\b${name}\\b`).test(text)))
+    ["AnyGroove", "Sample", "SideChainSource"].filter(name => texts.some(text => new RegExp(`\\b${name}\\b`).test(text)))
 
 // the typed facades of the stock plugins of a kind: the generic facade binds the fields at runtime, each class only
 // states the types its declaration promises, a plugin with a script module takes every declared member
@@ -197,7 +202,7 @@ export const renderPluginApi = (files: ReadonlyArray<PluginFiles> = readPlugins(
         ""
     ])
     const numbers = numberTypesIn(interfaces)
-    const apiTypes = ["AudioEffect", "DeepPartial", "MIDIEffect", "Sample", "SideChainSource"]
+    const apiTypes = ["AnyGroove", "AudioEffect", "DeepPartial", "MIDIEffect", "Sample", "SideChainSource"]
         .filter(name => interfaces.some(text => new RegExp(`\\b${name}\\b`).test(text)))
     return [
         "// @generated by scripts/generate-plugin-api.ts from crates/stock-devices/*/plugin.json and schema.json, do not edit.",

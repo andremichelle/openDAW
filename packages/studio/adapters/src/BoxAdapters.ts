@@ -13,113 +13,9 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {Box, PlaceholderBox, SchemaBox, Update} from "@opendaw/lib-box"
-import {
-    ArpeggioDeviceBox,
-    AudioBusBox,
-    ApparatDeviceBox,
-    AudioClipBox,
-    AudioFileBox,
-    AudioPitchStretchBox,
-    AudioSignalsmithBox,
-    AudioSinkDeviceBox,
-    AudioRegionBox,
-    AudioTimeStretchBox,
-    AudioUnitBox,
-    AuxSendBox,
-    BoxVisitor,
-    DelayDeviceBox,
-    DeviceInterfaceKnobBox,
-    GrooveShuffleBox,
-    GrooveFunctionBox,
-    GrooveRandomBox,
-    GrooveStackBox,
-    GrooveOffsetBox,
-    GrooveStackEntryBox,
-    LfoModulatorBox,
-    StepsModulatorBox,
-    MacroModulatorBox,
-    RandomModulatorBox,
-    ModulationBox,
-    MarkerBox,
-    KeyEventBox,
-    ChordEventBox,
-    NeonDeviceBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumSnareDeviceBox,
-    TubularDeviceBox,
-    SurgeonDeviceBox,
-    MasteringDeviceBox,
-    MIDIOutputDeviceBox,
-    ModularAudioInputBox,
-    ModularAudioOutputBox,
-    ModularBox,
-    ModularDeviceBox,
-    ModuleConnectionBox,
-    ModuleDelayBox,
-    ModuleGainBox,
-    ModuleMultiplierBox,
-    NanoDeviceBox,
-    SamplerDeviceBox,
-    SamplerZoneBox,
-    SamplerGroupBox,
-    SamplerModulationBox,
-    NeuralAmpDeviceBox,
-    WclapDeviceBox,
-    WclapMidiEffectBox,
-    WclapInstrumentBox,
-    NeuralAmpModelBox,
-    NoteClipBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    AudioEffectCompositeBox,
-    AudioFxBundlerBox,
-    MidiFxBundlerBox,
-    FxBundlerMacroBox,
-    FxBundlerMappingBox,
-    AudioEffectCompositeCellBox,
-    InstrumentCompositeBox,
-    InstrumentCompositeCellBox,
-    PlayfieldDeviceBox,
-    PlayfieldSampleBox,
-    StereoCompositeBox,
-    FrequencySplitBox,
-    MidSideCompositeBox,
-    RevampDeviceBox,
-    RootBox,
-    SignatureEventBox,
-    SoundfontDeviceBox,
-    SoundfontFileBox,
-    SpielwerkDeviceBox,
-    TapeDeviceBox,
-    TimelineBox,
-    TrackBox,
-    TransientMarkerBox,
-    UnknownAudioEffectDeviceBox,
-    UnknownMidiEffectDeviceBox,
-    ValueClipBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox,
-    CubedDeviceBox,
-    KorpusDeviceBox,
-    GuitarDeviceBox,
-    VaporisateurDeviceBox,
-    WarpMarkerBox,
-    WerkstattDeviceBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioBusBox, ApparatDeviceBox, AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioSignalsmithBox, AudioSinkDeviceBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, AuxSendBox, BoxVisitor, DelayDeviceBox, DeviceInterfaceKnobBox, GrooveShuffleBox, GrooveFunctionBox, GrooveRandomBox, GrooveStackBox, GrooveOffsetBox, GrooveStackEntryBox, LfoModulatorBox, StepsModulatorBox, MacroModulatorBox, RandomModulatorBox, ModulationBox, MarkerBox, KeyEventBox, ChordEventBox, NeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumPercDeviceBox, OpenDrumBellDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumShakerDeviceBox, OpenDrumHatDeviceBox, OpenDrumRimDeviceBox, OpenDrumTomDeviceBox, OpenDrumClapDeviceBox, OpenDrumSnareDeviceBox, TubularDeviceBox, SurgeonDeviceBox, MasteringDeviceBox, MIDIOutputDeviceBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, ModuleDelayBox, ModuleGainBox, ModuleMultiplierBox, NanoDeviceBox, SamplerDeviceBox, SamplerZoneBox, SamplerGroupBox, SamplerModulationBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapMidiEffectBox, WclapInstrumentBox, NeuralAmpModelBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, FxBundlerMacroBox, FxBundlerMappingBox, AudioEffectCompositeCellBox, InstrumentCompositeBox, InstrumentCompositeCellBox, PlayfieldDeviceBox, PlayfieldSampleBox, StereoCompositeBox, FrequencySplitBox, MidSideCompositeBox, RootBox, SignatureEventBox, SoundfontDeviceBox, SoundfontFileBox, SpielwerkDeviceBox, TapeDeviceBox, TimelineBox, TrackBox, TransientMarkerBox, UnknownAudioEffectDeviceBox, UnknownMidiEffectDeviceBox, ValueClipBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, VaporisateurDeviceBox, WarpMarkerBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter} from "./audio-unit/AudioUnitBoxAdapter"
 import {DelayDeviceBoxAdapter} from "./devices/audio-effects/DelayDeviceBoxAdapter"
-import {RevampDeviceBoxAdapter} from "./devices/audio-effects/RevampDeviceBoxAdapter"
 import {AudioFileBoxAdapter} from "./audio/AudioFileBoxAdapter"
 import {AudioRegionBoxAdapter} from "./timeline/region/AudioRegionBoxAdapter"
 import {TimelineBoxAdapter} from "./timeline/TimelineBoxAdapter"
@@ -190,7 +86,6 @@ import {FxBundlerMacroBoxAdapter} from "./devices/fx-bundler/FxBundlerMacroBoxAd
 import {FxBundlerMappingBoxAdapter} from "./devices/fx-bundler/FxBundlerMappingBoxAdapter"
 import {BoxAdaptersContext} from "./BoxAdaptersContext"
 import {BoxAdapter} from "./BoxAdapter"
-import {ZeitgeistDeviceBoxAdapter} from "./devices/midi-effects/ZeitgeistDeviceBoxAdapter"
 import {GrooveShuffleBoxAdapter} from "./grooves/GrooveShuffleBoxAdapter"
 import {GrooveFunctionBoxAdapter} from "./grooves/GrooveFunctionBoxAdapter"
 import {GrooveRandomBoxAdapter} from "./grooves/GrooveRandomBoxAdapter"
@@ -366,7 +261,6 @@ export class BoxAdapters implements Terminable {
             visitStereoCompositeBox: (box: StereoCompositeBox) => new StereoCompositeBoxAdapter(this.#context, box),
             visitFrequencySplitBox: (box: FrequencySplitBox) => new FrequencySplitBoxAdapter(this.#context, box),
             visitMidSideCompositeBox: (box: MidSideCompositeBox) => new MidSideCompositeBoxAdapter(this.#context, box),
-            visitRevampDeviceBox: (box: RevampDeviceBox) => new RevampDeviceBoxAdapter(this.#context, box),
             visitRootBox: (box: RootBox): BoxAdapter => new RootBoxAdapter(this.#context, box),
             visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => new SoundfontDeviceBoxAdapter(this.#context, box),
             visitSoundfontFileBox: (box: SoundfontFileBox) => new SoundfontFileBoxAdapter(this.#context, box),
@@ -384,8 +278,7 @@ export class BoxAdapters implements Terminable {
             visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => new VaporisateurDeviceBoxAdapter(this.#context, box),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
             visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
-            visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box),
-            visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => new ZeitgeistDeviceBoxAdapter(this.#context, box)
+            visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box)
         }), `Could not find factory for ${unknownBox}`)
     }
 }

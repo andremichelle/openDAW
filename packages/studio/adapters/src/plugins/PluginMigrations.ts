@@ -1,11 +1,19 @@
-import {isDefined, panic} from "@opendaw/lib-std"
-import {BoxGraph, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
+import {Func, isDefined, Maybe, panic, unitValue} from "@opendaw/lib-std"
+import {Box, BoxGraph, Field, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
+import {BoxIO, BoxVisitor, ModulationBox} from "@opendaw/studio-boxes"
 import {PluginScriptModules} from "./PluginScriptContext"
+import {migrateAutomation} from "../migration/MigrateAutomation"
+import {PluginBoxes} from "./PluginBoxes"
 
 // What a plugin's migration works through: the fields of its boxes by name, deprecated ones included, which it reads
 // and clears with writeDeprecated (plans/opendaw-plugins.md, decision 16)
 export interface PluginMigrationContext {
-    field(box: SchemaBox, name: string): PrimitiveField<PrimitiveValues, PointerTypes>
+    // by a path of names ("lowPass.order" in a nested object)
+    field(box: SchemaBox, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
+    // the automation of a field, every event's unit value mapped (a parameter whose range changed)
+    remapAutomation(field: Field, map: Func<unitValue, unitValue>): void
+    // the modulations aimed at a field: each depth (-1 to 1) mapped, its automation along
+    remapModulations(field: Field, depth: Func<number, number>): void
 }
 
 // a plugin's migrate.js: called for every box of the plugin's types in a graph that was decoded
@@ -28,17 +36,27 @@ export namespace PluginMigrations {
 
     export const uninstall = (boxTypes: ReadonlyArray<string>): void => boxTypes.forEach(boxType => modules.delete(boxType))
 
-    const context: PluginMigrationContext = {
-        field: (box, name) => {
-            const field = box.field(name).unwrap(`${box.name} has no field '${name}'`)
-            return field instanceof PrimitiveField ? field : panic(`'${name}' of ${box.name} is no plain value`)
-        }
-    }
+    const asModulation = (box: Box): Maybe<ModulationBox> =>
+        box.accept<BoxVisitor<ModulationBox>>({visitModulationBox: modulation => modulation})
+
+    const contextOf = (graph: BoxGraph<BoxIO.TypeMap>): PluginMigrationContext => ({
+        field: (box, path) => {
+            const field = PluginBoxes.fieldAt(box, path)
+            return field instanceof PrimitiveField ? field : panic(`'${path}' of ${box.name} is no plain value`)
+        },
+        remapAutomation: (field, map) => migrateAutomation(graph, field, map),
+        remapModulations: (field, depth) => field.pointerHub.incoming().map(pointer => asModulation(pointer.box))
+            .filter(isDefined).forEach(modulation => {
+                modulation.depth.setValue(depth(modulation.depth.getValue()))
+                migrateAutomation(graph, modulation.depth, unit => (depth(unit * 2.0 - 1.0) + 1.0) / 2.0)
+            })
+    })
 
     // runs the migrations on every box of their plugins in `graph`, in one transaction
-    export const migrate = (graph: BoxGraph): void => {
+    export const migrate = (graph: BoxGraph<BoxIO.TypeMap>): void => {
         const boxes = graph.boxes().filter((box): box is SchemaBox => box instanceof SchemaBox && modules.has(box.name))
         if (boxes.length === 0) {return}
+        const context = contextOf(graph)
         graph.beginTransaction()
         boxes.forEach(box => {
             const module = modules.get(box.name)

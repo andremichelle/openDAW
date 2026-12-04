@@ -10,21 +10,19 @@ import {
     NeuralAmpDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
-    RevampDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
-    ZeitgeistDeviceBox,
     FrequencySplitBox,
     AudioFxBundlerBox,
     MidiFxBundlerBox
 } from "@opendaw/studio-boxes"
 
 export type EffectBox =
-    | ArpeggioDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
+    | ArpeggioDeviceBox | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox
-    | DelayDeviceBox | RevampDeviceBox
+    | DelayDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox
     | NeuralAmpDeviceBox | WclapDeviceBox
     | AudioSinkDeviceBox

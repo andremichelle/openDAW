@@ -1,20 +1,33 @@
-import {Color, Notifier, Nullable, Observer, Subscription, Terminable} from "@opendaw/lib-std"
-import {CanvasUnitPainter} from "@opendaw/studio-core"
-import {
-    AutomatableParameterFieldAdapter,
-    BellParameters,
-    Parameters,
-    PassParameters,
-    ShelfParameters
-} from "@opendaw/studio-adapters"
-import {biquad} from "@/ui/devices/audio-effects/Revamp/constants.ts"
+import {Color, isNull, Notifier, Nullable, Observer, Subscription, Terminable} from "@opendaw/lib-std"
+import type {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
 import {gainToDb} from "@opendaw/lib-dsp"
+import {biquad} from "./constants"
+import {UnitPainter} from "./UnitPainter"
 
 export type ColorSet = {
     full: Color
     line: Color
     min: Color
     max: Color
+}
+
+export type Parameters = {
+    enabled: AutomatableParameterFieldAdapter<boolean>
+    frequency: AutomatableParameterFieldAdapter<number>
+}
+
+export type PassParameters = Parameters & {
+    order: AutomatableParameterFieldAdapter<number>
+    q: AutomatableParameterFieldAdapter<number>
+}
+
+export type ShelfParameters = Parameters & {
+    gain: AutomatableParameterFieldAdapter<number>
+}
+
+export type BellParameters = Parameters & {
+    gain: AutomatableParameterFieldAdapter<number>
+    q: AutomatableParameterFieldAdapter<number>
 }
 
 export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> implements Terminable {
@@ -44,39 +57,30 @@ export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> 
 
     subscribe(observer: Observer<void>): Subscription {return this.#notifier.subscribe(observer)}
 
-    update(painter: CanvasUnitPainter,
+    update(painter: UnitPainter,
            frequencies: Float32Array,
            phaseResponse: Float32Array,
            totalResponse: Float32Array): void {
         if (this.parameters.enabled.getValue()) {
-            const curve = this.curve === null || this.#needsUpdate
+            const curve = isNull(this.curve) || this.#needsUpdate
                 ? this.getOrCreateCurve(painter, frequencies, phaseResponse)
                 : this.curve
             this.#needsUpdate = false
-
-            // include curve in total response
             curve.magResponse.forEach((value, index) => { totalResponse[index] += value })
-
-            // select brushes
             const {line, max, min} = this.colorSet
             const context = painter.context
             context.strokeStyle = line.toString()
-
-            if (this.#gradient === null) {
+            if (isNull(this.#gradient)) {
                 const gradient: CanvasGradient = context.createLinearGradient(0, 0, 0, painter.actualHeight)
                 gradient.addColorStop(0.0, max.toString())
                 gradient.addColorStop(0.5, min.toString())
                 gradient.addColorStop(1.0, max.toString())
                 this.#gradient = gradient
             }
-
             context.fillStyle = this.#gradient
-
-            // paint curve
             const {strokePath, fillPath} = curve
             context.stroke(strokePath)
             context.fill(fillPath)
-
             this.curve = curve
         } else {
             this.curve = null
@@ -90,17 +94,17 @@ export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> 
 
     protected abstract listenParameters(observer: Observer<AutomatableParameterFieldAdapter>): Subscription
 
-    protected abstract getOrCreateCurve(painter: CanvasUnitPainter,
+    protected abstract getOrCreateCurve(painter: UnitPainter,
                                         frequencies: Float32Array,
                                         phaseResponse: Float32Array): Curve
 
     protected getOrCreateResponseArray(frequencies: Float32Array): Float32Array {
-        return this.curve === null || this.curve.magResponse.length !== frequencies.length
+        return isNull(this.curve) || this.curve.magResponse.length !== frequencies.length
             ? new Float32Array(frequencies.length)
             : this.curve.magResponse
     }
 
-    protected createPath(painter: CanvasUnitPainter, response: Float32Array): [Path2D, Path2D] {
+    protected createPath(painter: UnitPainter, response: Float32Array): [Path2D, Path2D] {
         const strokePath = new Path2D()
         for (let x = 0; x < response.length; x++) {
             const y = painter.unitToY(response[x])
@@ -117,7 +121,7 @@ export class LowPass extends CurveRenderer<PassParameters> {
         super(parameters, colorSet, sampleRate)
     }
 
-    protected getOrCreateCurve(painter: CanvasUnitPainter,
+    protected getOrCreateCurve(painter: UnitPainter,
                                frequencies: Float32Array,
                                phaseResponse: Float32Array): Curve {
         const magResponse = this.getOrCreateResponseArray(frequencies)
@@ -144,7 +148,7 @@ export class HighPass extends CurveRenderer<PassParameters> {
         super(parameters, colorSet, sampleRate)
     }
 
-    getOrCreateCurve(painter: CanvasUnitPainter,
+    getOrCreateCurve(painter: UnitPainter,
                      frequencies: Float32Array,
                      phaseResponse: Float32Array): Curve {
         const magResponse = this.getOrCreateResponseArray(frequencies)
@@ -171,7 +175,7 @@ export class LowShelf extends CurveRenderer<ShelfParameters> {
         super(parameters, colorSet, sampleRate)
     }
 
-    getOrCreateCurve(painter: CanvasUnitPainter,
+    getOrCreateCurve(painter: UnitPainter,
                      frequencies: Float32Array,
                      phaseResponse: Float32Array): Curve {
         const magResponse = this.getOrCreateResponseArray(frequencies)
@@ -196,7 +200,7 @@ export class HighShelf extends CurveRenderer<ShelfParameters> {
         super(parameters, colorSet, sampleRate)
     }
 
-    getOrCreateCurve(painter: CanvasUnitPainter,
+    getOrCreateCurve(painter: UnitPainter,
                      frequencies: Float32Array,
                      phaseResponse: Float32Array): Curve {
         const magResponse = this.getOrCreateResponseArray(frequencies)
@@ -221,7 +225,7 @@ export class Bell extends CurveRenderer<BellParameters> {
         super(parameters, colorSet, sampleRate)
     }
 
-    getOrCreateCurve(painter: CanvasUnitPainter,
+    getOrCreateCurve(painter: UnitPainter,
                      frequencies: Float32Array,
                      phaseResponse: Float32Array): Curve {
         const magResponse = this.getOrCreateResponseArray(frequencies)

@@ -2,31 +2,17 @@ import {describe, expect, it} from "vitest"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import {asDefined, asInstanceOf, Class, isInstanceOf, Option} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {ClapPreset, FileReferenceSchema} from "@opendaw/lib-dawproject"
 import {PPQN} from "@opendaw/lib-dsp"
-import {
-    AudioRegionBox,
-    AudioTimeStretchBox,
-    AudioUnitBox,
-    NoteClipBox,
-    NoteRegionBox,
-    RevampDeviceBox,
-    TrackBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox,
-    VaporisateurDeviceBox,
-    WarpMarkerBox,
-    WclapInstrumentBox,
-    WclapParameterBox
-} from "@opendaw/studio-boxes"
+import {AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, NoteClipBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox, WarpMarkerBox, WclapInstrumentBox, WclapParameterBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, InterpolationFieldAdapter, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {DawProject} from "./DawProject"
 import {DawProjectImport} from "./DawProjectImporter"
 import {DawProjectExporter} from "./DawProjectExporter"
 import {Xml} from "@opendaw/lib-xml"
 import {silentSamples, testFiles, validate} from "./DawProject.test-helper"
+import {RevampBands} from "../RevampBands"
 
 const importFile = async (file: string, options: DawProjectImport.Options = {}) => {
     const decoded = await DawProject.decode(fs.readFileSync(path.join(testFiles, file)))
@@ -109,11 +95,13 @@ describe("importing Bitwig Studio projects", () => {
 
     it("turns the Bitwig EQ into Revamp", async () => {
         const {skeleton} = await importFile("eq.dawproject")
-        const [revamp] = boxesOf(skeleton, RevampDeviceBox)
-        expect(revamp.lowBell.gain.getValue()).toBeCloseTo(-9.0)
-        expect(revamp.midBell.gain.getValue()).toBeCloseTo(12.0)
-        expect(revamp.highShelf.gain.getValue()).toBeCloseTo(6.0)
-        expect(revamp.highPass.enabled.getValue()).toBe(true)
+        const [revamp] = boxesOf(skeleton, EffectDeviceSchemaBox)
+        expect(revamp.name).toBe(RevampBands.BoxType)
+        const bands = RevampBands.of(revamp)
+        expect(bands.lowBell.gain.getValue()).toBeCloseTo(-9.0)
+        expect(bands.midBell.gain.getValue()).toBeCloseTo(12.0)
+        expect(bands.highShelf.gain.getValue()).toBeCloseTo(6.0)
+        expect(bands.highPass.enabled.getValue()).toBe(true)
     })
 
     it("replaces a CLAP plugin with an instrument when no WebCLAP is known (#563)", async () => {

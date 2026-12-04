@@ -3,14 +3,12 @@
 // hard right) exists: a second pad pulling the shared arp must not change what the first pad receives.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {
-    ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox,
-    NanoDeviceBox, PlayfieldDeviceBox, TrackBox, ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, NanoDeviceBox, PlayfieldDeviceBox, TrackBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
-import {PlayfieldPads, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {PlayfieldPads, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 type UnitFx = "none" | "arp" | "stateless"
 
@@ -47,9 +45,9 @@ const renderLeft = async (pads: ReadonlyArray<{note: number, panning: number}>, 
             box.duration.setValue(480)
             box.amount.setValue(0.65)
         })
-        ZeitgeistDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createEffect(source, "ZeitgeistDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
-            box.groove.refer(groove)
+            DeviceFields.typed(box, "groove", PointerField).refer(groove)
             box.index.setValue(1)
         })
     }

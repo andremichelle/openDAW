@@ -3,8 +3,8 @@
 // of pitch / 240 (pitch 60 = 0.25). So a channel's level identifies the layer, its pitch and its gain.
 import {describe, expect, it} from "vitest"
 import {Procedure, UUID} from "@opendaw/lib-std"
-import {BoxGraph, DeviceFields, Int32Field, Float32Field} from "@opendaw/lib-box"
-import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox, ZeitgeistDeviceBox} from "@opendaw/studio-boxes"
+import {BoxGraph, DeviceFields, Int32Field, Float32Field, PointerField} from "@opendaw/lib-box"
+import {ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, BoxIO, CaptureMidiBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -312,9 +312,9 @@ describe("instrument composite end to end", () => {
                 box.duration.setValue(480)
                 box.amount.setValue(0.6)
             })
-            ZeitgeistDeviceBox.create(scene.graph, UUID.generate(), box => {
+            PluginDevices.createEffect(scene.graph, "ZeitgeistDeviceBox", UUID.generate(), box => {
                 box.host.refer(grooved.midiEffects)
-                box.groove.refer(groove)
+                DeviceFields.typed(box, "groove", PointerField).refer(groove)
                 box.index.setValue(0)
             })
         })

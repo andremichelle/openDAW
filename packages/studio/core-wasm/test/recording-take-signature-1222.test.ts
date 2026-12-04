@@ -9,7 +9,7 @@ import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import {BoxEditing, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {TimeBase} from "@opendaw/lib-dsp"
-import {AudioFileBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, CaptureAudioBox, RevampDeviceBox, SignatureEventBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox, WarpMarkerBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, CaptureAudioBox, SignatureEventBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox, WarpMarkerBox} from "@opendaw/studio-boxes"
 import {PluginDevices, ProjectSkeleton, TrackType, TransferAudioUnits} from "@opendaw/studio-adapters"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -150,7 +150,7 @@ describe.skipIf(!existsSync(GUARD_ENGINE_WASM))("live error 1222: looped take re
             stretch.warpMarkers.pointerHub.incoming().map(pointer => pointer.box as WarpMarkerBox)
         const regionsOf = (chaosTrack: TrackBox): Array<AudioRegionBox> =>
             chaosTrack.regions.pointerHub.incoming().map(pointer => pointer.box as AudioRegionBox)
-        type Effect = EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | RevampDeviceBox
+        type Effect = EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox
         const effects: Array<Effect> = []
         const liveEffects = (): Array<Effect> => effects.filter(effect => effect.isAttached())
         const reindexEffects = (): void => {
@@ -168,7 +168,7 @@ describe.skipIf(!existsSync(GUARD_ENGINE_WASM))("live error 1222: looped take re
                 () => PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), place),
                 () => PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), place),
                 () => PluginDevices.createEffect(source, "GateDeviceBox", UUID.generate(), place),
-                () => RevampDeviceBox.create(source, UUID.generate(), place)
+                () => PluginDevices.createEffect(source, "RevampDeviceBox", UUID.generate(), place)
             ])
             effects.push(create())
         })}

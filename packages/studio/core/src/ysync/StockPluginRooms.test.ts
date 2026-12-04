@@ -64,6 +64,13 @@ describe("stock effects as plugins in a Live Room", () => {
             box.index.setValue(0)
         }))
         const created = bytesOf(host.graph, uuid)
+        // a plugin without parameters (Zeitgeist plays a groove) converges once created
+        const device = host.graph.findBox(uuid).unwrap("device")
+        if (device instanceof SchemaBox && SchemaParameters.describe(device).length === 0) {
+            deliver(host, guest)
+            expect(bytesOf(guest.graph, uuid)).toEqual(created)
+            return
+        }
         edit(host, graph => setAll(graph, uuid, 0.37))
         expect(bytesOf(host.graph, uuid)).not.toEqual(created)
         deliver(host, guest)

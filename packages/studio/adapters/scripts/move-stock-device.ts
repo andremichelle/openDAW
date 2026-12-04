@@ -116,6 +116,16 @@ const proposeCentres = (): void => old.forEach(parameter => {
     schema.parameter = entry
 })
 proposeCentres()
+// a float without a range the old adapter stepped through whole numbers (Delay's note values): its range as constraints
+const proposeSteps = (): void => old.forEach(parameter => {
+    if (!(parameter.field instanceof Float32Field)) {return}
+    const {schema} = fieldSchemaOf(Array.from(parameter.field.address.fieldKeys))
+    if (schema.constraints !== "any") {return}
+    const [min, max, middle] = [parameter.valueMapping.y(0.0), parameter.valueMapping.y(1.0), parameter.valueMapping.y(0.5)]
+    if (![min, max, middle].every(value => Number.isInteger(value)) || max - min < 1 || max - min > 64) {return}
+    schema.constraints = {min, max, scaling: "linear"}
+})
+proposeSteps()
 const propose = (): void => {
     const described = new Map(describeAll().map(description => [keysOf(description.field), description]))
     old.forEach(parameter => {
@@ -124,6 +134,8 @@ const propose = (): void => {
         const entry: JsonRecord = recordOf(schema.parameter ?? null)
         entry.name = parameter.name
         if ((parameter.anchor ?? 0) !== 0) {entry.anchor = parameter.anchor}
+        // a reset the old adapter gave apart from the field's default (a Revamp band's own frequency)
+        if (parameter.resetValue !== parameter.field.initValue) {entry.reset = parameter.resetValue}
         const description = described.get(keys.join("/"))
         if (!isDefined(description)) {
             unmatched.push(`${keys.join("/")} ${parameter.name}: the schema makes no parameter of it (constraints ${JSON.stringify(schema.constraints)})`)
@@ -154,7 +166,8 @@ const propose = (): void => {
             }
             if (parameter.field instanceof Int32Field && printed.every(({value}, index) => value === MidiKeys.toFullString(probes[index]))) {
                 entry.format = "note"
-            } else if (printed.some(text => !/^-?[\d.]+$/.test(text.value))) {
+            } else if (printed.some(text => !/^-?[\d.]+$/.test(text.value)) || (parameter.field instanceof Int32Field
+                && new Set(printed.map(({value}, index) => Number(value) - probes[index])).size > 1)) {
                 const min = parameter.valueMapping.y(0.0)
                 const max = parameter.valueMapping.y(1.0)
                 if (typeof min === "number" && typeof max === "number" && max - min < 64) {
@@ -176,7 +189,10 @@ const proposeScript = (): void => {
         .map(file => path.join(scripting, "impl/devices", file)).filter(file => existsSync(file))
         .flatMap(file => readFileSync(file, "utf8").split(/\n(?=export class )/))
         .find(text => new RegExp(`box: ${boxName}\\b`).test(text)) ?? ""
-    const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b/g), ([, script, field]) => [field, script]))
+    // a list the old facade reached element by element (Arpeggio's steps) is composed by the plugin's script module
+    const composed = new Set(Array.from(facade.matchAll(/box\.(\w+)\.(?:getField\(|fields\(\)\.map)/g), ([, field]) => field))
+    const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b(?!\.getField|\.fields\(\))/g),
+        ([, script, field]): [string, string] => [field, script]).filter(([field]) => !composed.has(field)))
     const api = readFileSync(path.join(scripting, "Api.ts"), "utf8")
     // the interface's own members and those of the interfaces it extends (SideChainable), its own win
     const membersOf = (name: string): ReadonlyArray<readonly [string, string]> => {
@@ -192,13 +208,18 @@ const proposeScript = (): void => {
         const schema = recordOf(value)
         if (COMMON_FIELDS.has(String(schema.name))) {return}
         const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
+        if (composed.has(name) && schema.type === "array") {schema.script = false}
+        // a field the old facade neither bound nor documented stays out of the script API (a migration's version)
+        const primitive = ["int32", "float32", "boolean", "string"].includes(String(schema.type))
+        if (primitive && facade !== "" && !COMMON_FIELDS.has(String(schema.name)) && !scriptNames.has(name)
+            && !new RegExp(`\\b${name}\\b`).test(facade) && !docs.has(name)) {schema.script = false}
         const script = scriptNames.get(name) ?? name
         const doc = docs.get(script)
         const parameter = isDefined(schema.parameter) ? recordOf(schema.parameter) : undefined
         if (script !== name) {
             if (isDefined(parameter)) {
                 parameter.script = script
-            } else if (schema.type === "pointer") {
+            } else if (schema.type === "pointer" || schema.type === "array") {
                 schema.script = script
             } else {
                 unmatched.push(`${name}: scripts call it ${script}, only a parameter or a pointer can rename`)

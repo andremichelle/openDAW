@@ -4,7 +4,7 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -67,7 +67,7 @@ describe("device live data", () => {
         const compressor = PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "threshold", Float32Field).setValue(-40); DeviceFields.typed(box, "makeup", Float32Field).setValue(30)
         })
-        const revamp = RevampDeviceBox.create(source, UUID.generate(), box => {
+        const revamp = PluginDevices.createEffect(source, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(1)
         })
         const tidal = PluginDevices.createEffect(source, "TidalDeviceBox", UUID.generate(), box => {

@@ -1,8 +1,8 @@
 import {Terminable} from "@opendaw/lib-std"
-import {Scale} from "@opendaw/studio-core"
 import {createElement} from "@opendaw/lib-jsx"
-import {horizontalUnits, verticalUnits} from "./constants.ts"
 import {Html} from "@opendaw/lib-dom"
+import {horizontalUnits, verticalUnits} from "./constants"
+import {Scale} from "./Scales"
 
 export const createDisplay = (xAxis: Scale, yAxis: Scale, svg: SVGSVGElement): Terminable => {
     return Html.watchResize(svg, () => {

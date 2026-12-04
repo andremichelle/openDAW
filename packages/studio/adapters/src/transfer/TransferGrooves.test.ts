@@ -1,16 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {
-    AudioUnitBox,
-    CaptureMidiBox,
-    CubedDeviceBox,
-    GrooveFunctionBox,
-    GrooveShuffleBox,
-    GrooveStackBox,
-    GrooveStackEntryBox,
-    VaporisateurDeviceBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, CubedDeviceBox, GrooveFunctionBox, GrooveShuffleBox, GrooveStackBox, GrooveStackEntryBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {TransferAudioUnits} from "./TransferAudioUnits"
@@ -18,6 +8,8 @@ import {PresetEncoder} from "../preset/PresetEncoder"
 import {PresetDecoder} from "../preset/PresetDecoder"
 import {PresetHeader} from "../preset/PresetHeader"
 import {GrooveBox, isGrooveBox} from "../grooves/GrooveBoxAdapter"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const empty = (): ProjectSkeleton => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
 
@@ -30,10 +22,10 @@ const groovesOf = (skeleton: ProjectSkeleton): ReadonlyArray<GrooveBox> =>
         .filter((box): box is GrooveBox => isGrooveBox(box))
         .sort((a, b) => a.index.getValue() - b.index.getValue())
 
-const zeitgeistsOf = (skeleton: ProjectSkeleton): ReadonlyArray<ZeitgeistDeviceBox> =>
-    skeleton.boxGraph.boxes().filter((box): box is ZeitgeistDeviceBox => box instanceof ZeitgeistDeviceBox)
+const zeitgeistsOf = (skeleton: ProjectSkeleton): ReadonlyArray<EffectDeviceSchemaBox> =>
+    skeleton.boxGraph.boxes().filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "ZeitgeistDeviceBox"))
 
-const grooveOf = (zeitgeist: ZeitgeistDeviceBox) => zeitgeist.groove.targetVertex.map(vertex => vertex.box)
+const grooveOf = (zeitgeist: EffectDeviceSchemaBox) => DeviceFields.typed(zeitgeist, "groove", PointerField).targetVertex.map(vertex => vertex.box)
 
 // An instrument with one Zeitgeist on the given groove (or the global one)
 const createUnit = (skeleton: ProjectSkeleton, groove?: (skeleton: ProjectSkeleton) => GrooveBox) => {
@@ -51,11 +43,11 @@ const createUnit = (skeleton: ProjectSkeleton, groove?: (skeleton: ProjectSkelet
         box.host.refer(audioUnit.input)
     })
     const target = groove?.(skeleton) ?? globalOf(skeleton)
-    const zeitgeist = ZeitgeistDeviceBox.create(boxGraph, UUID.generate(), box => {
+    const zeitgeist = PluginDevices.createEffect(boxGraph, "ZeitgeistDeviceBox", UUID.generate(), box => {
         box.label.setValue("Zeitgeist")
         box.host.refer(audioUnit.midiEffects)
         box.index.setValue(0)
-        box.groove.refer(target)
+        DeviceFields.typed(box, "groove", PointerField).refer(target)
     })
     boxGraph.endTransaction()
     return {audioUnit, zeitgeist, groove: target}
@@ -209,10 +201,10 @@ describe("grooves travel with a Zeitgeist", () => {
         const target = empty()
         const {audioUnit, zeitgeist} = createUnit(source)
         source.boxGraph.beginTransaction()
-        zeitgeist.groove.defer()
+        DeviceFields.typed(zeitgeist, "groove", PointerField).defer()
         source.boxGraph.endTransaction()
         transfer(audioUnit, target)
-        expect(zeitgeistsOf(target)[0].groove.targetAddress.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(zeitgeistsOf(target)[0], "groove", PointerField).targetAddress.isEmpty()).toBe(true)
     })
 })
 

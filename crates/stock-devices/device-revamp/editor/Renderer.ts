@@ -1,14 +1,15 @@
-import {CanvasUnitPainter, Scale} from "@opendaw/studio-core"
-import {int, isDefined, linear, Nullable, Optional, Terminable} from "@opendaw/lib-std"
-import {RevampDeviceBoxAdapter} from "@opendaw/studio-adapters"
-import {Bell, CurveRenderer, HighPass, HighShelf, LowPass, LowShelf} from "@/ui/devices/audio-effects/Revamp/Curves.ts"
-import {ColorSets, curveSampleRate} from "./constants.ts"
+import {int, isDefined, isNull, linear, Nullable, Optional} from "@opendaw/lib-std"
 import {gainToDb, LowBandAnalyser} from "@opendaw/lib-dsp"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {Bell, BellParameters, CurveRenderer, HighPass, HighShelf, LowPass, LowShelf, Parameters, PassParameters, ShelfParameters} from "./Curves"
+import {ColorSets, curveSampleRate} from "./constants"
+import {Scale} from "./Scales"
+import {UnitPainter} from "./UnitPainter"
 
 export const plotSpectrum = (context: CanvasRenderingContext2D,
                              xAxis: Scale,
                              yAxis: Scale,
+                             theme: PluginEditorContext.Theme,
                              spectrum: Float32Array,
                              sampleRate: number,
                              low?: Optional<Float32Array>) => {
@@ -54,8 +55,8 @@ export const plotSpectrum = (context: CanvasRenderingContext2D,
         x0 = x1
     }
     context.lineWidth = 0.0
-    context.fillStyle = DisplayPaint.strokeStyle(0.04)
-    context.strokeStyle = DisplayPaint.strokeStyle(0.80)
+    context.fillStyle = theme.display(0.04)
+    context.strokeStyle = theme.display(0.80)
     context.stroke(path2D)
     path2D.lineTo(width, height)
     path2D.lineTo(0, height)
@@ -63,26 +64,31 @@ export const plotSpectrum = (context: CanvasRenderingContext2D,
     context.fill(path2D)
 }
 
-export const createCurveRenderer = (canvas: HTMLCanvasElement,
+export const createCurveRenderer = ({lifecycle, parameters, ui}: PluginEditorContext,
                                     xAxis: Scale,
-                                    yAxis: Scale,
-                                    adapter: RevampDeviceBoxAdapter): Terminable => {
-    const {highPass, lowShelf, lowBell, midBell, highBell, highShelf, lowPass} = adapter.namedParameter
+                                    yAxis: Scale): HTMLCanvasElement => {
+    const band = (name: string): Parameters => ({
+        enabled: parameters.boolean(`${name}.enabled`),
+        frequency: parameters.number(`${name}.frequency`)
+    })
+    const pass = (name: string): PassParameters => ({...band(name), order: parameters.number(`${name}.order`), q: parameters.number(`${name}.q`)})
+    const shelf = (name: string): ShelfParameters => ({...band(name), gain: parameters.number(`${name}.gain`)})
+    const bell = (name: string): BellParameters => ({...band(name), gain: parameters.number(`${name}.gain`), q: parameters.number(`${name}.q`)})
     const renderers: ReadonlyArray<CurveRenderer> = [
-        new HighPass(highPass, ColorSets[0], curveSampleRate),
-        new LowShelf(lowShelf, ColorSets[1], curveSampleRate),
-        new Bell(lowBell, ColorSets[2], curveSampleRate),
-        new Bell(midBell, ColorSets[3], curveSampleRate),
-        new Bell(highBell, ColorSets[4], curveSampleRate),
-        new HighShelf(highShelf, ColorSets[5], curveSampleRate),
-        new LowPass(lowPass, ColorSets[6], curveSampleRate)
+        new HighPass(pass("highPass"), ColorSets[0], curveSampleRate),
+        new LowShelf(shelf("lowShelf"), ColorSets[1], curveSampleRate),
+        new Bell(bell("lowBell"), ColorSets[2], curveSampleRate),
+        new Bell(bell("midBell"), ColorSets[3], curveSampleRate),
+        new Bell(bell("highBell"), ColorSets[4], curveSampleRate),
+        new HighShelf(shelf("highShelf"), ColorSets[5], curveSampleRate),
+        new LowPass(pass("lowPass"), ColorSets[6], curveSampleRate)
     ]
-    let responseArrays: Nullable<[Float32Array, Float32Array, Float32Array]> = null
-    const canvasPainter = new CanvasUnitPainter(canvas, xAxis, yAxis, painter => {
-        if (responseArrays === null || responseArrays[0].length !== painter.actualWidth) {
+    const state: { responseArrays: Nullable<[Float32Array, Float32Array, Float32Array]> } = {responseArrays: null}
+    const canvasPainter = new UnitPainter(ui, xAxis, yAxis, painter => {
+        if (isNull(state.responseArrays) || state.responseArrays[0].length !== painter.actualWidth) {
             const n = Math.ceil(painter.actualWidth)
-            responseArrays = [new Float32Array(n), new Float32Array(n), new Float32Array(n)]
-            const frequencies = responseArrays[0]
+            state.responseArrays = [new Float32Array(n), new Float32Array(n), new Float32Array(n)]
+            const frequencies = state.responseArrays[0]
             for (let i = 0; i < n; i++) {
                 frequencies[i] = xAxis.normToUnit(i / (n - 1)) / curveSampleRate
             }
@@ -90,7 +96,7 @@ export const createCurveRenderer = (canvas: HTMLCanvasElement,
         const context = painter.context
         context.lineWidth = 1
         context.globalCompositeOperation = "lighten"
-        const [frequencies, phaseResponse, totalResponse] = responseArrays
+        const [frequencies, phaseResponse, totalResponse] = state.responseArrays
         totalResponse.fill(0.0)
         if (painter.isResized) {
             renderers.forEach(renderer => renderer.onResize())
@@ -104,8 +110,6 @@ export const createCurveRenderer = (canvas: HTMLCanvasElement,
         }
         context.stroke(curve)
     })
-    return Terminable.many(
-        canvasPainter,
-        ...renderers,
-        ...renderers.map(renderer => renderer.subscribe(() => canvasPainter.requestUpdate())))
+    lifecycle.ownAll(...renderers, ...renderers.map(renderer => renderer.subscribe(() => canvasPainter.requestUpdate())))
+    return canvasPainter.element
 }

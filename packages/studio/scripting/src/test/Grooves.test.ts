@@ -1,18 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {PPQN} from "@opendaw/lib-dsp"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
-import {
-    GrooveFunctionBox,
-    GrooveOffsetBox,
-    GrooveRandomBox,
-    GrooveStackBox,
-    GrooveStackEntryBox,
-    RootBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {GrooveFunctionBox, GrooveOffsetBox, GrooveRandomBox, GrooveStackBox, GrooveStackEntryBox, RootBox} from "@opendaw/studio-boxes"
 import {createFixture} from "./Fixture"
-import {ZeitgeistEffectImpl} from "../impl/devices/MIDIEffects"
+import {ZeitgeistEffectImpl} from "../impl/devices/PluginMIDIEffectImpls"
 import {GrooveOffset, GrooveRandom, GrooveStack} from "../Api"
+import {DeviceFields, EffectDeviceSchemaBox, PointerField} from "@opendaw/lib-box"
 
 // Scripts cannot create grooves yet, the fixture builds them on the box graph like the studio does
 const setup = () => {
@@ -57,8 +50,9 @@ const setup = () => {
         return {power, curve, random, stack}
     })
     const point = (box: GrooveFunctionBox | GrooveRandomBox | GrooveStackBox | null) => context.edit(() => {
-        const device = zeitgeist.box as ZeitgeistDeviceBox
-        if (box === null) {device.groove.defer()} else {device.groove.refer(box)}
+        const device = zeitgeist.box as EffectDeviceSchemaBox
+        const groove = DeviceFields.typed(device, "groove", PointerField)
+        if (box === null) {groove.defer()} else {groove.refer(box)}
     })
     return {project, zeitgeist, boxes, point}
 }

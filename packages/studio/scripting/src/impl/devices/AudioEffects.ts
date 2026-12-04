@@ -9,7 +9,6 @@ import {
     FrequencySplitBox,
     MidSideCompositeBox,
     NeuralAmpDeviceBox,
-    RevampDeviceBox,
     StereoCompositeBox,
     WerkstattDeviceBox,
     ModularDeviceBox,
@@ -33,10 +32,6 @@ import {
     FrequencySplitEffect,
     GroupAudioUnit,
     NeuralAmpEffect,
-    RevampBell,
-    RevampEffect,
-    RevampPass,
-    RevampShelf,
     Sample,
     ScriptParameter,
     ScriptSample,
@@ -76,7 +71,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
    
-    | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
+    | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl
     | SinkEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
@@ -129,32 +124,6 @@ export class NeuralAmpEffectImpl extends AudioEffectFacade<NeuralAmpDeviceBox> i
     constructor(context: Context, box: NeuralAmpDeviceBox) {
         super(context, box)
         this.bind({inputGain: box.inputGain, outputGain: box.outputGain, mono: box.mono, mix: box.mix})
-    }
-}
-
-export class RevampEffectImpl extends AudioEffectFacade<RevampDeviceBox> implements RevampEffect {
-    readonly key = "Revamp" as const
-    declare readonly highPass: RevampPass
-    declare readonly lowShelf: RevampShelf
-    declare readonly lowBell: RevampBell
-    declare readonly midBell: RevampBell
-    declare readonly highBell: RevampBell
-    declare readonly highShelf: RevampShelf
-    declare readonly lowPass: RevampPass
-
-    constructor(context: Context, box: RevampDeviceBox) {
-        super(context, box)
-        const pass = (field: RevampDeviceBox["highPass"]) =>
-            ({enabled: field.enabled, frequency: field.frequency, order: field.order, q: field.q})
-        const shelf = (field: RevampDeviceBox["lowShelf"]) =>
-            ({enabled: field.enabled, frequency: field.frequency, gain: field.gain})
-        const bell = (field: RevampDeviceBox["lowBell"]) =>
-            ({enabled: field.enabled, frequency: field.frequency, gain: field.gain, q: field.q})
-        this.bind({
-            highPass: pass(box.highPass), lowShelf: shelf(box.lowShelf), lowBell: bell(box.lowBell),
-            midBell: bell(box.midBell), highBell: bell(box.highBell), highShelf: shelf(box.highShelf),
-            lowPass: pass(box.lowPass)
-        })
     }
 }
 
@@ -348,7 +317,6 @@ export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
-        if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))

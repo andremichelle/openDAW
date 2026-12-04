@@ -1,19 +1,12 @@
-import {LinearScale, LogScale} from "@opendaw/studio-core"
 import {BiquadCoeff} from "@opendaw/lib-dsp"
 import {Arrays, Color, ValueGuide, ValueMapping} from "@opendaw/lib-std"
-import {ColorSet} from "./Curves.ts"
-import {IconSymbol} from "@opendaw/studio-enums"
+import type {ColorSet} from "./Curves"
+import {LinearScale, LogScale} from "./Scales"
 
-export const ems = [7 / 6, 7 / 6, 7 / 6]
 export const xAxis = new LogScale(20.0, 20_000.0)
 export const yAxis = new LinearScale(-27, +27)
-export const symbols = [
-    IconSymbol.HighPass, IconSymbol.LowShelf,
-    IconSymbol.Peak, IconSymbol.Peak, IconSymbol.Peak,
-    IconSymbol.HighShelf, IconSymbol.LowPass
-]
-// Must be at least twice the highest frequency (nyquist), but the higher, the smoother the response.
-// Although at some point, we might run into float precision issues.
+export const symbols: ReadonlyArray<string> = ["HighPass", "LowShelf", "Peak", "Peak", "Peak", "HighShelf", "LowPass"]
+// at least twice the highest frequency, higher is smoother until float precision suffers
 export const curveSampleRate = 96_000
 const hue = ValueMapping.linear(10.0, 330.0)
 export const ColorSets: ReadonlyArray<ColorSet> = Arrays.create(index => {

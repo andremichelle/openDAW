@@ -279,17 +279,6 @@ export interface ArpeggioStep {
 }
 
 /**
- * Shuffle / swing
- * @group MIDI Effects
- */
-export interface ZeitgeistEffect extends MIDIEffect {
-    /** Always "Zeitgeist" */
-    readonly key: "Zeitgeist"
-    /** The groove driving this effect, null when set to none */
-    readonly groove: Nullable<AnyGroove>
-}
-
-/**
  * Scriptable MIDI effect. See {@link ScriptDevice}
  * @group MIDI Effects
  */
@@ -305,8 +294,6 @@ export interface SpielwerkEffect extends MIDIEffect, ScriptDevice {
 export interface MIDIEffects extends PluginMIDIEffects {
     /** {@link ArpeggioEffect} */
     "Arpeggio": ArpeggioEffect
-    /** {@link ZeitgeistEffect} */
-    "Zeitgeist": ZeitgeistEffect
     /** {@link SpielwerkEffect} */
     "Spielwerk": SpielwerkEffect
     /** {@link MIDIFxBundlerEffect} */
@@ -383,72 +370,6 @@ export interface NeuralAmpEffect extends AudioEffect {
     mono: boolean
     /** Dry/wet mix (0.0 to 1.0, default 1.0) */
     mix: unitValue
-}
-
-/**
- * High/low-pass band of the Revamp equalizer
- * @group Effect Parts
- */
-export interface RevampPass {
-    /** Enable the band */
-    enabled: boolean
-    /** Frequency in Hz (20 to 20000) */
-    frequency: float
-    /** Filter order (0 to 3 = 6, 12, 18, 24 dB/oct) */
-    order: 0 | 1 | 2 | 3
-    /** Resonance (0.01 to 10) */
-    q: float
-}
-
-/**
- * Shelf band of the Revamp equalizer
- * @group Effect Parts
- */
-export interface RevampShelf {
-    /** Enable the band */
-    enabled: boolean
-    /** Frequency in Hz (20 to 20000) */
-    frequency: float
-    /** Gain in dB (-24 to 24) */
-    gain: float
-}
-
-/**
- * Bell band of the Revamp equalizer
- * @group Effect Parts
- */
-export interface RevampBell {
-    /** Enable the band */
-    enabled: boolean
-    /** Frequency in Hz (20 to 20000) */
-    frequency: float
-    /** Gain in dB (-24 to 24) */
-    gain: float
-    /** Resonance (0.01 to 10) */
-    q: float
-}
-
-/**
- * Graphical equalizer with seven bands
- * @group Audio Effects
- */
-export interface RevampEffect extends AudioEffect {
-    /** Always "Revamp" */
-    readonly key: "Revamp"
-    /** High-pass band */
-    readonly highPass: RevampPass
-    /** Low shelf band */
-    readonly lowShelf: RevampShelf
-    /** Low bell band */
-    readonly lowBell: RevampBell
-    /** Mid bell band */
-    readonly midBell: RevampBell
-    /** High bell band */
-    readonly highBell: RevampBell
-    /** High shelf band */
-    readonly highShelf: RevampShelf
-    /** Low-pass band */
-    readonly lowPass: RevampPass
 }
 
 /**
@@ -652,8 +573,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "Delay": DelayEffect
     /** {@link NeuralAmpEffect} */
     "NeuralAmp": NeuralAmpEffect
-    /** {@link RevampEffect} */
-    "Revamp": RevampEffect
     /** {@link WerkstattEffect} */
     "Werkstatt": WerkstattEffect
     /** {@link SinkEffect} */

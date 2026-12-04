@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
 import {PLUGIN_API_FILE, PLUGIN_IMPLS_FILE, renderPluginApi, renderPluginImpls} from "../../scripts/plugin-api"
-import {asInstanceOf, isDefined, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, panic, UUID, Strings} from "@opendaw/lib-std"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {Facades} from "../impl/Facades"
 import {DeviceBoxes} from "../impl/devices/DeviceBoxes"
@@ -30,7 +30,8 @@ describe("Plugin script API", () => {
         expect(generated).toContain(`    /** Drive in dB (0 to 30, default 0) */\n    drive: float`)
         expect(generated).toContain(`    overSampling: 0 | 1 | 2`)
         expect(generated).toContain(`    /** Output volume in dB (-18 to 0, default 0) */\n    volume: float`)
-        expect(generated).not.toMatch(/\b(host|index|label|enabled|minimized):/)
+        const fold = generated.slice(generated.indexOf("export interface FoldEffect"), generated.indexOf("\n}\n", generated.indexOf("export interface FoldEffect")))
+        expect(fold).not.toMatch(/\b(host|index|label|enabled|minimized):/)
         expect(generated).toContain(`    "Fold": FoldEffect`)
     })
 
@@ -118,16 +119,24 @@ describe("Plugin script API", () => {
         expect(Reflect.get(effect, "key")).toBe(key)
         const box = asInstanceOf(Facades.boxOf(effect), SchemaBox)
         const descriptions = SchemaParameters.describe(box)
-        expect(descriptions.length).toBeGreaterThan(0)
-        descriptions.forEach(description => {
+        // a plugin without parameters (Zeitgeist plays a groove) has nothing to set
+        expect(descriptions.length > 0 || box.name === "ZeitgeistDeviceBox").toBe(true)
+        descriptions.filter(({field}) => !field.deprecated).forEach(description => {
+            // a field in a nested object (a Revamp band) is reached through that object's member
+            const keys = Array.from(description.field.address.fieldKeys)
+            const walk = keys.slice(0, -1).reduce(({holder, fields}, key) => {
+                const parent = fields[key]
+                if (parent.type !== "object") {throw new Error(`${key} is no object`)}
+                return {holder: Reflect.get(holder, Strings.hyphenToCamelCase(parent.name)), fields: parent.class.fields}
+            }, {holder: effect, fields: box.schema.class.fields})
             // a parameter whose field name is taken ("key") is reached by its script name
-            const schema = box.schema.class.fields[description.field.fieldKey]
+            const schema = walk.fields[keys[keys.length - 1]]
             const script = schema.type === "int32" || schema.type === "float32" || schema.type === "boolean" ? schema.parameter?.script : undefined
             const name = script ?? description.field.fieldName
             const value = description.type === "number" ? description.valueMapping.y(0.37) : !description.field.getValue()
-            Reflect.set(effect, name, value)
+            Reflect.set(walk.holder, name, value)
             expect(description.field.getValue(), name).toBe(typeof value === "number" ? Math.fround(value) : value)
-            expect(Reflect.get(effect, name), name).toBe(description.field.getValue())
+            expect(Reflect.get(walk.holder, name), name).toBe(description.field.getValue())
         })
         expect(Reflect.get(effect, "key")).toBe(key)
     })

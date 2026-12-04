@@ -1,7 +1,8 @@
 import {isDefined, isNull, Nullable, panic, Strings} from "@opendaw/lib-std"
-import {ArrayField, DeviceSchemaBox, PointerField, PrimitiveField, StringField} from "@opendaw/lib-box"
+import {ArrayField, DeviceSchemaBox, FieldRecord, PointerField, PointerTypes, PrimitiveField, SchemaObjectField, StringField} from "@opendaw/lib-box"
 import {PluginDevices} from "@opendaw/studio-adapters"
-import {Sample, SideChainSource} from "../../Api"
+import {AnyGroove, Sample, SideChainSource} from "../../Api"
+import {GrooveImpls} from "../Grooves"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {Accessors} from "../Common"
 import {AudioFiles} from "../AudioFiles"
@@ -19,7 +20,16 @@ export namespace PluginFacades {
     // only those
     export const bindFields = (context: Context, target: object, box: DeviceSchemaBox): void => {
         const record = box.record()
-        const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField>> = {}
+        const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField> | FieldSpec> = {}
+        // an object of plain fields (a Revamp band) as a nested object, its fields by their names
+        const objectSpec = (object: SchemaObjectField, fields: FieldRecord<PointerTypes>): FieldSpec =>
+            Object.fromEntries(Object.entries(fields).flatMap(([key, schema]): Array<[string, PrimitiveField | FieldSpec]> => {
+                if (schema.type === "reserved" || schema.deprecated === true) {return []}
+                const field = object.field(Strings.hyphenToCamelCase(schema.name)).unwrapOrUndefined()
+                if (field instanceof PrimitiveField) {return [[Strings.hyphenToCamelCase(schema.name), field]]}
+                if (field instanceof SchemaObjectField && schema.type === "object") {return [[Strings.hyphenToCamelCase(schema.name), objectSpec(field, schema.class.fields)]]}
+                return panic(`${box.name}: '${schema.name}' of '${key}' is neither a value nor an object`)
+            }))
         Object.entries(box.schema.class.fields).forEach(([key, schema]) => {
             const field = record[key]
             const pointerName = (): string => schema.type === "pointer" && isDefined(schema.script) ? schema.script : Strings.hyphenToCamelCase(schema.name)
@@ -38,6 +48,16 @@ export namespace PluginFacades {
                 })
                 return
             }
+            if (field instanceof PointerField && PluginDevices.isGroove(field) && !COMMON.has(schema.name)) {
+                if (field.deprecated) {return}
+                const name = pointerName()
+                if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
+                Object.defineProperty(target, name, {
+                    enumerable: true,
+                    get: (): Nullable<AnyGroove> => field.targetVertex.mapOr(vertex => GrooveImpls.wrap(context, vertex.box), null)
+                })
+                return
+            }
             if (field instanceof PointerField && PluginDevices.isSideChain(field) && !COMMON.has(schema.name)) {
                 if (field.deprecated) {return}
                 const name = pointerName()
@@ -49,16 +69,25 @@ export namespace PluginFacades {
                 })
                 return
             }
+            if (field instanceof SchemaObjectField && schema.type === "object" && !COMMON.has(schema.name) && !field.deprecated) {
+                const name = Strings.hyphenToCamelCase(schema.name)
+                if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
+                spec[name] = objectSpec(field, schema.class.fields)
+                return
+            }
             if (field instanceof ArrayField && !COMMON.has(schema.name) && !field.deprecated) {
+                if (schema.type === "array" && schema.script === false) {return}
                 const elements = field.fields()
                 const primitives = elements.filter((element): element is PrimitiveField => element instanceof PrimitiveField)
                 if (primitives.length !== elements.length) {return}
-                const name = Strings.hyphenToCamelCase(schema.name)
+                const name = schema.type === "array" && typeof schema.script === "string" ? schema.script : Strings.hyphenToCamelCase(schema.name)
                 if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 spec[name] = primitives
                 return
             }
             if (schema.type === "reserved" || COMMON.has(schema.name) || !(field instanceof PrimitiveField)) {return}
+            if ((schema.type === "int32" || schema.type === "float32" || schema.type === "boolean" || schema.type === "string")
+                && schema.script === false) {return}
             if (field.deprecated) {return}
             const name = (schema.type === "int32" || schema.type === "float32" || schema.type === "boolean") && isDefined(schema.parameter?.script)
                 ? schema.parameter.script : Strings.hyphenToCamelCase(schema.name)

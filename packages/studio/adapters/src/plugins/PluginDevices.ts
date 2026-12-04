@@ -78,6 +78,10 @@ export namespace PluginDevices {
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>
         pointer.pointerType === Pointers.SideChain
 
+    // a plugin's pointer to a groove of the project (a Zeitgeist's)
+    export const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groove> =>
+        pointer.pointerType === Pointers.Groove
+
     // a plugin's pointer to an audio file (a convolver's impulse response)
     export const isAudioFile = (pointer: PointerField): pointer is PointerField<Pointers.AudioFile> =>
         pointer.pointerType === Pointers.AudioFile

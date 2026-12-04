@@ -33,8 +33,7 @@ import {FlexSpacer} from "@/ui/components/FlexSpacer"
 import {MasteringProfiles} from "@/ui/mixer/MasteringProfiles"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
-import {plotSpectrum} from "@/ui/devices/audio-effects/Revamp/Renderer"
-import {xAxis} from "@/ui/devices/audio-effects/Revamp/constants"
+import {SpectrumPlot} from "@/ui/devices/SpectrumPlot"
 
 const className = Html.adoptStyleSheet(css, "MasteringPanel")
 
@@ -377,7 +376,7 @@ export const MasteringPanel = ({lifecycle, service, outputUnit}: Construct) => {
                 Events.subscribeDblDwn(amountValue, editAmount),
                 liveStreamReceiver.subscribeFloats(adapter.spectrumLow, values => spectrumLow.set(values)),
                 liveStreamReceiver.subscribeFloats(adapter.spectrum, values =>
-                    plotSpectrum(spectrumContext, xAxis, SpectrumScale, values, engine.sampleRate, spectrumLow)),
+                    SpectrumPlot.plot(spectrumContext, SpectrumPlot.xAxis, SpectrumScale, values, engine.sampleRate, spectrumLow)),
                 amount.catchupAndSubscribe(() => {
                     thumb.style.top = `calc(${1.0 - amount.getUnitValue()} * (100% - ${THUMB_HEIGHT}))`
                     const {value, unit} = amount.getPrintValue()

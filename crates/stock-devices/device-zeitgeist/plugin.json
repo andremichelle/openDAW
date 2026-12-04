@@ -1,6 +1,7 @@
 {
     "id": "opendaw.zeitgeist",
     "key": "Zeitgeist",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Zeitgeist",
     "icon": "Zeitgeist",
@@ -13,5 +14,12 @@
         "timing"
     ],
     "boxType": "ZeitgeistDeviceBox",
-    "module": "device_zeitgeist.wasm"
+    "module": "device_zeitgeist.wasm",
+    "editor": "editor.js",
+    "create": {
+        "groove": {
+            "type": "refer",
+            "target": "groove"
+        }
+    }
 }

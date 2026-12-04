@@ -32,12 +32,14 @@ export type BoxSchema<E extends PointerTypes> = Referencable<E> & {
 export type ObjectSchema<E extends PointerTypes> = {
     type: "object"
     class: ClassSchema<E>
+    description?: string // the doc text of the generated script and SDK declarations
 }
 export type ArrayFieldSchema<E extends PointerTypes> = {
     type: "array",
     element: AnyField<E>
     length: int
     description?: string // the doc text of the generated script and SDK declarations
+    script?: string | false // the name a script reaches the list by, false when the plugin's script module composes it
 }
 export type PointerFieldSchema<E extends PointerTypes> = {
     type: "pointer"
@@ -59,6 +61,7 @@ export type ParameterSchema = {
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
+    readonly reset?: float | boolean // what Reset restores, when it is not the field's default (a band's own frequency)
     readonly unit?: string // the unit shown, when it differs from the field's
     readonly description?: string // the doc text of the generated script and SDK declarations
     readonly script?: string // the name a script reaches the field by, when the field's own is taken ("key")
@@ -69,6 +72,7 @@ export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     value?: int
     unit: string
     constraints: Constraints.Int32
+    script?: false // scripts do not reach the field (a migration's version)
     description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
@@ -78,12 +82,14 @@ export type Float32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     value?: float
     unit: string
     constraints: Constraints.Float32
+    script?: false // scripts do not reach the field (a migration's version)
     description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
 export type BooleanFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "boolean"
     value?: boolean
+    script?: false // scripts do not reach the field (a migration's version)
     description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
@@ -91,6 +97,7 @@ export type StringFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "string"
     value?: string
     values?: ReadonlyArray<string> // the only values it takes, chosen from a list
+    script?: false // scripts do not reach the field
     description?: string // the doc text of the generated script and SDK declarations
 }
 export type BytesFieldSchema<E extends PointerTypes> = Referencable<E> & {

@@ -1,5 +1,6 @@
 import css from "./PluginEditorContexts.sass?inline"
-import {asInstanceOf, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription} from "@opendaw/lib-std"
+import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
+import {asInstanceOf, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription, Terminator} from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
@@ -15,7 +16,7 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, Grooves, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType
 } from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
@@ -40,6 +41,7 @@ import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {SampleDropZone} from "@/ui/devices/SampleDropZone"
+import {GrooveEditor} from "@/ui/grooves/GrooveEditor"
 import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainButton, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
@@ -51,6 +53,7 @@ import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
+const grooveEditorClass = Html.adoptStyleSheet(grooveEditorCss, "PluginGrooveEditor")
 
 const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groove> => pointer.pointerType === Pointers.Groove
 
@@ -99,8 +102,8 @@ export namespace PluginEditorContexts {
             lifecycle,
             box,
             parameters: {
-                number: name => SchemaParameters.knob(adapter.parameters, name),
-                boolean: name => SchemaParameters.toggle(adapter.parameters, name)
+                number: path => SchemaParameters.knobOf(adapter.parameters, PluginBoxes.fieldAt(box, path)),
+                boolean: path => SchemaParameters.toggleOf(adapter.parameters, PluginBoxes.fieldAt(box, path))
             },
             fields: {
                 number: numberField,
@@ -159,7 +162,7 @@ export namespace PluginEditorContexts {
                 parameterLabel: (parameter, options) => {
                     const label: HTMLElement = (
                         <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                                   supressValueFlyout={options?.flyout !== true}>
+                                                   supressValueFlyout={options?.flyout !== true} options={options?.guide}>
                             <ParameterLabel lifecycle={lifecycle} parameter={parameter} framed={true}
                                             classList={options?.align === "end" ? [] : ["center"]}/>
                         </RelativeUnitValueDragging>
@@ -262,6 +265,22 @@ export namespace PluginEditorContexts {
                     collector.addItems(...entries().map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))
                 }),
                 tooltip: (element, text) => TextTooltip.default(element, text),
+                grooveEditor: pointer => {
+                    const groove = isGroove(pointer) ? pointer : panic(`${pointer.fieldName} points at no groove`)
+                    const element: HTMLElement = <div className={grooveEditorClass}/>
+                    const contents = lifecycle.own(new Terminator())
+                    const render = () => {
+                        contents.terminate()
+                        Html.empty(element)
+                        element.append(GrooveEditor({
+                            lifecycle: contents, service, pointer: groove,
+                            groove: groove.targetVertex.mapOr(vertex => Grooves.adapterOf(project, Grooves.asGrooveBox(vertex.box)), null)
+                        }))
+                    }
+                    lifecycle.own(groove.subscribe(render))
+                    render()
+                    return element
+                },
                 grooveMenu: (pointer, observe) => {
                     const groove = (): PointerField<Pointers.Groove> => {
                         const field = pointer()

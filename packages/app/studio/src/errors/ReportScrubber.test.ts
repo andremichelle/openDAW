@@ -1,5 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {ReportScrubber} from "./ReportScrubber"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 describe("ReportScrubber.scrubber", () => {
     it("blanks every name, the longest first, and keeps the rest of the text", () => {
@@ -15,8 +16,8 @@ describe("ReportScrubber.scrubber", () => {
 
     it("blanks whole words only, never parts of other words", () => {
         const scrub = ReportScrubber.scrubber(["cut", "Bass", "Revamp"])
-        expect(scrub("ShortcutManager installed, cut the Bass, RevampDeviceBox:aaa1ed58 Revamp_2 Bass2"))
-            .toBe("ShortcutManager installed, <name> the <name>, RevampDeviceBox:aaa1ed58 Revamp_2 Bass2")
+        expect(scrub("ShortcutManager installed, cut the Bass, EffectDeviceSchemaBox:aaa1ed58 Revamp_2 Bass2"))
+            .toBe("ShortcutManager installed, <name> the <name>, EffectDeviceSchemaBox:aaa1ed58 Revamp_2 Bass2")
     })
 
     it("treats letters of any script as word characters", () => {

@@ -16,8 +16,7 @@ import {
     RootBox,
     SurgeonDeviceBox,
     ValueClipBox,
-    ValueRegionBox,
-    ZeitgeistDeviceBox
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {Box, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
@@ -262,7 +261,6 @@ export namespace Grooves {
             .sort((left, right) => left.index.getValue() - right.index.getValue())
 
     export type User =
-        | { type: "zeitgeist", box: ZeitgeistDeviceBox }
         | { type: "stack", box: GrooveStackBox, entry: GrooveStackEntryBox }
         | { type: "project", box: RootBox }
         | { type: "timeline", box: TimelineBox }
@@ -270,7 +268,6 @@ export namespace Grooves {
 
     export const userOf = (pointer: PointerField<Pointers.Groove>): User => {
         const box = pointer.box
-        if (isInstanceOf(box, ZeitgeistDeviceBox)) {return {type: "zeitgeist", box}}
         if (isInstanceOf(box, RootBox)) {return {type: "project", box}}
         if (isTimelineBox(box)) {return {type: "timeline", box}}
         if (isInstanceOf(box, GrooveStackEntryBox)) {

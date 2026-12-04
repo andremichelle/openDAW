@@ -25,7 +25,7 @@ export interface PluginEditorContext {
 }
 
 export namespace PluginEditorContext {
-    // the automatable fields by their schema field name
+    // the automatable fields by their path of schema names ("highPass.frequency" in a nested object)
     export interface Parameters {
         number(name: string): AutomatableParameterFieldAdapter<number>
         boolean(name: string): AutomatableParameterFieldAdapter<boolean>
@@ -122,6 +122,8 @@ export namespace PluginEditorContext {
             readonly flyout?: boolean
             // false leaves out the automation and MIDI learn menu
             readonly automation?: boolean
+            // how dragging snaps and how far it travels
+            readonly guide?: ValueGuide.Options
         }): HTMLElement
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
@@ -160,6 +162,8 @@ export namespace PluginEditorContext {
         // `exclusive` keeps the menus of the elements around it closed
         contextMenu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>, exclusive?: boolean): Subscription
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
+        // the studio's editor of the groove a pointer refers to (choosing it and its settings), drawn again when it changes
+        grooveEditor(pointer: PointerField): HTMLElement
         // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
         grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
     }

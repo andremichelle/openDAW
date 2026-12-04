@@ -1,29 +1,6 @@
-import {
-    AudioClipBox,
-    AudioFileBox,
-    AudioPitchStretchBox,
-    AudioRegionBox,
-    AudioSignalsmithBox,
-    AudioTimeStretchBox,
-    AudioUnitBox,
-    BoxVisitor,
-    GrooveShuffleBox,
-    MIDIOutputDeviceBox,
-    NeuralAmpDeviceBox,
-    NoteEventBox,
-    NoteEventChanceBox,
-    NoteEventRepeatBox,
-    RevampDeviceBox,
-    TimelineBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    VaporisateurDeviceBox,
-    WclapDeviceBox,
-    WclapInstrumentBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, BoxVisitor, GrooveShuffleBox, MIDIOutputDeviceBox, NeuralAmpDeviceBox, NoteEventBox, NoteEventChanceBox, NoteEventRepeatBox, TimelineBox, ValueEventBox, ValueEventCollectionBox, VaporisateurDeviceBox, WclapDeviceBox, WclapInstrumentBox} from "@opendaw/studio-boxes"
 import {panic, tryCatch, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Box, SchemaBox} from "@opendaw/lib-box"
 import {DeviceMigration, isGrooveBox, PluginMigrations, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"
 import {AudioInfo} from "@opendaw/lib-dsp"
 import {ProjectEnv} from "./ProjectEnv"
@@ -37,7 +14,6 @@ import {
     migrateDefaultLabels,
     migrateMIDIOutputDeviceBox,
     migrateNeuralAmpDeviceBox,
-    migrateRevampDeviceBox,
     migrateTimelineBox,
     migrateValueEventBox,
     migrateNoteEventBox,
@@ -123,13 +99,11 @@ export class ProjectMigration {
             visitAudioSignalsmithBox: (box: AudioSignalsmithBox) => migrateWarpMarkers(boxGraph, box),
             visitTimelineBox: (box: TimelineBox) => migrateTimelineBox(boxGraph, box),
             visitMIDIOutputDeviceBox: (box: MIDIOutputDeviceBox) => migrateMIDIOutputDeviceBox(boxGraph, box, outputMidiDevices),
-            visitZeitgeistDeviceBox: (box: ZeitgeistDeviceBox) => migrateZeitgeistDeviceBox(boxGraph, box, grooveTarget, beforeGrooveList),
             visitValueEventBox: (box: ValueEventBox) => migrateValueEventBox(boxGraph, box),
             visitNoteEventBox: (box: NoteEventBox) => migrateNoteEventBox(boxGraph, box),
             visitNoteEventChanceBox: (box: NoteEventChanceBox) => migrateDefaultNoteFeature(boxGraph, box),
             visitNoteEventRepeatBox: (box: NoteEventRepeatBox) => migrateDefaultNoteFeature(boxGraph, box),
             visitAudioUnitBox: (box: AudioUnitBox) => migrateAudioUnitBox(boxGraph, box),
-            visitRevampDeviceBox: (box: RevampDeviceBox) => migrateRevampDeviceBox(boxGraph, box),
             visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => migrateVaporisateurDeviceBox(boxGraph, box),
             visitValueEventCollectionBox: (box: ValueEventCollectionBox) => migrateValueEventCollection(boxGraph, box),
             visitWclapDeviceBox: (box: WclapDeviceBox) => migrateWclapState(boxGraph, box),
@@ -138,6 +112,8 @@ export class ProjectMigration {
         // Must run after migrateValueEventBox.
         const deviceMigration = DeviceMigration.visitor(boxGraph)
         boxGraph.boxes().slice().forEach(box => perBox(box, deviceMigration))
+        boxGraph.boxes().filter((box): box is SchemaBox => box instanceof SchemaBox && box.name === "ZeitgeistDeviceBox")
+            .forEach(box => migrateZeitgeistDeviceBox(boxGraph, box, grooveTarget, beforeGrooveList))
         // The loaded plugins upgrade their own older boxes (plans/opendaw-plugins.md, decision 16).
         PluginMigrations.migrate(boxGraph)
         // 3rd pass. Drop content tracks whose type no longer matches their unit's capture device (a MIDI

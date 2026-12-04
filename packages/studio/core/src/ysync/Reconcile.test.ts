@@ -1,18 +1,8 @@
 import {describe, expect, it} from "vitest"
-import {Address, BoxGraph} from "@opendaw/lib-box"
+import {Address, BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {isDefined, Option, UUID} from "@opendaw/lib-std"
-import {
-    BoxIO,
-    BoxVisitor,
-    NoteEventBox,
-    NoteEventChanceBox,
-    NoteEventCollectionBox,
-    SelectionBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {BoxIO, BoxVisitor, NoteEventBox, NoteEventChanceBox, NoteEventCollectionBox, SelectionBox, ValueEventBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
 import {deterministicReconcile} from "./Reconcile"
 
 // Live error 1047: a collaborative merge produced two ValueEventBoxes at the same (position, index), which the
@@ -180,8 +170,8 @@ describe("deterministicReconcile: dangling pointers", () => {
         const {boxGraph, mandatoryBoxes: {rootBox}} = emptyProject()
         boxGraph.beginTransaction()
         const groove = rootBox.groove.targetVertex.unwrap("groove")
-        const zeitgeist = ZeitgeistDeviceBox.create(boxGraph, UUID.generate(), box => {
-            box.groove.refer(groove)
+        const zeitgeist = PluginDevices.createEffect(boxGraph, "ZeitgeistDeviceBox", UUID.generate(), box => {
+            DeviceFields.typed(box, "groove", PointerField).refer(groove)
             box.host.targetAddress = Option.wrap(Address.compose(UUID.generate(), 1))
         })
         boxGraph.endTransaction()

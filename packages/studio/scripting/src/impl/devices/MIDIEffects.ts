@@ -1,7 +1,6 @@
 import {
     ArpeggioDeviceBox,
     SpielwerkDeviceBox,
-    ZeitgeistDeviceBox,
     UnknownMidiEffectDeviceBox,
     WclapMidiEffectBox,
     MidiFxBundlerBox
@@ -18,8 +17,7 @@ import {
     DeepPartial,
     ScriptParameter,
     ScriptSample,
-    SpielwerkEffect,
-    ZeitgeistEffect, UnsupportedMIDIEffect,
+    SpielwerkEffect, UnsupportedMIDIEffect,
     AnyMIDIEffect, FxBundlerMacro, MIDIFxBundlerEffect
 } from "../../Api"
 import {Context} from "../Context"
@@ -39,7 +37,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
 }
 
 export type AnyMIDIEffectImpl = ArpeggioEffectImpl
-    | AnyPluginMIDIEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
+    | AnyPluginMIDIEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
 
@@ -82,16 +80,6 @@ export class ArpeggioEffectImpl extends MIDIEffectFacade<ArpeggioDeviceBox> impl
                 chance: box.stepChances.getField(index), ratchet: box.stepRatchets.getField(index)
             }))
         })
-    }
-}
-
-export class ZeitgeistEffectImpl extends MIDIEffectFacade<ZeitgeistDeviceBox> implements ZeitgeistEffect {
-    readonly key = "Zeitgeist" as const
-
-    constructor(context: Context, box: ZeitgeistDeviceBox) {super(context, box)}
-
-    get groove(): Nullable<AnyGroove> {
-        return this.box.groove.targetVertex.mapOr(vertex => GrooveImpls.wrap(this.context, vertex.box), null)
     }
 }
 
@@ -142,7 +130,6 @@ export namespace MIDIEffectImpls {
             const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
         }
-        if (box instanceof ZeitgeistDeviceBox) {return new ZeitgeistEffectImpl(context, box)}
         if (box instanceof SpielwerkDeviceBox) {return new SpielwerkEffectImpl(context, box)}
         if (box instanceof MidiFxBundlerBox) {return new MIDIFxBundlerImpl(context, box)}
         if (MIDIEffectImpls.isUnsupportedBox(box)) {return new UnsupportedMIDIEffectImpl(context, box)}
@@ -151,7 +138,7 @@ export namespace MIDIEffectImpls {
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
         box instanceof ArpeggioDeviceBox
-        || box instanceof ZeitgeistDeviceBox
+       
         || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 

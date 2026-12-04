@@ -4,7 +4,6 @@
 // the loop that overflows is silenced and reset instead. A device outside any loop still fails the engine.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {RevampDeviceBox} from "@opendaw/studio-boxes"
 import type {EngineNotice} from "@opendaw/studio-adapters"
 import {buildEffectProject, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -26,7 +25,7 @@ type Rendered = {
 const render = async (revampIndex: number, vocoderIndex: number, gainDb: number): Promise<Rendered> => {
     let vocoder = "", revamp = ""
     const source = buildEffectProject(0.3, (graph, unit) => {
-        const revampBox = RevampDeviceBox.create(graph, UUID.generate(), box => {
+        const revampBox = PluginDevices.createEffect(graph, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(revampIndex)
         })

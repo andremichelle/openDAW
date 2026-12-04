@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {BoxGraph, Field, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {asInstanceOf, isInstanceOf, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {AudioFileBox, AudioUnitBox, BoxIO, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, ZeitgeistDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, BoxIO, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
 import {DeviceMigration} from "./DeviceMigration"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {migrateSlotReleaseUnit} from "./MigratePlayfieldDeviceBox"
@@ -128,7 +128,7 @@ describe("migratePlayfieldDeviceBox", () => {
         const playfield = createPlayfield(graph)
         const slot = createSlot(graph, playfield, box => box.index.setValue(36))
         const {midi, audio} = transact(graph, () => ({
-            midi: ZeitgeistDeviceBox.create(graph, UUID.generate(), box => box.host.refer(slot.midiEffects)),
+            midi: PluginDevices.createEffect(graph, "ZeitgeistDeviceBox", UUID.generate(), box => box.host.refer(slot.midiEffects)),
             audio: PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => box.host.refer(slot.audioEffects))
         }))
         DeviceMigration.migrate(graph)

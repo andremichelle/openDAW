@@ -6,12 +6,10 @@ export namespace DeviceManualUrls {
     // MIDI Effects
     export const Arpeggio = "manuals/devices/midi/arpeggio"
     export const Spielwerk = "manuals/devices/midi/spielwerk"
-    export const Zeitgeist = "manuals/devices/midi/zeitgeist"
 
     // Audio Effects
     export const Sink = "manuals/devices/audio/sink"
     export const Delay = "manuals/devices/audio/delay"
-    export const Revamp = "manuals/devices/audio/revamp"
     export const Modular = "manuals/devices/audio/modular"
     export const NeuralAmp = "manuals/devices/audio/neural-amp"
     export const Wclap = "manuals/devices/audio/wclap"
