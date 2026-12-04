@@ -15,6 +15,7 @@ import {
     InstrumentDeviceSchemaBox,
     PointerField,
     PointerTypes,
+    SchemaBox,
     SchemaRegistry
 } from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
@@ -41,7 +42,7 @@ export namespace PluginDevices {
 
     // what plugin.json's `create` sets on a new device while it is built, `targets` the project boxes it may refer to
     // by the host's names, a name without a box (a graph without a global groove) leaves its pointer unset
-    export const applyCreate = (box: EffectDeviceSchemaBox | InstrumentDeviceSchemaBox,
+    export const applyCreate = (box: SchemaBox,
                                 create: Readonly<Record<string, PluginCreateValue>>,
                                 targets: Readonly<Record<string, Optional<Box>>>): void =>
         Object.entries(create).forEach(([path, value]) => {
@@ -92,7 +93,8 @@ export namespace PluginDevices {
     export const createStockInstrument = (graph: BoxGraph, boxType: string, host: Field, label: string, icon: string,
                                           targets: Readonly<Record<string, Optional<Box>>>,
                                           procedure?: Procedure<InstrumentDeviceSchemaBox>): InstrumentDeviceSchemaBox =>
-        createInstrument(graph, boxType, UUID.generate(), box => {
+    {
+        const device = createInstrument(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.icon.setValue(icon)
             const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
@@ -100,6 +102,14 @@ export namespace PluginDevices {
             procedure?.(box)
             box.host.refer(host)
         })
+        PluginCatalogue.byBoxType(boxType).ifSome(({boxes, createBoxes}) => {
+            const ownTypes = (boxes ?? []).map(({class: {name}}) => name)
+            const starts = createBoxes ?? []
+            starts.forEach(({box, into, values}) => PluginBoxes.append(graph, ownTypes, box, PluginBoxes.fieldAt(device, into),
+                created => {if (isDefined(values)) {applyCreate(created, values, targets)}}))
+        })
+        return device
+    }
 
     // a plugin's pointer to the output it listens to (a compressor's key input)
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>

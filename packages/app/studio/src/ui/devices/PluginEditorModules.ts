@@ -17,7 +17,7 @@ export namespace PluginEditorModules {
     const loaded: Map<string, Promise<EditorModule>> = new Map()
 
     // the studio's instance of every library editor.js is built against
-    const sharedInstances = (): ReadonlyMap<string, object> => new Map(SharedModules.map(name =>
+    export const sharedInstances = (): ReadonlyMap<string, object> => new Map(SharedModules.map(name =>
         [name, instances.get(name) ?? panic(`The studio holds no instance of '${name}' to hand to plugin editors`)]))
 
     const isEditorModule = (value: unknown): value is EditorModule =>

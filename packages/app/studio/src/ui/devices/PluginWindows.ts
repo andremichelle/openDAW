@@ -1,0 +1,31 @@
+import {Terminator, UUID} from "@opendaw/lib-std"
+import {SchemaBox} from "@opendaw/lib-box"
+import {IconSymbol} from "@opendaw/studio-enums"
+import {StudioService} from "@/service/StudioService"
+import {FloatingWindow, FloatingWindowHandle} from "@/ui/components/FloatingWindow"
+
+// A plugin's window of one device: brought to front when it is open, closed with the device or the project
+export namespace PluginWindows {
+    const windows = UUID.newSet<{ uuid: UUID.Bytes, handle: FloatingWindowHandle }>(entry => entry.uuid)
+
+    export const open = (service: StudioService, box: SchemaBox,
+                         {title, icon, width, height}: { title: string, icon: string, width: number, height: number },
+                         content: (session: Terminator) => HTMLElement): void => {
+        const existing = windows.opt(box.address.uuid)
+        if (existing.nonEmpty()) {
+            existing.unwrap().handle.toFront()
+            return
+        }
+        const session = new Terminator()
+        const handle = FloatingWindow({
+            title, icon: IconSymbol.fromName(icon), width, height, resizable: false,
+            onClose: () => session.terminate()
+        }, content(session))
+        session.ownAll(
+            box.subscribeDeletion(() => handle.close()),
+            service.projectProfileService.subscribe(() => handle.close()),
+            {terminate: () => windows.removeByKey(box.address.uuid)}
+        )
+        windows.add({uuid: box.address.uuid, handle})
+    }
+}

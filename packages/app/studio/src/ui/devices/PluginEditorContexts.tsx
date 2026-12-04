@@ -29,6 +29,7 @@ import {
     Box,
     DeviceSchemaBox,
     Field,
+    InstrumentDeviceSchemaBox,
     Float32Field,
     Int32Field,
     PointerField,
@@ -38,7 +39,7 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
 import {
     CanvasPainter,
@@ -51,6 +52,11 @@ import {
 } from "@opendaw/studio-core"
 import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {Dialog} from "@/ui/components/Dialog"
+import {PluginServices} from "@/ui/devices/PluginServices"
+import {PluginWindows} from "@/ui/devices/PluginWindows"
+import {DragAndDrop} from "@/ui/DragAndDrop"
+import {AnyDragData, DragSample} from "@/ui/AnyDragData"
+import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
@@ -62,10 +68,12 @@ import {DropDown} from "@/ui/composite/DropDown"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
 import {ParameterLabel} from "@/ui/components/ParameterLabel"
-import {SamplerValueLabel} from "@/ui/devices/instruments/SamplerDeviceEditor/SamplerValueLabel"
+import {ValueLabel} from "@/ui/devices/ValueLabel"
 import {NumberInput} from "@/ui/components/NumberInput"
 import {Checkbox} from "@/ui/components/Checkbox"
 import {MenuButton} from "@/ui/components/MenuButton"
+import {Menu} from "@/ui/components/Menu"
+import {Layers} from "@/ui/surface/Layers"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
@@ -106,7 +114,8 @@ const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groov
 export namespace PluginEditorContexts {
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
                            box: DeviceSchemaBox, deviceHost: DeviceHost,
-                           menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> }): PluginEditorContext => {
+                           menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> },
+                           header?: Array<HTMLElement>): PluginEditorContext => {
         const {project} = service
         const {editing, midiLearning, engine, boxGraph, liveStreamReceiver, api} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
@@ -123,6 +132,14 @@ export namespace PluginEditorContexts {
                 deferred.terminate()
             }}
         }
+        const services = PluginServices.create(service)
+        // the unit's note stream, made when an editor first asks
+        const noteStream: { receiver: Option<NoteStreamReceiver> } = {receiver: Option.None}
+        const notes = (): NoteStreamReceiver => noteStream.receiver.unwrapOrElse(() => {
+            const receiver = lifecycle.own(new NoteStreamReceiver(liveStreamReceiver, unit().address))
+            noteStream.receiver = Option.wrap(receiver)
+            return receiver
+        })
         const formatOf = <T, >(type: string, valid: PluginEditorContext.Valid<T>): PatternClipboard.Format<T> => ({type, valid})
         const ownerOf = (owner: Optional<SchemaBox>): SchemaBox => !isDefined(owner) ? box
             : owner === box || ownTypes.includes(owner.name) ? owner : panic(`${owner.name} is no box of this plugin`)
@@ -203,8 +220,13 @@ export namespace PluginEditorContexts {
                     <DropDown lifecycle={lifecycle}
                               owner={field instanceof StringField ? EditWrapper.forValue(editing, field) : field}
                               provider={() => values}
-                              appearance={options?.framed === false ? undefined
-                                  : {framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
+                              appearance={isDefined(options?.color) || isDefined(options?.activeColor)
+                                  ? {
+                                      color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
+                                  }
+                                  : options?.framed === false ? undefined
+                                      : {framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
                               mapping={options?.label ?? (value => value)}
                               width={options?.width}/>
                 ),
@@ -238,9 +260,9 @@ export namespace PluginEditorContexts {
                                            tracks={unit().tracks} parameter={parameter}>{label}</AutomationControl>
                     )
                 },
-                valueLabel: (spec, observe) => styled(SamplerValueLabel.create(lifecycle, editing, observe,
-                    {...spec, name: "", parse: spec.parse ?? SamplerValueLabel.numberIn})),
-                choiceLabel: ({names, get, set, available}, observe) => styled(SamplerValueLabel.choice(lifecycle, observe,
+                valueLabel: (spec, observe) => styled(ValueLabel.create(lifecycle, editing, observe,
+                    {...spec, name: "", parse: spec.parse ?? ValueLabel.numberIn})),
+                choiceLabel: ({names, get, set, available}, observe) => styled(ValueLabel.choice(lifecycle, observe,
                     {names, get, set: index => editing.modify(() => set(index)), available})),
                 numberInput: (target, options) => {
                     const guard = options?.guard
@@ -284,12 +306,20 @@ export namespace PluginEditorContexts {
                 button: (content, onClick, options) => (
                     <Button lifecycle={lifecycle} onClick={onClick}
                             appearance={{
-                                framed: true, color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                tooltip: options?.tooltip
+                                framed: options?.framed ?? true, color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
+                                cursor: options?.pointer === true ? "pointer" : undefined, tooltip: options?.tooltip
                             }}>
-                        {typeof content === "string" ? content : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
+                        {typeof content === "string" ? content
+                            : content instanceof HTMLElement ? content : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
                     </Button>
                 ),
+                openMenu: (anchor, entries) => {
+                    const rect = anchor.getBoundingClientRect()
+                    const menu = Menu.create(PluginEditorMenus.rootOf(() => entries, shortcutOf))
+                    menu.moveTo(rect.left, rect.bottom + Menu.Padding)
+                    menu.attach(Layers.get(anchor).flyout)
+                },
                 sidechainEntries: (pointer, select) => {
                     const sideChain = PluginDevices.isSideChain(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`)
                     const entryOf = (source: SidechainSource): PluginEditorContext.MenuEntry => {
@@ -355,9 +385,11 @@ export namespace PluginEditorContexts {
                 },
                 menuButton: (label, entries, options) => (
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
-                                appearance={isDefined(options?.color) || options?.tinyTriangle === true || isDefined(options?.tooltip)
+                                appearance={isDefined(options?.color) || isDefined(options?.activeColor)
+                                || options?.tinyTriangle === true || isDefined(options?.tooltip)
                                     ? {
                                         color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                        activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
                                         tinyTriangle: options?.tinyTriangle, tooltip: options?.tooltip
                                     }
                                     : options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
@@ -375,8 +407,9 @@ export namespace PluginEditorContexts {
                 floatingInput: (anchor, value, options) => {
                     const rect = anchor.getBoundingClientRect()
                     const resolvers = Promise.withResolvers<string>()
+                    const at = options?.at
                     Surface.get(anchor).flyout.appendChild(
-                        <FloatingTextInput position={{x: rect.left, y: rect.top + (rect.height >> 1)}} value={value}
+                        <FloatingTextInput position={isDefined(at) ? {x: at.clientX, y: at.clientY} : {x: rect.left, y: rect.top + (rect.height >> 1)}} value={value}
                                            unit={options?.unit} numeric={options?.numeric} resolvers={resolvers}/>)
                     return resolvers.promise
                 },
@@ -423,6 +456,42 @@ export namespace PluginEditorContexts {
                         MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
+                sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
+                    drag: (_event: DragEvent, data: AnyDragData): boolean =>
+                        data.type === "sample" || data.type === "file"
+                        || (data.type === "soundfont" && PluginPackages.byBoxType(box.name)
+                            .mapOr(({manifest: {accepts}}) => (accepts ?? []).includes("soundfont"), false)),
+                    drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
+                        if (data.type === "soundfont") {
+                            if (box instanceof InstrumentDeviceSchemaBox) {await SoundfontImport.run(service, data.soundfont, Option.wrap(box))}
+                            return
+                        }
+                        const place = locate(event)
+                        if (data.type === "sample") {
+                            place([data.sample])
+                        } else if (data.type === "file") {
+                            place(await services.importFiles(data.files))
+                        }
+                    },
+                    enter: (allowDrop: boolean) => highlight.classList.toggle("accept", allowDrop),
+                    leave: () => highlight.classList.remove("accept")
+                }),
+                window: (spec, content) => PluginWindows.open(service, box, spec, session =>
+                    content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}))),
+                header: element => {header?.push(element)},
+                sampleSource: (element, pointer) => DragAndDrop.installSource(element, () => Option.wrap(pointer()).flatMap(field =>
+                    field.targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
+                    .mapOr((file): DragSample => {
+                        const info = project.boxAdapters.adapterFor(file, AudioFileBoxAdapter).info
+                        return {
+                            type: "sample",
+                            sample: {
+                                uuid: UUID.toString(file.address.uuid), name: file.fileName.getValue(), bpm: 0,
+                                duration: file.endInSeconds.getValue(),
+                                sample_rate: info.mapOr(({sampleRate}) => sampleRate, 0), origin: "import"
+                            }
+                        }
+                    }, null)),
                 dialog: ({headline, icon, buttons, growWidth}, content) => {
                     const scope = lifecycle.own(new Terminator())
                     const body = content(PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}))
@@ -541,6 +610,14 @@ export namespace PluginEditorContexts {
                     })
                     return true
                 },
+                useSample: sample => PluginServices.useSample(project, sample),
+                isNoteOn: key => notes().isNoteOn(key),
+                subscribeToNotes: observer => notes().subscribe(() => observer()),
+                bpm: project.timelineBox.bpm,
+                previewSample: pointer => pointer.targetVertex
+                    .ifSome(({box: target}) => service.samplePlayback.toggle(UUID.toString(target.address.uuid))),
+                stopPreview: () => service.samplePlayback.eject(),
+                sampleFrames: pointer => PluginServices.sampleFrames(project, pointer),
                 selectedNotes: () => Option.wrap(project.selection.selected().map(({box: selected}) => selected)
                     .find((selected): selected is NoteRegionBox | NoteClipBox =>
                         selected instanceof NoteRegionBox || selected instanceof NoteClipBox)).map(selected => ({
@@ -560,6 +637,7 @@ export namespace PluginEditorContexts {
                 targetOf: PluginBoxes.targetOf,
                 refer: (pointer, uuid) => PluginBoxes.refer(boxGraph, pointer, uuid)
             },
+            services,
             clipboard: {
                 write: (type, data) => ClipboardManager.write(PatternClipboard.encode({type}, data)),
                 install: (element, type, valid, {canCopy, canPaste, copy, paste}) => {

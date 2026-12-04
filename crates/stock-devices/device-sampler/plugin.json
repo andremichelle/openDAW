@@ -1,6 +1,7 @@
 {
     "id": "opendaw.sampler",
     "key": "Sampler",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Sampler",
     "icon": "Waveform",
@@ -11,5 +12,29 @@
         "sampler"
     ],
     "boxType": "SamplerDeviceBox",
-    "module": "device_sampler.wasm"
+    "module": "device_sampler.wasm",
+    "editor": "editor.js",
+    "script": "script.js",
+    "import": "import.js",
+    "accepts": [
+        "soundfont"
+    ],
+    "createBoxes": [
+        {
+            "box": "SamplerGroupBox",
+            "into": "groups",
+            "values": {
+                "label": "Group 1"
+            }
+        },
+        {
+            "box": "SamplerModulationBox",
+            "into": "modulations",
+            "values": {
+                "source": 4,
+                "target": 3,
+                "amount": 1.0
+            }
+        }
+    ]
 }

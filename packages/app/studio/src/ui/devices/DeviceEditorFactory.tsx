@@ -15,7 +15,6 @@ import {
     BoxVisitor,
     MIDIOutputDeviceBox,
     ModularDeviceBox,
-    SamplerDeviceBox,
     WclapDeviceBox,
     WclapInstrumentBox,
     WclapMidiEffectBox,
@@ -45,7 +44,6 @@ import {
     DeviceHost,
     MIDIOutputDeviceBoxAdapter,
     ModularDeviceBoxAdapter,
-    SamplerDeviceBoxAdapter,
     WclapDeviceBoxAdapter,
     WclapInstrumentBoxAdapter,
     WclapMidiEffectBoxAdapter,
@@ -140,12 +138,6 @@ export namespace DeviceEditorFactory {
                                         adapter={service.project.boxAdapters.adapterFor(box, MIDIOutputDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
             ),
-            visitSamplerDeviceBox: (box: SamplerDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/SamplerDeviceEditor"), ({SamplerDeviceEditor}) => (
-                <SamplerDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, SamplerDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
-            )),
             visitInstrumentCompositeBox: (box: InstrumentCompositeBox): JsxValue => (
                 <InstrumentCompositeDeviceEditor lifecycle={lifecycle}
                                                  service={service}

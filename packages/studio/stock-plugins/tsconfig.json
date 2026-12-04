@@ -16,6 +16,7 @@
     "scripts/**/*",
     "../../../crates/stock-devices/*/editor/**/*",
     "../../../crates/stock-devices/*/script/**/*",
-    "../../../crates/stock-devices/*/migrate/**/*"
+    "../../../crates/stock-devices/*/migrate/**/*",
+    "../../../crates/stock-devices/*/import/**/*"
   ]
 }

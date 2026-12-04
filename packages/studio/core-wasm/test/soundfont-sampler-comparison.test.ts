@@ -11,16 +11,11 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    SamplerDeviceBox,
-    SamplerModulationBox,
     SoundfontFileBox,
     TrackBox
 } from "@opendaw/studio-boxes"
 import {
     ProjectSkeleton,
-    SamplerImport,
-    SamplerModulation,
-    SamplerSoundfont,
     SoundfontBank,
     TrackType,
     PluginDevices
@@ -29,6 +24,10 @@ import {SoundBankLoader} from "spessasynth_core"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {simplifySoundfont} from "../src/soundfont-simplify"
+import {SamplerTestBoxes} from "./helpers/sampler-boxes"
+import {SamplerImport} from "../../../../crates/stock-devices/device-sampler/editor/SamplerImport"
+import {SamplerModulation} from "../../../../crates/stock-devices/device-sampler/editor/SamplerModulation"
+import {SamplerSoundfont} from "../../../../crates/stock-devices/device-sampler/editor/SamplerSoundfont"
 
 const BEAT = 1920
 const QUANTA_PER_BEAT = 375
@@ -114,11 +113,11 @@ describe("Sampler vs Soundfont device", () => {
         }), blob)
         const {instrument, samples} = SamplerSoundfont.convert(bank, 0)
         const sampler = await render(scene((source, unit) => {
-            const device = SamplerDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
-            SamplerModulationBox.create(source, UUID.generate(), box => {
-                box.device.refer(device.modulations); box.source.setValue(SamplerModulation.Source.Velocity)
-                box.target.setValue(SamplerModulation.Target.Gain); box.amount.setValue(1.0)
-            })
+            const device = SamplerTestBoxes.device(source, unit.input)
+            const slot = SamplerTestBoxes.modulation(source, device)
+            slot.source.setValue(SamplerModulation.Source.Velocity)
+            slot.target.setValue(SamplerModulation.Target.Gain)
+            slot.amount.setValue(1.0)
             const map = new Map<string, SamplerImport.Sample>()
             const audioFiles = samples.map(sample => {
                 const file = AudioFileBox.create(source, UUID.generate(), box => {
@@ -128,7 +127,8 @@ describe("Sampler vs Soundfont device", () => {
                 map.set(UUID.toString(file.address.uuid), sample)
                 return file
             })
-            SamplerImport.apply(source, device, instrument, audioFiles)
+            SamplerImport.apply(SamplerTestBoxes.access(source, device), instrument,
+                audioFiles.map(file => UUID.toString(file.address.uuid)))
             return map
         }), blob)
         const lines: Array<string> = []

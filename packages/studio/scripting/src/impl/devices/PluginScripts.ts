@@ -1,5 +1,7 @@
-import {Func, isDefined, Option, panic} from "@opendaw/lib-std"
-import {DeviceSchemaBox, Float32Field, Int32Field, PointerField, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
+import {asInstanceOf, Func, isDefined, isNull, Option, panic, UUID} from "@opendaw/lib-std"
+import {
+    BooleanField, DeviceSchemaBox, Float32Field, Int32Field, PointerField, PrimitiveField, SchemaBox, StringField
+} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     PluginBoxes,
@@ -10,8 +12,10 @@ import {
 } from "@opendaw/studio-adapters"
 import {Context} from "../Context"
 import {Fields} from "../Fields"
-import {Props} from "../Common"
 import {GrooveImpls} from "../Grooves"
+import {AudioFiles} from "../AudioFiles"
+import {Accessors, Props} from "../Common"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 
 // The script modules of the plugins a script runs with (plans/opendaw-plugins.md, decision 15): each extends the
 // facade of its device box. The worker installs them before the script starts.
@@ -45,12 +49,30 @@ export namespace PluginScripts {
         })
     }
 
+    const audioFileAt = (owner: SchemaBox, path: string): PointerField => {
+        const field = PluginBoxes.fieldAt(owner, path)
+        return field instanceof PointerField && PluginDevices.isAudioFile(field) ? field : panic(`'${path}' of ${owner.name} is no sample`)
+    }
+
     const grooveAt = (owner: SchemaBox, path: string): PointerField<Pointers.Groove> => {
         const field = PluginBoxes.fieldAt(owner, path)
         return field instanceof PointerField && PluginDevices.isGroove(field) ? field : panic(`'${path}' of ${owner.name} is no groove`)
     }
 
     // what a script module works through: `ownTypes` are the plugin's box types besides its device box
+    // the getters every facade has (Common.ts Facade), where a plugin's nested facade does not define them
+    export const withFacadeMembers = <T extends object>(box: SchemaBox, target: T): T => {
+        const members: PropertyDescriptorMap = {
+            uuid: {get: () => UUID.toString(box.address.uuid)},
+            box: {get: () => box.isAttached() ? box : panic(`${box.name} (${UUID.toString(box.address.uuid)}) has been removed`)},
+            attached: {get: () => box.isAttached()}
+        }
+        Object.entries(members)
+            .filter(([key]) => !Object.hasOwn(target, key))
+            .forEach(([key, descriptor]) => Object.defineProperty(target, key, descriptor))
+        return target
+    }
+
     export const contextOf = (context: Context, device: DeviceSchemaBox, ownTypes: ReadonlyArray<string>): PluginScriptContext => ({
         box: device,
         edit: procedure => context.edit(procedure),
@@ -58,6 +80,29 @@ export namespace PluginScripts {
         field: (owner, path) => {
             const field = PluginBoxes.fieldAt(owner, path)
             return field instanceof PrimitiveField ? field : panic(`'${path}' of ${owner.name} is no plain value`)
+        },
+        readSample: (owner, path) => {
+            const fileBox = Accessors.pointerBox(audioFileAt(owner, path), AudioFileBox)
+            return isNull(fileBox) ? null : AudioFiles.toSample(context, fileBox)
+        },
+        writeSample: (owner, path, sample) => AudioFiles.assign(context, audioFileAt(owner, path),
+            () => isNull(sample) ? null : AudioFiles.use(context, AudioFiles.validate(sample, path))),
+        fields: {
+            number: (name, owner) => {
+                const field = PluginBoxes.fieldAt(owner ?? device, name)
+                return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`'${name}' is no number`)
+            },
+            boolean: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), BooleanField),
+            string: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), StringField),
+            pointer: (name, owner) => asInstanceOf(PluginBoxes.fieldAt(owner ?? device, name), PointerField)
+        },
+        boxes: {
+            collect: PluginBoxes.collect,
+            append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
+            move: PluginBoxes.move,
+            remove: PluginBoxes.remove,
+            targetOf: PluginBoxes.targetOf,
+            refer: (pointer, uuid) => PluginBoxes.refer(context.boxGraph, pointer, uuid)
         },
         readGroove: (owner, path) => GrooveImpls.read(context, grooveAt(owner, path)),
         writeGroove: (owner, path, groove) => GrooveImpls.write(context, grooveAt(owner, path), groove),
@@ -69,7 +114,7 @@ export namespace PluginScripts {
         append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
         move: PluginBoxes.move,
         remove: PluginBoxes.remove,
-        cached: (box, create) => context.facade(box, create),
+        cached: (box, create) => context.facade(box, () => PluginScripts.withFacadeMembers(box, create())),
         apply: (target, props) => Props.apply(target, props)
     })
 }

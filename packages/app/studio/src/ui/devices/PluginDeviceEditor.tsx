@@ -36,8 +36,10 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
     const {knobs, switches} = adapter.parameters
     const icon = PluginCatalogue.byBoxType(box.name).mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Effects)
     const menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> } = {first: [], last: []}
+    // what the plugin's editor puts in the device's header
+    const header: Array<HTMLElement> = []
     const plugin: Optional<HTMLElement> = box instanceof DeviceSchemaBox && isDefined(controls)
-        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu)) : undefined
+        ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu, header)) : undefined
     return (
         <DeviceEditor lifecycle={lifecycle}
                       service={service}
@@ -51,6 +53,7 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
                           }
                           menu.last.forEach(entries => entries(parent))
                       }}
+                      populateHeader={header.length === 0 ? undefined : () => header}
                       populateControls={() => (
                           <div className={className}>
                               {plugin ?? (

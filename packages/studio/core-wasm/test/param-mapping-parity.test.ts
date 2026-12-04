@@ -27,7 +27,6 @@ import {deviceModuleFile} from "./helpers/load-full-engine"
 import {
     AudioFileBox,
     AudioUnitBox,
-    SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     ApparatDeviceBox,
@@ -43,7 +42,6 @@ import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
-    SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -181,7 +179,7 @@ const buildBoxes = () => {
     const openDrumPerc = PluginDevices.createInstrument(boxGraph, "OpenDrumPercDeviceBox", UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
     const nano = PluginDevices.createInstrument(boxGraph, "NanoDeviceBox", UUID.generate(), box => box.host.refer(nanoUnit.input))
     const samplerUnit = createUnit(40)
-    const sampler = SamplerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(samplerUnit.input))
+    const sampler = PluginDevices.createInstrument(boxGraph, "SamplerDeviceBox", UUID.generate(), box => box.host.refer(samplerUnit.input))
     const playfield = PlayfieldDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(playfieldUnit.input))
     const file = AudioFileBox.create(boxGraph, UUID.generate(), box => {
         box.startInSeconds.setValue(0.0)
@@ -336,7 +334,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "nano", file: "device_nano.wasm",
         createAdapter: context => new PluginInstrumentAdapter(context, boxes.nano), tsOnly: []},
     {name: "sampler", file: "device_sampler.wasm",
-        createAdapter: context => new SamplerDeviceBoxAdapter(context, boxes.sampler), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.sampler), tsOnly: []},
     {name: "neural-amp", file: "device_neural_amp.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.neuralAmp), tsOnly: []},
     {name: "note-filter", file: "device_note_filter.wasm",

@@ -308,7 +308,24 @@ old.forEach(parameter => {
     problems.forEach(problem => unmatched.push(`${keys} ${parameter.name}: ${problem}`))
 })
 
-writeFileSync(path.join(crate, "schema.json"), JSON.stringify([schemaJson], null, 4) + "\n")
+// the plugin's own boxes: every forge device box pointing into a field the device or another of its boxes accepts it in
+const ownBoxes = (): ReadonlyArray<BoxSchema<Pointers>> => {
+    const accepted = (schema: BoxSchema<Pointers>): ReadonlyArray<Pointers> => Object.values(schema.class.fields)
+        .flatMap(field => field.type === "field" && isDefined(field.pointerRules) ? field.pointerRules.accepts : [])
+    const pointers = (schema: BoxSchema<Pointers>): ReadonlyArray<Pointers> => Object.values(schema.class.fields)
+        .flatMap(field => field.type === "pointer" ? [field.pointerType] : [])
+    const found: Array<BoxSchema<Pointers>> = []
+    const visit = (owner: BoxSchema<Pointers>): void => DeviceDefinitions
+        .filter(candidate => candidate !== forge && !found.includes(candidate)
+            && pointers(candidate).some(type => accepted(owner).includes(type)))
+        .forEach(candidate => {
+            found.push(candidate)
+            visit(candidate)
+        })
+    visit(forge)
+    return found
+}
+writeFileSync(path.join(crate, "schema.json"), JSON.stringify([schemaJson, ...ownBoxes().map(schema => named(schema))], null, 4) + "\n")
 const manifestFile = path.join(crate, "plugin.json")
 const manifest: JsonRecord = JSON.parse(readFileSync(manifestFile, "utf8"))
 if (!isDefined(manifest.version)) {

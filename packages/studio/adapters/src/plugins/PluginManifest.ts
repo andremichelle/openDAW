@@ -18,6 +18,13 @@ export type PluginCreateValue = number | boolean | string
     | { readonly type: "refer", readonly target: string }
 
 // the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
+// one of the plugin's own boxes a new device starts with: appended to the device's field `into`, its fields set by path
+export type PluginCreateBox = {
+    readonly box: string
+    readonly into: string
+    readonly values?: Readonly<Record<string, PluginCreateValue>>
+}
+
 export type PluginManifest = {
     readonly id: string
     readonly key: string // the name scripts, presets and the device factories use
@@ -38,6 +45,9 @@ export type PluginManifest = {
     readonly migrate?: string // the module upgrading its older boxes
     readonly shortcuts?: Readonly<Record<string, PluginShortcut>> // its editor's keys by id
     readonly create?: Readonly<Record<string, PluginCreateValue>> // what a new device starts with, by field path
+    readonly createBoxes?: ReadonlyArray<PluginCreateBox> // own boxes a new device starts with, in this order
+    readonly accepts?: ReadonlyArray<"soundfont"> // what the studio hands its import module (a dropped soundfont)
+    readonly import?: string // the module turning what it accepts into its boxes
     readonly schema?: BoxSchema<PointerTypes> // the copy of its device box from schema.json
     readonly boxes?: ReadonlyArray<BoxSchema<PointerTypes>> // the copies of its other box types from schema.json
 }

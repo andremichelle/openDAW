@@ -55,7 +55,7 @@ export const checkVersion = (file: string, version: unknown): void => {
 // a manifest's kind and its worker modules
 export const checkManifest = (file: string, manifest: {
     kind?: unknown, workers?: unknown, editorWorkers?: unknown, editor?: unknown, script?: unknown, migrate?: unknown,
-    shortcuts?: unknown
+    shortcuts?: unknown, import?: unknown, accepts?: unknown, createBoxes?: unknown
 }): void => {
     const shortcuts: unknown = manifest.shortcuts ?? {}
     const isShortcut = (value: unknown): boolean => {
@@ -70,7 +70,14 @@ export const checkManifest = (file: string, manifest: {
     if (manifest.editor !== undefined && (typeof manifest.editor !== "string" || !manifest.editor.endsWith(".js"))) {
         throw new Error(`${file}: editor must be a .js file`)
     }
-    for (const entry of ["script", "migrate"] as const) {
+    const accepts: unknown = manifest.accepts ?? []
+    if (!Array.isArray(accepts) || !accepts.every(entry => entry === "soundfont")) {throw new Error(`${file}: accepts lists soundfont only`)}
+    if (accepts.length > 0 && manifest.import === undefined) {throw new Error(`${file}: what it accepts needs an import module`)}
+    const createBoxes: unknown = manifest.createBoxes ?? []
+    if (!Array.isArray(createBoxes) || !createBoxes.every(entry => typeof Object(entry).box === "string" && typeof Object(entry).into === "string")) {
+        throw new Error(`${file}: createBoxes lists {box, into, values?}`)
+    }
+    for (const entry of ["script", "migrate", "import"] as const) {
         const value = manifest[entry]
         if (value !== undefined && (typeof value !== "string" || !value.endsWith(".js"))) {
             throw new Error(`${file}: ${entry} must be a .js file`)

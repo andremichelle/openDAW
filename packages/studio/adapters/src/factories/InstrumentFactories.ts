@@ -7,8 +7,6 @@ import {
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
     PlayfieldDeviceBox,
-    SamplerDeviceBox,
-    SamplerModulationBox,
     SoundfontFileBox,
     TapeDeviceBox,
 } from "@opendaw/studio-boxes"
@@ -23,8 +21,6 @@ import {PluginCatalogue} from "../plugins/PluginCatalogue"
 import {PluginDevices} from "../plugins/PluginDevices"
 import {TrackType} from "../timeline/TrackType"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
-import {SamplerModulation} from "../devices/instruments/Sampler/SamplerModulation"
-import {SamplerZones} from "../devices/instruments/Sampler/SamplerZones"
 
 export namespace InstrumentFactories {
     export const Tape: InstrumentFactory<void, TapeDeviceBox> = {
@@ -255,29 +251,16 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph))
     }
 
-    export const Sampler: InstrumentFactory<void, SamplerDeviceBox> = {
+    export const Sampler: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Sampler"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): SamplerDeviceBox => {
-            const device = SamplerDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.host.refer(host)
-            })
-            SamplerZones.createGroup(boxGraph, device, "Group 1")
-            // velocity sets the level unless the user takes the slot away
-            SamplerModulationBox.create(boxGraph, UUID.generate(), box => {
-                box.device.refer(device.modulations)
-                box.source.setValue(SamplerModulation.Source.Velocity)
-                box.target.setValue(SamplerModulation.Target.Gain)
-                box.amount.setValue(1.0)
-            })
-            return device
-        }
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "SamplerDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const isPadInstrument = (factory: InstrumentFactory<any, any>): boolean =>

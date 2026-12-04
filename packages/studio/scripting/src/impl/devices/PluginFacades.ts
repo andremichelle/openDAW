@@ -103,6 +103,7 @@ export namespace PluginFacades {
                 return
             }
             if (field instanceof SchemaObjectField && schema.type === "object" && !COMMON.has(schema.name) && !field.deprecated) {
+                if (schema.script === false) {return}
                 const name = Strings.hyphenToCamelCase(schema.name)
                 if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 spec[name] = objectSpec(field, schema.class.fields)

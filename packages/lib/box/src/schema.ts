@@ -33,6 +33,7 @@ export type ObjectSchema<E extends PointerTypes> = {
     type: "object"
     class: ClassSchema<E>
     description?: string // the doc text of the generated script and SDK declarations
+    script?: false // the plugin's script module composes it
 }
 export type ArrayFieldSchema<E extends PointerTypes> = {
     type: "array",
@@ -120,6 +121,7 @@ export type PrimitiveFieldSchema<E extends PointerTypes> =
     | BytesFieldSchema<E>
 export type FieldSchema<E extends PointerTypes> = Required<Referencable<E>> & {
     type: "field"
+    description?: string // the doc text of the generated script and SDK declarations
 }
 export type AnyField<E extends PointerTypes> = (
         | FieldSchema<E>

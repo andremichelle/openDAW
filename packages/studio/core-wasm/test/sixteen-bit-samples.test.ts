@@ -26,9 +26,6 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    SamplerDeviceBox,
-    SamplerGroupBox,
-    SamplerZoneBox,
     TapeDeviceBox,
     TrackBox,
     TransientMarkerBox,
@@ -52,6 +49,7 @@ import {drainResourceRequests} from "../src/boot"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {buildEffectProject} from "./helpers/effect-harness"
+import {SamplerTestBoxes} from "./helpers/sampler-boxes"
 
 type Format = "float32" | "int16"
 type Engine = Awaited<ReturnType<typeof loadFullEngine>>["engine"]
@@ -283,20 +281,14 @@ const instrumentProject = (create: (source: BoxGraph, unit: AudioUnitBox, file: 
 }
 
 const sampler = (zone: Zone) => instrumentProject((source, unit, file) => {
-    const device = SamplerDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.input)
-        box.volume.setValue(-6.0)
-        box.ampEnvelope.attack.setValue(0.002)
-        box.ampEnvelope.release.setValue(0.05)
+    const device = SamplerTestBoxes.device(source, unit.input, fields => {
+        fields.number("volume").setValue(-6.0)
+        fields.number("ampEnvelope.attack").setValue(0.002)
+        fields.number("ampEnvelope.release").setValue(0.05)
     })
-    const group = SamplerGroupBox.create(source, UUID.generate(), box => {
-        box.device.refer(device.groups)
-        box.index.setValue(0)
-    })
-    SamplerZoneBox.create(source, UUID.generate(), box => {
-        box.device.refer(device.zones)
-        box.group.refer(group.zones)
-        box.file.refer(file)
+    const group = SamplerTestBoxes.group(source, device, 0)
+    {
+        const box = SamplerTestBoxes.zone(source, device, group, file)
         box.rootKey.setValue(zone.root ?? 60)
         box.transpose.setValue(zone.transpose ?? 0)
         box.tune.setValue(zone.tune ?? 0.0)
@@ -309,7 +301,7 @@ const sampler = (zone: Zone) => instrumentProject((source, unit, file) => {
         box.loopEnd.setValue(zone.loopEnd ?? 0x7FFFFFFF)
         box.loopFade.setValue(zone.loopFade ?? 0.0)
         box.loopAlternate.setValue(zone.alternate ?? false)
-    })
+    }
 })
 
 const nano = (shape: (box: InstrumentDeviceSchemaBox) => void) => instrumentProject((source, unit, file) => {

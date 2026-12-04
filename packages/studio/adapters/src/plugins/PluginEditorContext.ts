@@ -15,10 +15,12 @@ import type {
     unitValue,
     ValueGuide
 } from "@opendaw/lib-std"
-import type {Harmony, ppqn} from "@opendaw/lib-dsp"
+import type {AudioData, Harmony, ppqn} from "@opendaw/lib-dsp"
 import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
 import type {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
+import type {Sample} from "../sample/Sample"
+import type {SoundfontBank} from "../soundfont/SoundfontBank"
 
 // The plugin framework: everything a plugin's editor gets from the host to draw its controls area. The host draws the
 // device around it (header, menu, meter). An editor is `export default (context: PluginEditorContext) => HTMLElement`
@@ -34,6 +36,7 @@ export interface PluginEditorContext {
     readonly boxes: PluginEditorContext.Boxes
     readonly clipboard: PluginEditorContext.Clipboard
     readonly shortcuts: PluginEditorContext.Shortcuts
+    readonly services: PluginEditorContext.Services
     // changes the project as one undo step; `mark` false joins the change to the previous step (a drag in progress)
     edit(procedure: Exec, mark?: boolean): void
     // ends an undo step, the next edit starts a new one
@@ -47,6 +50,23 @@ export interface PluginEditorContext {
 }
 
 export namespace PluginEditorContext {
+    // the studio's services a plugin's editor and its import module share
+    export interface Services {
+        // a dialog choosing one of `choices`, none when cancelled
+        select<T>(spec: {
+            readonly headline: string, readonly message: string,
+            readonly choices: ReadonlyArray<{ readonly text: string, readonly value: T }>, readonly okText?: string
+        }): Promise<Option<T>>
+        // the studio's reader of soundfont files (.sf2, .sf3, .dls), none when it cannot be loaded, it throws on what it
+        // cannot read
+        soundfontReader(): Promise<Option<Func<ArrayBuffer, SoundfontBank.Bank>>>
+        // an audio file stored in the sample library without tempo detection, the project keeps it as made by its user
+        importSample(name: string, buffer: ArrayBuffer): Promise<Sample>
+        // samples of the library filed under a folder path
+        fileSamples(folder: ReadonlyArray<string>, samples: ReadonlyArray<Sample>): Promise<void>
+        // audio files stored as samples with progress, the ones that cannot be read reported and left out
+        importFiles(files: ReadonlyArray<File>): Promise<ReadonlyArray<Sample>>
+    }
     export interface Scope extends Terminable {
         readonly context: PluginEditorContext
     }
@@ -176,9 +196,13 @@ export namespace PluginEditorContext {
         }): HTMLElement
         // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
         parameterDropDown(parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>): HTMLElement
-        // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not
+        // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not or
+        // coloured by `color` and `activeColor`
         dropDown(field: PrimitiveField<string, PointerTypes> | MutableObservableValue<string>, values: ReadonlyArray<string>,
-                 options?: { readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean }): HTMLElement
+                 options?: {
+                     readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
+                     readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
+                 }): HTMLElement
         canvas(paint: Procedure<Canvas>): Display
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
@@ -224,8 +248,14 @@ export namespace PluginEditorContext {
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
         neuralAmpModel(pointer: PointerField): HTMLElement
         // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
-        button(content: string | { readonly icon: string }, onClick: Procedure<MouseEvent>,
-               options?: { readonly color?: keyof typeof Colors, readonly tooltip?: string }): HTMLElement
+        // with `framed: false` and an element as content a plain house button (the Sampler's Editor button)
+        button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
+               options?: {
+                   readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors, readonly tooltip?: string
+                   readonly framed?: boolean, readonly pointer?: boolean
+               }): HTMLElement
+        // opens a menu of `entries` below `anchor` (a table cell choosing a value)
+        openMenu(anchor: HTMLElement, entries: ReadonlyArray<MenuEntry>): void
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
         volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
                      options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
@@ -246,17 +276,22 @@ export namespace PluginEditorContext {
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
         // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
-        // `tinyTriangle` marks it a menu, `color` and `tooltip` replace the house colours, `stretch` fills its cell
+        // `tinyTriangle` marks it a menu, `color`, `activeColor` and `tooltip` replace the house colours, `stretch` fills
+        // its cell
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
                    options?: {
                        readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean
-                       readonly color?: keyof typeof Colors, readonly tooltip?: string, readonly stretch?: boolean
+                       readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
+                       readonly tooltip?: string, readonly stretch?: boolean
                    }): HTMLElement
         // dragging the plugin's own element changes the parameter, with its automation menu and the value flyout
         parameterDrag(parameter: AutomatableParameterFieldAdapter<number>, element: HTMLElement,
                       options?: { readonly flyout?: boolean }): HTMLElement
-        // the studio's floating text input at `anchor`, resolves with the typed text, rejects when cancelled
-        floatingInput(anchor: HTMLElement, value: string, options?: { readonly unit?: string, readonly numeric?: boolean }): Promise<string>
+        // the studio's floating text input at `anchor` (or at `at`, where a pointer is), resolves with the typed text,
+        // rejects when cancelled
+        floatingInput(anchor: HTMLElement, value: string, options?: {
+            readonly unit?: string, readonly numeric?: boolean, readonly at?: { readonly clientX: number, readonly clientY: number }
+        }): Promise<string>
         // Create Automation, or Remove Automation when it has a track, for the plugin's own menus
         automationEntries(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): ReadonlyArray<MenuEntry>
         // the parameter's automation and MIDI learn menu on any element
@@ -272,6 +307,18 @@ export namespace PluginEditorContext {
         grooveEditor(pointer: PointerField): HTMLElement
         // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
         grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
+        // samples, audio files and soundfonts dropped on `target` (`highlight` shows that it takes them): `locate` reads
+        // where a drop lands at once and returns what takes the samples when they are ready, a soundfont goes to this
+        // plugin's import module
+        sampleDrop(target: HTMLElement, highlight: HTMLElement, locate: Func<DragEvent, Procedure<ReadonlyArray<Sample>>>): Subscription
+        // the plugin's window of this device, brought to front when it is open, closed with the device or the project;
+        // `content` builds it with a context of its own, ended when the window closes
+        window(spec: { readonly title: string, readonly icon: string, readonly width: int, readonly height: int },
+               content: Func<PluginEditorContext, HTMLElement>): void
+        // an element in the device's header, beside its name
+        header(element: HTMLElement): void
+        // dragging `element` drags the sample `pointer` refers to, as the sample browser does (onto a track, a sampler)
+        sampleSource(element: HTMLElement, pointer: Provider<Optional<PointerField>>): Subscription
         // the studio's notification, `origin` places it at an element
         notify(message: string, icon?: string, origin?: Element): void
         // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
@@ -350,6 +397,18 @@ export namespace PluginEditorContext {
         noteName(note: int): Option<string>
         // any edit of the project, once per frame
         subscribeToUpdates(observer: Exec): Subscription
+        // the notes the unit plays now (its input and the playing regions), and their changes
+        isNoteOn(key: int): boolean
+        subscribeToNotes(observer: Exec): Subscription
+        // the project's tempo in bpm
+        readonly bpm: ObservableValue<number>
+        // plays the sample an audio file pointer refers to in the sample preview, stops it when it plays
+        previewSample(pointer: PointerField): void
+        stopPreview(): void
+        // inside an edit: the uuid of the project's audio file of a library sample, made when the project has none
+        useSample(sample: Sample): string
+        // the frames of the sample an audio file pointer refers to, none without one or when it cannot be loaded
+        sampleFrames(pointer: PointerField): Promise<Option<AudioData>>
         // a note region at the playhead (or a clip in the first free slot) on the unit's first notes track, in one edit,
         // false without a notes track
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean

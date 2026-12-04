@@ -1,10 +1,10 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, StringComparator, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {SamplerDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, InstrumentFactory, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
+import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, InstrumentFactory, PluginEditorContext, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
-    PluginLoader, WclapStorage} from "@opendaw/studio-core"
+    PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -16,7 +16,6 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
-import type {SamplerImporter} from "@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
 export interface DeviceCandidate {
@@ -310,22 +309,24 @@ export namespace DeviceCatalog {
         download: stored ? Option.None : Option.wrap({size: soundfont.size, stored: () => Promise.resolve(false)}),
         // the preset is chosen and its samples stored once, every pick of the entry then only applies them
         prepare: async () => {
-            const created: { box: Option<SamplerDeviceBox> } = {box: Option.None}
-            let prepared: Option<Promise<Option<SamplerImporter.Prepared>>> = Option.None
+            const created: { box: Option<InstrumentDeviceSchemaBox> } = {box: Option.None}
+            const prepared: { value: Option<Promise<Option<Procedure<PluginEditorContext>>>> } = {value: Option.None}
             return {
                 offersTimeline: false,
                 apply: (project, slot) => {
-                    created.box = DeviceSlot.placeInstrument(project, slot, InstrumentFactories.Sampler)
-                        .map(box => asInstanceOf(box, SamplerDeviceBox))
+                    const factory: Optional<InstrumentFactory> = Object.entries(InstrumentFactories.Named)
+                        .find(([key]) => key === player.key)?.[1]
+                    created.box = isDefined(factory) ? DeviceSlot.placeInstrument(project, slot, factory)
+                        .map(box => asInstanceOf(box, InstrumentDeviceSchemaBox)) : Option.None
                     return created.box.nonEmpty()
                 },
                 settle: async service => {
-                    const {SamplerImporter} = await import("@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter")
-                    if (prepared.isEmpty()) {prepared = Option.wrap(SamplerImporter.prepareFromLibrary(service, soundfont))}
-                    const result = await prepared.unwrap()
+                    const {PluginImports} = await import("@/ui/devices/PluginImports")
+                    if (prepared.value.isEmpty()) {prepared.value = Option.wrap(PluginImports.prepare(service, soundfont, false))}
+                    const result = await prepared.value.unwrap()
                     const {project} = service
-                    created.box.ifSome(box => result.ifSome(stored => {
-                        if (box.isAttached()) {project.editing.modify(() => SamplerImporter.applyPrepared(project, box, stored), false)}
+                    created.box.ifSome(box => result.ifSome(procedure => {
+                        if (box.isAttached()) {project.editing.modify(() => PluginImports.apply(service, box, procedure), false)}
                     }))
                 }
             }
@@ -361,7 +362,8 @@ export namespace DeviceCatalog {
                 ? scripts.filter(script => script.target === scriptTarget).map(script => scriptEntry(script, scriptTarget, scriptHost))
                 : []),
             ...soundfonts.flatMap(source => {
-                const player = stockByKey.get("Sampler")
+                const player = PluginPackages.accepting("soundfont").flatMap(({manifest: {key}}) => Option.wrap(stockByKey.get(key)))
+                    .unwrapOrUndefined()
                 return isDefined(player) ? [soundfontEntry(source, player)] : []
             }),
             ...(stockByKey.has(wclapStock)

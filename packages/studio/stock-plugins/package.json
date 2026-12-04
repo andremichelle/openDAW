@@ -24,6 +24,7 @@
     "@opendaw/studio-boxes": "^0.0.126",
     "@opendaw/typescript-config": "^0.0.32",
     "esbuild": "^0.28.0",
-    "sass": "^1.108.2"
+    "sass": "^1.108.2",
+    "spessasynth_core": "4.4.10"
   }
 }

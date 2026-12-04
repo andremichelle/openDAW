@@ -12,6 +12,7 @@ import {
 import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
 import {
     PluginCatalogue,
+    PluginCreateBox,
     PluginCreateValue,
     PluginManifest,
     PluginSchemas,
@@ -57,6 +58,14 @@ export namespace PluginPackages {
         const plugin = Array.from(installed.values()).find(({manifest}) => owns(manifest))
         if (isDefined(plugin)) {return Option.wrap(plugin)}
         return Option.wrap(withSchema().find(owns)).flatMap(unpacked)
+    }
+
+    // the plugin that takes what the studio hands over (a soundfont), an installed one first
+    export const accepting = (kind: "soundfont"): Option<PluginPackage> => {
+        const takes = ({accepts}: PluginManifest): boolean => (accepts ?? []).includes(kind)
+        const plugin = Array.from(installed.values()).find(({manifest}) => takes(manifest))
+        if (isDefined(plugin)) {return Option.wrap(plugin)}
+        return Option.wrap(withSchema().find(takes)).flatMap(unpacked)
     }
 
     // where the engine fetches the DSP module of a box type, null when no known plugin realizes it
@@ -139,6 +148,20 @@ export namespace PluginPackages {
         return Object.fromEntries(Object.entries(Object(value)).map(([path, entry]) => [path, valueOf(path, entry)]))
     }
 
+    // plugin.json's `createBoxes`: own boxes a new device starts with
+    const createBoxesOf = (value: unknown): ReadonlyArray<PluginCreateBox> => {
+        if (!isDefined(value)) {return []}
+        if (!Array.isArray(value)) {return panic("plugin.json: 'createBoxes' must be a list")}
+        return value.map((entry: unknown): PluginCreateBox => {
+            const box: unknown = Reflect.get(Object(entry), "box")
+            const into: unknown = Reflect.get(Object(entry), "into")
+            const values = createOf(Reflect.get(Object(entry), "values"))
+            return typeof box === "string" && typeof into === "string"
+                ? {box, into, ...(isDefined(values) ? {values} : {})}
+                : panic("plugin.json: a createBoxes entry needs a box and the field it goes into")
+        })
+    }
+
     const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>,
                         boxes: ReadonlyArray<BoxSchema<PointerTypes>>): PluginManifest => {
         const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
@@ -151,6 +174,10 @@ export namespace PluginPackages {
         const editor = text(record, "editor", true)
         const script = text(record, "script", true)
         const migrate = text(record, "migrate", true)
+        const importer = text(record, "import", true)
+        const accepts = strings(Reflect.get(Object(record), "accepts"), "accepts")
+            .map((entry): "soundfont" => entry === "soundfont" ? entry : panic(`plugin.json: '${entry}' is nothing a plugin accepts`))
+        const createBoxes = createBoxesOf(Reflect.get(Object(record), "createBoxes"))
         const shortcuts = shortcutsOf(Reflect.get(Object(record), "shortcuts"))
         const create = createOf(Reflect.get(Object(record), "create"))
         return {
@@ -162,7 +189,9 @@ export namespace PluginPackages {
             ...(isDefined(editorWorkers) ? {editorWorkers: strings(editorWorkers, "editorWorkers")} : {}),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
             ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
-            ...(isDefined(create) ? {create} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
+            ...(isDefined(create) ? {create} : {}), ...(createBoxes.length > 0 ? {createBoxes} : {}),
+            ...(accepts.length > 0 ? {accepts} : {}), ...(importer === "" ? {} : {import: importer}),
+            schema, ...(boxes.length > 0 ? {boxes} : {})
         }
     }
 
@@ -190,7 +219,8 @@ export namespace PluginPackages {
             ...Option.wrap(manifest.editorWorkers).mapOr(workers => workers, []),
             ...Option.wrap(manifest.editor).mapOr(editor => [editor], []),
             ...Option.wrap(manifest.script).mapOr(script => [script], []),
-            ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], [])]
+            ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], []),
+            ...Option.wrap(manifest.import).mapOr(importer => [importer], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
         schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>

@@ -4,7 +4,6 @@ import {
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
-    SamplerDeviceBox,
     TapeDeviceBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
@@ -15,6 +14,5 @@ export type InstrumentBox =
     | TapeDeviceBox
     | WclapInstrumentBox
     | PlayfieldDeviceBox
-    | SamplerDeviceBox
     | InstrumentCompositeBox
     | MIDIOutputDeviceBox

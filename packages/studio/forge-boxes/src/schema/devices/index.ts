@@ -2,10 +2,6 @@ import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
 import {PlayfieldDeviceBox, PlayfieldSampleBox} from "./instruments/PlayfieldDeviceBox"
-import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
-import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
-import {SamplerGroupBox} from "./instruments/SamplerGroupBox"
-import {SamplerModulationBox} from "./instruments/SamplerModulationBox"
 import {UnknownAudioEffectDevice} from "./audio-effects/UnknownAudioEffectDevice"
 import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
 import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
@@ -52,10 +48,6 @@ export const DeviceDefinitions = [
     WclapInstrumentBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
-    SamplerDeviceBox,
-    SamplerZoneBox,
-    SamplerGroupBox,
-    SamplerModulationBox,
     TapeDeviceBox,
     WclapDeviceBox,
     WclapParameterBox,
