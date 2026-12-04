@@ -51,6 +51,7 @@ export type ParameterSchema = {
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
+    readonly format?: "frequency" // Hz below 1 kHz, kHz above, typed with a unit prefix
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
     readonly unit?: string // the unit shown, when it differs from the field's

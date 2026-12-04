@@ -4,9 +4,17 @@ import type {float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {CrusherEffect, FoldEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
+import type {CorrodeEffect, CrusherEffect, FoldEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
+
+export class CorrodeEffectImpl extends PluginAudioEffectImpl implements CorrodeEffect {
+    declare readonly key: "Corrode"
+    declare mode: int
+    declare frequency: float
+    declare width: float
+    declare amount: float
+}
 
 export class CrusherEffectImpl extends PluginAudioEffectImpl implements CrusherEffect {
     declare readonly key: "Crusher"
@@ -42,13 +50,14 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = CrusherEffectImpl | FoldEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = CorrodeEffectImpl | CrusherEffectImpl | FoldEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
     export const create = (context: Context, box: EffectDeviceSchemaBox,
                            audioUnitOf: Func<Box, AnyAudioUnit>): Option<AnyPluginAudioEffectImpl> => {
         switch (box.name) {
+            case "CorrodeDeviceBox": return Option.wrap(new CorrodeEffectImpl(context, box, "Corrode", audioUnitOf))
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))
             case "TunerDeviceBox": return Option.wrap(new TunerEffectImpl(context, box, "Tuner", audioUnitOf))

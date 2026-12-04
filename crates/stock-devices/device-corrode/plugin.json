@@ -1,6 +1,7 @@
 {
     "id": "opendaw.corrode",
     "key": "Corrode",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Corrode",
     "icon": "Noise",
@@ -13,5 +14,6 @@
         "modulation"
     ],
     "boxType": "CorrodeDeviceBox",
-    "module": "device_corrode.wasm"
+    "module": "device_corrode.wasm",
+    "editor": "editor.js"
 }

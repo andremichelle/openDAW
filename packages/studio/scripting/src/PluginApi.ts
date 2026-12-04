@@ -4,6 +4,23 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import type {AudioEffect, DeepPartial, MIDIEffect} from "./Api"
 
 /**
+ * Erodes the signal by modulating a short delay with filtered noise or a sine
+ * @group Audio Effects
+ */
+export interface CorrodeEffect extends AudioEffect {
+    /** Always "Corrode" */
+    readonly key: "Corrode"
+    /** mode */
+    mode: int
+    /** frequency */
+    frequency: float
+    /** width */
+    width: float
+    /** amount */
+    amount: float
+}
+
+/**
  * Degrates the audio signal
  * @group Audio Effects
  */
@@ -194,6 +211,8 @@ export interface WaveshaperEffect extends AudioEffect {
  * @group Audio Effects
  */
 export interface PluginAudioEffects {
+    /** {@link CorrodeEffect} */
+    "Corrode": CorrodeEffect
     /** {@link CrusherEffect} */
     "Crusher": CrusherEffect
     /** {@link FoldEffect} */

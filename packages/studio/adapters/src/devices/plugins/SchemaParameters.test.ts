@@ -85,6 +85,27 @@ describe("SchemaParameters", () => {
         expect(steps.stringMapping.x(7)).toEqual(StringMapping.numeric({unit: "st", fractionDigits: 0}).x(7))
     })
 
+    it("shows a frequency in Hz below 1 kHz and in kHz above, typed with a unit prefix", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [cutoff] = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterFrequencyTestBox", fields: {
+                    10: {
+                        type: "float32", name: "cutoff", pointerRules: Automatable, unit: "Hz",
+                        constraints: {min: 20, max: 20000, scaling: "exponential"}, parameter: {format: "frequency"}
+                    }
+                }
+            }
+        }))
+        graph.endTransaction()
+        if (cutoff.type !== "number") {throw new Error("cutoff is no number")}
+        expect([999.4, 999.5, 2535.27, 9994.9, 9995.0, 18000].map(hz => cutoff.stringMapping.x(hz)))
+            .toEqual([{value: "999", unit: "Hz"}, {value: "1.00", unit: "kHz"}, {value: "2.54", unit: "kHz"},
+                {value: "9.99", unit: "kHz"}, {value: "10.0", unit: "kHz"}, {value: "18.0", unit: "kHz"}])
+        expect(cutoff.stringMapping.y("2.54kHz")).toEqual({type: "explicit", value: 2540})
+    })
+
     it("maps the remaining constraint kinds and curves, skips reserved keys and open integers without a range", () => {
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()

@@ -95,10 +95,14 @@ export namespace PluginEditorContext {
         // `offset` moves the knob down by that many em
         knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue, readonly offset?: number }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
-        // one of `choices` for a number or boolean field written as one undo step, or for a model that writes itself;
-        // framed unless the options say otherwise
-        radioGroup(target: PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes> | MutableObservableValue<number | boolean>,
-                   choices: ReadonlyArray<Choice>, options?: { readonly framed?: boolean }): HTMLElement
+        // one of `choices` for a parameter, a number or boolean field written as one undo step, or a model that writes
+        // itself; framed unless the options say otherwise, in theme colours when given
+        radioGroup(target: AutomatableParameterFieldAdapter<number> | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
+                       | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
+            readonly framed?: boolean
+            readonly color?: keyof typeof Colors
+            readonly activeColor?: keyof typeof Colors
+        }): HTMLElement
         // a menu choosing the string field's value from `values`, shown by `label`
         dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
                  options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement

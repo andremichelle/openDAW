@@ -113,6 +113,11 @@ const propose = (): void => {
             const probes = StockDeviceRecords.probes(parameter)
             const printed = probes.map(value => parameter.stringMapping.x(value))
             const shown = description.type === "number" ? probes.map(value => description.stringMapping.x(value)) : []
+            if (printed.some(text => text.unit === "kHz")) {
+                entry.format = "frequency"
+                schema.parameter = entry
+                return
+            }
             if (printed.some((text, index) => text.unit !== shown[index]?.unit)) {entry.unit = printed[0].unit}
             const digits = Math.max(...printed.filter(text => /^-?\d/.test(text.value)).map(text => decimalsOf(text.value)), 0)
             if (printed.some((text, index) => text.value !== shown[index]?.value) && printed.every(text => /^-?[\d.]+$/.test(text.value))) {

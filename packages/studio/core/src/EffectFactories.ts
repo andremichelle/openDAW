@@ -11,7 +11,6 @@ import {
     AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
-    CorrodeDeviceBox,
     DattorroReverbDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
@@ -370,8 +369,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "CorrodeDeviceBox",
-        create: ({boxGraph}, hostField, index): CorrodeDeviceBox =>
-            CorrodeDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "CorrodeDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Corrode")
                 box.index.setValue(index)
                 box.host.refer(hostField)

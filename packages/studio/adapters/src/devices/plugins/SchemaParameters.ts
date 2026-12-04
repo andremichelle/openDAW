@@ -128,8 +128,17 @@ export namespace SchemaParameters {
     const floatFormat = (constraints: Float32Field["constraints"], unit: string,
                          parameter: Optional<ParameterSchema>): StringMapping<number> => {
         const fractionDigits = parameter?.fractionDigits
+        if (parameter?.format === "frequency") {return Frequency}
         if (constraints === "unipolar" || constraints === "bipolar") {return StringMapping.percent({fractionDigits: fractionDigits ?? 0})}
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1})
+    }
+
+    const FrequencyParser = StringMapping.numeric({unit: "Hz", unitPrefix: true})
+    const Frequency: StringMapping<number> = {
+        y: (text: string) => FrequencyParser.y(text),
+        x: (hz: number) => hz >= 999.5
+            ? {value: (hz / 1000.0).toFixed(hz >= 9995.0 ? 1 : 2), unit: "kHz"}
+            : {value: hz.toFixed(0), unit: "Hz"}
     }
 
     const intMapping = (constraints: Int32Field["constraints"], parameter: Optional<ParameterSchema>): Option<ValueMapping<number>> => {

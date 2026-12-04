@@ -15,7 +15,7 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginDeviceAdapter, PluginEditorContext, SchemaParameters, TrackType
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginDeviceAdapter, PluginEditorContext, SchemaParameters, TrackType
 } from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
 import {NoteRegionBox} from "@opendaw/studio-boxes"
@@ -109,7 +109,11 @@ export namespace PluginEditorContexts {
                     <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={parameter}/>
                 ),
                 radioGroup: (target, choices, options) => {
-                    const appearance = options?.framed === false ? undefined : {framed: true}
+                    const appearance = options?.framed === false ? undefined : {
+                        framed: true,
+                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                        activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
+                    }
                     const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
                                                                   values: ReadonlyArray<{ value: T, label: string, tooltip?: string }>) => (
                         <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model}
@@ -117,6 +121,7 @@ export namespace PluginEditorContexts {
                     )
                     const booleans = choices.flatMap(({value, label, tooltip}) => typeof value === "boolean" ? [{value, label, tooltip}] : [])
                     const numbers = choices.flatMap(({value, label, tooltip}) => typeof value === "number" ? [{value, label, tooltip}] : [])
+                    if (target instanceof AutomatableParameterFieldAdapter) {return radio(EditWrapper.forAutomatableParameter(editing, target), numbers)}
                     if (target instanceof BooleanField) {return radio(EditWrapper.forValue(editing, target), booleans)}
                     if (target instanceof Int32Field || target instanceof Float32Field) {return radio(EditWrapper.forValue(editing, target), numbers)}
                     return radio(target, [...numbers, ...booleans])
