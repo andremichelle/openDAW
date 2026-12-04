@@ -61,7 +61,6 @@ import {
     OpenDrumSnareDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
-    MaximizerDeviceBox,
     MasteringDeviceBox,
     MIDIOutputDeviceBox,
     ModularAudioInputBox,
@@ -220,7 +219,6 @@ import {UnknownAudioEffectDeviceBoxAdapter} from "./devices/audio-effects/Unknow
 import {UnknownMidiEffectDeviceBoxAdapter} from "./devices/midi-effects/UnknownMidiEffectDeviceBoxAdapter"
 import {SoundfontDeviceBoxAdapter} from "./devices/instruments/SoundfontDeviceBoxAdapter"
 import {SoundfontFileBoxAdapter} from "./soundfont/SoundfontFileBoxAdapter"
-import {MaximizerDeviceBoxAdapter} from "./devices/audio-effects/MaximizerDeviceBoxAdapter"
 import {MasteringDeviceBoxAdapter} from "./devices/audio-effects/MasteringDeviceBoxAdapter"
 import {CompressorDeviceBoxAdapter} from "./devices/audio-effects/CompressorDeviceBoxAdapter"
 import {GateDeviceBoxAdapter} from "./devices/audio-effects/GateDeviceBoxAdapter"
@@ -312,7 +310,6 @@ export class BoxAdapters implements Terminable {
             visitAudioRegionBox: (box: AudioRegionBox) => new AudioRegionBoxAdapter(this.#context, box),
             visitAudioUnitBox: (box: AudioUnitBox) => new AudioUnitBoxAdapter(this.#context, box),
             visitAuxSendBox: (box: AuxSendBox): BoxAdapter => new AuxSendBoxAdapter(this.#context, box),
-            visitMaximizerDeviceBox: (box: MaximizerDeviceBox) => new MaximizerDeviceBoxAdapter(this.#context, box),
             visitMasteringDeviceBox: (box: MasteringDeviceBox) => new MasteringDeviceBoxAdapter(this.#context, box),
             visitCompressorDeviceBox: (box: CompressorDeviceBox) => new CompressorDeviceBoxAdapter(this.#context, box),
             visitGateDeviceBox: (box: GateDeviceBox) => new GateDeviceBoxAdapter(this.#context, box),

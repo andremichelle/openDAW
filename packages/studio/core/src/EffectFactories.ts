@@ -16,7 +16,6 @@ import {
     FrequencySplitBox,
     MidSideCompositeBox,
     GateDeviceBox,
-    MaximizerDeviceBox,
     ModularAudioInputBox,
     ModularAudioOutputBox,
     ModularBox,
@@ -268,8 +267,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "MaximizerDeviceBox",
-        create: ({boxGraph}, hostField, index): MaximizerDeviceBox =>
-            MaximizerDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Maximizer")
                 box.index.setValue(index)
                 box.host.refer(hostField)

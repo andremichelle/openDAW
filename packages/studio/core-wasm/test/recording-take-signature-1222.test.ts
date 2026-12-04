@@ -7,13 +7,10 @@
 import {describe, expect, it} from "vitest"
 import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
-import {BoxEditing} from "@opendaw/lib-box"
+import {BoxEditing, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {TimeBase} from "@opendaw/lib-dsp"
-import {
-    AudioFileBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, CaptureAudioBox, CompressorDeviceBox, GateDeviceBox, MaximizerDeviceBox,
-    RevampDeviceBox, SignatureEventBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox, WarpMarkerBox
-} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType, TransferAudioUnits} from "@opendaw/studio-adapters"
+import {AudioFileBox, AudioRegionBox, AudioTimeStretchBox, AudioUnitBox, CaptureAudioBox, CompressorDeviceBox, GateDeviceBox, RevampDeviceBox, SignatureEventBox, TapeDeviceBox, TrackBox, ValueEventCollectionBox, WarpMarkerBox} from "@opendaw/studio-boxes"
+import {PluginDevices, ProjectSkeleton, TrackType, TransferAudioUnits} from "@opendaw/studio-adapters"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -153,7 +150,7 @@ describe.skipIf(!existsSync(GUARD_ENGINE_WASM))("live error 1222: looped take re
             stretch.warpMarkers.pointerHub.incoming().map(pointer => pointer.box as WarpMarkerBox)
         const regionsOf = (chaosTrack: TrackBox): Array<AudioRegionBox> =>
             chaosTrack.regions.pointerHub.incoming().map(pointer => pointer.box as AudioRegionBox)
-        type Effect = MaximizerDeviceBox | CompressorDeviceBox | GateDeviceBox | RevampDeviceBox
+        type Effect = EffectDeviceSchemaBox | CompressorDeviceBox | GateDeviceBox | RevampDeviceBox
         const effects: Array<Effect> = []
         const liveEffects = (): Array<Effect> => effects.filter(effect => effect.isAttached())
         const reindexEffects = (): void => {
@@ -163,8 +160,17 @@ describe.skipIf(!existsSync(GUARD_ENGINE_WASM))("live error 1222: looped take re
         }
         const insertEffect = (): void => {editing.modify(() => {
             const index = unit.audioEffects.pointerHub.incoming().length
-            const factory = pick([MaximizerDeviceBox, CompressorDeviceBox, GateDeviceBox, RevampDeviceBox])
-            effects.push(factory.create(source, UUID.generate(), (box: Effect) => {box.host.refer(unit.audioEffects); box.index.setValue(index)}))
+            const place = (box: Effect): void => {
+                box.host.refer(unit.audioEffects)
+                box.index.setValue(index)
+            }
+            const create = pick<() => Effect>([
+                () => PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), place),
+                () => CompressorDeviceBox.create(source, UUID.generate(), place),
+                () => GateDeviceBox.create(source, UUID.generate(), place),
+                () => RevampDeviceBox.create(source, UUID.generate(), place)
+            ])
+            effects.push(create())
         })}
         const counts = {add: 0, warp: 0, deleteTrack: 0, mute: 0, undo: 0, redo: 0, insertFx: 0, deleteFx: 0, moveFx: 0, toggleFx: 0}
         for (let step = 0; step < 400; step++) {

@@ -4,11 +4,12 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
-import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const SYNTH = `class Processor {
     voices = []
@@ -75,8 +76,8 @@ describe("device live data", () => {
         const gate = GateDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(3); box.threshold.setValue(-60)
         })
-        const maximizer = MaximizerDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(4); box.threshold.setValue(-24)
+        const maximizer = PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(4); DeviceFields.typed(box, "threshold", Float32Field).setValue(-24)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0); box.target.refer(unit); box.tracks.refer(unit.tracks)

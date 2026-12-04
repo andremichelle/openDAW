@@ -2,7 +2,7 @@
 // measured onset shift, updated on a runtime toggle), Fold its oversampling group delay, Autotune its PSOLA buffer.
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID} from "@opendaw/lib-std"
-import {AutotuneDeviceBox, CompressorDeviceBox, MaximizerDeviceBox} from "@opendaw/studio-boxes"
+import {AutotuneDeviceBox, CompressorDeviceBox} from "@opendaw/studio-boxes"
 import {createFold} from "./helpers/fold-box"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
@@ -10,6 +10,8 @@ import {buildEffectProject, leftChannel} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {readSignalGraph} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 type Device = { box: Box, setLookahead: (on: boolean) => void }
 
@@ -30,13 +32,13 @@ const compressor = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): D
 }
 
 const maximizer = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): Device => {
-    const box = MaximizerDeviceBox.create(source, UUID.generate(), box => {
+    const box = PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.lookahead.setValue(lookahead)
-        box.threshold.setValue(0.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(0.0)
     })
-    return {box, setLookahead: on => box.lookahead.setValue(on)}
+    return {box, setLookahead: on => DeviceFields.typed(box, "lookahead", BooleanField).setValue(on)}
 }
 
 const run = async (create: (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean) => Device, lookahead: boolean) => {

@@ -131,6 +131,19 @@ export interface FoldEffect extends AudioEffect {
 }
 
 /**
+ * Brickwall limiter with automatic makeup gain
+ * @group Audio Effects
+ */
+export interface MaximizerEffect extends AudioEffect {
+    /** Always "Maximizer" */
+    readonly key: "Maximizer"
+    /** lookahead */
+    lookahead: boolean
+    /** threshold */
+    threshold: float
+}
+
+/**
  * Shifts the pitch of incoming notes
  * @group MIDI Effects
  */
@@ -261,6 +274,8 @@ export interface PluginAudioEffects {
     "Crusher": CrusherEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
+    /** {@link MaximizerEffect} */
+    "Maximizer": MaximizerEffect
     /** {@link ReverbEffect} */
     "Reverb": ReverbEffect
     /** {@link StereoToolEffect} */

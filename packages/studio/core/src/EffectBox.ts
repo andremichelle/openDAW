@@ -4,7 +4,6 @@ import {
     AudioEffectCompositeBox,
     AudioSinkDeviceBox,
     AutotuneDeviceBox,
-    MaximizerDeviceBox,
     StereoCompositeBox,
     MidSideCompositeBox,
     CompressorDeviceBox,
@@ -35,7 +34,7 @@ import {
 export type EffectBox =
     | ArpeggioDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
-    | MaximizerDeviceBox | DelayDeviceBox | RevampDeviceBox | TidalDeviceBox
+    | DelayDeviceBox | RevampDeviceBox | TidalDeviceBox
     | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
     | AutotuneDeviceBox | ConvolverDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox

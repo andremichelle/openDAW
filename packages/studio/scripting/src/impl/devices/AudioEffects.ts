@@ -13,7 +13,6 @@ import {
     FrequencySplitBox,
     MidSideCompositeBox,
     GateDeviceBox,
-    MaximizerDeviceBox,
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     StereoCompositeBox,
@@ -45,7 +44,6 @@ import {
     FrequencySplitEffect,
     GateEffect,
     GroupAudioUnit,
-    MaximizerEffect,
     NeuralAmpEffect,
     RevampBell,
     RevampEffect,
@@ -110,7 +108,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
     | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | DattorroReverbEffectImpl
-    | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
+    | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
@@ -261,17 +259,6 @@ export class GateEffectImpl extends SideChainableEffect<GateDeviceBox> implement
             threshold: box.threshold, return: box.return, attack: box.attack, hold: box.hold,
             release: box.release, floor: box.floor, inverse: box.inverse
         })
-    }
-}
-
-export class MaximizerEffectImpl extends AudioEffectFacade<MaximizerDeviceBox> implements MaximizerEffect {
-    readonly key = "Maximizer" as const
-    declare lookahead: boolean
-    declare threshold: float
-
-    constructor(context: Context, box: MaximizerDeviceBox) {
-        super(context, box)
-        this.bind({lookahead: box.lookahead, threshold: box.threshold})
     }
 }
 
@@ -559,7 +546,6 @@ export namespace AudioEffectImpls {
         if (box instanceof DattorroReverbDeviceBox) {return new DattorroReverbEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
-        if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}

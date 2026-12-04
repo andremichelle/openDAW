@@ -17,7 +17,6 @@ export namespace DeviceManualUrls {
     export const Delay = "manuals/devices/audio/delay"
     export const Convolver = "manuals/devices/audio/convolver"
     export const DattorroReverb = "manuals/devices/audio/dattorro-reverb"
-    export const Maximizer = "manuals/devices/audio/maximizer"
     export const Compressor = "manuals/devices/audio/compressor"
     export const Gate = "manuals/devices/audio/gate"
     export const Tidal = "manuals/devices/audio/tidal"

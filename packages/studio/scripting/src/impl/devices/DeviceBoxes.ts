@@ -16,7 +16,6 @@ import {
     FrequencySplitBox,
     MidSideCompositeBox,
     GateDeviceBox,
-    MaximizerDeviceBox,
     NeuralAmpDeviceBox,
     NoteFilterDeviceBox,
     RevampDeviceBox,
@@ -39,7 +38,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | DattorroReverbDeviceBox
-    | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
+    | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | TidalDeviceBox | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -321,7 +320,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Maximizer":
-                return MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

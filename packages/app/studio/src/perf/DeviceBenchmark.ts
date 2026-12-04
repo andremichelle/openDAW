@@ -1,7 +1,7 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, AudioUnitBox, CompressorDeviceBox, ConvolverDeviceBox, DattorroReverbDeviceBox, DelayDeviceBox, GateDeviceBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RevampDeviceBox, TidalDeviceBox, TrackBox, ValueEventCollectionBox, VocoderDeviceBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, AudioUnitBox, CompressorDeviceBox, ConvolverDeviceBox, DattorroReverbDeviceBox, DelayDeviceBox, GateDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RevampDeviceBox, TidalDeviceBox, TrackBox, ValueEventCollectionBox, VocoderDeviceBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
 import {AudioData, PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {BoxGraph} from "@opendaw/lib-box"
 import {Project, OfflineEngineRenderer, DefaultSampleLoader} from "@opendaw/studio-core"
@@ -83,7 +83,7 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
     },
     {
         name: "Maximizer",
-        addToUnit: (boxGraph, unit) => MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

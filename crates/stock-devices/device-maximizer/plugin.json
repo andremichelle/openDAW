@@ -1,6 +1,7 @@
 {
     "id": "opendaw.maximizer",
     "key": "Maximizer",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Maximizer",
     "icon": "Volume",
@@ -13,5 +14,6 @@
         "mastering"
     ],
     "boxType": "MaximizerDeviceBox",
-    "module": "device_maximizer.wasm"
+    "module": "device_maximizer.wasm",
+    "editor": "editor.js"
 }

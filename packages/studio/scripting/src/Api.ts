@@ -570,19 +570,6 @@ export interface GateEffect extends AudioEffect, SideChainable {
 }
 
 /**
- * Brickwall limiter with automatic makeup gain
- * @group Audio Effects
- */
-export interface MaximizerEffect extends AudioEffect {
-    /** Always "Maximizer" */
-    readonly key: "Maximizer"
-    /** Look ahead (default true) */
-    lookahead: boolean
-    /** Threshold in dB (-24 to 0, default 0) */
-    threshold: float
-}
-
-/**
  * Neural amp modeler (model is chosen in the studio)
  * @group Audio Effects
  */
@@ -928,8 +915,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "Delay": DelayEffect
     /** {@link GateEffect} */
     "Gate": GateEffect
-    /** {@link MaximizerEffect} */
-    "Maximizer": MaximizerEffect
     /** {@link NeuralAmpEffect} */
     "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */

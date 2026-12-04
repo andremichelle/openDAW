@@ -1,17 +1,6 @@
 import {PluginResolver} from "../plugins/PluginResolver"
-import {BoxGraph} from "@opendaw/lib-box"
-import {
-    AudioBusBox,
-    AudioUnitBox,
-    BoxIO,
-    BoxVisitor,
-    MaximizerDeviceBox,
-    GrooveShuffleBox,
-    RootBox,
-    TimelineBox,
-    UserInterfaceBox,
-    ValueEventCollectionBox
-} from "@opendaw/studio-boxes"
+import {BoxGraph, DeviceFields, BooleanField} from "@opendaw/lib-box"
+import {AudioBusBox, AudioUnitBox, BoxIO, BoxVisitor, GrooveShuffleBox, RootBox, TimelineBox, UserInterfaceBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
 import {
     asInstanceOf,
     assert,
@@ -25,6 +14,7 @@ import {
 } from "@opendaw/lib-std"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectMandatoryBoxes} from "./ProjectMandatoryBoxes"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 export type ProjectSkeleton = {
     boxGraph: BoxGraph<BoxIO.TypeMap>,
@@ -66,11 +56,11 @@ export namespace ProjectSkeleton {
             box.index.setValue(0)
         })
         if (options.createOutputMaximizer) {
-            MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {
                 box.label.setValue("Master Maximizer")
                 box.index.setValue(0)
                 box.host.refer(primaryAudioOutputUnit.audioEffects)
-                box.lookahead.setValue(false)
+                DeviceFields.typed(box, "lookahead", BooleanField).setValue(false)
             })
         }
         const timelineBox = TimelineBox.create(boxGraph, UUID.generate())

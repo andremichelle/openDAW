@@ -132,6 +132,9 @@ export namespace PluginEditorContext {
                      readonly title?: string
                      readonly rows?: ReadonlyArray<number>
                  }): HTMLElement
+        // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
+        volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
+                     options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
         // the house column of a control: `title` above `content`, rows in em (the knob's by default)
         column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
         // entries the host shows first in the device's menu
@@ -210,7 +213,8 @@ export namespace PluginEditorContext {
     }
 
     export interface Theme {
-        color(name: keyof typeof Colors, opacity?: number): string
+        // `brightness` shifts the lightness in percent points
+        color(name: keyof typeof Colors, opacity?: number, brightness?: number): string
         // the display's stroke colour
         display(opacity?: number): string
         // the display's grid colour

@@ -41,6 +41,7 @@ import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
+import {MarkerLength, VolumeSlider} from "@/ui/components/VolumeSlider"
 import {Column} from "@/ui/devices/Column"
 import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
@@ -187,6 +188,15 @@ export namespace PluginEditorContexts {
                                            tracks={unit().tracks} parameter={target}>{control}</AutomationControl>
                     ) : control
                 },
+                volumeSlider: (parameter, options) => (
+                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                       tracks={unit().tracks} parameter={parameter}>
+                        <VolumeSlider lifecycle={lifecycle} editing={editing} parameter={parameter}
+                                      markers={options?.markers?.map(({long, decibel}) => ({
+                                          length: long ? MarkerLength.Long : MarkerLength.Short, decibel
+                                      }))}/>
+                    </AutomationControl>
+                ),
                 column: (title, content, options) => (
                     <Column ems={options?.rows ?? LKR} color={Colors[options?.color ?? "cream"]}>
                         <h5>{title}</h5>
@@ -265,7 +275,10 @@ export namespace PluginEditorContexts {
                 }
             },
             theme: {
-                color: (name, opacity) => (isDefined(opacity) ? Colors[name].opacity(opacity) : Colors[name]).toString(),
+                color: (name, opacity, brightness) => {
+                    const color = isDefined(brightness) ? Colors[name].brightness(brightness) : Colors[name]
+                    return (isDefined(opacity) ? color.opacity(opacity) : color).toString()
+                },
                 display: opacity => DisplayPaint.strokeStyle(opacity),
                 grid: opacity => DisplayPaint.gridStyle(opacity),
                 font: (size, weight) => `${weight === true ? "bold " : typeof weight === "number" ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`

@@ -20,7 +20,6 @@ import {
     DattorroReverbDeviceBox,
     DelayDeviceBox,
     GateDeviceBox,
-    MaximizerDeviceBox,
     MIDIOutputDeviceBox,
     ModularDeviceBox,
     NanoDeviceBox,
@@ -85,7 +84,6 @@ import {
     DelayDeviceBoxAdapter,
     DeviceHost,
     GateDeviceBoxAdapter,
-    MaximizerDeviceBoxAdapter,
     MIDIOutputDeviceBoxAdapter,
     ModularDeviceBoxAdapter,
     NanoDeviceBoxAdapter,
@@ -442,12 +440,6 @@ export namespace DeviceEditorFactory {
                                        adapter={service.project.boxAdapters.adapterFor(box, AudioSinkDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
             ),
-            visitMaximizerDeviceBox: (box: MaximizerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/MaximizerDeviceEditor"), ({MaximizerDeviceEditor}) => (
-                <MaximizerDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, MaximizerDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
-            )),
             visitDelayDeviceBox: (box: DelayDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/DelayDeviceEditor"), ({DelayDeviceEditor}) => (
                 <DelayDeviceEditor lifecycle={lifecycle}
                                    service={service}

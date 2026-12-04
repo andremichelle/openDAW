@@ -1,21 +1,24 @@
 import css from "./Meters.sass?inline"
 import {AnimationFrame, Html} from "@opendaw/lib-dom"
-import {Lifecycle, ValueMapping} from "@opendaw/lib-std"
+import {Lifecycle, unitValue, ValueMapping} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {meterRatio} from "@/ui/components/MeterRatio"
-import {Colors} from "@opendaw/studio-enums"
 import {gainToDb} from "@opendaw/lib-dsp"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "PushMeters")
 
+// a meter reading that is not a finite dB value (NaN, ±Infinity) draws as empty
+const meterRatio = (mapping: ValueMapping<number>, db: number): unitValue => Number.isFinite(db) ? mapping.x(db) : 0.0
+
 type Construct = {
     lifecycle: Lifecycle
+    theme: PluginEditorContext.Theme
     inputPeaks: Float32Array  // [peakL, peakR, rmsL, rmsR]
     outputPeaks: Float32Array // [peakL, peakR, rmsL, rmsR]
     reduction: Float32Array   // [reduction] in dB
 }
 
-export const Meters = ({lifecycle, inputPeaks, outputPeaks, reduction}: Construct) => {
+export const Meters = ({lifecycle, theme, inputPeaks, outputPeaks, reduction}: Construct) => {
     const meterWidth = 7
     const meterGap = 4
     const labelWidth = 14
@@ -23,10 +26,10 @@ export const Meters = ({lifecycle, inputPeaks, outputPeaks, reduction}: Construc
     const paddingTop = 8
     const dbLabels = [3, 0, -3, -6, -9, -12, -15, -18, -21, -24] as const
     const mapping = ValueMapping.linear(-24, 3)
-    const rmsFill = Colors.blue.toString()
-    const peakFill = Colors.blue.opacity(0.3).toString()
+    const rmsFill = theme.color("blue")
+    const peakFill = theme.color("blue", 0.3)
     const textFill = "rgba(255, 255, 255, 0.25)"
-    const backgroundFill = Colors.blue.brightness(-66).opacity(0.3).toString()
+    const backgroundFill = theme.color("blue", 0.3, -66)
     const meterRects: ReadonlyArray<SVGRectElement> = [
         <rect x={labelWidth} width={meterWidth} height="0" fill={peakFill} rx="1" ry="1"/>,
         <rect x={labelWidth} width={meterWidth} height="0" fill={rmsFill} rx="1" ry="1"/>,
@@ -35,7 +38,7 @@ export const Meters = ({lifecycle, inputPeaks, outputPeaks, reduction}: Construc
         <rect x={labelWidth + meterWidth + meterGap}
               width={meterWidth} height="0" fill={rmsFill} rx="1" ry="1"/>,
         <rect x={labelWidth + (meterWidth + meterGap) * 2} y="0"
-              width={meterWidth} height="0" fill={Colors.blue.toString()} rx="1" ry="1"/>,
+              width={meterWidth} height="0" fill={theme.color("blue")} rx="1" ry="1"/>,
         <rect x={labelWidth + (meterWidth + meterGap) * 2 + meterWidth + meterGap}
               width={meterWidth} height="0" fill={peakFill} rx="1" ry="1"/>,
         <rect x={labelWidth + (meterWidth + meterGap) * 2 + meterWidth + meterGap}
