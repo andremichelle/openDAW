@@ -1,6 +1,7 @@
 {
     "id": "opendaw.tubular",
     "key": "Tubular",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Tubular",
     "icon": "Tubular",
@@ -12,5 +13,12 @@
         "subtractive"
     ],
     "boxType": "TubularDeviceBox",
-    "module": "device_tubular.wasm"
+    "module": "device_tubular.wasm",
+    "editor": "editor.js",
+    "create": {
+        "operators.0.outputLevel": {
+            "type": "init",
+            "value": 99
+        }
+    }
 }

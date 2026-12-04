@@ -1,21 +1,15 @@
-import {Lifecycle} from "@opendaw/lib-std"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
 
 type Construct = {
-    lifecycle: Lifecycle
+    context: PluginEditorContext
     cutoff: AutomatableParameterFieldAdapter<number>
     resonance: AutomatableParameterFieldAdapter<number>
 }
 
 // The output low-pass as a magnitude curve on a log axis (60 Hz to 19 kHz, Dexed's cutoff mapping),
 // 24 dB per octave with a resonance peak; flat when the cutoff is fully open (the filter is bypassed).
-export const TubularFilterDisplay = ({lifecycle, cutoff, resonance}: Construct) => {
-    const canvas: HTMLCanvasElement = <canvas/>
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+export const TubularFilterDisplay = ({context: {lifecycle, ui, theme}, cutoff, resonance}: Construct) => {
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 4
         const top = padding
         const bottom = actualHeight - padding
@@ -45,19 +39,20 @@ export const TubularFilterDisplay = ({lifecycle, cutoff, resonance}: Construct) 
             const y = Math.max(top, Math.min(bottom, dbToY(db)))
             if (x === 0) {path.moveTo(x, y)} else {path.lineTo(x, y)}
         }
-        context.strokeStyle = DisplayPaint.strokeStyle(0.75)
+        context.strokeStyle = theme.display(0.75)
         context.stroke(path)
         path.lineTo(actualWidth, bottom)
         path.lineTo(0, bottom)
         const gradient = context.createLinearGradient(0, top, 0, bottom)
-        gradient.addColorStop(0.0, DisplayPaint.strokeStyle(0.12))
-        gradient.addColorStop(1.0, DisplayPaint.strokeStyle(0.0))
+        gradient.addColorStop(0.0, theme.display(0.12))
+        gradient.addColorStop(1.0, theme.display(0.0))
         context.fillStyle = gradient
         context.fill(path)
-    }))
+    })
+    const canvas = display.element
     lifecycle.ownAll(
-        cutoff.subscribe(() => painter.requestUpdate()),
-        resonance.subscribe(() => painter.requestUpdate())
+        cutoff.subscribe(() => display.update()),
+        resonance.subscribe(() => display.update())
     )
     return canvas
 }

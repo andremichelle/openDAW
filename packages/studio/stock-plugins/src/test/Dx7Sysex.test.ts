@@ -1,9 +1,9 @@
 import {describe, expect, it} from "vitest"
 import {readdirSync, readFileSync} from "node:fs"
 import {join} from "node:path"
-import {Dx7Sysex} from "./Dx7Sysex"
+import {Dx7Sysex} from "../../../../../crates/stock-devices/device-tubular/editor/Dx7Sysex"
 
-const cartridges = join(__dirname, "../../../../../../app/studio/public/tubular/cartridges")
+const cartridges = join(__dirname, "../../../../app/studio/public/tubular/cartridges")
 
 // Voice 0 of Dexed_01.syx ("Say Again.") as Dexed's Cartridge::unpackProgram produces it.
 const sayAgain = [

@@ -1,11 +1,8 @@
-import {Lifecycle} from "@opendaw/lib-std"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {AutomatableParameterFieldAdapter, Tubular} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import {Tubular} from "./Tubular"
 
 type Construct = {
-    lifecycle: Lifecycle
+    context: PluginEditorContext
     algorithm: AutomatableParameterFieldAdapter<number>
     // Operator box edge and outer padding in CSS pixels (the section uses 13/6, the nav miniature 6/2).
     box: number
@@ -36,26 +33,24 @@ const place = (roles: ReadonlyArray<Tubular.OperatorRole>): ReadonlyArray<Placed
             ? ops.indexOf(op)
             : roles[op].targets.reduce((sum, target) => sum + x[target - 1], 0.0) / roles[op].targets.length)
         const order = ops.map((op, index) => ({op, want: desired[index]})).sort((a, b) => a.want - b.want)
-        let cursor = -Infinity
+        const cursor = {x: -Infinity}
         order.forEach(({op, want}) => {
-            const placed = Math.max(want, cursor + 1.0)
+            const placed = Math.max(want, cursor.x + 1.0)
             x[op] = placed
-            cursor = placed
+            cursor.x = placed
         })
     }
     return roles.map((_, op) => ({x: x[op], depth: depth[op]}))
 }
 
 export const TubularAlgorithmDisplay = ({
-                                            lifecycle,
+                                            context: {lifecycle, ui, theme},
                                             algorithm,
                                             box: boxSize,
                                             padding: paddingSize,
                                             labels
                                         }: Construct) => {
-    const canvas: HTMLCanvasElement = (<canvas/>)
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const roles = Tubular.roles(algorithm.getValue())
         const placed = place(roles)
         const columns = Math.max(...placed.map(entry => entry.x)) + 1
@@ -70,7 +65,7 @@ export const TubularAlgorithmDisplay = ({
         ]
         context.clearRect(0, 0, actualWidth, actualHeight)
         context.lineWidth = devicePixelRatio
-        context.strokeStyle = DisplayPaint.strokeStyle(0.5)
+        context.strokeStyle = theme.display(0.5)
         context.beginPath()
         roles.forEach((role, op) => {
             const [x, y] = centre(op)
@@ -96,7 +91,7 @@ export const TubularAlgorithmDisplay = ({
         context.textBaseline = "middle"
         roles.forEach((role, op) => {
             const [x, y] = centre(op)
-            context.fillStyle = role.carrier ? DisplayPaint.strokeStyle(0.9) : DisplayPaint.strokeStyle(0.35)
+            context.fillStyle = role.carrier ? theme.display(0.9) : theme.display(0.35)
             context.beginPath()
             context.roundRect(x - box / 2, y - box / 2, box, box, devicePixelRatio * (labels ? 2 : 1))
             context.fill()
@@ -105,7 +100,8 @@ export const TubularAlgorithmDisplay = ({
                 context.fillText(String(op + 1), x, y + devicePixelRatio * 0.5)
             }
         })
-    }))
-    lifecycle.own(algorithm.subscribe(() => painter.requestUpdate()))
+    })
+    const canvas = display.element
+    lifecycle.own(algorithm.subscribe(() => display.update()))
     return canvas
 }

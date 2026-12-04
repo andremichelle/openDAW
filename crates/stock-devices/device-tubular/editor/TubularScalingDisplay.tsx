@@ -1,29 +1,26 @@
-import {clamp, Editing, Lifecycle} from "@opendaw/lib-std"
+import {clamp} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {TubularDeviceBoxAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
 
 type Construct = {
-    lifecycle: Lifecycle
-    editing: Editing
-    operator: TubularDeviceBoxAdapter["namedParameter"]["operators"][number]
+    context: PluginEditorContext
+    // the operator's fields path ("operators.2")
+    operator: string
 }
 
 // Keyboard level scaling: the level offset across the keyboard, falling or rising away from the break
 // point with the left and right depth and curve (-LIN, -EXP, +EXP, +LIN). Drag the nearest handle: the
 // break point moves horizontally, an end moves vertically through zero (flipping the curve's sign), shift
 // = fine.
-export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct) => {
-    const canvas: HTMLCanvasElement = <canvas/>
-    const {breakPoint, leftDepth, rightDepth, leftCurve, rightCurve} = operator
+export const TubularScalingDisplay = ({context, operator}: Construct) => {
+    const {lifecycle, ui, theme, parameters} = context
+    const [breakPoint, leftDepth, rightDepth, leftCurve, rightCurve] = ["breakPoint", "leftDepth", "rightDepth", "leftCurve", "rightCurve"]
+        .map(name => parameters.number(`${operator}.${name}`))
     const shape = (curve: number, distance: number): number => {
         const magnitude = curve === 0 || curve === 3 ? distance : (Math.exp(distance * 4.0) - 1.0) / (Math.exp(4.0) - 1.0)
         return curve < 2 ? -magnitude : magnitude
     }
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 3
         const mid = actualHeight / 2
         const amplitude = mid - padding
@@ -44,7 +41,7 @@ export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct)
             : shape(rightCurve.getValue(), (key - split) / Math.max(1.0 - split, 1e-3)) * rightDepth.getValue() / 99.0
         const inset = devicePixelRatio * 3
         const keyToX = (key: number) => inset + key * (actualWidth - inset * 2)
-        context.strokeStyle = DisplayPaint.strokeStyle(0.75)
+        context.strokeStyle = theme.display(0.75)
         context.beginPath()
         for (let x = 0; x <= actualWidth; x++) {
             const key = (x - inset) / (actualWidth - inset * 2)
@@ -52,7 +49,7 @@ export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct)
             if (x === 0) {context.moveTo(x, y)} else {context.lineTo(x, y)}
         }
         context.stroke()
-        context.fillStyle = DisplayPaint.strokeStyle(0.9)
+        context.fillStyle = theme.display(0.9)
         for (const [x, y] of [
             [keyToX(0.0), mid - offsetAt(0.0) * amplitude],
             [keyToX(split), mid],
@@ -62,10 +59,11 @@ export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct)
             context.arc(x, y, devicePixelRatio * 2.5, 0.0, Math.PI * 2)
             context.fill()
         }
-    }))
+    })
+    const canvas = display.element
     lifecycle.ownAll(
         ...[breakPoint, leftDepth, rightDepth, leftCurve, rightCurve]
-            .map(parameter => parameter.subscribe(() => painter.requestUpdate())),
+            .map(parameter => parameter.subscribe(() => display.update())),
         Events.subscribe(canvas, "pointerdown", (event: PointerEvent) => {
             canvas.setPointerCapture(event.pointerId)
             const rect = canvas.getBoundingClientRect()
@@ -85,11 +83,11 @@ export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct)
                 const fine = moveEvent.shiftKey ? 0.25 : 1.0
                 if (handle === 1) {
                     const delta = (moveEvent.clientX - downX) / rect.width * 99.0 * fine
-                    editing.modify(() => breakPoint.setValue(Math.round(clamp(startBreak + delta, 0.0, 99.0))), false)
+                    context.edit(() => breakPoint.setValue(Math.round(clamp(startBreak + delta, 0.0, 99.0))), false)
                 } else {
                     const delta = (downY - moveEvent.clientY) / (rect.height / 2) * 99.0 * fine
                     const signed = clamp(startSigned + delta, -99.0, 99.0)
-                    editing.modify(() => {
+                    context.edit(() => {
                         depth.setValue(Math.round(Math.abs(signed)))
                         if (signed !== 0.0) {curve.setValue(signed < 0.0 ? (linear ? 0 : 1) : (linear ? 3 : 2))}
                     }, false)
@@ -98,7 +96,7 @@ export const TubularScalingDisplay = ({lifecycle, editing, operator}: Construct)
             const up = () => {
                 canvas.removeEventListener("pointermove", move)
                 canvas.removeEventListener("pointerup", up)
-                editing.mark()
+                context.mark()
             }
             canvas.addEventListener("pointermove", move)
             canvas.addEventListener("pointerup", up)

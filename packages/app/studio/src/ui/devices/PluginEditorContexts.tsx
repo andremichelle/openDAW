@@ -19,12 +19,14 @@ import {
     RuntimeNotifier,
     Subscription,
     Terminable,
-    Terminator
+    Terminator,
+    UUID
 } from "@opendaw/lib-std"
 import {Clipboard, deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
     BooleanField,
+    Box,
     DeviceSchemaBox,
     Field,
     Float32Field,
@@ -36,9 +38,17 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, Grooves, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
-import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
+import {
+    CanvasPainter,
+    ClipboardEntry,
+    ClipboardManager,
+    ContextMenu,
+    MenuItem,
+    PluginPackages,
+    PresetStorage
+} from "@opendaw/studio-core"
 import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {Dialog} from "@/ui/components/Dialog"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
@@ -413,11 +423,11 @@ export namespace PluginEditorContexts {
                         MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
-                dialog: ({headline, icon, buttons}, content) => {
+                dialog: ({headline, icon, buttons, growWidth}, content) => {
                     const scope = lifecycle.own(new Terminator())
                     const body = content(PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}))
                     const dialog: HTMLDialogElement = (
-                        <Dialog headline={headline} icon={IconSymbol.fromName(icon)} cancelable={true}
+                        <Dialog headline={headline} icon={IconSymbol.fromName(icon)} cancelable={true} growWidth={growWidth}
                                 buttons={buttons.map(({text, primary, action}) => ({
                                     text, primary, onClick: handler => action(() => handler.close())
                                 }))}>{body}</Dialog>
@@ -491,7 +501,23 @@ export namespace PluginEditorContexts {
                 integers: (key, procedure) => liveStreamReceiver.subscribeIntegers(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, procedure),
-                audition: (pitch, velocity) => NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity),
+                audition: (pitch, velocity, duration) => {
+                    if (!isDefined(duration)) {return NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity)}
+                    engine.noteSignal({type: "note-audition", uuid: unit().uuid, pitch, duration, velocity})
+                    return Terminable.Empty
+                },
+                savePreset: async ({uuid, name, description}) => {
+                    const audioUnitBox = unit().box
+                    const bytes = PresetEncoder.encode(audioUnitBox, {
+                        excludeEffect: (effect: Box) => DeviceBoxUtils.isChainEffectOf(effect, audioUnitBox)
+                    })
+                    const now = Date.now()
+                    const key = PluginPackages.byBoxType(box.name).mapOr(({manifest}) => manifest.key, box.name)
+                    const isInstrument = (entry: string): entry is InstrumentFactories.Keys => Object.keys(InstrumentFactories.Named).includes(entry)
+                    const device = isInstrument(key) ? key : panic(`${key} is no instrument`)
+                    const id = UUID.validateString(uuid) ? uuid : panic(`${uuid} is no uuid`)
+                    await PresetStorage.save({category: "instrument", uuid: id, name, device, description, created: now, modified: now}, bytes)
+                },
                 tempoAt: position => project.tempoMap.getTempoAt(position),
                 subscribeToTempo: observer => project.tempoMap.subscribe(() => observer()),
                 padKey: () => deviceHost.asCompositeCell().flatMap(cell =>
@@ -585,6 +611,13 @@ export namespace PluginEditorContexts {
                     terminate: () => {started.then(worker => worker.terminate(), EmptyExec)}
                 }
                 return lifecycle.own(handle)
+            },
+            scope: () => {
+                const scope = lifecycle.own(new Terminator())
+                return {
+                    context: PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}),
+                    terminate: () => scope.terminate()
+                }
             }
         }
     }

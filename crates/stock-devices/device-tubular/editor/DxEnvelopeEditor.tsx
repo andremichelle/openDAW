@@ -1,9 +1,6 @@
-import {clamp, DefaultObservableValue, Editing, int, Lifecycle} from "@opendaw/lib-std"
+import {clamp, DefaultObservableValue, int} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
 
 const STAGES = 4
 const HOLD = 0.4 // the sustain hold between stage 3 and the release, in stage slots
@@ -11,8 +8,7 @@ const HOLD = 0.4 // the sustain hold between stage 3 and the release, in stage s
 type Parameter = AutomatableParameterFieldAdapter<number>
 
 type Construct = {
-    lifecycle: Lifecycle
-    editing: Editing
+    context: PluginEditorContext
     rates: ReadonlyArray<Parameter>
     levels: ReadonlyArray<Parameter>
     // The pitch envelope: level 50 is the centre line and the curve starts at L4 (the DX7 holds it there).
@@ -22,8 +18,8 @@ type Construct = {
 // The DX7 four-stage envelope: rates 1-3 run from key-on through L1, L2 to L3 (held while the key is down),
 // rate 4 releases to L4. A segment's width follows its rate (99 = instant, 0 = slowest), so the drawing
 // reads like Dexed's. Drag a point: horizontal = rate, vertical = level, shift = fine.
-export const DxEnvelopeEditor = ({lifecycle, editing, rates, levels, centred}: Construct) => {
-    const canvas: HTMLCanvasElement = <canvas/>
+export const DxEnvelopeEditor = ({context, rates, levels, centred}: Construct) => {
+    const {lifecycle, ui, theme} = context
     const selectedStage = lifecycle.own(new DefaultObservableValue<int>(0))
     // Segment widths as fractions of the canvas: each stage grows as its rate slows, the sustain hold after
     // stage 3 keeps a fixed share, all normalised to the full width.
@@ -41,8 +37,7 @@ export const DxEnvelopeEditor = ({lifecycle, editing, rates, levels, centred}: C
         return {widths, hold, xs}
     }
     const startLevel = (levelValues: ReadonlyArray<number>): number => centred === true ? levelValues[3] : 0.0
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const rateValues = rates.map(parameter => parameter.getValue())
         const levelValues = levels.map(parameter => parameter.getValue())
         const {xs, hold} = layout(rateValues)
@@ -75,27 +70,28 @@ export const DxEnvelopeEditor = ({lifecycle, editing, rates, levels, centred}: C
                 path.lineTo(stageX(xs[2] + hold), levelToY(levelValues[2]))
             }
         }
-        context.strokeStyle = DisplayPaint.strokeStyle(0.75)
+        context.strokeStyle = theme.display(0.75)
         context.stroke(path)
         path.lineTo(stageX(xs[3]), baseline)
         path.lineTo(stageX(0.0), baseline)
         const gradient = context.createLinearGradient(0, top, 0, bottom)
-        gradient.addColorStop(0.0, DisplayPaint.strokeStyle(0.12))
-        gradient.addColorStop(1.0, DisplayPaint.strokeStyle(0.0))
+        gradient.addColorStop(0.0, theme.display(0.12))
+        gradient.addColorStop(1.0, theme.display(0.0))
         context.fillStyle = gradient
         context.fill(path)
         const selected = selectedStage.getValue()
         for (let stage = 0; stage < STAGES; stage++) {
             context.beginPath()
             context.arc(stageX(xs[stage]), levelToY(levelValues[stage]), devicePixelRatio * (stage === selected ? 3.0 : 2.5), 0.0, Math.PI * 2)
-            context.fillStyle = DisplayPaint.strokeStyle(stage === selected ? 1.0 : 0.7)
+            context.fillStyle = theme.display(stage === selected ? 1.0 : 0.7)
             context.fill()
         }
-    }))
+    })
+    const canvas = display.element
     lifecycle.ownAll(
-        ...rates.map(parameter => parameter.subscribe(() => painter.requestUpdate())),
-        ...levels.map(parameter => parameter.subscribe(() => painter.requestUpdate())),
-        selectedStage.subscribe(() => painter.requestUpdate()),
+        ...rates.map(parameter => parameter.subscribe(() => display.update())),
+        ...levels.map(parameter => parameter.subscribe(() => display.update())),
+        selectedStage.subscribe(() => display.update()),
         Events.subscribe(canvas, "pointerdown", (event: PointerEvent) => {
             canvas.setPointerCapture(event.pointerId)
             const rect = canvas.getBoundingClientRect()
@@ -116,7 +112,7 @@ export const DxEnvelopeEditor = ({lifecycle, editing, rates, levels, centred}: C
                 const deltaLevel = (downY - moveEvent.clientY) / rect.height * 99.0 * fine
                 const rate = Math.round(clamp(startRate - deltaRate, 0.0, 99.0))
                 const level = Math.round(clamp(startLevelValue + deltaLevel, 0.0, 99.0))
-                editing.modify(() => {
+                context.edit(() => {
                     rates[stage].setValue(rate)
                     levels[stage].setValue(level)
                 }, false)
@@ -124,7 +120,7 @@ export const DxEnvelopeEditor = ({lifecycle, editing, rates, levels, centred}: C
             const up = () => {
                 canvas.removeEventListener("pointermove", move)
                 canvas.removeEventListener("pointerup", up)
-                editing.mark()
+                context.mark()
             }
             canvas.addEventListener("pointermove", move)
             canvas.addEventListener("pointerup", up)

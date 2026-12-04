@@ -3,7 +3,6 @@ import {
     AudioFileBox,
     BoxIO,
     WclapInstrumentBox,
-    TubularDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
@@ -244,21 +243,16 @@ export namespace InstrumentFactories {
     export const isLayerInstrument = (factory: InstrumentFactory<any, any>): boolean =>
         factory.trackType === TrackType.Notes
 
-    export const Tubular: InstrumentFactory<void, TubularDeviceBox> = {
+    export const Tubular: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Tubular"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): TubularDeviceBox =>
-            TubularDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                // The INIT VOICE: OP1 is the only sounding carrier (operators are OP1..OP6 in panel order).
-                box.operators.fields()[0].outputLevel.setInitValue(99)
-                box.host.refer(host)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "TubularDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const Sampler: InstrumentFactory<void, SamplerDeviceBox> = {

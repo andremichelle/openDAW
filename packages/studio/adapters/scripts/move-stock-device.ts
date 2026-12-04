@@ -148,7 +148,10 @@ const propose = (): void => {
         const keys = parameter.field.address.fieldKeys
         const {schema} = fieldSchemaOf(Array.from(keys))
         const entry: JsonRecord = recordOf(schema.parameter ?? null)
-        entry.name = parameter.name
+        // a list element's own number in its name becomes "#", the elements share one schema (Tubular's "OP1")
+        const element = Array.from(keys).findIndex((_, index) => index > 0 && fieldSchemaOf(Array.from(keys).slice(0, index)).schema.type === "array")
+        entry.name = element < 0 ? parameter.name
+            : parameter.name.replace(new RegExp(`(?<!\\d)${keys[element] + 1}(?!\\d)`), "#")
         if ((parameter.anchor ?? 0) !== 0) {entry.anchor = parameter.anchor}
         // a reset the old adapter gave apart from the field's default (a Revamp band's own frequency)
         if (parameter.resetValue !== parameter.field.initValue) {entry.reset = parameter.resetValue}
@@ -250,7 +253,7 @@ const proposeScript = (): void => {
         .find(text => new RegExp(`box: ${boxName}\\b`).test(text)) ?? ""
     // a list the old facade reached element by element (Arpeggio's steps) is composed by the plugin's script module
     const composed = new Set(Array.from(facade.matchAll(/box\.(\w+)\.(?:getField\(|fields\(\)\.map)/g), ([, field]) => field))
-    const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b(?!\.getField|\.fields\(\))/g),
+    const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b(?!\.getField|\.fields\(\)|\.\w)/g),
         ([, script, field]): [string, string] => [field, script]).filter(([field]) => !composed.has(field)))
     const api = readFileSync(path.join(scripting, "Api.ts"), "utf8")
     // the interface's own members and those of the interfaces it extends (SideChainable), its own win

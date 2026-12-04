@@ -26,7 +26,6 @@ import {
     TapeDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
-    TubularDeviceBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
@@ -57,7 +56,6 @@ import {
     TapeDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
-    TubularDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
@@ -136,12 +134,6 @@ export namespace DeviceEditorFactory {
                                    adapter={service.project.boxAdapters.adapterFor(box, WclapInstrumentBoxAdapter)}
                                    deviceHost={deviceHost}/>
             ),
-            visitTubularDeviceBox: (box: TubularDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/TubularDeviceEditor"), ({TubularDeviceEditor}) => (
-                <TubularDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, TubularDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
-            )),
             visitMIDIOutputDeviceBox: (box: MIDIOutputDeviceBox): JsxValue => (
                 <MIDIOutputDeviceEditor lifecycle={lifecycle}
                                         service={service}

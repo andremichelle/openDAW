@@ -22,7 +22,6 @@ export namespace DeviceManualUrls {
     export const Sampler = "manuals/devices/instruments/sampler"
     export const Playfield = "manuals/devices/instruments/playfield"
     export const InstrumentComposite = "manuals/devices/instruments/composite"
-    export const Tubular = "manuals/devices/instruments/tubular"
     export const MIDIOutput = "manuals/devices/instruments/midioutput"
     export const FrequencySplit = "manuals/devices/audio/frequency-split"
 }

@@ -112,8 +112,9 @@ export namespace SchemaParameters {
     const automatable = (rules: Optional<PointerRules<PointerTypes>>): boolean =>
         isDefined(rules) && rules.accepts.includes(Pointers.Automation)
 
-    const nameOf = (schema: Described, parameter: Optional<ParameterSchema>, prefix: string): string =>
-        parameter?.name ?? `${prefix}${displayName(schema.name)}`
+    // a list element's name takes its number for "#" (Tubular's "OP#")
+    const nameOf = (schema: Described, parameter: Optional<ParameterSchema>, prefix: string, element?: int): string =>
+        isDefined(parameter?.name) ? parameter.name.replace("#", String((element ?? 0) + 1)) : `${prefix}${displayName(schema.name)}`
 
     // a format or labels that cannot show the float's values are refused, not ignored
     const checkFloat = (name: string, constraints: Float32Field["constraints"], parameter: Optional<ParameterSchema>): void => {
@@ -152,14 +153,14 @@ export namespace SchemaParameters {
             if (isDefined(labels) && labels.length !== 2) {return panic(`'${schema.name}': a boolean takes 2 labels, off and on`)}
             const stringMapping = isDefined(labels) ? StringMapping.values("", [false, true], [...labels]) : StringMapping.bool
             return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping,
-                name: nameOf(schema, schema.parameter, prefix), reset: typeof reset === "boolean" ? reset : undefined})
+                name: nameOf(schema, schema.parameter, prefix, element), reset: typeof reset === "boolean" ? reset : undefined})
         }
         if (schema.type === "float32" && field instanceof Float32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
             checkFloat(schema.name, schema.constraints, parameter)
             return floatMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: floatFormat(schema.constraints, schema.unit, parameter),
-                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
+                name: nameOf(schema, parameter, prefix, element), anchor: parameter?.anchor,
                 reset: numberReset(resetOf(parameter, element))
             }))
         }
@@ -170,7 +171,7 @@ export namespace SchemaParameters {
             }
             return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping, schema.constraints),
-                name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
+                name: nameOf(schema, parameter, prefix, element), anchor: parameter?.anchor,
                 reset: numberReset(resetOf(parameter, element))
             }))
         }

@@ -1,19 +1,14 @@
-import {Lifecycle} from "@opendaw/lib-std"
-import {createElement} from "@opendaw/lib-jsx"
-import {CanvasPainter} from "@opendaw/studio-core"
-import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import type {AutomatableParameterFieldAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
 
 type Construct = {
-    lifecycle: Lifecycle
+    context: PluginEditorContext
     wave: AutomatableParameterFieldAdapter<number>
     speed: AutomatableParameterFieldAdapter<number>
     delay: AutomatableParameterFieldAdapter<number>
 }
 
 // The LFO shape over a few cycles (more with speed), dimmed across the delay ramp.
-export const TubularLfoDisplay = ({lifecycle, wave, speed, delay}: Construct) => {
-    const canvas: HTMLCanvasElement = <canvas/>
+export const TubularLfoDisplay = ({context: {lifecycle, ui, theme}, wave, speed, delay}: Construct) => {
     const shape = (kind: number, phase: number): number => {
         const t = phase - Math.floor(phase)
         switch (kind) {
@@ -28,8 +23,7 @@ export const TubularLfoDisplay = ({lifecycle, wave, speed, delay}: Construct) =>
             }
         }
     }
-    const painter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const {context, actualWidth, actualHeight, devicePixelRatio} = painter
+    const display = ui.canvas(({context, width: actualWidth, height: actualHeight, devicePixelRatio}) => {
         const padding = devicePixelRatio * 4
         const cycles = 2.0 + speed.getValue() / 99.0 * 6.0
         const ramp = delay.getValue() / 99.0
@@ -44,7 +38,7 @@ export const TubularLfoDisplay = ({lifecycle, wave, speed, delay}: Construct) =>
         context.lineTo(actualWidth, mid)
         context.stroke()
         context.setLineDash([])
-        context.strokeStyle = DisplayPaint.strokeStyle(0.75)
+        context.strokeStyle = theme.display(0.75)
         context.beginPath()
         for (let x = 0; x <= actualWidth; x++) {
             const u = x / actualWidth
@@ -53,11 +47,12 @@ export const TubularLfoDisplay = ({lifecycle, wave, speed, delay}: Construct) =>
             if (x === 0) {context.moveTo(x, y)} else {context.lineTo(x, y)}
         }
         context.stroke()
-    }))
+    })
+    const canvas = display.element
     lifecycle.ownAll(
-        wave.subscribe(() => painter.requestUpdate()),
-        speed.subscribe(() => painter.requestUpdate()),
-        delay.subscribe(() => painter.requestUpdate())
+        wave.subscribe(() => display.update()),
+        speed.subscribe(() => display.update()),
+        delay.subscribe(() => display.update())
     )
     return canvas
 }

@@ -27,7 +27,6 @@ import {deviceModuleFile} from "./helpers/load-full-engine"
 import {
     AudioFileBox,
     AudioUnitBox,
-    TubularDeviceBox,
     SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -44,7 +43,7 @@ import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
-    TubularDeviceBoxAdapter, SamplerDeviceBoxAdapter,
+    SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -157,7 +156,7 @@ const buildBoxes = () => {
     const neonUnit = createUnit(5)
     const neon = PluginDevices.createInstrument(boxGraph, "NeonDeviceBox", UUID.generate(), box => box.host.refer(neonUnit.input))
     const tubularUnit = createUnit(30)
-    const tubular = TubularDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(tubularUnit.input))
+    const tubular = PluginDevices.createInstrument(boxGraph, "TubularDeviceBox", UUID.generate(), box => box.host.refer(tubularUnit.input))
     const surgeonUnit = createUnit(41)
     const surgeon = PluginDevices.createInstrument(boxGraph, "SurgeonDeviceBox", UUID.generate(), box => box.host.refer(surgeonUnit.input))
     const kickUnit = createUnit(90)
@@ -309,7 +308,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "neon", file: "device_neon.wasm",
         createAdapter: context => new PluginInstrumentAdapter(context, boxes.neon), tsOnly: []},
     {name: "tubular", file: "device_tubular.wasm",
-        createAdapter: context => new TubularDeviceBoxAdapter(context, boxes.tubular), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.tubular), tsOnly: []},
     {name: "surgeon", file: "device_surgeon.wasm",
         createAdapter: context => new PluginInstrumentAdapter(context, boxes.surgeon), tsOnly: []},
     {name: "opendrum-kick", file: "device_opendrum_kick.wasm",

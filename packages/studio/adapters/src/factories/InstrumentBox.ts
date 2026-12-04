@@ -1,7 +1,6 @@
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     ApparatDeviceBox,
-    TubularDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
@@ -15,7 +14,6 @@ export type InstrumentBox =
     | InstrumentDeviceSchemaBox
     | TapeDeviceBox
     | WclapInstrumentBox
-    | TubularDeviceBox
     | PlayfieldDeviceBox
     | SamplerDeviceBox
     | InstrumentCompositeBox

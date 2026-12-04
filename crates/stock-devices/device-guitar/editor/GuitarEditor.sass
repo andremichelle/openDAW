@@ -183,7 +183,7 @@ component
       > h3.rotated.rows-#{$from}-#{$to}
         grid-area: #{$from} / -1 / #{$to} / -1
 
-    @each $name in blue, purple, orange, yellow, green, cream
+    @each $name in "blue", "purple", "orange", "yellow", "green", "cream"
       > .color-#{$name}
         --color: var(--color-#{$name})
 

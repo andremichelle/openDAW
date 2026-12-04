@@ -1,7 +1,6 @@
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
-import {TubularDeviceBox} from "./instruments/TubularDeviceBox"
 import {PlayfieldDeviceBox, PlayfieldSampleBox} from "./instruments/PlayfieldDeviceBox"
 import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
 import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
@@ -51,7 +50,6 @@ export const DeviceDefinitions = [
     MIDIOutputBox,
     MIDIOutputParameterBox,
     WclapInstrumentBox,
-    TubularDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     SamplerDeviceBox,

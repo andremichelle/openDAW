@@ -42,9 +42,14 @@ export interface PluginEditorContext {
     revert(): void
     // one of the plugin's editorWorkers (plugin.json) in a worker of its own, ended with the editor or by terminate
     wasmWorker(file: string): PluginEditorContext.WasmWorker
+    // a context whose controls end when the scope does (a section shown while its tab is selected)
+    scope(): PluginEditorContext.Scope
 }
 
 export namespace PluginEditorContext {
+    export interface Scope extends Terminable {
+        readonly context: PluginEditorContext
+    }
     // runs an export of a standalone wasm module with `input`, resolves with the bytes it wrote
     export interface WasmWorker extends Terminable {
         call(method: string, input: ArrayBuffer,
@@ -282,6 +287,8 @@ export namespace PluginEditorContext {
     export interface Dialog {
         readonly headline: string
         readonly icon: string
+        // the dialog grows with its content
+        readonly growWidth?: boolean
         readonly buttons: ReadonlyArray<{ readonly text: string, readonly primary?: boolean, readonly action: Procedure<Exec> }>
     }
     // the notes of a region or clip, positions from its start
@@ -329,8 +336,11 @@ export namespace PluginEditorContext {
         floats(key: Optional<int>, procedure: Procedure<Float32Array>): Subscription
         // a single float the device broadcasts (a phase), not an array
         float(key: Optional<int>, procedure: Procedure<number>): Subscription
-        // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned)
-        audition(pitch: int, velocity: unitValue): Terminable
+        // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned), or
+        // for `duration` when given
+        audition(pitch: int, velocity: unitValue, duration?: ppqn): Terminable
+        // the unit, without its effects, as a local instrument preset of this plugin
+        savePreset(spec: { readonly uuid: string, readonly name: string, readonly description: string }): Promise<void>
         // the key of the Playfield pad the device plays on, none outside a pad
         padKey(): Option<int>
         // the tempo in bpm at a position, and a notification when the tempo map changes

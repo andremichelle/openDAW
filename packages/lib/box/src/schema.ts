@@ -53,7 +53,7 @@ export type PointerFieldSchema<E extends PointerTypes> = {
 export type ParameterReset = float | boolean | "-Infinity"
 
 export type ParameterSchema = {
-    readonly name?: string // the display name, else the field name
+    readonly name?: string // the display name, else the field name; in a list "#" stands for the element's number
     readonly curve?: { readonly type: "power", readonly exponent: number } | { readonly type: "center", readonly center: number }
     readonly labels?: ReadonlyArray<string> // stepped values shown as names, a float steps through 0 to the last index
     readonly off?: int // the value shown and typed as "Off"

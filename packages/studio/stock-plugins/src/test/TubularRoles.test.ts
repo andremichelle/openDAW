@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {Tubular} from "../TubularDeviceBoxAdapter"
+import {Tubular} from "../../../../../crates/stock-devices/device-tubular/editor/Tubular"
 
 const describeRoles = (algorithm: number) => Tubular.roles(algorithm - 1)
     .map(({carrier, targets, feedback}, index) => `${index + 1}${feedback ? "*" : ""}:${carrier ? "out" : targets.join("+")}`)
