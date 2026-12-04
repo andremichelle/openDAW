@@ -92,7 +92,8 @@ const render = async (install: Install, notes: ReadonlyArray<Note>, frames: int,
 
 // the device's box defaults rendered by the preview module, at full velocity
 const preview = (name: string, values: ReadonlyArray<number>, frames: int): Float32Array => {
-    const bytes = readFileSync(resolve(__dirname, "../dist/wasm/opendrum_wasm.wasm"))
+    // the drum synth every openDrum package ships for its display
+    const bytes = readFileSync(resolve(__dirname, "../../stock-plugins/dist/plugins/opendaw.opendrum-kick/opendrum_wasm.wasm"))
     const exports = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports
     const memory = exports.memory as WebAssembly.Memory
     const alloc = exports.alloc as (length: int) => int
