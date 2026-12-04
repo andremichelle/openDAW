@@ -1,12 +1,12 @@
 import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
 import {Arrays, int, isDefined, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {ArpeggioDeviceBox, AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, NeuralAmpDeviceBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, NeuralAmpDeviceBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | EffectDeviceSchemaBox
+    | EffectDeviceSchemaBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
@@ -162,11 +162,11 @@ export namespace DeviceBoxes {
         const label = MIDIEffectLabels[key]
         switch (key) {
             case "Arpeggio":
-                return ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
-                    box.version.setValue(1)
+                    DeviceFields.typed(box, "version", Int32Field).setValue(1)
                 })
             case "FxBundler":
                 return MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {

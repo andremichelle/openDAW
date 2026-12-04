@@ -8,10 +8,10 @@ export interface PluginScriptContext {
     readonly box: DeviceSchemaBox
     // changes the project as part of the running script
     edit<R>(procedure: Provider<R>): R
-    // accessors on `target`, one per field, validated like every scripted value
-    bind(target: object, fields: Readonly<Record<string, PrimitiveField<PrimitiveValues, PointerTypes>>>): void
-    // a primitive field of one of the plugin's boxes by its name
-    field(box: SchemaBox, name: string): PrimitiveField<PrimitiveValues, PointerTypes>
+    // accessors on `target`, one per field, validated like every scripted value, lists and objects nested
+    bind(target: object, fields: PluginScriptContext.Spec): void
+    // a primitive field of one of the plugin's boxes by its path ("lowShelf.gain", "stepKinds.3")
+    field(box: SchemaBox, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
     // the plugin's boxes pointing into `field`, in their index order
     collect(field: Field): ReadonlyArray<SchemaBox>
     // a new box of one of the plugin's own types, pointing into `field` after the others
@@ -35,4 +35,10 @@ export namespace PluginScriptModules {
 
     export const isModule = (value: unknown): value is PluginScriptModule =>
         typeof Reflect.get(Object(value), "default") === "function"
+}
+
+export namespace PluginScriptContext {
+    export type Field = PrimitiveField<PrimitiveValues, PointerTypes>
+    // a field, a list of fields or specs, or an object of them, by script name
+    export type Spec = { readonly [name: string]: Field | ReadonlyArray<Field | Spec> | Spec }
 }

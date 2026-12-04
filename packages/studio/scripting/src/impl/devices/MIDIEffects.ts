@@ -1,5 +1,4 @@
 import {
-    ArpeggioDeviceBox,
     SpielwerkDeviceBox,
     UnknownMidiEffectDeviceBox,
     WclapMidiEffectBox,
@@ -11,8 +10,6 @@ import {Guard} from "../Guard"
 import {
     AnyAudioUnit,
     AnyGroove,
-    ArpeggioEffect,
-    ArpeggioStep,
     MIDIEffects,
     DeepPartial,
     ScriptParameter,
@@ -36,8 +33,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
     get audioUnit(): AnyAudioUnit {return Facades.audioUnitOf(this.context, this.box)}
 }
 
-export type AnyMIDIEffectImpl = ArpeggioEffectImpl
-    | AnyPluginMIDIEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
+export type AnyMIDIEffectImpl = AnyPluginMIDIEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
 
@@ -47,39 +43,6 @@ export class UnsupportedMIDIEffectImpl extends MIDIEffectFacade<UnsupportedMIDIE
     constructor(context: Context, box: UnsupportedMIDIEffectBox) {
         super(context, box)
         this.key = box instanceof WclapMidiEffectBox ? "WebCLAP" : "Unknown"
-    }
-}
-
-export class ArpeggioEffectImpl extends MIDIEffectFacade<ArpeggioDeviceBox> implements ArpeggioEffect {
-    readonly key = "Arpeggio" as const
-    declare mode: int
-    declare octaves: int
-    declare rate: int
-    declare gate: float
-    declare repeat: int
-    declare velocity: bipolar
-    declare order: int
-    declare hold: boolean
-    declare retrigger: int
-    declare offset: int
-    declare followChords: boolean
-    declare seed: int
-    declare patternLength: int
-    declare readonly steps: ReadonlyArray<ArpeggioStep>
-
-    constructor(context: Context, box: ArpeggioDeviceBox) {
-        super(context, box)
-        this.bind({
-            mode: box.modeIndex, octaves: box.numOctaves, rate: box.rateIndex,
-            gate: box.gate, repeat: box.repeat, velocity: box.velocity,
-            order: box.order, hold: box.hold, retrigger: box.retrigger, offset: box.offset, followChords: box.followChords,
-            seed: box.seed, patternLength: box.patternLength,
-            steps: box.stepKinds.fields().map((kind, index) => ({
-                kind, velocity: box.stepVelocities.getField(index), gate: box.stepGates.getField(index),
-                transpose: box.stepTransposes.getField(index), octave: box.stepOctaves.getField(index),
-                chance: box.stepChances.getField(index), ratchet: box.stepRatchets.getField(index)
-            }))
-        })
     }
 }
 
@@ -125,7 +88,6 @@ export class MIDIFxBundlerImpl extends MIDIEffectFacade<MidiFxBundlerBox> implem
 
 export namespace MIDIEffectImpls {
     export const wrap = (context: Context, box: Box): AnyMIDIEffectImpl => context.facade(box, () => {
-        if (box instanceof ArpeggioDeviceBox) {return new ArpeggioEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
@@ -137,9 +99,7 @@ export namespace MIDIEffectImpls {
     }) as AnyMIDIEffectImpl
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
-        box instanceof ArpeggioDeviceBox
-       
-        || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
+        (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 
     export const isUnsupportedBox = (box: Box): box is UnsupportedMIDIEffectBox =>

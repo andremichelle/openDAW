@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {ArpeggioDeviceBox, AudioFxBundlerBox, AudioUnitBox, CaptureAudioBox, CaptureMidiBox, MidiFxBundlerBox} from "@opendaw/studio-boxes"
+import {AudioFxBundlerBox, AudioUnitBox, CaptureAudioBox, CaptureMidiBox, MidiFxBundlerBox} from "@opendaw/studio-boxes"
 import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -87,7 +87,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
     it("a MIDI chain preset becomes one MIDI bundler", () => {
         const {boxGraph, unit} = createUnit(true)
         boxGraph.beginTransaction()
-        const arp = ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const arp = PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(0)
         })

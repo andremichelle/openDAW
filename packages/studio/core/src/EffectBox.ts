@@ -1,6 +1,5 @@
 import {EffectDevicePlaceholderBox, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {
-    ArpeggioDeviceBox,
     AudioEffectCompositeBox,
     AudioSinkDeviceBox,
     StereoCompositeBox,
@@ -19,7 +18,7 @@ import {
 } from "@opendaw/studio-boxes"
 
 export type EffectBox =
-    | ArpeggioDeviceBox | UnknownMidiEffectDeviceBox
+    | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox
    
     | ModularDeviceBox | UnknownAudioEffectDeviceBox

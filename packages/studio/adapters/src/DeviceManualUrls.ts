@@ -4,7 +4,6 @@ export namespace DeviceManualUrls {
     export const Mastering = "manuals/mastering"
 
     // MIDI Effects
-    export const Arpeggio = "manuals/devices/midi/arpeggio"
     export const Spielwerk = "manuals/devices/midi/spielwerk"
 
     // Audio Effects

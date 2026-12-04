@@ -1,11 +1,7 @@
-@use "@/mixins"
-
 component
   display: flex
   column-gap: 1em
-  @include mixins.Control
 
-  // labels, sections and rotated titles borrowed from DelayDeviceEditor
   > .labels
     display: grid
     grid-template-rows: repeat(10, 1fr)
@@ -14,6 +10,18 @@ component
     height: 100%
 
     > section, > h3.rotated
+      &.first
+        grid-row: 1 / 5
+        --color: var(--color-purple)
+
+      &.middle
+        grid-row: 5 / 9
+        --color: var(--color-blue)
+
+      &.last
+        grid-row: 9 / 11
+        --color: var(--color-green)
+
       &.first, &.middle
         margin-bottom: 2px
 
@@ -35,6 +43,7 @@ component
         border-radius: 0 0 0 3px
 
     > h3.rotated
+      grid-column: -1
       writing-mode: vertical-rl
       justify-self: end
       display: flex
@@ -57,6 +66,36 @@ component
         border-radius: 0 0 2px 0
 
     > div.control
+      &.mode
+        grid-area: 1 / 1 / 3 / 2
+
+      &.order
+        grid-area: 1 / 2 / 3 / 3
+
+      &.octaves
+        grid-area: 3 / 1 / 5 / 2
+
+      &.hold
+        grid-area: 3 / 2 / 5 / 3
+
+      &.rate
+        grid-area: 5 / 1 / 7 / 2
+
+      &.repeat
+        grid-area: 5 / 2 / 7 / 3
+
+      &.retrigger
+        grid-area: 7 / 1 / 9 / 2
+
+      &.offset
+        grid-area: 7 / 2 / 9 / 3
+
+      &.gate
+        grid-area: 9 / 1 / 11 / 2
+
+      &.velocity
+        grid-area: 9 / 2 / 11 / 3
+
       display: grid
       grid-template-rows: auto auto
       align-content: center
@@ -73,13 +112,9 @@ component
         color: var(--color-shadow)
         z-index: 1
 
-      .toggle
-        cursor: pointer
-
       button > label
         font-size: 0.5em
 
-  // toolbar borrowed from CubedDeviceEditor/PatternControls
   > .sequencer
     display: flex
     flex-direction: column
@@ -108,3 +143,6 @@ component
         > .group
           display: flex
           column-gap: 0.25em
+
+        &.steps span
+          margin: 0 1px

@@ -1,7 +1,7 @@
 import {beforeAll, describe, expect, it} from "vitest"
 import {installStockMigrations} from "../plugins/StockMigrations.test-helper"
 import {Option, UUID, ValueMapping} from "@opendaw/lib-std"
-import {ArpeggioDeviceBox, AudioUnitBox, CaptureMidiBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
@@ -21,11 +21,11 @@ const buildLegacyPreset = (): ArrayBuffer => {
     const capture = CaptureMidiBox.create(boxGraph, UUID.generate())
     const unit = AudioUnitFactory.create(source, AudioUnitType.Instrument, Option.wrap(capture))
     VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
-    const arp = ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {
+    const arp = PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
         box.index.setValue(0)
-        box.modeIndex.setValue(1)
-        box.version.setValue(0)
+        DeviceFields.typed(box, "modeIndex", Int32Field).setValue(1)
+        DeviceFields.typed(box, "version", Int32Field).setValue(0)
     })
     PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
@@ -36,7 +36,7 @@ const buildLegacyPreset = (): ArrayBuffer => {
     const track = TrackBox.create(boxGraph, UUID.generate(), box => {
         box.type.setValue(TrackType.Value)
         box.tracks.refer(unit.tracks)
-        box.target.refer(arp.modeIndex)
+        box.target.refer(DeviceFields.typed(arp, "modeIndex", Int32Field))
         box.index.setValue(0)
     })
     const events = ValueEventCollectionBox.create(boxGraph, UUID.generate())
@@ -67,9 +67,9 @@ beforeAll(installStockMigrations)
 describe("PresetDecoder migrates versioned devices", () => {
     it("decode: a legacy arp arrives at version 1 with its automation remapped", () => {
         const {boxGraph} = decodeInto(buildLegacyPreset())
-        const arp = boxGraph.boxes().find((box): box is ArpeggioDeviceBox => box instanceof ArpeggioDeviceBox)!
-        expect(arp.version.getValue()).toBe(1)
-        expect(arp.modeIndex.getValue()).toBe(1)
+        const arp = boxGraph.boxes().find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "ArpeggioDeviceBox"))!
+        expect(DeviceFields.typed(arp, "version", Int32Field).getValue()).toBe(1)
+        expect(DeviceFields.typed(arp, "modeIndex", Int32Field).getValue()).toBe(1)
         const event = boxGraph.boxes().find((box): box is ValueEventBox => box instanceof ValueEventBox)!
         expect(ValueMapping.linearInteger(0, 17).y(event.value.getValue())).toBe(2)
     })
@@ -88,8 +88,8 @@ describe("PresetDecoder migrates versioned devices", () => {
         const result = PresetDecoder.insertEffectChain(buildLegacyPreset(), unit.midiEffects, 0, PresetHeader.ChainKind.Midi)
         boxGraph.endTransaction()
         expect(result.isSuccess()).toBe(true)
-        const arp = boxGraph.boxes().find((box): box is ArpeggioDeviceBox => box instanceof ArpeggioDeviceBox)!
-        expect(arp.version.getValue()).toBe(1)
-        expect(arp.modeIndex.getValue()).toBe(1)
+        const arp = boxGraph.boxes().find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "ArpeggioDeviceBox"))!
+        expect(DeviceFields.typed(arp, "version", Int32Field).getValue()).toBe(1)
+        expect(DeviceFields.typed(arp, "modeIndex", Int32Field).getValue()).toBe(1)
     })
 })

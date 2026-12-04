@@ -117,8 +117,10 @@ export namespace PluginEditorContext {
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
         // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
-        parameterLabel(parameter: AutomatableParameterFieldAdapter<number>, options?: {
+        // a boolean parameter's label toggles on click, `menu` makes a number's label choose its value by these names
+        parameterLabel(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>, options?: {
             readonly align?: "center" | "end"
+            readonly menu?: ReadonlyArray<string>
             readonly flyout?: boolean
             // false leaves out the automation and MIDI learn menu
             readonly automation?: boolean
@@ -128,7 +130,10 @@ export namespace PluginEditorContext {
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
         choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
-        numberInput(field: PrimitiveField<number, PointerTypes>, options?: { readonly step?: number }): HTMLElement
+        // typed values are clamped to `min` and `max`, `maxChars` sets its width
+        numberInput(field: PrimitiveField<number, PointerTypes>, options?: {
+            readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
+        }): HTMLElement
         // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
         checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean>, content: string | { readonly icon: string },
                  options?: {
@@ -141,6 +146,9 @@ export namespace PluginEditorContext {
                      readonly pointer?: boolean
                      readonly tooltip?: string
                  }): HTMLElement
+        // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
+        button(content: string | { readonly icon: string }, onClick: Exec,
+               options?: { readonly color?: keyof typeof Colors, readonly tooltip?: string }): HTMLElement
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
         volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
                      options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement

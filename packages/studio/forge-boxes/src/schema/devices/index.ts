@@ -1,7 +1,6 @@
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
-import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
 import {NeonDeviceBox} from "./instruments/NeonDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
 import {TubularDeviceBox} from "./instruments/TubularDeviceBox"
@@ -93,7 +92,6 @@ export const DeviceDefinitions = [
     SamplerGroupBox,
     SamplerModulationBox,
     TapeDeviceBox,
-    ArpeggioDeviceBox,
     NeuralAmpDeviceBox,
     WclapDeviceBox,
     WclapParameterBox,

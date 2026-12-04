@@ -1,13 +1,11 @@
 import {BoxGraph} from "@opendaw/lib-box"
-import {ArpeggioDeviceBox, BoxIO, BoxVisitor, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
-import {migrateArpeggioDeviceBox} from "./MigrateArpeggioDeviceBox"
+import {BoxIO, BoxVisitor, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
 import {migratePlayfieldDeviceBox} from "./MigratePlayfieldDeviceBox"
 import {PluginMigrations} from "../plugins/PluginMigrations"
 
 // Shared by the project migration and the preset decoder, so old presets never enter a project unmigrated.
 export namespace DeviceMigration {
     export const visitor = (boxGraph: BoxGraph<BoxIO.TypeMap>): BoxVisitor => ({
-        visitArpeggioDeviceBox: (box: ArpeggioDeviceBox) => migrateArpeggioDeviceBox(boxGraph, box),
         visitPlayfieldDeviceBox: (box: PlayfieldDeviceBox) => migratePlayfieldDeviceBox(boxGraph, box)
     })
 

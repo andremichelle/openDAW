@@ -4,9 +4,15 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit, AnyGroove} from "../../Api"
-import type {ChordKeysEffect, EuclidEffect, NoteFilterEffect, PitchEffect, ScaleMatrixEffect, VelocityEffect, ZeitgeistEffect} from "../../PluginApi"
+import type {ArpeggioEffect, ChordKeysEffect, EuclidEffect, NoteFilterEffect, PitchEffect, ScaleMatrixEffect, VelocityEffect, ZeitgeistEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginMIDIEffectImpl} from "./PluginMIDIEffectImpl"
+
+export interface ArpeggioEffectImpl extends ArpeggioEffect {}
+
+export class ArpeggioEffectImpl extends PluginMIDIEffectImpl {
+    declare readonly key: "Arpeggio"
+}
 
 export class ChordKeysEffectImpl extends PluginMIDIEffectImpl implements ChordKeysEffect {
     declare readonly key: "ChordKeys"
@@ -59,13 +65,14 @@ export class ZeitgeistEffectImpl extends PluginMIDIEffectImpl implements Zeitgei
     declare readonly groove: Nullable<AnyGroove>
 }
 
-export type AnyPluginMIDIEffectImpl = ChordKeysEffectImpl | EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | ScaleMatrixEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl
+export type AnyPluginMIDIEffectImpl = ArpeggioEffectImpl | ChordKeysEffectImpl | EuclidEffectImpl | NoteFilterEffectImpl | PitchEffectImpl | ScaleMatrixEffectImpl | VelocityEffectImpl | ZeitgeistEffectImpl
 
 export namespace PluginMIDIEffectImpls {
     // the facade of a stock plugin's MIDI effect box
     export const create = (context: Context, box: EffectDeviceSchemaBox,
                            audioUnitOf: Func<Box, AnyAudioUnit>): Option<AnyPluginMIDIEffectImpl> => {
         switch (box.name) {
+            case "ArpeggioDeviceBox": return Option.wrap(new ArpeggioEffectImpl(context, box, "Arpeggio", audioUnitOf))
             case "ChordKeysDeviceBox": return Option.wrap(new ChordKeysEffectImpl(context, box, "ChordKeys", audioUnitOf))
             case "EuclidDeviceBox": return Option.wrap(new EuclidEffectImpl(context, box, "Euclid", audioUnitOf))
             case "NoteFilterDeviceBox": return Option.wrap(new NoteFilterEffectImpl(context, box, "NoteFilter", audioUnitOf))

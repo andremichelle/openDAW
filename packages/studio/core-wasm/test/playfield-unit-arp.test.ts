@@ -3,12 +3,12 @@
 // hard right) exists: a second pad pulling the shared arp must not change what the first pad receives.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, NanoDeviceBox, PlayfieldDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, GrooveShuffleBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, NanoDeviceBox, PlayfieldDeviceBox, TrackBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
-import {DeviceFields, PointerField} from "@opendaw/lib-box"
+import {DeviceFields, Float32Field, Int32Field, PointerField} from "@opendaw/lib-box"
 
 type UnitFx = "none" | "arp" | "stateless"
 
@@ -33,10 +33,10 @@ const renderLeft = async (pads: ReadonlyArray<{note: number, panning: number}>, 
         pad.instrument.pointerHub.incoming().forEach(({box}) => asInstanceOf(box, NanoDeviceBox).oneShot.setValue(false))
     })
     if (fx === "arp") {
-        ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
-            box.rateIndex.setValue(9)
-            box.gate.setValue(0.5)
+            DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+            DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
         })
     } else if (fx === "stateless") {
         createVelocity(source, unit.midiEffects, {randomAmount: 0.8, randomSeed: 1234})

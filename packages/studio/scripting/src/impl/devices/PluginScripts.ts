@@ -42,9 +42,9 @@ export namespace PluginScripts {
         box: device,
         edit: procedure => context.edit(procedure),
         bind: (target, fields) => {Fields.bind(context, target, fields)},
-        field: (owner, name) => {
-            const field = owner.field(name).unwrap(`${owner.name} has no field '${name}'`)
-            return field instanceof PrimitiveField ? field : panic(`'${name}' of ${owner.name} is no plain value`)
+        field: (owner, path) => {
+            const field = PluginBoxes.fieldAt(owner, path)
+            return field instanceof PrimitiveField ? field : panic(`'${path}' of ${owner.name} is no plain value`)
         },
         collect: PluginBoxes.collect,
         append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),

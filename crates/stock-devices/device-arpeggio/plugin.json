@@ -1,6 +1,7 @@
 {
     "id": "opendaw.arpeggio",
     "key": "Arpeggio",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Arpeggio",
     "icon": "Stack",
@@ -12,5 +13,11 @@
         "pattern"
     ],
     "boxType": "ArpeggioDeviceBox",
-    "module": "device_arpeggio.wasm"
+    "module": "device_arpeggio.wasm",
+    "editor": "editor.js",
+    "script": "script.js",
+    "migrate": "migrate.js",
+    "create": {
+        "version": 1
+    }
 }

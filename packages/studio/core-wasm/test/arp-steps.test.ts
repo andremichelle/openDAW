@@ -2,22 +2,12 @@
 // automation reach the wasm device. An Apparat instrument outputs a DC level that encodes the held pitch
 // ((pitch - 40) / 100) only while a note is held, so every arp hit becomes a pulse whose height names its pitch.
 import {describe, expect, it} from "vitest"
-import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {
-    ApparatDeviceBox,
-    ArpeggioDeviceBox,
-    AudioUnitBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    TrackBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox
-} from "@opendaw/studio-boxes"
-import {DeviceMigration, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {Option, UUID, asInstanceOf} from "@opendaw/lib-std"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {DeviceMigration, PluginBoxes, PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {ArrayField, DeviceFields, EffectDeviceSchemaBox, Field, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const CODE = `class Processor {
     voices = []
@@ -31,7 +21,7 @@ const CODE = `class Processor {
     }
 }`
 
-type Setup = (arp: ArpeggioDeviceBox, source: ProjectSkeleton["boxGraph"], skeleton: ProjectSkeleton) => void
+type Setup = (arp: EffectDeviceSchemaBox, source: ProjectSkeleton["boxGraph"], skeleton: ProjectSkeleton) => void
 
 // Renders ~2 seconds at 120 bpm (1/16 = 125 ms) and returns the pitch of every pulse in order.
 const renderPulses = async (setup: Setup, pitches: ReadonlyArray<number> = [60], migrate: boolean = false): Promise<Array<number>> => {
@@ -47,10 +37,10 @@ const renderPulses = async (setup: Setup, pitches: ReadonlyArray<number> = [60],
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + CODE)
     })
-    const arp = ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+    const arp = PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.gate.setValue(0.5)
-        box.version.setValue(migrate ? 0 : 1)
+        DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "version", Int32Field).setValue(migrate ? 0 : 1)
     })
     setup(arp, source, skeleton)
     const track = TrackBox.create(source, UUID.generate(), box => {
@@ -102,11 +92,11 @@ const renderPulses = async (setup: Setup, pitches: ReadonlyArray<number> = [60],
     return pulses
 }
 
-const automate = (arp: ArpeggioDeviceBox, graph: ProjectSkeleton["boxGraph"], target: ArpeggioDeviceBox["gate"],
+const automate = (arp: EffectDeviceSchemaBox, graph: ProjectSkeleton["boxGraph"], target: Field,
                   points: ReadonlyArray<[number, number]>, interpolation: number) => {
     const track = TrackBox.create(graph, UUID.generate(), box => {
         box.type.setValue(TrackType.Value)
-        box.target.refer(target)
+        box.target.targetAddress = Option.wrap(target.address)
         box.index.setValue(1)
         box.tracks.refer(asInstanceOf(arp.host.targetVertex.unwrap().box, AudioUnitBox).tracks)
     })
@@ -126,7 +116,7 @@ const automate = (arp: ArpeggioDeviceBox, graph: ProjectSkeleton["boxGraph"], ta
     }))
 }
 
-const setLane = (field: ArpeggioDeviceBox["stepKinds"], values: Record<number, number>) =>
+const setLane = (field: ArrayField<Int32Field>, values: Record<number, number>) =>
     Object.entries(values).forEach(([slot, value]) => field.getField(Number(slot)).setValue(value))
 
 describe("arp steps (engine)", () => {
@@ -139,36 +129,36 @@ describe("arp steps (engine)", () => {
     it("honors rest steps and the pattern length", async () => {
         const all = await renderPulses(() => {})
         const halved = await renderPulses(arp => {
-            arp.patternLength.setValue(2)
-            setLane(arp.stepKinds, {1: 1})
+            DeviceFields.typed(arp, "patternLength", Int32Field).setValue(2)
+            setLane(asInstanceOf(PluginBoxes.fieldAt(arp, "stepKinds"), ArrayField), {1: 1})
         })
         expect(Math.abs(halved.length - all.length / 2)).toBeLessThanOrEqual(1)
     }, 60000)
     it("honors ratchets", async () => {
         const all = await renderPulses(() => {})
         const ratcheted = await renderPulses(arp => {
-            for (let slot = 0; slot < 64; slot++) {arp.stepRatchets.getField(slot).setValue(2)}
+            for (let slot = 0; slot < 64; slot++) {asInstanceOf(PluginBoxes.fieldAt(arp, "stepRatchets"), ArrayField).getField(slot).setValue(2)}
         })
         expect(Math.abs(ratcheted.length - all.length * 2)).toBeLessThanOrEqual(2)
     }, 60000)
     it("honors the transpose and octave lanes", async () => {
         const pulses = await renderPulses(arp => {
-            arp.patternLength.setValue(2)
-            setLane(arp.stepTransposes, {1: 7})
-            setLane(arp.stepOctaves, {0: -1})
+            DeviceFields.typed(arp, "patternLength", Int32Field).setValue(2)
+            setLane(asInstanceOf(PluginBoxes.fieldAt(arp, "stepTransposes"), ArrayField), {1: 7})
+            setLane(asInstanceOf(PluginBoxes.fieldAt(arp, "stepOctaves"), ArrayField), {0: -1})
         })
         expect(pulses.slice(0, 4)).toEqual([48, 67, 48, 67])
     }, 60000)
     it("honors chance zero and the seed", async () => {
         const silent = await renderPulses(arp => {
-            for (let slot = 0; slot < 64; slot++) {arp.stepChances.getField(slot).setValue(0)}
+            for (let slot = 0; slot < 64; slot++) {asInstanceOf(PluginBoxes.fieldAt(arp, "stepChances"), ArrayField).getField(slot).setValue(0)}
         })
         expect(silent.length).toBe(0)
         const half = (seed: number) => renderPulses(arp => {
-            arp.seed.setValue(seed)
-            arp.patternLength.setValue(1)
-            arp.stepChances.getField(0).setValue(50)
-            arp.modeIndex.setValue(13)
+            DeviceFields.typed(arp, "seed", Int32Field).setValue(seed)
+            DeviceFields.typed(arp, "patternLength", Int32Field).setValue(1)
+            asInstanceOf(PluginBoxes.fieldAt(arp, "stepChances"), ArrayField).getField(0).setValue(50)
+            DeviceFields.typed(arp, "modeIndex", Int32Field).setValue(13)
         }, [60, 64, 67, 71])
         const first = await half(1)
         const again = await half(1)
@@ -177,14 +167,14 @@ describe("arp steps (engine)", () => {
         expect(other).not.toEqual(first)
     }, 60000)
     it("plays the new walks", async () => {
-        const pulses = await renderPulses(arp => arp.modeIndex.setValue(6), [60, 64, 67, 71])
+        const pulses = await renderPulses(arp => DeviceFields.typed(arp, "modeIndex", Int32Field).setValue(6), [60, 64, 67, 71])
         expect(pulses.slice(0, 8)).toEqual([60, 71, 64, 67, 60, 71, 64, 67])
     }, 60000)
     it("restarts Retrigger Bar at the bars of the project signature", async () => {
         const chord = [60, 62, 64, 65, 67]
         const pulses = (nominator: number) => renderPulses((arp, _graph, skeleton) => {
             skeleton.mandatoryBoxes.timelineBox.signature.nominator.setValue(nominator)
-            arp.retrigger.setValue(2)
+            DeviceFields.typed(arp, "retrigger", Int32Field).setValue(2)
         }, chord)
         const threeFour = await pulses(3)
         const fourFour = await pulses(4)
@@ -201,7 +191,7 @@ describe("arp steps (engine)", () => {
         const plain = await renderPulses((_arp, _graph, skeleton) => loop(skeleton))
         const automated = await renderPulses((arp, graph, skeleton) => {
             loop(skeleton)
-            automate(arp, graph, arp.gate, [[0, 0.2], [960, 0.4], [200_000, 0.4]], 1)
+            automate(arp, graph, DeviceFields.typed(arp, "gate", Float32Field), [[0, 0.2], [960, 0.4], [200_000, 0.4]], 1)
         })
         expect(plain.length).toBeGreaterThanOrEqual(15)
         expect(automated.length).toBe(plain.length)
@@ -210,7 +200,7 @@ describe("arp steps (engine)", () => {
         const pulses = await renderPulses((arp, graph) => {
             const track = TrackBox.create(graph, UUID.generate(), box => {
                 box.type.setValue(TrackType.Value)
-                box.target.refer(arp.modeIndex)
+                box.target.targetAddress = Option.wrap(DeviceFields.typed(arp, "modeIndex", Int32Field).address)
                 box.index.setValue(1)
                 box.tracks.refer(asInstanceOf(arp.host.targetVertex.unwrap().box, AudioUnitBox).tracks)
             })

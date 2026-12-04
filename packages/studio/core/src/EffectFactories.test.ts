@@ -12,7 +12,7 @@ describe("EffectFactories.keyOfBox", () => {
     const make = (name: keyof BoxIO.TypeMap) => BoxIO.create(name, graph, UUID.generate())
     it("resolves regular <Key>DeviceBox effects to their factory key", () => {
         expect(EffectFactories.keyOfBox(PluginDevices.createEffect(graph, "DelayDeviceBox", UUID.generate(), EmptyProcedure))).toBe("Delay")
-        expect(EffectFactories.keyOfBox(make("ArpeggioDeviceBox"))).toBe("Arpeggio")
+        expect(EffectFactories.keyOfBox(PluginDevices.createEffect(graph, "ArpeggioDeviceBox", UUID.generate(), EmptyProcedure))).toBe("Arpeggio")
         expect(EffectFactories.keyOfBox(make("WerkstattDeviceBox"))).toBe("Werkstatt")
     })
     it("resolves composite <Key>Box effects to their factory key", () => {
