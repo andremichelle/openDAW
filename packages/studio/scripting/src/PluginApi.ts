@@ -395,6 +395,23 @@ export interface MaximizerEffect extends AudioEffect {
 }
 
 /**
+ * Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.
+ * @group Audio Effects
+ */
+export interface NeuralAmpEffect extends AudioEffect {
+    /** Always "NeuralAmp" */
+    readonly key: "NeuralAmp"
+    /** Input gain in dB (default 0) */
+    inputGain: float
+    /** Output gain in dB (default 0) */
+    outputGain: float
+    /** Sum to mono before the model (default true) */
+    mono: boolean
+    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
+    mix: float
+}
+
+/**
  * Passes a key range and transposes or sets the keys
  * @group MIDI Effects
  */
@@ -713,6 +730,8 @@ export interface PluginAudioEffects {
     "Gate": GateEffect
     /** {@link MaximizerEffect} */
     "Maximizer": MaximizerEffect
+    /** {@link NeuralAmpEffect} */
+    "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */
     "Revamp": RevampEffect
     /** {@link ReverbEffect} */

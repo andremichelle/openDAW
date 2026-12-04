@@ -1,19 +1,5 @@
-@use "@/mixins"
-
 component
-  display: grid
-  grid-template-columns: repeat(4, 3.5em)
-  grid-template-rows: 3em 2em 2em 3.5em
-  row-gap: 0.25em
-  height: 192px
-  @include mixins.Control
-
-  > canvas.spectrum
-    grid-column: 1 / -1
-    width: 100%
-    height: 100%
-    border-radius: 4px
-    outline: 0.5px solid hsl(from var(--display-grid) h s l / 0.12)
+  display: contents
 
   > div.browse-row
     grid-column: 1 / -1
@@ -97,20 +83,3 @@ component
 
       &.empty
         font-style: italic
-
-  > div.controls-row
-    grid-column: 1 / -1
-    display: grid
-    grid-template-columns: repeat(4, 1fr)
-    justify-items: center
-    align-items: start
-
-    > div.mono-checkbox
-      margin-top: 1em
-
-      > label
-        column-gap: 1px
-
-        > span
-          font-size: 0.5rem
-          text-transform: uppercase

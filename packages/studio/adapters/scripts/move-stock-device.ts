@@ -2,7 +2,7 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
-import {asInstanceOf, isAbsent, isDefined, Nullable, Option, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isAbsent, isDefined, Nullable, Option, panic, UUID, ValueMapping} from "@opendaw/lib-std"
 import {
     BooleanField, Box, BoxGraph, BoxSchema, EffectDeviceSchemaBox, Field, Float32Field, Int32Field, InstrumentDeviceSchemaBox,
     ObjectField, PointerField, PointerTypes, SchemaBox, StringField
@@ -98,8 +98,17 @@ const proposeDecibels = (): void => old.forEach(parameter => {
     if (!(parameter.field instanceof Float32Field) || parameter.valueMapping.y(0.0) !== Number.NEGATIVE_INFINITY) {return}
     const {schema} = fieldSchemaOf(Array.from(parameter.field.address.fieldKeys))
     const constraints = schema.constraints
+    const [mid, max] = [parameter.valueMapping.y(0.5), parameter.valueMapping.y(1.0)]
+    if (constraints === "decibel") {
+        // the preset's floor (-72 dB) with the old adapter's middle and top, when the whole curve agrees
+        const candidate = ValueMapping.decibel(-72.0, mid, max)
+        const agrees = Array.from({length: 101}, (_, index) => index / 100)
+            .every(unit => Object.is(candidate.y(unit), parameter.valueMapping.y(unit)))
+        if (agrees && (mid !== -12.0 || max !== 0.0)) {schema.constraints = {min: -72.0, mid, max, scaling: "decibel"}}
+        return
+    }
     if (typeof constraints !== "object" || isAbsent(constraints) || Array.isArray(constraints) || constraints.scaling !== "linear") {return}
-    schema.constraints = {min: constraints.min, mid: parameter.valueMapping.y(0.5), max: parameter.valueMapping.y(1.0), scaling: "decibel"}
+    schema.constraints = {min: constraints.min, mid, max, scaling: "decibel"}
 })
 proposeDecibels()
 // a linear float the old adapter bent around a centre value (Convolver's pre-delay): the value at the knob's middle

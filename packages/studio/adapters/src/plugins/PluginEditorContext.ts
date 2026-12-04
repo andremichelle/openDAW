@@ -135,7 +135,8 @@ export namespace PluginEditorContext {
             readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
         }): HTMLElement
         // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
-        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean>, content: string | { readonly icon: string },
+        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean>,
+                 content: string | { readonly icon: string, readonly label?: string },
                  options?: {
                      readonly framed?: boolean
                      readonly color?: keyof typeof Colors
@@ -146,6 +147,8 @@ export namespace PluginEditorContext {
                      readonly pointer?: boolean
                      readonly tooltip?: string
                  }): HTMLElement
+        // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
+        neuralAmpModel(pointer: PointerField): HTMLElement
         // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
         button(content: string | { readonly icon: string }, onClick: Exec,
                options?: { readonly color?: keyof typeof Colors, readonly tooltip?: string }): HTMLElement

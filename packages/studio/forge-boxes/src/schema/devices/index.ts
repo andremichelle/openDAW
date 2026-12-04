@@ -28,7 +28,6 @@ import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
-import {NeuralAmpDeviceBox} from "./audio-effects/NeuralAmpDeviceBox"
 import {WclapDeviceBox} from "./audio-effects/WclapDeviceBox"
 import {WclapParameterBox} from "./audio-effects/WclapParameterBox"
 import {WclapMidiEffectBox} from "./midi-effects/WclapMidiEffectBox"
@@ -92,7 +91,6 @@ export const DeviceDefinitions = [
     SamplerGroupBox,
     SamplerModulationBox,
     TapeDeviceBox,
-    NeuralAmpDeviceBox,
     WclapDeviceBox,
     WclapParameterBox,
     WclapMidiEffectBox,

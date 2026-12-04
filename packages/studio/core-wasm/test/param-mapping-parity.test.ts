@@ -14,13 +14,13 @@ import {createFold} from "./helpers/fold-box"
 import {createWaveshaper} from "./helpers/waveshaper-box"
 import {EuclidBox} from "./helpers/euclid-box"
 import {deviceModuleFile} from "./helpers/load-full-engine"
-import {AudioFileBox, AudioUnitBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox, OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, NanoDeviceBox, SamplerDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, VaporisateurDeviceBox, ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginMidiEffectAdapter,
     NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
-    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter, NeuralAmpDeviceBoxAdapter,
+    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     VaporisateurDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -110,7 +110,7 @@ const buildBoxes = () => {
     const fold = createFold(boxGraph, effectUnit.audioEffects, {drive: 0, overSampling: 0, volume: 0}, 4)
     const gate = PluginDevices.createEffect(boxGraph, "GateDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(5)})
     const maximizer = PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(6)})
-    const neuralAmp = NeuralAmpDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(7)})
+    const neuralAmp = PluginDevices.createEffect(boxGraph, "NeuralAmpDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(7)})
     const revamp = PluginDevices.createEffect(boxGraph, "RevampDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(8)})
     const reverb = PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(9)})
     const stereoTool = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(10)})
@@ -315,7 +315,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "sampler", file: "device_sampler.wasm",
         createAdapter: context => new SamplerDeviceBoxAdapter(context, boxes.sampler), tsOnly: []},
     {name: "neural-amp", file: "device_neural_amp.wasm",
-        createAdapter: context => new NeuralAmpDeviceBoxAdapter(context, boxes.neuralAmp), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.neuralAmp), tsOnly: []},
     {name: "note-filter", file: "device_note_filter.wasm",
         createAdapter: context => new PluginMidiEffectAdapter(context, boxes.noteFilter), tsOnly: []},
     {name: "scale-matrix", file: "device_scale_matrix.wasm",

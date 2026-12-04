@@ -1,8 +1,7 @@
 import {Editing, Errors, isDefined, isNull, Nullable, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {NeuralAmpModelBox} from "@opendaw/studio-boxes"
-import {BoxGraph} from "@opendaw/lib-box"
-import {NeuralAmpDeviceBoxAdapter} from "@opendaw/studio-adapters"
+import {BoxGraph, PointerField} from "@opendaw/lib-box"
 import {Workers} from "@opendaw/studio-core"
 import {showTone3000Dialog} from "./Tone3000Dialog"
 
@@ -243,19 +242,19 @@ export const scanCachedModels = async (packId: string, meta: PackMeta): Promise<
     return cached
 }
 
-const referModel = async (boxGraph: BoxGraph, editing: Editing, adapter: NeuralAmpDeviceBoxAdapter,
+const referModel = async (boxGraph: BoxGraph, editing: Editing, pointer: PointerField,
                           text: string, label: string, packId: string): Promise<void> => {
     const jsonBuffer = new TextEncoder().encode(text)
     const uuid = await UUID.sha256(jsonBuffer.buffer as ArrayBuffer)
     editing.modify(() => {
-        const oldTarget = adapter.box.model.targetVertex
+        const oldTarget = pointer.targetVertex
         const modelBox = boxGraph.findBox<NeuralAmpModelBox>(uuid).unwrapOrElse(() =>
             NeuralAmpModelBox.create(boxGraph, uuid, box => {
                 box.label.setValue(label)
                 box.model.setValue(text)
                 box.packId.setValue(packId)
             }))
-        adapter.box.model.refer(modelBox)
+        pointer.refer(modelBox)
         if (oldTarget.nonEmpty()) {
             const oldVertex = oldTarget.unwrap()
             if (oldVertex !== modelBox && oldVertex.pointerHub.isEmpty()) {
@@ -265,7 +264,7 @@ const referModel = async (boxGraph: BoxGraph, editing: Editing, adapter: NeuralA
     })
 }
 
-const loadSelectedTone = async (boxGraph: BoxGraph, editing: Editing, adapter: NeuralAmpDeviceBoxAdapter): Promise<void> => {
+const loadSelectedTone = async (boxGraph: BoxGraph, editing: Editing, pointer: PointerField): Promise<void> => {
     const toneId = await selectTone()
     const [tone, models] = await Promise.all([fetchTone(toneId), fetchModels(toneId)])
     if (models.length === 0) {return}
@@ -273,16 +272,16 @@ const loadSelectedTone = async (boxGraph: BoxGraph, editing: Editing, adapter: N
     const defaultModel = pickDefaultModel(meta)
     const packId = meta.toneId.toString()
     const text = await readModelFromPack(packId, defaultModel.id)
-    await referModel(boxGraph, editing, adapter, text, `${meta.title} — ${defaultModel.name}`, packId)
+    await referModel(boxGraph, editing, pointer, text, `${meta.title} — ${defaultModel.name}`, packId)
 }
 
 export namespace NamTone3000 {
-    export const browse = (boxGraph: BoxGraph, editing: Editing, adapter: NeuralAmpDeviceBoxAdapter) => async () => {
+    export const browse = (boxGraph: BoxGraph, editing: Editing, pointer: PointerField) => async () => {
         if (!hasSession()) {
             const {status} = await Promises.tryCatch(showTone3000Dialog())
             if (status === "rejected") {return}
         }
-        const result = await Promises.tryCatch(loadSelectedTone(boxGraph, editing, adapter))
+        const result = await Promises.tryCatch(loadSelectedTone(boxGraph, editing, pointer))
         if (result.status === "rejected" && !Errors.isAbort(result.error)) {
             console.error("Failed to load NAM model from TONE3000:", result.error)
             const {error} = result
@@ -292,10 +291,10 @@ export namespace NamTone3000 {
 
     export const loadModelFromPack = async (
         packId: string, modelId: number, modelName: string,
-        boxGraph: BoxGraph, editing: Editing, adapter: NeuralAmpDeviceBoxAdapter,
+        boxGraph: BoxGraph, editing: Editing, pointer: PointerField,
         packTitle: string, signal?: AbortSignal
     ): Promise<void> => {
         const text = await readModelFromPack(packId, modelId, signal)
-        await referModel(boxGraph, editing, adapter, text, `${packTitle} — ${modelName}`, packId)
+        await referModel(boxGraph, editing, pointer, text, `${packTitle} — ${modelName}`, packId)
     }
 }

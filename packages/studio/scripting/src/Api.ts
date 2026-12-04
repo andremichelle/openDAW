@@ -257,23 +257,6 @@ export type AnyMIDIEffect = MIDIEffects[keyof MIDIEffects] | UnsupportedMIDIEffe
 // ---- Audio effects
 
 /**
- * Neural amp modeler (model is chosen in the studio)
- * @group Audio Effects
- */
-export interface NeuralAmpEffect extends AudioEffect {
-    /** Always "NeuralAmp" */
-    readonly key: "NeuralAmp"
-    /** Input gain in dB (default 0) */
-    inputGain: float
-    /** Output gain in dB (default 0) */
-    outputGain: float
-    /** Sum to mono before the model (default true) */
-    mono: boolean
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: unitValue
-}
-
-/**
  * Routes the signal at its chain position into a group or auxiliary bus (a 1:1 cable, unity into the bus).
  * `pass` is the level the chain continues at: -inf (default) means the unit sounds only through the bus,
  * 0 dB keeps a full copy on the chain. No target, or a disabled sink, sends nothing.
@@ -470,8 +453,6 @@ export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundl
  * @group Audio Effects
  */
 export interface AudioEffects extends PluginAudioEffects {
-    /** {@link NeuralAmpEffect} */
-    "NeuralAmp": NeuralAmpEffect
     /** {@link WerkstattEffect} */
     "Werkstatt": WerkstattEffect
     /** {@link SinkEffect} */

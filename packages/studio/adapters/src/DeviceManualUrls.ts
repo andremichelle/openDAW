@@ -9,7 +9,6 @@ export namespace DeviceManualUrls {
     // Audio Effects
     export const Sink = "manuals/devices/audio/sink"
     export const Modular = "manuals/devices/audio/modular"
-    export const NeuralAmp = "manuals/devices/audio/neural-amp"
     export const Wclap = "manuals/devices/audio/wclap"
     export const Werkstatt = "manuals/devices/audio/werkstatt"
     export const AudioEffectComposite = "manuals/devices/audio/effect-composite"

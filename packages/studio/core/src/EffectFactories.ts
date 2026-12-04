@@ -1,6 +1,6 @@
 import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry, DeviceFields} from "@opendaw/lib-box"
-import {AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, NeuralAmpDeviceBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, PlayfieldDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioFxBundlerBox, MidiFxBundlerBox, FrequencySplitBox, MidSideCompositeBox, ModularAudioInputBox, ModularAudioOutputBox, ModularBox, ModularDeviceBox, ModuleConnectionBox, WclapDeviceBox, WclapMidiEffectBox, StereoCompositeBox, AudioSinkDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
@@ -17,13 +17,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "ArpeggioDeviceBox",
-        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
-            PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), (box) => {
-                box.label.setValue("Arpeggio")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-                DeviceFields.typed(box, "version", Int32Field).setValue(1)
-            })
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", hostField, index, "Arpeggio", {groove: rootBoxAdapter.groove.box})
     }
 
     export const NoteFilter: EffectFactory = {
@@ -144,13 +139,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "DelayDeviceBox",
-        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
-            PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), (box) => {
-                box.label.setValue("Delay")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-                DeviceFields.typed(box, "version", Int32Field).setValue(1)
-            })
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", hostField, index, "Delay", {groove: rootBoxAdapter.groove.box})
     }
 
     export const Convolver: EffectFactory = {
@@ -299,13 +289,10 @@ export namespace EffectFactories {
         external: true,
         type: "audio",
         boxName: "NeuralAmpDeviceBox",
-        create: ({boxGraph}, hostField, index): NeuralAmpDeviceBox =>
-            NeuralAmpDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Tone3000")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", hostField, index, "Tone3000", {groove: rootBoxAdapter.groove.box})
     }
+
     export const Wclap: EffectFactory = {
         defaultName: "WebCLAP",
         defaultIcon: IconSymbol.WebClap,

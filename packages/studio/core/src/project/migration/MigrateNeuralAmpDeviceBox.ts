@@ -1,27 +1,20 @@
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField, SchemaBox, StringField} from "@opendaw/lib-box"
 import {UUID} from "@opendaw/lib-std"
-import {BoxIO, NeuralAmpDeviceBox, NeuralAmpModelBox} from "@opendaw/studio-boxes"
+import {BoxIO, NeuralAmpModelBox} from "@opendaw/studio-boxes"
 
-export const migrateNeuralAmpDeviceBox = async (boxGraph: BoxGraph<BoxIO.TypeMap>, box: NeuralAmpDeviceBox): Promise<void> => {
-    const oldJson = box.modelJson.getValue()
+// A NeuralAmp from before the shared models held its model as JSON, it now points to the content-addressed model box
+export const migrateNeuralAmpDeviceBox = async (boxGraph: BoxGraph<BoxIO.TypeMap>, box: SchemaBox): Promise<void> => {
+    const oldJson = DeviceFields.typed(box, "modelJson", StringField).getValue()
     if (oldJson.length === 0) {return}
-    if (box.model.targetVertex.nonEmpty()) {return}
-    const jsonBuffer = new TextEncoder().encode(oldJson)
-    const uuid = await UUID.sha256(jsonBuffer.buffer as ArrayBuffer)
-    let modelBox: NeuralAmpModelBox | null = null
-    for (const existing of boxGraph.boxes()) {
-        if (existing instanceof NeuralAmpModelBox && UUID.equals(existing.address.uuid, uuid)) {
-            modelBox = existing
-            break
-        }
-    }
+    const model = DeviceFields.typed(box, "model", PointerField)
+    if (model.targetVertex.nonEmpty()) {return}
+    const uuid = await UUID.sha256(new TextEncoder().encode(oldJson).buffer)
     boxGraph.beginTransaction()
-    if (modelBox === null) {
-        modelBox = NeuralAmpModelBox.create(boxGraph, uuid)
-        modelBox.label.setValue("Imported Model")
-        modelBox.model.setValue(oldJson)
-    }
-    box.model.refer(modelBox)
+    const modelBox = boxGraph.findBox<NeuralAmpModelBox>(uuid).unwrapOrElse(() => NeuralAmpModelBox.create(boxGraph, uuid, box => {
+        box.label.setValue("Imported Model")
+        box.model.setValue(oldJson)
+    }))
+    model.refer(modelBox)
     boxGraph.endTransaction()
     console.debug(`Migrated NeuralAmpDeviceBox to use NeuralAmpModelBox (${UUID.toString(uuid).slice(0, 8)})`)
 }

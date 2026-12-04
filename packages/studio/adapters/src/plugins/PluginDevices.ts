@@ -85,4 +85,7 @@ export namespace PluginDevices {
     // a plugin's pointer to an audio file (a convolver's impulse response)
     export const isAudioFile = (pointer: PointerField): pointer is PointerField<Pointers.AudioFile> =>
         pointer.pointerType === Pointers.AudioFile
+
+    export const isNeuralAmpModel = (pointer: PointerField): pointer is PointerField<Pointers.NeuralAmpModel> =>
+        pointer.pointerType === Pointers.NeuralAmpModel
 }

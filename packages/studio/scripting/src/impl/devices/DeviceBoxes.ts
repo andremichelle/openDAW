@@ -1,7 +1,7 @@
 import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
 import {Arrays, int, isDefined, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, NeuralAmpDeviceBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioFxBundlerBox, MidiFxBundlerBox, AudioEffectCompositeCellBox, AudioSinkDeviceBox, FrequencySplitBox, MidSideCompositeBox, SpielwerkDeviceBox, StereoCompositeBox, WerkstattDeviceBox, RootBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
@@ -11,7 +11,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
    
-    | EffectDeviceSchemaBox | NeuralAmpDeviceBox
+    | EffectDeviceSchemaBox
    
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -162,12 +162,7 @@ export namespace DeviceBoxes {
         const label = MIDIEffectLabels[key]
         switch (key) {
             case "Arpeggio":
-                return PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
-                    box.label.setValue(label)
-                    box.index.setValue(index)
-                    box.host.refer(host)
-                    DeviceFields.typed(box, "version", Int32Field).setValue(1)
-                })
+                return PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", host, index, label, projectTargets(boxGraph))
             case "FxBundler":
                 return MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {
                     box.label.setValue(label)
@@ -220,12 +215,7 @@ export namespace DeviceBoxes {
             case "DattorroReverb":
                 return PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Delay":
-                return PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
-                    box.label.setValue(label)
-                    box.index.setValue(index)
-                    box.host.refer(host)
-                    DeviceFields.typed(box, "version", Int32Field).setValue(1)
-                })
+                return PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Fold":
                 return PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Gate":
@@ -233,11 +223,7 @@ export namespace DeviceBoxes {
             case "Maximizer":
                 return PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", host, index, label, projectTargets(boxGraph))
             case "NeuralAmp":
-                return NeuralAmpDeviceBox.create(boxGraph, UUID.generate(), box => {
-                    box.label.setValue(label)
-                    box.index.setValue(index)
-                    box.host.refer(host)
-                })
+                return PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Revamp":
                 return PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", host, index, label, projectTargets(boxGraph))
             case "Reverb":

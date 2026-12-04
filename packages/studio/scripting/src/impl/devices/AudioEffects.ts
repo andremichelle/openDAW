@@ -7,7 +7,6 @@ import {
     AudioUnitBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    NeuralAmpDeviceBox,
     StereoCompositeBox,
     WerkstattDeviceBox,
     ModularDeviceBox,
@@ -29,7 +28,6 @@ import {
     DeepPartial,
     FrequencySplitEffect,
     GroupAudioUnit,
-    NeuralAmpEffect,
     Sample,
     ScriptParameter,
     ScriptSample,
@@ -69,7 +67,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
    
-    | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl
+    | AnyPluginAudioEffectImpl
     | SinkEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
@@ -82,19 +80,6 @@ export class UnsupportedAudioEffectImpl extends AudioEffectFacade<UnsupportedAud
     constructor(context: Context, box: UnsupportedAudioEffectBox) {
         super(context, box)
         this.key = box instanceof WclapDeviceBox ? "WebCLAP" : box instanceof ModularDeviceBox ? "Modular" : "Unknown"
-    }
-}
-
-export class NeuralAmpEffectImpl extends AudioEffectFacade<NeuralAmpDeviceBox> implements NeuralAmpEffect {
-    readonly key = "NeuralAmp" as const
-    declare inputGain: float
-    declare outputGain: float
-    declare mono: boolean
-    declare mix: unitValue
-
-    constructor(context: Context, box: NeuralAmpDeviceBox) {
-        super(context, box)
-        this.bind({inputGain: box.inputGain, outputGain: box.outputGain, mono: box.mono, mix: box.mix})
     }
 }
 
@@ -286,7 +271,6 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
 
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
-        if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))

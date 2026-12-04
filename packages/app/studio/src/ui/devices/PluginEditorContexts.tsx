@@ -1,7 +1,7 @@
 import css from "./PluginEditorContexts.sass?inline"
 import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
 import toggleCss from "./PluginParameterToggle.sass?inline"
-import {asInstanceOf, clamp, Exec, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription, Terminator} from "@opendaw/lib-std"
+import {asInstanceOf, clamp, Exec, isAbsent, Func, isDefined, Lifecycle, MutableObservableValue, Option, Optional, panic, Procedure, Provider, Subscription, Terminator} from "@opendaw/lib-std"
 import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
@@ -53,6 +53,7 @@ import {Column} from "@/ui/devices/Column"
 import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 import {Button} from "@/ui/components/Button"
+import {NamModelControls} from "@/ui/devices/audio-effects/NeuralAmp/NamModelControls"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
 const grooveEditorClass = Html.adoptStyleSheet(grooveEditorCss, "PluginGrooveEditor")
@@ -209,6 +210,7 @@ export namespace PluginEditorContexts {
                                       tooltip: options?.tooltip
                                   }}>
                             {typeof content === "string" ? <span>{content}</span> : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
+                            {typeof content === "string" || isAbsent(content.label) ? false : <span>{content.label}</span>}
                         </Checkbox>
                     )
                     const control: HTMLElement = isDefined(options?.title) ? (
@@ -266,6 +268,8 @@ export namespace PluginEditorContexts {
                         {content}
                     </Column>
                 ),
+                neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
+                    PluginDevices.isNeuralAmpModel(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no model pointer`)),
                 sampleDropZone: (pointer, entries) => {
                     const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
                     return <SampleDropZone lifecycle={lifecycle} service={service} file={file}

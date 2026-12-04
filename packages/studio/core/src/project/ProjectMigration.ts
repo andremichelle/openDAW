@@ -1,4 +1,4 @@
-import {AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, BoxVisitor, GrooveShuffleBox, MIDIOutputDeviceBox, NeuralAmpDeviceBox, NoteEventBox, NoteEventChanceBox, NoteEventRepeatBox, TimelineBox, ValueEventBox, ValueEventCollectionBox, VaporisateurDeviceBox, WclapDeviceBox, WclapInstrumentBox} from "@opendaw/studio-boxes"
+import {AudioClipBox, AudioFileBox, AudioPitchStretchBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, BoxVisitor, GrooveShuffleBox, MIDIOutputDeviceBox, NoteEventBox, NoteEventChanceBox, NoteEventRepeatBox, TimelineBox, ValueEventBox, ValueEventCollectionBox, VaporisateurDeviceBox, WclapDeviceBox, WclapInstrumentBox} from "@opendaw/studio-boxes"
 import {panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Box, SchemaBox} from "@opendaw/lib-box"
 import {DeviceMigration, isGrooveBox, PluginMigrations, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"
@@ -86,9 +86,9 @@ export class ProjectMigration {
         // 1st pass (2nd pass might rely on those changes)
         for (const box of boxGraph.boxes()) {
             await box.accept<BoxVisitor<Promise<unknown>>>({
-                visitAudioFileBox: (box: AudioFileBox) => migrateAudioFileBox(boxGraph, box, loadAudioData),
-                visitNeuralAmpDeviceBox: (box: NeuralAmpDeviceBox) => migrateNeuralAmpDeviceBox(boxGraph, box)
+                visitAudioFileBox: (box: AudioFileBox) => migrateAudioFileBox(boxGraph, box, loadAudioData)
             })
+            if (box instanceof SchemaBox && box.name === "NeuralAmpDeviceBox") {await migrateNeuralAmpDeviceBox(boxGraph, box)}
         }
         // 2nd pass. We need to run on a copy, because we might add more boxes during the migration
         boxGraph.boxes().slice().forEach(box => perBox(box, {

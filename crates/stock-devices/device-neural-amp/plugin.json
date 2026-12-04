@@ -1,6 +1,7 @@
 {
     "id": "opendaw.neural-amp",
     "key": "NeuralAmp",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Tone3000",
     "icon": "Tone3000",
@@ -13,5 +14,6 @@
         "guitar"
     ],
     "boxType": "NeuralAmpDeviceBox",
-    "module": "device_neural_amp.wasm"
+    "module": "device_neural_amp.wasm",
+    "editor": "editor.js"
 }
