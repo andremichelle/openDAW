@@ -322,6 +322,19 @@ studio closes a menu before it triggers the chosen entry, so the frame keeps the
 The control source ring moved into plugin-ui (`ControlSourceIndicator`, same class prefix, CSS byte identical).
 Open: MIDI learn map mode (ring and click to map) is not mirrored into a frame yet.
 
+Status step 4: Euclid works in a frame. The studio pushes the transport and the next bar, the key, chord and tempo tracks
+(the frame evaluates them with the same lib-dsp code), the unit's note names, whether it has a notes track and the
+selected notes, the groove pointers' names and choice menus (a chosen entry goes back as its index path) and an update
+tick once per frame. Streams open and close by id. Clipboard writes and reads go through the studio, which relays its
+entry of a watched type so a menu knows at once whether it can paste. The plugin's shortcuts arrive with init and match
+in the frame's own ShortcutManager. Checked in Chrome: lanes, patterns, the groove menu, the playing step, copy and paste
+of a pattern, Export to Note Region and the delete-lane shortcut. The studio's selected notes, note names and note
+export moved into `PluginProjectQueries`, the clipboard's shape check into `ClipboardPayload.sameShape`, and
+`CssUtils.calc` evaluates without `Function`, which a frame's content security policy forbids. 38 of 47 editors load in
+a frame. Still throwing: `ui.deviceMenu` (Cubed, Neon, Stereo Tool, Convolver, Tubular), `ui.grooveEditor` (Zeitgeist),
+`project.audioFileSeconds` (Convolver), `ui.neuralAmpModel`, `ui.sampleTarget` (Nano), `ui.header` (Sampler),
+`ui.soundfont`, `scope` (Tubular).
+
 ## 10. Not in this plan
 
 1. The plugin's script, migrate and import modules also run in the studio's realm today. Their trust for third

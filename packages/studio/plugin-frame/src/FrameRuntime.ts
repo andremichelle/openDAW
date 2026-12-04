@@ -10,6 +10,7 @@ import {FrameProtocol} from "./FrameProtocol"
 import {FrameReplica} from "./FrameReplica"
 import {FrameContext} from "./FrameContext"
 import {FrameOverlays} from "./FrameOverlays"
+import {FrameProject} from "./FrameProject"
 
 type Editor = { readonly default: LibStd.Func<PluginEditorContext, HTMLElement> }
 
@@ -29,20 +30,24 @@ export namespace FrameRuntime {
     const start = (port: MessagePort): void => {
         const send = (message: FrameProtocol.FrameMessage): void => port.postMessage(message)
         const report = (reason: unknown): void => send({type: "error", message: String(reason instanceof Error ? reason.stack ?? reason.message : reason)})
-        globalThis.addEventListener("error", event => report(event.error ?? event.message))
+        // the browser's notice of a resize loop is no error of the editor
+        globalThis.addEventListener("error", event => {
+            if (String(event.message).startsWith("ResizeObserver loop")) {return}
+            report(event.error ?? event.message)
+        })
         globalThis.addEventListener("unhandledrejection", event => report(event.reason))
         const lifecycle = new Terminator()
         const overlays = lifecycle.own(new FrameOverlays(send))
-        const state: { replica: Option<FrameReplica>, parameters: Option<FrameContext.Parameters> } =
-            {replica: Option.None, parameters: Option.None}
+        // updates, controlled values and sources arriving while the fonts load wait for the replica
+        const state: {
+            replica: Option<FrameReplica>, parameters: Option<FrameContext.Parameters>, project: Option<FrameProject>,
+            waiting: Array<FrameProtocol.HostMessage>
+        } = {replica: Option.None, parameters: Option.None, project: Option.None, waiting: []}
         const parameterOf = (key: string) => state.parameters.flatMap(({numbers, booleans}) =>
             Option.wrap([...numbers, ...booleans].find(parameter => parameter.key === key)))
-        const project: FrameContext.ProjectValues = {
-            isPlaying: new LibStd.DefaultObservableValue(false),
-            position: new LibStd.DefaultObservableValue(0),
-            bpm: new LibStd.DefaultObservableValue(120)
-        }
         const init = async (message: FrameProtocol.Init): Promise<void> => {
+            const project = lifecycle.own(new FrameProject(send, message.shortcuts))
+            state.project = Option.wrap(project)
             await Promise.all(message.fonts.map(({weight, bytes}) => {
                 const face = new FontFace(message.fontFamily, bytes, {weight: String(weight)})
                 document.fonts.add(face)
@@ -58,6 +63,7 @@ export namespace FrameRuntime {
             state.parameters = Option.wrap(parameters)
             message.controlled.forEach(({key, value}) => parameterOf(key).ifSome(parameter => parameter.control(value)))
             message.sources.forEach(({key, sources}) => parameterOf(key).ifSome(parameter => parameter.setSources(sources)))
+            state.waiting.splice(0).forEach(receive)
             UiHost.install(overlays.host)
             const context = FrameContext.create({
                 lifecycle, replica, box, ownTypes: message.ownTypes, parameters, project,
@@ -77,13 +83,22 @@ export namespace FrameRuntime {
             }))
             send({type: "ready"})
         }
-        port.onmessage = (event: MessageEvent) => {
-            const message: unknown = event.data
-            if (!isHostMessage(message) || overlays.receive(message)) {return}
+        const receive = (message: FrameProtocol.HostMessage): void => {
+            if (overlays.receive(message) || state.project.mapOr(project => project.receive(message), false)) {return}
             switch (message.type) {
                 case "init":
                     init(message).catch(report)
                     break
+                case "updates":
+                case "controlled":
+                case "sources":
+                    if (state.replica.isEmpty()) {
+                        state.waiting.push(message)
+                        return
+                    }
+                    break
+            }
+            switch (message.type) {
                 case "updates":
                     state.replica.ifSome(replica => replica.apply(message.tasks))
                     break
@@ -98,6 +113,10 @@ export namespace FrameRuntime {
                     port.close()
                     break
             }
+        }
+        port.onmessage = (event: MessageEvent) => {
+            const message: unknown = event.data
+            if (isHostMessage(message)) {receive(message)}
         }
     }
 

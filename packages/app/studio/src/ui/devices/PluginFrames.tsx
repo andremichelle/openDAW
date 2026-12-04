@@ -24,6 +24,7 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {parameterContextItems} from "@/ui/menu/automation"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
+import {PluginFrameProject} from "@/ui/devices/PluginFrameProject"
 
 const className = Html.adoptStyleSheet(css, "PluginFrames")
 
@@ -129,7 +130,8 @@ export namespace PluginFrames {
         const shortcutOf = (id: string): Optional<ReadonlyArray<string>> =>
             PluginShortcuts.of(box.name).mapOr(definitions => definitions[id]?.shortcut.format(), undefined)
         const menus = new Map<int, Menu>()
-        const overlay: { context: Option<ContextRequest> } = {context: Option.None}
+        const overlay: { context: Option<ContextRequest>, project: Option<PluginFrameProject> } =
+            {context: Option.None, project: Option.None}
         const tooltips = {
             text: {text: "", clientX: 0, clientY: 0},
             value: {value: "", unit: "", clientX: 0, clientY: 0}
@@ -261,7 +263,7 @@ export namespace PluginFrames {
             if (result.status === "failure") {reload(`an edit failed: ${String(result.error)}`)}
         }
         const receive = (message: unknown): void => {
-            if (!isMessage(message)) {return}
+            if (!isMessage(message) || overlay.project.mapOr(project => project.receive(message), false)) {return}
             switch (message.type) {
                 case "transaction":
                     return applyTransaction(message)
@@ -331,6 +333,7 @@ export namespace PluginFrames {
             const channel = new MessageChannel()
             channel.port1.onmessage = event => receive(event.data)
             connection.own(Terminable.create(() => {
+                overlay.project = Option.None
                 menus.forEach(menu => menu.terminate())
                 send({type: "terminate"})
                 channel.port1.close()
@@ -391,8 +394,11 @@ export namespace PluginFrames {
                     tasks: ordered.map(member => ({type: "new", name: member.name, uuid: member.address.uuid, buffer: member.toArrayBuffer()})),
                     controlled: parameters.map(parameter => ({key: keyOf(parameter), value: parameter.getControlledUnitValue()})),
                     sources: parameters.map(parameter => ({key: keyOf(parameter), sources: sourceList(keyOf(parameter))})),
-                    sampleRate: service.audioContext.sampleRate, fontFamily: String(Fonts.Rubik["font-family"]), fonts, inherited
+                    sampleRate: service.audioContext.sampleRate, fontFamily: String(Fonts.Rubik["font-family"]), fonts, inherited,
+                    shortcuts: PluginShortcuts.of(box.name).mapOr(definitions => Object.entries(definitions)
+                        .map(([id, {shortcut}]) => ({id, shortcut: shortcut.toJSON()})), [])
                 })
+                overlay.project = Option.wrap(connection.own(new PluginFrameProject({service, adapter, box, send, members: () => state.members})))
                 connection.own(StudioPreferences.catchupAndSubscribe(enabled => send({type: "wheel-controls", enabled}),
                     "pointer", "modifying-controls-wheel"))
             })

@@ -32,7 +32,7 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    AutomatableParameterFieldAdapter, NoteStreamReceiver, DeviceBoxUtils, DeviceHost, Grooves, InstrumentFactories, PresetEncoder, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
 import {
     ClipboardEntry,
@@ -42,7 +42,7 @@ import {
     PluginPackages,
     PresetStorage
 } from "@opendaw/studio-core"
-import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import {Dialog} from "@/ui/components/Dialog"
 import {PluginServices} from "@/ui/devices/PluginServices"
 import {PluginWindows} from "@/ui/devices/PluginWindows"
@@ -51,6 +51,7 @@ import {AnyDragData, DragSample} from "@/ui/AnyDragData"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
+import {PluginProjectQueries} from "@/ui/devices/PluginProjectQueries"
 import {DefaultTheme} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
@@ -93,7 +94,7 @@ export namespace PluginEditorContexts {
                            menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> },
                            header?: Array<HTMLElement>): PluginEditorContext => {
         const {project} = service
-        const {editing, midiLearning, engine, boxGraph, liveStreamReceiver, api} = project
+        const {editing, midiLearning, engine, boxGraph, liveStreamReceiver} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
         const shortcuts = (): ShortcutDefinitions => PluginShortcuts.of(box.name).unwrap(`${box.name} declares no shortcuts`)
         const shortcutOf = (id: string): Optional<ReadonlyArray<string>> =>
@@ -404,25 +405,10 @@ export namespace PluginEditorContexts {
                 subscribeToTempo: observer => project.tempoMap.subscribe(() => observer()),
                 padKey: () => deviceHost.asCompositeCell().flatMap(cell =>
                     cell instanceof InstrumentCompositeCellBoxAdapter && cell.isPad ? Option.wrap(cell.indexField.getValue()) : Option.None),
-                noteName: note => unit().inputAdapter.flatMap(input =>
-                    input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note)),
+                noteName: note => PluginProjectQueries.noteName(unit(), note),
                 subscribeToUpdates,
-                exportNotes: (name, duration, notes, target) => {
-                    const track = unit().tracks.collection.adapters().find(each => each.type === TrackType.Notes)
-                    if (!isDefined(track)) {return false}
-                    editing.modify(() => {
-                        const owner: Option<NoteRegionBox | NoteClipBox> = target === "clip"
-                            ? Option.wrap(api.createNoteClip(track.box, track.clips.collection.getMinFreeIndex(), {name}))
-                            : api.createTrackRegion(track.box, Math.max(0, service.timeline.snapping.floor(engine.position.getValue())),
-                                duration, {name}).map(region => asInstanceOf(region, NoteRegionBox))
-                        owner.ifSome(created => {
-                            if (created instanceof NoteClipBox) {created.duration.setValue(duration)}
-                            notes.forEach(({position, duration: length, pitch, velocity}) =>
-                                api.createNoteEvent({owner: created, position, duration: length, pitch, velocity}))
-                        })
-                    })
-                    return true
-                },
+                exportNotes: (name, duration, notes, target) =>
+                    PluginProjectQueries.exportNotes(service, unit(), name, duration, notes, target),
                 useSample: sample => PluginServices.useSample(project, sample),
                 isNoteOn: key => notes().isNoteOn(key),
                 subscribeToNotes: observer => notes().subscribe(() => observer()),
@@ -431,16 +417,7 @@ export namespace PluginEditorContexts {
                     .ifSome(({box: target}) => service.samplePlayback.toggle(UUID.toString(target.address.uuid))),
                 stopPreview: () => service.samplePlayback.eject(),
                 sampleFrames: pointer => PluginServices.sampleFrames(project, pointerOf(pointer)),
-                selectedNotes: () => Option.wrap(project.selection.selected().map(({box: selected}) => selected)
-                    .find((selected): selected is NoteRegionBox | NoteClipBox =>
-                        selected instanceof NoteRegionBox || selected instanceof NoteClipBox)).map(selected => ({
-                    kind: selected instanceof NoteRegionBox ? "region" : "clip",
-                    duration: selected instanceof NoteRegionBox ? selected.loopDuration.getValue() : selected.duration.getValue(),
-                    notes: selected.events.targetVertex.mapOr(({box: collection}) => asInstanceOf(collection, NoteEventCollectionBox)
-                        .events.pointerHub.incoming().map(({box: event}) => asInstanceOf(event, NoteEventBox))
-                        .map(event => ({position: event.position.getValue(), duration: event.duration.getValue(),
-                            pitch: event.pitch.getValue(), velocity: event.velocity.getValue()})), [])
-                }))
+                selectedNotes: () => PluginProjectQueries.selectedNotes(project)
             },
             boxes: PluginBoxes.access(boxGraph, ownTypes),
             services,

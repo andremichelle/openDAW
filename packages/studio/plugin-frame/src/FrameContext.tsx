@@ -12,6 +12,7 @@ import {FrameProtocol} from "./FrameProtocol"
 import {FrameParameter} from "./FrameParameter"
 import {FrameReplica} from "./FrameReplica"
 import {FrameOverlays} from "./FrameOverlays"
+import {FrameProject} from "./FrameProject"
 
 type Construct = {
     readonly lifecycle: Terminator
@@ -19,7 +20,7 @@ type Construct = {
     readonly box: DeviceSchemaBox
     readonly ownTypes: ReadonlyArray<string>
     readonly parameters: FrameContext.Parameters
-    readonly project: FrameContext.ProjectValues
+    readonly project: FrameProject
     readonly sampleRate: number
     readonly fontFamily: string
     readonly send: Procedure<FrameProtocol.FrameMessage>
@@ -32,12 +33,6 @@ export namespace FrameContext {
         readonly numbers: ReadonlyArray<FrameParameter<number>>
         readonly booleans: ReadonlyArray<FrameParameter<boolean>>
     }
-    export type ProjectValues = {
-        readonly isPlaying: DefaultObservableValue<boolean>
-        readonly position: DefaultObservableValue<number>
-        readonly bpm: DefaultObservableValue<number>
-    }
-
     const unavailable = (name: string): never => panic(`${name} is not available in a frame yet`)
 
     export const parametersOf = (box: SchemaBox, replica: FrameReplica): Parameters => {
@@ -146,35 +141,38 @@ export namespace FrameContext {
                     target instanceof FrameParameter,
                 isValue: (target): target is PluginEditorContext.Value<number> | PluginEditorContext.Value<boolean> | PluginEditorContext.Value<string> =>
                     target instanceof Int32Field || target instanceof Float32Field || target instanceof BooleanField || target instanceof StringField,
-                grooveEntries: () => unavailable("ui.grooveEntries"),
-                grooveName: () => unavailable("ui.grooveName")
+                grooveEntries: pointer => project.grooveEntries(pointer),
+                grooveName: pointer => project.grooveName(pointer)
             },
             theme: DefaultTheme.of(fontFamily),
             project: {
                 isPlaying: project.isPlaying,
                 sidechainLabel: () => unavailable("project.sidechainLabel"),
-                keyAt: () => unavailable("project.keyAt"),
-                subscribeToKeys: () => unavailable("project.subscribeToKeys"),
-                chordAt: () => unavailable("project.chordAt"),
-                subscribeToChords: () => unavailable("project.subscribeToChords"),
-                grooveName: () => unavailable("project.grooveName"),
+                keyAt: position => project.keyAt(position),
+                subscribeToKeys: observer => project.subscribeToKeys(observer),
+                chordAt: position => project.chordAt(position),
+                subscribeToChords: observer => project.subscribeToChords(observer),
+                grooveName: pointer => project.grooveName(pointer),
                 override: () => unavailable("project.override"),
                 audioFileSeconds: () => unavailable("project.audioFileSeconds"),
                 audioFile: () => unavailable("project.audioFile"),
                 subscribeAudioFile: () => unavailable("project.subscribeAudioFile"),
                 sampleRate,
                 position: project.position,
-                nextBar: () => unavailable("project.nextBar"),
-                integers: () => unavailable("project.integers"),
-                floats: () => unavailable("project.floats"),
-                float: () => unavailable("project.float"),
+                nextBar: () => project.nextBar(),
+                integers: (key, procedure) => project.stream("integers", key, procedure,
+                    (values): values is Int32Array => values instanceof Int32Array),
+                floats: (key, procedure) => project.stream("floats", key, procedure,
+                    (values): values is Float32Array => values instanceof Float32Array),
+                float: (key, procedure) => project.stream("float", key, procedure,
+                    (value): value is number => typeof value === "number"),
                 audition: () => unavailable("project.audition"),
                 savePreset: () => unavailable("project.savePreset"),
                 padKey: () => unavailable("project.padKey"),
-                tempoAt: () => unavailable("project.tempoAt"),
-                subscribeToTempo: () => unavailable("project.subscribeToTempo"),
-                noteName: () => unavailable("project.noteName"),
-                subscribeToUpdates: () => unavailable("project.subscribeToUpdates"),
+                tempoAt: position => project.tempoAt(position),
+                subscribeToTempo: observer => project.subscribeToTempo(observer),
+                noteName: note => project.noteName(note),
+                subscribeToUpdates: observer => project.subscribeToUpdates(observer),
                 isNoteOn: () => unavailable("project.isNoteOn"),
                 subscribeToNotes: () => unavailable("project.subscribeToNotes"),
                 bpm: project.bpm,
@@ -182,20 +180,12 @@ export namespace FrameContext {
                 stopPreview: () => unavailable("project.stopPreview"),
                 useSample: () => unavailable("project.useSample"),
                 sampleFrames: () => unavailable("project.sampleFrames"),
-                exportNotes: () => unavailable("project.exportNotes"),
-                selectedNotes: () => unavailable("project.selectedNotes")
+                exportNotes: (name, duration, notes, target) => project.exportNotes(name, duration, notes, target),
+                selectedNotes: () => project.selectedNotes()
             },
             boxes: {...PluginBoxes.access(replica.graph, ownTypes), releaseSample: () => unavailable("boxes.releaseSample")},
-            clipboard: {
-                write: () => unavailable("clipboard.write"),
-                install: () => unavailable("clipboard.install"),
-                pastable: () => unavailable("clipboard.pastable"),
-                paste: () => unavailable("clipboard.paste"),
-                matches: () => unavailable("clipboard.matches"),
-                writeBytes: () => unavailable("clipboard.writeBytes"),
-                readBytes: () => unavailable("clipboard.readBytes")
-            },
-            shortcuts: {on: () => unavailable("shortcuts.on")},
+            clipboard: project.clipboard,
+            shortcuts: project.shortcuts,
             services: {
                 select: () => unavailable("services.select"),
                 soundfontReader: () => unavailable("services.soundfontReader"),
