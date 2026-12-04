@@ -3,17 +3,12 @@
 // entry mute, the stereo split, per-entry pan). An Apparat sine (equal L/R) drives every case.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    MidSideCompositeBox,
-    ReverbDeviceBox,
-    StereoCompositeBox,
-    StereoToolDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, MidSideCompositeBox, StereoCompositeBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, renderEffect, renderEffectToggling, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const LEN = 256 // engine output_len: planar L|R, 128 each (matches load-full-engine's quantum)
 const channelPeaks = (out: Float32Array): [number, number] => {
@@ -172,12 +167,12 @@ describe("AudioComposite (audible)", () => {
                 box.index.setValue(0)
             })
             cell = entry
-            ReverbDeviceBox.create(src, UUID.generate(), box => {
+            PluginDevices.createEffect(src, "ReverbDeviceBox", UUID.generate(), box => {
                 box.host.refer(entry.audioEffects)
                 box.index.setValue(0)
-                box.decay.setValue(0.95)
-                box.dry.setValue(Number.NEGATIVE_INFINITY)
-                box.wet.setValue(0.0)
+                DeviceFields.typed(box, "decay", Float32Field).setValue(0.95)
+                DeviceFields.typed(box, "dry", Float32Field).setValue(Number.NEGATIVE_INFINITY)
+                DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
             })
             return composite
         })

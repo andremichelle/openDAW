@@ -1,5 +1,5 @@
 import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
-import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
+import {Box, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry, Float32Field} from "@opendaw/lib-box"
 import {
     ArpeggioDeviceBox,
     AudioUnitBox,
@@ -29,7 +29,6 @@ import {
     WclapDeviceBox,
     WclapMidiEffectBox,
     RevampDeviceBox,
-    ReverbDeviceBox,
     StereoCompositeBox,
     StereoToolDeviceBox,
     AudioSinkDeviceBox,
@@ -312,10 +311,10 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "ReverbDeviceBox",
-        create: ({boxGraph}, hostField, index): ReverbDeviceBox =>
-            ReverbDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Reverb")
-                box.preDelay.setInitValue(0.001)
+                DeviceFields.typed(box, "preDelay", Float32Field).setInitValue(0.001)
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })

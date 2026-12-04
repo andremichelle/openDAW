@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
-import {AudioUnitBox, BoxIO, ReverbDeviceBox, RevampDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {BoxGraph, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {AudioUnitBox, BoxIO, RevampDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
@@ -21,8 +21,8 @@ describe("Reset Value on a loaded box restores the factory default", () => {
             EffectParameterDefaults.defaultRevampDeviceBox(box)
             box.host.refer(primaryAudioUnitBox.audioEffects)
         })
-        const reverb = ReverbDeviceBox.create(boxGraph, UUID.generate(), box => {
-            box.preDelay.setInitValue(0.001)
+        const reverb = PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {
+            DeviceFields.typed(box, "preDelay", Float32Field).setInitValue(0.001)
             box.host.refer(primaryAudioUnitBox.audioEffects)
         })
         const instrumentUnit = AudioUnitBox.create(boxGraph, UUID.generate(), box => {
@@ -60,8 +60,8 @@ describe("Reset Value on a loaded box restores the factory default", () => {
     it("Reverb pre-delay", () => {
         const {boxGraph, reverb: {address: {uuid}}} = create()
         const loaded = reload(boxGraph)
-        const box = loaded.findBox<ReverbDeviceBox>(uuid).unwrap()
-        expect(box.preDelay.initValue).toBeCloseTo(0.001, 6)
+        const box = loaded.findBox<EffectDeviceSchemaBox>(uuid).unwrap()
+        expect(DeviceFields.typed(box, "preDelay", Float32Field).initValue).toBeCloseTo(0.001, 6)
     })
     it("Vaporisateur filter and envelope", () => {
         const {boxGraph, vaporisateur: {address: {uuid}}} = create()

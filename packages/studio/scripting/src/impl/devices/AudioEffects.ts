@@ -16,7 +16,6 @@ import {
     MaximizerDeviceBox,
     NeuralAmpDeviceBox,
     RevampDeviceBox,
-    ReverbDeviceBox,
     StereoCompositeBox,
     StereoToolDeviceBox,
     TidalDeviceBox,
@@ -53,7 +52,6 @@ import {
     RevampEffect,
     RevampPass,
     RevampShelf,
-    ReverbEffect,
     Sample,
     ScriptParameter,
     ScriptSample,
@@ -115,7 +113,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 export type AnyAudioEffectImpl =
     | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | DattorroReverbEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
-    | ReverbEffectImpl | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
+    | StereoToolEffectImpl | SinkEffectImpl | TidalEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
 
@@ -315,21 +313,6 @@ export class RevampEffectImpl extends AudioEffectFacade<RevampDeviceBox> impleme
             midBell: bell(box.midBell), highBell: bell(box.highBell), highShelf: shelf(box.highShelf),
             lowPass: pass(box.lowPass)
         })
-    }
-}
-
-export class ReverbEffectImpl extends AudioEffectFacade<ReverbDeviceBox> implements ReverbEffect {
-    readonly key = "Reverb" as const
-    declare decay: unitValue
-    declare preDelay: float
-    declare damp: unitValue
-    declare filter: bipolar
-    declare wet: float
-    declare dry: float
-
-    constructor(context: Context, box: ReverbDeviceBox) {
-        super(context, box)
-        this.bind({decay: box.decay, preDelay: box.preDelay, damp: box.damp, filter: box.filter, wet: box.wet, dry: box.dry})
     }
 }
 
@@ -600,7 +583,6 @@ export namespace AudioEffectImpls {
         if (box instanceof MaximizerDeviceBox) {return new MaximizerEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
-        if (box instanceof ReverbDeviceBox) {return new ReverbEffectImpl(context, box)}
         if (box instanceof StereoToolDeviceBox) {return new StereoToolEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
         if (box instanceof TidalDeviceBox) {return new TidalEffectImpl(context, box)}

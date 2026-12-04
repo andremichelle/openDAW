@@ -1,4 +1,4 @@
-import type {Exec, Func, int, Lifecycle, MutableObservableValue, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue} from "@opendaw/lib-std"
+import type {Exec, Func, int, Lifecycle, MutableObservableValue, ObservableValue, Option, Optional, Procedure, Provider, Subscription, Terminable, unitValue, ValueGuide} from "@opendaw/lib-std"
 import type {ppqn} from "@opendaw/lib-dsp"
 import type {DeviceSchemaBox, Field, PointerField, PointerTypes, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
@@ -92,8 +92,12 @@ export namespace PluginEditorContext {
 
     // the house controls
     export interface UI {
-        // `offset` moves the knob down by that many em
-        knob(parameter: AutomatableParameterFieldAdapter<number>, options?: { readonly anchor?: unitValue, readonly offset?: number }): HTMLElement
+        // `offset` moves the knob down by that many em, `guide` sets how dragging snaps
+        knob(parameter: AutomatableParameterFieldAdapter<number>, options?: {
+            readonly anchor?: unitValue
+            readonly offset?: number
+            readonly guide?: ValueGuide.Options
+        }): HTMLElement
         toggle(parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement
         // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
         radioGroup(target: AutomatableParameterFieldAdapter<number> | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>

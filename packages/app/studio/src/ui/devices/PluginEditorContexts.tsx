@@ -102,7 +102,7 @@ export namespace PluginEditorContexts {
             },
             ui: {
                 knob: (parameter, options) => ControlBuilder.createKnob({
-                    lifecycle, editing, midiLearning, adapter, parameter, anchor: options?.anchor ?? parameter.anchor,
+                    lifecycle, editing, midiLearning, adapter, parameter, anchor: options?.anchor ?? parameter.anchor, options: options?.guide,
                     style: isDefined(options?.offset) ? {marginTop: `${options.offset}em`} : undefined
                 }),
                 toggle: parameter => (

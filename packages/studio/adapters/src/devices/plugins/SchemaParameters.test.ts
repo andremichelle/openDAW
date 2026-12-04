@@ -106,6 +106,26 @@ describe("SchemaParameters", () => {
         expect(cutoff.stringMapping.y("2.54kHz")).toEqual({type: "explicit", value: 2540})
     })
 
+    it("shows and types a number with metric prefixes", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [time] = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterPrefixTestBox", fields: {
+                    10: {
+                        type: "float32", name: "time", pointerRules: Automatable, unit: "s",
+                        constraints: {min: 0.001, max: 0.5, scaling: "exponential"}, parameter: {unitPrefix: true}
+                    }
+                }
+            }
+        }))
+        graph.endTransaction()
+        if (time.type !== "number") {throw new Error("time is no number")}
+        expect(time.stringMapping.x(0.0224)).toEqual(StringMapping.numeric({unit: "s", unitPrefix: true, fractionDigits: 1}).x(0.0224))
+        expect(time.stringMapping.x(0.0224).unit).toBe("ms")
+        expect(time.stringMapping.y("22.4ms")).toEqual({type: "explicit", value: 0.0224})
+    })
+
     it("maps the remaining constraint kinds and curves, skips reserved keys and open integers without a range", () => {
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()

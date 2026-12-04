@@ -20,7 +20,7 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
 const FIXTURES = path.resolve(root, "../src/plugins/fixtures/stock")
 
-type Json = Nullable<boolean | number | string | ReadonlyArray<Json> | { readonly [key: string]: Json }>
+type Json = Nullable<boolean | number | string | ReadonlyArray<Json> | { [key: string]: Json }>
 type JsonRecord = { [key: string]: Json }
 
 const boxName = process.argv[2] ?? panic("usage: move-stock-device.ts <BoxName>")
@@ -43,7 +43,8 @@ const named = (value: unknown, key: string = ""): Json => {
     return typeof value === "boolean" || typeof value === "number" || typeof value === "string" ? value : null
 }
 const isList = (value: Json): value is ReadonlyArray<Json> => Array.isArray(value)
-const recordOf = (value: Json): JsonRecord => typeof value === "object" && isDefined(value) && !isList(value) ? {...value} : {}
+// the record itself, proposals write into the schema through it
+const recordOf = (value: Json): JsonRecord => typeof value === "object" && isDefined(value) && !isList(value) ? value : {}
 const isBoxSchema = (value: unknown): value is BoxSchema<PointerTypes> =>
     typeof value === "object" && isDefined(value) && Reflect.get(value, "type") === "box"
 const isBoxName = (name: string): name is keyof BoxIO.TypeMap => BoxIO.names.some(each => each === name)
@@ -113,7 +114,10 @@ const propose = (): void => {
                 schema.parameter = entry
                 return
             }
-            if (printed.some((text, index) => text.unit !== shown[index]?.unit)) {entry.unit = printed[0].unit}
+            const unit = String(schema.unit ?? "")
+            if (unit.length > 0 && printed.some(text => text.unit !== unit && text.unit.length === unit.length + 1 && text.unit.endsWith(unit))) {
+                entry.unitPrefix = true
+            } else if (printed.some((text, index) => text.unit !== shown[index]?.unit)) {entry.unit = printed[0].unit}
             const digits = Math.max(...printed.filter(text => /^-?\d/.test(text.value)).map(text => decimalsOf(text.value)), 0)
             if (printed.some((text, index) => text.value !== shown[index]?.value) && printed.every(text => /^-?[\d.]+$/.test(text.value))) {
                 entry.fractionDigits = digits

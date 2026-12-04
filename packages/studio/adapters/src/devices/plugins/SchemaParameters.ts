@@ -130,7 +130,7 @@ export namespace SchemaParameters {
         const fractionDigits = parameter?.fractionDigits
         if (parameter?.format === "frequency") {return Frequency}
         if (constraints === "unipolar" || constraints === "bipolar") {return StringMapping.percent({fractionDigits: fractionDigits ?? 0})}
-        return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1})
+        return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1, unitPrefix: parameter?.unitPrefix})
     }
 
     const FrequencyParser = StringMapping.numeric({unit: "Hz", unitPrefix: true})

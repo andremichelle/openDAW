@@ -36,7 +36,6 @@ import {
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     RevampDeviceBox,
-    ReverbDeviceBox,
     SoundfontDeviceBox,
     SpielwerkDeviceBox,
     StereoToolDeviceBox,
@@ -103,7 +102,6 @@ import {
     PlayfieldDeviceBoxAdapter,
     PlayfieldSampleBoxAdapter,
     RevampDeviceBoxAdapter,
-    ReverbDeviceBoxAdapter,
     SoundfontDeviceBoxAdapter,
     SpielwerkDeviceBoxAdapter,
     StereoToolDeviceBoxAdapter,
@@ -499,12 +497,6 @@ export namespace DeviceEditorFactory {
                                   service={service}
                                   adapter={service.project.boxAdapters.adapterFor(box, GateDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
-            )),
-            visitReverbDeviceBox: (box: ReverbDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/ReverbDeviceEditor"), ({ReverbDeviceEditor}) => (
-                <ReverbDeviceEditor lifecycle={lifecycle}
-                                    service={service}
-                                    adapter={service.project.boxAdapters.adapterFor(box, ReverbDeviceBoxAdapter)}
-                                    deviceHost={deviceHost}/>
             )),
             visitRevampDeviceBox: (box: RevampDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/RevampDeviceEditor"), ({RevampDeviceEditor}) => (
                 <RevampDeviceEditor lifecycle={lifecycle}

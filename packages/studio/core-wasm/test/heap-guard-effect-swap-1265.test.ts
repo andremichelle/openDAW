@@ -7,7 +7,7 @@ import * as path from "node:path"
 import {existsSync, readFileSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, DelayDeviceBox, ReverbDeviceBox, WclapDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, DelayDeviceBox, WclapDeviceBox} from "@opendaw/studio-boxes"
 import {WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
@@ -28,7 +28,7 @@ const CREATORS: Record<string, Creator> = {
     Compressor: (graph, unit) => CompressorDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
     Convolver: (graph, unit) => ConvolverDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
     Delay: (graph, unit) => DelayDeviceBox.create(graph, UUID.generate(), at0(unit) as never),
-    Reverb: (graph, unit) => ReverbDeviceBox.create(graph, UUID.generate(), at0(unit) as never)
+    Reverb: (graph, unit) => PluginDevices.createEffect(graph, "ReverbDeviceBox", UUID.generate(), at0(unit) as never)
 }
 
 const LIVE_ORDER = ["Crusher", "Compressor", "Convolver", "Delay", "Convolver", "Reverb"]

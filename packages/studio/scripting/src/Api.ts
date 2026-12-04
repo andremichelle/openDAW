@@ -666,27 +666,6 @@ export interface RevampEffect extends AudioEffect {
 }
 
 /**
- * Free reverb
- * @group Audio Effects
- */
-export interface ReverbEffect extends AudioEffect {
-    /** Always "Reverb" */
-    readonly key: "Reverb"
-    /** Decay (0.0 to 1.0, default 0.5) */
-    decay: unitValue
-    /** Pre-delay in seconds (0.001 to 0.5, default 0.001) */
-    preDelay: float
-    /** Damping (0.0 to 1.0, default 0.5) */
-    damp: unitValue
-    /** Filter (-1.0 = lowpass, 0.0 = off, 1.0 = highpass, default 0.0) */
-    filter: bipolar
-    /** Wet level in dB (default -3) */
-    wet: float
-    /** Dry level in dB (default 0) */
-    dry: float
-}
-
-/**
  * Stereo imaging tool
  * @group Audio Effects
  */
@@ -978,8 +957,6 @@ export interface AudioEffects extends PluginAudioEffects {
     "NeuralAmp": NeuralAmpEffect
     /** {@link RevampEffect} */
     "Revamp": RevampEffect
-    /** {@link ReverbEffect} */
-    "Reverb": ReverbEffect
     /** {@link StereoToolEffect} */
     "StereoTool": StereoToolEffect
     /** {@link TidalEffect} */

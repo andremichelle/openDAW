@@ -1,4 +1,4 @@
-import {BoxGraph, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, EffectDeviceSchemaBox, Field, Int32Field, Float32Field} from "@opendaw/lib-box"
 import {Arrays, INVERSE_SQRT_2, int, isInstanceOf, panic, Unhandled, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
@@ -22,7 +22,6 @@ import {
     RevampDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
-    ReverbDeviceBox,
     SpielwerkDeviceBox,
     StereoCompositeBox,
     StereoToolDeviceBox,
@@ -42,7 +41,7 @@ export type MIDIEffectBox =
 export type AudioEffectBox =
     | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox | DattorroReverbDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | MaximizerDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
-    | ReverbDeviceBox | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox
+    | StereoToolDeviceBox | TidalDeviceBox | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
 
@@ -361,9 +360,9 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Reverb":
-                return ReverbDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
-                    box.preDelay.setInitValue(0.001)
+                    DeviceFields.typed(box, "preDelay", Float32Field).setInitValue(0.001)
                     box.index.setValue(index)
                     box.host.refer(host)
                 })

@@ -3,19 +3,8 @@
 // sits on one path. Uncompensated the master shows two impulses 240 frames apart, compensated a single one.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {
-    AudioEffectCompositeBox,
-    AudioEffectCompositeCellBox,
-    AudioUnitBox,
-    AuxSendBox,
-    CompressorDeviceBox,
-    DelayDeviceBox,
-    MidSideCompositeBox,
-    ReverbDeviceBox,
-    StereoToolDeviceBox,
-    WerkstattDeviceBox
-} from "@opendaw/studio-boxes"
-import {ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, AuxSendBox, CompressorDeviceBox, DelayDeviceBox, MidSideCompositeBox, StereoToolDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {leftChannel} from "./helpers/effect-harness"
@@ -261,7 +250,7 @@ describe("plugin delay compensation", () => {
         const project = () => build((skeleton, scripts) => {
             const unit = impulseUnit(skeleton, 1, scripts)
             DelayDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(1)})
-            ReverbDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(2)})
+            PluginDevices.createEffect(skeleton.boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(2)})
         })
         const render = async (settled: boolean) => {
             const {engine, memory} = await loadFullEngine()

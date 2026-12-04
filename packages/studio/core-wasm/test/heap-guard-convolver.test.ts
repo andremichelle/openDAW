@@ -7,18 +7,12 @@ import {describe, expect, it} from "vitest"
 import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {
-    AudioFileBox,
-    AudioUnitBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
-    DelayDeviceBox,
-    ReverbDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, CompressorDeviceBox, ConvolverDeviceBox, DattorroReverbDeviceBox, DelayDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 const RATE = 48000
 
@@ -149,7 +143,7 @@ const deleteConvolver = (device: ConvolverDeviceBox): void => {
     file.delete()
 }
 
-type Effect = ConvolverDeviceBox | DelayDeviceBox | CompressorDeviceBox | ReverbDeviceBox | DattorroReverbDeviceBox
+type Effect = ConvolverDeviceBox | DelayDeviceBox | CompressorDeviceBox | EffectDeviceSchemaBox | DattorroReverbDeviceBox
 
 const LOAD_STEPS = [0, 1, 2, 3, 5, 8, 13, 21, 34, 64]
 
@@ -269,7 +263,7 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
             index => insertConvolver(test.graph, test.unit, fileFor(test.graph, pick(irs), "ir"), index),
             index => DelayDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
             index => CompressorDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
-            index => ReverbDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
+            index => PluginDevices.createEffect(test.graph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
             index => DattorroReverbDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)})
         ]
         let deliveries = 0

@@ -1,6 +1,7 @@
 {
     "id": "opendaw.reverb",
     "key": "Reverb",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Free Reverb",
     "icon": "Cube",
@@ -12,5 +13,6 @@
         "space"
     ],
     "boxType": "ReverbDeviceBox",
-    "module": "device_reverb.wasm"
+    "module": "device_reverb.wasm",
+    "editor": "editor.js"
 }

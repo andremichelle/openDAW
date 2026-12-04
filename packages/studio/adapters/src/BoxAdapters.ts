@@ -103,7 +103,6 @@ import {
     FrequencySplitBox,
     MidSideCompositeBox,
     RevampDeviceBox,
-    ReverbDeviceBox,
     RootBox,
     SignatureEventBox,
     SoundfontDeviceBox,
@@ -132,7 +131,6 @@ import {
 } from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter} from "./audio-unit/AudioUnitBoxAdapter"
 import {DelayDeviceBoxAdapter} from "./devices/audio-effects/DelayDeviceBoxAdapter"
-import {ReverbDeviceBoxAdapter} from "./devices/audio-effects/ReverbDeviceBoxAdapter"
 import {RevampDeviceBoxAdapter} from "./devices/audio-effects/RevampDeviceBoxAdapter"
 import {AudioFileBoxAdapter} from "./audio/AudioFileBoxAdapter"
 import {AudioRegionBoxAdapter} from "./timeline/region/AudioRegionBoxAdapter"
@@ -403,7 +401,6 @@ export class BoxAdapters implements Terminable {
             visitFrequencySplitBox: (box: FrequencySplitBox) => new FrequencySplitBoxAdapter(this.#context, box),
             visitMidSideCompositeBox: (box: MidSideCompositeBox) => new MidSideCompositeBoxAdapter(this.#context, box),
             visitRevampDeviceBox: (box: RevampDeviceBox) => new RevampDeviceBoxAdapter(this.#context, box),
-            visitReverbDeviceBox: (box: ReverbDeviceBox) => new ReverbDeviceBoxAdapter(this.#context, box),
             visitRootBox: (box: RootBox): BoxAdapter => new RootBoxAdapter(this.#context, box),
             visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => new SoundfontDeviceBoxAdapter(this.#context, box),
             visitSoundfontFileBox: (box: SoundfontFileBox) => new SoundfontFileBoxAdapter(this.#context, box),

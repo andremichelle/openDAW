@@ -146,6 +146,27 @@ export interface PitchEffect extends MIDIEffect {
 }
 
 /**
+ * Simulates space and depth with reflections
+ * @group Audio Effects
+ */
+export interface ReverbEffect extends AudioEffect {
+    /** Always "Reverb" */
+    readonly key: "Reverb"
+    /** decay */
+    decay: unitValue
+    /** pre-delay */
+    preDelay: float
+    /** damp */
+    damp: unitValue
+    /** filter */
+    filter: bipolar
+    /** wet */
+    wet: float
+    /** dry */
+    dry: float
+}
+
+/**
  * Tune monophonic instruments with target, strobe and pitch-history views
  * @group Audio Effects
  */
@@ -217,6 +238,8 @@ export interface PluginAudioEffects {
     "Crusher": CrusherEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
+    /** {@link ReverbEffect} */
+    "Reverb": ReverbEffect
     /** {@link TunerEffect} */
     "Tuner": TunerEffect
     /** {@link WaveshaperEffect} */

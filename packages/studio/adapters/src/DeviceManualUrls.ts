@@ -21,7 +21,6 @@ export namespace DeviceManualUrls {
     export const Maximizer = "manuals/devices/audio/maximizer"
     export const Compressor = "manuals/devices/audio/compressor"
     export const Gate = "manuals/devices/audio/gate"
-    export const Reverb = "manuals/devices/audio/reverb"
     export const Tidal = "manuals/devices/audio/tidal"
     export const Revamp = "manuals/devices/audio/revamp"
     export const Modular = "manuals/devices/audio/modular"

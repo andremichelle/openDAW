@@ -1,7 +1,6 @@
 import {DelayDeviceBox} from "./audio-effects/DelayDeviceBox"
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {RevampDeviceBox} from "./audio-effects/RevampDeviceBox"
-import {ReverbDeviceBox} from "./audio-effects/ReverbDeviceBox"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
@@ -93,7 +92,6 @@ export const DeviceDefinitions = [
     ConvolverDeviceBox,
     TidalDeviceBox,
     RevampDeviceBox,
-    ReverbDeviceBox,
     VaporisateurDeviceBox,
     MIDIOutputDeviceBox,
     MIDIOutputBox,
