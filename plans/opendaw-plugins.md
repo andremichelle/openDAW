@@ -411,7 +411,7 @@ Done 2026-12-03 (branch `plugins`).
 ### Step 7: move the stock instruments and effects, one per change
 
 Fold goes first and is finished end to end as the reference before the next device moves: plans/opendaw-plugin-fold.md.
-Moved: Fold, Waveshaper, Euclid (plans/opendaw-plugin-euclid.md), Velocity, Pitch, Crusher, Tuner, Corrode, Reverb, Stereo Tool, Maximizer, Tidal, Dattorro Reverb, Note Filter, Autotune. The recipe is
+Moved: Fold, Waveshaper, Euclid (plans/opendaw-plugin-euclid.md), Velocity, Pitch, Crusher, Tuner, Corrode, Reverb, Stereo Tool, Maximizer, Tidal, Dattorro Reverb, Note Filter, Autotune, Compressor. The recipe is
 packages/studio/stock-plugins/docs/moving-a-stock-device.md.
 
 For each device, simple effects first, instruments last (the utilities stay):

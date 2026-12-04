@@ -8,7 +8,6 @@ import {
     AudioEffectCompositeCellBox,
     AudioFxBundlerBox,
     MidiFxBundlerBox,
-    CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
@@ -277,8 +276,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "CompressorDeviceBox",
-        create: ({boxGraph}, hostField, index): CompressorDeviceBox =>
-            CompressorDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Compressor")
                 box.index.setValue(index)
                 box.host.refer(hostField)

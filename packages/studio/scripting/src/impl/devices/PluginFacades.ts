@@ -1,5 +1,8 @@
-import {isDefined, panic, Strings} from "@opendaw/lib-std"
-import {DeviceSchemaBox, PrimitiveField, StringField} from "@opendaw/lib-box"
+import {isDefined, Nullable, panic, Strings} from "@opendaw/lib-std"
+import {DeviceSchemaBox, PointerField, PrimitiveField, StringField} from "@opendaw/lib-box"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {SideChainSource} from "../../Api"
+import {SideChains} from "./SideChains"
 import {Context} from "../Context"
 import {Fields, FieldSpec} from "../Fields"
 import {Guard} from "../Guard"
@@ -16,6 +19,16 @@ export namespace PluginFacades {
         const spec: Record<string, PrimitiveField> = {}
         Object.entries(box.schema.class.fields).forEach(([key, schema]) => {
             const field = record[key]
+            if (field instanceof PointerField && PluginDevices.isSideChain(field) && !COMMON.has(schema.name)) {
+                const name = Strings.hyphenToCamelCase(schema.name)
+                if (Reflect.has(target, name)) {return panic(`${box.name}: the field '${schema.name}' would replace the facade's '${name}'`)}
+                Object.defineProperty(target, name, {
+                    enumerable: true,
+                    get: (): Nullable<SideChainSource> => SideChains.read(context, field),
+                    set: (source: Nullable<SideChainSource>) => SideChains.write(context, box, field, source)
+                })
+                return
+            }
             if (schema.type === "reserved" || COMMON.has(schema.name) || !(field instanceof PrimitiveField)) {return}
             if (field.deprecated) {return}
             const name = (schema.type === "int32" || schema.type === "float32" || schema.type === "boolean") && isDefined(schema.parameter?.script)

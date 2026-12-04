@@ -1,23 +1,14 @@
 // Builders shared by the delay compensation tests: impulse instruments, a neutral look-ahead Compressor, buses,
 // a Werkstatt script that delays by a fixed number of frames, and a render loop over the full engine.
 import {UUID} from "@opendaw/lib-std"
-import {
-    ApparatDeviceBox,
-    AudioBusBox,
-    AudioUnitBox,
-    CompressorDeviceBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    TrackBox,
-    WerkstattDeviceBox
-} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioBusBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import type {BoxGraph, Field} from "@opendaw/lib-box"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"
 import {loadFullEngine} from "./load-full-engine"
 import {connectSyncToEngine} from "./connect-sync"
 import {leftChannel} from "./effect-harness"
+import {EffectDeviceSchemaBox, DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 export const IMPULSE = `class Processor {
     pending = false
@@ -68,18 +59,18 @@ export const impulseUnit = (skeleton: Skeleton, index: number, scripts: Array<st
     return unit
 }
 
-export const neutralCompressor = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, lookahead: boolean): CompressorDeviceBox =>
-    CompressorDeviceBox.create(source, UUID.generate(), box => {
+export const neutralCompressor = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, lookahead: boolean): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
         box.host.refer(host)
         box.index.setValue(0)
-        box.lookahead.setValue(lookahead)
-        box.threshold.setValue(0.0)
-        box.ratio.setValue(1.0)
-        box.knee.setValue(0.0)
-        box.inputgain.setValue(0.0)
-        box.makeup.setValue(0.0)
-        box.automakeup.setValue(false)
-        box.mix.setValue(1.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "ratio", Float32Field).setValue(1.0)
+        DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
     })
 
 export const busUnit = (skeleton: Skeleton, index: number): { bus: AudioBusBox, unit: AudioUnitBox } => {

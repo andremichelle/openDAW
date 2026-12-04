@@ -153,8 +153,16 @@ const proposeScript = (): void => {
         .find(text => new RegExp(`box: ${boxName}\\b`).test(text)) ?? ""
     const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b/g), ([, script, field]) => [field, script]))
     const api = readFileSync(path.join(scripting, "Api.ts"), "utf8")
-    const body = new RegExp(`export interface ${key}(?:Effect|Instrument)\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(api)?.at(1) ?? ""
-    const docs = new Map(Array.from(body.matchAll(/\/\*\*\s*([\s\S]*?)\s*\*\/\s*\n\s*(?:readonly )?(\w+)\??:/g), ([, doc, name]) => [name, doc]))
+    // the interface's own members and those of the interfaces it extends (SideChainable), its own first
+    const membersOf = (name: string): ReadonlyArray<readonly [string, string]> => {
+        const match = new RegExp(`export interface ${name}\\b([^{]*)\\{([\\s\\S]*?)\\n\\}`).exec(api)
+        if (!isDefined(match)) {return []}
+        const own = Array.from(match[2].matchAll(/\/\*\*\s*([\s\S]*?)\s*\*\/\s*\n\s*(?:readonly )?(\w+)\??:/g),
+            ([, doc, member]): readonly [string, string] => [member, doc])
+        const bases = Array.from(match[1].matchAll(/\b(\w+)\b/g), ([base]) => base).filter(base => base !== "extends")
+        return [...bases.flatMap(membersOf), ...own]
+    }
+    const docs = new Map([`${key}Effect`, `${key}Instrument`].flatMap(membersOf))
     Object.values(recordOf(recordOf(schemaJson.class).fields)).forEach(value => {
         const schema = recordOf(value)
         const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())

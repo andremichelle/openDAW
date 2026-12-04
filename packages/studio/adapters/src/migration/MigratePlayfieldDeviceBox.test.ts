@@ -1,25 +1,12 @@
 import {describe, expect, it} from "vitest"
-import {BoxGraph, Field} from "@opendaw/lib-box"
+import {BoxGraph, Field, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {asInstanceOf, isInstanceOf, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {
-    AudioFileBox,
-    AudioUnitBox,
-    BoxIO,
-    CompressorDeviceBox,
-    InstrumentCompositeCellBox,
-    NanoDeviceBox,
-    PlayfieldDeviceBox,
-    PlayfieldSampleBox,
-    TrackBox,
-    ValueEventBox,
-    ValueEventCollectionBox,
-    ValueRegionBox,
-    ZeitgeistDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, BoxIO, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, ZeitgeistDeviceBox} from "@opendaw/studio-boxes"
 import {DeviceMigration} from "./DeviceMigration"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {migrateSlotReleaseUnit} from "./MigratePlayfieldDeviceBox"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 type Graph = BoxGraph<BoxIO.TypeMap>
 
@@ -142,7 +129,7 @@ describe("migratePlayfieldDeviceBox", () => {
         const slot = createSlot(graph, playfield, box => box.index.setValue(36))
         const {midi, audio} = transact(graph, () => ({
             midi: ZeitgeistDeviceBox.create(graph, UUID.generate(), box => box.host.refer(slot.midiEffects)),
-            audio: CompressorDeviceBox.create(graph, UUID.generate(), box => box.host.refer(slot.audioEffects))
+            audio: PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => box.host.refer(slot.audioEffects))
         }))
         DeviceMigration.migrate(graph)
         const [cell] = pads(playfield)
@@ -178,14 +165,14 @@ describe("migratePlayfieldDeviceBox", () => {
         const slot = createSlot(graph, playfield, box => box.index.setValue(36))
         const compressor = transact(graph, () => {
             const unit = createUnit(graph)
-            return CompressorDeviceBox.create(graph, UUID.generate(), box => {
+            return PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
-                box.sideChain.refer(slot)
+                DeviceFields.typed(box, "sideChain", PointerField).refer(slot)
             })
         })
         DeviceMigration.migrate(graph)
         const [cell] = pads(playfield)
-        expect(compressor.sideChain.targetVertex.unwrap().box).toBe(cell)
+        expect(DeviceFields.typed(compressor, "sideChain", PointerField).targetVertex.unwrap().box).toBe(cell)
     })
 
     it("keeps a migrated Playfield as it is", () => {

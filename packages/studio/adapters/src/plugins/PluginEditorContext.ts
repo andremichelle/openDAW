@@ -139,6 +139,8 @@ export namespace PluginEditorContext {
                      options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
         // the house column of a control: `title` above `content`, rows in em (the knob's by default)
         column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
+        // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
+        sidechainButton(pointer: PointerField): HTMLElement
         // entries the host shows first in the device's menu
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>): void
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement

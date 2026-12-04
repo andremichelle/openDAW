@@ -1,19 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {IndexedBox} from "@opendaw/lib-box"
-import {AudioUnitBoxAdapter, InstrumentFactories, NoteEventFeatures, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
-import {
-    AudioUnitBox,
-    CompressorDeviceBox,
-    DelayDeviceBox,
-    InstrumentCompositeBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    PlayfieldDeviceBox,
-    TrackBox,
-    VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {IndexedBox, DeviceFields, PointerField} from "@opendaw/lib-box"
+import {AudioUnitBoxAdapter, InstrumentFactories, NoteEventFeatures, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
+import {AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
@@ -76,9 +65,9 @@ const setup = async () => {
             box.duration.setValue(3840)
             box.loopDuration.setValue(1920)
         })
-        const compressor = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const compressor = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(audioUnitBox.audioEffects)
-            box.sideChain.refer(cellBox)
+            DeviceFields.typed(box, "sideChain", PointerField).refer(cellBox)
         })
         return {audioUnitBox, playfield, cellBox, delay, gainLane, delayLane, collection, region, compressor}
     }).unwrap()
@@ -103,7 +92,7 @@ describe("PlayfieldPadToUnit", () => {
         expect(gainLane.tracks.targetVertex.unwrap().box).toBe(unit)
         expect(gainLane.target.targetVertex.unwrap().address.toString()).toBe(unit.volume.address.toString())
         expect(delayLane.tracks.targetVertex.unwrap().box).toBe(unit)
-        expect(compressor.sideChain.targetVertex.unwrap().box).toBe(unit)
+        expect(DeviceFields.typed(compressor, "sideChain", PointerField).targetVertex.unwrap().box).toBe(unit)
         const pitches = (owner: NoteEventCollectionBox) => owner.events.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, NoteEventBox).pitch.getValue())
         expect(pitches(collection)).toEqual([36])

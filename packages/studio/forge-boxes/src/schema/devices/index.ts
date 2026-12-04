@@ -31,7 +31,6 @@ import {UnknownAudioEffectDevice} from "./audio-effects/UnknownAudioEffectDevice
 import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
 import {SoundfontDeviceBox} from "./instruments/SoundfontDeviceBox"
 import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
-import {CompressorDeviceBox} from "./audio-effects/CompressorDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
@@ -76,7 +75,6 @@ export const DeviceDefinitions = [
     DeviceInterfaceKnobBox,
     ModularDeviceBox,
     MasteringDeviceBox,
-    CompressorDeviceBox,
     GateDeviceBox,
     DelayDeviceBox,
     ConvolverDeviceBox,

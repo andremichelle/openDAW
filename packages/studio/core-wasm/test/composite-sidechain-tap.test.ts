@@ -11,12 +11,12 @@
 // its main input and the two renders would match.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, CompressorDeviceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
 import {PluginDevices} from "@opendaw/studio-adapters"
-import {DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {DeviceFields, Float32Field, BooleanField, PointerField} from "@opendaw/lib-box"
 
 // A composite on the unit's audio chain whose one entry reduces the signal (-24 dB) then compresses it. When
 // `sidechainToInput` is set, the compressor detects on the composite INPUT instead of its own quiet main.
@@ -40,25 +40,25 @@ const compositeWithSidechainedCompressor = (sidechainToInput: boolean): BoxGraph
             DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
             DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
         })
-        const compressor = CompressorDeviceBox.create(source, UUID.generate(), box => {
+        const compressor = PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(entry.audioEffects)
             box.index.setValue(1)
-            box.lookahead.setValue(false)
-            box.automakeup.setValue(false)
-            box.autoattack.setValue(false)
-            box.autorelease.setValue(false)
-            box.inputgain.setValue(0.0)
-            box.threshold.setValue(-40.0)
-            box.ratio.setValue(20.0)
-            box.knee.setValue(0.0)
-            box.attack.setValue(1.0)
-            box.release.setValue(50.0)
-            box.makeup.setValue(0.0)
-            box.mix.setValue(1.0)
+            DeviceFields.typed(box, "lookahead", BooleanField).setValue(false)
+            DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+            DeviceFields.typed(box, "autoattack", BooleanField).setValue(false)
+            DeviceFields.typed(box, "autorelease", BooleanField).setValue(false)
+            DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "threshold", Float32Field).setValue(-40.0)
+            DeviceFields.typed(box, "ratio", Float32Field).setValue(20.0)
+            DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "attack", Float32Field).setValue(1.0)
+            DeviceFields.typed(box, "release", Float32Field).setValue(50.0)
+            DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
         })
         // Point the compressor's sidechain at the composite's INPUT field (the tap vertex). The engine resolves
         // that address to the distributor's input copy — the loud sine entering the composite.
-        if (sidechainToInput) {compressor.sideChain.refer(composite.input)}
+        if (sidechainToInput) {DeviceFields.typed(compressor, "sideChain", PointerField).refer(composite.input)}
         return composite
     })
 

@@ -1,0 +1,329 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "CompressorDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": "",
+                    "description": "Position in the effect chain (0 = first)"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label",
+                    "description": "Custom label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true,
+                    "description": "Enable or bypass the device"
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false,
+                    "description": "Collapse the device editor in the studio"
+                },
+                "10": {
+                    "type": "boolean",
+                    "name": "lookahead",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Lookahead",
+                        "description": "Look ahead detection (default false)"
+                    }
+                },
+                "11": {
+                    "type": "boolean",
+                    "name": "automakeup",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "Auto Makeup",
+                        "description": "Automatic makeup gain (default true)"
+                    }
+                },
+                "12": {
+                    "type": "boolean",
+                    "name": "autoattack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Auto Attack",
+                        "description": "Program dependent attack (default false)"
+                    }
+                },
+                "13": {
+                    "type": "boolean",
+                    "name": "autorelease",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Auto Release",
+                        "description": "Program dependent release (default false)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "inputgain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -30,
+                        "max": 30,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Input Gain",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "script": "inputGain",
+                        "description": "Input gain in dB (-30 to 30, default 0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "threshold",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -10,
+                    "constraints": {
+                        "min": -60,
+                        "max": 0,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Threshold",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Threshold in dB (-60 to 0, default -10)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "ratio",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 2,
+                    "constraints": {
+                        "min": 1,
+                        "max": 24,
+                        "scaling": "exponential"
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Ratio",
+                        "description": "Ratio (1 to 24, default 2)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "knee",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Knee",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Knee in dB (0 to 24, default 0)"
+                    }
+                },
+                "18": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 100,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Attack Time",
+                        "description": "Attack in ms (0 to 100, default 0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 25,
+                    "constraints": {
+                        "min": 5,
+                        "max": 1500,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Release Time",
+                        "description": "Release in ms (5 to 1500, default 25)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "makeup",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -40,
+                        "max": 40,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Makeup Gain",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Makeup gain in dB (-40 to 40, default 0)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Dry/Wet",
+                        "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "30": {
+                    "type": "pointer",
+                    "name": "side-chain",
+                    "pointerType": "SideChain",
+                    "mandatory": false,
+                    "description": "External detection source (null = the effect listens to its own input)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

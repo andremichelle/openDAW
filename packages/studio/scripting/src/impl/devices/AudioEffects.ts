@@ -5,7 +5,6 @@ import {
     AudioFileBox,
     AudioSinkDeviceBox,
     AudioUnitBox,
-    CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
@@ -32,7 +31,6 @@ import {
     AudioEffectCompositeEntry,
     AudioEffects,
     AuxAudioUnit,
-    CompressorEffect,
     ConvolverEffect,
     DeepPartial,
     DelayEffect,
@@ -67,30 +65,12 @@ import {Guard} from "../Guard"
 import {AudioUnitImpls} from "../AudioUnits"
 import {Sends} from "../Sends"
 import {FxBundlerMacros} from "./FxBundlerMacros"
+import {SideChains} from "./SideChains"
 
 
 export abstract class AudioEffectFacade<B extends EffectDeviceBox = EffectDeviceBox> extends EffectFacade<B> {
     abstract readonly key: keyof AudioEffects | UnsupportedAudioEffect["key"]
     get audioUnit(): AnyAudioUnit {return Facades.audioUnitOf(this.context, this.box)}
-}
-
-export namespace SideChains {
-    export const read = (context: Context, pointer: PointerField): Nullable<SideChainSource> =>
-        pointer.targetVertex.mapOr(vertex => Facades.forVertex(context, vertex) as SideChainSource, null)
-
-    export const write = (context: Context, owner: Box, pointer: PointerField, source: Nullable<SideChainSource>): void =>
-        context.edit(() => {
-            if (isNull(source)) {
-                pointer.defer()
-                return
-            }
-            const box = Facades.boxOf(source)
-            if (Facades.isCompositeBox(box) && Facades.isNestedIn(owner, box)) {
-                pointer.refer(Facades.compositeInputField(box))
-            } else {
-                pointer.refer(box)
-            }
-        })
 }
 
 type SideChainBox = EffectDeviceBox & { readonly sideChain: PointerField<Pointers.SideChain> }
@@ -101,7 +81,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 }
 
 export type AnyAudioEffectImpl =
-    | CompressorEffectImpl | ConvolverEffectImpl
+    | ConvolverEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
@@ -115,31 +95,6 @@ export class UnsupportedAudioEffectImpl extends AudioEffectFacade<UnsupportedAud
     constructor(context: Context, box: UnsupportedAudioEffectBox) {
         super(context, box)
         this.key = box instanceof WclapDeviceBox ? "WebCLAP" : box instanceof ModularDeviceBox ? "Modular" : "Unknown"
-    }
-}
-
-export class CompressorEffectImpl extends SideChainableEffect<CompressorDeviceBox> implements CompressorEffect {
-    readonly key = "Compressor" as const
-    declare lookahead: boolean
-    declare automakeup: boolean
-    declare autoattack: boolean
-    declare autorelease: boolean
-    declare inputGain: float
-    declare threshold: float
-    declare ratio: float
-    declare knee: float
-    declare attack: float
-    declare release: float
-    declare makeup: float
-    declare mix: unitValue
-
-    constructor(context: Context, box: CompressorDeviceBox) {
-        super(context, box)
-        this.bind({
-            lookahead: box.lookahead, automakeup: box.automakeup, autoattack: box.autoattack,
-            autorelease: box.autorelease, inputGain: box.inputgain, threshold: box.threshold, ratio: box.ratio,
-            knee: box.knee, attack: box.attack, release: box.release, makeup: box.makeup, mix: box.mix
-        })
     }
 }
 
@@ -471,7 +426,6 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
 
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
-        if (box instanceof CompressorDeviceBox) {return new CompressorEffectImpl(context, box)}
         if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}

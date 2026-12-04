@@ -1,7 +1,7 @@
 import {describe, expect, it, beforeEach} from "vitest"
 import {asDefined, asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {Address, Box, BoxEditing, BoxGraph, Field, PointerField, type Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CompressorDeviceBox, GrooveOffsetBox, MIDIOutputBox, MIDIOutputDeviceBox, ModulationBox, NoteEventBox, NoteEventChanceBox, NoteEventGroupBox, NoteEventRepeatBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, PlayfieldSampleBox, RootBox, StepsModulatorBox, TapeDeviceBox, TrackBox, VaporisateurDeviceBox, ValueEventCollectionBox, ValueRegionBox, ScriptBufferBox, ScriptBufferChunkBox, ScriptRecordBox, ScriptValueBox, WerkstattParameterBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, GrooveOffsetBox, MIDIOutputBox, MIDIOutputDeviceBox, ModulationBox, NoteEventBox, NoteEventChanceBox, NoteEventGroupBox, NoteEventRepeatBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, PlayfieldSampleBox, RootBox, StepsModulatorBox, TapeDeviceBox, TrackBox, VaporisateurDeviceBox, ValueEventCollectionBox, ValueRegionBox, ScriptBufferBox, ScriptBufferChunkBox, ScriptRecordBox, ScriptValueBox, WerkstattParameterBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {DeviceBoxUtils, Devices, InstrumentFactories, isModulatorBox, NoteEventFeatures, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
@@ -164,11 +164,11 @@ describe("DevicesClipboardHandler", () => {
     }
 
     const addAudioEffect = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox,
-                            label: string, index: number): CompressorDeviceBox => {
+                            label: string, index: number): EffectDeviceSchemaBox => {
         const {boxGraph} = skeleton
-        let effect!: CompressorDeviceBox
+        let effect!: EffectDeviceSchemaBox
         boxGraph.beginTransaction()
-        effect = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {
+        effect = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
             box.label.setValue(label)
             box.host.refer(audioUnit.audioEffects)
             box.index.setValue(index)
@@ -324,7 +324,7 @@ describe("DevicesClipboardHandler", () => {
             })
             const pasted = targetAU.audioEffects.pointerHub.incoming()
             expect(pasted.length).toBe(1)
-            expect(isInstanceOf(pasted[0].box, CompressorDeviceBox)).toBe(true)
+            expect((pasted[0].box instanceof EffectDeviceSchemaBox && pasted[0].box.name === "CompressorDeviceBox")).toBe(true)
         })
         it("deserializes multiple audio effects", () => {
             const sourceAU = createAudioUnit(source)
@@ -416,7 +416,7 @@ describe("DevicesClipboardHandler", () => {
         it("includes ValueEventCollectionBox when copying effect with automation events", () => {
             const audioUnit = createAudioUnit(source)
             const effect = addAudioEffect(source, audioUnit, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, audioUnit, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
@@ -426,8 +426,8 @@ describe("DevicesClipboardHandler", () => {
         it("includes mirror regions on different tracks of the same device", () => {
             const audioUnit = createAudioUnit(source)
             const effect = addAudioEffect(source, audioUnit, "Comp", 0)
-            const trackA = addAutomationTrack(source, audioUnit, effect.threshold, 0)
-            const trackB = addAutomationTrack(source, audioUnit, effect.ratio, 1)
+            const trackA = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "threshold", Float32Field), 0)
+            const trackB = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "ratio", Float32Field), 1)
             const regionA = addValueRegion(source, trackA, 0, 960)
             const sharedEvents = regionA.events.targetVertex.unwrap().box as ValueEventCollectionBox
             let regionB!: ValueRegionBox
@@ -450,12 +450,12 @@ describe("DevicesClipboardHandler", () => {
         it("does not pull in regions from unrelated devices that mirror the same collection", () => {
             const audioUnitA = createAudioUnit(source, 1)
             const effectA = addAudioEffect(source, audioUnitA, "CompA", 0)
-            const trackA = addAutomationTrack(source, audioUnitA, effectA.threshold, 0)
+            const trackA = addAutomationTrack(source, audioUnitA, DeviceFields.typed(effectA, "threshold", Float32Field), 0)
             const regionA = addValueRegion(source, trackA, 0, 960)
             const sharedEvents = regionA.events.targetVertex.unwrap().box as ValueEventCollectionBox
             const audioUnitB = createAudioUnit(source, 2)
             const effectB = addAudioEffect(source, audioUnitB, "CompB", 0)
-            const trackB = addAutomationTrack(source, audioUnitB, effectB.threshold, 0)
+            const trackB = addAutomationTrack(source, audioUnitB, DeviceFields.typed(effectB, "threshold", Float32Field), 0)
             source.boxGraph.beginTransaction()
             const unrelatedRegion = ValueRegionBox.create(source.boxGraph, UUID.generate(), box => {
                 box.regions.refer(trackB.regions)
@@ -475,7 +475,7 @@ describe("DevicesClipboardHandler", () => {
         it("round-trip paste of effect with automation events does not throw", () => {
             const sourceAU = createAudioUnit(source)
             const effect = addAudioEffect(source, sourceAU, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, sourceAU, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, sourceAU, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             const data = ClipboardUtils.serializeBoxes([effect, ...deps])
@@ -488,7 +488,7 @@ describe("DevicesClipboardHandler", () => {
                 })
             }).not.toThrow()
             const pastedEffects = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
             expect(pastedEffects.length).toBe(1)
             const pastedTracks = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox))
@@ -497,7 +497,7 @@ describe("DevicesClipboardHandler", () => {
         it("pasted automation track targets the pasted device's parameter", () => {
             const sourceAU = createAudioUnit(source)
             const effect = addAudioEffect(source, sourceAU, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, sourceAU, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, sourceAU, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             const data = ClipboardUtils.serializeBoxes([effect, ...deps])
@@ -508,8 +508,8 @@ describe("DevicesClipboardHandler", () => {
                     makePasteMapper(targetAU, false, false))
             })
             const pastedEffect = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
-                .map(pointer => pointer.box as CompressorDeviceBox)[0]
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
+                .map(pointer => pointer.box as EffectDeviceSchemaBox)[0]
             const pastedTrack = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox))
                 .map(pointer => pointer.box as TrackBox)[0]
@@ -1410,14 +1410,14 @@ describe("DevicesClipboardHandler", () => {
             const editing = new BoxEditing(target.boxGraph)
             editing.modify(() => {
                 for (const pointer of targetAU.audioEffects.pointerHub.incoming()) {
-                    if (isInstanceOf(pointer.box, CompressorDeviceBox)) {
+                    if ((pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox")) {
                         const idx = pointer.box.index.getValue()
                         if (idx >= 0) pointer.box.index.setValue(idx + 1)
                     }
                 }
                 const boxes = ClipboardUtils.deserializeBoxes(data, target.boxGraph,
                     makePasteMapper(targetAU, false))
-                boxes.filter((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+                boxes.filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
                     .forEach((box, idx) => box.index.setValue(idx))
             })
             expect(existingA.index.getValue()).toBe(1)
@@ -1436,22 +1436,22 @@ describe("DevicesClipboardHandler", () => {
             const editing = new BoxEditing(target.boxGraph)
             editing.modify(() => {
                 for (const pointer of targetAU.audioEffects.pointerHub.incoming()) {
-                    if (isInstanceOf(pointer.box, CompressorDeviceBox)) {
+                    if ((pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox")) {
                         const idx = pointer.box.index.getValue()
                         if (idx >= insertIndex) pointer.box.index.setValue(idx + 1)
                     }
                 }
                 const boxes = ClipboardUtils.deserializeBoxes(data, target.boxGraph,
                     makePasteMapper(targetAU, false))
-                boxes.filter((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+                boxes.filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
                     .forEach((box, idx) => box.index.setValue(insertIndex + idx))
             })
             expect(existingA.index.getValue()).toBe(0)
             expect(existingC.index.getValue()).toBe(3)
             expect(targetAU.audioEffects.pointerHub.incoming().length).toBe(4)
             const indices = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
-                .map(pointer => (pointer.box as CompressorDeviceBox).index.getValue())
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
+                .map(pointer => (pointer.box as EffectDeviceSchemaBox).index.getValue())
                 .sort()
             expect(indices).toEqual([0, 1, 2, 3])
         })
@@ -1663,7 +1663,7 @@ describe("DevicesClipboardHandler", () => {
             editing.modify(() => ui.editingDeviceChain.refer(cell), false) // UNMARKED UI-state, like UserEditing.edit
         }
         const pasteInto = (editing: BoxEditing, cell: AudioEffectCompositeCellBox): void => {
-            editing.modify(() => CompressorDeviceBox.create(target.boxGraph, UUID.generate(), box => {
+            editing.modify(() => PluginDevices.createEffect(target.boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(1)
             }))

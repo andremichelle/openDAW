@@ -1,6 +1,7 @@
 {
     "id": "opendaw.compressor",
     "key": "Compressor",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Compressor",
     "icon": "Compressor",
@@ -12,5 +13,6 @@
         "mixing"
     ],
     "boxType": "CompressorDeviceBox",
-    "module": "device_compressor.wasm"
+    "module": "device_compressor.wasm",
+    "editor": "editor.js"
 }

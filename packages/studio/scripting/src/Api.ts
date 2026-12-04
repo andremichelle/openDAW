@@ -381,39 +381,6 @@ export type AnyMIDIEffect = MIDIEffects[keyof MIDIEffects] | UnsupportedMIDIEffe
 // ---- Audio effects
 
 /**
- * Dynamic range compressor
- * @group Audio Effects
- */
-export interface CompressorEffect extends AudioEffect, SideChainable {
-    /** Always "Compressor" */
-    readonly key: "Compressor"
-    /** Look ahead detection (default false) */
-    lookahead: boolean
-    /** Automatic makeup gain (default true) */
-    automakeup: boolean
-    /** Program dependent attack (default false) */
-    autoattack: boolean
-    /** Program dependent release (default false) */
-    autorelease: boolean
-    /** Input gain in dB (-30 to 30, default 0) */
-    inputGain: float
-    /** Threshold in dB (-60 to 0, default -10) */
-    threshold: float
-    /** Ratio (1 to 24, default 2) */
-    ratio: float
-    /** Knee in dB (0 to 24, default 0) */
-    knee: float
-    /** Attack in ms (0 to 100, default 0) */
-    attack: float
-    /** Release in ms (5 to 1500, default 25) */
-    release: float
-    /** Makeup gain in dB (-40 to 40, default 0) */
-    makeup: float
-    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
-    mix: unitValue
-}
-
-/**
  * Convolution reverb using an impulse response sample
  * @group Audio Effects
  */
@@ -805,8 +772,6 @@ export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundl
  * @group Audio Effects
  */
 export interface AudioEffects extends PluginAudioEffects {
-    /** {@link CompressorEffect} */
-    "Compressor": CompressorEffect
     /** {@link ConvolverEffect} */
     "Convolver": ConvolverEffect
     /** {@link DelayEffect} */

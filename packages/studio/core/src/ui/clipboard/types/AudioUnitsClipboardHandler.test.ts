@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
 import {Box, BoxEditing, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
-import {AudioUnitBox, AuxSendBox, CompressorDeviceBox, MIDIOutputDeviceBox, MIDIOutputParameterBox, ModulationBox, RootBox, StepsModulatorBox, TrackBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, AuxSendBox, MIDIOutputDeviceBox, MIDIOutputParameterBox, ModulationBox, RootBox, StepsModulatorBox, TrackBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {ClipboardUtils} from "../ClipboardUtils"
@@ -168,7 +168,7 @@ describe("AudioUnitsClipboardHandler", () => {
         const sourceAU = createAudioUnit(source)
         const {boxGraph: sg, mandatoryBoxes: {primaryAudioBusBox: srcBus}} = source
         sg.beginTransaction()
-        const effect = CompressorDeviceBox.create(sg, UUID.generate(), box => {
+        const effect = PluginDevices.createEffect(sg, "CompressorDeviceBox", UUID.generate(), box => {
             box.label.setValue("Comp")
             box.host.refer(sourceAU.audioEffects)
             box.index.setValue(0)
@@ -176,7 +176,7 @@ describe("AudioUnitsClipboardHandler", () => {
         TrackBox.create(sg, UUID.generate(), box => { // local lane -> device parameter (must survive)
             box.type.setValue(TrackType.Value)
             box.tracks.refer(sourceAU.tracks)
-            box.target.refer(effect.threshold)
+            box.target.refer(DeviceFields.typed(effect, "threshold", Float32Field))
             box.index.setValue(0)
         })
         const auxSend = AuxSendBox.create(sg, UUID.generate(), box => {
@@ -200,7 +200,7 @@ describe("AudioUnitsClipboardHandler", () => {
         })
         const pastedTracks = boxGraph.boxes().filter((box): box is TrackBox => isInstanceOf(box, TrackBox))
         const pastedCompressor = boxGraph.boxes()
-            .find((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+            .find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
         expect(pastedCompressor).toBeDefined()
         expect(pastedTracks.length).toBe(1) // local lane kept, aux-send lane dropped
         expect(pastedTracks[0].target.targetVertex.unwrap().box).toBe(pastedCompressor) // target rewired

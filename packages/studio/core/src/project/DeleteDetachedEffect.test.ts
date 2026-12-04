@@ -1,7 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, tryCatch, UUID} from "@opendaw/lib-std"
-import {Devices, EffectDeviceBoxAdapter, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {CompressorDeviceBox} from "@opendaw/studio-boxes"
+import {Devices, EffectDeviceBoxAdapter, InstrumentFactories, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "./ProjectEnv"
 
 // Reproduces live error 1039 (no device-host). The effect context-menu "Delete" (menu-items.ts
@@ -40,7 +39,7 @@ describe("Deleting an already-detached effect (live error 1039)", () => {
             ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
         const {effect} = project.editing.modify(() => {
             const product = project.api.createAnyInstrument(InstrumentFactories.Vaporisateur)
-            const effect = CompressorDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const effect = PluginDevices.createEffect(project.boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.label.setValue("Compressor")
                 box.host.refer(product.audioUnitBox.audioEffects)
                 box.index.setValue(0)

@@ -1,23 +1,19 @@
 import css from "./Meters.sass?inline"
 import {AnimationFrame, Html} from "@opendaw/lib-dom"
-import {clampUnit, Lifecycle} from "@opendaw/lib-std"
+import {clampUnit} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Colors} from "@opendaw/studio-enums"
-import {Vertical} from "@/ui/devices/audio-effects/Compressor/Vertical"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {Vertical} from "./Vertical"
 
 const className = Html.adoptStyleSheet(css, "Meters")
 
-type Construct = {
-    lifecycle: Lifecycle
-    values: Float32Array
-}
-
-export const Meters = ({lifecycle, values}: Construct) => {
+// input, gain reduction and output against the dB scale
+export const Meters = ({lifecycle, theme}: PluginEditorContext, values: Float32Array): SVGSVGElement => {
     const width = 36
     const {scale, height, padding, innerHeight} = Vertical
     const meters: ReadonlyArray<SVGRectElement> = [
         <rect x="16" y="0" width="4" height={innerHeight * 2} fill="rgba(255, 255, 255, 0.2)" rx="1" ry="1"/>,
-        <rect x="23" y="0" width="4" height={innerHeight} fill={Colors.orange} rx="1" ry="1"/>,
+        <rect x="23" y="0" width="4" height={innerHeight} fill={theme.color("orange")} rx="1" ry="1"/>,
         <rect x="30" y="0" width="4" height={innerHeight * 2 / 3} fill="rgba(255, 255, 255, 0.2)" rx="1" ry="1"/>
     ]
     const setMeter = (meter: SVGRectElement, top: number, bottom: number) => {

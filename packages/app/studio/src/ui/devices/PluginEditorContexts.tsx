@@ -15,7 +15,8 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginDeviceAdapter, PluginEditorContext, SchemaParameters, TrackType
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    SchemaParameters, TrackType
 } from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
 import {NoteRegionBox} from "@opendaw/studio-boxes"
@@ -38,6 +39,7 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
+import {SidechainButton} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
@@ -188,6 +190,9 @@ export namespace PluginEditorContexts {
                                            tracks={unit().tracks} parameter={target}>{control}</AutomationControl>
                     ) : control
                 },
+                sidechainButton: pointer => PluginDevices.isSideChain(pointer)
+                    ? <SidechainButton sideChain={pointer} rootBoxAdapter={project.rootBoxAdapter} deviceHost={deviceHost} editing={editing}/>
+                    : panic(`${box.name}: '${pointer.fieldName}' is no sidechain pointer`),
                 volumeSlider: (parameter, options) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                                        tracks={unit().tracks} parameter={parameter}>

@@ -2,7 +2,6 @@
 // measured onset shift, updated on a runtime toggle), Fold its oversampling group delay, Autotune its PSOLA buffer.
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID} from "@opendaw/lib-std"
-import {CompressorDeviceBox} from "@opendaw/studio-boxes"
 import {createFold} from "./helpers/fold-box"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
@@ -16,19 +15,19 @@ import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 type Device = { box: Box, setLookahead: (on: boolean) => void }
 
 const compressor = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): Device => {
-    const box = CompressorDeviceBox.create(source, UUID.generate(), box => {
+    const box = PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.lookahead.setValue(lookahead)
-        box.threshold.setValue(0.0)
-        box.ratio.setValue(1.0)
-        box.knee.setValue(0.0)
-        box.inputgain.setValue(0.0)
-        box.makeup.setValue(0.0)
-        box.automakeup.setValue(false)
-        box.mix.setValue(1.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "ratio", Float32Field).setValue(1.0)
+        DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
     })
-    return {box, setLookahead: on => box.lookahead.setValue(on)}
+    return {box, setLookahead: on => DeviceFields.typed(box, "lookahead", BooleanField).setValue(on)}
 }
 
 const maximizer = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): Device => {

@@ -5,7 +5,6 @@ import {
     AudioSinkDeviceBox,
     StereoCompositeBox,
     MidSideCompositeBox,
-    CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
     GateDeviceBox,
@@ -31,7 +30,7 @@ export type EffectBox =
     | ArpeggioDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
     | SpielwerkDeviceBox | WclapMidiEffectBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox
     | DelayDeviceBox | RevampDeviceBox
-    | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
+    | ModularDeviceBox | UnknownAudioEffectDeviceBox | GateDeviceBox
     | ConvolverDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
     | AudioSinkDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
