@@ -1,13 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
-import {
-    AudioUnitBox,
-    CaptureMidiBox,
-    InstrumentCompositeBox,
-    InstrumentCompositeCellBox,
-    VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -76,7 +70,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         expect(cell(STACK).composite.targetVertex.unwrap("stack.composite").box).toBe(outer)
         expect(cell(DEEP).composite.targetVertex.unwrap("deep.composite").box).toBe(inner)
         expect(hostOf(inner), "the nested composite stays inside its layer").toBe(cell(STACK))
-        expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
+        expect(hostOf(boxes.find(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox"))!)).toBe(cell(PAD))
         expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
         expect(hostOf(boxes.find(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox"))!)).toBe(cell(DEEP))
         const delayHosts = boxes.filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")).map(hostOf)
@@ -112,7 +106,7 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
             box.index.setValue(0)
         })
         const synth = InstrumentFactories.Vaporisateur.create(source.boxGraph, cell.instrument, "Layer lead", IconSymbol.Piano)
-        synth.cutoff.setValue(0.25)
+        DeviceFields.typed(synth, "cutoff", Float32Field).setValue(0.25)
         PluginDevices.createEffect(source.boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(cell.audioEffects); box.index.setValue(0)})
         source.boxGraph.endTransaction()
         const bytes = PresetEncoder.encodeLayerInstrument(synth) as ArrayBuffer
@@ -125,8 +119,9 @@ describe("PresetEncoder / PresetDecoder (instrument composite subtree)", () => {
         target.boxGraph.endTransaction()
         expect(attempt.isSuccess(), attempt.isFailure() ? String(attempt.failureReason()) : "").toBe(true)
         const [loaded] = unit.input.pointerHub.incoming().map(pointer => pointer.box)
-        expect(loaded).toBeInstanceOf(VaporisateurDeviceBox)
-        expect([(loaded as VaporisateurDeviceBox).label.getValue(), (loaded as VaporisateurDeviceBox).cutoff.getValue()])
+        expect(loaded).toBeInstanceOf(InstrumentDeviceSchemaBox)
+        expect(loaded?.name).toBe("VaporisateurDeviceBox")
+        expect([(loaded as InstrumentDeviceSchemaBox).label.getValue(), DeviceFields.typed((loaded as InstrumentDeviceSchemaBox), "cutoff", Float32Field).getValue()])
             .toStrictEqual(["Layer lead", 0.25])
         const names = target.boxGraph.boxes().map(box => box.name)
         expect(names, "the composite, its layer and the layer's effects stay behind")

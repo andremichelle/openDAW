@@ -29,7 +29,11 @@ export namespace PluginFacades {
     // only those
     export const bindFields = (context: Context, target: object, box: DeviceSchemaBox): void => {
         const record = box.record()
-        const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField> | FieldSpec> = {}
+        const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField> | ReadonlyArray<FieldSpec> | FieldSpec> = {}
+        // values and objects of values only, a list holding pointers is left to the plugin's script module (Euclid)
+        const isPlain = (fields: FieldRecord<PointerTypes>): boolean => Object.values(fields).every(schema =>
+            schema.type === "reserved" || schema.deprecated === true || schema.type === "int32" || schema.type === "float32"
+            || schema.type === "boolean" || schema.type === "string" || (schema.type === "object" && isPlain(schema.class.fields)))
         // an object of plain fields (a Revamp band) as a nested object, its fields by their names
         const objectSpec = (object: SchemaObjectField, fields: FieldRecord<PointerTypes>): FieldSpec =>
             Object.fromEntries(Object.entries(fields).flatMap(([key, schema]): Array<[string, PrimitiveField | FieldSpec]> => {
@@ -102,9 +106,19 @@ export namespace PluginFacades {
             if (field instanceof ArrayField && !COMMON.has(schema.name) && !field.deprecated) {
                 if (schema.type === "array" && schema.script === false) {return}
                 const elements = field.fields()
-                const primitives = elements.filter((element): element is PrimitiveField => element instanceof PrimitiveField)
-                if (primitives.length !== elements.length) {return}
                 const name = schema.type === "array" && typeof schema.script === "string" ? schema.script : Strings.hyphenToCamelCase(schema.name)
+                // a list of objects of plain fields (Vaporisateur's oscillators) as a list of nested objects
+                if (schema.type === "array" && schema.element.type === "object") {
+                    const element = schema.element
+                    if (!isPlain(element.class.fields)) {return}
+                    const objects = elements.filter((entry): entry is SchemaObjectField => entry instanceof SchemaObjectField)
+                    if (objects.length !== elements.length) {return}
+                    if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
+                    spec[name] = objects.map(object => objectSpec(object, element.class.fields))
+                    return
+                }
+                const primitives = elements.filter((entry): entry is PrimitiveField => entry instanceof PrimitiveField)
+                if (primitives.length !== elements.length) {return}
                 if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 spec[name] = primitives
                 return

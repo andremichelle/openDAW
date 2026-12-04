@@ -105,7 +105,6 @@ import {
     ValueRegionBox,
     CubedDeviceBox,
     GuitarDeviceBox,
-    VaporisateurDeviceBox,
     WarpMarkerBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
@@ -139,7 +138,6 @@ import {AudioClipBoxAdapter} from "./timeline/clip/AudioClipBoxAdapter"
 import {ValueClipBoxAdapter} from "./timeline/clip/ValueClipBoxAdapter"
 import {TrackBoxAdapter} from "./timeline/TrackBoxAdapter"
 import {TapeDeviceBoxAdapter} from "./devices/instruments/TapeDeviceBoxAdapter"
-import {VaporisateurDeviceBoxAdapter} from "./devices/instruments/VaporisateurDeviceBoxAdapter"
 import {SpielwerkDeviceBoxAdapter} from "./devices/midi-effects/SpielwerkDeviceBoxAdapter"
 import {ApparatDeviceBoxAdapter} from "./devices/instruments/ApparatDeviceBoxAdapter"
 import {CubedDeviceBoxAdapter} from "./devices/instruments/CubedDeviceBoxAdapter"
@@ -358,7 +356,6 @@ export class BoxAdapters implements Terminable {
             visitValueEventBox: (box: ValueEventBox) => new ValueEventBoxAdapter(this.#context, box),
             visitValueEventCollectionBox: (box: ValueEventCollectionBox): BoxAdapter => new ValueEventCollectionBoxAdapter(this.#context, box),
             visitValueRegionBox: (box: ValueRegionBox) => new ValueRegionBoxAdapter(this.#context, box),
-            visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => new VaporisateurDeviceBoxAdapter(this.#context, box),
             visitWerkstattDeviceBox: (box: WerkstattDeviceBox) => new WerkstattDeviceBoxAdapter(this.#context, box),
             visitPlaceholderBox: (box: PlaceholderBox) => PluginAdapters.create(this.#context, box),
             visitSchemaBox: (box: SchemaBox) => PluginAdapters.create(this.#context, box)

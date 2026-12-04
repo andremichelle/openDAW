@@ -68,10 +68,17 @@ const fieldSchemaOf = (keys: ReadonlyArray<number>): { schema: JsonRecord, names
     let fields = recordOf(recordOf(schemaJson.class).fields)
     let schema: JsonRecord = {}
     const names: Array<string> = []
-    keys.forEach((key, index) => {
+    // a list's key is followed by an element index, its elements share one schema
+    let indexNext = false
+    keys.forEach(key => {
+        if (indexNext) {
+            indexNext = false
+            fields = recordOf(recordOf(recordOf(schema.element).class).fields)
+            return
+        }
         schema = recordOf(fields[String(key)])
         names.push(String(schema.name))
-        if (index < keys.length - 1) {fields = recordOf(recordOf(schema.class).fields)}
+        if (schema.type === "array") {indexNext = true} else if (isDefined(schema.class)) {fields = recordOf(recordOf(schema.class).fields)}
     })
     return {schema, names}
 }

@@ -1,9 +1,10 @@
 import {describe, expect, it} from "vitest"
 import {isInstanceOf, Option, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, InstrumentCompositeCellBox, PlayfieldDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, InstrumentCompositeCellBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../../../project/ProjectSkeleton"
 import {PlayfieldPads} from "./PlayfieldPads"
 import {InstrumentDeviceSchemaBox, DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
+import {PluginDevices} from "../../../plugins/PluginDevices"
 
 const setup = () => {
     const {boxGraph, mandatoryBoxes: {rootBox, primaryAudioBusBox}} =
@@ -38,7 +39,7 @@ describe("PlayfieldPads", () => {
         const {boxGraph, pad} = setup()
         boxGraph.beginTransaction()
         instrumentOf(pad).delete()
-        VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(pad.instrument))
+        PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(pad.instrument))
         const file = AudioFileBox.create(boxGraph, UUID.generate(), box => box.fileName.setValue("snare.wav"))
         PlayfieldPads.playSample(boxGraph, pad, file)
         boxGraph.endTransaction()

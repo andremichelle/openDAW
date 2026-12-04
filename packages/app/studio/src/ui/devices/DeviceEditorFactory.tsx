@@ -41,7 +41,6 @@ import {
     SurgeonDeviceBox,
     CubedDeviceBox,
     GuitarDeviceBox,
-    VaporisateurDeviceBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioEffectCompositeDeviceEditor} from "@/ui/devices/audio-effects/AudioEffectCompositeDeviceEditor"
@@ -87,7 +86,6 @@ import {
     SurgeonDeviceBoxAdapter,
     CubedDeviceBoxAdapter,
     GuitarDeviceBoxAdapter,
-    VaporisateurDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {ModularDeviceEditor} from "@/ui/devices/audio-effects/ModularDeviceEditor.tsx"
@@ -171,12 +169,6 @@ export namespace DeviceEditorFactory {
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, GuitarDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            )),
-            visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/VaporisateurDeviceEditor"), ({VaporisateurDeviceEditor}) => (
-                <VaporisateurDeviceEditor lifecycle={lifecycle}
-                                          service={service}
-                                          adapter={service.project.boxAdapters.adapterFor(box, VaporisateurDeviceBoxAdapter)}
-                                          deviceHost={deviceHost}/>
             )),
             visitNeonDeviceBox: (box: NeonDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/NeonDeviceEditor"), ({NeonDeviceEditor}) => (
                 <NeonDeviceEditor lifecycle={lifecycle}

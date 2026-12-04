@@ -26,7 +26,6 @@ import {
     SamplerModulationBox,
     SoundfontFileBox,
     TapeDeviceBox,
-    VaporisateurDeviceBox
 } from "@opendaw/studio-boxes"
 import {byte, isDefined, Optional, Procedure, UUID} from "@opendaw/lib-std"
 import {ClassicWaveform} from "@opendaw/lib-dsp"
@@ -208,32 +207,16 @@ export namespace InstrumentFactories {
             })
     }
 
-    export const Vaporisateur: InstrumentFactory<void, VaporisateurDeviceBox> = {
+    export const Vaporisateur: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Vaporisateur"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): VaporisateurDeviceBox =>
-            VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.cutoff.setInitValue(8000.0)
-                box.resonance.setInitValue(0.1)
-                box.attack.setInitValue(0.005)
-                box.decay.setInitValue(0.100)
-                box.sustain.setInitValue(0.5)
-                box.release.setInitValue(0.5)
-                box.voicingMode.setInitValue(VoicingMode.Polyphonic)
-                box.lfo.rate.setInitValue(1.0)
-                box.oscillators.fields()[0].waveform.setInitValue(ClassicWaveform.saw)
-                box.oscillators.fields()[0].volume.setInitValue(-6.0)
-                box.oscillators.fields()[1].volume.setInitValue(Number.NEGATIVE_INFINITY)
-                box.oscillators.fields()[1].waveform.setInitValue(ClassicWaveform.square)
-                box.host.refer(host)
-                box.version.setValue(2) // for removing the -15db in voice and extended osc
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "VaporisateurDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
     export const MIDIOutput: InstrumentFactory<void, MIDIOutputDeviceBox> = {

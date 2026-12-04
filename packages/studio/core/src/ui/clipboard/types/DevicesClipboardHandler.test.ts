@@ -1,17 +1,7 @@
 import {describe, expect, it, beforeEach} from "vitest"
 import {asDefined, asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
-    Address,
-    Box,
-    BoxEditing,
-    BoxGraph,
-    Field,
-    PointerField,
-    type Vertex,
-    EffectDeviceSchemaBox,
-    DeviceFields,
-    Float32Field,
-    Int32Field
+    Address, Box, BoxEditing, BoxGraph, Field, PointerField, type Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field, Int32Field, InstrumentDeviceSchemaBox
 } from "@opendaw/lib-box"
 import {
     ApparatDeviceBox,
@@ -33,7 +23,6 @@ import {
     StepsModulatorBox,
     TapeDeviceBox,
     TrackBox,
-    VaporisateurDeviceBox,
     ValueEventCollectionBox,
     ValueRegionBox,
     ScriptBufferBox,
@@ -106,11 +95,11 @@ describe("DevicesClipboardHandler", () => {
         return device
     }
 
-    const addVaporisateur = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, label: string): VaporisateurDeviceBox => {
+    const addVaporisateur = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, label: string): InstrumentDeviceSchemaBox => {
         const {boxGraph} = skeleton
-        let device!: VaporisateurDeviceBox
+        let device!: InstrumentDeviceSchemaBox
         boxGraph.beginTransaction()
-        device = VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => {
+        device = PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
             box.label.setValue(label)
             box.host.refer(audioUnit.input)
         })
@@ -1058,15 +1047,15 @@ describe("DevicesClipboardHandler", () => {
         it("collects automation track targeting instrument as ownedChild", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
         })
         it("collects multiple automation tracks targeting different parameters", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
-            addAutomationTrack(source, audioUnit, vaporisateur.resonance, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "resonance", Float32Field), 1)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
         })
@@ -1092,7 +1081,7 @@ describe("DevicesClipboardHandler", () => {
         it("collects automation track with its value regions and event collections", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            const autoTrack = addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             addValueRegion(source, autoTrack, 960, 960)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
@@ -1105,7 +1094,7 @@ describe("DevicesClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
             addTrack(source, audioUnit, TrackType.Notes, 0)
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
         })
@@ -1132,12 +1121,12 @@ describe("DevicesClipboardHandler", () => {
             const noteTrack = addTrack(source, audioUnit, TrackType.Notes, 0)
             addNoteRegion(source, noteTrack, 0, 480)
             addNoteRegion(source, noteTrack, 480, 480)
-            const autoTrack = addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 1)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 1)
             addValueRegion(source, autoTrack, 0, 960)
             addValueRegion(source, autoTrack, 960, 960)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             const allBoxes: Box[] = [vaporisateur, ...deps]
-            expect(allBoxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox)).length).toBe(1)
+            expect(allBoxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox")).length).toBe(1)
             expect(allBoxes.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
             expect(allBoxes.filter(box => isInstanceOf(box, NoteRegionBox)).length).toBe(2)
             expect(allBoxes.filter(box => isInstanceOf(box, NoteEventCollectionBox)).length).toBe(2)
@@ -1154,7 +1143,7 @@ describe("DevicesClipboardHandler", () => {
         it("paste-replace creates new automation track from clipboard", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const allSourceBoxes: Box[] = [sourceVapo, ...deps]
             const data = ClipboardUtils.serializeBoxes(allSourceBoxes)
@@ -1165,13 +1154,13 @@ describe("DevicesClipboardHandler", () => {
             target.boxGraph.endTransaction()
             const pastedTracks = boxes.filter(box => isInstanceOf(box, TrackBox))
             expect(pastedTracks.length).toBe(1)
-            const pastedInstruments = boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox))
+            const pastedInstruments = boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox"))
             expect(pastedInstruments.length).toBe(1)
         })
         it("excludes automation tracks when replaceInstrument is false", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const allSourceBoxes: Box[] = [sourceVapo, ...deps]
             const data = ClipboardUtils.serializeBoxes(allSourceBoxes)
@@ -1183,18 +1172,18 @@ describe("DevicesClipboardHandler", () => {
             target.boxGraph.endTransaction()
             const pastedTracks = boxes.filter(box => isInstanceOf(box, TrackBox))
             expect(pastedTracks.length).toBe(0)
-            const pastedInstruments = boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox))
+            const pastedInstruments = boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox"))
             expect(pastedInstruments.length).toBe(0)
         })
         it("parameter cannot have two automation tracks after paste-replace", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target Vapo")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 0)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 0)
             const oldTrackCount = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox)).length
             expect(oldTrackCount).toBe(1)
@@ -1246,7 +1235,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 1)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
@@ -1265,7 +1254,7 @@ describe("DevicesClipboardHandler", () => {
             const noteTrack = addTrack(source, sourceAU, TrackType.Notes, 0)
             addNoteRegion(source, noteTrack, 0, 480)
             addNoteRegion(source, noteTrack, 480, 480)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 1)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
@@ -1308,7 +1297,7 @@ describe("DevicesClipboardHandler", () => {
                 excludeBox: () => false
             })
             target.boxGraph.endTransaction()
-            expect(boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox)).length).toBe(1)
+            expect(boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox")).length).toBe(1)
             expect(boxes.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
         })
     })
@@ -1354,11 +1343,11 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 5)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 5)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 1)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 1)
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
             const indices = getTrackIndices(targetAU)
             expect(indices).toEqual([0, 1])
@@ -1367,13 +1356,13 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 10)
-            addAutomationTrack(source, sourceAU, sourceVapo.resonance, 20)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 10)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "resonance", Float32Field), 20)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             addTrack(target, targetAU, TrackType.Notes, 1)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 2)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 2)
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
             const indices = getTrackIndices(targetAU)
             expect(indices).toEqual([0, 1, 2])
@@ -1381,7 +1370,7 @@ describe("DevicesClipboardHandler", () => {
         it("paste-replace with no existing tracks produces contiguous from 0", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 7)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 7)
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
@@ -1392,7 +1381,7 @@ describe("DevicesClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const vapo = addVaporisateur(source, audioUnit, "Vapo")
             addTrack(source, audioUnit, TrackType.Notes, 0)
-            addAutomationTrack(source, audioUnit, vapo.cutoff, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(vapo, source.boxGraph, audioUnit)
             const data = ClipboardUtils.serializeBoxes([vapo, ...deps])
             source.boxGraph.beginTransaction()
@@ -1422,7 +1411,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 99)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 99)
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
@@ -1433,7 +1422,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             const targetVapo = addVaporisateur(target, targetAU, "Target")

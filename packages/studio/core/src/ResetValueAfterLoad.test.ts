@@ -1,7 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
-import {AudioUnitBox, BoxIO, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {BoxGraph, EffectDeviceSchemaBox, DeviceFields, Float32Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
+import {AudioUnitBox, BoxIO} from "@opendaw/studio-boxes"
 import {InstrumentFactories, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {RevampBands} from "./RevampBands"
@@ -64,11 +64,11 @@ describe("Reset Value on a loaded box restores the factory default", () => {
     it("Vaporisateur filter and envelope", () => {
         const {boxGraph, vaporisateur: {address: {uuid}}} = create()
         const loaded = reload(boxGraph)
-        const box = loaded.findBox<VaporisateurDeviceBox>(uuid).unwrap()
-        expect(box.cutoff.initValue).toBe(8000.0)
-        expect(box.resonance.initValue).toBeCloseTo(0.1, 6)
-        expect(box.attack.initValue).toBeCloseTo(0.005, 6)
-        expect(box.release.initValue).toBe(0.5)
+        const box = loaded.findBox<InstrumentDeviceSchemaBox>(uuid).unwrap()
+        expect(DeviceFields.typed(box, "cutoff", Float32Field).initValue).toBe(8000.0)
+        expect(DeviceFields.typed(box, "resonance", Float32Field).initValue).toBeCloseTo(0.1, 6)
+        expect(DeviceFields.typed(box, "attack", Float32Field).initValue).toBeCloseTo(0.005, 6)
+        expect(DeviceFields.typed(box, "release", Float32Field).initValue).toBe(0.5)
     })
     it("stored values still win over the schema defaults", () => {
         const {boxGraph, revamp} = create()

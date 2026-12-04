@@ -1,5 +1,3 @@
-@use "@/mixins"
-
 component
   display: grid
   grid-template-columns: 2.75em 1em repeat(5, 3.75em)
@@ -7,7 +5,6 @@ component
   row-gap: 2px
   align-content: start
   position: relative
-  @include mixins.Control
 
   > div.label
     top: 2px
@@ -17,7 +14,6 @@ component
     position: absolute
     pointer-events: none
     border-radius: 2px
-    //outline: 1px color-mix(in srgb, var(--color) 10%, transparent) solid
     background: color-mix(in srgb, var(--color) 7%, transparent)
     z-index: 0
 
@@ -74,3 +70,41 @@ component
         text-align: center
         color: var(--color-shadow)
         z-index: 1
+
+  > div.group
+    display: contents
+
+  .small
+    font-size: 9px
+
+  header > canvas
+    top: 4px
+    left: 4px
+    width: calc(100% - 8px)
+    height: calc(100% - 8px)
+    position: absolute
+    border-radius: 3px
+    box-shadow: 0 0 4px 0 hsl(from var(--display-stroke) h s l / 0.04) inset, 0 0 1px 0 hsl(from var(--display-stroke) h s l / 0.04) inset
+
+  .oscillator-selector
+    padding: 1px 0 0 !important
+    align-items: center
+    row-gap: 1px
+    height: 100%
+    left: 2px
+    position: relative
+    font-family: Rubik, sans-serif
+
+    > span
+      font-size: 9px
+      line-height: 10px
+      text-align: center
+      width: 10px
+      height: 10px
+      border-radius: 2px
+      color: rgba(white, 0.25)
+      cursor: pointer
+
+      &.active
+        color: var(--color-blue)
+        outline: 0.5px rgba(white, 0.2) solid

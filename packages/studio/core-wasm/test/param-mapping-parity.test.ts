@@ -43,7 +43,6 @@ import {
     SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
-    VaporisateurDeviceBox,
     ApparatDeviceBox,
     CubedDeviceBox,
     GuitarDeviceBox,
@@ -63,8 +62,8 @@ import {
     OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
-    VaporisateurDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
-    StepsModulatorBoxAdapter, PluginDevices} from "@opendaw/studio-adapters"
+    LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
+    StepsModulatorBoxAdapter, PluginDevices, PluginBoxes} from "@opendaw/studio-adapters"
 import {DEVICE_STACK_SIZE, DeviceExports, parseDylink} from "../src/device-linker"
 
 const SAMPLE_RATE = 48000
@@ -169,7 +168,7 @@ const buildBoxes = () => {
     const vaporisateurUnit = createUnit(2)
     const nanoUnit = createUnit(3)
     const playfieldUnit = createUnit(4)
-    const vaporisateur = VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(vaporisateurUnit.input))
+    const vaporisateur = PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(vaporisateurUnit.input))
     const neonUnit = createUnit(5)
     const neon = NeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(neonUnit.input))
     const tubularUnit = createUnit(30)
@@ -383,11 +382,11 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "tidal", file: "device_tidal.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.tidal), tsOnly: []},
     {name: "vaporisateur", file: "device_vaporisateur.wasm",
-        createAdapter: context => new VaporisateurDeviceBoxAdapter(context, boxes.vaporisateur),
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.vaporisateur),
         // the schema's noise generator is unused by BOTH DSPs (see device-vaporisateur lib.rs header); the
         // TS adapter still wraps its parameters, the wasm device binds none.
-        tsOnly: [fieldPath(boxes.vaporisateur.noise.volume.address), fieldPath(boxes.vaporisateur.noise.attack.address),
-            fieldPath(boxes.vaporisateur.noise.hold.address), fieldPath(boxes.vaporisateur.noise.release.address)]},
+        tsOnly: [fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.volume").address), fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.attack").address),
+            fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.hold").address), fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.release").address)]},
     {name: "velocity", file: "device_velocity.wasm",
         createAdapter: context => new PluginMidiEffectAdapter(context, boxes.velocity), tsOnly: []},
     {name: "vocoder", file: "device_vocoder.wasm",

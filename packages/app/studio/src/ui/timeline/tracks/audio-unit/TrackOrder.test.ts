@@ -49,7 +49,7 @@ describe("TrackOrder", () => {
                 "layer B synth": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerB.instrumentBox, "volume", Float32Field)),
                 "layer A delay": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerDelay, "feedback", Float32Field)),
                 "layer A strip": api.createAutomationTrack(audioUnitBox, layerA.cellBox.gain),
-                "layer A synth": api.createAutomationTrack(audioUnitBox, layerA.instrumentBox.cutoff),
+                "layer A synth": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerA.instrumentBox, "cutoff", Float32Field)),
                 "unit pitch": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(unitPitch, "cents", Float32Field)),
                 "layer A pitch": api.createAutomationTrack(audioUnitBox, DeviceFields.typed(layerPitch, "cents", Float32Field)),
                 "notes": trackBox

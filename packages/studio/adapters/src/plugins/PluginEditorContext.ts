@@ -57,10 +57,12 @@ export namespace PluginEditorContext {
         pointer(path: string, owner?: SchemaBox): PointerField
     }
 
+    // shown by its label, or by one of the studio's icons when `icon` names one
     export interface Choice {
         readonly value: number | boolean
         readonly label: string
         readonly tooltip?: string
+        readonly icon?: string
     }
 
     // a canvas in device pixels, drawn again on `update`
@@ -322,6 +324,8 @@ export namespace PluginEditorContext {
         color(name: keyof typeof Colors, opacity?: number, brightness?: number): string
         // the display's stroke colour
         display(opacity?: number): string
+        // the display's fill colour, for dots and marks
+        displayFill(): string
         // the display's grid colour
         grid(opacity?: number): string
         // the house font for a canvas at `size` pixels, `weight` a CSS weight or true for bold

@@ -118,7 +118,8 @@ export namespace SchemaFields {
             case "int32":
                 return Int32Field.create({...construct, pointerRules: rulesOf(field)}, field.constraints, field.unit, field.value)
             case "float32":
-                return Float32Field.create({...construct, pointerRules: rulesOf(field)}, field.constraints, field.unit, field.value)
+                return Float32Field.create({...construct, pointerRules: rulesOf(field)}, field.constraints, field.unit,
+                    field.value === "-Infinity" ? Number.NEGATIVE_INFINITY : field.value)
             case "bytes":
                 return ByteArrayField.create({...construct, pointerRules: rulesOf(field)}, field.value)
             case "boolean":

@@ -1,6 +1,5 @@
 import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
-import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {NeonDeviceBox} from "./instruments/NeonDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
 import {TubularDeviceBox} from "./instruments/TubularDeviceBox"
@@ -62,7 +61,6 @@ export const DeviceDefinitions = [
     DeviceInterfaceKnobBox,
     ModularDeviceBox,
     MasteringDeviceBox,
-    VaporisateurDeviceBox,
     MIDIOutputDeviceBox,
     MIDIOutputBox,
     MIDIOutputParameterBox,

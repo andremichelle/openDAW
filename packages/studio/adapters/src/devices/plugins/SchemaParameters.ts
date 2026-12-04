@@ -1,6 +1,7 @@
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {
     clamp,
+    int,
     isAbsent,
     isDefined,
     Option,
@@ -11,6 +12,7 @@ import {
     panic
 } from "@opendaw/lib-std"
 import {
+    ArrayField,
     AnyField,
     BooleanField,
     Constraints,
@@ -20,6 +22,7 @@ import {
     Float32Field,
     Int32Field,
     ObjectField,
+    ParameterReset,
     ParameterSchema,
     PointerRules,
     PrimitiveField,
@@ -87,14 +90,19 @@ export namespace SchemaParameters {
     }
 
     const collect = (record: Readonly<Record<string, Field>>, schemas: FieldRecord<PointerTypes>,
-                     prefix: string): ReadonlyArray<Description> =>
+                     prefix: string, element?: int): ReadonlyArray<Description> =>
         Object.entries(schemas).flatMap(([key, schema]) => {
             const field = record[key]
             if (isAbsent(field) || schema.type === "reserved") {return []}
             if (schema.type === "object" && field instanceof ObjectField) {
-                return collect(field.record(), schema.class.fields, `${prefix}${displayName(schema.name)} `)
+                return collect(field.record(), schema.class.fields, `${prefix}${displayName(schema.name)} `, element)
             }
-            return descriptionOf(field, schema, prefix).mapOr(description => [description], [])
+            if (schema.type === "array" && schema.element.type === "object" && field instanceof ArrayField) {
+                const element = schema.element
+                return field.fields().flatMap((entry, index) => entry instanceof ObjectField
+                    ? collect(entry.record(), element.class.fields, `${prefix}${displayName(schema.name)} ${index + 1} `, index) : [])
+            }
+            return descriptionOf(field, schema, prefix, element).mapOr(description => [description], [])
         })
 
     const displayName = (name: string): string => Strings.hyphenToCamelCase(name)
@@ -118,10 +126,25 @@ export namespace SchemaParameters {
         }
     }
 
-    const descriptionOf = (field: Field, schema: Described, prefix: string): Option<Description> => {
+    // a list element's own reset, "-Infinity" read as the number
+    const resetOf = (parameter: Optional<ParameterSchema>, element: Optional<int>): Optional<ParameterReset> => {
+        const reset = parameter?.reset
+        return isResetList(reset) ? reset[element ?? 0] : reset
+    }
+
+    const isResetList = (reset: Optional<ParameterReset | ReadonlyArray<ParameterReset>>): reset is ReadonlyArray<ParameterReset> =>
+        Array.isArray(reset)
+
+    const numberReset = (reset: Optional<ParameterReset>): Optional<number> =>
+        reset === "-Infinity" ? Number.NEGATIVE_INFINITY : typeof reset === "number" ? reset : undefined
+
+    const descriptionOf = (field: Field, schema: Described, prefix: string, element?: int): Option<Description> => {
         if (field.deprecated) {return Option.None}
+        if ((schema.type === "boolean" || schema.type === "int32" || schema.type === "float32") && schema.parameter?.omit === true) {
+            return Option.None
+        }
         if (schema.type === "boolean" && field instanceof BooleanField && automatable(schema.pointerRules)) {
-            const reset = schema.parameter?.reset
+            const reset = resetOf(schema.parameter, element)
             const labels = schema.parameter?.labels
             if (isDefined(labels) && labels.length !== 2) {return panic(`'${schema.name}': a boolean takes 2 labels, off and on`)}
             const stringMapping = isDefined(labels) ? StringMapping.values("", [false, true], [...labels]) : StringMapping.bool
@@ -134,7 +157,7 @@ export namespace SchemaParameters {
             return floatMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: floatFormat(schema.constraints, schema.unit, parameter),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
-                reset: typeof parameter?.reset === "number" ? parameter.reset : undefined
+                reset: numberReset(resetOf(parameter, element))
             }))
         }
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
@@ -143,9 +166,9 @@ export namespace SchemaParameters {
                 return panic(`'${schema.name}': the format '${parameter.format}' is for floats`)
             }
             return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
-                type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping),
+                type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping, schema.constraints),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor,
-                reset: typeof parameter?.reset === "number" ? parameter.reset : undefined
+                reset: numberReset(resetOf(parameter, element))
             }))
         }
         return Option.None
@@ -207,9 +230,16 @@ export namespace SchemaParameters {
         }
     }
 
-    const intFormat = (unit: string, parameter: Optional<ParameterSchema>, mapping: ValueMapping<number>): StringMapping<number> => {
+    const intFormat = (unit: string, parameter: Optional<ParameterSchema>, mapping: ValueMapping<number>,
+                       constraints: Int32Field["constraints"]): StringMapping<number> => {
         if (parameter?.format === "note") {return Note}
-        if (isDefined(parameter) && isDefined(parameter.labels)) {return StringMapping.indices(parameter.unit ?? unit, parameter.labels)}
+        if (isDefined(parameter) && isDefined(parameter.labels)) {
+            // labels of a value list name its values in order (a filter order of 1 to 4 poles shown as 12 to 48 dB)
+            const kind = Constraints.int32Kind(constraints)
+            return kind.type === "values" && kind.values.length === parameter.labels.length
+                ? StringMapping.values(parameter.unit ?? unit, [...kind.values], [...parameter.labels])
+                : StringMapping.indices(parameter.unit ?? unit, parameter.labels)
+        }
         if (isDefined(parameter) && (isDefined(parameter.off) || isDefined(parameter.offset))) {
             return offFormat(parameter.unit ?? unit, parameter.off, parameter.offset ?? 0, mapping.y(0.0), mapping.y(1.0))
         }

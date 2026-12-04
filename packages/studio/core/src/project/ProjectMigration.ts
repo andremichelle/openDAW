@@ -15,7 +15,6 @@ import {
     TimelineBox,
     ValueEventBox,
     ValueEventCollectionBox,
-    VaporisateurDeviceBox,
     WclapDeviceBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
@@ -41,7 +40,6 @@ import {
     migrateValueEventCollection,
     migrateUndefinedTracks,
     migrateUnsatisfiedMandatory,
-    migrateVaporisateurDeviceBox,
     migrateWarpMarkers,
     migrateWclapState,
     migrateZeitgeistDeviceBox,
@@ -124,7 +122,6 @@ export class ProjectMigration {
             visitNoteEventChanceBox: (box: NoteEventChanceBox) => migrateDefaultNoteFeature(boxGraph, box),
             visitNoteEventRepeatBox: (box: NoteEventRepeatBox) => migrateDefaultNoteFeature(boxGraph, box),
             visitAudioUnitBox: (box: AudioUnitBox) => migrateAudioUnitBox(boxGraph, box),
-            visitVaporisateurDeviceBox: (box: VaporisateurDeviceBox) => migrateVaporisateurDeviceBox(boxGraph, box),
             visitValueEventCollectionBox: (box: ValueEventCollectionBox) => migrateValueEventCollection(boxGraph, box),
             visitWclapDeviceBox: (box: WclapDeviceBox) => migrateWclapState(boxGraph, box),
             visitWclapInstrumentBox: (box: WclapInstrumentBox) => migrateWclapState(boxGraph, box)

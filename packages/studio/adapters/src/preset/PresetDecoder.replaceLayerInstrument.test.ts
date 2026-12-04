@@ -1,13 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {IconSymbol, AudioUnitType} from "@opendaw/studio-enums"
-import {
-    AudioUnitBox,
-    InstrumentCompositeBox,
-    InstrumentCompositeCellBox,
-    NeonDeviceBox,
-    VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioUnitBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NeonDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
 import {PresetEncoder} from "./PresetEncoder"
@@ -88,7 +82,7 @@ describe("PresetDecoder.replaceLayerInstrument", () => {
             .toStrictEqual([0, -6.0])
         expect(layers[0].audioEffects.pointerHub.incoming().map(pointer => pointer.box), "the layer keeps its effects")
             .toStrictEqual([layerDelay])
-        expect(instrumentOf(layers[1])[0]).toBeInstanceOf(VaporisateurDeviceBox)
+        expect(instrumentOf(layers[1])[0]).toBeInstanceOf(InstrumentDeviceSchemaBox)
         expect(boxGraph.boxes().filter(box => box instanceof AudioUnitBox).length, "no preset unit is grafted in")
             .toBe(2)
         expect(boxGraph.boxes().filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")), "the preset's unit effects stay out")

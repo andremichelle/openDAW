@@ -14,8 +14,7 @@ import {
     NoteEventCollectionBox,
     NoteRegionBox,
     PlayfieldDeviceBox,
-    TrackBox,
-    VaporisateurDeviceBox
+    TrackBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
@@ -63,7 +62,7 @@ describe("wrap an instrument into a Composite", () => {
         const {api, boxGraph, boxAdapters} = project
         const {audioUnitBox, synth, pitch, delayA, delayB, lane} = project.editing.modify(() => {
             const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Vaporisateur)
-            const synth = instrumentBox as VaporisateurDeviceBox
+            const synth = instrumentBox as InstrumentDeviceSchemaBox
             const pitch = api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Pitch)
             const delayA = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox
             const delayB = api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay) as EffectDeviceSchemaBox

@@ -50,6 +50,8 @@ export namespace PluginDevices {
                 const apply = <T extends PrimitiveValues>(primitive: PrimitiveField<T, PointerTypes>, typed: T): void =>
                     init ? primitive.setInitValue(typed) : primitive.setValue(typed)
                 if ((field instanceof Int32Field || field instanceof Float32Field) && typeof next === "number") {return apply(field, next)}
+                // JSON writes no infinity, a silent decibel value is the string "-Infinity"
+                if (field instanceof Float32Field && next === "-Infinity") {return apply(field, Number.NEGATIVE_INFINITY)}
                 if (field instanceof BooleanField && typeof next === "boolean") {return apply(field, next)}
                 if (field instanceof StringField && typeof next === "string") {return apply(field, next)}
                 return panic(`${box.name}: '${path}' takes no ${typeof next}`)

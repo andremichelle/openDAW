@@ -3,8 +3,8 @@
 // script's documented `reset()` (TS: called on the discontinuous block) was never called.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, SpielwerkDeviceBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, SpielwerkDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -54,7 +54,7 @@ const setupWerkstatt = async (code: string) => {
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const werkstatt = WerkstattDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)

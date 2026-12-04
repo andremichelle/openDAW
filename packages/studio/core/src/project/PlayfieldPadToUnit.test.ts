@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {IndexedBox, DeviceFields, PointerField, Float32Field} from "@opendaw/lib-box"
+import {IndexedBox, DeviceFields, PointerField, Float32Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     AudioUnitBoxAdapter,
     InstrumentFactories,
@@ -16,8 +16,7 @@ import {
     NoteEventCollectionBox,
     NoteRegionBox,
     PlayfieldDeviceBox,
-    TrackBox,
-    VaporisateurDeviceBox
+    TrackBox
 } from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
@@ -102,7 +101,7 @@ describe("PlayfieldPadToUnit", () => {
         expect(units(project).indexOf(unit)).toBe(units(project).indexOf(audioUnitBox) + 1)
         expect(cellBox.isAttached()).toBe(false)
         expect(playfield.pads.pointerHub.incoming()).toHaveLength(0)
-        expect(isInstanceOf(unit.input.pointerHub.incoming()[0].box, VaporisateurDeviceBox)).toBe(true)
+        expect(isInstanceOf(unit.input.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true)
         expect(delay.host.targetVertex.unwrap().address.toString()).toBe(unit.audioEffects.address.toString())
         expect([unit.volume.getValue(), unit.panning.getValue(), unit.mute.getValue()]).toEqual([-6, 0.25, true])
         expect(gainLane.tracks.targetVertex.unwrap().box).toBe(unit)
@@ -163,7 +162,7 @@ describe("PlayfieldPadToUnit", () => {
         const before = noteTracks().length
         const pad = editing.modify(() => api.pasteAudioUnitAsPad(playfield, 38, entry.data).result().cellBox).unwrap()
         expect(pad.index.getValue()).toBe(38)
-        expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, VaporisateurDeviceBox)).toBe(true)
+        expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true)
         expect(noteTracks()).toHaveLength(before + 1)
         const added = noteTracks().at(-1)
         const region = asInstanceOf(added?.regions.pointerHub.incoming()[0].box, NoteRegionBox)

@@ -30,7 +30,6 @@ import {
     SamplerZoneBox,
     SoundfontFileBox,
     TapeDeviceBox,
-    VaporisateurDeviceBox,
     NoopInstrumentBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
@@ -115,10 +114,7 @@ import {
     ScriptSample,
     SoundfontFile,
     Tape,
-    Vaporisateur,
-    VaporisateurLFO,
-    VaporisateurNoise,
-    VaporisateurOscillator, UnsupportedInstrument
+    UnsupportedInstrument
 } from "../../Api"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
@@ -138,7 +134,7 @@ import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
-    | VaporisateurImpl | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
+    | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
     | GuitarImpl
     | OpenDrumKickImpl | OpenDrumSnareImpl | OpenDrumClapImpl | OpenDrumTomImpl | OpenDrumRimImpl | OpenDrumHatImpl
     | OpenDrumShakerImpl | OpenDrumCymbalImpl | OpenDrumBellImpl | OpenDrumPercImpl
@@ -152,45 +148,6 @@ export class UnsupportedInstrumentImpl extends InstrumentFacade<UnsupportedInstr
     constructor(context: Context, box: UnsupportedInstrumentBox) {
         super(context, box)
         this.key = box instanceof WclapInstrumentBox ? "WebCLAP" : "Noop"
-    }
-}
-
-export class VaporisateurImpl extends InstrumentFacade<VaporisateurDeviceBox> implements Vaporisateur {
-    readonly key = "Vaporisateur" as const
-    declare cutoff: float
-    declare resonance: float
-    declare filterOrder: 1 | 2 | 3 | 4
-    declare filterEnvelope: bipolar
-    declare filterKeyboard: bipolar
-    declare attack: float
-    declare decay: float
-    declare sustain: unitValue
-    declare release: float
-    declare voicingMode: VoicingMode
-    declare glideTime: unitValue
-    declare unisonCount: 1 | 3 | 5
-    declare unisonDetune: float
-    declare unisonStereo: unitValue
-    declare readonly lfo: VaporisateurLFO
-    declare readonly oscillators: ReadonlyArray<VaporisateurOscillator>
-    declare readonly noise: VaporisateurNoise
-
-    constructor(context: Context, box: VaporisateurDeviceBox) {
-        super(context, box)
-        this.bind({
-            cutoff: box.cutoff, resonance: box.resonance, filterOrder: box.filterOrder,
-            filterEnvelope: box.filterEnvelope, filterKeyboard: box.filterKeyboard,
-            attack: box.attack, decay: box.decay, sustain: box.sustain, release: box.release,
-            voicingMode: box.voicingMode, glideTime: box.glideTime, unisonCount: box.unisonCount,
-            unisonDetune: box.unisonDetune, unisonStereo: box.unisonStereo,
-            lfo: {
-                waveform: box.lfo.waveform, rate: box.lfo.rate, sync: box.lfo.sync,
-                targetTune: box.lfo.targetTune, targetCutoff: box.lfo.targetCutoff, targetVolume: box.lfo.targetVolume
-            },
-            oscillators: box.oscillators.fields().map(osc =>
-                ({waveform: osc.waveform, volume: osc.volume, octave: osc.octave, tune: osc.tune})),
-            noise: {attack: box.noise.attack, hold: box.noise.hold, release: box.noise.release, volume: box.noise.volume}
-        })
     }
 }
 
@@ -1404,7 +1361,6 @@ export namespace InstrumentImpls {
             const plugin = PluginInstrumentImpls.create(context, box)
             if (plugin.nonEmpty()) {return plugin.unwrap()}
         }
-        if (box instanceof VaporisateurDeviceBox) {return new VaporisateurImpl(context, box)}
         if (box instanceof PlayfieldDeviceBox) {return new PlayfieldImpl(context, box)}
         if (box instanceof SamplerDeviceBox) {return new SamplerImpl(context, box)}
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}

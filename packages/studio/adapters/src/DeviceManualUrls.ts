@@ -22,7 +22,6 @@ export namespace DeviceManualUrls {
     export const Sampler = "manuals/devices/instruments/sampler"
     export const Playfield = "manuals/devices/instruments/playfield"
     export const InstrumentComposite = "manuals/devices/instruments/composite"
-    export const Vaporisateur = "manuals/devices/instruments/vaporisateur"
     export const Neon = "manuals/devices/instruments/neon"
     export const Tubular = "manuals/devices/instruments/tubular"
     export const Surgeon = "manuals/devices/instruments/surgeon"

@@ -21,7 +21,6 @@ import {
     PlayfieldDeviceBox,
     SamplerDeviceBox,
     TapeDeviceBox,
-    VaporisateurDeviceBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
 
@@ -31,7 +30,6 @@ export type InstrumentBox =
     | InstrumentDeviceSchemaBox
     | GuitarDeviceBox
     | TapeDeviceBox
-    | VaporisateurDeviceBox
     | NeonDeviceBox
     | WclapInstrumentBox
     | TubularDeviceBox

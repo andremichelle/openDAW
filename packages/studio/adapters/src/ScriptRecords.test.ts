@@ -1,11 +1,12 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
 import {BoxEditing} from "@opendaw/lib-box"
-import {AudioUnitBox, ScriptRecordBox, ScriptValueBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, ScriptRecordBox, ScriptValueBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "./project/ProjectSkeleton"
 import {ScriptCompiler} from "./ScriptCompiler"
 import {ScriptDeclaration} from "./ScriptDeclaration"
 import {ScriptRecords} from "./ScriptRecords"
+import {PluginDevices} from "./plugins/PluginDevices"
 
 const CONFIG: ScriptCompiler.Config = {headerTag: "werkstatt", registryName: "werkstattProcessors", functionName: "werkstatt"}
 const PROCESSOR = "class Processor { process() {} }"
@@ -20,7 +21,7 @@ const setup = () => {
             box.collection.refer(rootBox.audioUnits)
             box.output.refer(primaryAudioBusBox.input)
         })
-        VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         return WerkstattDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.audioEffects))
     }).unwrap("device")
     const compiler = ScriptCompiler.create(CONFIG)

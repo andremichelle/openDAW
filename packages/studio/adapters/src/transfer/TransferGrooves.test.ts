@@ -7,8 +7,7 @@ import {
     GrooveFunctionBox,
     GrooveShuffleBox,
     GrooveStackBox,
-    GrooveStackEntryBox,
-    VaporisateurDeviceBox
+    GrooveStackEntryBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -47,7 +46,7 @@ const createUnit = (skeleton: ProjectSkeleton, groove?: (skeleton: ProjectSkelet
         box.index.setValue(1)
     })
     audioUnit.capture.refer(CaptureMidiBox.create(boxGraph, UUID.generate()))
-    VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => {
+    PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
         box.label.setValue("Vapo")
         box.host.refer(audioUnit.input)
     })

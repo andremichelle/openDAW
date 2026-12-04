@@ -49,6 +49,8 @@ export type PointerFieldSchema<E extends PointerTypes> = {
     script?: string // the name a script reaches the pointer by, when it differs from the field name
 }
 // what a field's constraints cannot say about it as a parameter (automation, knobs, menus): the rest derives from them
+export type ParameterReset = float | boolean | "-Infinity"
+
 export type ParameterSchema = {
     readonly name?: string // the display name, else the field name
     readonly curve?: { readonly type: "power", readonly exponent: number } | { readonly type: "center", readonly center: number }
@@ -61,7 +63,11 @@ export type ParameterSchema = {
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
-    readonly reset?: float | boolean // what Reset restores, when it is not the field's default (a band's own frequency)
+    // what Reset restores, when it is not the field's default (a band's own frequency), one per element of a list of
+    // objects (Vaporisateur's oscillators), "-Infinity" for a silent decibel value JSON cannot write
+    readonly reset?: ParameterReset | ReadonlyArray<ParameterReset>
+    // no parameter of an automatable field, as the device had none (Vaporisateur's LFO sync)
+    readonly omit?: true
     readonly unit?: string // the unit shown, when it differs from the field's
     readonly description?: string // the doc text of the generated script and SDK declarations
     readonly script?: string // the name a script reaches the field by, when the field's own is taken ("key")
@@ -79,7 +85,7 @@ export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {
 // constraints: "decibel" is the default decibel mapping decibel(-72.0, -12.0, 0.0), see lib-std value-mapping
 export type Float32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "float32"
-    value?: float
+    value?: float | "-Infinity" // the string for a silent decibel default, JSON writes no infinity
     unit: string
     constraints: Constraints.Float32
     script?: false // scripts do not reach the field (a migration's version)

@@ -7,8 +7,7 @@ import {
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
-    ValueRegionBox,
-    VaporisateurDeviceBox
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -28,7 +27,7 @@ const buildLegacyPreset = (): ArrayBuffer => {
     boxGraph.beginTransaction()
     const capture = CaptureMidiBox.create(boxGraph, UUID.generate())
     const unit = AudioUnitFactory.create(source, AudioUnitType.Instrument, Option.wrap(capture))
-    VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const arp = PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
         box.index.setValue(0)

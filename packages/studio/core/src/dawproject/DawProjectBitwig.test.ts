@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import {asDefined, asInstanceOf, Class, isInstanceOf, Option} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {ClapPreset, FileReferenceSchema} from "@opendaw/lib-dawproject"
 import {PPQN} from "@opendaw/lib-dsp"
 import {
@@ -15,7 +15,6 @@ import {
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox,
-    VaporisateurDeviceBox,
     WarpMarkerBox,
     WclapInstrumentBox,
     WclapParameterBox
@@ -121,7 +120,7 @@ describe("importing Bitwig Studio projects", () => {
     it("replaces a CLAP plugin with an instrument when no WebCLAP is known (#563)", async () => {
         const {skeleton, issues} = await importFile("bitwig-clap.dawproject")
         expect(boxesOf(skeleton, WclapInstrumentBox)).toHaveLength(0)
-        expect(boxesOf(skeleton, VaporisateurDeviceBox)).toHaveLength(3)
+        expect(boxesOf(skeleton, InstrumentDeviceSchemaBox)).toHaveLength(3)
         expect(issues).toContain("'Surge XT' on 'Surge XT \"Kick - Classic\"' is not available in openDAW and was replaced.")
     })
 

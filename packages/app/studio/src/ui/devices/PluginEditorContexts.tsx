@@ -157,12 +157,14 @@ export namespace PluginEditorContexts {
                         activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
                     }
                     const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
-                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string }>) => (
+                                                                  values: ReadonlyArray<{ value: T, label: string, tooltip?: string, icon?: string }>) => (
                         <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model} className={options?.className}
-                                    elements={values.map(({value, label, tooltip}) => ({value, tooltip, element: (<span>{label}</span>)}))}/>
+                                    elements={values.map(({value, label, tooltip, icon}) => ({
+                                        value, tooltip, element: isDefined(icon) ? <Icon symbol={IconSymbol.fromName(icon)}/> : (<span>{label}</span>)
+                                    }))}/>
                     )
-                    const booleans = choices.flatMap(({value, label, tooltip}) => typeof value === "boolean" ? [{value, label, tooltip}] : [])
-                    const numbers = choices.flatMap(({value, label, tooltip}) => typeof value === "number" ? [{value, label, tooltip}] : [])
+                    const booleans = choices.flatMap(({value, label, tooltip, icon}) => typeof value === "boolean" ? [{value, label, tooltip, icon}] : [])
+                    const numbers = choices.flatMap(({value, label, tooltip, icon}) => typeof value === "number" ? [{value, label, tooltip, icon}] : [])
                     if (target instanceof AutomatableParameterFieldAdapter) {
                         return isBooleanParameter(target)
                             ? radio(EditWrapper.forAutomatableParameter(editing, target), booleans)
@@ -460,6 +462,7 @@ export namespace PluginEditorContexts {
                     return (isDefined(opacity) ? color.opacity(opacity) : color).toString()
                 },
                 display: opacity => DisplayPaint.strokeStyle(opacity),
+                displayFill: () => DisplayPaint.fillStyle(),
                 grid: opacity => DisplayPaint.gridStyle(opacity),
                 font: (size, weight) => `${weight === true ? "bold " : typeof weight === "number" ? `${weight} ` : ""}${size}px ${Fonts.Rubik["font-family"]}, sans-serif`
             },

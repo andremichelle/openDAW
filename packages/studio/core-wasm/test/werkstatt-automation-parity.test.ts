@@ -7,8 +7,8 @@
 import {describe, expect, it} from "vitest"
 import {UUID, ValueMapping} from "@opendaw/lib-std"
 import {Interpolation} from "@opendaw/lib-dsp"
-import {AudioUnitBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, VaporisateurDeviceBox, TrackBox, WerkstattDeviceBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox, TrackBox, WerkstattDeviceBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
+import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {maxDiff} from "./helpers/render-harness"
@@ -45,7 +45,7 @@ describe("werkstatt automation parity", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)) // silent, wires the chain
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input)) // silent, wires the chain
         werkstatt = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
