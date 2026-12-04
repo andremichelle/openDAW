@@ -1,10 +1,9 @@
 import css from "./MenuButton.sass?inline"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {MenuItem} from "@opendaw/studio-core"
-import {Menu} from "@/ui/components/Menu.tsx"
-import {Color, getOrProvide, isDefined, Option, Procedure, ValueOrProvider} from "@opendaw/lib-std"
-import {Layers} from "@/ui/surface/Layers.tsx"
-import {AnimationFrame, Html} from "@opendaw/lib-dom"
+import {Color, getOrProvide, isDefined, Procedure, ValueOrProvider} from "@opendaw/lib-std"
+import {Html} from "@opendaw/lib-dom"
+import {MenuToggle} from "@/ui/components/MenuToggle"
 
 const className = Html.adoptStyleSheet(css, "MenuButton")
 
@@ -31,38 +30,14 @@ type Construct = {
 export const MenuButton =
     ({root, onInit, style, appearance, horizontal, stretch, pointer, groupId, className: externalClassName}: Construct,
      children: JsxValue) => {
-        let current: Option<Menu> = Option.None
-        let touchDown = false
         const button: HTMLButtonElement = (
             <button onInit={onInit}
                     className={Html.buildClassList(className,
                         appearance?.framed && "framed", appearance?.tinyTriangle && "tiny-triangle",
                         stretch && "stretch", pointer && "pointer", externalClassName)}
-                    onpointerdown={(event: PointerEvent) => {
-                        touchDown = event.pointerType === "touch"
-                        if (touchDown) {return} // iOS focuses on the compat mousedown after release, blurring the menu away
-                        if (event.ctrlKey || !root.hasChildren) {return}
-                        event.stopPropagation()
-                        toggle()
-                    }}
-                    onclick={(event: MouseEvent) => {
-                        if (!touchDown) {return}
-                        touchDown = false
-                        if (!root.hasChildren) {return}
-                        event.stopPropagation()
-                        toggle()
-                    }}
-                    onpointerenter={(event: PointerEvent) => {
-                        if (event.pointerType === "touch") {return}
-                        const focus = button.ownerDocument.activeElement
-                        if (focus instanceof HTMLElement
-                            && focus.getAttribute("data-menu-group-id") === groupId) {
-                            Html.unfocus(focus.ownerDocument.defaultView ?? window)
-                            toggle()
-                        }
-                    }}
                     title={getOrProvide(appearance?.tooltip) ?? ""}>{children}</button>
         )
+        MenuToggle.install(button, root, {horizontal, groupId})
         if (isDefined(appearance?.color)) {
             button.style.setProperty("--color", appearance.color.toString())
         }
@@ -71,25 +46,6 @@ export const MenuButton =
         }
         if (isDefined(style)) {
             Object.assign(button.style, style)
-        }
-        const toggle = () => {
-            current = current.match({
-                none: () => {
-                    button.classList.add("active")
-                    const rect = button.getBoundingClientRect()
-                    const menu = Menu.create(root, groupId)
-                    menu.moveTo(rect[horizontal ?? "left"], rect.bottom + Menu.Padding)
-                    menu.attach(Layers.get(button).flyout)
-                    menu.own({terminate: toggle})
-                    menu.own(AnimationFrame.add(() => {if (!button.isConnected) {menu.terminate()}}))
-                    return Option.wrap(menu)
-                },
-                some: menu => {
-                    button.classList.remove("active")
-                    menu.terminate()
-                    return Option.None
-                }
-            })
         }
         return button
     }

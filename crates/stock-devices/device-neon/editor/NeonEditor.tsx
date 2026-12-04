@@ -34,7 +34,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         return (
             <div className="cell">
                 <h5>{title}</h5>
-                {ui.parameterDrag(parameter, <div className="wave-frame">{WaveDisplay(context, parameter, offValue)}</div>)}
+                {ui.parameter(<div className="wave-frame">{WaveDisplay(context, parameter, offValue)}</div>, parameter)}
                 {name}
             </div>
         )

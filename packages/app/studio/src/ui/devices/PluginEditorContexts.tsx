@@ -22,7 +22,7 @@ import {
     Terminator,
     UUID
 } from "@opendaw/lib-std"
-import {Clipboard, deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
+import {Clipboard, deferNextFrame, Events, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
     BooleanField,
@@ -72,6 +72,7 @@ import {ValueLabel} from "@/ui/devices/ValueLabel"
 import {NumberInput} from "@/ui/components/NumberInput"
 import {Checkbox} from "@/ui/components/Checkbox"
 import {MenuButton} from "@/ui/components/MenuButton"
+import {MenuToggle} from "@/ui/components/MenuToggle"
 import {Menu} from "@/ui/components/Menu"
 import {Layers} from "@/ui/surface/Layers"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -186,6 +187,10 @@ export namespace PluginEditorContexts {
             lifecycle.own(observe(show))
             show()
             return (<MenuButton root={root} appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>)
+        }
+        const flipOnClick = (element: HTMLElement, parameter: AutomatableParameterFieldAdapter<boolean>): HTMLElement => {
+            lifecycle.own(Events.subscribe(element, "click", () => editing.modify(() => parameter.setValue(!parameter.getValue()))))
+            return element
         }
         const styled = (element: HTMLElement): HTMLElement => {
             element.classList.add(valueClass)
@@ -432,18 +437,23 @@ export namespace PluginEditorContexts {
                                     : options?.colored === false ? undefined : {color: Colors.gray, activeColor: Colors.bright}}
                                 pointer={options?.pointer === true} stretch={options?.stretch}>{label}</MenuButton>
                 ),
-                parameterDrag: (parameterProxy, element, options) => {
-                    const parameter = numberOf(parameterProxy)
-                    return (
-                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                           tracks={unit().tracks} parameter={parameter}>
+                parameter: (element, parameterProxy, options) => {
+                    const parameter = parameterOf(parameterProxy)
+                    const changing: HTMLElement = options?.change === false ? element
+                        : isBooleanParameter(parameter) ? flipOnClick(element, parameter) : (
                             <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}
-                                                       supressValueFlyout={options?.flyout === false}>
+                                                       supressValueFlyout={options?.flyout === false} options={options?.guide}>
                                 {element}
                             </RelativeUnitValueDragging>
-                        </AutomationControl>
+                        )
+                    return options?.automation === false ? changing : (
+                        <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
+                                           tracks={unit().tracks} parameter={parameter} offset={options?.offset}>{changing}</AutomationControl>
                     )
                 },
+                choice: (element, target, value) => Events.subscribe(element, "click",
+                    () => editing.modify(() => target.setValue(value))),
+                menu: (element, entries) => MenuToggle.install(element, PluginEditorMenus.rootOf(entries, shortcutOf)),
                 floatingInput: (anchor, value, options) => {
                     const rect = anchor.getBoundingClientRect()
                     const resolvers = Promise.withResolvers<string>()
@@ -453,10 +463,6 @@ export namespace PluginEditorContexts {
                                            unit={options?.unit} numeric={options?.numeric} resolvers={resolvers}/>)
                     return resolvers.promise
                 },
-                automation: (parameter, element, options) => (
-                    <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameterOf(parameter)} offset={options?.offset}>{element}</AutomationControl>
-                ),
                 valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
                 automationEntries: parameterProxy => {
                     const parameter = parameterOf(parameterProxy)

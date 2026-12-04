@@ -19,10 +19,10 @@ export default (context: PluginEditorContext): HTMLElement => {
         <div className={className}>
             <div className="controls">
                 <div className="waveform">
-                    {ui.automation(waveform, ui.radioGroup(waveform, [
+                    {ui.parameter(ui.radioGroup(waveform, [
                         {value: 0, label: "Sawtooth", icon: "Sawtooth"},
                         {value: 1, label: "Square", icon: "Square"}
-                    ], {framed: false, landscape: true, activeColor: "orange"}))}
+                    ], {framed: false, landscape: true, activeColor: "orange"}), waveform, {change: false})}
                 </div>
                 {knob("tuning", {snap: {threshold: 0.5}})}
                 {knob("cutoff")}

@@ -333,9 +333,22 @@ export namespace PluginEditorContext {
                        readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
                        readonly tooltip?: string, readonly stretch?: boolean
                    }): HTMLElement
-        // dragging the plugin's own element changes the parameter, with its automation menu and the value flyout
-        parameterDrag(parameter: Parameter<number>, element: HTMLElement,
-                      options?: { readonly flyout?: boolean }): HTMLElement
+        // the plugin's own element changes the parameter: a number by dragging, the wheel and typing after a double click,
+        // a boolean by a click, with the value flyout and the automation and MIDI learn menu, returned wrapped
+        parameter(element: HTMLElement, parameter: Parameter<number> | Parameter<boolean>, options?: {
+            // false leaves the value to the plugin, only the menu stays
+            readonly change?: boolean
+            readonly flyout?: boolean
+            // false leaves out the automation and MIDI learn menu
+            readonly automation?: boolean
+            readonly guide?: ValueGuide.Options
+            // the automation frame drawn that many px outside the element
+            readonly offset?: number
+        }): HTMLElement
+        // a click on the plugin's element sets `value` in one edit
+        choice<T extends number | boolean>(element: HTMLElement, target: Parameter<T> | Value<T>, value: T): Subscription
+        // a press on the plugin's element opens the menu of `entries` below it, another press closes it
+        menu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): Subscription
         // the studio's floating text input at `anchor` (or at `at`, where a pointer is), resolves with the typed text,
         // rejects when cancelled
         floatingInput(anchor: HTMLElement, value: string, options?: {
@@ -343,9 +356,6 @@ export namespace PluginEditorContext {
         }): Promise<string>
         // Create Automation, or Remove Automation when it has a track, for the plugin's own menus
         automationEntries(parameter: Parameter<number> | Parameter<boolean>): ReadonlyArray<MenuEntry>
-        // the parameter's automation and MIDI learn menu on any element
-        automation(parameter: Parameter<number> | Parameter<boolean>,
-                   element: HTMLElement, options?: { readonly offset?: number }): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
         // `exclusive` keeps the menus of the elements around it closed

@@ -114,21 +114,23 @@ and `automation` merge into one `parameter` behaviour with options.
 
 ## 5. The behaviour contract (draft)
 
-`context.ui` keeps only methods that take the plugin's element or open an overlay. Sketch, names to settle:
+`context.ui` keeps only methods that take the plugin's element or open an overlay. Built in phase 2:
 
-1. `parameter(element, parameter, options)`: dragging (relative unit value, guide, Escape cancels), a double click
-   opens the value input, the wheel changes the value when the studio preference allows it, the automation and MIDI
-   learn menu on right click, the value flyout, the control source indicator and the MIDI learn frame (today
-   `RelativeUnitValueDragging` and `AutomationControl`). Options switch parts off (`drag: false` for a label that
-   only shows the menu, `flyout: false`). One gesture is one undo step.
-2. `toggle(element, parameter)`: click flips, menu as above.
-3. `choice(element, target, value)`: click chooses `value` (radio groups, step buttons).
-4. `menu(element, entries)`: a menu below the element on click, `contextMenu(element, entries)` on right click.
-5. `tooltip(element, text)`.
-6. `sampleTarget`, `sampleDrop`, `sampleSource` as today.
-7. Overlays: `openMenu(at, entries)`, `floatingInput(at, value, options)`, `notify`, `dialog`, `window`, with `at`
-   a point in the editor's coordinates.
-8. Shortcuts (`shortcuts.on`) and the clipboard (`clipboard.install`) stay element based, see section 6.5.
+1. `parameter(element, parameter, options)`: a number by dragging (relative unit value, guide, Escape cancels), the
+   value input on a double click and the wheel when the studio preference allows it, a boolean by a click, the value
+   flyout, the automation and MIDI learn menu on right click, the control source indicator and the MIDI learn frame
+   (`RelativeUnitValueDragging` and `AutomationControl`). `change: false` keeps only the menu, `flyout`,
+   `automation`, `guide` and `offset` as named. One gesture is one undo step. It replaced `parameterDrag` and
+   `automation` (eight calls, the same DOM). A boolean needs no `toggle` of its own.
+2. `choice(element, target, value)`: a click sets `value` in one edit (radio groups, step buttons).
+3. `menu(element, entries)`: a press opens the menu below the element, another closes it. MenuButton and `menu`
+   share `MenuToggle`. `contextMenu(element, entries)` on right click as before.
+4. `tooltip(element, text)`.
+5. `sampleTarget`, `sampleDrop`, `sampleSource` as today.
+6. Overlays keep an element as anchor (`openMenu`, `floatingInput`, `notify`): a frame's runtime turns the element
+   into a point in the studio's coordinates before sending, so the contract does not change. `dialog` and `window`
+   as today.
+7. Shortcuts (`shortcuts.on`) and the clipboard (`clipboard.install`) stay element based, see section 6.5.
 
 In the studio's DOM, `parameter` is today's `AutomationControl` plus `RelativeUnitValueDragging` around the element,
 so the stock DOM does not change. In a frame, the runtime handles the pointer events locally and sends `gesture`,

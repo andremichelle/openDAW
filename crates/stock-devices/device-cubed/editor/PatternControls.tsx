@@ -41,9 +41,9 @@ export const PatternControls = ({context, stepRange}: Construct) => {
         <div className={className}>
             <div className="field">
                 <label>Pattern</label>
-                {ui.automation(patternIndex, ui.numberInput(patternIndex, {
+                {ui.parameter(ui.numberInput(patternIndex, {
                     strings: patternIndex.stringMapping, guard: value => clamp(value, 0, CubedPatterns.Count - 1)
-                }), {offset: 2})}
+                }), patternIndex, {change: false, offset: 2})}
             </div>
             <div className="field">
                 {ui.button({icon: "Random"}, onRandomClick, {color: "orange", tooltip: "Random (Shift for options)"})}

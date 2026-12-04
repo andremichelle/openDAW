@@ -142,8 +142,8 @@ export default (context: PluginEditorContext): HTMLElement => {
     ]
     lifecycle.own(chord.catchupAndSubscribe(owner => chordName.textContent =
         owner.getControlledValue() === 0 ? "Chord Track" : `Shape ${owner.getControlledValue()}`))
-    const chordSelector: HTMLElement = ui.automation(chord, ui.menuButton(chordName, chordEntries,
-        {tinyTriangle: true, color: "shadow", tooltip: "Chord source", pointer: true}))
+    const chordSelector: HTMLElement = ui.parameter(ui.menuButton(chordName, chordEntries,
+        {tinyTriangle: true, color: "shadow", tooltip: "Chord source", pointer: true}), chord, {change: false})
     const lengthField: HTMLElement = <div className="field"/>
     replaceChildren(lengthField, <label>Length</label>,
         ui.numberInput(lengthModel, {maxChars: 2, guard: value => clamp(value, 1, GuitarPatterns.StepCount)}))
@@ -152,9 +152,9 @@ export default (context: PluginEditorContext): HTMLElement => {
             <div className="toolbar">
                 <div className="field">
                     <label>{slot.name}</label>
-                    {ui.automation(slot, ui.numberInput(slot, {
+                    {ui.parameter(ui.numberInput(slot, {
                         strings: slot.stringMapping, guard: value => clamp(value, 0, GuitarPatterns.SlotCount - 1)
-                    }))}
+                    }), slot, {change: false})}
                 </div>
                 <div className="field wide menu">
                     {ui.menuButton(patternName, patternEntries, {tinyTriangle: true, color: "dark", pointer: true, stretch: true})}

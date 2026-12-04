@@ -23,7 +23,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     ]
     const waveformSelector = (parameter: PluginEditorContext.Parameter<number>) => [
         <h3>{parameter.name}</h3>,
-        ui.automation(parameter, ui.radioGroup(parameter, Waveforms, {framed: false, className: "small"}))
+        ui.parameter(ui.radioGroup(parameter, Waveforms, {framed: false, className: "small"}), parameter, {change: false})
     ]
     const display = (paint: Func<Displays.Painting, void>, ...observed: ReadonlyArray<PluginEditorContext.Parameter<number>>) => {
         const canvas = ui.canvas(painting => paint(Displays.paintingOf(painting)))

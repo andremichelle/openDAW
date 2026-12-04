@@ -25,10 +25,10 @@ export default ({lifecycle, parameters, ui, edit}: PluginEditorContext): HTMLEle
                 {label}
             </div>
         )
-        return ui.automation(owner, ui.menuButton(value, () => Arrays.create(index => ({
+        return ui.parameter(ui.menuButton(value, () => Arrays.create(index => ({
             label: owner.stringMapping.x(index).value, checked: index === owner.getValue(),
             action: () => edit(() => owner.setValue(index))
-        }), count), {colored: false, pointer: true}))
+        }), count), {colored: false, pointer: true}), owner, {change: false})
     }
     const tuneB = parameter("tuneB")
     const semitoneDetents: ValueGuide.Options = {trackLength: 384,

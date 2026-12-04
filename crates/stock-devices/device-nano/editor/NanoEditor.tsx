@@ -99,8 +99,9 @@ export default (context: PluginEditorContext): HTMLElement => {
             <div className="parameter-stack wide play">
                 <div className="label">Play</div>
                 {row(number("rootKey"))}
-                {ui.automation(parameters.boolean("polyphone"), ui.radioGroup(parameters.boolean("polyphone"),
-                    [{value: false, label: "Mono"}, {value: true, label: "Poly"}], {className: "mode"}))}
+                {ui.parameter(ui.radioGroup(parameters.boolean("polyphone"),
+                    [{value: false, label: "Mono"}, {value: true, label: "Poly"}], {className: "mode"}),
+                    parameters.boolean("polyphone"), {change: false})}
                 <div className="name">Fixed</div>
                 {toggle("fixedPitch")}
                 <div className="name second">Shot</div>
