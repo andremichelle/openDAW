@@ -102,6 +102,20 @@ const proposeDecibels = (): void => old.forEach(parameter => {
     schema.constraints = {min: constraints.min, mid: parameter.valueMapping.y(0.5), max: parameter.valueMapping.y(1.0), scaling: "decibel"}
 })
 proposeDecibels()
+// a linear float the old adapter bent around a centre value (Convolver's pre-delay): the value at the knob's middle
+const proposeCentres = (): void => old.forEach(parameter => {
+    if (!(parameter.field instanceof Float32Field)) {return}
+    const {schema} = fieldSchemaOf(Array.from(parameter.field.address.fieldKeys))
+    const constraints = schema.constraints
+    if (typeof constraints !== "object" || isAbsent(constraints) || Array.isArray(constraints) || constraints.scaling !== "linear") {return}
+    const [min, max, centre] = [parameter.valueMapping.y(0.0), parameter.valueMapping.y(1.0), parameter.valueMapping.y(0.5)]
+    if (!Number.isFinite(centre) || Math.abs(centre - (min + max) / 2) < 1e-9 * Math.max(1, Math.abs(max - min))) {return}
+    const entry = recordOf(schema.parameter ?? null)
+    if (isDefined(entry.curve)) {return}
+    entry.curve = {type: "center", center: Number(centre.toPrecision(12))}
+    schema.parameter = entry
+})
+proposeCentres()
 const propose = (): void => {
     const described = new Map(describeAll().map(description => [keysOf(description.field), description]))
     old.forEach(parameter => {
@@ -182,7 +196,13 @@ const proposeScript = (): void => {
         const doc = docs.get(script)
         const parameter = isDefined(schema.parameter) ? recordOf(schema.parameter) : undefined
         if (script !== name) {
-            if (isDefined(parameter)) {parameter.script = script} else {unmatched.push(`${name}: scripts call it ${script}, only a parameter can rename`)}
+            if (isDefined(parameter)) {
+                parameter.script = script
+            } else if (schema.type === "pointer") {
+                schema.script = script
+            } else {
+                unmatched.push(`${name}: scripts call it ${script}, only a parameter or a pointer can rename`)
+            }
         }
         if (isDefined(doc)) {
             if (isDefined(parameter)) {parameter.description = doc} else {schema.description = doc}

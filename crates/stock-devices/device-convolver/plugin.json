@@ -1,6 +1,7 @@
 {
     "id": "opendaw.convolver",
     "key": "Convolver",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Convolver",
     "icon": "Convolver",
@@ -13,6 +14,7 @@
     ],
     "boxType": "ConvolverDeviceBox",
     "module": "device_convolver.wasm",
+    "editor": "editor.js",
     "workers": [
         "convolver_worker.wasm"
     ]

@@ -62,7 +62,6 @@ import {AudioFxBundlerBox} from "./fx-bundler/AudioFxBundlerBox"
 import {MidiFxBundlerBox} from "./fx-bundler/MidiFxBundlerBox"
 import {FxBundlerMacroBox} from "./fx-bundler/FxBundlerMacroBox"
 import {FxBundlerMappingBox} from "./fx-bundler/FxBundlerMappingBox"
-import {ConvolverDeviceBox} from "./audio-effects/ConvolverDeviceBox"
 import {AudioSinkDeviceBox} from "./audio-effects/AudioSinkDeviceBox"
 
 export const DeviceDefinitions = [
@@ -72,7 +71,6 @@ export const DeviceDefinitions = [
     ModularDeviceBox,
     MasteringDeviceBox,
     DelayDeviceBox,
-    ConvolverDeviceBox,
     RevampDeviceBox,
     VaporisateurDeviceBox,
     MIDIOutputDeviceBox,

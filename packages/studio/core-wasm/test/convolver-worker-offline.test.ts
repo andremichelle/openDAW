@@ -6,12 +6,14 @@
 // that was not waited for never arrives, so a match proves the settle quanta submitted it.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {allFinite, buildEffectProject, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {settleCompensation} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const SAMPLE_RATE = 48000
 const IR_RATE = 44100
@@ -24,13 +26,13 @@ const project = (): BoxGraph =>
             fileBox.endInSeconds.setValue(IR_FRAMES / IR_RATE)
             fileBox.fileName.setValue("ir.wav")
         })
-        return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.wet.setValue(0.0)
-            box.dry.setValue(-100.0)
-            box.normalize.setValue(false) // the gain is unity on both paths, the comparison is about the spectra
-            box.file.refer(file)
+            DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "dry", Float32Field).setValue(-100.0)
+            DeviceFields.typed(box, "normalize", BooleanField).setValue(false) // the gain is unity on both paths, the comparison is about the spectra
+            DeviceFields.typed(box, "file", PointerField).refer(file)
         })
     })
 

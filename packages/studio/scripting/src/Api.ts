@@ -334,27 +334,6 @@ export type AnyMIDIEffect = MIDIEffects[keyof MIDIEffects] | UnsupportedMIDIEffe
 // ---- Audio effects
 
 /**
- * Convolution reverb using an impulse response sample
- * @group Audio Effects
- */
-export interface ConvolverEffect extends AudioEffect {
-    /** Always "Convolver" */
-    readonly key: "Convolver"
-    /** Impulse response sample (null = none) */
-    impulse: Nullable<Sample>
-    /** Wet level in dB (default -3) */
-    wet: float
-    /** Dry level in dB (default 0) */
-    dry: float
-    /** Pre-delay in seconds (0.0 to 0.5, default 0.0) */
-    preDelay: float
-    /** Normalize the impulse response (default true) */
-    normalize: boolean
-    /** Play the impulse response reversed (default false) */
-    reverse: boolean
-}
-
-/**
  * Stereo delay with tempo-synced times
  * @group Audio Effects
  */
@@ -669,8 +648,6 @@ export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundl
  * @group Audio Effects
  */
 export interface AudioEffects extends PluginAudioEffects {
-    /** {@link ConvolverEffect} */
-    "Convolver": ConvolverEffect
     /** {@link DelayEffect} */
     "Delay": DelayEffect
     /** {@link NeuralAmpEffect} */

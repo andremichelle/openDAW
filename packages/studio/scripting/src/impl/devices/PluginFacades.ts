@@ -1,7 +1,10 @@
-import {isDefined, Nullable, panic, Strings} from "@opendaw/lib-std"
+import {isDefined, isNull, Nullable, panic, Strings} from "@opendaw/lib-std"
 import {ArrayField, DeviceSchemaBox, PointerField, PrimitiveField, StringField} from "@opendaw/lib-box"
 import {PluginDevices} from "@opendaw/studio-adapters"
-import {SideChainSource} from "../../Api"
+import {Sample, SideChainSource} from "../../Api"
+import {AudioFileBox} from "@opendaw/studio-boxes"
+import {Accessors} from "../Common"
+import {AudioFiles} from "../AudioFiles"
 import {SideChains} from "./SideChains"
 import {Context} from "../Context"
 import {Fields, FieldSpec} from "../Fields"
@@ -19,9 +22,25 @@ export namespace PluginFacades {
         const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField>> = {}
         Object.entries(box.schema.class.fields).forEach(([key, schema]) => {
             const field = record[key]
+            const pointerName = (): string => schema.type === "pointer" && isDefined(schema.script) ? schema.script : Strings.hyphenToCamelCase(schema.name)
+            if (field instanceof PointerField && PluginDevices.isAudioFile(field) && !COMMON.has(schema.name)) {
+                if (field.deprecated) {return}
+                const name = pointerName()
+                if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
+                Object.defineProperty(target, name, {
+                    enumerable: true,
+                    get: (): Nullable<Sample> => {
+                        const fileBox = Accessors.pointerBox(field, AudioFileBox)
+                        return isNull(fileBox) ? null : AudioFiles.toSample(context, fileBox)
+                    },
+                    set: (sample: Nullable<Sample>) =>
+                        AudioFiles.assign(context, field, () => isNull(sample) ? null : AudioFiles.use(context, sample))
+                })
+                return
+            }
             if (field instanceof PointerField && PluginDevices.isSideChain(field) && !COMMON.has(schema.name)) {
                 if (field.deprecated) {return}
-                const name = Strings.hyphenToCamelCase(schema.name)
+                const name = pointerName()
                 if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 Object.defineProperty(target, name, {
                     enumerable: true,

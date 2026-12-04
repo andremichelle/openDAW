@@ -5,7 +5,6 @@ import {
     AudioFileBox,
     AudioSinkDeviceBox,
     AudioUnitBox,
-    ConvolverDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
@@ -29,7 +28,6 @@ import {
     AudioEffectCompositeEntry,
     AudioEffects,
     AuxAudioUnit,
-    ConvolverEffect,
     DeepPartial,
     DelayEffect,
     FrequencySplitEffect,
@@ -77,7 +75,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 }
 
 export type AnyAudioEffectImpl =
-    | ConvolverEffectImpl
+   
     | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
@@ -91,28 +89,6 @@ export class UnsupportedAudioEffectImpl extends AudioEffectFacade<UnsupportedAud
     constructor(context: Context, box: UnsupportedAudioEffectBox) {
         super(context, box)
         this.key = box instanceof WclapDeviceBox ? "WebCLAP" : box instanceof ModularDeviceBox ? "Modular" : "Unknown"
-    }
-}
-
-export class ConvolverEffectImpl extends AudioEffectFacade<ConvolverDeviceBox> implements ConvolverEffect {
-    readonly key = "Convolver" as const
-    declare wet: float
-    declare dry: float
-    declare preDelay: float
-    declare normalize: boolean
-    declare reverse: boolean
-
-    constructor(context: Context, box: ConvolverDeviceBox) {
-        super(context, box)
-        this.bind({wet: box.wet, dry: box.dry, preDelay: box.preDelay, normalize: box.normalize, reverse: box.reverse})
-    }
-
-    get impulse(): Nullable<Sample> {
-        const fileBox = Accessors.pointerBox(this.box.file, AudioFileBox)
-        return isNull(fileBox) ? null : AudioFiles.toSample(this.context, fileBox)
-    }
-    set impulse(sample: Nullable<Sample>) {
-        AudioFiles.assign(this.context, this.box.file, () => isNull(sample) ? null : AudioFiles.use(this.context, sample))
     }
 }
 
@@ -370,7 +346,6 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
 
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
-        if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}

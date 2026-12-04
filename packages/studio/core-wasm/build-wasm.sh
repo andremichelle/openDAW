@@ -41,7 +41,7 @@ DEVICE_TOOLCHAIN="${DEVICE_TOOLCHAIN:-nightly}"
 # The PIC side-module device crates. A stock plugin with a schema.json is built by @opendaw/stock-plugins instead (its
 # scripts/dsp.ts, the same flags) and must not be listed here. ADD A NEW DEVICE HERE (its crate name) and it is built, size-optimised,
 # and copied to public/ automatically. The wasm artifact basename is the crate name with '-' -> '_'.
-DEVICE_CRATES="device-korpus device-guitar device-cubed device-revamp device-arpeggio device-zeitgeist device-vaporisateur device-neon device-tubular device-surgeon device-opendrum-kick device-opendrum-perc device-opendrum-bell device-opendrum-cymbal device-opendrum-shaker device-opendrum-hat device-opendrum-rim device-opendrum-tom device-opendrum-clap device-opendrum-snare device-nano device-sampler device-delay device-playfield-sample device-werkstatt device-apparat device-spielwerk device-convolver device-soundfont device-neural-amp device-wclap device-wclap-instrument device-wclap-midi"
+DEVICE_CRATES="device-korpus device-guitar device-cubed device-revamp device-arpeggio device-zeitgeist device-vaporisateur device-neon device-tubular device-surgeon device-opendrum-kick device-opendrum-perc device-opendrum-bell device-opendrum-cymbal device-opendrum-shaker device-opendrum-hat device-opendrum-rim device-opendrum-tom device-opendrum-clap device-opendrum-snare device-nano device-sampler device-delay device-playfield-sample device-werkstatt device-apparat device-spielwerk device-soundfont device-neural-amp device-wclap device-wclap-instrument device-wclap-midi"
 
 # The engine keeps its function names until wasm-opt has written them to engine.symbols (crash stacks), then drops them.
 RUSTFLAGS="$SIMD" cargo rustc -p engine --release --target "$TARGET" -- \
@@ -54,7 +54,8 @@ RUSTFLAGS="$SIMD" cargo build -p stretch-wasm --release --target "$TARGET"
 RUSTFLAGS="$SIMD" cargo build -p opendrum-wasm --release --target "$TARGET"
 # Plugin WORKER modules (a manifest's `workers`): standalone like stretch_wasm, they run in a worker, never in the
 # worklet, and are copied next to the device plugins.
-WORKER_CRATES="convolver-worker"
+# a stock plugin with a schema.json brings its workers itself (@opendaw/stock-plugins), none is left here
+WORKER_CRATES=""
 for crate in $WORKER_CRATES; do
   RUSTFLAGS="$SIMD" cargo build -p "$crate" --release --target "$TARGET"
 done

@@ -11,7 +11,6 @@ export namespace DeviceManualUrls {
     // Audio Effects
     export const Sink = "manuals/devices/audio/sink"
     export const Delay = "manuals/devices/audio/delay"
-    export const Convolver = "manuals/devices/audio/convolver"
     export const Revamp = "manuals/devices/audio/revamp"
     export const Modular = "manuals/devices/audio/modular"
     export const NeuralAmp = "manuals/devices/audio/neural-amp"

@@ -3,8 +3,8 @@
 import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
-import type {AnyAudioUnit, SideChainSource} from "../../Api"
-import type {AutotuneEffect, CompressorEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, GateEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, VocoderEffect, WaveshaperEffect} from "../../PluginApi"
+import type {AnyAudioUnit, Sample, SideChainSource} from "../../Api"
+import type {AutotuneEffect, CompressorEffect, ConvolverEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, GateEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, VocoderEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -34,6 +34,16 @@ export class CompressorEffectImpl extends PluginAudioEffectImpl implements Compr
     declare makeup: float
     declare mix: unitValue
     declare sideChain: Nullable<SideChainSource>
+}
+
+export class ConvolverEffectImpl extends PluginAudioEffectImpl implements ConvolverEffect {
+    declare readonly key: "Convolver"
+    declare impulse: Nullable<Sample>
+    declare wet: float
+    declare dry: float
+    declare preDelay: float
+    declare normalize: boolean
+    declare reverse: boolean
 }
 
 export class CorrodeEffectImpl extends PluginAudioEffectImpl implements CorrodeEffect {
@@ -160,7 +170,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -169,6 +179,7 @@ export namespace PluginAudioEffectImpls {
         switch (box.name) {
             case "AutotuneDeviceBox": return Option.wrap(new AutotuneEffectImpl(context, box, "Autotune", audioUnitOf))
             case "CompressorDeviceBox": return Option.wrap(new CompressorEffectImpl(context, box, "Compressor", audioUnitOf))
+            case "ConvolverDeviceBox": return Option.wrap(new ConvolverEffectImpl(context, box, "Convolver", audioUnitOf))
             case "CorrodeDeviceBox": return Option.wrap(new CorrodeEffectImpl(context, box, "Corrode", audioUnitOf))
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "DattorroReverbDeviceBox": return Option.wrap(new DattorroReverbEffectImpl(context, box, "DattorroReverb", audioUnitOf))

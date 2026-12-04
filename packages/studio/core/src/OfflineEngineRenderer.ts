@@ -221,7 +221,7 @@ export class OfflineEngineRenderer {
                 controlFlagsBuffer,
                 project: source.toArrayBuffer(),
                 exportConfiguration: optExportConfiguration.unwrapOrUndefined(),
-                variant: {...engine.attachment, pluginModules: PluginPackages.moduleUrls()},
+                variant: {...engine.attachment, pluginModules: PluginPackages.moduleUrls(), pluginWorkers: PluginPackages.workerUrls()},
                 fetchSample: true,
                 schemas: SchemaRegistry.schemaList(),
                 placeholders: SchemaRegistry.placeholderList()

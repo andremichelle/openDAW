@@ -1,9 +1,9 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, AudioUnitBox, ConvolverDeviceBox, DelayDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RevampDeviceBox, TrackBox, ValueEventCollectionBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, AudioUnitBox, DelayDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RevampDeviceBox, TrackBox, ValueEventCollectionBox, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
 import {AudioData, PPQN, TimeBase} from "@opendaw/lib-dsp"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {Project, OfflineEngineRenderer, DefaultSampleLoader} from "@opendaw/studio-core"
 import type {Peaks} from "@opendaw/lib-fusion"
 import {StudioService} from "@/service/StudioService"
@@ -31,10 +31,10 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
         name: `Convolver ${seconds}s`,
         addToUnit: (boxGraph, unit) => {
             const irFileBox = AudioFileBox.create(boxGraph, uuid, box => box.endInSeconds.setValue(seconds))
-            ConvolverDeviceBox.create(boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(boxGraph, "ConvolverDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.file.refer(irFileBox)
+                DeviceFields.typed(box, "file", PointerField).refer(irFileBox)
             })
         }
     })),

@@ -8,7 +8,6 @@ import {
     MidiFxBundlerBox,
     AudioEffectCompositeCellBox,
     AudioSinkDeviceBox,
-    ConvolverDeviceBox,
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
@@ -28,7 +27,7 @@ export type MIDIEffectBox =
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
-    | ConvolverDeviceBox
+   
     | DelayDeviceBox | EffectDeviceSchemaBox | NeuralAmpDeviceBox | RevampDeviceBox
    
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
@@ -262,7 +261,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Convolver":
-                return ConvolverDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "ConvolverDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

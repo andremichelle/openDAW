@@ -30,4 +30,8 @@ export namespace PluginDevices {
     // a plugin's pointer to the output it listens to (a compressor's key input)
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>
         pointer.pointerType === Pointers.SideChain
+
+    // a plugin's pointer to an audio file (a convolver's impulse response)
+    export const isAudioFile = (pointer: PointerField): pointer is PointerField<Pointers.AudioFile> =>
+        pointer.pointerType === Pointers.AudioFile
 }

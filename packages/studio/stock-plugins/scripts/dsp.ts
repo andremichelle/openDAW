@@ -17,7 +17,7 @@ const PIC_RUSTFLAGS = "-C relocation-model=pic -C target-feature=+simd128 -C lin
 const WASM_OPT_FEATURES = ["--enable-bulk-memory", "--enable-mutable-globals", "--enable-simd", "--enable-sign-ext",
     "--enable-nontrapping-float-to-int", "--enable-multivalue", "--enable-reference-types"]
 
-type Plugin = { readonly crate: string, readonly id: string, readonly module: string }
+type Plugin = { readonly crate: string, readonly id: string, readonly module: string, readonly workers: ReadonlyArray<string> }
 
 // the plugins whose DSP this package builds: every stock plugin with a schema.json, the moved ones
 export const pluginCrates = (): ReadonlyArray<Plugin> => readdirSync(STOCK_DEVICES)
@@ -27,7 +27,8 @@ export const pluginCrates = (): ReadonlyArray<Plugin> => readdirSync(STOCK_DEVIC
         const manifest = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"))
         const crate = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(path.join(folder, "Cargo.toml"), "utf8"))?.[1]
         if (crate === undefined) {throw new Error(`${folder}: no crate name in Cargo.toml`)}
-        return {crate, id: String(manifest.id), module: String(manifest.module)}
+        const workers: ReadonlyArray<string> = Array.isArray(manifest.workers) ? manifest.workers.map(String) : []
+        return {crate, id: String(manifest.id), module: String(manifest.module), workers}
     })
 
 const environment = (): NodeJS.ProcessEnv => ({
@@ -43,11 +44,7 @@ export const buildDsp = (outDir: string = DIST): ReadonlyArray<string> => {
     const env = environment()
     const optimise = hasWasmOpt()
     if (!optimise) {console.warn("wasm-opt not found (brew install binaryen), the plugin modules stay unoptimised")}
-    return plugins.map(({crate, id, module}) => {
-        execFileSync("cargo", ["+nightly", "build", "-p", crate, "--release", "--target", TARGET, "-Zbuild-std=core"],
-            {cwd: CRATES, stdio: "inherit", env: {...env, RUSTFLAGS: PIC_RUSTFLAGS}})
-        const built = path.join(CRATES, "target", TARGET, "release", `${crate.replaceAll("-", "_")}.wasm`)
-        const outfile = path.join(outDir, id, module)
+    const place = (built: string, outfile: string): string => {
         mkdirSync(path.dirname(outfile), {recursive: true})
         if (optimise) {
             execFileSync("wasm-opt", ["-Oz", ...WASM_OPT_FEATURES, built, "-o", outfile], {stdio: "inherit", env})
@@ -55,5 +52,18 @@ export const buildDsp = (outDir: string = DIST): ReadonlyArray<string> => {
             copyFileSync(built, outfile)
         }
         return outfile
+    }
+    const builtOf = (crate: string): string => path.join(CRATES, "target", TARGET, "release", `${crate.replaceAll("-", "_")}.wasm`)
+    return plugins.flatMap(({crate, id, module, workers}) => {
+        execFileSync("cargo", ["+nightly", "build", "-p", crate, "--release", "--target", TARGET, "-Zbuild-std=core"],
+            {cwd: CRATES, stdio: "inherit", env: {...env, RUSTFLAGS: PIC_RUSTFLAGS}})
+        // a worker is a standalone module (its crate named after the file), it runs in a worker, never in the worklet
+        const workerFiles = workers.map(worker => {
+            const workerCrate = path.basename(worker, ".wasm").replaceAll("_", "-")
+            execFileSync("cargo", ["build", "-p", workerCrate, "--release", "--target", TARGET],
+                {cwd: CRATES, stdio: "inherit", env: {...env, RUSTFLAGS: "-C target-feature=+simd128"}})
+            return place(builtOf(workerCrate), path.join(outDir, id, worker))
+        })
+        return [place(builtOf(crate), path.join(outDir, id, module)), ...workerFiles]
     })
 }

@@ -6,15 +6,10 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 import {AudioData, PcmData} from "@opendaw/lib-dsp"
-import {
-    ApparatDeviceBox, AudioFileBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, CaptureMidiBox,
-    ConvolverDeviceBox, NanoDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox, SamplerGroupBox,
-    SamplerZoneBox, TapeDeviceBox, TrackBox, TransientMarkerBox, ValueEventCollectionBox, WarpMarkerBox, WclapDeviceBox,
-    WclapSampleBox, WerkstattSampleBox
-} from "@opendaw/studio-boxes"
-import {EngineToClient, ProjectSkeleton, ScriptCompiler, TrackType, WclapBundle, WclapStatus} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioFileBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, CaptureMidiBox, NanoDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox, SamplerGroupBox, SamplerZoneBox, TapeDeviceBox, TrackBox, TransientMarkerBox, ValueEventCollectionBox, WarpMarkerBox, WclapDeviceBox, WclapSampleBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
+import {EngineToClient, ProjectSkeleton, ScriptCompiler, TrackType, WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import {TransientPlayMode} from "@opendaw/studio-enums"
 import {drainResourceRequests} from "../src/boot"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -291,13 +286,13 @@ const nano = (shape: (box: NanoDeviceBox) => void) => instrumentProject((source,
 
 const convolver = (normalize: boolean) => (): BoxGraph => buildEffectProject(0.3, (source, unit) => {
     const file = createFile(source, SECONDS)
-    return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+    return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.wet.setValue(-6.0)
-        box.dry.setValue(-12.0)
-        box.normalize.setValue(normalize)
-        box.file.refer(file)
+        DeviceFields.typed(box, "wet", Float32Field).setValue(-6.0)
+        DeviceFields.typed(box, "dry", Float32Field).setValue(-12.0)
+        DeviceFields.typed(box, "normalize", BooleanField).setValue(normalize)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
 })
 

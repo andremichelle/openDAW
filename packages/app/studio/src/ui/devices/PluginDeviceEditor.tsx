@@ -35,7 +35,7 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
     const adapter: PluginDeviceAdapter = project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
     const {knobs, switches} = adapter.parameters
     const icon = PluginCatalogue.byBoxType(box.name).mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Effects)
-    const menu: Array<Procedure<MenuItem>> = []
+    const menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> } = {first: [], last: []}
     const plugin: Optional<HTMLElement> = box instanceof DeviceSchemaBox && isDefined(controls)
         ? controls(PluginEditorContexts.create(lifecycle, service, adapter, box, deviceHost, menu)) : undefined
     return (
@@ -43,10 +43,13 @@ export const PluginDeviceEditor = ({lifecycle, service, box, deviceHost, control
                       service={service}
                       adapter={adapter}
                       populateMenu={parent => {
-                          menu.forEach(entries => entries(parent))
-                          return Devices.isEffect(adapter)
-                              ? MenuItems.forEffectDevice(parent, service, deviceHost, adapter)
-                              : MenuItems.forAudioUnitInput(parent, service, deviceHost)
+                          menu.first.forEach(entries => entries(parent))
+                          if (Devices.isEffect(adapter)) {
+                              MenuItems.forEffectDevice(parent, service, deviceHost, adapter)
+                          } else {
+                              MenuItems.forAudioUnitInput(parent, service, deviceHost)
+                          }
+                          menu.last.forEach(entries => entries(parent))
                       }}
                       populateControls={() => (
                           <div className={className}>

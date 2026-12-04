@@ -15,11 +15,11 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {
-    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
+    AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType
 } from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
-import {NoteRegionBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
@@ -39,6 +39,8 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
+import {SampleDropZone} from "@/ui/devices/SampleDropZone"
+import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainButton, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
@@ -56,7 +58,8 @@ const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groov
 // house components (plans/opendaw-plugin-fold.md, section 3).
 export namespace PluginEditorContexts {
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
-                           box: DeviceSchemaBox, deviceHost: DeviceHost, menu: Array<Procedure<MenuItem>>): PluginEditorContext => {
+                           box: DeviceSchemaBox, deviceHost: DeviceHost,
+                           menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> }): PluginEditorContext => {
         const {project} = service
         const {editing, midiLearning, engine, boxGraph, liveStreamReceiver, api} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
@@ -181,7 +184,8 @@ export namespace PluginEditorContexts {
                                   appearance={{
                                       framed: options?.framed ?? true, cursor: options?.pointer === false ? undefined : "pointer",
                                       color: isDefined(options?.color) ? Colors[options.color] : undefined,
-                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
+                                      activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined,
+                                      tooltip: options?.tooltip
                                   }}>
                             {typeof content === "string" ? <span>{content}</span> : <Icon symbol={IconSymbol.fromName(content.icon)}/>}
                         </Checkbox>
@@ -232,7 +236,22 @@ export namespace PluginEditorContexts {
                         {content}
                     </Column>
                 ),
-                deviceMenu: entries => {menu.push(parent => entries().forEach(entry => parent.addMenuItem(PluginEditorMenus.itemOf(entry, shortcutOf))))},
+                sampleDropZone: (pointer, entries) => {
+                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    return <SampleDropZone lifecycle={lifecycle} service={service} file={file}
+                                           menuItems={() => (entries?.() ?? []).map(entry => PluginEditorMenus.itemOf(entry, shortcutOf))}/>
+                },
+                libraryMenu: (pointer, path, options) => {
+                    if (!PluginCatalogue.stock.some(manifest => manifest.boxType === box.name)) {
+                        return panic(`${box.name}: only openDAW's own plugins may browse the sample library`)
+                    }
+                    const file = PluginDevices.isAudioFile(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no audio file pointer`)
+                    return SampleLibraryMenu.entryOf(service, file, path, options?.separatorBefore)
+                },
+                deviceMenu: (entries, options) => {
+                    const target = options?.last === true ? menu.last : menu.first
+                    target.push(parent => entries().forEach(entry => parent.addMenuItem(PluginEditorMenus.itemOf(entry, shortcutOf))))
+                },
                 menuButton: (label, entries) => (
                     <MenuButton root={PluginEditorMenus.rootOf(entries, shortcutOf)}
                                 appearance={{color: Colors.gray, activeColor: Colors.bright}}>{label}</MenuButton>
@@ -255,6 +274,8 @@ export namespace PluginEditorContexts {
             project: {
                 isPlaying: engine.isPlaying,
                 sampleRate: service.audioContext.sampleRate,
+                audioFileSeconds: pointer => pointer.targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox
+                    ? Option.wrap(target.endInSeconds.getValue() - target.startInSeconds.getValue()) : Option.None),
                 keyAt: position => project.timelineBoxAdapter.keyTrack.keyAt(position),
                 subscribeToKeys: observer => project.timelineBoxAdapter.keyTrack.subscribe(() => observer()),
                 sidechainLabel: pointer => {

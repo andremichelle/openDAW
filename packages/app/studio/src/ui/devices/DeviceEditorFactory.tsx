@@ -14,7 +14,6 @@ import {
     StereoCompositeBox,
     MidSideCompositeBox,
     BoxVisitor,
-    ConvolverDeviceBox,
     DelayDeviceBox,
     MIDIOutputDeviceBox,
     ModularDeviceBox,
@@ -68,7 +67,6 @@ import {
     FrequencySplitBoxAdapter,
     StereoCompositeBoxAdapter,
     MidSideCompositeBoxAdapter,
-    ConvolverDeviceBoxAdapter,
     DelayDeviceBoxAdapter,
     DeviceHost,
     MIDIOutputDeviceBoxAdapter,
@@ -409,12 +407,6 @@ export namespace DeviceEditorFactory {
                                    service={service}
                                    adapter={service.project.boxAdapters.adapterFor(box, DelayDeviceBoxAdapter)}
                                    deviceHost={deviceHost}/>
-            )),
-            visitConvolverDeviceBox: (box: ConvolverDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/ConvolverDeviceEditor"), ({ConvolverDeviceEditor}) => (
-                <ConvolverDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, ConvolverDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
             )),
             visitRevampDeviceBox: (box: RevampDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/RevampDeviceEditor"), ({RevampDeviceEditor}) => (
                 <RevampDeviceEditor lifecycle={lifecycle}

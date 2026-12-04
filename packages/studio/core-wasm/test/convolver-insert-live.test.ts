@@ -1,15 +1,15 @@
 // Repro of the browser finding: a Convolver INSERTED into a playing unit silenced the chain until an
-// unrelated rebuild. Renders a unit without the effect, inserts the ConvolverDeviceBox mid-playback
+// unrelated rebuild. Renders a unit without the effect, inserts the EffectDeviceSchemaBox mid-playback
 // (live edit sync), and asserts audio KEEPS flowing. Dattorro as control.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ConvolverDeviceBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, peakOf, allFinite} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 const renderInserting = async (insert: (source: BoxGraph, unit: AudioUnitBox) => Box): Promise<{before: Float32Array, after: Float32Array}> => {
     let unitBox: AudioUnitBox | null = null
@@ -43,7 +43,7 @@ const renderInserting = async (insert: (source: BoxGraph, unit: AudioUnitBox) =>
 describe("convolver live insertion", () => {
     it("inserting a convolver mid-playback keeps the audio flowing", async () => {
         const {before, after} = await renderInserting((source, unit) =>
-            ConvolverDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
             }))

@@ -137,6 +137,7 @@ export namespace PluginEditorContext {
                      readonly rows?: ReadonlyArray<number>
                      // false keeps the default cursor
                      readonly pointer?: boolean
+                     readonly tooltip?: string
                  }): HTMLElement
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
         volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
@@ -147,8 +148,12 @@ export namespace PluginEditorContext {
         sidechainButton(pointer: PointerField): HTMLElement
         // the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit
         sidechainEntries(pointer: PointerField, select?: Exec): ReadonlyArray<MenuEntry>
-        // entries the host shows first in the device's menu
-        deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>): void
+        // the house drop zone of an audio file pointer: drop or choose a sample, `entries` added to its menu
+        sampleDropZone(pointer: PointerField, entries?: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
+        // a folder of the openDAW sample library (`path` of folder names) loading into an audio file pointer, stock plugins only
+        libraryMenu(pointer: PointerField, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
+        // entries the host shows in the device's menu, first unless `last`
+        deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
         menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
@@ -175,6 +180,8 @@ export namespace PluginEditorContext {
         // the key of the project's key track at `position`, and its changes
         keyAt(position: ppqn): Harmony.Key
         subscribeToKeys(observer: Exec): Subscription
+        // the seconds of the audio file a pointer refers to, none without one
+        audioFileSeconds(pointer: PointerField): Option<number>
         // the sample rate the studio's audio runs at
         readonly sampleRate: number
         readonly position: ObservableValue<ppqn>

@@ -1,4 +1,4 @@
-import {isDefined, isNull, MutableObservableOption, Nullable, Option, Optional, panic} from "@opendaw/lib-std"
+import {int, isDefined, isNotNull, isNull, MutableObservableOption, Nullable, Option, Optional, panic} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
 import {PluginCatalogue, PluginManifest, PluginSchemas, PluginShortcut} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
@@ -46,6 +46,23 @@ export namespace PluginPackages {
     // where the engine fetches the DSP module of a box type, null when no known plugin realizes it
     export const moduleUrl = (boxType: string): Nullable<string> =>
         byBoxType(boxType).mapOr(({manifest, url}) => url(manifest.module), null)
+
+    // worker `index` of a loaded plugin package, the plugin workers of a stock plugin with a schema come from its package
+    export const workerUrl = (boxType: string, index: int): Nullable<string> =>
+        byBoxType(boxType).mapOr(({manifest, url}) => {
+            const file = manifest.workers?.[index]
+            return isDefined(file) ? url(file) : null
+        }, null)
+
+    // every known plugin's workers by box type, for an engine in a worker
+    export const workerUrls = (): Record<string, ReadonlyArray<string>> => Object.fromEntries([
+        ...withSchema().map(({boxType}) => boxType),
+        ...Array.from(installed.values()).map(({manifest}) => manifest.boxType)
+    ].flatMap((boxType): Array<[string, ReadonlyArray<string>]> => {
+        const urls = (byBoxType(boxType).mapOr(({manifest}) => manifest.workers ?? [], []))
+            .map((_, index) => workerUrl(boxType, index)).filter(isNotNull)
+        return urls.length === 0 ? [] : [[boxType, urls]]
+    }))
 
     // every known plugin's DSP module by box type, for an engine in a worker
     export const moduleUrls = (): Record<string, string> => Object.fromEntries([

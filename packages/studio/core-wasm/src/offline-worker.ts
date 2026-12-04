@@ -159,7 +159,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // User scripts read the `sampleRate` global (an AudioWorkletGlobalScope built-in); provide it
             // in this worker so the scriptable devices behave exactly as in the worklet.
             ;(globalThis as unknown as {sampleRate: number}).sampleRate = config.sampleRate
-            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>, pluginModules?: Record<string, string>}
+            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>, pluginModules?: Record<string, string>, pluginWorkers?: Record<string, ReadonlyArray<string>>}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
             const messenger = Messenger.for(enginePort)
@@ -214,7 +214,8 @@ Communicator.executor<OfflineEngineProtocol>(
                 guarded.finally(() => pending.delete(guarded))
             }
             // an offline render starts the plugin workers it needs itself, its own instances
-            const jobWorkers = new JobWorkers(variant.wasmUrl, variant.jobWorkerUrl ?? null)
+            const jobWorkers = new JobWorkers(variant.wasmUrl, variant.jobWorkerUrl ?? null,
+                (boxType, index) => variant.pluginWorkers?.[boxType]?.[index] ?? null)
             const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs),
                 message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,

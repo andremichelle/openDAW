@@ -3,9 +3,14 @@ import {PluginCatalogue} from "@opendaw/studio-adapters"
 import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
 import type {JobBridges, RequestJobWorker} from "./job-bridge"
 
-// the url of worker `index` of the plugin realizing `boxType`, null when the plugin has none
-export const workerModuleUrl = (base: string, boxType: string, index: int): Nullable<string> =>
-    PluginCatalogue.byBoxType(boxType).match({
+// where a loaded plugin package serves worker `index` of the plugin realizing `boxType`, null when none does
+export type PluginWorkerUrl = (boxType: string, index: int) => Nullable<string>
+
+// the url of worker `index` of the plugin realizing `boxType`: its package's, else the one beside the engine, null
+// when the plugin has none
+export const workerModuleUrl = (base: string, boxType: string, index: int,
+                                pluginWorkerUrl: PluginWorkerUrl = () => null): Nullable<string> =>
+    pluginWorkerUrl(boxType, index) ?? PluginCatalogue.byBoxType(boxType).match({
         none: () => null,
         some: ({workers}) => {
             const file = workers?.[index]
@@ -20,12 +25,14 @@ type Running = { readonly worker: Worker, readonly waiting: Array<Procedure<Null
 export class JobWorkers implements Terminable {
     readonly #base: string
     readonly #scriptUrl: Nullable<string>
+    readonly #pluginWorkerUrl: PluginWorkerUrl
     readonly #modules: Map<string, Promise<WebAssembly.Module>> = new Map()
     readonly #running: Map<string, Running> = new Map()
 
-    constructor(base: string, scriptUrl: Nullable<string>) {
+    constructor(base: string, scriptUrl: Nullable<string>, pluginWorkerUrl: PluginWorkerUrl = () => null) {
         this.#base = base
         this.#scriptUrl = scriptUrl
+        this.#pluginWorkerUrl = pluginWorkerUrl
     }
 
     // a port served by worker `index` of the plugin realizing `boxType`, rejects with the reason there is none
@@ -37,7 +44,7 @@ export class JobWorkers implements Terminable {
 
     // resolves when the worker serves `port`, rejects with the reason it does not
     async connect(boxType: string, index: int, port: MessagePort): Promise<void> {
-        const url = workerModuleUrl(this.#base, boxType, index)
+        const url = workerModuleUrl(this.#base, boxType, index, this.#pluginWorkerUrl)
         if (isNull(url)) {throw new Error("the plugin has no such worker")}
         if (isNull(this.#scriptUrl)) {throw new Error("the host serves no worker script")}
         const module = await this.#compile(url)

@@ -44,6 +44,7 @@ export type PointerFieldSchema<E extends PointerTypes> = {
     pointerType: E
     mandatory: boolean
     description?: string // the doc text of the generated script and SDK declarations
+    script?: string // the name a script reaches the pointer by, when it differs from the field name
 }
 // what a field's constraints cannot say about it as a parameter (automation, knobs, menus): the rest derives from them
 export type ParameterSchema = {

@@ -6,7 +6,7 @@ import type {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {createRequire} from "node:module"
-import {UUID} from "@opendaw/lib-std"
+import {UUID, isDefined} from "@opendaw/lib-std"
 import {ScriptBridges, ScriptEngine} from "../../src/script-bridge"
 import {NamBridges} from "../../src/nam-bridge"
 import {WclapBridges, WclapHostCallbacks} from "../../src/wclap/wclap-bridge"
@@ -16,6 +16,7 @@ import {EngineExports, withUnsignedPointers} from "../../src/engine-exports"
 import {JobBridges} from "../../src/job-bridge"
 import {workerModuleUrl} from "../../src/job-workers"
 import {WasmProtocol, WasmRuntime} from "@opendaw/lib-wasm-worker"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 
 const DIST = path.resolve(__dirname, "../../dist")
 
@@ -101,7 +102,9 @@ export const loadFullEngine = async (sampleRate = 48000,
     const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
     // a plugin worker in this thread: the worker module from dist runs in a WasmRuntime behind a channel
     const jobBridges: JobBridges = new JobBridges(memory, (boxType, index) => {
-        const url = workerModuleUrl(DIST, boxType, index)
+        // a stock plugin with a schema brings its workers in its own folder, as its package serves them
+        const url = workerModuleUrl(DIST, boxType, index, (plugin, at) => PluginCatalogue.byBoxType(plugin)
+            .mapOr(({id, schema, workers}) => isDefined(schema) && isDefined(workers?.[at]) ? path.join(PLUGINS_DIST, id, workers[at]) : null, null))
         if (url === null) {
             setTimeout(() => jobBridges.failed(boxType, index, "the plugin has no such worker"))
             return

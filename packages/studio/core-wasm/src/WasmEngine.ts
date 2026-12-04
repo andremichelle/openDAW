@@ -83,7 +83,7 @@ export namespace WasmEngine {
     export const install = (urls: WasmEngineUrls): void => {
         config.wrap(urls)
         const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
-        jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl))
+        jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl, PluginPackages.workerUrl))
         PluginLoader.addStep(async ({manifest: {boxType, module}, url}) => {
             const response = await fetch(url(module))
             if (!response.ok) {throw new Error(`Could not load '${url(module)}' (${response.status} ${response.statusText})`)}
