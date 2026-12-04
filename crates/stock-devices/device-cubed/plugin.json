@@ -1,6 +1,7 @@
 {
     "id": "opendaw.cubed",
     "key": "Cubed",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Cubed",
     "icon": "Cube",
@@ -12,5 +13,7 @@
         "fm"
     ],
     "boxType": "CubedDeviceBox",
-    "module": "device_cubed.wasm"
+    "module": "device_cubed.wasm",
+    "editor": "editor.js",
+    "script": "script.js"
 }

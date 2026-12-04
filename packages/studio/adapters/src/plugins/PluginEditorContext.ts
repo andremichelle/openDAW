@@ -9,6 +9,7 @@ import type {
     Optional,
     Procedure,
     Provider,
+    StringMapping,
     Subscription,
     Terminable,
     unitValue,
@@ -161,6 +162,8 @@ export namespace PluginEditorContext {
                        | PrimitiveField<number, PointerTypes> | PrimitiveField<boolean, PointerTypes>
                        | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
             readonly framed?: boolean
+            // the choices side by side in one frame
+            readonly landscape?: boolean
             readonly color?: keyof typeof Colors
             readonly activeColor?: keyof typeof Colors
             // a class of the plugin's stylesheet on the group
@@ -168,9 +171,9 @@ export namespace PluginEditorContext {
         }): HTMLElement
         // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
         parameterDropDown(parameter: AutomatableParameterFieldAdapter<number>, names: ReadonlyArray<string>): HTMLElement
-        // a menu choosing the string field's value from `values`, shown by `label`
-        dropDown(field: PrimitiveField<string, PointerTypes>, values: ReadonlyArray<string>,
-                 options?: { readonly label?: Func<string, string>, readonly width?: string }): HTMLElement
+        // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not
+        dropDown(field: PrimitiveField<string, PointerTypes> | MutableObservableValue<string>, values: ReadonlyArray<string>,
+                 options?: { readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean }): HTMLElement
         canvas(paint: Procedure<Canvas>): Display
         // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
         icon(name: string): HTMLElement
@@ -188,12 +191,16 @@ export namespace PluginEditorContext {
         // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
         valueLabel(spec: ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
         choiceLabel(spec: ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
-        // typed values are clamped to `min` and `max`, `maxChars` sets its width
-        numberInput(field: PrimitiveField<number, PointerTypes>, options?: {
-            readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
-        }): HTMLElement
+        // typed values are clamped to `min` and `max` or passed through `guard`, `maxChars` sets its width, `strings`
+        // shows and reads them (a pattern from 1)
+        numberInput(target: PrimitiveField<number, PointerTypes> | AutomatableParameterFieldAdapter<number> | MutableObservableValue<number>,
+                    options?: {
+                        readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
+                        readonly guard?: Func<number, number>
+                        readonly strings?: StringMapping<number>
+                    }): HTMLElement
         // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
-        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean>,
+        checkbox(target: PrimitiveField<boolean, PointerTypes> | AutomatableParameterFieldAdapter<boolean> | MutableObservableValue<boolean>,
                  content: string | { readonly icon: string, readonly label?: string },
                  options?: {
                      readonly framed?: boolean
@@ -212,7 +219,7 @@ export namespace PluginEditorContext {
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
         neuralAmpModel(pointer: PointerField): HTMLElement
         // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
-        button(content: string | { readonly icon: string }, onClick: Exec,
+        button(content: string | { readonly icon: string }, onClick: Procedure<MouseEvent>,
                options?: { readonly color?: keyof typeof Colors, readonly tooltip?: string }): HTMLElement
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
         volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,
@@ -245,7 +252,7 @@ export namespace PluginEditorContext {
         automationEntries(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): ReadonlyArray<MenuEntry>
         // the parameter's automation and MIDI learn menu on any element
         automation(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
-                   element: HTMLElement): HTMLElement
+                   element: HTMLElement, options?: { readonly offset?: number }): HTMLElement
         // a menu shown as a value label, its text redrawn when `observe` notifies
         valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
         // `exclusive` keeps the menus of the elements around it closed
@@ -255,12 +262,28 @@ export namespace PluginEditorContext {
         grooveEditor(pointer: PointerField): HTMLElement
         // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
         grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
+        // the studio's notification, `origin` places it at an element
+        notify(message: string, icon?: string, origin?: Element): void
+        // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
+        dialog(spec: Dialog, content: Func<PluginEditorContext, HTMLElement>): void
         // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
-        grooveButton(pointer: Provider<PointerField>, label: HTMLElement, options?: {
+        grooveButton(pointer: Provider<PointerField>, label: HTMLElement | string, options?: {
             readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
         }): HTMLElement
     }
 
+    // a button closes the dialog with `close`
+    export interface Dialog {
+        readonly headline: string
+        readonly icon: string
+        readonly buttons: ReadonlyArray<{ readonly text: string, readonly primary?: boolean, readonly action: Procedure<Exec> }>
+    }
+    // the notes of a region or clip, positions from its start
+    export interface Notes {
+        readonly kind: "region" | "clip"
+        readonly duration: ppqn
+        readonly notes: ReadonlyArray<Note>
+    }
     // a note written by notes.export, positions and durations in ppqn
     export interface Note {
         readonly position: ppqn
@@ -304,8 +327,11 @@ export namespace PluginEditorContext {
         noteName(note: int): Option<string>
         // any edit of the project, once per frame
         subscribeToUpdates(observer: Exec): Subscription
-        // a note region on the unit's first notes track at the playhead, in one edit
-        exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>): void
+        // a note region at the playhead (or a clip in the first free slot) on the unit's first notes track, in one edit,
+        // false without a notes track
+        exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
+        // the notes of the first selected note region or clip, none without one
+        selectedNotes(): Option<Notes>
     }
 
     // the plugin's own boxes in a collection field, as the script context has them
@@ -339,6 +365,9 @@ export namespace PluginEditorContext {
         paste<T>(type: string, valid: Valid<T>, apply: Procedure<T>): void
         // whether `value` has the shape of `template`: the same keys and list lengths, the same type at every leaf
         matches(template: unknown, value: unknown): boolean
+        // an entry of the plugin's own binary format on the system clipboard, and reading it back
+        writeBytes(type: string, data: ArrayBufferLike): Promise<void>
+        readBytes(type: string): Promise<Option<ArrayBufferLike>>
     }
 
     // the plugin's shortcuts, declared in plugin.json so they are listed and can be rebound

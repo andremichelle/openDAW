@@ -8,7 +8,6 @@ import {
     GrooveStackBox,
     GrooveStackEntryBox,
     AudioUnitBox,
-    CubedDeviceBox,
     GuitarDeviceBox,
     TrackBox,
     NoteClipBox,
@@ -198,7 +197,7 @@ export namespace Grooves {
         if (doomed.size === 0) {return}
         const global = globalGroove(context)
         doomed.forEach(groove => users(groove).slice().forEach(pointer => {
-            if (mode === "fallback" && !isTimelineBox(pointer.box) && !isInstanceOf(pointer.box, CubedDeviceBox)
+            if (mode === "fallback" && !isTimelineBox(pointer.box)
                 && !isInstanceOf(pointer.box, GuitarDeviceBox) && !fallsBackToNone(pointer)) {
                 if (isInstanceOf(pointer.box, GrooveStackEntryBox)
                     && wouldContain(global, asGrooveBox(pointer.box.stack.targetVertex

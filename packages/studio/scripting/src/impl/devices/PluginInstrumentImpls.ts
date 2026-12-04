@@ -4,9 +4,15 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {Sample, SoundfontFile} from "../../Api"
-import type {Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Soundfont, Surgeon, Vaporisateur} from "../../PluginApi"
+import type {Cubed, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Soundfont, Surgeon, Vaporisateur} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
+
+export interface CubedImpl extends Cubed {}
+
+export class CubedImpl extends PluginInstrumentImpl {
+    declare readonly key: "Cubed"
+}
 
 export class KorpusImpl extends PluginInstrumentImpl implements Korpus {
     declare readonly key: "Korpus"
@@ -265,12 +271,13 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SoundfontImpl | SurgeonImpl | VaporisateurImpl
+export type AnyPluginInstrumentImpl = CubedImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SoundfontImpl | SurgeonImpl | VaporisateurImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
     export const create = (context: Context, box: InstrumentDeviceSchemaBox): Option<AnyPluginInstrumentImpl> => {
         switch (box.name) {
+            case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
             case "NeonDeviceBox": return Option.wrap(new NeonImpl(context, box, "Neon"))

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {AblPattern} from "./AblPattern"
+import {AblPattern} from "../../../../../crates/stock-devices/device-cubed/editor/AblPattern"
 
 describe("AblPattern", () => {
     // Ground truth: these 16 lines are the head of `userlab.pat`, and the expectations are the

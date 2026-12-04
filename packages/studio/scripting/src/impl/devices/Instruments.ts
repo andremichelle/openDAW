@@ -1,7 +1,6 @@
 import {
     ApparatDeviceBox,
     AudioFileBox,
-    CubedDeviceBox,
     GuitarDeviceBox,
     GuitarPattern,
     InstrumentCompositeBox,
@@ -33,7 +32,6 @@ import {ClassicWaveform, Guitar as DSPGuitar} from "@opendaw/lib-dsp"
 import {VoicingMode} from "@opendaw/studio-enums"
 import {
     CellInstrument,
-    CubedStep as CubedStepCodec,
     GuitarPatterns,
     InstrumentFactories,
     InstrumentFactory,
@@ -48,9 +46,6 @@ import {
     AnyMIDIEffect,
     Apparat,
     AudioEffects,
-    Cubed,
-    CubedPattern,
-    CubedStep,
     DeepPartial,
     Guitar,
     GuitarSlot,
@@ -104,7 +99,7 @@ import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
-    | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | TubularImpl | CubedImpl
+    | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | TubularImpl
     | GuitarImpl
    
    
@@ -718,64 +713,6 @@ export class TubularImpl extends InstrumentFacade<TubularDeviceBox> implements T
     }
 }
 
-const createCubedStep = (context: Context, field: Int32Field, name: string): CubedStep => {
-    const read = () => CubedStepCodec.unpack(field.getValue())
-    const write = (step: CubedStep) => context.edit(() => field.setValue(CubedStepCodec.pack(step)))
-    return Object.freeze({
-        get note(): int {return read().note},
-        set note(value: int) {write({...read(), note: Guard.int32({min: 0, max: 127}, value, `${name}.note`)})},
-        get active(): boolean {return read().active},
-        set active(value: boolean) {write({...read(), active: Guard.boolean(value, `${name}.active`)})},
-        get slide(): boolean {return read().slide},
-        set slide(value: boolean) {write({...read(), slide: Guard.boolean(value, `${name}.slide`)})},
-        get accent(): boolean {return read().accent},
-        set accent(value: boolean) {write({...read(), accent: Guard.boolean(value, `${name}.accent`)})}
-    })
-}
-
-const createCubedPattern = (context: Context, pattern: CubedDeviceBox["patterns"] extends { fields(): ReadonlyArray<infer P> } ? P : never, index: int): CubedPattern => {
-    const steps = Object.freeze(pattern.steps.fields()
-        .map((field, stepIndex) => createCubedStep(context, field, `patterns.${index}.steps.${stepIndex}`)))
-    const target = {
-        steps,
-        setSteps: (values: ReadonlyArray<Partial<CubedStep>>): void => context.edit(() => {
-            if (!Array.isArray(values)) {return panic(new TypeError("setSteps: expected an array"))}
-            if (values.length > steps.length) {return panic(new RangeError(`setSteps: at most ${steps.length} steps`))}
-            values.forEach((value, stepIndex) => Props.apply(steps[stepIndex], value, `steps.${stepIndex}`))
-            pattern.length.setValue(clamp(values.length, 1, steps.length))
-        })
-    }
-    Fields.bind(context, target, {length: pattern.length}, `patterns.${index}.`)
-    return target as unknown as CubedPattern
-}
-
-export class CubedImpl extends InstrumentFacade<CubedDeviceBox> implements Cubed {
-    readonly key = "Cubed" as const
-    declare tuning: float
-    declare cutoff: unitValue
-    declare resonance: unitValue
-    declare envMod: unitValue
-    declare decay: unitValue
-    declare accent: unitValue
-    declare volume: float
-    declare waveform: 0 | 1
-    declare patternIndex: int
-    readonly patterns: ReadonlyArray<CubedPattern>
-
-    constructor(context: Context, box: CubedDeviceBox) {
-        super(context, box)
-        this.bind({
-            tuning: box.tuning, cutoff: box.cutoff, resonance: box.resonance, envMod: box.envMod,
-            decay: box.decay, accent: box.accent, volume: box.volume, waveform: box.waveform,
-            patternIndex: box.patternIndex
-        })
-        this.patterns = Object.freeze(box.patterns.fields().map((pattern, index) => createCubedPattern(context, pattern, index)))
-    }
-
-    get groove(): Nullable<AnyGroove> {return GrooveImpls.read(this.context, this.box.groove)}
-    set groove(value: Nullable<AnyGroove>) {GrooveImpls.write(this.context, this.box.groove, value)}
-}
-
 // WASM CONTRACT: the index is the stroke kind of `GuitarPatterns` (patterns field 42, step-kinds key 1)
 const GuitarStrokes: ReadonlyArray<GuitarStroke> = ["rest", "down", "up", "mute", "chuck", "bass", "alternate", "pick", "stop", "chop"]
 
@@ -935,7 +872,6 @@ export namespace InstrumentImpls {
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}
         if (box instanceof TapeDeviceBox) {return new TapeImpl(context, box)}
         if (box instanceof TubularDeviceBox) {return new TubularImpl(context, box)}
-        if (box instanceof CubedDeviceBox) {return new CubedImpl(context, box)}
         if (box instanceof GuitarDeviceBox) {return new GuitarImpl(context, box)}
         if (box instanceof ApparatDeviceBox) {return new ApparatImpl(context, box)}
         if (box instanceof InstrumentCompositeBox) {return new InstrumentCompositeImpl(context, box)}

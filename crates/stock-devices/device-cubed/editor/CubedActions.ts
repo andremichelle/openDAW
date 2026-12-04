@@ -1,0 +1,115 @@
+import {ByteArrayInput, ByteArrayOutput, clamp, EmptyExec, Func, Option, tryCatch} from "@opendaw/lib-std"
+import {Clipboard, Files} from "@opendaw/lib-dom"
+import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {AblPattern} from "./AblPattern"
+import {CubedPatternData} from "./CubedPatternData"
+import {CubedPatternNotes} from "./CubedPatternNotes"
+import {CubedPatternTransform} from "./CubedPatternTransform"
+import {CubedPatterns} from "./CubedPatterns"
+import {CubedStep} from "./CubedStep"
+
+// the Pattern menu of Cubed: edits, export and import, the clipboard and ABL patterns; `origin` places the notifications
+export namespace CubedActions {
+    type Entry = PluginEditorContext.MenuEntry
+
+    const encode = ({length, steps}: CubedPatternData): ArrayBufferLike => {
+        const output = ByteArrayOutput.create()
+        output.writeInt(length)
+        output.writeInt(steps.length)
+        steps.forEach(step => output.writeInt(CubedStep.pack(step)))
+        return output.toArrayBuffer()
+    }
+
+    const decode = (buffer: ArrayBufferLike): Option<CubedPatternData> => Option.tryCatch(() => {
+        const input = new ByteArrayInput(buffer)
+        const length = input.readInt()
+        const count = clamp(input.readInt(), 0, CubedPatternData.MaxSteps)
+        const steps = Array.from({length: count}, () => CubedStep.unpack(input.readInt()))
+        return {length, steps}
+    }).flatMap(({length, steps}) => steps.length === 0
+        ? Option.None
+        : Option.wrap({length: clamp(length, 1, steps.length), steps}))
+
+    export const entries = (context: PluginEditorContext, origin: HTMLElement): ReadonlyArray<Entry> => {
+        const {ui, project, clipboard} = context
+        const notify = (message: string, icon: string): void => ui.notify(message, icon, origin)
+        const apply = (data: Option<CubedPatternData>, failure: string): void => {
+            if (data.isEmpty()) {
+                notify(failure, "Warning")
+                return
+            }
+            context.edit(() => CubedPatterns.write(context, data.unwrap()))
+            notify("Pattern pasted", "Paste")
+        }
+        const transform = (procedure: Func<CubedPatternData, Option<CubedPatternData>>, refusal: string): void => {
+            const result = {done: true}
+            context.edit(() => result.done = CubedPatterns.transform(context, procedure))
+            if (!result.done) {notify(refusal, "Warning")}
+        }
+        const invert = (): void => {
+            ui.floatingInput(origin, "60").then(value => CubedPatternData.parseNote(value).match({
+                none: () => notify(`Not a note: ${value}`, "Warning"),
+                some: pivot => transform(data => CubedPatternTransform.invert(data, pivot),
+                    "Inverting would move notes out of the MIDI range")
+            }), EmptyExec)
+        }
+        const name = (): string => `Pattern ${CubedPatterns.current(context) + 1}`
+        const exportTo = (target: "region" | "clip"): void => {
+            const data = CubedPatterns.read(context)
+            if (!project.exportNotes(name(), CubedPatternNotes.durationOf(data), CubedPatternNotes.toNotes(data), target)) {
+                notify("The track has no note lane", "Warning")
+            }
+        }
+        const importSelected = (): void => project.selectedNotes().ifSome(({kind, duration, notes}) => {
+            transform(data => Option.wrap(CubedPatternNotes.fromNotes(notes, duration, data)), "")
+            notify(`${kind === "region" ? "Region" : "Clip"} imported`, "Cube")
+        })
+        const loadAbl = (): void => {
+            Files.open({types: [{description: "AudioRealism ABL pattern", accept: {"text/plain": [".pat"]}}]})
+                .then(async ([file]) => {
+                    const text = new TextDecoder().decode(new Uint8Array(await file.arrayBuffer()))
+                    const parsed = tryCatch(() => AblPattern.parse(text))
+                    if (parsed.status === "failure" || parsed.value.steps.length === 0) {
+                        notify(`Not a readable ABL pattern: ${file.name}`, "Warning")
+                        return
+                    }
+                    context.edit(() => CubedPatterns.write(context, parsed.value))
+                    notify(`Loaded ${file.name}`, "Cube")
+                }, EmptyExec)
+        }
+        return [
+            {label: "Octave Up", action: () => transform(data => CubedPatternTransform.transpose(data, 12), "Notes would leave the MIDI range")},
+            {label: "Octave Down", action: () => transform(data => CubedPatternTransform.transpose(data, -12), "Notes would leave the MIDI range")},
+            {
+                label: "Double", selectable: CubedPatterns.read(context).length < CubedPatternData.MaxSteps,
+                action: () => transform(data => Option.wrap(CubedPatternTransform.double(data)), "")
+            },
+            {label: "Reverse", action: () => transform(data => Option.wrap(CubedPatternTransform.reverse(data)), "")},
+            {label: "Invert…", action: invert},
+            {label: "Export to Note Region", separatorBefore: true, action: () => exportTo("region")},
+            {label: "Export to Note Clip", action: () => exportTo("clip")},
+            {label: "Import Selected Region or Clip", selectable: project.selectedNotes().nonEmpty(), action: importSelected},
+            {
+                label: "Copy Pattern", separatorBefore: true,
+                action: () => clipboard.writeBytes(CubedPatternData.Type, encode(CubedPatterns.read(context)))
+                    .then(() => notify("Pattern copied", "Copy"), EmptyExec)
+            },
+            {
+                label: "Paste Pattern",
+                action: () => clipboard.readBytes(CubedPatternData.Type)
+                    .then(data => apply(data.flatMap(decode), "No pattern in clipboard"), EmptyExec)
+            },
+            {
+                label: "Copy Pattern to JSON", separatorBefore: true,
+                action: () => Clipboard.writeText(CubedPatternData.toJSON(CubedPatterns.read(context)))
+                    .then(() => notify("Pattern copied as JSON", "Copy"), EmptyExec)
+            },
+            {
+                label: "Paste Pattern from JSON",
+                action: () => Clipboard.readText()
+                    .then(text => apply(CubedPatternData.fromJSON(text), "No readable pattern JSON in clipboard"), EmptyExec)
+            },
+            {label: "Load ABL .pat…", separatorBefore: true, action: loadAbl}
+        ]
+    }
+}

@@ -32,7 +32,6 @@ import {
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     ApparatDeviceBox,
-    CubedDeviceBox,
     GuitarDeviceBox,
     GrooveShuffleBox,
     SpielwerkDeviceBox,
@@ -203,7 +202,7 @@ const buildBoxes = () => {
     const apparatUnit = createUnit(6)
     const apparat = ApparatDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(apparatUnit.input))
     const cubedUnit = createUnit(7)
-    const cubed = CubedDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(cubedUnit.input))
+    const cubed = PluginDevices.createInstrument(boxGraph, "CubedDeviceBox", UUID.generate(), box => box.host.refer(cubedUnit.input))
     const korpusUnit = createUnit(11)
     const korpus = PluginDevices.createInstrument(boxGraph, "KorpusDeviceBox", UUID.generate(), box => box.host.refer(korpusUnit.input))
     const guitarUnit = createUnit(12)

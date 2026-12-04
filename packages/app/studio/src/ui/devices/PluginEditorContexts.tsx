@@ -16,11 +16,12 @@ import {
     panic,
     Procedure,
     Provider,
+    RuntimeNotifier,
     Subscription,
     Terminable,
     Terminator
 } from "@opendaw/lib-std"
-import {deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
+import {Clipboard, deferNextFrame, Html, ShortcutDefinitions, ShortcutManager} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {
     BooleanField,
@@ -38,7 +39,8 @@ import {
     AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, Grooves, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
     SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
-import {AudioFileBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {Dialog} from "@/ui/components/Dialog"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder"
@@ -156,8 +158,8 @@ export namespace PluginEditorContexts {
                     <ParameterToggleButton lifecycle={lifecycle} editing={editing} parameter={parameter}/>
                 ),
                 radioGroup: (target, choices, options) => {
-                    const appearance = options?.framed === false ? undefined : {
-                        framed: true,
+                    const appearance = options?.framed === false && options?.landscape !== true ? undefined : {
+                        framed: options?.framed !== false, landscape: options?.landscape,
                         color: isDefined(options?.color) ? Colors[options.color] : undefined,
                         activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
                     }
@@ -189,9 +191,10 @@ export namespace PluginEditorContexts {
                 ),
                 dropDown: (field, values, options) => (
                     <DropDown lifecycle={lifecycle}
-                              owner={EditWrapper.forValue(editing, field)}
+                              owner={field instanceof StringField ? EditWrapper.forValue(editing, field) : field}
                               provider={() => values}
-                              appearance={{framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
+                              appearance={options?.framed === false ? undefined
+                                  : {framed: true, landscape: true, color: Colors.dark, activeColor: Colors.white}}
                               mapping={options?.label ?? (value => value)}
                               width={options?.width}/>
                 ),
@@ -229,18 +232,24 @@ export namespace PluginEditorContexts {
                     {...spec, name: "", parse: spec.parse ?? SamplerValueLabel.numberIn})),
                 choiceLabel: ({names, get, set, available}, observe) => styled(SamplerValueLabel.choice(lifecycle, observe,
                     {names, get, set: index => editing.modify(() => set(index)), available})),
-                numberInput: (field, options) => (
-                    <NumberInput lifecycle={lifecycle} model={EditWrapper.forValue(editing, field)} step={options?.step}
-                                 maxChars={options?.maxChars}
-                                 guard={isDefined(options?.min) || isDefined(options?.max)
-                                     ? {guard: value => clamp(value, options?.min ?? -Infinity, options?.max ?? Infinity)} : undefined}/>
-                ),
+                numberInput: (target, options) => {
+                    const guard = options?.guard
+                    return (
+                        <NumberInput lifecycle={lifecycle}
+                                     model={target instanceof AutomatableParameterFieldAdapter ? EditWrapper.forAutomatableParameter(editing, target)
+                                         : target instanceof Int32Field || target instanceof Float32Field ? EditWrapper.forValue(editing, target) : target}
+                                     step={options?.step} maxChars={options?.maxChars} mapper={options?.strings}
+                                     guard={isDefined(guard) ? {guard} : isDefined(options?.min) || isDefined(options?.max)
+                                         ? {guard: value => clamp(value, options?.min ?? -Infinity, options?.max ?? Infinity)} : undefined}/>
+                    )
+                },
                 checkbox: (target, content, options) => {
                     const automatable = target instanceof AutomatableParameterFieldAdapter
                     const checkbox: HTMLElement = (
                         <Checkbox lifecycle={lifecycle}
                                   className={options?.className}
-                                  model={automatable ? EditWrapper.forAutomatableParameter(editing, target) : EditWrapper.forValue(editing, target)}
+                                  model={automatable ? EditWrapper.forAutomatableParameter(editing, target)
+                                      : target instanceof BooleanField ? EditWrapper.forValue(editing, target) : target}
                                   appearance={{
                                       framed: options?.framed ?? true, cursor: options?.pointer === false ? undefined : "pointer",
                                       color: isDefined(options?.color) ? Colors[options.color] : undefined,
@@ -356,9 +365,9 @@ export namespace PluginEditorContexts {
                                            unit={options?.unit} numeric={options?.numeric} resolvers={resolvers}/>)
                     return resolvers.promise
                 },
-                automation: (parameter, element) => (
+                automation: (parameter, element, options) => (
                     <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
-                                       tracks={unit().tracks} parameter={parameter}>{element}</AutomationControl>
+                                       tracks={unit().tracks} parameter={parameter} offset={options?.offset}>{element}</AutomationControl>
                 ),
                 valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
                 automationEntries: parameter => {
@@ -397,6 +406,20 @@ export namespace PluginEditorContexts {
                     }
                     return valueMenu(() => GrooveMenus.tooltip(project, groove())().replace("Groove: ", ""),
                         MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
+                },
+                notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
+                dialog: ({headline, icon, buttons}, content) => {
+                    const scope = lifecycle.own(new Terminator())
+                    const body = content(PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}))
+                    const dialog: HTMLDialogElement = (
+                        <Dialog headline={headline} icon={IconSymbol.fromName(icon)} cancelable={true}
+                                buttons={buttons.map(({text, primary, action}) => ({
+                                    text, primary, onClick: handler => action(() => handler.close())
+                                }))}>{body}</Dialog>
+                    )
+                    document.body.appendChild(dialog)
+                    dialog.addEventListener("close", () => scope.terminate(), {once: true})
+                    dialog.showModal()
                 },
                 grooveButton: (pointer, label, options) => {
                     const groove = (): PointerField<Pointers.Groove> => {
@@ -465,14 +488,32 @@ export namespace PluginEditorContexts {
                 noteName: note => unit().inputAdapter.flatMap(input =>
                     input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note)),
                 subscribeToUpdates,
-                exportNotes: (name, duration, notes) => {
+                exportNotes: (name, duration, notes, target) => {
                     const track = unit().tracks.collection.adapters().find(each => each.type === TrackType.Notes)
-                    if (!isDefined(track)) {return}
-                    editing.modify(() => api.createTrackRegion(track.box,
-                        Math.max(0, service.timeline.snapping.floor(engine.position.getValue())), duration, {name})
-                        .ifSome(region => notes.forEach(({position, duration: length, pitch, velocity}) =>
-                            api.createNoteEvent({owner: asInstanceOf(region, NoteRegionBox), position, duration: length, pitch, velocity}))))
-                }
+                    if (!isDefined(track)) {return false}
+                    editing.modify(() => {
+                        const owner: Option<NoteRegionBox | NoteClipBox> = target === "clip"
+                            ? Option.wrap(api.createNoteClip(track.box, track.clips.collection.getMinFreeIndex(), {name}))
+                            : api.createTrackRegion(track.box, Math.max(0, service.timeline.snapping.floor(engine.position.getValue())),
+                                duration, {name}).map(region => asInstanceOf(region, NoteRegionBox))
+                        owner.ifSome(created => {
+                            if (created instanceof NoteClipBox) {created.duration.setValue(duration)}
+                            notes.forEach(({position, duration: length, pitch, velocity}) =>
+                                api.createNoteEvent({owner: created, position, duration: length, pitch, velocity}))
+                        })
+                    })
+                    return true
+                },
+                selectedNotes: () => Option.wrap(project.selection.selected().map(({box: selected}) => selected)
+                    .find((selected): selected is NoteRegionBox | NoteClipBox =>
+                        selected instanceof NoteRegionBox || selected instanceof NoteClipBox)).map(selected => ({
+                    kind: selected instanceof NoteRegionBox ? "region" : "clip",
+                    duration: selected instanceof NoteRegionBox ? selected.loopDuration.getValue() : selected.duration.getValue(),
+                    notes: selected.events.targetVertex.mapOr(({box: collection}) => asInstanceOf(collection, NoteEventCollectionBox)
+                        .events.pointerHub.incoming().map(({box: event}) => asInstanceOf(event, NoteEventBox))
+                        .map(event => ({position: event.position.getValue(), duration: event.duration.getValue(),
+                            pitch: event.pitch.getValue(), velocity: event.velocity.getValue()})), [])
+                }))
             },
             boxes: {
                 collect: PluginBoxes.collect,
@@ -497,6 +538,9 @@ export namespace PluginEditorContexts {
                 },
                 pastable: (type, valid) => PatternClipboard.pastable(formatOf(type, valid)),
                 paste: (type, valid, apply) => {PatternClipboard.pasteFromMenu(formatOf(type, valid), box, apply)},
+                writeBytes: (type, data) => Clipboard.writeText(ClipboardManager.encode({type, data, count: 1})),
+                readBytes: async type => ClipboardManager.decode(await Clipboard.readText())
+                    .flatMap(entry => entry.type === type ? Option.wrap(entry.data) : Option.None),
                 matches: PatternClipboard.sameShape
             },
             shortcuts: {

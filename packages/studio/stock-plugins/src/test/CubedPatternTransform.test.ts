@@ -1,8 +1,8 @@
 import {describe, expect, it} from "vitest"
-import {CubedPatternData} from "./CubedPatternData"
-import {CubedPatternNotes} from "./CubedPatternNotes"
-import {CubedPatternTransform} from "./CubedPatternTransform"
-import {CubedStep} from "./CubedStep"
+import {CubedPatternData} from "../../../../../crates/stock-devices/device-cubed/editor/CubedPatternData"
+import {CubedPatternNotes} from "../../../../../crates/stock-devices/device-cubed/editor/CubedPatternNotes"
+import {CubedPatternTransform} from "../../../../../crates/stock-devices/device-cubed/editor/CubedPatternTransform"
+import {CubedStep} from "../../../../../crates/stock-devices/device-cubed/editor/CubedStep"
 
 const step = (note: number, active: boolean, slide = false, accent = false): CubedStep => ({note, active, slide, accent})
 

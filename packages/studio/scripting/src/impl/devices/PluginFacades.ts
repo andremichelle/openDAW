@@ -86,7 +86,8 @@ export namespace PluginFacades {
                 if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 Object.defineProperty(target, name, {
                     enumerable: true,
-                    get: (): Nullable<AnyGroove> => field.targetVertex.mapOr(vertex => GrooveImpls.wrap(context, vertex.box), null)
+                    get: (): Nullable<AnyGroove> => field.targetVertex.mapOr(vertex => GrooveImpls.wrap(context, vertex.box), null),
+                    set: (groove: unknown) => GrooveImpls.write(context, field, groove)
                 })
                 return
             }

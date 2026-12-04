@@ -2,7 +2,6 @@ import {
     ApparatDeviceBox,
     AudioFileBox,
     BoxIO,
-    CubedDeviceBox,
     GuitarDeviceBox,
     WclapInstrumentBox,
     TubularDeviceBox,
@@ -130,19 +129,16 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph))
     }
 
-    export const Cubed: InstrumentFactory<void, CubedDeviceBox> = {
+    export const Cubed: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Cubed"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): CubedDeviceBox =>
-            CubedDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.host.refer(host)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "CubedDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
 
 

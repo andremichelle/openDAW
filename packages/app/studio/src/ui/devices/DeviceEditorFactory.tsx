@@ -27,7 +27,6 @@ import {
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     TubularDeviceBox,
-    CubedDeviceBox,
     GuitarDeviceBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
@@ -60,7 +59,6 @@ import {
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
     TubularDeviceBoxAdapter,
-    CubedDeviceBoxAdapter,
     GuitarDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
@@ -134,12 +132,6 @@ export namespace DeviceEditorFactory {
                                   adapter={service.project.boxAdapters.adapterFor(box, TapeDeviceBoxAdapter)}
                                   deviceHost={deviceHost}/>
             ),
-            visitCubedDeviceBox: (box: CubedDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/CubedDeviceEditor"), ({CubedDeviceEditor}) => (
-                <CubedDeviceEditor lifecycle={lifecycle}
-                                   service={service}
-                                   adapter={service.project.boxAdapters.adapterFor(box, CubedDeviceBoxAdapter)}
-                                   deviceHost={deviceHost}/>
-            )),
             visitGuitarDeviceBox: (box: GuitarDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/GuitarDeviceEditor"), ({GuitarDeviceEditor}) => (
                 <GuitarDeviceEditor lifecycle={lifecycle}
                                     service={service}

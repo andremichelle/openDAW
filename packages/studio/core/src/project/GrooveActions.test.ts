@@ -5,7 +5,6 @@ import {
     PluginBoxes
 } from "@opendaw/studio-adapters"
 import {
-    CubedDeviceBox,
     GrooveFunctionBox,
     GrooveOffsetBox,
     NoteEventBox,
@@ -187,12 +186,12 @@ describe("Grooves", () => {
         const project = await createProject()
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
         const cubed = project.editing.modify(() =>
-            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Cubed).instrumentBox, CubedDeviceBox)).unwrap()
-        expect(cubed.groove.isEmpty()).toBe(true)
-        project.editing.modify(() => cubed.groove.refer(groove))
+            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Cubed).instrumentBox, InstrumentDeviceSchemaBox)).unwrap()
+        expect(DeviceFields.typed(cubed, "groove", PointerField).isEmpty()).toBe(true)
+        project.editing.modify(() => DeviceFields.typed(cubed, "groove", PointerField).refer(groove))
         expect(Grooves.users(groove).length).toBe(1)
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "fallback"))
-        expect(cubed.groove.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(cubed, "groove", PointerField).isEmpty()).toBe(true)
     })
     it("a new Surgeon plays straight and deleting a pattern's groove with fallback leaves it without one", async () => {
         const project = await createProject()

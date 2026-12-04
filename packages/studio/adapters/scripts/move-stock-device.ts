@@ -201,6 +201,14 @@ const propose = (): void => {
                     return
                 }
             }
+            // integers shown shifted by a constant (Cubed's pattern from 1)
+            const shifts = new Set(printed.map(({value}, index) => Number(value) - probes[index]))
+            if (parameter.field instanceof Int32Field && printed.every(text => /^-?\d+$/.test(text.value)) && shifts.size === 1
+                && !shifts.has(0)) {
+                entry.offset = Array.from(shifts)[0]
+                schema.parameter = entry
+                return
+            }
             const unit = String(schema.unit ?? "")
             if (unit.length > 0 && printed.some(text => text.unit !== unit && text.unit.length === unit.length + 1 && text.unit.endsWith(unit))) {
                 entry.unitPrefix = true
