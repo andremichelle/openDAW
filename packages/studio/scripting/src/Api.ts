@@ -279,25 +279,6 @@ export interface ArpeggioStep {
 }
 
 /**
- * Passes a key range and transposes the passing notes or sets them to one key
- * @group MIDI Effects
- */
-export interface NoteFilterEffect extends MIDIEffect {
-    /** Always "NoteFilter" */
-    readonly key: "NoteFilter"
-    /** Lowest passing key, included (0 to 127, default 0) */
-    min: int
-    /** Highest passing key, included (0 to 127, default 127) */
-    max: int
-    /** false adds {@link transpose}, true plays every passing note as {@link targetKey} (default false) */
-    set: boolean
-    /** Semitones added when {@link set} is false, a result outside 0 to 127 is ignored (-127 to 127, default 0) */
-    transpose: int
-    /** Key every passing note plays as when {@link set} is true (0 to 127, default 60) */
-    targetKey: int
-}
-
-/**
  * Moves every note onto the nearest key of a scale (ties go down), or through a custom grid
  * @group MIDI Effects
  */
@@ -367,8 +348,6 @@ export interface SpielwerkEffect extends MIDIEffect, ScriptDevice {
 export interface MIDIEffects extends PluginMIDIEffects {
     /** {@link ArpeggioEffect} */
     "Arpeggio": ArpeggioEffect
-    /** {@link NoteFilterEffect} */
-    "NoteFilter": NoteFilterEffect
     /** {@link ScaleMatrixEffect} */
     "ScaleMatrix": ScaleMatrixEffect
     /** {@link ChordKeysEffect} */
@@ -400,29 +379,6 @@ export interface UnsupportedMIDIEffect extends Effect {
 export type AnyMIDIEffect = MIDIEffects[keyof MIDIEffects] | UnsupportedMIDIEffect
 
 // ---- Audio effects
-
-/**
- * Pitch correction towards a key and scale
- * @group Audio Effects
- */
-export interface AutotuneEffect extends AudioEffect {
-    /** Always "Autotune" */
-    readonly key: "Autotune"
-    /** Key (0-11): C, C#, D, D#, E, F, F#, G, G#, A, A#, B (default 0) */
-    scaleKey: int
-    /** Scale (0-7): Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, Blues, Dorian, Mixolydian (default 1) */
-    scale: int
-    /** Correction amount (0.0 to 1.0, default 1.0) */
-    amount: unitValue
-    /** Retune speed (0.0 to 1.0, default 0.5) */
-    retune: unitValue
-    /** Pitch shift in semitones (-12 to 12, default 0) */
-    shift: float
-    /** Smoothing (0.0 to 1.0, default 0.6) */
-    smooth: unitValue
-    /** Uses the key of the project's key track instead of scaleKey and scale (default false) */
-    follow: boolean
-}
 
 /**
  * Dynamic range compressor
@@ -849,8 +805,6 @@ export interface MIDIFxBundlerEffect extends MIDIEffect, MIDIEffectHost, FxBundl
  * @group Audio Effects
  */
 export interface AudioEffects extends PluginAudioEffects {
-    /** {@link AutotuneEffect} */
-    "Autotune": AutotuneEffect
     /** {@link CompressorEffect} */
     "Compressor": CompressorEffect
     /** {@link ConvolverEffect} */

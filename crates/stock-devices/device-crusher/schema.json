@@ -46,7 +46,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Crush"
+                        "name": "Crush",
+                        "description": "Sample rate reduction (0.0 to 1.0, default 0.0)"
                     }
                 },
                 "11": {
@@ -69,7 +70,8 @@
                     "unit": "bits",
                     "parameter": {
                         "name": "Bits",
-                        "unit": ""
+                        "unit": "",
+                        "description": "Bit depth (1 to 16, default 16)"
                     }
                 },
                 "12": {
@@ -94,7 +96,8 @@
                     "parameter": {
                         "name": "Boost",
                         "unit": "db",
-                        "fractionDigits": 2
+                        "fractionDigits": 2,
+                        "description": "Boost in dB (0 to 24, default 0)"
                     }
                 },
                 "13": {
@@ -113,7 +116,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Mix"
+                        "name": "Mix",
+                        "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"
                     }
                 }
             }

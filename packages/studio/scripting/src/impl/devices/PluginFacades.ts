@@ -1,4 +1,4 @@
-import {isDefined, Strings} from "@opendaw/lib-std"
+import {isDefined, panic, Strings} from "@opendaw/lib-std"
 import {DeviceSchemaBox, PrimitiveField, StringField} from "@opendaw/lib-box"
 import {Context} from "../Context"
 import {Fields, FieldSpec} from "../Fields"
@@ -18,7 +18,9 @@ export namespace PluginFacades {
             const field = record[key]
             if (schema.type === "reserved" || COMMON.has(schema.name) || !(field instanceof PrimitiveField)) {return}
             if (field.deprecated) {return}
-            const name = Strings.hyphenToCamelCase(schema.name)
+            const name = (schema.type === "int32" || schema.type === "float32" || schema.type === "boolean") && isDefined(schema.parameter?.script)
+                ? schema.parameter.script : Strings.hyphenToCamelCase(schema.name)
+            if (Reflect.has(target, name)) {return panic(`${box.name}: the field '${schema.name}' would replace the facade's '${name}'`)}
             if (schema.type === "string" && isDefined(schema.values) && field instanceof StringField) {
                 const values = schema.values
                 Object.defineProperty(target, name, {

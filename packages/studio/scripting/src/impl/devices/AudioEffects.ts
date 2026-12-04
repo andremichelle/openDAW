@@ -5,7 +5,6 @@ import {
     AudioFileBox,
     AudioSinkDeviceBox,
     AudioUnitBox,
-    AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
@@ -32,7 +31,6 @@ import {
     AudioEffectCompositeEffect,
     AudioEffectCompositeEntry,
     AudioEffects,
-    AutotuneEffect,
     AuxAudioUnit,
     CompressorEffect,
     ConvolverEffect,
@@ -103,7 +101,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 }
 
 export type AnyAudioEffectImpl =
-    | AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl
+    | CompressorEffectImpl | ConvolverEffectImpl
     | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
@@ -117,25 +115,6 @@ export class UnsupportedAudioEffectImpl extends AudioEffectFacade<UnsupportedAud
     constructor(context: Context, box: UnsupportedAudioEffectBox) {
         super(context, box)
         this.key = box instanceof WclapDeviceBox ? "WebCLAP" : box instanceof ModularDeviceBox ? "Modular" : "Unknown"
-    }
-}
-
-export class AutotuneEffectImpl extends AudioEffectFacade<AutotuneDeviceBox> implements AutotuneEffect {
-    readonly key = "Autotune" as const
-    declare scaleKey: int
-    declare scale: int
-    declare amount: unitValue
-    declare retune: unitValue
-    declare shift: float
-    declare smooth: unitValue
-    declare follow: boolean
-
-    constructor(context: Context, box: AutotuneDeviceBox) {
-        super(context, box)
-        this.bind({
-            scaleKey: box.key, scale: box.scale, amount: box.amount, retune: box.retune,
-            shift: box.shift, smooth: box.smooth, follow: box.follow
-        })
     }
 }
 
@@ -492,7 +471,6 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
 
 export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
-        if (box instanceof AutotuneDeviceBox) {return new AutotuneEffectImpl(context, box)}
         if (box instanceof CompressorDeviceBox) {return new CompressorEffectImpl(context, box)}
         if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}

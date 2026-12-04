@@ -73,13 +73,19 @@ const pluginsOf = (files: ReadonlyArray<PluginFiles>) => files
     .filter(({manifest}) => typeof manifest.kind === "string" && manifest.kind in KINDS)
     .sort((a, b) => String(a.manifest.key).localeCompare(String(b.manifest.key)))
 
+// a parameter can name itself for scripts when its field name is taken (a field "key" next to the device's key)
+const scriptNameOf = (field: Json): string => {
+    const script = object(field.parameter).script
+    return typeof script === "string" ? script : identifierOf(String(field.name))
+}
+
 // the own fields a script reaches by name: identifier and type, in key order
 const scriptFieldsOf = (schema: Json): ReadonlyArray<{ readonly name: string, readonly type: string, readonly field: Json }> =>
     Object.entries(object(object(schema.class).fields))
         .map(([fieldKey, value]) => ({fieldKey: Number(fieldKey), field: object(value)}))
         .filter(({field}) => !COMMON.has(String(field.name)) && field.deprecated !== true && typeOf(field) !== undefined)
         .sort((a, b) => a.fieldKey - b.fieldKey)
-        .map(({field}) => ({name: identifierOf(String(field.name)), type: String(typeOf(field)), field}))
+        .map(({field}) => ({name: scriptNameOf(field), type: String(typeOf(field)), field}))
 
 const numberTypesIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> =>
     ["bipolar", "float", "int", "unitValue"].filter(type => texts.some(text => text.includes(`: ${type}\n`)))

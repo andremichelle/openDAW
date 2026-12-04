@@ -51,13 +51,15 @@ export type ParameterSchema = {
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
-    // "frequency": Hz below 1 kHz, kHz above, typed with a prefix; "bipolar-percent": a unipolar value as -100 to 100 %
-    readonly format?: "frequency" | "bipolar-percent"
+    // "frequency": Hz below 1 kHz, kHz above, typed with a prefix; "bipolar-percent": a unipolar value as -100 to 100 %;
+    // "note": a key as its note name (60 is C3), typed as name or number
+    readonly format?: "frequency" | "bipolar-percent" | "note"
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
     readonly unit?: string // the unit shown, when it differs from the field's
     readonly description?: string // the doc text of the generated script and SDK declarations
+    readonly script?: string // the name a script reaches the field by, when the field's own is taken ("key")
 }
 
 export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {
@@ -65,6 +67,7 @@ export type Int32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     value?: int
     unit: string
     constraints: Constraints.Int32
+    description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
 // constraints: "decibel" is the default decibel mapping decibel(-72.0, -12.0, 0.0), see lib-std value-mapping
@@ -73,11 +76,13 @@ export type Float32FieldSchema<E extends PointerTypes> = Referencable<E> & {
     value?: float
     unit: string
     constraints: Constraints.Float32
+    description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
 export type BooleanFieldSchema<E extends PointerTypes> = Referencable<E> & {
     type: "boolean"
     value?: boolean
+    description?: string // the doc text of the generated script and SDK declarations
     parameter?: ParameterSchema
 }
 export type StringFieldSchema<E extends PointerTypes> = Referencable<E> & {

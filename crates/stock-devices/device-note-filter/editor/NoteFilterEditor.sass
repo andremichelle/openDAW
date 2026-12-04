@@ -1,15 +1,10 @@
-@use "@/mixins"
-
-// parameter-stack borrowed from NanoDeviceEditor.sass
 component
-  height: 100%
   display: flex
   flex-direction: column
   align-items: center
   justify-content: center
   row-gap: 1.5em
   color: var(--color-dark)
-  @include mixins.Control
 
   div.name
     color: var(--color-shadow)
@@ -57,7 +52,7 @@ component
       min-width: 46px
       margin-right: 0.375em
 
-    .toggle
+    [data-class="checkbox"]
       justify-self: end
       align-self: center
       margin-right: 0.375em

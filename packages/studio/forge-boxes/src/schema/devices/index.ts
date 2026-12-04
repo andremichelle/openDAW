@@ -4,7 +4,6 @@ import {RevampDeviceBox} from "./audio-effects/RevampDeviceBox"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {VaporisateurDeviceBox} from "./instruments/VaporisateurDeviceBox"
 import {ArpeggioDeviceBox} from "./midi-effects/ArpeggioDeviceBox"
-import {NoteFilterDeviceBox} from "./midi-effects/NoteFilterDeviceBox"
 import {ScaleMatrixDeviceBox} from "./midi-effects/ScaleMatrixDeviceBox"
 import {ChordKeysDeviceBox} from "./midi-effects/ChordKeysDeviceBox"
 import {NeonDeviceBox} from "./instruments/NeonDeviceBox"
@@ -33,7 +32,6 @@ import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
 import {SoundfontDeviceBox} from "./instruments/SoundfontDeviceBox"
 import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
 import {CompressorDeviceBox} from "./audio-effects/CompressorDeviceBox"
-import {AutotuneDeviceBox} from "./audio-effects/AutotuneDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
@@ -81,7 +79,6 @@ export const DeviceDefinitions = [
     CompressorDeviceBox,
     GateDeviceBox,
     DelayDeviceBox,
-    AutotuneDeviceBox,
     ConvolverDeviceBox,
     RevampDeviceBox,
     VaporisateurDeviceBox,
@@ -111,7 +108,6 @@ export const DeviceDefinitions = [
     SamplerModulationBox,
     TapeDeviceBox,
     ArpeggioDeviceBox,
-    NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
     ZeitgeistDeviceBox,

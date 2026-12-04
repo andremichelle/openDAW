@@ -170,7 +170,7 @@ export namespace PluginEditorContexts {
                         <Checkbox lifecycle={lifecycle}
                                   model={automatable ? EditWrapper.forAutomatableParameter(editing, target) : EditWrapper.forValue(editing, target)}
                                   appearance={{
-                                      framed: options?.framed ?? true, cursor: "pointer",
+                                      framed: options?.framed ?? true, cursor: options?.pointer === false ? undefined : "pointer",
                                       color: isDefined(options?.color) ? Colors[options.color] : undefined,
                                       activeColor: isDefined(options?.activeColor) ? Colors[options.activeColor] : undefined
                                   }}>

@@ -4,19 +4,42 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import type {AudioEffect, DeepPartial, MIDIEffect} from "./Api"
 
 /**
+ * Shifts the signal towards the nearest note of a key and scale
+ * @group Audio Effects
+ */
+export interface AutotuneEffect extends AudioEffect {
+    /** Always "Autotune" */
+    readonly key: "Autotune"
+    /** Key (0-11): C, C#, D, D#, E, F, F#, G, G#, A, A#, B (default 0) */
+    scaleKey: int
+    /** Scale (0-7): Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, Blues, Dorian, Mixolydian (default 1) */
+    scale: int
+    /** Correction amount (0.0 to 1.0, default 1.0) */
+    amount: unitValue
+    /** Retune speed (0.0 to 1.0, default 0.5) */
+    retune: unitValue
+    /** Pitch shift in semitones (-12 to 12, default 0) */
+    shift: float
+    /** Smoothing (0.0 to 1.0, default 0.6) */
+    smooth: unitValue
+    /** Uses the key of the project's key track instead of scaleKey and scale (default false) */
+    follow: boolean
+}
+
+/**
  * Erodes the signal by modulating a short delay with filtered noise or a sine
  * @group Audio Effects
  */
 export interface CorrodeEffect extends AudioEffect {
     /** Always "Corrode" */
     readonly key: "Corrode"
-    /** mode */
+    /** 0 = Noise, 1 = Wide Noise (independent noise per channel), 2 = Sine (default 0) */
     mode: int
-    /** frequency */
+    /** Sine frequency or noise band centre in Hz (50 to 18000, default 948.7, the centre of the range) */
     frequency: float
-    /** width */
+    /** Noise bandwidth in octaves (0.08 to 10, default 1), no effect in Sine mode */
     width: float
-    /** amount */
+    /** Modulation depth (0 to 100, default 50) */
     amount: float
 }
 
@@ -27,13 +50,13 @@ export interface CorrodeEffect extends AudioEffect {
 export interface CrusherEffect extends AudioEffect {
     /** Always "Crusher" */
     readonly key: "Crusher"
-    /** crush */
+    /** Sample rate reduction (0.0 to 1.0, default 0.0) */
     crush: unitValue
-    /** bits */
+    /** Bit depth (1 to 16, default 16) */
     bits: int
-    /** boost */
+    /** Boost in dB (0 to 24, default 0) */
     boost: float
-    /** mix */
+    /** Dry/wet mix (0.0 to 1.0, default 1.0) */
     mix: unitValue
 }
 
@@ -44,29 +67,29 @@ export interface CrusherEffect extends AudioEffect {
 export interface DattorroReverbEffect extends AudioEffect {
     /** Always "DattorroReverb" */
     readonly key: "DattorroReverb"
-    /** preDelay */
+    /** Pre-delay in ms (0 to 1000, default 0) */
     preDelay: float
-    /** bandwidth */
+    /** Input bandwidth (0.0 to 1.0, default 0.9999) */
     bandwidth: unitValue
-    /** inputDiffusion1 */
+    /** Input diffusion 1 (0.0 to 1.0, default 0.75) */
     inputDiffusion1: unitValue
-    /** inputDiffusion2 */
+    /** Input diffusion 2 (0.0 to 1.0, default 0.625) */
     inputDiffusion2: unitValue
-    /** decay */
+    /** Decay (0.0 to 1.0, default 0.75) */
     decay: unitValue
-    /** decayDiffusion1 */
+    /** Decay diffusion 1 (0.0 to 1.0, default 0.7) */
     decayDiffusion1: unitValue
-    /** decayDiffusion2 */
+    /** Decay diffusion 2 (0.0 to 1.0, default 0.5) */
     decayDiffusion2: unitValue
-    /** damping */
+    /** High frequency damping (0.0 to 1.0, default 0.005) */
     damping: unitValue
-    /** excursionRate */
+    /** Modulation rate (0.0 to 1.0, default 0.5) */
     excursionRate: unitValue
-    /** excursionDepth */
+    /** Modulation depth (0.0 to 1.0, default 0.7) */
     excursionDepth: unitValue
-    /** wet */
+    /** Wet level in dB (default -6) */
     wet: float
-    /** dry */
+    /** Dry level in dB (default 0) */
     dry: float
 }
 
@@ -170,10 +193,29 @@ export interface FoldEffect extends AudioEffect {
 export interface MaximizerEffect extends AudioEffect {
     /** Always "Maximizer" */
     readonly key: "Maximizer"
-    /** lookahead */
+    /** Look ahead (default true) */
     lookahead: boolean
-    /** threshold */
+    /** Threshold in dB (-24 to 0, default 0) */
     threshold: float
+}
+
+/**
+ * Passes a key range and transposes or sets the keys
+ * @group MIDI Effects
+ */
+export interface NoteFilterEffect extends MIDIEffect {
+    /** Always "NoteFilter" */
+    readonly key: "NoteFilter"
+    /** Lowest passing key, included (0 to 127, default 0) */
+    min: int
+    /** Highest passing key, included (0 to 127, default 127) */
+    max: int
+    /** false adds {@link transpose}, true plays every passing note as {@link targetKey} (default false) */
+    set: boolean
+    /** Semitones added when {@link set} is false, a result outside 0 to 127 is ignored (-127 to 127, default 0) */
+    transpose: int
+    /** Key every passing note plays as when {@link set} is true (0 to 127, default 60) */
+    targetKey: int
 }
 
 /**
@@ -198,17 +240,17 @@ export interface PitchEffect extends MIDIEffect {
 export interface ReverbEffect extends AudioEffect {
     /** Always "Reverb" */
     readonly key: "Reverb"
-    /** decay */
+    /** Decay (0.0 to 1.0, default 0.5) */
     decay: unitValue
-    /** pre-delay */
+    /** Pre-delay in seconds (0.001 to 0.5, default 0.001) */
     preDelay: float
-    /** damp */
+    /** Damping (0.0 to 1.0, default 0.5) */
     damp: unitValue
-    /** filter */
+    /** Filter (-1.0 = lowpass, 0.0 = off, 1.0 = highpass, default 0.0) */
     filter: bipolar
-    /** wet */
+    /** Wet level in dB (default -3) */
     wet: float
-    /** dry */
+    /** Dry level in dB (default 0) */
     dry: float
 }
 
@@ -219,19 +261,19 @@ export interface ReverbEffect extends AudioEffect {
 export interface StereoToolEffect extends AudioEffect {
     /** Always "StereoTool" */
     readonly key: "StereoTool"
-    /** volume */
+    /** Volume in dB (-72 to 12, default 0) */
     volume: float
-    /** panning */
+    /** Pan (-1.0 to 1.0, default 0.0) */
     panning: bipolar
-    /** stereo */
+    /** Stereo width (-1.0 = mono, 0.0 = unchanged, 1.0 = wide, default 0.0) */
     stereo: bipolar
-    /** invert-l */
+    /** Invert left channel phase (default false) */
     invertL: boolean
-    /** invert-r */
+    /** Invert right channel phase (default false) */
     invertR: boolean
-    /** swap */
+    /** Swap channels (default false) */
     swap: boolean
-    /** panning-mixing */
+    /** Panning law */
     panningMixing: int
 }
 
@@ -242,17 +284,17 @@ export interface StereoToolEffect extends AudioEffect {
 export interface TidalEffect extends AudioEffect {
     /** Always "Tidal" */
     readonly key: "Tidal"
-    /** slope */
+    /** Waveform slope (-1.0 to 1.0, default -0.25) */
     slope: bipolar
-    /** symmetry */
+    /** Waveform symmetry (0.0 to 1.0, default 0.5) */
     symmetry: unitValue
-    /** rate */
+    /** Rate in cycles per bar (0 to 16, default 3) */
     rate: float
-    /** depth */
+    /** Depth (0.0 to 1.0, default 0.75) */
     depth: unitValue
-    /** offset */
+    /** Phase offset in degrees (-180 to 180, default 0) */
     offset: float
-    /** channel-offset */
+    /** Phase offset between channels in degrees (-180 to 180, default 0; 180 = auto-pan) */
     channelOffset: float
 }
 
@@ -322,6 +364,8 @@ export interface WaveshaperEffect extends AudioEffect {
  * @group Audio Effects
  */
 export interface PluginAudioEffects {
+    /** {@link AutotuneEffect} */
+    "Autotune": AutotuneEffect
     /** {@link CorrodeEffect} */
     "Corrode": CorrodeEffect
     /** {@link CrusherEffect} */
@@ -351,6 +395,8 @@ export interface PluginAudioEffects {
 export interface PluginMIDIEffects {
     /** {@link EuclidEffect} */
     "Euclid": EuclidEffect
+    /** {@link NoteFilterEffect} */
+    "NoteFilter": NoteFilterEffect
     /** {@link PitchEffect} */
     "Pitch": PitchEffect
     /** {@link VelocityEffect} */

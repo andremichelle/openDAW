@@ -1,6 +1,5 @@
 import {
     ArpeggioDeviceBox,
-    NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
     SpielwerkDeviceBox,
@@ -18,7 +17,6 @@ import {
     ArpeggioEffect,
     ArpeggioStep,
     MIDIEffects,
-    NoteFilterEffect,
     ScaleMatrixEffect,
     ChordKeysEffect,
     DeepPartial,
@@ -44,7 +42,7 @@ export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceB
     get audioUnit(): AnyAudioUnit {return Facades.audioUnitOf(this.context, this.box)}
 }
 
-export type AnyMIDIEffectImpl = ArpeggioEffectImpl | NoteFilterEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
+export type AnyMIDIEffectImpl = ArpeggioEffectImpl | ScaleMatrixEffectImpl | ChordKeysEffectImpl
     | AnyPluginMIDIEffectImpl | ZeitgeistEffectImpl | SpielwerkEffectImpl | MIDIFxBundlerImpl | UnsupportedMIDIEffectImpl
 
 type UnsupportedMIDIEffectBox = WclapMidiEffectBox | UnknownMidiEffectDeviceBox
@@ -88,20 +86,6 @@ export class ArpeggioEffectImpl extends MIDIEffectFacade<ArpeggioDeviceBox> impl
                 chance: box.stepChances.getField(index), ratchet: box.stepRatchets.getField(index)
             }))
         })
-    }
-}
-
-export class NoteFilterEffectImpl extends MIDIEffectFacade<NoteFilterDeviceBox> implements NoteFilterEffect {
-    readonly key = "NoteFilter" as const
-    declare min: int
-    declare max: int
-    declare set: boolean
-    declare transpose: int
-    declare targetKey: int
-
-    constructor(context: Context, box: NoteFilterDeviceBox) {
-        super(context, box)
-        this.bind({min: box.min, max: box.max, set: box.set, transpose: box.transpose, targetKey: box.key})
     }
 }
 
@@ -192,7 +176,6 @@ export class MIDIFxBundlerImpl extends MIDIEffectFacade<MidiFxBundlerBox> implem
 export namespace MIDIEffectImpls {
     export const wrap = (context: Context, box: Box): AnyMIDIEffectImpl => context.facade(box, () => {
         if (box instanceof ArpeggioDeviceBox) {return new ArpeggioEffectImpl(context, box)}
-        if (box instanceof NoteFilterDeviceBox) {return new NoteFilterEffectImpl(context, box)}
         if (box instanceof ScaleMatrixDeviceBox) {return new ScaleMatrixEffectImpl(context, box)}
         if (box instanceof ChordKeysDeviceBox) {return new ChordKeysEffectImpl(context, box)}
         if (box instanceof EffectDeviceSchemaBox) {
@@ -208,7 +191,7 @@ export namespace MIDIEffectImpls {
 
     export const isBox = (box: Box): box is MIDIEffectBox =>
         box instanceof ArpeggioDeviceBox
-        || box instanceof NoteFilterDeviceBox || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof ZeitgeistDeviceBox
+        || box instanceof ScaleMatrixDeviceBox || box instanceof ChordKeysDeviceBox || box instanceof ZeitgeistDeviceBox
         || (box instanceof EffectDeviceSchemaBox && box.tags.deviceType === "midi-effect")
         || box instanceof SpielwerkDeviceBox || box instanceof MidiFxBundlerBox
 

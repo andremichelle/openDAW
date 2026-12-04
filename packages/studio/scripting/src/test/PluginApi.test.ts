@@ -120,12 +120,16 @@ describe("Plugin script API", () => {
         const descriptions = SchemaParameters.describe(box)
         expect(descriptions.length).toBeGreaterThan(0)
         descriptions.forEach(description => {
-            const name = description.field.fieldName
+            // a parameter whose field name is taken ("key") is reached by its script name
+            const schema = box.schema.class.fields[description.field.fieldKey]
+            const script = schema.type === "int32" || schema.type === "float32" || schema.type === "boolean" ? schema.parameter?.script : undefined
+            const name = script ?? description.field.fieldName
             const value = description.type === "number" ? description.valueMapping.y(0.37) : !description.field.getValue()
             Reflect.set(effect, name, value)
             expect(description.field.getValue(), name).toBe(typeof value === "number" ? Math.fround(value) : value)
             expect(Reflect.get(effect, name), name).toBe(description.field.getValue())
         })
+        expect(Reflect.get(effect, "key")).toBe(key)
     })
 
     it("has no facade for a schema box of no stock plugin and skips deprecated fields", () => {
@@ -150,5 +154,25 @@ describe("Plugin script API", () => {
         const target = {}
         PluginFacades.bindFields(context, target, box)
         expect(Object.keys(target)).toEqual(["on"])
+    })
+
+    it("refuses a field that would replace a member of the facade", () => {
+        const {project} = createFixture()
+        const context = impl(project).context
+        SchemaRegistry.register({
+            type: "box", tags: {type: "device", "device-type": "audio-effect"},
+            class: {
+                name: "acme.clash:ClashDeviceBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: Pointers.AudioEffectHost, mandatory: true},
+                    2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+                    10: {type: "int32", name: "key", value: 0, constraints: {min: 0, max: 11}, unit: ""}
+                }
+            }
+        })
+        const unit = asInstanceOf(Facades.boxOf(project.addInstrumentUnit("Vaporisateur")), AudioUnitBox)
+        const box = context.edit(() => PluginDevices.createEffect(context.boxGraph, "acme.clash:ClashDeviceBox", UUID.generate(),
+            clash => clash.host.refer(unit.audioEffects)))
+        expect(() => PluginFacades.bindFields(context, {key: "Clash"}, box)).toThrow(/would replace the facade's 'key'/)
     })
 })

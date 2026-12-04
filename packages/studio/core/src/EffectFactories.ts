@@ -8,7 +8,6 @@ import {
     AudioEffectCompositeCellBox,
     AudioFxBundlerBox,
     MidiFxBundlerBox,
-    AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
@@ -21,7 +20,6 @@ import {
     ModularDeviceBox,
     ModuleConnectionBox,
     NeuralAmpDeviceBox,
-    NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
     WclapDeviceBox,
@@ -66,8 +64,8 @@ export namespace EffectFactories {
         external: false,
         type: "midi",
         boxName: "NoteFilterDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            NoteFilterDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "NoteFilterDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Filter")
                 box.index.setValue(index)
                 box.host.refer(hostField)
@@ -336,8 +334,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "AutotuneDeviceBox",
-        create: ({boxGraph}, hostField, index): AutotuneDeviceBox =>
-            AutotuneDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "AutotuneDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Autotune")
                 box.index.setValue(index)
                 box.host.refer(hostField)

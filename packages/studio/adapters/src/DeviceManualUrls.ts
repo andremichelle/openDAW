@@ -5,14 +5,12 @@ export namespace DeviceManualUrls {
 
     // MIDI Effects
     export const Arpeggio = "manuals/devices/midi/arpeggio"
-    export const NoteFilter = "manuals/devices/midi/note-filter"
     export const ScaleMatrix = "manuals/devices/midi/scale-matrix"
     export const ChordKeys = "manuals/devices/midi/chord-keys"
     export const Spielwerk = "manuals/devices/midi/spielwerk"
     export const Zeitgeist = "manuals/devices/midi/zeitgeist"
 
     // Audio Effects
-    export const Autotune = "manuals/devices/audio/autotune"
     export const Sink = "manuals/devices/audio/sink"
     export const Delay = "manuals/devices/audio/delay"
     export const Convolver = "manuals/devices/audio/convolver"

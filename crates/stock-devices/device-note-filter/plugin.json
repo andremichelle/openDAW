@@ -1,6 +1,7 @@
 {
     "id": "opendaw.note-filter",
     "key": "NoteFilter",
+    "version": "1.0.0",
     "kind": "midi-effect",
     "name": "Filter",
     "icon": "Piano",
@@ -12,5 +13,6 @@
         "utility"
     ],
     "boxType": "NoteFilterDeviceBox",
-    "module": "device_note_filter.wasm"
+    "module": "device_note_filter.wasm",
+    "editor": "editor.js"
 }

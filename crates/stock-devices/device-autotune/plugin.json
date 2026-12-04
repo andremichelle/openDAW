@@ -1,6 +1,7 @@
 {
     "id": "opendaw.autotune",
     "key": "Autotune",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Autotune",
     "icon": "Note",
@@ -12,5 +13,6 @@
         "vocal"
     ],
     "boxType": "AutotuneDeviceBox",
-    "module": "device_autotune.wasm"
+    "module": "device_autotune.wasm",
+    "editor": "editor.js"
 }

@@ -7,11 +7,12 @@ import * as path from "node:path"
 import {existsSync, readFileSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, DelayDeviceBox, WclapDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CompressorDeviceBox, ConvolverDeviceBox, DelayDeviceBox, WclapDeviceBox} from "@opendaw/studio-boxes"
 import {WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 const WET_CHORUS = "studio.opendaw.commons.wet-chorus"
 const bundle: WclapBundle = {files: [{path: "module.wasm", bytes: new Uint8Array(readFileSync(path.resolve(__dirname, "assets", "wet-chorus.wasm")))}]}
@@ -41,7 +42,7 @@ const decodePanic = (engine: any, memory: WebAssembly.Memory): string => {
 const rig = async (withAutotune: boolean) => {
     let unit: AudioUnitBox | null = null
     let wclap: WclapDeviceBox | null = null
-    let autotune: AutotuneDeviceBox | null = null
+    let autotune: EffectDeviceSchemaBox | null = null
     const graph = buildEffectProject(0.3, (source, unitBox) => {
         unit = unitBox
         wclap = WclapDeviceBox.create(source, UUID.generate(), box => {
@@ -51,7 +52,7 @@ const rig = async (withAutotune: boolean) => {
             box.clapId.setValue(WET_CHORUS)
         })
         if (withAutotune) {
-            autotune = AutotuneDeviceBox.create(source, UUID.generate(), box => {
+            autotune = PluginDevices.createEffect(source, "AutotuneDeviceBox", UUID.generate(), box => {
                 box.host.refer(unitBox.audioEffects)
                 box.index.setValue(1)
             })
@@ -96,7 +97,7 @@ const rig = async (withAutotune: boolean) => {
         await Promise.all(loads)
         await new Promise(resolve => setTimeout(resolve, 5))
     }
-    return {graph, unit: unit!, wclap: wclap!, autotune: autotune as AutotuneDeviceBox | null, statuses, render, edit, check}
+    return {graph, unit: unit!, wclap: wclap!, autotune: autotune as EffectDeviceSchemaBox | null, statuses, render, edit, check}
 }
 
 describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGINE_WASM))("heap guard: stock effects swapped in front of a WebCLAP effect (1265)", () => {

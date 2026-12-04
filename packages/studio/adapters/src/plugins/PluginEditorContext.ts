@@ -131,6 +131,8 @@ export namespace PluginEditorContext {
                      readonly activeColor?: keyof typeof Colors
                      readonly title?: string
                      readonly rows?: ReadonlyArray<number>
+                     // false keeps the default cursor
+                     readonly pointer?: boolean
                  }): HTMLElement
         // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
         volumeSlider(parameter: AutomatableParameterFieldAdapter<number>,

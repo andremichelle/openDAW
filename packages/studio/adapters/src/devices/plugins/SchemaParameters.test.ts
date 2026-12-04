@@ -106,6 +106,28 @@ describe("SchemaParameters", () => {
         expect(cutoff.stringMapping.y("2.54kHz")).toEqual({type: "explicit", value: 2540})
     })
 
+    it("shows a key as its note name and reads a typed name or number", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [key] = SchemaParameters.describe(SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterNoteTestBox", fields: {
+                    10: {
+                        type: "int32", name: "key", pointerRules: Automatable, unit: "", value: 60,
+                        constraints: {min: 0, max: 127}, parameter: {format: "note", script: "targetKey"}
+                    }
+                }
+            }
+        }))
+        graph.endTransaction()
+        if (key.type !== "number") {throw new Error("no number")}
+        expect(key.stringMapping.x(60).value).toBe("C3")
+        expect(key.stringMapping.x(0).value).toBe("C-2")
+        expect(key.stringMapping.y("c3")).toEqual({type: "explicit", value: 60})
+        expect(key.stringMapping.y("64")).toEqual({type: "explicit", value: 64})
+        expect(key.stringMapping.y("H9").type).toBe("unknown")
+    })
+
     it("steps a float through labels and shows a unipolar value as a bipolar percent", () => {
         const graph = new BoxGraph(Option.None)
         graph.beginTransaction()

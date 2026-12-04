@@ -1,3 +1,4 @@
+import {MidiKeys} from "@opendaw/lib-dsp"
 import {clamp, isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping} from "@opendaw/lib-std"
 import {
     AnyField,
@@ -136,6 +137,17 @@ export namespace SchemaParameters {
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1, unitPrefix: parameter?.unitPrefix})
     }
 
+    const NoteNames: ReadonlyArray<string> = Array.from({length: 128}, (_, note) => MidiKeys.toFullString(note))
+    const Note: StringMapping<number> = {
+        x: (key: number) => ({unit: "", value: NoteNames[key] ?? String(key)}),
+        y: (text: string) => {
+            const trimmed = text.trim()
+            const key = /^\d+$/.test(trimmed) ? parseInt(trimmed, 10)
+                : NoteNames.findIndex(name => name.toLowerCase() === trimmed.toLowerCase())
+            return key >= 0 && key <= 127 ? {type: "explicit", value: key} : {type: "unknown", value: trimmed}
+        }
+    }
+
     const FrequencyParser = StringMapping.numeric({unit: "Hz", unitPrefix: true})
     const Frequency: StringMapping<number> = {
         y: (text: string) => FrequencyParser.y(text),
@@ -155,6 +167,7 @@ export namespace SchemaParameters {
     }
 
     const intFormat = (unit: string, parameter: Optional<ParameterSchema>, mapping: ValueMapping<number>): StringMapping<number> => {
+        if (parameter?.format === "note") {return Note}
         if (isDefined(parameter) && isDefined(parameter.labels)) {return StringMapping.indices(parameter.unit ?? unit, parameter.labels)}
         if (isDefined(parameter) && (isDefined(parameter.off) || isDefined(parameter.offset))) {
             return offFormat(parameter.unit ?? unit, parameter.off, parameter.offset ?? 0, mapping.y(0.0), mapping.y(1.0))

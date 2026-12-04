@@ -10,7 +10,6 @@ import {
     AudioFxBundlerBox,
     MidiFxBundlerBox,
     AudioSinkDeviceBox,
-    AutotuneDeviceBox,
     FrequencySplitBox,
     StereoCompositeBox,
     MidSideCompositeBox,
@@ -27,7 +26,6 @@ import {
     WclapDeviceBox,
     WclapInstrumentBox,
     WclapMidiEffectBox,
-    NoteFilterDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
     InstrumentCompositeBox,
@@ -72,7 +70,6 @@ import {
     AudioFxBundlerDeviceBoxAdapter,
     MidiFxBundlerDeviceBoxAdapter,
     AudioSinkDeviceBoxAdapter,
-    AutotuneDeviceBoxAdapter,
     FrequencySplitBoxAdapter,
     StereoCompositeBoxAdapter,
     MidSideCompositeBoxAdapter,
@@ -89,7 +86,6 @@ import {
     WclapDeviceBoxAdapter,
     WclapInstrumentBoxAdapter,
     WclapMidiEffectBoxAdapter,
-    NoteFilterDeviceBoxAdapter,
     ScaleMatrixDeviceBoxAdapter,
     ChordKeysDeviceBoxAdapter,
     InstrumentCompositeBoxAdapter,
@@ -155,12 +151,6 @@ export namespace DeviceEditorFactory {
                                       service={service}
                                       adapter={service.project.boxAdapters.adapterFor(box, ArpeggioDeviceBoxAdapter)}
                                       deviceHost={deviceHost}/>
-            )),
-            visitNoteFilterDeviceBox: (box: NoteFilterDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/NoteFilterDeviceEditor"), ({NoteFilterDeviceEditor}) => (
-                <NoteFilterDeviceEditor lifecycle={lifecycle}
-                                        service={service}
-                                        adapter={service.project.boxAdapters.adapterFor(box, NoteFilterDeviceBoxAdapter)}
-                                        deviceHost={deviceHost}/>
             )),
             visitScaleMatrixDeviceBox: (box: ScaleMatrixDeviceBox) => LazyEditor.of(lifecycle, () => import("./midi-effects/ScaleMatrixDeviceEditor"), ({ScaleMatrixDeviceEditor}) => (
                 <ScaleMatrixDeviceEditor lifecycle={lifecycle}
@@ -447,12 +437,6 @@ export namespace DeviceEditorFactory {
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ConvolverDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )),
-            visitAutotuneDeviceBox: (box: AutotuneDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/AutotuneDeviceEditor"), ({AutotuneDeviceEditor}) => (
-                <AutotuneDeviceEditor lifecycle={lifecycle}
-                                      service={service}
-                                      adapter={service.project.boxAdapters.adapterFor(box, AutotuneDeviceBoxAdapter)}
-                                      deviceHost={deviceHost}/>
             )),
             visitCompressorDeviceBox: (box: CompressorDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/CompressorDeviceEditor"), ({CompressorDeviceEditor}) => (
                 <CompressorDeviceEditor lifecycle={lifecycle}

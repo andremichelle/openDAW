@@ -9,6 +9,7 @@ import {
 } from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO, TrackBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
+import {MidiKeys} from "@opendaw/lib-dsp"
 import {DeviceDefinitions} from "../../forge-boxes/src/schema/devices"
 import {ProjectSkeleton} from "../src/project/ProjectSkeleton"
 import {TrackType} from "../src/timeline/TrackType"
@@ -128,7 +129,9 @@ const propose = (): void => {
                 entry.format = "bipolar-percent"
                 delete entry.unit
             }
-            if (printed.some(text => !/^-?[\d.]+$/.test(text.value))) {
+            if (parameter.field instanceof Int32Field && printed.every(({value}, index) => value === MidiKeys.toFullString(probes[index]))) {
+                entry.format = "note"
+            } else if (printed.some(text => !/^-?[\d.]+$/.test(text.value))) {
                 const min = parameter.valueMapping.y(0.0)
                 const max = parameter.valueMapping.y(1.0)
                 if (typeof min === "number" && typeof max === "number" && max - min < 64) {
@@ -140,6 +143,33 @@ const propose = (): void => {
     })
 }
 propose()
+// the script name and doc of every own field, read from the old script facade and the API it implements
+const proposeScript = (): void => {
+    const scripting = path.resolve(root, "../../scripting/src")
+    const key = String(JSON.parse(readFileSync(path.join(crate, "plugin.json"), "utf8")).key)
+    const facade = ["AudioEffects.ts", "MIDIEffects.ts", "Instruments.ts"]
+        .map(file => path.join(scripting, "impl/devices", file)).filter(file => existsSync(file))
+        .flatMap(file => readFileSync(file, "utf8").split(/\n(?=export class )/))
+        .find(text => new RegExp(`box: ${boxName}\\b`).test(text)) ?? ""
+    const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b/g), ([, script, field]) => [field, script]))
+    const api = readFileSync(path.join(scripting, "Api.ts"), "utf8")
+    const body = new RegExp(`export interface ${key}(?:Effect|Instrument)\\b[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(api)?.at(1) ?? ""
+    const docs = new Map(Array.from(body.matchAll(/\/\*\*\s*([\s\S]*?)\s*\*\/\s*\n\s*(?:readonly )?(\w+)\??:/g), ([, doc, name]) => [name, doc]))
+    Object.values(recordOf(recordOf(schemaJson.class).fields)).forEach(value => {
+        const schema = recordOf(value)
+        const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
+        const script = scriptNames.get(name) ?? name
+        const doc = docs.get(script)
+        const parameter = isDefined(schema.parameter) ? recordOf(schema.parameter) : undefined
+        if (script !== name) {
+            if (isDefined(parameter)) {parameter.script = script} else {unmatched.push(`${name}: scripts call it ${script}, only a parameter can rename`)}
+        }
+        if (isDefined(doc)) {
+            if (isDefined(parameter)) {parameter.description = doc} else {schema.description = doc}
+        }
+    })
+}
+proposeScript()
 // verify against the old adapter, field by field
 const described = new Map(describeAll().map(description => [keysOf(description.field), description]))
 old.forEach(parameter => {

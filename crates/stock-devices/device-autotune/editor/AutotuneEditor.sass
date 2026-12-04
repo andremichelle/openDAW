@@ -1,11 +1,8 @@
-@use "@/mixins"
-
 component
   display: flex
   flex-direction: column
   align-items: center
   gap: 0.25em
-  @include mixins.Control
   position: relative
   .follow
     position: absolute
@@ -16,7 +13,7 @@ component
     column-gap: 0.375em
     font-size: 9px
     color: var(--color-shadow)
-    .toggle > label
+    [data-class="checkbox"] > label
       width: 14px
       height: 14px
       min-width: 0

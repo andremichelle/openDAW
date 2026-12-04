@@ -8,7 +8,6 @@ import {
     MidiFxBundlerBox,
     AudioEffectCompositeCellBox,
     AudioSinkDeviceBox,
-    AutotuneDeviceBox,
     CompressorDeviceBox,
     ConvolverDeviceBox,
     DelayDeviceBox,
@@ -16,7 +15,6 @@ import {
     MidSideCompositeBox,
     GateDeviceBox,
     NeuralAmpDeviceBox,
-    NoteFilterDeviceBox,
     RevampDeviceBox,
     ScaleMatrixDeviceBox,
     ChordKeysDeviceBox,
@@ -31,11 +29,11 @@ import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
 
 export type MIDIEffectBox =
-    | ArpeggioDeviceBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
+    | ArpeggioDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EffectDeviceSchemaBox | ZeitgeistDeviceBox
     | SpielwerkDeviceBox | MidiFxBundlerBox
 
 export type AudioEffectBox =
-    | AutotuneDeviceBox | CompressorDeviceBox | ConvolverDeviceBox
+    | CompressorDeviceBox | ConvolverDeviceBox
     | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
     | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
@@ -200,7 +198,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "NoteFilter":
-                return NoteFilterDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "NoteFilterDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)
@@ -257,7 +255,7 @@ export namespace DeviceBoxes {
         const label = AudioEffectLabels[key]
         switch (key) {
             case "Autotune":
-                return AutotuneDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "AutotuneDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

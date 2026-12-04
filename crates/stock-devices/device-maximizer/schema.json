@@ -33,7 +33,8 @@
                 "10": {
                     "type": "boolean",
                     "name": "lookahead",
-                    "value": true
+                    "value": true,
+                    "description": "Look ahead (default true)"
                 },
                 "11": {
                     "type": "float32",
@@ -57,7 +58,8 @@
                     "parameter": {
                         "name": "Threshold",
                         "unit": "db",
-                        "fractionDigits": 2
+                        "fractionDigits": 2,
+                        "description": "Threshold in dB (-24 to 0, default 0)"
                     }
                 }
             }

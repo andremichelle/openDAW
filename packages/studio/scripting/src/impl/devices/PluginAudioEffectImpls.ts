@@ -4,9 +4,20 @@ import type {bipolar, float, int, unitValue} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit} from "../../Api"
-import type {CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
+import type {AutotuneEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
+
+export class AutotuneEffectImpl extends PluginAudioEffectImpl implements AutotuneEffect {
+    declare readonly key: "Autotune"
+    declare scaleKey: int
+    declare scale: int
+    declare amount: unitValue
+    declare retune: unitValue
+    declare shift: float
+    declare smooth: unitValue
+    declare follow: boolean
+}
 
 export class CorrodeEffectImpl extends PluginAudioEffectImpl implements CorrodeEffect {
     declare readonly key: "Corrode"
@@ -103,13 +114,14 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
     export const create = (context: Context, box: EffectDeviceSchemaBox,
                            audioUnitOf: Func<Box, AnyAudioUnit>): Option<AnyPluginAudioEffectImpl> => {
         switch (box.name) {
+            case "AutotuneDeviceBox": return Option.wrap(new AutotuneEffectImpl(context, box, "Autotune", audioUnitOf))
             case "CorrodeDeviceBox": return Option.wrap(new CorrodeEffectImpl(context, box, "Corrode", audioUnitOf))
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "DattorroReverbDeviceBox": return Option.wrap(new DattorroReverbEffectImpl(context, box, "DattorroReverb", audioUnitOf))

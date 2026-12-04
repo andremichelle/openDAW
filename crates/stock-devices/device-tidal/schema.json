@@ -48,7 +48,8 @@
                     "parameter": {
                         "name": "Slope",
                         "anchor": 0.5,
-                        "fractionDigits": 1
+                        "fractionDigits": 1,
+                        "description": "Waveform slope (-1.0 to 1.0, default -0.25)"
                     }
                 },
                 "11": {
@@ -70,7 +71,8 @@
                         "name": "Symmetry",
                         "anchor": 0.5,
                         "fractionDigits": 1,
-                        "format": "bipolar-percent"
+                        "format": "bipolar-percent",
+                        "description": "Waveform symmetry (0.0 to 1.0, default 0.5)"
                     }
                 },
                 "20": {
@@ -112,7 +114,8 @@
                             "1/64",
                             "1/96",
                             "1/128"
-                        ]
+                        ],
+                        "description": "Rate in cycles per bar (0 to 16, default 3)"
                     }
                 },
                 "21": {
@@ -132,7 +135,8 @@
                     "unit": "",
                     "parameter": {
                         "name": "Depth",
-                        "fractionDigits": 1
+                        "fractionDigits": 1,
+                        "description": "Depth (0.0 to 1.0, default 0.75)"
                     }
                 },
                 "22": {
@@ -157,7 +161,8 @@
                     "parameter": {
                         "name": "Offset",
                         "anchor": 0.5,
-                        "fractionDigits": 0
+                        "fractionDigits": 0,
+                        "description": "Phase offset in degrees (-180 to 180, default 0)"
                     }
                 },
                 "23": {
@@ -182,7 +187,8 @@
                     "parameter": {
                         "name": "Ch. Offset",
                         "anchor": 0.5,
-                        "fractionDigits": 0
+                        "fractionDigits": 0,
+                        "description": "Phase offset between channels in degrees (-180 to 180, default 0; 180 = auto-pan)"
                     }
                 }
             }

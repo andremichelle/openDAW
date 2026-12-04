@@ -2,7 +2,7 @@
 // measured onset shift, updated on a runtime toggle), Fold its oversampling group delay, Autotune its PSOLA buffer.
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID} from "@opendaw/lib-std"
-import {AutotuneDeviceBox, CompressorDeviceBox} from "@opendaw/studio-boxes"
+import {CompressorDeviceBox} from "@opendaw/studio-boxes"
 import {createFold} from "./helpers/fold-box"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
@@ -178,7 +178,7 @@ describe("measured device latencies", () => {
     }
     it("Autotune reports the PSOLA buffer, the envelope lags it by less than one period", async () => {
         const dry = await renderWith(modulatedTone)
-        const tuned = await renderWith(modulatedTone, (graph, unit) => AutotuneDeviceBox.create(graph, UUID.generate(), box => {
+        const tuned = await renderWith(modulatedTone, (graph, unit) => PluginDevices.createEffect(graph, "AutotuneDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }))

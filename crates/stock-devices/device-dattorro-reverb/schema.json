@@ -51,7 +51,8 @@
                     "unit": "ms",
                     "parameter": {
                         "name": "Pre-Delay",
-                        "fractionDigits": 0
+                        "fractionDigits": 0,
+                        "description": "Pre-delay in ms (0 to 1000, default 0)"
                     }
                 },
                 "11": {
@@ -70,7 +71,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Bandwidth"
+                        "name": "Bandwidth",
+                        "description": "Input bandwidth (0.0 to 1.0, default 0.9999)"
                     }
                 },
                 "12": {
@@ -89,7 +91,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Tank 1"
+                        "name": "Tank 1",
+                        "description": "Input diffusion 1 (0.0 to 1.0, default 0.75)"
                     }
                 },
                 "13": {
@@ -108,7 +111,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Tank 2"
+                        "name": "Tank 2",
+                        "description": "Input diffusion 2 (0.0 to 1.0, default 0.625)"
                     }
                 },
                 "14": {
@@ -127,7 +131,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Decay"
+                        "name": "Decay",
+                        "description": "Decay (0.0 to 1.0, default 0.75)"
                     }
                 },
                 "15": {
@@ -146,7 +151,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Tank 1"
+                        "name": "Tank 1",
+                        "description": "Decay diffusion 1 (0.0 to 1.0, default 0.7)"
                     }
                 },
                 "16": {
@@ -165,7 +171,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Tank 2"
+                        "name": "Tank 2",
+                        "description": "Decay diffusion 2 (0.0 to 1.0, default 0.5)"
                     }
                 },
                 "17": {
@@ -184,7 +191,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Damping"
+                        "name": "Damping",
+                        "description": "High frequency damping (0.0 to 1.0, default 0.005)"
                     }
                 },
                 "18": {
@@ -203,7 +211,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Rate"
+                        "name": "Rate",
+                        "description": "Modulation rate (0.0 to 1.0, default 0.5)"
                     }
                 },
                 "19": {
@@ -222,7 +231,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Depth"
+                        "name": "Depth",
+                        "description": "Modulation depth (0.0 to 1.0, default 0.7)"
                     }
                 },
                 "20": {
@@ -243,7 +253,8 @@
                     "parameter": {
                         "name": "Wet",
                         "unit": "db",
-                        "fractionDigits": 2
+                        "fractionDigits": 2,
+                        "description": "Wet level in dB (default -6)"
                     }
                 },
                 "21": {
@@ -264,7 +275,8 @@
                     "parameter": {
                         "name": "Dry",
                         "unit": "db",
-                        "fractionDigits": 2
+                        "fractionDigits": 2,
+                        "description": "Dry level in dB (default 0)"
                     }
                 }
             }

@@ -52,7 +52,8 @@
                     "unit": "dB",
                     "parameter": {
                         "name": "Volume",
-                        "unit": "db"
+                        "unit": "db",
+                        "description": "Volume in dB (-72 to 12, default 0)"
                     }
                 },
                 "11": {
@@ -72,7 +73,8 @@
                     "unit": "%",
                     "parameter": {
                         "name": "Panning",
-                        "anchor": 0.5
+                        "anchor": 0.5,
+                        "description": "Pan (-1.0 to 1.0, default 0.0)"
                     }
                 },
                 "12": {
@@ -92,7 +94,8 @@
                     "unit": "%",
                     "parameter": {
                         "name": "Stereo",
-                        "anchor": 0.5
+                        "anchor": 0.5,
+                        "description": "Stereo width (-1.0 = mono, 0.0 = unchanged, 1.0 = wide, default 0.0)"
                     }
                 },
                 "13": {
@@ -108,7 +111,8 @@
                         "mandatory": false
                     },
                     "parameter": {
-                        "name": "Invert Left"
+                        "name": "Invert Left",
+                        "description": "Invert left channel phase (default false)"
                     }
                 },
                 "14": {
@@ -124,7 +128,8 @@
                         "mandatory": false
                     },
                     "parameter": {
-                        "name": "Invert Right"
+                        "name": "Invert Right",
+                        "description": "Invert right channel phase (default false)"
                     }
                 },
                 "15": {
@@ -140,7 +145,8 @@
                         "mandatory": false
                     },
                     "parameter": {
-                        "name": "Swap"
+                        "name": "Swap",
+                        "description": "Swap channels (default false)"
                     }
                 },
                 "20": {
@@ -153,7 +159,8 @@
                             1
                         ]
                     },
-                    "unit": ""
+                    "unit": "",
+                    "description": "Panning law"
                 }
             }
         },
