@@ -225,17 +225,27 @@ Two hard spots:
 ## 7. The four studio panels
 
 `soundfont`, `neuralAmpModel`, `sampleDropZone` and `grooveEditor` are complete studio features inside one editor
-each (Soundfont, NeuralAmp, Playfield Sample, Guitar). In the studio's DOM they stay as they are. For a frame each one
-decomposes into DefaultFactory elements plus host overlays and services:
+each (Soundfont, Tone3000, Convolver, Zeitgeist). Each one is a view in plugin-ui, built from the same code in the
+studio's DOM and in a frame, with two sources of data: the studio's own objects in the page, data the studio pushes
+in a frame. Their menus are written once as `MenuEntry` lists, the page shows them as its menu items, a frame gets
+them as data and sends a choice back as its index path. Overlaying studio panels on a frame was rejected.
 
-1. Soundfont: name label, preset menu (entries from a proxy), library and import as a host dialog.
-2. NeuralAmp model: name label, TONE3000 browser and file picker as host dialogs, pack stepping as an action.
-3. Sample drop zone: waveform canvas (peaks from the host), drop and browse through `sampleTarget`.
-4. Groove editor: the groove's settings as fields of the groove box, which is not the plugin's box. Needs a groove
-   proxy. Largest of the four.
+1. Soundfont (`SoundfontControls`): the studio loads the soundfont and sends its name or loading progress, the preset
+   and the number of presets, the library menu (stock, local, import) and the preset menu (`SoundfontMenus`).
+2. NeuralAmp model (`NamModelControls`): the model's state moved into `NamModelState`, which both use. The studio
+   browses TONE3000 and the hard drive and downloads, the frame sends the buttons and the step arrows as actions and
+   gets the pack, the model's label, the arrows' state and the model menu. A frame may load no image from the
+   studio, it gets TONE3000's logo as a data url.
+3. Sample drop zone (`SampleDropZone`): built on `sampleTarget` and the audio file states of step 5. The studio sends
+   a pointer's audio file right before the box update that changes it, so the editor finds it in the frame.
+4. Groove editor (`GrooveEditor`, `GrooveDisplay`): the studio sends the groove's menus, values, its curve sampled
+   over one cell and a stack's member names, and applies the frame's edits to the groove boxes, which are no boxes of
+   the plugin. The frame builds the editor again when the groove or its type changes, as the page does. The groove
+   parameters' mappings moved into `GrooveMappings` (studio-adapters), so a frame's labels print as the page's while
+   dragging, a drag is one undo step.
 
-Decided 2026-12-04: right after phases 1 to 4, a sandboxed example plugin (a test plugin, not in the device browser)
-chooses and shows all four, so each one is decomposed and tested in a frame (phase 5).
+Decided 2026-12-04: the example plugin is skipped. It would be a new stock plugin (a Rust crate, a permanent box
+type, a way to hide it from the device browser). The four panels are checked in frames on the real devices instead.
 
 ## 8. Where the code goes
 
@@ -268,12 +278,12 @@ dev, as in the device moves).
    `isValue`, `grooveEntries` and `grooveName`. The moved components reach the studio's overlays (tooltips, value
    flyout, text input, wheel preference) through `UiHost`, which the studio installs at boot. Acceptance: DOM compare
    identical for all 46 editors.~~
-4. **Frame transport.** The runtime in a sandboxed frame: replica, edits, gestures, overlays at coordinates, pushed
+4. ~~**Frame transport.** The runtime in a sandboxed frame: replica, edits, gestures, overlays at coordinates, pushed
    values and streams, mirrored key, chord and tempo data, keys, clipboard, drag forwarding. Acceptance: Fold,
-   Waveshaper and Euclid run in a frame on dev with the same editor source and behave as in the DOM.
-5. **Studio panels** (section 7): a sandboxed example plugin with a soundfont pointer, a model pointer, an audio
-   file pointer and a groove pointer that chooses and shows all four. Acceptance: each panel works in the frame as
-   it does in the studio's DOM (Soundfont, NeuralAmp, Playfield Sample, Guitar).
+   Waveshaper and Euclid run in a frame on dev with the same editor source and behave as in the DOM.~~
+5. ~~**Studio panels** (section 7): each panel a shared view in plugin-ui, fed by the studio's objects in the page
+   and by pushed data in a frame. Acceptance: each panel works in a frame as it does in the studio's DOM (Soundfont,
+   Tone3000, Convolver, Zeitgeist).~~
 
 Phase 4 is step 9 of plans/opendaw-plugins.md (sandboxed editors). Phases 1 to 3 change nothing visible.
 
@@ -335,7 +345,7 @@ a frame. Still throwing: `ui.deviceMenu` (Cubed, Neon, Stereo Tool, Convolver, T
 `project.audioFileSeconds` (Convolver), `ui.neuralAmpModel`, `ui.sampleTarget` (Nano), `ui.header` (Sampler),
 `ui.soundfont`, `scope` (Tubular).
 
-Status step 5 (in progress): the device menu (entries sent when they change, actions by id), the header button (drawn
+Status step 5 (done): the device menu (entries sent when they change, actions by id), the header button (drawn
 by the studio with the element's text, its click clicks the element), `notify`, `scope`, sidechain labels and sources
 (choosing one refers the replica's pointer in one edit, the studio checks the source is one it offers), audio files
 (name, length, frames, peaks drawn by lib-fusion in the frame, loading states while watched), `automationEntries`,
@@ -351,6 +361,14 @@ with a replica of the same boxes. `ui.window` takes the export itself (the Sampl
 what it sends are JSON, the studio draws headline and buttons. The old form with a closure stays for the page, a
 frame refuses it. Cubed's randomizer and Tubular's audition moved to views. The studio's icon symbols go into every
 frame's document. `development` tells an editor it runs in a development build (localhost, dev), frames get it from the studio. Tubular's audition (a developer tool) stays greyed out in a frame, a frame cannot fetch its banks. `wasmWorker` runs in the studio, the frame relays calls, aborts and terminate. `services.soundfontReader` returns a synchronous parser a frame cannot have, the new `services.readSoundfont(buffer)` reads in the studio (the Sampler uses it). The frame installs a RuntimeNotifier whose info, approve and progress the studio shows. A sandboxed frame cannot show a file picker: `services.openFiles` and `services.saveFile` show the studio's (types as `FileType`, checked when they come from a frame), the 8 calls of Cubed, Neon, Sampler and Tubular use them.
+
+Status phase 5 (done): the four panels work in a frame. Checked in Chrome with the setting on: the Convolver loads an
+impulse response from the library menu, shows its name and duration and removes it; the Soundfont loads a stock
+soundfont and chooses presets; the Tone3000 device shows its panel, the model menu and opens TONE3000's selection; the
+Zeitgeist drags its amount (one undo step), switches to Random (roughness, steps, seed typed) and to Stack (a member
+added and removed). With the setting off each panel and the grooves panel look as before. Every editor of the test
+project "Editor DOM Compare" (46 devices) loads in a frame without an error, "not available in a frame yet" is gone. Not checked in a frame:
+stepping through a TONE3000 pack (needs a downloaded pack), reordering stack members by drag.
 
 ## 10. Not in this plan
 
@@ -371,6 +389,7 @@ frame's document. `development` tells an editor it runs in a development build (
 1. The package is `@opendaw/plugin-ui` in `packages/studio/plugin-ui`.
 2. The factory methods leave `ui` entirely (phase 3), no thin wrappers.
 3. Key track, chord track and tempo map are mirrored into a frame, `keyAt`, `chordAt` and `tempoAt` stay synchronous.
-4. The four studio panels are built right after phase 4, in a sandboxed example plugin that chooses and shows them.
+4. The four studio panels are built right after phase 4 as shared views (section 7), checked on the real devices, no
+   example plugin.
 5. The moved components reach overlays through a host registry (`UiHost`), the studio installs its own, a frame's
    runtime installs one that sends coordinates.

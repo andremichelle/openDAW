@@ -1,6 +1,6 @@
 import type {ControlSource, int, JSONValue, Optional, unitValue, UUID} from "@opendaw/lib-std"
 import type {Harmony, Interpolation, ppqn} from "@opendaw/lib-dsp"
-import type {PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
+import type {GrooveMappings, PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
 import type {AddressLayout, UpdateTask} from "@opendaw/lib-box"
 import type {Colors} from "@opendaw/studio-enums"
 
@@ -90,6 +90,25 @@ export namespace FrameProtocol {
 
     // what the studio drags: a frame cannot read its drag data, files from the desktop the frame sees itself
     export type DragKind = "none" | "sample" | "soundfont" | "other"
+    export type SoundfontMenu = "soundfonts" | "presets"
+    export type NamAction = "previous" | "next" | "info" | "tone3000" | "local"
+    export type GrooveEditorMenu = "chooser" | "type" | "duration" | "members"
+    export type GrooveStackAction = "remove" | "reveal" | "move"
+    export type GrooveMenu = { readonly label: string, readonly menu: ReadonlyArray<MenuData> }
+    // a groove editor: the chooser and how many pointers share the groove, then the groove's settings (`id` changes with
+    // the groove and its type), its curve as `warp` sampled over one cell, normalised
+    export type GrooveEditor = {
+        readonly chooser: GrooveMenu, readonly shared: int
+        readonly groove: Optional<{
+            readonly id: string, readonly type: GrooveMenu, readonly duration: Optional<GrooveMenu>
+            readonly parameters: ReadonlyArray<{
+                readonly slot: GrooveMappings.Name, readonly unit: number, readonly controlled: number
+            }>
+            readonly seed: Optional<{ readonly value: number, readonly max: int }>, readonly offset: Optional<number>
+            readonly cellDuration: number, readonly curve: ReadonlyArray<number>
+            readonly stack: Optional<{ readonly names: ReadonlyArray<string>, readonly members: ReadonlyArray<MenuData> }>
+        }>
+    }
 
     export type StreamKind = "integers" | "floats" | "float"
 
@@ -100,6 +119,7 @@ export namespace FrameProtocol {
         readonly selectable?: boolean
         readonly separatorBefore?: boolean
         readonly shortcut?: string
+        readonly icon?: string
         readonly header?: { readonly icon: string, readonly color: string }
         readonly children?: ReadonlyArray<MenuData>
         readonly action?: number
@@ -173,6 +193,21 @@ export namespace FrameProtocol {
         | { readonly type: "drop-samples", readonly id: int, readonly samples: ReadonlyArray<Sample> }
         // a folder of the sample library for the audio file pointer `key`, `action` marks a sample to load
         | { readonly type: "library", readonly key: string, readonly path: string, readonly entries: ReadonlyArray<MenuData> }
+        // the soundfont panel of the soundfont pointer `key`: its labels and its two menus, an `action` marks a choice
+        | {
+        readonly type: "soundfont-state", readonly key: string, readonly soundfont: string
+        readonly preset: Optional<{ readonly name: string, readonly index: int }>, readonly count: Optional<int>
+        readonly soundfonts: ReadonlyArray<MenuData>, readonly presets: ReadonlyArray<MenuData>
+    }
+        // the model panel of the Neural Amp Modeler pointer `key`: TONE3000's logo, its labels and the model menu
+        | {
+        readonly type: "nam-state", readonly key: string, readonly logo: string, readonly pack: Optional<string>
+        readonly model: { readonly text: string, readonly empty: boolean }
+        readonly steps: { readonly previous: boolean, readonly next: boolean }
+        readonly loaded: boolean, readonly menu: ReadonlyArray<MenuData>
+    }
+        // the groove editor of the groove pointer `key`, `groove` is none without a groove
+        | { readonly type: "groove-editor", readonly key: string, readonly editor: GrooveEditor }
         // the keys of the unit's notes that sound, while the frame watches them
         | { readonly type: "notes", readonly on: ReadonlyArray<int> }
         | { readonly type: "select-result", readonly id: int, readonly index: Optional<int> }
@@ -268,6 +303,21 @@ export namespace FrameProtocol {
         | { readonly type: "sample-source", readonly key: string }
         | { readonly type: "library-watch", readonly key: string, readonly path: ReadonlyArray<string> }
         | { readonly type: "library-choose", readonly key: string, readonly path: string, readonly choice: ReadonlyArray<int> }
+        // the soundfont panel of the pointer `key` and the preset field `preset`, shown or gone
+        | { readonly type: "soundfont-watch", readonly key: string, readonly preset: string, readonly watch: boolean }
+        | { readonly type: "soundfont-choose", readonly key: string, readonly menu: SoundfontMenu, readonly choice: ReadonlyArray<int> }
+        // the model panel of the pointer `key`, shown or gone, a choice of its menu and its buttons
+        | { readonly type: "nam-watch", readonly key: string, readonly watch: boolean }
+        | { readonly type: "nam-choose", readonly key: string, readonly choice: ReadonlyArray<int> }
+        | { readonly type: "nam-action", readonly key: string, readonly action: NamAction }
+        // the groove editor of the pointer `key`, shown or gone, a choice of one of its menus
+        | { readonly type: "groove-editor-watch", readonly key: string, readonly watch: boolean }
+        | { readonly type: "groove-editor-choose", readonly key: string, readonly menu: GrooveEditorMenu, readonly choice: ReadonlyArray<int> }
+        // a groove parameter's unit value (`mark` ends the undo step), the end of a drag
+        | { readonly type: "groove-editor-parameter", readonly key: string, readonly slot: string, readonly unit: number, readonly mark: boolean }
+        | { readonly type: "groove-editor-mark", readonly key: string }
+        | { readonly type: "groove-editor-number", readonly key: string, readonly target: "seed" | "offset", readonly value: number }
+        | { readonly type: "groove-editor-stack", readonly key: string, readonly action: GrooveStackAction, readonly index: int, readonly target: int }
         | {
         readonly type: "dialog", readonly id: int, readonly name: string, readonly headline: string, readonly icon: string,
         readonly growWidth: boolean, readonly input: JSONValue

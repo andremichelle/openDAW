@@ -185,6 +185,8 @@ export namespace PluginEditorContext {
         readonly selectable?: boolean
         readonly separatorBefore?: boolean
         readonly shortcut?: string
+        // one of the studio's icons before the label
+        readonly icon?: string
         readonly children?: Provider<ReadonlyArray<MenuEntry>>
         readonly action?: Exec
         // drawn as a header row: one of the studio's icons and a colour

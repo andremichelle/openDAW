@@ -172,8 +172,8 @@ export class FrameOverlays {
     terminate(): void {this.#terminator.terminate()}
 
     #dataOf(entries: ReadonlyArray<MenuEntry>, actions: Array<Exec>, depth: int): ReadonlyArray<FrameProtocol.MenuData> {
-        return entries.map(({label, checked, selectable, separatorBefore, shortcut, header, children, action}) => ({
-            label, checked, selectable, separatorBefore, shortcut, header,
+        return entries.map(({label, checked, selectable, separatorBefore, shortcut, icon, header, children, action}) => ({
+            label, checked, selectable, separatorBefore, shortcut, icon, header,
             children: isDefined(children) && depth < FrameOverlays.#MAX_DEPTH ? this.#dataOf(children(), actions, depth + 1) : undefined,
             action: isDefined(action) ? actions.push(action) - 1 : undefined
         }))

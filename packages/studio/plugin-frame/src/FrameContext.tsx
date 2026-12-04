@@ -1,18 +1,20 @@
 import {
     asDefined, asInstanceOf, DefaultObservableValue, EmptyExec, EmptyProcedure, Exec, Func, isDefined, JSONValue, Option, Optional,
-    panic, Procedure, Terminator, UUID
+    panic, Procedure, Provider, Terminator, UUID
 } from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
 import {
     Address, BooleanField, DeviceSchemaBox, Field, Float32Field, Int32Field, PointerField, PointerTypes, PrimitiveField, SchemaBox, StringField
 } from "@opendaw/lib-box"
 import {PluginBoxes, PluginEditorContext, type Sample, SchemaParameters} from "@opendaw/studio-adapters"
-import {ControlSourceIndicator, DefaultTheme, Edits, RelativeUnitValueDragging, UiHost} from "@opendaw/plugin-ui"
+import {ControlSourceIndicator, DefaultTheme, Edits, RelativeUnitValueDragging, NamModelControls, SampleDropZone,
+    SoundfontControls, UiHost} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
 import {FrameProtocol} from "./FrameProtocol"
 import {FrameParameter} from "./FrameParameter"
 import {FrameReplica} from "./FrameReplica"
 import {FrameOverlays} from "./FrameOverlays"
+import {FrameGrooveEditor} from "./FrameGrooveEditor"
 import {FrameProject} from "./FrameProject"
 import {DropKind, FrameDrops} from "./FrameDrops"
 
@@ -41,7 +43,6 @@ export namespace FrameContext {
         readonly numbers: ReadonlyArray<FrameParameter<number>>
         readonly booleans: ReadonlyArray<FrameParameter<boolean>>
     }
-    const unavailable = (name: string): never => panic(`${name} is not available in a frame yet`)
 
     export const parametersOf = (box: SchemaBox, replica: FrameReplica): Parameters => {
         const numbers: Array<FrameParameter<number>> = []
@@ -98,6 +99,24 @@ export namespace FrameContext {
         const isBooleanParameter = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>)
             : parameter is PluginEditorContext.Parameter<boolean> => typeof parameter.getValue() === "boolean"
         const boxes = PluginBoxes.access(replica.graph, ownTypes)
+        // drop and browse load into the audio file pointer, its menu removes the sample before `entries`
+        const sampleTarget = (pointer: PluginEditorContext.Pointer, drop: HTMLElement, browse: Optional<HTMLElement>,
+                              menu: Optional<HTMLElement>, entries: Provider<ReadonlyArray<PluginEditorContext.MenuEntry>>): void => {
+            const field = pointerOf(pointer)
+            const key = field.address.toString()
+            const target = (action: "drop" | "browse" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
+                send({type: "sample-target", key, action, files, shift})
+            lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
+                (event, _kind, files) => target("drop", files, event.shiftKey)))
+            if (isDefined(browse)) {lifecycle.own(Events.subscribe(browse, "click", () => target("browse", [], false)))}
+            if (isDefined(menu)) {
+                lifecycle.own(overlays.contextMenu(menu, () => ({
+                    type: "entries", entries: [{
+                        label: "Remove Sample", selectable: field.nonEmpty(), action: () => target("remove", [], false)
+                    }, ...entries()]
+                })))
+            }
+        }
         const exportOf = (view: unknown): string => exports.module.flatMap(module => Option.wrap(Object.entries(module)
             .find(([name, value]) => name !== "default" && value === view)).map(([name]) => name))
             .unwrap("A dialog's or window's view in a frame is an export of the editor module")
@@ -116,28 +135,62 @@ export namespace FrameContext {
                 pointer: (path, owner) => asInstanceOf(fieldOf(path, owner), PointerField)
             },
             ui: {
-                soundfont: () => unavailable("ui.soundfont"),
-                neuralAmpModel: () => unavailable("ui.neuralAmpModel"),
+                soundfont: (file, presetIndex) => {
+                    const presetField = presetIndex instanceof Int32Field ? presetIndex : panic("The preset index is no integer field of this plugin")
+                    const view = SoundfontControls.create({
+                        soundfont: button => lifecycle.own(overlays.menuToggle(button, () => project.soundfontMenu(file, "soundfonts"))),
+                        preset: button => lifecycle.own(overlays.menuToggle(button, () => project.soundfontMenu(file, "presets")))
+                    })
+                    lifecycle.own(project.subscribeSoundfont(file, presetField, ({soundfont, preset, count}) => {
+                        view.soundfont(soundfont)
+                        view.preset(preset)
+                        view.count(count)
+                    }))
+                    return view.element
+                },
+                neuralAmpModel: pointer => {
+                    const view = NamModelControls.create(lifecycle, {
+                        tone3000: () => project.namAction(pointer, "tone3000"),
+                        local: () => project.namAction(pointer, "local"),
+                        menu: button => lifecycle.own(overlays.menuToggle(button, () => project.namMenu(pointer))),
+                        step: direction => project.namAction(pointer, direction === -1 ? "previous" : "next"),
+                        info: () => project.namAction(pointer, "info")
+                    })
+                    view.steps({previous: false, next: false})
+                    view.loaded(false)
+                    lifecycle.own(project.subscribeNamModel(pointer, ({logo, pack, model, steps, loaded}) => {
+                        if (logo.length > 0) {view.logo(logo)}
+                        view.pack(pack)
+                        view.model(model)
+                        view.steps(steps)
+                        view.loaded(loaded)
+                    }))
+                    return view.element
+                },
                 openMenu: (anchor, entries) => {overlays.openMenu(anchor, entries)},
                 sidechainEntries: (pointer, select) => project.sidechainEntries(pointer, select, procedure => edit(procedure)),
-                sampleDropZone: () => unavailable("ui.sampleDropZone"),
-                libraryMenu: (pointer, path, options) => project.libraryMenu(pointer, path, options?.separatorBefore),
-                sampleTarget: (pointer, {drop, browse, menu}) => {
-                    const field = pointerOf(pointer)
-                    const key = field.address.toString()
-                    const target = (action: "drop" | "browse" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
-                        send({type: "sample-target", key, action, files, shift})
-                    lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
-                        (event, _kind, files) => target("drop", files, event.shiftKey)))
-                    if (isDefined(browse)) {lifecycle.own(Events.subscribe(browse, "click", () => target("browse", [], false)))}
-                    if (isDefined(menu)) {
-                        lifecycle.own(overlays.contextMenu(menu, () => ({
-                            type: "entries", entries: [{
-                                label: "Remove Sample", selectable: field.nonEmpty(), action: () => target("remove", [], false)
-                            }]
-                        })))
-                    }
+                sampleDropZone: (pointer, entries) => {
+                    const view = SampleDropZone.create()
+                    sampleTarget(pointer, view.element, view.element, view.element, () => entries?.() ?? [])
+                    lifecycle.own(project.subscribeAudioFile(pointer, state => {
+                        switch (state.type) {
+                            case "none":
+                                view.error(false)
+                                return view.sample(undefined)
+                            case "file":
+                            case "loaded":
+                                view.error(false)
+                                return view.sample(state.name)
+                            case "progress":
+                                return view.error(false)
+                            case "error":
+                                return view.error(true)
+                        }
+                    }))
+                    return view.element
                 },
+                libraryMenu: (pointer, path, options) => project.libraryMenu(pointer, path, options?.separatorBefore),
+                sampleTarget: (pointer, {drop, browse, menu}) => sampleTarget(pointer, drop, browse, menu, () => []),
                 deviceMenu: (entries, options) => {if (root) {overlays.deviceMenu(entries, options?.last === true)}},
                 parameter: (element, parameter, options) => {
                     const key = keyOf(parameter)
@@ -175,7 +228,7 @@ export namespace FrameContext {
                     const rect = element.getBoundingClientRect()
                     return {clientX: rect.left, clientY: rect.bottom + 8, text: text()}
                 }),
-                grooveEditor: () => unavailable("ui.grooveEditor"),
+                grooveEditor: pointer => FrameGrooveEditor.create(lifecycle, project, overlays, pointer),
                 notify: (message, icon) => send({type: "notify", message, icon}),
                 sampleDrop: (target, highlight, locate) => drops.target(target, highlight,
                     (kind: DropKind) => kind === "sample" || kind === "file" || (kind === "soundfont" && drops.soundfonts),

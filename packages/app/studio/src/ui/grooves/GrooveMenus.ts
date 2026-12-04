@@ -1,4 +1,4 @@
-import {Grooves, GrooveStackBoxAdapter, PluginEditorContext} from "@opendaw/studio-adapters"
+import {Grooves, PluginEditorContext} from "@opendaw/studio-adapters"
 import {GrooveReveal} from "@/ui/grooves/GrooveReveal"
 import {MenuItem, Project} from "@opendaw/studio-core"
 import {Box, PointerField} from "@opendaw/lib-box"
@@ -8,23 +8,6 @@ import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
 
 export namespace GrooveMenus {
     export const NoneLabel = "None"
-
-    export const memberItems = (project: Project, stack: GrooveStackBoxAdapter) => (parent: MenuItem): void => {
-        const {editing, rootBoxAdapter} = project
-        parent.addMenuItem(MenuItem.default({
-            label: "New Groove"
-        }).setRuntimeChildrenProcedure(sub => sub.addMenuItem(...Grooves.Kinds.map(kind =>
-            MenuItem.default({label: kind.label}).setTriggerProcedure(() => editing.modify(() =>
-                Grooves.addToStack(project, stack.box, Grooves.create(project, kind.kind))))))))
-        const candidates = rootBoxAdapter.grooves.adapters()
-            .filter(candidate => Grooves.canAddToStack(stack.box, candidate.box))
-        parent.addMenuItem(MenuItem.default({
-            label: "Add",
-            selectable: candidates.length > 0
-        }).setRuntimeChildrenProcedure(sub => sub.addMenuItem(...candidates.map(candidate =>
-            MenuItem.default({label: candidate.label}).setTriggerProcedure(() =>
-                editing.modify(() => Grooves.addToStack(project, stack.box, candidate.box)))))))
-    }
 
     export const timelineItem = (project: Project, boxes: ReadonlyArray<Box>) => {
         const pointers = boxes.flatMap(box => Grooves.pointerOf(box).match({none: () => [], some: pointer => [pointer]}))

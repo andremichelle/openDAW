@@ -1,4 +1,3 @@
-import grooveEditorCss from "./PluginGrooveEditor.sass?inline"
 import {
     asInstanceOf,
     Exec,
@@ -63,6 +62,7 @@ import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PatternClipboard} from "@/ui/devices/PatternClipboard"
 import {SampleDropZone} from "@/ui/devices/SampleDropZone"
 import {GrooveEditor} from "@/ui/grooves/GrooveEditor"
+import {GrooveEditor as GrooveEditorView} from "@opendaw/plugin-ui"
 import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
@@ -77,7 +77,6 @@ import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/devices/audio-effects/NeuralAmp/NamModelControls"
 import {SoundfontControls} from "@/ui/devices/instruments/Soundfont/SoundfontControls"
 
-const grooveEditorClass = Html.adoptStyleSheet(grooveEditorCss, "PluginGrooveEditor")
 const isBooleanParameter = (parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): parameter is AutomatableParameterFieldAdapter<boolean> =>
     typeof parameter.getValue() === "boolean"
 
@@ -262,7 +261,7 @@ export namespace PluginEditorContexts {
                 tooltip: (element, text) => TextTooltip.default(element, text),
                 grooveEditor: pointer => {
                     const groove = grooveOf(pointer)
-                    const element: HTMLElement = <div className={grooveEditorClass}/>
+                    const element = GrooveEditorView.container()
                     const contents = lifecycle.own(new Terminator())
                     const render = () => {
                         contents.terminate()

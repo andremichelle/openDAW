@@ -28,6 +28,7 @@ const adaptersSubset: Plugin = {
         builder.onResolve({filter: /^@opendaw\/studio-adapters$/}, () => ({path: "studio-adapters", namespace: "adapters-subset"}))
         builder.onLoad({filter: /.*/, namespace: "adapters-subset"}, () => ({
             contents: [
+                `export {GrooveMappings} from "./grooves/GrooveMappings"`,
                 `export {SchemaParameters} from "./devices/plugins/SchemaParameters"`,
                 `export {PluginBoxes} from "./plugins/PluginBoxes"`,
                 `export {PluginModules} from "./plugins/PluginModules"`

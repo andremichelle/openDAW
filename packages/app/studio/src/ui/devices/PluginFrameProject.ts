@@ -23,6 +23,10 @@ import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {PluginServices} from "@/ui/devices/PluginServices"
+import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
+import {PluginFrameSoundfonts} from "@/ui/devices/PluginFrameSoundfonts"
+import {PluginFrameNamModels} from "@/ui/devices/PluginFrameNamModels"
+import {PluginFrameGrooveEditors} from "@/ui/devices/PluginFrameGrooveEditors"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 
@@ -66,6 +70,9 @@ export class PluginFrameProject implements Terminable {
     // the studio's last drag: a drop in the frame arrives after the studio may have ended it
     readonly #drag: { last: Option<AnyDragData>, sent: string }
     readonly #libraries: Map<string, { readonly key: string, readonly path: ReadonlyArray<string>, sent: string }>
+    readonly #soundfonts: PluginFrameSoundfonts
+    readonly #namModels: PluginFrameNamModels
+    readonly #grooveEditors: PluginFrameGrooveEditors
     readonly #last: { unit: string, grooves: string, sidechains: string, clipboard: Optional<ClipboardEntry> }
 
     constructor({service, adapter, box, send, members}: Construct) {
@@ -86,6 +93,10 @@ export class PluginFrameProject implements Terminable {
         this.#notes = {watch: Option.None}
         this.#drag = {last: Option.None, sent: ""}
         this.#libraries = new Map()
+        this.#soundfonts = new PluginFrameSoundfonts(service, send, key => this.#fieldAt(key))
+        this.#namModels = new PluginFrameNamModels(service, send, key => this.#fieldAt(key))
+        this.#grooveEditors = new PluginFrameGrooveEditors(service, send,
+            key => Option.wrap(this.#groovePointers().find(pointer => pointer.address.toString() === key)))
         this.#last = {unit: "", grooves: "", sidechains: "", clipboard: undefined}
         const {project} = service
         const {engine, timelineBox, timelineBoxAdapter: {keyTrack, chordTrack}, boxGraph} = project
@@ -120,7 +131,7 @@ export class PluginFrameProject implements Terminable {
         this.#sendUnit()
         this.#sendGrooves()
         this.#sendSidechains()
-        this.#sendAudioFiles()
+        this.sendAudioFiles()
         this.#terminator.ownAll(
             project.tempoMap.subscribe(tempo),
             timelineBox.bpm.subscribe(tempo),
@@ -136,10 +147,16 @@ export class PluginFrameProject implements Terminable {
             updated,
             AnimationFrame.add(() => this.#relayClipboard()),
             AnimationFrame.add(() => {
-                this.#sendAudioFiles()
+                this.sendAudioFiles()
                 this.#sendDrag()
                 this.#sendLibraries()
+                this.#soundfonts.send()
+                this.#namModels.send()
+                this.#grooveEditors.send()
             }),
+            this.#soundfonts,
+            this.#namModels,
+            this.#grooveEditors,
             Terminable.create(() => {
                 this.#streams.forEach(stream => stream.terminate())
                 this.#streams.clear()
@@ -158,6 +175,8 @@ export class PluginFrameProject implements Terminable {
 
     // answers the frame's project requests, false for any other message
     receive(message: FrameProtocol.FrameMessage): boolean {
+        if (this.#soundfonts.receive(message) || this.#namModels.receive(message)
+            || this.#grooveEditors.receive(message)) {return true}
         switch (message.type) {
             case "stream-open":
                 this.#openStream(message)
@@ -244,15 +263,9 @@ export class PluginFrameProject implements Terminable {
             case "library-choose": {
                 const {key, path, choice} = message
                 const library = this.#libraries.get(`${key}|${path}`)
-                if (!isDefined(library) || !Array.isArray(choice) || choice.length > 8) {return true}
-                this.#libraryEntry(library.key, library.path).ifSome(entry => {
-                    const pick = (entries: ReadonlyArray<PluginEditorContext.MenuEntry>, depth: int): void => {
-                        const found = entries.at(Number(choice[depth]))
-                        if (!isDefined(found)) {return}
-                        if (depth === choice.length - 1) {return found.action?.()}
-                        if (isDefined(found.children)) {pick(found.children(), depth + 1)}
-                    }
-                    if (isDefined(entry.children)) {pick(entry.children(), 0)}
+                if (!isDefined(library)) {return true}
+                this.#libraryEntry(library.key, library.path).ifSome(({children}) => {
+                    if (isDefined(children)) {PluginEditorMenus.pick(children(), choice)}
                 })
                 return true
             }
@@ -436,14 +449,8 @@ export class PluginFrameProject implements Terminable {
 
     // the sample library's folders the frame shows, sent again when they load or the pointer's sample changes
     #sendLibraries(): void {
-        const dataOf = (entries: ReadonlyArray<PluginEditorContext.MenuEntry>, depth: int): ReadonlyArray<FrameProtocol.MenuData> =>
-            entries.map(({label, checked, selectable, children, action}) => ({
-                label, checked, selectable,
-                children: isDefined(children) && depth < 8 ? dataOf(children(), depth + 1) : undefined,
-                action: isDefined(action) ? 0 : undefined
-            }))
         this.#libraries.forEach(library => this.#libraryEntry(library.key, library.path).ifSome(({children}) => {
-            const entries = isDefined(children) ? dataOf(children(), 0) : []
+            const entries = isDefined(children) ? PluginEditorMenus.dataOf(children()) : []
             const json = JSON.stringify(entries)
             if (json === library.sent) {return}
             library.sent = json
@@ -580,6 +587,13 @@ export class PluginFrameProject implements Terminable {
             () => this.#send({type: "select-result", id, index: undefined}))
     }
 
+    // a field of the plugin's boxes by its address
+    #fieldAt(key: string): Option<Field> {
+        const find = (fields: ReadonlyArray<Field>): Optional<Field> => fields.reduce<Optional<Field>>((found, field) =>
+            found ?? (field.address.toString() === key ? field : find(field.fields())), undefined)
+        return Option.wrap(find(Array.from(this.#members()).flatMap(member => member.fields())))
+    }
+
     #pointersOf<P extends PointerField>(accept: (field: PointerField) => field is P): ReadonlyArray<P> {
         const found: Array<P> = []
         const visit = (field: Field): void => {
@@ -623,8 +637,9 @@ export class PluginFrameProject implements Terminable {
             ? Option.wrap(this.#service.project.boxAdapters.adapterFor(target, AudioFileBoxAdapter)) : Option.None)
     }
 
-    // every audio file pointer's file, sent again when it refers to another file or its frames or peaks arrive
-    #sendAudioFiles(): void {
+    // every audio file pointer's file, sent again when it refers to another file or its frames or peaks arrive, also
+    // right before box updates, so a pointer that changes finds its file in the frame
+    sendAudioFiles(): void {
         const pointers = this.#pointersOf(PluginDevices.isAudioFile)
         const keys = new Set(pointers.map(pointer => pointer.address.toString()))
         Array.from(this.#audioSent.keys()).forEach(key => {if (!keys.has(key)) {this.#audioSent.delete(key)}})
@@ -671,7 +686,7 @@ export class PluginFrameProject implements Terminable {
                     send({type: "file", name: file.fileName})
                     loading.own(file.getOrCreateLoader().subscribe(state => {
                         if (state.type === "loaded") {
-                            this.#sendAudioFiles()
+                            this.sendAudioFiles()
                             send({type: "loaded", name: file.fileName})
                         } else if (state.type === "progress") {
                             send({type: "progress", progress: state.progress})

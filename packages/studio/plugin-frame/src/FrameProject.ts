@@ -1,15 +1,18 @@
 import {
     DefaultObservableValue, Errors, Exec, int, JSONValue, isDefined, Notifier, Option, Optional, panic, Procedure, Provider, Subscription, Terminable,
-    Terminator, tryCatch
+    Terminator, tryCatch, unitValue
 } from "@opendaw/lib-std"
 import {Events, Shortcut, ShortcutManager} from "@opendaw/lib-dom"
 import {AudioData, EventCollection, Harmony, ppqn, ValueEvent} from "@opendaw/lib-dsp"
-import {Address, PointerField} from "@opendaw/lib-box"
+import {Address, Field, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {Peaks, PeaksPainter, SamplePeaks} from "@opendaw/lib-fusion"
 import type {PluginEditorContext, Sample, SoundfontBank} from "@opendaw/studio-adapters"
 import {ClipboardPayload} from "@opendaw/plugin-ui"
 import {FrameProtocol} from "./FrameProtocol"
+
+type SoundfontState = Extract<FrameProtocol.HostMessage, { type: "soundfont-state" }>
+type NamState = Extract<FrameProtocol.HostMessage, { type: "nam-state" }>
 
 type Valid<T> = PluginEditorContext.Valid<T>
 type AudioFile = { readonly data: FrameProtocol.AudioFile, readonly file: Option<PluginEditorContext.AudioFile> }
@@ -42,6 +45,9 @@ export class FrameProject {
     readonly #audioObservers: Map<string, Set<Procedure<PluginEditorContext.AudioFileState>>>
     readonly #notes: { on: ReadonlySet<int>, notifier: Notifier<void> }
     readonly #libraries: Map<string, ReadonlyArray<FrameProtocol.MenuData>>
+    readonly #soundfonts: Map<string, { state: Optional<SoundfontState>, readonly observer: Procedure<SoundfontState> }>
+    readonly #namModels: Map<string, { state: Optional<NamState>, readonly observer: Procedure<NamState> }>
+    readonly #grooveEditors: Map<string, { state: Optional<FrameProtocol.GrooveEditor>, readonly observer: Procedure<FrameProtocol.GrooveEditor> }>
     readonly #dialogs: Map<int, Procedure<JSONValue>>
     readonly #requests: Map<int, Procedure<FrameProtocol.HostMessage>>
     readonly #state: {
@@ -71,6 +77,9 @@ export class FrameProject {
         this.#audioObservers = new Map()
         this.#notes = {on: new Set(), notifier: new Notifier()}
         this.#libraries = new Map()
+        this.#soundfonts = new Map()
+        this.#namModels = new Map()
+        this.#grooveEditors = new Map()
         this.#dialogs = new Map()
         this.#requests = new Map()
         this.#shortcuts = new Map(shortcuts.flatMap(({id, shortcut}): ReadonlyArray<readonly [string, Shortcut]> =>
@@ -209,6 +218,91 @@ export class FrameProject {
             label: path.at(-1) ?? "Library", separatorBefore,
             children: () => (this.#libraries.get(libraryKey) ?? []).map((entry, index) => entryOf(entry, [index]))
         }
+    }
+
+    // the soundfont panel of a soundfont pointer and its preset field, the studio sends its labels and menus
+    subscribeSoundfont(pointer: PluginEditorContext.Pointer, presetIndex: Field,
+                       observer: Procedure<SoundfontState>): Subscription {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        if (this.#soundfonts.has(key)) {return panic(`The soundfont of '${key}' is shown already`)}
+        this.#soundfonts.set(key, {state: undefined, observer})
+        this.#send({type: "soundfont-watch", key, preset: presetIndex.address.toString(), watch: true})
+        return Terminable.create(() => {
+            this.#soundfonts.delete(key)
+            this.#send({type: "soundfont-watch", key, preset: "", watch: false})
+        })
+    }
+
+    // the entries of a soundfont panel's menu, a choice runs in the studio
+    soundfontMenu(pointer: PluginEditorContext.Pointer, menu: FrameProtocol.SoundfontMenu): ReadonlyArray<PluginEditorContext.MenuEntry> {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const state = this.#soundfonts.get(key)?.state
+        if (!isDefined(state)) {return [{label: "Loading...", selectable: false}]}
+        return FrameProject.#entriesOf(menu === "presets" ? state.presets : state.soundfonts,
+            choice => this.#send({type: "soundfont-choose", key, menu, choice}))
+    }
+
+    // the model panel of a Neural Amp Modeler pointer, the studio browses, downloads and sends its labels and menu
+    subscribeNamModel(pointer: PluginEditorContext.Pointer, observer: Procedure<NamState>): Subscription {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        if (this.#namModels.has(key)) {return panic(`The model of '${key}' is shown already`)}
+        this.#namModels.set(key, {state: undefined, observer})
+        this.#send({type: "nam-watch", key, watch: true})
+        return Terminable.create(() => {
+            this.#namModels.delete(key)
+            this.#send({type: "nam-watch", key, watch: false})
+        })
+    }
+
+    namMenu(pointer: PluginEditorContext.Pointer): ReadonlyArray<PluginEditorContext.MenuEntry> {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const state = this.#namModels.get(key)?.state
+        if (!isDefined(state)) {return [{label: "Loading...", selectable: false}]}
+        return FrameProject.#entriesOf(state.menu, choice => this.#send({type: "nam-choose", key, choice}))
+    }
+
+    // the groove editor of a groove pointer, the studio sends the groove's settings and curve
+    subscribeGrooveEditor(pointer: PluginEditorContext.Pointer, observer: Procedure<FrameProtocol.GrooveEditor>): Subscription {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        if (this.#grooveEditors.has(key)) {return panic(`The groove editor of '${key}' is shown already`)}
+        this.#grooveEditors.set(key, {state: undefined, observer})
+        this.#send({type: "groove-editor-watch", key, watch: true})
+        return Terminable.create(() => {
+            this.#grooveEditors.delete(key)
+            this.#send({type: "groove-editor-watch", key, watch: false})
+        })
+    }
+
+    grooveEditorMenu(pointer: PluginEditorContext.Pointer, menu: FrameProtocol.GrooveEditorMenu): ReadonlyArray<PluginEditorContext.MenuEntry> {
+        const key = FrameProject.#fieldOf(pointer).address.toString()
+        const editor = this.#grooveEditors.get(key)?.state
+        if (!isDefined(editor)) {return [{label: "Loading...", selectable: false}]}
+        const {chooser, groove} = editor
+        const list = menu === "chooser" ? chooser.menu
+            : menu === "type" ? groove?.type.menu ?? []
+                : menu === "duration" ? groove?.duration?.menu ?? []
+                    : groove?.stack?.members ?? []
+        return FrameProject.#entriesOf(list, choice => this.#send({type: "groove-editor-choose", key, menu, choice}))
+    }
+
+    grooveParameter(pointer: PluginEditorContext.Pointer, slot: string, unit: unitValue, mark: boolean): void {
+        this.#send({type: "groove-editor-parameter", key: FrameProject.#fieldOf(pointer).address.toString(), slot, unit, mark})
+    }
+
+    grooveMark(pointer: PluginEditorContext.Pointer): void {
+        this.#send({type: "groove-editor-mark", key: FrameProject.#fieldOf(pointer).address.toString()})
+    }
+
+    grooveNumber(pointer: PluginEditorContext.Pointer, target: "seed" | "offset", value: number): void {
+        this.#send({type: "groove-editor-number", key: FrameProject.#fieldOf(pointer).address.toString(), target, value})
+    }
+
+    grooveStack(pointer: PluginEditorContext.Pointer, action: FrameProtocol.GrooveStackAction, index: int, target: int): void {
+        this.#send({type: "groove-editor-stack", key: FrameProject.#fieldOf(pointer).address.toString(), action, index, target})
+    }
+
+    namAction(pointer: PluginEditorContext.Pointer, action: FrameProtocol.NamAction): void {
+        this.#send({type: "nam-action", key: FrameProject.#fieldOf(pointer).address.toString(), action})
     }
 
     sampleFrames(pointer: PluginEditorContext.Pointer): Promise<Option<AudioData>> {
@@ -462,6 +556,27 @@ export class FrameProject {
             case "library":
                 this.#libraries.set(`${message.key}|${message.path}`, message.entries)
                 return true
+            case "groove-editor": {
+                const panel = this.#grooveEditors.get(message.key)
+                if (!isDefined(panel)) {return true}
+                panel.state = message.editor
+                panel.observer(message.editor)
+                return true
+            }
+            case "nam-state": {
+                const panel = this.#namModels.get(message.key)
+                if (!isDefined(panel)) {return true}
+                panel.state = message
+                panel.observer(message)
+                return true
+            }
+            case "soundfont-state": {
+                const panel = this.#soundfonts.get(message.key)
+                if (!isDefined(panel)) {return true}
+                panel.state = message
+                panel.observer(message)
+                return true
+            }
             case "notes":
                 this.#notes.on = new Set(message.on)
                 this.#notes.notifier.notify()
@@ -539,6 +654,20 @@ export class FrameProject {
         this.#terminator.terminate()
         this.#streams.forEach((_stream, id) => this.#send({type: "stream-close", id}))
         this.#streams.clear()
+    }
+
+    // menu entries the studio sent, `choose` tells it the index path of a chosen one
+    static #entriesOf(list: ReadonlyArray<FrameProtocol.MenuData>, choose: Procedure<ReadonlyArray<int>>)
+        : ReadonlyArray<PluginEditorContext.MenuEntry> {
+        const entryOf = (data: FrameProtocol.MenuData, choice: ReadonlyArray<int>): PluginEditorContext.MenuEntry => {
+            const {label, checked, selectable, separatorBefore, icon, children, action} = data
+            return {
+                label, checked, selectable, separatorBefore, icon,
+                children: isDefined(children) ? () => children.map((child, index) => entryOf(child, [...choice, index])) : undefined,
+                action: isDefined(action) ? () => choose(choice) : undefined
+            }
+        }
+        return list.map((entry, index) => entryOf(entry, [index]))
     }
 
     static #fieldOf(pointer: PluginEditorContext.Pointer): PointerField {

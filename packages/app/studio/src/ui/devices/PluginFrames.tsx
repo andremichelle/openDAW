@@ -181,9 +181,10 @@ export namespace PluginFrames {
         // a frame's menu entries as the studio's, an action sends its id back
         const entriesOf = (id: int, list: unknown, depth: int): ReadonlyArray<PluginEditorContext.MenuEntry> =>
             !Array.isArray(list) || depth > MAX_MENU_DEPTH ? []
-                : list.slice(0, MAX_MENU_ENTRIES).filter(isRecord).map(({label, checked, selectable, separatorBefore, shortcut, header, children, action}) => ({
+                : list.slice(0, MAX_MENU_ENTRIES).filter(isRecord).map(({label, checked, selectable, separatorBefore, shortcut, icon, header, children, action}) => ({
                     label: text(label, 256), checked: checked === true, selectable: selectable !== false,
                     separatorBefore: separatorBefore === true, shortcut: typeof shortcut === "string" ? shortcut : undefined,
+                    icon: typeof icon === "string" ? icon.slice(0, 64) : undefined,
                     header: isRecord(header) && isColorName(header.color) ? {icon: text(header.icon, 64), color: header.color} : undefined,
                     children: Array.isArray(children) ? () => entriesOf(id, children, depth + 1) : undefined,
                     action: typeof action === "number" ? () => send({type: "menu-action", id, action}) : undefined
@@ -486,7 +487,9 @@ export namespace PluginFrames {
                                 }
                             })
                             Arrays.clear(updates)
-                            if (forward.length > 0) {send({type: "updates", tasks: forward})}
+                            if (forward.length === 0) {return}
+                            overlay.project.ifSome(project => project.sendAudioFiles())
+                            send({type: "updates", tasks: forward})
                         }
                     }),
                     ...parameters.map(parameter => {
