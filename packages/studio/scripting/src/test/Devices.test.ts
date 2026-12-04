@@ -192,6 +192,19 @@ describe("Devices", () => {
         expect(tidal.depth).toBeCloseTo(0.75)
     })
 
+    it("takes a Tidal rate only as one of its steps", () => {
+        const {project} = createFixture()
+        const tidal = project.addAuxUnit().addAudioEffect("Tidal")
+        expect(tidal.rate).toBe(3)
+        tidal.rate = 9
+        expect(tidal.rate).toBe(9)
+        // error 1374: an agent wrote 0.5 (half a cycle), the editor could not open the device
+        expect(() => tidal.rate = 0.5).toThrow(RangeError)
+        expect(() => tidal.rate = 17).toThrow(RangeError)
+        expect(tidal.rate).toBe(9)
+        expect(() => project.addAuxUnit().addAudioEffect("Tidal", {rate: 2.5})).toThrow(RangeError)
+    })
+
     it("connects sidechains", () => {
         const {project} = createFixture()
         const kick = project.addInstrumentUnit("Vaporisateur", {label: "Kick"})

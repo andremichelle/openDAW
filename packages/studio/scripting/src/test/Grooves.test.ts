@@ -90,6 +90,9 @@ describe("grooves", () => {
         expect(boxes.curve.amount.getValue()).toBe(1)
         groove.duration = PPQN.SemiQuaver
         expect(boxes.curve.duration.getValue()).toBe(PPQN.SemiQuaver)
+        // the editor shows only the listed durations, a duration between them failed to open it
+        expect(() => groove.duration = 500).toThrow(RangeError)
+        expect(boxes.curve.duration.getValue()).toBe(PPQN.SemiQuaver)
     })
 
     it("reads and writes a random groove with its schema defaults", () => {

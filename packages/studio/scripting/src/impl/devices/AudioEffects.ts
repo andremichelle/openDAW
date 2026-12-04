@@ -34,6 +34,7 @@ import {
 import {Box, Field, IndexedBox, PointerField} from "@opendaw/lib-box"
 import {Mixing, Waveshaper} from "@opendaw/lib-dsp"
 import {Pointers} from "@opendaw/studio-enums"
+import {TidalDeviceBoxAdapter} from "@opendaw/studio-adapters"
 import {asInstanceOf, bipolar, float, int, isNull, Nullable, panic, unitValue} from "@opendaw/lib-std"
 import {
     AnyAudioEffect,
@@ -427,17 +428,16 @@ export class TidalEffectImpl extends AudioEffectFacade<TidalDeviceBox> implement
     readonly key = "Tidal" as const
     declare slope: bipolar
     declare symmetry: unitValue
-    declare rate: float
+    declare rate: int
     declare depth: unitValue
     declare offset: float
     declare channelOffset: float
 
     constructor(context: Context, box: TidalDeviceBox) {
         super(context, box)
-        this.bind({
-            slope: box.slope, symmetry: box.symmetry, rate: box.rate, depth: box.depth,
-            offset: box.offset, channelOffset: box.channelOffset
-        })
+        this.bind({slope: box.slope, symmetry: box.symmetry})
+        this.choice("rate", box.rate, TidalDeviceBoxAdapter.RateFractions.map((_, index) => index))
+        this.bind({depth: box.depth, offset: box.offset, channelOffset: box.channelOffset})
     }
 }
 
