@@ -129,6 +129,13 @@ describe("PluginPackages", () => {
         expect(keyed.manifest.shortcuts).toEqual({"delete-lane": {code: "DeleteAction", description: "Delete", ctrl: undefined, shift: true, alt: undefined}})
         await expect(PluginPackages.install(toy({...TOY, shortcuts: []}))).rejects.toThrow(/'shortcuts' must map ids/)
         await expect(PluginPackages.install(toy({...TOY, shortcuts: {x: {code: "KeyA"}}}))).rejects.toThrow(/needs a code and a description/)
+        const created = await PluginPackages.install(toy({...TOY, create: {depth: 0.75, seed: {type: "random", min: 0, max: 9},
+                reset: {type: "init", value: true}, groove: {type: "refer", target: "groove"}}}))
+        expect(created.manifest.create).toEqual({depth: 0.75, seed: {type: "random", min: 0, max: 9},
+            reset: {type: "init", value: true}, groove: {type: "refer", target: "groove"}})
+        await expect(PluginPackages.install(toy({...TOY, create: [1]}))).rejects.toThrow(/'create' must map field paths/)
+        await expect(PluginPackages.install(toy({...TOY, create: {seed: {type: "random", min: 0}}}))).rejects.toThrow(/needs a number 'max'/)
+        await expect(PluginPackages.install(toy({...TOY, create: {seed: {type: "later"}}}))).rejects.toThrow(/is no value, init, random or refer/)
         await expect(PluginPackages.install(toy({...TOY, shortcuts: {x: {code: "KeyA", description: "x", alt: 1}}}))).rejects.toThrow(/'alt' must be true or false/)
     })
     it("refuses a plugin that is incomplete or does not match the catalogue", async () => {

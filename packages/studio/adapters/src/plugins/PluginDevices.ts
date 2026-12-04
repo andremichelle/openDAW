@@ -1,6 +1,14 @@
-import {panic, Procedure, UUID} from "@opendaw/lib-std"
+import {int, isDefined, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {
+    BooleanField,
+    Box,
     BoxGraph,
+    Field,
+    Float32Field,
+    Int32Field,
+    PrimitiveField,
+    PrimitiveValues,
+    StringField,
     BoxSchema,
     DeviceFields,
     EffectDeviceSchemaBox,
@@ -10,6 +18,9 @@ import {
     SchemaRegistry
 } from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
+import {PluginCatalogue} from "./PluginCatalogue"
+import {PluginBoxes} from "./PluginBoxes"
+import {PluginCreateValue} from "./PluginManifest"
 
 // The device boxes of stock plugins, built from the catalogue's copies of their schemas before the plugins load. An
 // effect and an instrument have different common fields, each has its own class.
@@ -26,6 +37,42 @@ export namespace PluginDevices {
     export const createInstrument = (graph: BoxGraph, boxType: string, uuid: UUID.Bytes,
                                      constructor?: Procedure<InstrumentDeviceSchemaBox>): InstrumentDeviceSchemaBox =>
         InstrumentDeviceSchemaBox.create(graph, uuid, schemaOf(boxType, "instrument"), constructor)
+
+    // what plugin.json's `create` sets on a new device while it is built, `targets` the project boxes it may refer to
+    export const applyCreate = (box: EffectDeviceSchemaBox | InstrumentDeviceSchemaBox,
+                                create: Readonly<Record<string, PluginCreateValue>>,
+                                targets: Readonly<Record<string, Box>>): void =>
+        Object.entries(create).forEach(([path, value]) => {
+            const field = PluginBoxes.fieldAt(box, path)
+            const set = (next: number | boolean | string, init: boolean): void => {
+                const apply = <T extends PrimitiveValues>(primitive: PrimitiveField<T, PointerTypes>, typed: T): void =>
+                    init ? primitive.setInitValue(typed) : primitive.setValue(typed)
+                if ((field instanceof Int32Field || field instanceof Float32Field) && typeof next === "number") {return apply(field, next)}
+                if (field instanceof BooleanField && typeof next === "boolean") {return apply(field, next)}
+                if (field instanceof StringField && typeof next === "string") {return apply(field, next)}
+                return panic(`${box.name}: '${path}' takes no ${typeof next}`)
+            }
+            if (typeof value !== "object") {return set(value, false)}
+            switch (value.type) {
+                case "init": return set(value.value, true)
+                case "random": return set(value.min + Math.floor(Math.random() * (value.max - value.min)), false)
+                case "refer": {
+                    const target = targets[value.target] ?? panic(`${box.name}: no project box '${value.target}' to refer '${path}' to`)
+                    return field instanceof PointerField ? field.refer(target) : panic(`${box.name}: '${path}' is no pointer`)
+                }
+            }
+        })
+
+    // a new device of a stock plugin with its label at `index` of `host`, started as its plugin.json says
+    export const createStockEffect = (graph: BoxGraph, boxType: string, host: Field, index: int, label: string,
+                                      targets: Readonly<Record<string, Box>>): EffectDeviceSchemaBox =>
+        createEffect(graph, boxType, UUID.generate(), box => {
+            box.label.setValue(label)
+            box.index.setValue(index)
+            const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
+            if (isDefined(create)) {applyCreate(box, create, targets)}
+            box.host.refer(host)
+        })
 
     // a plugin's pointer to the output it listens to (a compressor's key input)
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>

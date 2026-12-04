@@ -10,6 +10,13 @@ export type PluginShortcut = {
     readonly description: string
 }
 
+// what a new device of the plugin starts with, by field path: a value, a reset value, a random integer from min up to
+// max (excluded), or a project box the host names ("groove": the project's shuffle groove)
+export type PluginCreateValue = number | boolean | string
+    | { readonly type: "init", readonly value: number | boolean | string }
+    | { readonly type: "random", readonly min: number, readonly max: number }
+    | { readonly type: "refer", readonly target: string }
+
 // the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
 export type PluginManifest = {
     readonly id: string
@@ -29,6 +36,7 @@ export type PluginManifest = {
     readonly script?: string // the script module extending its script facade, else the one from its schema
     readonly migrate?: string // the module upgrading its older boxes
     readonly shortcuts?: Readonly<Record<string, PluginShortcut>> // its editor's keys by id
+    readonly create?: Readonly<Record<string, PluginCreateValue>> // what a new device starts with, by field path
     readonly schema?: BoxSchema<PointerTypes> // the copy of its device box from schema.json
     readonly boxes?: ReadonlyArray<BoxSchema<PointerTypes>> // the copies of its other box types from schema.json
 }

@@ -14,5 +14,11 @@
     ],
     "boxType": "ReverbDeviceBox",
     "module": "device_reverb.wasm",
-    "editor": "editor.js"
+    "editor": "editor.js",
+    "create": {
+        "preDelay": {
+            "type": "init",
+            "value": 0.001
+        }
+    }
 }

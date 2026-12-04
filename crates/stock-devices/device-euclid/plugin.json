@@ -22,5 +22,12 @@
             "code": "DeleteAction",
             "description": "Delete the focused Euclid lane"
         }
+    },
+    "create": {
+        "seed": {
+            "type": "random",
+            "min": 0,
+            "max": 2147418112
+        }
     }
 }

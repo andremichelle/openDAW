@@ -1,6 +1,6 @@
 import {int, isDefined, isNotNull, isNull, MutableObservableOption, Nullable, Option, Optional, panic} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
-import {PluginCatalogue, PluginManifest, PluginSchemas, PluginShortcut} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginCreateValue, PluginManifest, PluginSchemas, PluginShortcut} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {ArchiveFile, TarArchives} from "./TarArchives"
 import {PluginLoader} from "./PluginLoader"
@@ -99,6 +99,30 @@ export namespace PluginPackages {
         return Object.fromEntries(Object.entries(Object(value)).map(([id, shortcut]) => [id, shortcutOf(shortcut)]))
     }
 
+    // plugin.json's `create`: field paths to a value, or to a reset value, a random range or a project box by name
+    const createOf = (value: unknown): Optional<Readonly<Record<string, PluginCreateValue>>> => {
+        if (!isDefined(value)) {return undefined}
+        if (typeof value !== "object" || Array.isArray(value)) {return panic("plugin.json: 'create' must map field paths to values")}
+        const valueOf = (path: string, entry: unknown): PluginCreateValue => {
+            if (typeof entry === "number" || typeof entry === "boolean" || typeof entry === "string") {return entry}
+            const field = (key: string): unknown => Reflect.get(Object(entry), key)
+            const number = (key: string): number => {
+                const found = field(key)
+                return typeof found === "number" ? found : panic(`plugin.json: create '${path}' needs a number '${key}'`)
+            }
+            const type = field("type")
+            const plain = field("value")
+            if (type === "init" && (typeof plain === "number" || typeof plain === "boolean" || typeof plain === "string")) {
+                return {type, value: plain}
+            }
+            if (type === "random") {return {type, min: number("min"), max: number("max")}}
+            const target = field("target")
+            if (type === "refer" && typeof target === "string") {return {type, target}}
+            return panic(`plugin.json: create '${path}' is no value, init, random or refer`)
+        }
+        return Object.fromEntries(Object.entries(Object(value)).map(([path, entry]) => [path, valueOf(path, entry)]))
+    }
+
     const manifestOf = (record: unknown, schema: BoxSchema<PointerTypes>,
                         boxes: ReadonlyArray<BoxSchema<PointerTypes>>): PluginManifest => {
         const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
@@ -111,6 +135,7 @@ export namespace PluginPackages {
         const script = text(record, "script", true)
         const migrate = text(record, "migrate", true)
         const shortcuts = shortcutsOf(Reflect.get(Object(record), "shortcuts"))
+        const create = createOf(Reflect.get(Object(record), "create"))
         return {
             id: text(record, "id"), key: text(record, "key"), version: text(record, "version"),
             kind: isDefined(kind) ? kind : panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect"),
@@ -118,7 +143,8 @@ export namespace PluginPackages {
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
-            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
+            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
+            ...(isDefined(create) ? {create} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
         }
     }
 

@@ -15,5 +15,8 @@
     ],
     "boxType": "TidalDeviceBox",
     "module": "device_tidal.wasm",
-    "editor": "editor.js"
+    "editor": "editor.js",
+    "create": {
+        "depth": 0.75
+    }
 }
