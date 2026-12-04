@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-perc",
     "key": "OpenDrumPerc",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Perc",
     "icon": "OpenDrum",
@@ -13,5 +14,9 @@
         "fm"
     ],
     "boxType": "OpenDrumPercDeviceBox",
-    "module": "device_opendrum_perc.wasm"
+    "module": "device_opendrum_perc.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

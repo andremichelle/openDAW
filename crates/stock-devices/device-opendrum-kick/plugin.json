@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-kick",
     "key": "OpenDrumKick",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Kick",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumKickDeviceBox",
-    "module": "device_opendrum_kick.wasm"
+    "module": "device_opendrum_kick.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

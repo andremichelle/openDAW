@@ -13,6 +13,8 @@ type Json = Record<string, unknown>
 
 // the fields every device has, the script API reaches them through its common interface
 const COMMON = new Set(["host", "index", "label", "icon", "enabled", "minimized"])
+// an instrument sits alone in its host, a field "index" is its own (openDrum Perc's FM index)
+const INSTRUMENT_COMMON = new Set(["host", "label", "icon", "enabled", "minimized"])
 type Kind = {
     readonly base: string, readonly map: string, readonly suffix: string, readonly group: string, readonly noun: string
     readonly impl: string, readonly impls: string, readonly union: string, readonly box: string, readonly unit: boolean
@@ -101,10 +103,10 @@ const scriptNameOf = (field: Json): string => {
 }
 
 // the own fields a script reaches by name: identifier and type, in key order
-const scriptFieldsOf = (schema: Json): ReadonlyArray<{ readonly name: string, readonly type: string, readonly field: Json }> =>
+const scriptFieldsOf = (schema: Json, kind: string): ReadonlyArray<{ readonly name: string, readonly type: string, readonly field: Json }> =>
     Object.entries(object(object(schema.class).fields))
         .map(([fieldKey, value]) => ({fieldKey: Number(fieldKey), field: object(value)}))
-        .filter(({field}) => !COMMON.has(String(field.name)) && field.deprecated !== true && field.script !== false && typeOf(field) !== undefined)
+        .filter(({field}) => !(kind === "instrument" ? INSTRUMENT_COMMON : COMMON).has(String(field.name)) && field.deprecated !== true && field.script !== false && typeOf(field) !== undefined)
         .sort((a, b) => a.fieldKey - b.fieldKey)
         .map(({field}) => ({name: scriptNameOf(field), type: String(typeOf(field)), field}))
 
@@ -138,7 +140,7 @@ export const renderPluginImpls = (files: ReadonlyArray<PluginFiles> = readPlugin
         return [
             `export class ${key}${suffix}Impl extends ${impl} implements ${key}${suffix} {`,
             `    declare readonly key: "${key}"`,
-            ...scriptFieldsOf(schema).map(({name, type}) => `    declare ${memberOf(name, type)}`),
+            ...scriptFieldsOf(schema, kind).map(({name, type}) => `    declare ${memberOf(name, type)}`),
             `}`
         ].join("\n")
     })
@@ -183,7 +185,7 @@ export const renderPluginApi = (files: ReadonlyArray<PluginFiles> = readPlugins(
         if (declarations !== undefined) {return declarations}
         const {base, suffix} = KINDS[String(manifest.kind)]
         const key = String(manifest.key)
-        const fields = scriptFieldsOf(schema).map(({name, type, field}) => {
+        const fields = scriptFieldsOf(schema, String(manifest.kind)).map(({name, type, field}) => {
             const description = object(field.parameter).description ?? field.description
             const doc = typeof description === "string" ? description : String(field.name)
             return `    /** ${doc} */\n    ${memberOf(name, type)}`

@@ -26,16 +26,6 @@ import {
     TapeDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumSnareDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
     CubedDeviceBox,
@@ -70,16 +60,6 @@ import {
     TapeDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
-    OpenDrumKickDeviceBoxAdapter,
-    OpenDrumPercDeviceBoxAdapter,
-    OpenDrumBellDeviceBoxAdapter,
-    OpenDrumCymbalDeviceBoxAdapter,
-    OpenDrumShakerDeviceBoxAdapter,
-    OpenDrumHatDeviceBoxAdapter,
-    OpenDrumRimDeviceBoxAdapter,
-    OpenDrumTomDeviceBoxAdapter,
-    OpenDrumClapDeviceBoxAdapter,
-    OpenDrumSnareDeviceBoxAdapter,
     TubularDeviceBoxAdapter,
     SurgeonDeviceBoxAdapter,
     CubedDeviceBoxAdapter,
@@ -167,66 +147,6 @@ export namespace DeviceEditorFactory {
                                     service={service}
                                     adapter={service.project.boxAdapters.adapterFor(box, GuitarDeviceBoxAdapter)}
                                     deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumKickDeviceEditor"), ({OpenDrumKickDeviceEditor}) => (
-                <OpenDrumKickDeviceEditor lifecycle={lifecycle}
-                                          service={service}
-                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumKickDeviceBoxAdapter)}
-                                          deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumPercDeviceBox: (box: OpenDrumPercDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumPercDeviceEditor"), ({OpenDrumPercDeviceEditor}) => (
-                <OpenDrumPercDeviceEditor lifecycle={lifecycle}
-                                          service={service}
-                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumPercDeviceBoxAdapter)}
-                                          deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumBellDeviceBox: (box: OpenDrumBellDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumBellDeviceEditor"), ({OpenDrumBellDeviceEditor}) => (
-                <OpenDrumBellDeviceEditor lifecycle={lifecycle}
-                                          service={service}
-                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumBellDeviceBoxAdapter)}
-                                          deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumCymbalDeviceBox: (box: OpenDrumCymbalDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumCymbalDeviceEditor"), ({OpenDrumCymbalDeviceEditor}) => (
-                <OpenDrumCymbalDeviceEditor lifecycle={lifecycle}
-                                            service={service}
-                                            adapter={service.project.boxAdapters.adapterFor(box, OpenDrumCymbalDeviceBoxAdapter)}
-                                            deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumShakerDeviceBox: (box: OpenDrumShakerDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumShakerDeviceEditor"), ({OpenDrumShakerDeviceEditor}) => (
-                <OpenDrumShakerDeviceEditor lifecycle={lifecycle}
-                                            service={service}
-                                            adapter={service.project.boxAdapters.adapterFor(box, OpenDrumShakerDeviceBoxAdapter)}
-                                            deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumHatDeviceBox: (box: OpenDrumHatDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumHatDeviceEditor"), ({OpenDrumHatDeviceEditor}) => (
-                <OpenDrumHatDeviceEditor lifecycle={lifecycle}
-                                         service={service}
-                                         adapter={service.project.boxAdapters.adapterFor(box, OpenDrumHatDeviceBoxAdapter)}
-                                         deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumRimDeviceBox: (box: OpenDrumRimDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumRimDeviceEditor"), ({OpenDrumRimDeviceEditor}) => (
-                <OpenDrumRimDeviceEditor lifecycle={lifecycle}
-                                         service={service}
-                                         adapter={service.project.boxAdapters.adapterFor(box, OpenDrumRimDeviceBoxAdapter)}
-                                         deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumTomDeviceBox: (box: OpenDrumTomDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumTomDeviceEditor"), ({OpenDrumTomDeviceEditor}) => (
-                <OpenDrumTomDeviceEditor lifecycle={lifecycle}
-                                         service={service}
-                                         adapter={service.project.boxAdapters.adapterFor(box, OpenDrumTomDeviceBoxAdapter)}
-                                         deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumClapDeviceBox: (box: OpenDrumClapDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumClapDeviceEditor"), ({OpenDrumClapDeviceEditor}) => (
-                <OpenDrumClapDeviceEditor lifecycle={lifecycle}
-                                          service={service}
-                                          adapter={service.project.boxAdapters.adapterFor(box, OpenDrumClapDeviceBoxAdapter)}
-                                          deviceHost={deviceHost}/>
-            )),
-            visitOpenDrumSnareDeviceBox: (box: OpenDrumSnareDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/OpenDrumSnareDeviceEditor"), ({OpenDrumSnareDeviceEditor}) => (
-                <OpenDrumSnareDeviceEditor lifecycle={lifecycle}
-                                           service={service}
-                                           adapter={service.project.boxAdapters.adapterFor(box, OpenDrumSnareDeviceBoxAdapter)}
-                                           deviceHost={deviceHost}/>
             )),
             visitWclapInstrumentBox: (box: WclapInstrumentBox): JsxValue => (
                 <WclapDeviceEditor lifecycle={lifecycle}

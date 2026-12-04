@@ -29,16 +29,6 @@ import {
     AudioUnitBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumSnareDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumPercDeviceBox,
     SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -57,8 +47,7 @@ import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
-    TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
-    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, SamplerDeviceBoxAdapter,
+    TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -175,25 +164,25 @@ const buildBoxes = () => {
     const surgeonUnit = createUnit(41)
     const surgeon = SurgeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(surgeonUnit.input))
     const kickUnit = createUnit(90)
-    const openDrumKick = OpenDrumKickDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(kickUnit.input))
+    const openDrumKick = PluginDevices.createInstrument(boxGraph, "OpenDrumKickDeviceBox", UUID.generate(), box => box.host.refer(kickUnit.input))
     const openDrumSnareUnit = createUnit(91)
-    const openDrumSnare = OpenDrumSnareDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumSnareUnit.input))
+    const openDrumSnare = PluginDevices.createInstrument(boxGraph, "OpenDrumSnareDeviceBox", UUID.generate(), box => box.host.refer(openDrumSnareUnit.input))
     const openDrumClapUnit = createUnit(92)
-    const openDrumClap = OpenDrumClapDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumClapUnit.input))
+    const openDrumClap = PluginDevices.createInstrument(boxGraph, "OpenDrumClapDeviceBox", UUID.generate(), box => box.host.refer(openDrumClapUnit.input))
     const openDrumTomUnit = createUnit(93)
-    const openDrumTom = OpenDrumTomDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumTomUnit.input))
+    const openDrumTom = PluginDevices.createInstrument(boxGraph, "OpenDrumTomDeviceBox", UUID.generate(), box => box.host.refer(openDrumTomUnit.input))
     const openDrumRimUnit = createUnit(94)
-    const openDrumRim = OpenDrumRimDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumRimUnit.input))
+    const openDrumRim = PluginDevices.createInstrument(boxGraph, "OpenDrumRimDeviceBox", UUID.generate(), box => box.host.refer(openDrumRimUnit.input))
     const openDrumHatUnit = createUnit(95)
-    const openDrumHat = OpenDrumHatDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumHatUnit.input))
+    const openDrumHat = PluginDevices.createInstrument(boxGraph, "OpenDrumHatDeviceBox", UUID.generate(), box => box.host.refer(openDrumHatUnit.input))
     const openDrumShakerUnit = createUnit(96)
-    const openDrumShaker = OpenDrumShakerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumShakerUnit.input))
+    const openDrumShaker = PluginDevices.createInstrument(boxGraph, "OpenDrumShakerDeviceBox", UUID.generate(), box => box.host.refer(openDrumShakerUnit.input))
     const openDrumCymbalUnit = createUnit(97)
-    const openDrumCymbal = OpenDrumCymbalDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumCymbalUnit.input))
+    const openDrumCymbal = PluginDevices.createInstrument(boxGraph, "OpenDrumCymbalDeviceBox", UUID.generate(), box => box.host.refer(openDrumCymbalUnit.input))
     const openDrumBellUnit = createUnit(98)
-    const openDrumBell = OpenDrumBellDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumBellUnit.input))
+    const openDrumBell = PluginDevices.createInstrument(boxGraph, "OpenDrumBellDeviceBox", UUID.generate(), box => box.host.refer(openDrumBellUnit.input))
     const openDrumPercUnit = createUnit(99)
-    const openDrumPerc = OpenDrumPercDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
+    const openDrumPerc = PluginDevices.createInstrument(boxGraph, "OpenDrumPercDeviceBox", UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
     const nano = PluginDevices.createInstrument(boxGraph, "NanoDeviceBox", UUID.generate(), box => box.host.refer(nanoUnit.input))
     const samplerUnit = createUnit(40)
     const sampler = SamplerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(samplerUnit.input))
@@ -327,25 +316,25 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "surgeon", file: "device_surgeon.wasm",
         createAdapter: context => new SurgeonDeviceBoxAdapter(context, boxes.surgeon), tsOnly: []},
     {name: "opendrum-kick", file: "device_opendrum_kick.wasm",
-        createAdapter: context => new OpenDrumKickDeviceBoxAdapter(context, boxes.openDrumKick), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumKick), tsOnly: []},
     {name: "opendrum-snare", file: "device_opendrum_snare.wasm",
-        createAdapter: context => new OpenDrumSnareDeviceBoxAdapter(context, boxes.openDrumSnare), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumSnare), tsOnly: []},
     {name: "opendrum-clap", file: "device_opendrum_clap.wasm",
-        createAdapter: context => new OpenDrumClapDeviceBoxAdapter(context, boxes.openDrumClap), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumClap), tsOnly: []},
     {name: "opendrum-tom", file: "device_opendrum_tom.wasm",
-        createAdapter: context => new OpenDrumTomDeviceBoxAdapter(context, boxes.openDrumTom), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumTom), tsOnly: []},
     {name: "opendrum-rim", file: "device_opendrum_rim.wasm",
-        createAdapter: context => new OpenDrumRimDeviceBoxAdapter(context, boxes.openDrumRim), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumRim), tsOnly: []},
     {name: "opendrum-hat", file: "device_opendrum_hat.wasm",
-        createAdapter: context => new OpenDrumHatDeviceBoxAdapter(context, boxes.openDrumHat), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumHat), tsOnly: []},
     {name: "opendrum-shaker", file: "device_opendrum_shaker.wasm",
-        createAdapter: context => new OpenDrumShakerDeviceBoxAdapter(context, boxes.openDrumShaker), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumShaker), tsOnly: []},
     {name: "opendrum-cymbal", file: "device_opendrum_cymbal.wasm",
-        createAdapter: context => new OpenDrumCymbalDeviceBoxAdapter(context, boxes.openDrumCymbal), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumCymbal), tsOnly: []},
     {name: "opendrum-bell", file: "device_opendrum_bell.wasm",
-        createAdapter: context => new OpenDrumBellDeviceBoxAdapter(context, boxes.openDrumBell), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumBell), tsOnly: []},
     {name: "opendrum-perc", file: "device_opendrum_perc.wasm",
-        createAdapter: context => new OpenDrumPercDeviceBoxAdapter(context, boxes.openDrumPerc), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumPerc), tsOnly: []},
     {name: "maximizer", file: "device_maximizer.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.maximizer), tsOnly: []},
     {name: "nano", file: "device_nano.wasm",

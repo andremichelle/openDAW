@@ -1,5 +1,6 @@
 import {isDefined, isNull, Nullable, panic, Strings} from "@opendaw/lib-std"
 import {
+    InstrumentDeviceSchemaBox,
     ArrayField,
     DeviceSchemaBox,
     FieldRecord,
@@ -23,11 +24,14 @@ import {Guard} from "../Guard"
 // The facade of a plugin without a script module, read from its schema (plans/opendaw-plugin-euclid.md, step 3)
 export namespace PluginFacades {
     // the fields every device has, the script API reaches them through its common interface
-    const COMMON: ReadonlySet<string> = new Set(["host", "index", "label", "icon", "enabled", "minimized"])
+    const EffectCommon: ReadonlySet<string> = new Set(["host", "index", "label", "icon", "enabled", "minimized"])
+    // an instrument sits alone in its host, a field "index" is its own (openDrum Perc's FM index)
+    const InstrumentCommon: ReadonlySet<string> = new Set(["host", "label", "icon", "enabled", "minimized"])
 
     // every own primitive field of the plugin's device box by its script name, a string field with values takes
     // only those
     export const bindFields = (context: Context, target: object, box: DeviceSchemaBox): void => {
+        const COMMON = box instanceof InstrumentDeviceSchemaBox ? InstrumentCommon : EffectCommon
         const record = box.record()
         const spec: Record<string, PrimitiveField | ReadonlyArray<PrimitiveField> | ReadonlyArray<FieldSpec> | FieldSpec> = {}
         // values and objects of values only, a list holding pointers is left to the plugin's script module (Euclid)

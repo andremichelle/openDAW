@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-hat",
     "key": "OpenDrumHat",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Hat",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumHatDeviceBox",
-    "module": "device_opendrum_hat.wasm"
+    "module": "device_opendrum_hat.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

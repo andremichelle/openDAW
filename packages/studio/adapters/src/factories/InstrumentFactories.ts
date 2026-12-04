@@ -7,16 +7,6 @@ import {
     WclapInstrumentBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumSnareDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
@@ -334,31 +324,27 @@ export namespace InstrumentFactories {
                 box.host.refer(host)
             })
     }
-    const openDrum = <B extends InstrumentBox>(
-        create: (graph: BoxGraph, uuid: UUID.Bytes, constructor: Procedure<B>) => B,
-        key: string): InstrumentFactory<void, B> => ({
+    // an openDrum instrument of its plugin, started as its plugin.json says
+    const openDrum = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => ({
         ...PluginCatalogue.factoryOf(key),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
-                 icon: IconSymbol): B =>
-            create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                box.host.refer(host)
-            })
+                 icon: IconSymbol): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, `${key}DeviceBox`, host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     })
-    export const OpenDrumKick = openDrum(OpenDrumKickDeviceBox.create, "OpenDrumKick")
-    export const OpenDrumSnare = openDrum(OpenDrumSnareDeviceBox.create, "OpenDrumSnare")
-    export const OpenDrumClap = openDrum(OpenDrumClapDeviceBox.create, "OpenDrumClap")
-    export const OpenDrumTom = openDrum(OpenDrumTomDeviceBox.create, "OpenDrumTom")
-    export const OpenDrumRim = openDrum(OpenDrumRimDeviceBox.create, "OpenDrumRim")
-    export const OpenDrumHat = openDrum(OpenDrumHatDeviceBox.create, "OpenDrumHat")
-    export const OpenDrumShaker = openDrum(OpenDrumShakerDeviceBox.create, "OpenDrumShaker")
-    export const OpenDrumCymbal = openDrum(OpenDrumCymbalDeviceBox.create, "OpenDrumCymbal")
-    export const OpenDrumBell = openDrum(OpenDrumBellDeviceBox.create, "OpenDrumBell")
-    export const OpenDrumPerc = openDrum(OpenDrumPercDeviceBox.create, "OpenDrumPerc")
+    export const OpenDrumKick = openDrum("OpenDrumKick")
+    export const OpenDrumSnare = openDrum("OpenDrumSnare")
+    export const OpenDrumClap = openDrum("OpenDrumClap")
+    export const OpenDrumTom = openDrum("OpenDrumTom")
+    export const OpenDrumRim = openDrum("OpenDrumRim")
+    export const OpenDrumHat = openDrum("OpenDrumHat")
+    export const OpenDrumShaker = openDrum("OpenDrumShaker")
+    export const OpenDrumCymbal = openDrum("OpenDrumCymbal")
+    export const OpenDrumBell = openDrum("OpenDrumBell")
+    export const OpenDrumPerc = openDrum("OpenDrumPerc")
     export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
     export type Keys = keyof typeof Named
     export const Sorted: ReadonlyArray<[Keys, InstrumentFactory]> = (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

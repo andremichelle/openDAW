@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-bell",
     "key": "OpenDrumBell",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Bell",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumBellDeviceBox",
-    "module": "device_opendrum_bell.wasm"
+    "module": "device_opendrum_bell.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

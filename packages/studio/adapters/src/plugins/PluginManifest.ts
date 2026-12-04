@@ -32,6 +32,7 @@ export type PluginManifest = {
     readonly boxType: string
     readonly module: string // the dsp module file under the engine's plugin folder
     readonly workers?: ReadonlyArray<string> // worker module files next to it, a device reaches them by index
+    readonly editorWorkers?: ReadonlyArray<string> // standalone wasm modules its editor runs in workers (ui.wasmWorker)
     readonly editor?: string // the editor module of its controls area, else the generic controls
     readonly script?: string // the script module extending its script facade, else the one from its schema
     readonly migrate?: string // the module upgrading its older boxes

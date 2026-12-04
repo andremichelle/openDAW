@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-clap",
     "key": "OpenDrumClap",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Clap",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumClapDeviceBox",
-    "module": "device_opendrum_clap.wasm"
+    "module": "device_opendrum_clap.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

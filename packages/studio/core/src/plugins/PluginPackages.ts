@@ -143,6 +143,7 @@ export namespace PluginPackages {
                         boxes: ReadonlyArray<BoxSchema<PointerTypes>>): PluginManifest => {
         const kind = KINDS.find(entry => entry === Reflect.get(Object(record), "kind"))
         const workers: unknown = Reflect.get(Object(record), "workers")
+        const editorWorkers: unknown = Reflect.get(Object(record), "editorWorkers")
         const tags: unknown = Reflect.get(Object(record), "tags")
         const strings = (value: unknown, key: string): ReadonlyArray<string> => !isDefined(value) ? []
             : Array.isArray(value) && value.every(entry => typeof entry === "string") ? value.map(String)
@@ -158,6 +159,7 @@ export namespace PluginPackages {
             name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
+            editorWorkers: strings(editorWorkers, "editorWorkers"),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
             ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
             ...(isDefined(create) ? {create} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
@@ -185,6 +187,7 @@ export namespace PluginPackages {
             }
         })
         const needed = [manifest.module, ...Option.wrap(manifest.workers).mapOr(workers => workers, []),
+            ...Option.wrap(manifest.editorWorkers).mapOr(workers => workers, []),
             ...Option.wrap(manifest.editor).mapOr(editor => [editor], []),
             ...Option.wrap(manifest.script).mapOr(script => [script], []),
             ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], [])]

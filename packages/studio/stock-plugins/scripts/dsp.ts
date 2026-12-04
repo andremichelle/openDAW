@@ -27,7 +27,9 @@ export const pluginCrates = (): ReadonlyArray<Plugin> => readdirSync(STOCK_DEVIC
         const manifest = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"))
         const crate = /^name\s*=\s*"([^"]+)"/m.exec(readFileSync(path.join(folder, "Cargo.toml"), "utf8"))?.[1]
         if (crate === undefined) {throw new Error(`${folder}: no crate name in Cargo.toml`)}
-        const workers: ReadonlyArray<string> = Array.isArray(manifest.workers) ? manifest.workers.map(String) : []
+        // the engine's workers and the editor's workers build alike, standalone modules
+        const workers: ReadonlyArray<string> = [manifest.workers, manifest.editorWorkers]
+            .flatMap((list: unknown) => Array.isArray(list) ? list.map(String) : [])
         return {crate, id: String(manifest.id), module: String(manifest.module), workers}
     })
 

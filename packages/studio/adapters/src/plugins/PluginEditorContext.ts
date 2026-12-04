@@ -39,9 +39,17 @@ export interface PluginEditorContext {
     mark(): void
     // drops the edits since the last mark (a cancelled drag)
     revert(): void
+    // one of the plugin's editorWorkers (plugin.json) in a worker of its own, ended with the editor or by terminate
+    wasmWorker(file: string): PluginEditorContext.WasmWorker
 }
 
 export namespace PluginEditorContext {
+    // runs an export of a standalone wasm module with `input`, resolves with the bytes it wrote
+    export interface WasmWorker extends Terminable {
+        call(method: string, input: ArrayBuffer,
+             options: { readonly maxResultBytes: int, readonly signal?: AbortSignal }): Promise<ArrayBuffer>
+    }
+
     // the automatable fields by their path of schema names ("highPass.frequency" in a nested object)
     export interface Parameters {
         number(name: string): AutomatableParameterFieldAdapter<number>
@@ -281,6 +289,11 @@ export namespace PluginEditorContext {
         float(key: Optional<int>, procedure: Procedure<number>): Subscription
         // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned)
         audition(pitch: int, velocity: unitValue): Terminable
+        // the key of the Playfield pad the device plays on, none outside a pad
+        padKey(): Option<int>
+        // the tempo in bpm at a position, and a notification when the tempo map changes
+        tempoAt(position: ppqn): number
+        subscribeToTempo(observer: Exec): Subscription
         // the name the unit's input gives a note (a Playfield pad), none for a plain instrument
         noteName(note: int): Option<string>
         // any edit of the project, once per frame

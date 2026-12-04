@@ -3,13 +3,9 @@ import {readFileSync} from "fs"
 import {resolve} from "path"
 import {describe, expect, it} from "vitest"
 import {int, UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
-import {
-    AudioUnitBox, BoxIO, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox,
-    OpenDrumBellDeviceBox, OpenDrumClapDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumHatDeviceBox, OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox, OpenDrumRimDeviceBox, OpenDrumShakerDeviceBox, OpenDrumSnareDeviceBox, OpenDrumTomDeviceBox
-} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {BoxGraph, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {AudioUnitBox, BoxIO, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -21,27 +17,27 @@ type Note = { position: int, pitch: int }
 // every device's box defaults in box key order, as the display module reads them
 type Install = (source: BoxGraph<BoxIO.TypeMap>, unit: AudioUnitBox) => unknown
 const Devices: Record<string, { install: Install, values: ReadonlyArray<number> }> = {
-    kick: {install: (source, unit) => OpenDrumKickDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    kick: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumKickDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [51.43, 28.23, 0.0025, 4.1, 1.137, 0.078, 0.001, 0.295, 0.034, 873.1, 0.5, 0.82, 0, 2, 1,
             0.25, 0, 1, 0, 0]},
-    snare: {install: (source, unit) => OpenDrumSnareDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    snare: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumSnareDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [171.16, 1.943, 0.7243, 2.065, 0.0092, 0.2093, -0.0221, 0, -5.3, 0.1944, 0.46, -0.2745, 0.1079, 4779,
             0.1612, 0, 0, 1, 0, 0]},
-    clap: {install: (source, unit) => OpenDrumClapDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    clap: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumClapDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [4, 0.0115, 0.71, 0, 0.00075, 0.019, 0.6, 0, 1055, 1, -1.25, 0.41, 0.5, 0, 1, 0, 0]},
-    tom: {install: (source, unit) => OpenDrumTomDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    tom: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumTomDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [88, 0.4, 0.05, 0, 0.62, 0, 0, 0, 0.67, 0, 0.2, 0, -34, 0.7, 0, 0, 0, 1, 0, 0]},
-    rim: {install: (source, unit) => OpenDrumRimDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    rim: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumRimDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [476, 3.6, 1, 0, 6.3, 0.17, 0.035, 0.012, 0.7, 12, 0, 0.05, 3, 300, 1, -3, 1, 0, 0]},
-    hat: {install: (source, unit) => OpenDrumHatDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    hat: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumHatDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [1, 6300, 0, 0.13, 0, 0, 0, 0, 0, 1, 0, 0]},
-    shaker: {install: (source, unit) => OpenDrumShakerDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    shaker: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumShakerDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [7200, 0.02, 0.012, 0.3, 0, 1, 0, 0]},
-    cymbal: {install: (source, unit) => OpenDrumCymbalDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    cymbal: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumCymbalDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [1, 0, 0, 0.75, 0, 1, 0, 0]},
-    bell: {install: (source, unit) => OpenDrumBellDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    bell: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumBellDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [558, 1.477, 0.7, 1050, 0.8, 0.7, 0, 1, 0, 0]},
-    perc: {install: (source, unit) => OpenDrumPercDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)),
+    perc: {install: (source, unit) => PluginDevices.createInstrument(source, "OpenDrumPercDeviceBox", UUID.generate(), box => box.host.refer(unit.input)),
         values: [120, 1, 0.2, 0.03, 48, 0.02, 0.2, 0, 0, 0, 0, 1, 0, 0]}
 }
 
@@ -139,9 +135,9 @@ describe("openDrum devices", () => {
 
     it("pans the hit, centred both sides are the same", async () => {
         const install = (panning: number): Install => (source, unit) =>
-            OpenDrumSnareDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createInstrument(source, "OpenDrumSnareDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.input)
-                box.panning.setValue(panning)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(panning)
             })
         const length = SAMPLE_RATE / 2
         const notes = [{position: 0, pitch: 60}]

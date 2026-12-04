@@ -5,16 +5,6 @@ import {
     GuitarDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumSnareDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
@@ -32,16 +22,6 @@ export type InstrumentBox =
     | WclapInstrumentBox
     | TubularDeviceBox
     | SurgeonDeviceBox
-    | OpenDrumKickDeviceBox
-    | OpenDrumPercDeviceBox
-    | OpenDrumBellDeviceBox
-    | OpenDrumCymbalDeviceBox
-    | OpenDrumShakerDeviceBox
-    | OpenDrumHatDeviceBox
-    | OpenDrumRimDeviceBox
-    | OpenDrumTomDeviceBox
-    | OpenDrumClapDeviceBox
-    | OpenDrumSnareDeviceBox
     | PlayfieldDeviceBox
     | SamplerDeviceBox
     | InstrumentCompositeBox

@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-rim",
     "key": "OpenDrumRim",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Rim",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumRimDeviceBox",
-    "module": "device_opendrum_rim.wasm"
+    "module": "device_opendrum_rim.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

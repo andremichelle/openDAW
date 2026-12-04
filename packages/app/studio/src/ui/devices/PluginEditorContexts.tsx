@@ -4,6 +4,7 @@ import toggleCss from "./PluginParameterToggle.sass?inline"
 import {
     asInstanceOf,
     clamp,
+    EmptyExec,
     Exec,
     isAbsent,
     Func,
@@ -35,8 +36,7 @@ import {
 } from "@opendaw/lib-box"
 import {
     AudioBusBoxAdapter, AutomatableParameterFieldAdapter, DeviceHost, Grooves, NoteLifeCycle, PluginBoxes, PluginCatalogue, PluginDeviceAdapter, PluginDevices, PluginEditorContext,
-    SchemaParameters, TrackType
-} from "@opendaw/studio-adapters"
+    SchemaParameters, TrackType, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
 import {CanvasPainter, ClipboardEntry, ClipboardManager, ContextMenu, MenuItem, PluginPackages} from "@opendaw/studio-core"
 import {AudioFileBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
@@ -70,6 +70,9 @@ import {Column} from "@/ui/devices/Column"
 import {LKR} from "@/ui/devices/constants"
 import {Icon} from "@/ui/components/Icon"
 import {Button} from "@/ui/components/Button"
+import {WasmWorker} from "@opendaw/lib-wasm-worker"
+import WasmWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
+import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
@@ -432,6 +435,10 @@ export namespace PluginEditorContexts {
                 floats: (key, procedure) => liveStreamReceiver.subscribeFloats(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 float: (key, procedure) => liveStreamReceiver.subscribeFloat(isDefined(key) ? box.address.append(key) : box.address, procedure),
                 audition: (pitch, velocity) => NoteLifeCycle.start(signal => engine.noteSignal(signal), unit().uuid, pitch, velocity),
+                tempoAt: position => project.tempoMap.getTempoAt(position),
+                subscribeToTempo: observer => project.tempoMap.subscribe(() => observer()),
+                padKey: () => deviceHost.asCompositeCell().flatMap(cell =>
+                    cell instanceof InstrumentCompositeCellBoxAdapter && cell.isPad ? Option.wrap(cell.indexField.getValue()) : Option.None),
                 noteName: note => unit().inputAdapter.flatMap(input =>
                     input instanceof AudioBusBoxAdapter || !isDefined(input.noteName) ? Option.None : input.noteName(note)),
                 subscribeToUpdates,
@@ -488,7 +495,18 @@ export namespace PluginEditorContexts {
             },
             edit: (procedure, mark) => {editing.modify(procedure, mark)},
             mark: () => editing.mark(),
-            revert: () => editing.revertPending()
+            revert: () => editing.revertPending(),
+            wasmWorker: file => {
+                const plugin = PluginPackages.byBoxType(box.name).unwrap(`${box.name} is no plugin`)
+                if (!(plugin.manifest.editorWorkers ?? []).includes(file)) {return panic(`${box.name}: '${file}' is no editor worker`)}
+                const started = EditorWorkers.compile(plugin.url(file))
+                    .then(module => WasmWorker.create({name: file, module, endpoint: WasmWorker.fromUrl(WasmWorkerUrl, file)}))
+                const handle: PluginEditorContext.WasmWorker = {
+                    call: (method, input, options) => started.then(worker => worker.call(method, input, options)),
+                    terminate: () => {started.then(worker => worker.terminate(), EmptyExec)}
+                }
+                return lifecycle.own(handle)
+            }
         }
     }
 }

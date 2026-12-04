@@ -57,7 +57,8 @@ export const pluginFiles = (folder: string, built: string): ReadonlyArray<Packed
         if (!existsSync(file)) {throw new Error(`${file} is missing, build the plugin first`)}
         return {path: name, bytes: readFileSync(file)}
     }
-    const workers: ReadonlyArray<string> = Array.isArray(manifest.workers) ? manifest.workers.map(String) : []
+    const workers: ReadonlyArray<string> = [manifest.workers, manifest.editorWorkers]
+        .flatMap((list: unknown) => Array.isArray(list) ? list.map(String) : [])
     return [
         read(folder, "plugin.json"),
         read(folder, "schema.json"),

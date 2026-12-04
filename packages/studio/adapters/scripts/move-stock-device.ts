@@ -168,8 +168,15 @@ const propose = (): void => {
             const probes = StockDeviceRecords.probes(parameter)
             const printed = probes.map(value => parameter.stringMapping.x(value))
             const shown = description.type === "number" ? probes.map(value => description.stringMapping.x(value)) : []
+            // the house frequency format shows whole hertz, decimals below a kilohertz mean prefixed numbers (openDrum)
             if (printed.some(text => text.unit === "kHz")) {
-                entry.format = "frequency"
+                const decimalHertz = printed.some(text => text.unit === "Hz" && text.value.includes("."))
+                if (decimalHertz) {
+                    entry.unitPrefix = true
+                    entry.fractionDigits = Math.max(...printed.filter(text => text.unit === "Hz").map(text => decimalsOf(text.value)))
+                } else {
+                    entry.format = "frequency"
+                }
                 schema.parameter = entry
                 return
             }
@@ -229,7 +236,8 @@ const proposeScript = (): void => {
     const docs = new Map([`${key}Effect`, `${key}Instrument`, key].flatMap(membersOf))
     Object.values(recordOf(recordOf(schemaJson.class).fields)).forEach(value => {
         const schema = recordOf(value)
-        if (COMMON_FIELDS.has(String(schema.name))) {return}
+        // an instrument has no index of its own, a field "index" is its own (openDrum Perc's FM index)
+        if (COMMON_FIELDS.has(String(schema.name)) && !(kind === "instrument" && schema.name === "index")) {return}
         const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
         // a list of objects binds as a list of objects, a composed list of values (Arpeggio's steps) stays out
         if (composed.has(name) && schema.type === "array" && recordOf(schema.element).type !== "object") {schema.script = false}

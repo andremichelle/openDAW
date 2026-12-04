@@ -12,7 +12,7 @@ import {
     Terminable,
     UUID
 } from "@opendaw/lib-std"
-import {Box, PlaceholderBox, SchemaBox, Update} from "@opendaw/lib-box"
+import {Box, PlaceholderBox, SchemaBox, Update, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {
     AudioBusBox,
     ApparatDeviceBox,
@@ -41,16 +41,6 @@ import {
     MarkerBox,
     KeyEventBox,
     ChordEventBox,
-    OpenDrumKickDeviceBox,
-    OpenDrumPercDeviceBox,
-    OpenDrumBellDeviceBox,
-    OpenDrumCymbalDeviceBox,
-    OpenDrumShakerDeviceBox,
-    OpenDrumHatDeviceBox,
-    OpenDrumRimDeviceBox,
-    OpenDrumTomDeviceBox,
-    OpenDrumClapDeviceBox,
-    OpenDrumSnareDeviceBox,
     TubularDeviceBox,
     SurgeonDeviceBox,
     MasteringDeviceBox,
@@ -141,16 +131,6 @@ import {SpielwerkDeviceBoxAdapter} from "./devices/midi-effects/SpielwerkDeviceB
 import {ApparatDeviceBoxAdapter} from "./devices/instruments/ApparatDeviceBoxAdapter"
 import {CubedDeviceBoxAdapter} from "./devices/instruments/CubedDeviceBoxAdapter"
 import {GuitarDeviceBoxAdapter} from "./devices/instruments/GuitarDeviceBoxAdapter"
-import {OpenDrumKickDeviceBoxAdapter} from "./devices/instruments/OpenDrumKickDeviceBoxAdapter"
-import {OpenDrumPercDeviceBoxAdapter} from "./devices/instruments/OpenDrumPercDeviceBoxAdapter"
-import {OpenDrumBellDeviceBoxAdapter} from "./devices/instruments/OpenDrumBellDeviceBoxAdapter"
-import {OpenDrumCymbalDeviceBoxAdapter} from "./devices/instruments/OpenDrumCymbalDeviceBoxAdapter"
-import {OpenDrumShakerDeviceBoxAdapter} from "./devices/instruments/OpenDrumShakerDeviceBoxAdapter"
-import {OpenDrumHatDeviceBoxAdapter} from "./devices/instruments/OpenDrumHatDeviceBoxAdapter"
-import {OpenDrumRimDeviceBoxAdapter} from "./devices/instruments/OpenDrumRimDeviceBoxAdapter"
-import {OpenDrumTomDeviceBoxAdapter} from "./devices/instruments/OpenDrumTomDeviceBoxAdapter"
-import {OpenDrumClapDeviceBoxAdapter} from "./devices/instruments/OpenDrumClapDeviceBoxAdapter"
-import {OpenDrumSnareDeviceBoxAdapter} from "./devices/instruments/OpenDrumSnareDeviceBoxAdapter"
 import {TubularDeviceBoxAdapter} from "./devices/instruments/TubularDeviceBoxAdapter"
 import {SurgeonDeviceBoxAdapter} from "./devices/instruments/SurgeonDeviceBoxAdapter"
 import {SamplerDeviceBoxAdapter} from "./devices/instruments/SamplerDeviceBoxAdapter"
@@ -294,25 +274,6 @@ export class BoxAdapters implements Terminable {
             visitModuleDelayBox: (box: ModuleDelayBox) => new ModuleDelayAdapter(this.#context, box),
             visitModuleGainBox: (box: ModuleGainBox) => new ModuleGainAdapter(this.#context, box),
             visitModuleMultiplierBox: (box: ModuleMultiplierBox) => new ModuleMultiplierAdapter(this.#context, box),
-            visitOpenDrumKickDeviceBox: (box: OpenDrumKickDeviceBox) => new OpenDrumKickDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumPercDeviceBox: (box: OpenDrumPercDeviceBox) =>
-                new OpenDrumPercDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumBellDeviceBox: (box: OpenDrumBellDeviceBox) =>
-                new OpenDrumBellDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumCymbalDeviceBox: (box: OpenDrumCymbalDeviceBox) =>
-                new OpenDrumCymbalDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumShakerDeviceBox: (box: OpenDrumShakerDeviceBox) =>
-                new OpenDrumShakerDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumHatDeviceBox: (box: OpenDrumHatDeviceBox) =>
-                new OpenDrumHatDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumRimDeviceBox: (box: OpenDrumRimDeviceBox) =>
-                new OpenDrumRimDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumTomDeviceBox: (box: OpenDrumTomDeviceBox) =>
-                new OpenDrumTomDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumClapDeviceBox: (box: OpenDrumClapDeviceBox) =>
-                new OpenDrumClapDeviceBoxAdapter(this.#context, box),
-            visitOpenDrumSnareDeviceBox: (box: OpenDrumSnareDeviceBox) =>
-                new OpenDrumSnareDeviceBoxAdapter(this.#context, box),
             visitTubularDeviceBox: (box: TubularDeviceBox) => new TubularDeviceBoxAdapter(this.#context, box),
             visitSurgeonDeviceBox: (box: SurgeonDeviceBox) => new SurgeonDeviceBoxAdapter(this.#context, box),
             visitSamplerDeviceBox: (box: SamplerDeviceBox) => new SamplerDeviceBoxAdapter(this.#context, box),

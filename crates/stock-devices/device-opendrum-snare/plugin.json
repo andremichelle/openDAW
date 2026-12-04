@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-snare",
     "key": "OpenDrumSnare",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Snare",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumSnareDeviceBox",
-    "module": "device_opendrum_snare.wasm"
+    "module": "device_opendrum_snare.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

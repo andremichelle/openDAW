@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-tom",
     "key": "OpenDrumTom",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Tom",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumTomDeviceBox",
-    "module": "device_opendrum_tom.wasm"
+    "module": "device_opendrum_tom.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }

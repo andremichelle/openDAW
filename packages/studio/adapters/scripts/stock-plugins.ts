@@ -54,7 +54,8 @@ export const checkVersion = (file: string, version: unknown): void => {
 
 // a manifest's kind and its worker modules
 export const checkManifest = (file: string, manifest: {
-    kind?: unknown, workers?: unknown, editor?: unknown, script?: unknown, migrate?: unknown, shortcuts?: unknown
+    kind?: unknown, workers?: unknown, editorWorkers?: unknown, editor?: unknown, script?: unknown, migrate?: unknown,
+    shortcuts?: unknown
 }): void => {
     const shortcuts: unknown = manifest.shortcuts ?? {}
     const isShortcut = (value: unknown): boolean => {
@@ -75,9 +76,11 @@ export const checkManifest = (file: string, manifest: {
             throw new Error(`${file}: ${entry} must be a .js file`)
         }
     }
-    const workers: unknown = manifest.workers ?? []
-    if (!Array.isArray(workers) || !workers.every(worker => typeof worker === "string" && worker.endsWith(".wasm"))) {
-        throw new Error(`${file}: workers must be a list of .wasm files`)
+    for (const entry of ["workers", "editorWorkers"] as const) {
+        const value: unknown = manifest[entry] ?? []
+        if (!Array.isArray(value) || !value.every(worker => typeof worker === "string" && worker.endsWith(".wasm"))) {
+            throw new Error(`${file}: ${entry} must be a list of .wasm files`)
+        }
     }
 }
 

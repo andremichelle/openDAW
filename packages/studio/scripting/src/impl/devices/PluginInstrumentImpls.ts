@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {Sample, SoundfontFile} from "../../Api"
-import type {Korpus, Nano, Neon, Soundfont, Vaporisateur} from "../../PluginApi"
+import type {Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Soundfont, Vaporisateur} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -59,6 +59,194 @@ export class NeonImpl extends PluginInstrumentImpl {
     declare readonly key: "Neon"
 }
 
+export class OpenDrumBellImpl extends PluginInstrumentImpl implements OpenDrumBell {
+    declare readonly key: "OpenDrumBell"
+    declare tune: float
+    declare ratio: float
+    declare balance: unitValue
+    declare color: float
+    declare strike: unitValue
+    declare decay: float
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumClapImpl extends PluginInstrumentImpl implements OpenDrumClap {
+    declare readonly key: "OpenDrumClap"
+    declare hands: int
+    declare gap: float
+    declare last: float
+    declare spread: unitValue
+    declare attack: float
+    declare decay: float
+    declare snap: unitValue
+    declare drive: float
+    declare tone: float
+    declare resonance: unitValue
+    declare room: float
+    declare roomDecay: float
+    declare tail: unitValue
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumCymbalImpl extends PluginInstrumentImpl implements OpenDrumCymbal {
+    declare readonly key: "OpenDrumCymbal"
+    declare tune: float
+    declare tone: unitValue
+    declare attack: float
+    declare decay: float
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumHatImpl extends PluginInstrumentImpl implements OpenDrumHat {
+    declare readonly key: "OpenDrumHat"
+    declare tune: float
+    declare color: float
+    declare hold: float
+    declare decay: float
+    declare spread: bipolar
+    declare ring: unitValue
+    declare reso: unitValue
+    declare curve: bipolar
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumKickImpl extends PluginInstrumentImpl implements OpenDrumKick {
+    declare readonly key: "OpenDrumKick"
+    declare tune: float
+    declare pitch: float
+    declare sweep: float
+    declare drift: float
+    declare decay: float
+    declare punch: bipolar
+    declare shape: unitValue
+    declare skin: unitValue
+    declare click: unitValue
+    declare tone: float
+    declare noise: unitValue
+    declare drive: float
+    declare rumble: unitValue
+    declare length: 0 | 1 | 2 | 3 | 4
+    declare duck: unitValue
+    declare bright: unitValue
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumPercImpl extends PluginInstrumentImpl implements OpenDrumPerc {
+    declare readonly key: "OpenDrumPerc"
+    declare tune: float
+    declare ratio: float
+    declare index: unitValue
+    declare bite: float
+    declare pitch: float
+    declare sweep: float
+    declare decay: float
+    declare curve: bipolar
+    declare noise: unitValue
+    declare drive: float
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumRimImpl extends PluginInstrumentImpl implements OpenDrumRim {
+    declare readonly key: "OpenDrumRim"
+    declare tune: float
+    declare ratio: float
+    declare balance: unitValue
+    declare high: unitValue
+    declare highRatio: float
+    declare ring: float
+    declare ringHigh: float
+    declare decay: float
+    declare punch: bipolar
+    declare drive: float
+    declare hard: unitValue
+    declare click: unitValue
+    declare swell: float
+    declare cut: float
+    declare restart: 0 | 1
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumShakerImpl extends PluginInstrumentImpl implements OpenDrumShaker {
+    declare readonly key: "OpenDrumShaker"
+    declare color: float
+    declare attack: float
+    declare decay: float
+    declare curve: bipolar
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumSnareImpl extends PluginInstrumentImpl implements OpenDrumSnare {
+    declare readonly key: "OpenDrumSnare"
+    declare tune: float
+    declare ratio: float
+    declare balance: unitValue
+    declare pitch: float
+    declare sweep: float
+    declare decay: float
+    declare punch: bipolar
+    declare shape: unitValue
+    declare level: float
+    declare wireDecay: float
+    declare width: unitValue
+    declare curve: bipolar
+    declare click: unitValue
+    declare tone: float
+    declare skin: unitValue
+    declare drive: float
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
+export class OpenDrumTomImpl extends PluginInstrumentImpl implements OpenDrumTom {
+    declare readonly key: "OpenDrumTom"
+    declare tune: float
+    declare pitch: float
+    declare sweep: float
+    declare drift: float
+    declare decay: float
+    declare punch: bipolar
+    declare shape: unitValue
+    declare sub: unitValue
+    declare ratio: float
+    declare top: unitValue
+    declare length: float
+    declare drive: float
+    declare noise: float
+    declare noiseDecay: float
+    declare color: unitValue
+    declare air: unitValue
+    declare volume: float
+    declare velocity: unitValue
+    declare play: 0 | 1 | 2
+    declare panning: bipolar
+}
+
 export class SoundfontImpl extends PluginInstrumentImpl implements Soundfont {
     declare readonly key: "Soundfont"
     declare file: Nullable<SoundfontFile>
@@ -71,7 +259,7 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | NeonImpl | SoundfontImpl | VaporisateurImpl
+export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SoundfontImpl | VaporisateurImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -80,6 +268,16 @@ export namespace PluginInstrumentImpls {
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
             case "NeonDeviceBox": return Option.wrap(new NeonImpl(context, box, "Neon"))
+            case "OpenDrumBellDeviceBox": return Option.wrap(new OpenDrumBellImpl(context, box, "OpenDrumBell"))
+            case "OpenDrumClapDeviceBox": return Option.wrap(new OpenDrumClapImpl(context, box, "OpenDrumClap"))
+            case "OpenDrumCymbalDeviceBox": return Option.wrap(new OpenDrumCymbalImpl(context, box, "OpenDrumCymbal"))
+            case "OpenDrumHatDeviceBox": return Option.wrap(new OpenDrumHatImpl(context, box, "OpenDrumHat"))
+            case "OpenDrumKickDeviceBox": return Option.wrap(new OpenDrumKickImpl(context, box, "OpenDrumKick"))
+            case "OpenDrumPercDeviceBox": return Option.wrap(new OpenDrumPercImpl(context, box, "OpenDrumPerc"))
+            case "OpenDrumRimDeviceBox": return Option.wrap(new OpenDrumRimImpl(context, box, "OpenDrumRim"))
+            case "OpenDrumShakerDeviceBox": return Option.wrap(new OpenDrumShakerImpl(context, box, "OpenDrumShaker"))
+            case "OpenDrumSnareDeviceBox": return Option.wrap(new OpenDrumSnareImpl(context, box, "OpenDrumSnare"))
+            case "OpenDrumTomDeviceBox": return Option.wrap(new OpenDrumTomImpl(context, box, "OpenDrumTom"))
             case "SoundfontDeviceBox": return Option.wrap(new SoundfontImpl(context, box, "Soundfont"))
             case "VaporisateurDeviceBox": return Option.wrap(new VaporisateurImpl(context, box, "Vaporisateur"))
             default: return Option.None

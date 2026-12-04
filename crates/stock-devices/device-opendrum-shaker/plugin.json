@@ -1,6 +1,7 @@
 {
     "id": "opendaw.opendrum-shaker",
     "key": "OpenDrumShaker",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "openDrum Shaker",
     "icon": "OpenDrum",
@@ -12,5 +13,9 @@
         "synth"
     ],
     "boxType": "OpenDrumShakerDeviceBox",
-    "module": "device_opendrum_shaker.wasm"
+    "module": "device_opendrum_shaker.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
 }
