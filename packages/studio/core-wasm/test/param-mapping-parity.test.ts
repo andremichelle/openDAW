@@ -28,7 +28,6 @@ import {
     AudioFileBox,
     AudioUnitBox,
     TubularDeviceBox,
-    SurgeonDeviceBox,
     SamplerDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
@@ -47,7 +46,7 @@ import {createVelocity} from "./helpers/velocity-box"
 import {
     AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
     PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
-    TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, SamplerDeviceBoxAdapter,
+    TubularDeviceBoxAdapter, SamplerDeviceBoxAdapter,
     ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
     SampleLoader, SampleLoaderManager,
     LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
@@ -162,7 +161,7 @@ const buildBoxes = () => {
     const tubularUnit = createUnit(30)
     const tubular = TubularDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(tubularUnit.input))
     const surgeonUnit = createUnit(41)
-    const surgeon = SurgeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(surgeonUnit.input))
+    const surgeon = PluginDevices.createInstrument(boxGraph, "SurgeonDeviceBox", UUID.generate(), box => box.host.refer(surgeonUnit.input))
     const kickUnit = createUnit(90)
     const openDrumKick = PluginDevices.createInstrument(boxGraph, "OpenDrumKickDeviceBox", UUID.generate(), box => box.host.refer(kickUnit.input))
     const openDrumSnareUnit = createUnit(91)
@@ -314,7 +313,7 @@ const CASES: ReadonlyArray<DeviceCase> = [
     {name: "tubular", file: "device_tubular.wasm",
         createAdapter: context => new TubularDeviceBoxAdapter(context, boxes.tubular), tsOnly: []},
     {name: "surgeon", file: "device_surgeon.wasm",
-        createAdapter: context => new SurgeonDeviceBoxAdapter(context, boxes.surgeon), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.surgeon), tsOnly: []},
     {name: "opendrum-kick", file: "device_opendrum_kick.wasm",
         createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumKick), tsOnly: []},
     {name: "opendrum-snare", file: "device_opendrum_snare.wasm",

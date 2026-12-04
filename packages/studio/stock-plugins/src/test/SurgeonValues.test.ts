@@ -1,7 +1,16 @@
 import {describe, expect, it} from "vitest"
-import {isDefined} from "@opendaw/lib-std"
-import {Surgeon} from "../SurgeonDeviceBoxAdapter"
-import {SurgeonModel} from "./SurgeonModel"
+import {isDefined, ValueMapping} from "@opendaw/lib-std"
+import {Surgeon} from "../../../../../crates/stock-devices/device-surgeon/editor/Surgeon"
+import {SurgeonModel} from "../../../../../crates/stock-devices/device-surgeon/editor/SurgeonModel"
+
+// the model's own scaling of a sound value, the schema's parameters scale them alike (SurgeonPatterns.test)
+const mapping = (spec: Surgeon.Spec): ValueMapping<number> => {
+    const param = SurgeonModel.Params[Surgeon.Sound.indexOf(spec)]
+    return isDefined(param) ? {
+        x: (value: number) => SurgeonModel.unitOf(param, value), y: (unit: number) => SurgeonModel.valueOf(param, unit),
+        clamp: (value: number) => value, floating: () => true
+    } : ValueMapping.unipolar()
+}
 
 describe("Surgeon box values and the loop model", () => {
     it("has one distinct box key for every value", () => {
@@ -10,23 +19,14 @@ describe("Surgeon box values and the loop model", () => {
         expect(new Set(keys).size).toBe(103)
     })
     it("lists the sound parameters in the order of the model", () => {
-        expect(Surgeon.Sound.length).toBe(SurgeonModel.Params.length)
-        Surgeon.Sound.forEach(({mapping, choices}, index) => {
-            const {min, max, choices: modelChoices} = SurgeonModel.Params[index]
-            expect(choices?.length).toBe(modelChoices?.length)
-            if (!isDefined(choices)) {
-                expect(mapping.y(0.0)).toBeCloseTo(min, 6)
-                expect(mapping.y(1.0)).toBeCloseTo(max, 6)
-                expect(mapping.y(0.37)).toBeCloseTo(SurgeonModel.valueOf(SurgeonModel.Params[index], 0.37), 5)
-            }
-        })
+        expect(Surgeon.Sound.map(({name}) => name)).toEqual(SurgeonModel.Params.map(({name}) => name))
     })
     it("carries a pattern through the box values and back", () => {
         for (const seed of [1, 5, 12, 77]) {
             const model = SurgeonModel.rollAll({...SurgeonModel.favourite(), restart: seed * 3, offset: 4 - seed}, seed)
-            const values = new Map(Surgeon.valuesOf(model))
+            const values = new Map(Surgeon.valuesOf(model, mapping).map(([{key}, value]) => [key, value]))
             expect(values.size).toBe(103)
-            const back = Surgeon.modelOf({get: key => values.get(key) ?? Number.NaN})
+            const back = Surgeon.modelOf(({key}) => values.get(key) ?? Number.NaN, mapping)
             expect(back.rate).toBe(model.rate)
             expect(back.restart).toBe(model.restart)
             expect(back.offset).toBe(model.offset)

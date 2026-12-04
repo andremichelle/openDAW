@@ -2,7 +2,6 @@ import {DeviceInterfaceKnobBox, ModularDeviceBox} from "./modular"
 import {TapeDeviceBox} from "./instruments/TapeDeviceBox"
 import {WclapInstrumentBox} from "./instruments/WclapInstrumentBox"
 import {TubularDeviceBox} from "./instruments/TubularDeviceBox"
-import {SurgeonDeviceBox} from "./instruments/SurgeonDeviceBox"
 import {PlayfieldDeviceBox, PlayfieldSampleBox} from "./instruments/PlayfieldDeviceBox"
 import {SamplerDeviceBox} from "./instruments/SamplerDeviceBox"
 import {SamplerZoneBox} from "./instruments/SamplerZoneBox"
@@ -90,6 +89,5 @@ export const DeviceDefinitions = [
     MidiFxBundlerBox,
     FxBundlerMacroBox,
     FxBundlerMappingBox,
-    AudioSinkDeviceBox,
-    SurgeonDeviceBox
+    AudioSinkDeviceBox
 ]

@@ -1,9 +1,17 @@
 import {Func, isDefined, Option, panic} from "@opendaw/lib-std"
-import {DeviceSchemaBox, PrimitiveField} from "@opendaw/lib-box"
-import {PluginBoxes, PluginCatalogue, PluginScriptContext, PluginScriptModule} from "@opendaw/studio-adapters"
+import {DeviceSchemaBox, PointerField, PrimitiveField, SchemaBox} from "@opendaw/lib-box"
+import {Pointers} from "@opendaw/studio-enums"
+import {
+    PluginBoxes,
+    PluginCatalogue,
+    PluginDevices,
+    PluginScriptContext,
+    PluginScriptModule
+} from "@opendaw/studio-adapters"
 import {Context} from "../Context"
 import {Fields} from "../Fields"
 import {Props} from "../Common"
+import {GrooveImpls} from "../Grooves"
 
 // The script modules of the plugins a script runs with (plans/opendaw-plugins.md, decision 15): each extends the
 // facade of its device box. The worker installs them before the script starts.
@@ -37,15 +45,22 @@ export namespace PluginScripts {
         })
     }
 
+    const grooveAt = (owner: SchemaBox, path: string): PointerField<Pointers.Groove> => {
+        const field = PluginBoxes.fieldAt(owner, path)
+        return field instanceof PointerField && PluginDevices.isGroove(field) ? field : panic(`'${path}' of ${owner.name} is no groove`)
+    }
+
     // what a script module works through: `ownTypes` are the plugin's box types besides its device box
     export const contextOf = (context: Context, device: DeviceSchemaBox, ownTypes: ReadonlyArray<string>): PluginScriptContext => ({
         box: device,
         edit: procedure => context.edit(procedure),
-        bind: (target, fields) => {Fields.bind(context, target, fields)},
+        bind: (target, fields, redirect) => {Fields.bind(context, target, fields, "", redirect)},
         field: (owner, path) => {
             const field = PluginBoxes.fieldAt(owner, path)
             return field instanceof PrimitiveField ? field : panic(`'${path}' of ${owner.name} is no plain value`)
         },
+        readGroove: (owner, path) => GrooveImpls.read(context, grooveAt(owner, path)),
+        writeGroove: (owner, path, groove) => GrooveImpls.write(context, grooveAt(owner, path), groove),
         collect: PluginBoxes.collect,
         append: (name, field, procedure) => PluginBoxes.append(context.boxGraph, ownTypes, name, field, procedure),
         move: PluginBoxes.move,

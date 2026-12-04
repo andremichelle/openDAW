@@ -42,7 +42,6 @@ import {
     KeyEventBox,
     ChordEventBox,
     TubularDeviceBox,
-    SurgeonDeviceBox,
     MasteringDeviceBox,
     MIDIOutputDeviceBox,
     ModularAudioInputBox,
@@ -132,7 +131,6 @@ import {ApparatDeviceBoxAdapter} from "./devices/instruments/ApparatDeviceBoxAda
 import {CubedDeviceBoxAdapter} from "./devices/instruments/CubedDeviceBoxAdapter"
 import {GuitarDeviceBoxAdapter} from "./devices/instruments/GuitarDeviceBoxAdapter"
 import {TubularDeviceBoxAdapter} from "./devices/instruments/TubularDeviceBoxAdapter"
-import {SurgeonDeviceBoxAdapter} from "./devices/instruments/SurgeonDeviceBoxAdapter"
 import {SamplerDeviceBoxAdapter} from "./devices/instruments/SamplerDeviceBoxAdapter"
 import {SamplerZoneBoxAdapter} from "./devices/instruments/Sampler/SamplerZoneBoxAdapter"
 import {SamplerGroupBoxAdapter} from "./devices/instruments/Sampler/SamplerGroupBoxAdapter"
@@ -275,7 +273,6 @@ export class BoxAdapters implements Terminable {
             visitModuleGainBox: (box: ModuleGainBox) => new ModuleGainAdapter(this.#context, box),
             visitModuleMultiplierBox: (box: ModuleMultiplierBox) => new ModuleMultiplierAdapter(this.#context, box),
             visitTubularDeviceBox: (box: TubularDeviceBox) => new TubularDeviceBoxAdapter(this.#context, box),
-            visitSurgeonDeviceBox: (box: SurgeonDeviceBox) => new SurgeonDeviceBoxAdapter(this.#context, box),
             visitSamplerDeviceBox: (box: SamplerDeviceBox) => new SamplerDeviceBoxAdapter(this.#context, box),
             visitSamplerZoneBox: (box: SamplerZoneBox) => new SamplerZoneBoxAdapter(this.#context, box),
             visitSamplerGroupBox: (box: SamplerGroupBox) => new SamplerGroupBoxAdapter(this.#context, box),

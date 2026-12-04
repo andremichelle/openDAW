@@ -6,7 +6,6 @@ import {
     GuitarDeviceBox,
     WclapInstrumentBox,
     TubularDeviceBox,
-    SurgeonDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
@@ -30,8 +29,6 @@ import {GuitarPatterns} from "../devices/instruments/GuitarPatterns"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
 import {SamplerModulation} from "../devices/instruments/Sampler/SamplerModulation"
 import {SamplerZones} from "../devices/instruments/Sampler/SamplerZones"
-import {Surgeon as SurgeonDevice} from "../devices/instruments/SurgeonDeviceBoxAdapter"
-import {SurgeonModel} from "../devices/instruments/Surgeon/SurgeonModel"
 
 export namespace InstrumentFactories {
     export const Tape: InstrumentFactory<void, TapeDeviceBox> = {
@@ -305,24 +302,16 @@ export namespace InstrumentFactories {
     export const fitsCell = (cell: InstrumentCompositeCellBox, factory: InstrumentFactory<any, any>): boolean =>
         PlayfieldPads.isPad(cell) ? isPadInstrument(factory) : isLayerInstrument(factory)
 
-    export const Surgeon: InstrumentFactory<void, SurgeonDeviceBox> = {
+    export const Surgeon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Surgeon"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 _attachment?: void): SurgeonDeviceBox =>
-            SurgeonDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                // pattern 1 is the locked default loop, the others start as rolled patterns
-                const first = SurgeonDevice.readPattern(box.patterns.fields()[0])
-                box.patterns.fields().forEach((pattern, index) => {
-                    if (index > 0) {SurgeonDevice.writePattern(pattern, SurgeonModel.rollAll(first, index))}
-                })
-                box.host.refer(host)
-            })
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "SurgeonDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
     }
     // an openDrum instrument of its plugin, started as its plugin.json says
     const openDrum = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => ({

@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {PPQN} from "@opendaw/lib-dsp"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
 import {
@@ -9,7 +9,7 @@ import {
     GrooveStackEntryBox,
     RootBox
 } from "@opendaw/studio-boxes"
-import {createFixture} from "./Fixture"
+import {createFixture, installStockScripts} from "./Fixture"
 import {ZeitgeistEffectImpl} from "../impl/devices/PluginMIDIEffectImpls"
 import {GrooveOffset, GrooveRandom, GrooveStack} from "../Api"
 import {DeviceFields, EffectDeviceSchemaBox, PointerField} from "@opendaw/lib-box"
@@ -65,6 +65,7 @@ const setup = () => {
 }
 
 describe("grooves", () => {
+    beforeAll(installStockScripts)
     it("a new Zeitgeist uses the global shuffle", () => {
         const {project, zeitgeist} = setup()
         expect(zeitgeist.groove).toBe(project.groove)

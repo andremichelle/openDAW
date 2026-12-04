@@ -41,7 +41,7 @@ DEVICE_TOOLCHAIN="${DEVICE_TOOLCHAIN:-nightly}"
 # The PIC side-module device crates. A stock plugin with a schema.json is built by @opendaw/stock-plugins instead (its
 # scripts/dsp.ts, the same flags) and must not be listed here. ADD A NEW DEVICE HERE (its crate name) and it is built, size-optimised,
 # and copied to public/ automatically. The wasm artifact basename is the crate name with '-' -> '_'.
-DEVICE_CRATES="device-guitar device-cubed device-tubular device-surgeon device-sampler device-playfield-sample device-werkstatt device-apparat device-spielwerk device-wclap device-wclap-instrument device-wclap-midi"
+DEVICE_CRATES="device-guitar device-cubed device-tubular device-sampler device-playfield-sample device-werkstatt device-apparat device-spielwerk device-wclap device-wclap-instrument device-wclap-midi"
 
 # The engine keeps its function names until wasm-opt has written them to engine.symbols (crash stacks), then drops them.
 RUSTFLAGS="$SIMD" cargo rustc -p engine --release --target "$TARGET" -- \

@@ -4,7 +4,6 @@ import {
     CubedDeviceBox,
     GuitarDeviceBox,
     TubularDeviceBox,
-    SurgeonDeviceBox,
     MIDIOutputDeviceBox,
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
@@ -21,7 +20,6 @@ export type InstrumentBox =
     | TapeDeviceBox
     | WclapInstrumentBox
     | TubularDeviceBox
-    | SurgeonDeviceBox
     | PlayfieldDeviceBox
     | SamplerDeviceBox
     | InstrumentCompositeBox

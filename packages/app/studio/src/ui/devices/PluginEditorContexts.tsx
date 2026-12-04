@@ -361,6 +361,14 @@ export namespace PluginEditorContexts {
                                        tracks={unit().tracks} parameter={parameter}>{element}</AutomationControl>
                 ),
                 valueMenu: (text, entries, observe) => valueMenu(text, PluginEditorMenus.rootOf(entries, shortcutOf), observe),
+                automationEntries: parameter => {
+                    const tracks = unit().tracks
+                    return [tracks.controls(parameter.field).isEmpty()
+                        ? {label: "Create Automation", action: () => editing.modify(() => {
+                            if (parameter.track.isEmpty()) {tracks.create(TrackType.Value, parameter.field)}
+                        })}
+                        : {label: "Remove Automation", action: () => editing.modify(() => parameter.track.ifSome(track => tracks.delete(track)))}]
+                },
                 contextMenu: (element, entries, exclusive) => ContextMenu.subscribe(element, collector => {
                     if (exclusive === true) {collector.stopPropagation()}
                     collector.addItems(...entries().map(entry => PluginEditorMenus.itemOf(entry, shortcutOf)))
@@ -389,6 +397,21 @@ export namespace PluginEditorContexts {
                     }
                     return valueMenu(() => GrooveMenus.tooltip(project, groove())().replace("Groove: ", ""),
                         MenuItem.root().setRuntimeChildrenProcedure(parent => GrooveMenus.choiceItems(project, [groove()])(parent)), observe)
+                },
+                grooveButton: (pointer, label, options) => {
+                    const groove = (): PointerField<Pointers.Groove> => {
+                        const field = pointer()
+                        return isGroove(field) ? field : panic(`${field.fieldName} points at no groove`)
+                    }
+                    return (
+                        <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent =>
+                            GrooveMenus.choiceItems(project, [groove()])(parent))}
+                                    appearance={{
+                                        framed: options?.framed, tinyTriangle: options?.tinyTriangle,
+                                        color: isDefined(options?.color) ? Colors[options.color] : undefined,
+                                        tooltip: () => GrooveMenus.tooltip(project, groove())()
+                                    }}>{label}</MenuButton>
+                    )
                 }
             },
             project: {
@@ -473,7 +496,8 @@ export namespace PluginEditorContexts {
                     })
                 },
                 pastable: (type, valid) => PatternClipboard.pastable(formatOf(type, valid)),
-                paste: (type, valid, apply) => {PatternClipboard.pasteFromMenu(formatOf(type, valid), box, apply)}
+                paste: (type, valid, apply) => {PatternClipboard.pasteFromMenu(formatOf(type, valid), box, apply)},
+                matches: PatternClipboard.sameShape
             },
             shortcuts: {
                 on: (element, id, action) => {

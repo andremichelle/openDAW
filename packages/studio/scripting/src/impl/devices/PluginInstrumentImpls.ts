@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {Sample, SoundfontFile} from "../../Api"
-import type {Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Soundfont, Vaporisateur} from "../../PluginApi"
+import type {Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Soundfont, Surgeon, Vaporisateur} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -253,13 +253,19 @@ export class SoundfontImpl extends PluginInstrumentImpl implements Soundfont {
     declare presetIndex: int
 }
 
+export interface SurgeonImpl extends Surgeon {}
+
+export class SurgeonImpl extends PluginInstrumentImpl {
+    declare readonly key: "Surgeon"
+}
+
 export interface VaporisateurImpl extends Vaporisateur {}
 
 export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SoundfontImpl | VaporisateurImpl
+export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SoundfontImpl | SurgeonImpl | VaporisateurImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -279,6 +285,7 @@ export namespace PluginInstrumentImpls {
             case "OpenDrumSnareDeviceBox": return Option.wrap(new OpenDrumSnareImpl(context, box, "OpenDrumSnare"))
             case "OpenDrumTomDeviceBox": return Option.wrap(new OpenDrumTomImpl(context, box, "OpenDrumTom"))
             case "SoundfontDeviceBox": return Option.wrap(new SoundfontImpl(context, box, "Soundfont"))
+            case "SurgeonDeviceBox": return Option.wrap(new SurgeonImpl(context, box, "Surgeon"))
             case "VaporisateurDeviceBox": return Option.wrap(new VaporisateurImpl(context, box, "Vaporisateur"))
             default: return Option.None
         }

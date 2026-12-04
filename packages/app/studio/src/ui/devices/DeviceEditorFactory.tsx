@@ -27,7 +27,6 @@ import {
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
     TubularDeviceBox,
-    SurgeonDeviceBox,
     CubedDeviceBox,
     GuitarDeviceBox,
     WerkstattDeviceBox
@@ -61,7 +60,6 @@ import {
     UnknownAudioEffectDeviceBoxAdapter,
     UnknownMidiEffectDeviceBoxAdapter,
     TubularDeviceBoxAdapter,
-    SurgeonDeviceBoxAdapter,
     CubedDeviceBoxAdapter,
     GuitarDeviceBoxAdapter,
     WerkstattDeviceBoxAdapter
@@ -158,12 +156,6 @@ export namespace DeviceEditorFactory {
                 <TubularDeviceEditor lifecycle={lifecycle}
                                      service={service}
                                      adapter={service.project.boxAdapters.adapterFor(box, TubularDeviceBoxAdapter)}
-                                     deviceHost={deviceHost}/>
-            )),
-            visitSurgeonDeviceBox: (box: SurgeonDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/SurgeonDeviceEditor"), ({SurgeonDeviceEditor}) => (
-                <SurgeonDeviceEditor lifecycle={lifecycle}
-                                     service={service}
-                                     adapter={service.project.boxAdapters.adapterFor(box, SurgeonDeviceBoxAdapter)}
                                      deviceHost={deviceHost}/>
             )),
             visitMIDIOutputDeviceBox: (box: MIDIOutputDeviceBox): JsxValue => (

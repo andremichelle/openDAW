@@ -118,6 +118,9 @@ export namespace SchemaParameters {
     // a format or labels that cannot show the float's values are refused, not ignored
     const checkFloat = (name: string, constraints: Float32Field["constraints"], parameter: Optional<ParameterSchema>): void => {
         if (parameter?.format === "note") {return panic(`'${name}': the format 'note' is for integers`)}
+        if (parameter?.format === "octaves" && (typeof constraints !== "object" || constraints.scaling !== "linear")) {
+            return panic(`'${name}': 'octaves' needs linear constraints in semitones`)
+        }
         if (parameter?.format === "bipolar-percent" && constraints !== "unipolar") {return panic(`'${name}': 'bipolar-percent' needs unipolar constraints`)}
         const labels = parameter?.labels
         if (isDefined(labels) && (typeof constraints !== "object" || constraints.scaling !== "linear"
@@ -162,7 +165,7 @@ export namespace SchemaParameters {
         }
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
-            if (parameter?.format === "bipolar-percent" || parameter?.format === "frequency") {
+            if (parameter?.format === "bipolar-percent" || parameter?.format === "frequency" || parameter?.format === "octaves") {
                 return panic(`'${schema.name}': the format '${parameter.format}' is for floats`)
             }
             return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
@@ -196,10 +199,20 @@ export namespace SchemaParameters {
         const fractionDigits = parameter?.fractionDigits
         if (parameter?.format === "frequency") {return Frequency}
         if (parameter?.format === "bipolar-percent") {return StringMapping.percent({bipolar: true, fractionDigits: fractionDigits ?? 0})}
+        if (parameter?.format === "octaves") {return octaves(fractionDigits ?? 2)}
         if (isDefined(parameter?.labels)) {return StringMapping.indices(parameter.unit ?? unit, parameter.labels)}
         if (constraints === "unipolar" || constraints === "bipolar") {return StringMapping.percent({fractionDigits: fractionDigits ?? 0})}
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: fractionDigits ?? 1, unitPrefix: parameter?.unitPrefix})
     }
+
+    // semitones shown and typed in octaves
+    const octaves = (fractionDigits: int): StringMapping<number> => ({
+        x: (semitones: number) => ({value: (semitones / 12.0).toFixed(fractionDigits), unit: "oct"}),
+        y: (text: string) => {
+            const typed = parseFloat(text.replace(",", "."))
+            return Number.isFinite(typed) ? {type: "explicit", value: typed * 12.0} : {type: "unknown", value: text}
+        }
+    })
 
     const NoteNames: ReadonlyArray<string> = Array.from({length: 128}, (_, note) => MidiKeys.toFullString(note))
     const Note: StringMapping<number> = {
@@ -236,6 +249,10 @@ export namespace SchemaParameters {
         if (isDefined(parameter) && isDefined(parameter.labels)) {
             // labels of a value list name its values in order (a filter order of 1 to 4 poles shown as 12 to 48 dB)
             const kind = Constraints.int32Kind(constraints)
+            // labels of a range name its values from the lowest (Surgeon's pattern from Off at -1)
+            if (kind.type === "range" && kind.min !== 0 && kind.max - kind.min + 1 === parameter.labels.length) {
+                return StringMapping.values(parameter.unit ?? unit, parameter.labels.map((_, index) => kind.min + index), [...parameter.labels])
+            }
             return kind.type === "values" && kind.values.length === parameter.labels.length
                 ? StringMapping.values(parameter.unit ?? unit, [...kind.values], [...parameter.labels])
                 : StringMapping.indices(parameter.unit ?? unit, parameter.labels)

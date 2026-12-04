@@ -241,6 +241,8 @@ export namespace PluginEditorContext {
                       options?: { readonly flyout?: boolean }): HTMLElement
         // the studio's floating text input at `anchor`, resolves with the typed text, rejects when cancelled
         floatingInput(anchor: HTMLElement, value: string, options?: { readonly unit?: string, readonly numeric?: boolean }): Promise<string>
+        // Create Automation, or Remove Automation when it has a track, for the plugin's own menus
+        automationEntries(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>): ReadonlyArray<MenuEntry>
         // the parameter's automation and MIDI learn menu on any element
         automation(parameter: AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>,
                    element: HTMLElement): HTMLElement
@@ -253,6 +255,10 @@ export namespace PluginEditorContext {
         grooveEditor(pointer: PointerField): HTMLElement
         // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
         grooveMenu(pointer: Provider<PointerField>, observe: Func<Exec, Subscription>): HTMLElement
+        // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
+        grooveButton(pointer: Provider<PointerField>, label: HTMLElement, options?: {
+            readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
+        }): HTMLElement
     }
 
     // a note written by notes.export, positions and durations in ppqn
@@ -331,6 +337,8 @@ export namespace PluginEditorContext {
         // whether the clipboard holds an entry of `type` for a menu's paste entry, and that paste
         pastable<T>(type: string, valid: Valid<T>): boolean
         paste<T>(type: string, valid: Valid<T>, apply: Procedure<T>): void
+        // whether `value` has the shape of `template`: the same keys and list lengths, the same type at every leaf
+        matches(template: unknown, value: unknown): boolean
     }
 
     // the plugin's shortcuts, declared in plugin.json so they are listed and can be rebound

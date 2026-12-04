@@ -180,6 +180,27 @@ const propose = (): void => {
                 schema.parameter = entry
                 return
             }
+            // semitones the old adapter showed in octaves (Surgeon's range)
+            if (schema.unit === "st" && printed.every(text => text.unit === "oct")) {
+                entry.format = "octaves"
+                entry.fractionDigits = Math.max(...printed.map(text => decimalsOf(text.value)))
+                schema.parameter = entry
+                return
+            }
+            // integers with one value shown as "Off" (Surgeon's restart at 0)
+            const offs = printed.flatMap((text, index) => text.value === "Off" ? [probes[index]] : [])
+            if (parameter.field instanceof Int32Field && new Set(offs).size === 1 && printed.every(text => text.value === "Off"
+                || /^-?\d+$/.test(text.value)) && new Set(printed.flatMap(({value}, index) => value === "Off" ? [] : [Number(value) - probes[index]])).size <= 1) {
+                const [shift] = printed.flatMap(({value}, index) => value === "Off" ? [] : [Number(value) - probes[index]])
+                const min = parameter.valueMapping.y(0.0)
+                const max = parameter.valueMapping.y(1.0)
+                if (max - min >= 64) {
+                    entry.off = offs[0]
+                    if ((shift ?? 0) !== 0) {entry.offset = shift}
+                    schema.parameter = entry
+                    return
+                }
+            }
             const unit = String(schema.unit ?? "")
             if (unit.length > 0 && printed.some(text => text.unit !== unit && text.unit.length === unit.length + 1 && text.unit.endsWith(unit))) {
                 entry.unitPrefix = true

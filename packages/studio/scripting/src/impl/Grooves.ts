@@ -116,7 +116,7 @@ export namespace GrooveImpls {
         pointer.targetVertex.mapOr(vertex => wrap(context, vertex.box), null)
 
     // Points at a groove of the project, or at none
-    export const write = (context: Context, pointer: PointerField<Pointers.Groove>, groove: Nullable<AnyGroove>): void => {
+    export const write = (context: Context, pointer: PointerField<Pointers.Groove>, groove: unknown): void => {
         if (isAbsent(groove)) {
             context.edit(() => pointer.defer())
             return

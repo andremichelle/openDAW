@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {SurgeonModel} from "./SurgeonModel"
+import {SurgeonModel} from "../../../../../crates/stock-devices/device-surgeon/editor/SurgeonModel"
 
 // reference values printed by the engine: cargo run -p device-surgeon --example vectors (in crates)
 describe("SurgeonModel against the engine", () => {

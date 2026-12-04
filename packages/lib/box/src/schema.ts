@@ -47,6 +47,7 @@ export type PointerFieldSchema<E extends PointerTypes> = {
     mandatory: boolean
     description?: string // the doc text of the generated script and SDK declarations
     script?: string // the name a script reaches the pointer by, when it differs from the field name
+    fallback?: false // a deleted target leaves it pointing nowhere instead of at a replacement (a pattern's groove)
 }
 // what a field's constraints cannot say about it as a parameter (automation, knobs, menus): the rest derives from them
 export type ParameterReset = float | boolean | "-Infinity"
@@ -58,8 +59,9 @@ export type ParameterSchema = {
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
-    // "frequency": Hz below 1 kHz, kHz above; "bipolar-percent": unipolar as -100 to 100 %; "note": 60 is C3
-    readonly format?: "frequency" | "bipolar-percent" | "note"
+    // "frequency": Hz below 1 kHz, kHz above; "bipolar-percent": unipolar as -100 to 100 %; "note": 60 is C3;
+    // "octaves": semitones shown in octaves
+    readonly format?: "frequency" | "bipolar-percent" | "note" | "octaves"
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from

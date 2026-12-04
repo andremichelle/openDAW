@@ -1,7 +1,8 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
-    GrooveBox, Grooves, InstrumentFactories, NoteRegionBoxAdapter, ProjectSkeleton, ValueRegionBoxAdapter, PluginMidiEffectAdapter
+    GrooveBox, Grooves, InstrumentFactories, NoteRegionBoxAdapter, ProjectSkeleton, ValueRegionBoxAdapter, PluginMidiEffectAdapter,
+    PluginBoxes
 } from "@opendaw/studio-adapters"
 import {
     CubedDeviceBox,
@@ -9,7 +10,6 @@ import {
     GrooveOffsetBox,
     NoteEventBox,
     NoteEventCollectionBox,
-    SurgeonDeviceBox,
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox,
@@ -19,7 +19,7 @@ import {
     GrooveStackEntryBox
 } from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
-import {Field, EffectDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
+import {Field, EffectDeviceSchemaBox, DeviceFields, PointerField, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {migrateGrooveCollection} from "./migration/MigrateGrooveCollection"
 import {migrateZeitgeistDeviceBox} from "./migration/MigrateZeitgeistDeviceBox"
@@ -198,14 +198,15 @@ describe("Grooves", () => {
         const project = await createProject()
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
         const surgeon = project.editing.modify(() =>
-            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Surgeon).instrumentBox, SurgeonDeviceBox)).unwrap()
-        const patterns = surgeon.patterns.fields()
-        expect(patterns.every(pattern => pattern.groove.isEmpty())).toBe(true)
-        project.editing.modify(() => [patterns[0], patterns[5]].forEach(pattern => pattern.groove.refer(groove)))
+            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Surgeon).instrumentBox, InstrumentDeviceSchemaBox)).unwrap()
+        const patterns = Array.from({length: 8}, (_, index) =>
+            asInstanceOf(PluginBoxes.fieldAt(surgeon, `patterns.${index}.groove`), PointerField))
+        expect(patterns.every(pattern => pattern.isEmpty())).toBe(true)
+        project.editing.modify(() => [patterns[0], patterns[5]].forEach(pattern => pattern.refer(groove)))
         expect(Grooves.users(groove).length).toBe(2)
         expect(Grooves.users(groove).every(pointer => pointer.box === surgeon)).toBe(true)
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "fallback"))
-        expect(patterns.every(pattern => pattern.groove.isEmpty())).toBe(true)
+        expect(patterns.every(pattern => pattern.isEmpty())).toBe(true)
     })
     it("flattening keeps a groove only when every region shares it", async () => {
         const project = await createProject()
