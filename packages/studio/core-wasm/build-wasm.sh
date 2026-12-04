@@ -41,7 +41,7 @@ DEVICE_TOOLCHAIN="${DEVICE_TOOLCHAIN:-nightly}"
 # The PIC side-module device crates. A stock plugin with a schema.json is built by @opendaw/stock-plugins instead (its
 # scripts/dsp.ts, the same flags) and must not be listed here. ADD A NEW DEVICE HERE (its crate name) and it is built, size-optimised,
 # and copied to public/ automatically. The wasm artifact basename is the crate name with '-' -> '_'.
-DEVICE_CRATES="device-tuner device-korpus device-guitar device-cubed device-autotune device-revamp device-note-filter device-scale-matrix device-chord-keys device-arpeggio device-zeitgeist device-tidal device-vaporisateur device-neon device-tubular device-surgeon device-opendrum-kick device-opendrum-perc device-opendrum-bell device-opendrum-cymbal device-opendrum-shaker device-opendrum-hat device-opendrum-rim device-opendrum-tom device-opendrum-clap device-opendrum-snare device-nano device-sampler device-delay device-playfield-sample device-gate device-werkstatt device-apparat device-spielwerk device-corrode device-stereo-tool device-maximizer device-compressor device-reverb device-dattorro-reverb device-convolver device-soundfont device-vocoder device-neural-amp device-wclap device-wclap-instrument device-wclap-midi"
+DEVICE_CRATES="device-korpus device-guitar device-cubed device-autotune device-revamp device-note-filter device-scale-matrix device-chord-keys device-arpeggio device-zeitgeist device-tidal device-vaporisateur device-neon device-tubular device-surgeon device-opendrum-kick device-opendrum-perc device-opendrum-bell device-opendrum-cymbal device-opendrum-shaker device-opendrum-hat device-opendrum-rim device-opendrum-tom device-opendrum-clap device-opendrum-snare device-nano device-sampler device-delay device-playfield-sample device-gate device-werkstatt device-apparat device-spielwerk device-corrode device-stereo-tool device-maximizer device-compressor device-reverb device-dattorro-reverb device-convolver device-soundfont device-vocoder device-neural-amp device-wclap device-wclap-instrument device-wclap-midi"
 
 # The engine keeps its function names until wasm-opt has written them to engine.symbols (crash stacks), then drops them.
 RUSTFLAGS="$SIMD" cargo rustc -p engine --release --target "$TARGET" -- \
@@ -97,6 +97,8 @@ fi
 # Layout: the engine under dist/wasm/, the device PLUGINS under dist/wasm/plugins/ — exactly what the
 # package publishes and what `loadEngineModules(wasmUrl)` fetches.
 DIST="$ROOT/packages/studio/core-wasm/dist"
+# a device that became a plugin leaves no module behind
+rm -rf "$DIST/wasm/plugins"
 mkdir -p "$DIST/wasm/plugins"
 cp "$OUT/engine.wasm" "$OUT/stretch_wasm.wasm" "$OUT/opendrum_wasm.wasm" "$DIST/wasm/"
 for module in $DEVICE_MODULES $WORKER_MODULES; do cp "$OUT/$module.wasm" "$DIST/wasm/plugins/"; done
