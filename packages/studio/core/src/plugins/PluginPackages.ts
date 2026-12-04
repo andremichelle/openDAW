@@ -159,7 +159,7 @@ export namespace PluginPackages {
             name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(tags, "tags"),
             boxType: text(record, "boxType"), module: text(record, "module"), workers: strings(workers, "workers"),
-            editorWorkers: strings(editorWorkers, "editorWorkers"),
+            ...(isDefined(editorWorkers) ? {editorWorkers: strings(editorWorkers, "editorWorkers")} : {}),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
             ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
             ...(isDefined(create) ? {create} : {}), schema, ...(boxes.length > 0 ? {boxes} : {})
