@@ -14,25 +14,21 @@
                     "type": "int32",
                     "name": "index",
                     "constraints": "index",
-                    "unit": "",
-                    "description": "Position in the effect chain (0 = first)"
+                    "unit": ""
                 },
                 "3": {
                     "type": "string",
-                    "name": "label",
-                    "description": "Custom label"
+                    "name": "label"
                 },
                 "4": {
                     "type": "boolean",
                     "name": "enabled",
-                    "value": true,
-                    "description": "Enable or bypass the device"
+                    "value": true
                 },
                 "5": {
                     "type": "boolean",
                     "name": "minimized",
-                    "value": false,
-                    "description": "Collapse the device editor in the studio"
+                    "value": false
                 },
                 "10": {
                     "type": "boolean",

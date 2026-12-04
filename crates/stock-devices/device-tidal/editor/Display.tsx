@@ -26,7 +26,6 @@ export const Display = ({lifecycle, parameters, ui, theme, project}: PluginEdito
         const valueToX = (value: number) => (value - uMin) / (uMax - uMin) * actualWidth
         const valueToY = (value: number) => bottom + (top - bottom) * value
         computer.set(depth.getControlledValue(), slope.getControlledValue(), symmetry.getControlledValue())
-        // edges
         const x0 = valueToX(0.0)
         const x1 = valueToX(1.0)
         const y0 = valueToY(0.0)
@@ -60,11 +59,9 @@ export const Display = ({lifecycle, parameters, ui, theme, project}: PluginEdito
         }
         context.lineWidth = 2.0
         context.setLineDash(Arrays.empty())
-        // Channel 0
         curve(uMin, 0.0, 0.30, 0.0)
         curve(0.0, 1.0, 0.90, 0.0)
         curve(1.0, uMax, 0.30, 0.0)
-        // Channel 1
         curve(uMin, 0.0, 0.10, channelPhase)
         curve(0.0, 1.0, 0.20, channelPhase)
         curve(1.0, uMax, 0.10, channelPhase)

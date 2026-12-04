@@ -173,6 +173,21 @@ describe("Plugin script API", () => {
         const unit = asInstanceOf(Facades.boxOf(project.addInstrumentUnit("Vaporisateur")), AudioUnitBox)
         const box = context.edit(() => PluginDevices.createEffect(context.boxGraph, "acme.clash:ClashDeviceBox", UUID.generate(),
             clash => clash.host.refer(unit.audioEffects)))
-        expect(() => PluginFacades.bindFields(context, {key: "Clash"}, box)).toThrow(/would replace the facade's 'key'/)
+        expect(() => PluginFacades.bindFields(context, {key: "Clash"}, box)).toThrow(/takes the script name 'key', which is taken/)
+        SchemaRegistry.register({
+            type: "box", tags: {type: "device", "device-type": "audio-effect"},
+            class: {
+                name: "acme.twice:TwiceDeviceBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: Pointers.AudioEffectHost, mandatory: true},
+                    2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+                    10: {type: "float32", name: "rate", value: 0, constraints: "unipolar", unit: ""},
+                    11: {type: "float32", name: "speed", value: 0, constraints: "unipolar", unit: "", parameter: {script: "rate"}}
+                }
+            }
+        })
+        const twice = context.edit(() => PluginDevices.createEffect(context.boxGraph, "acme.twice:TwiceDeviceBox", UUID.generate(),
+            device => device.host.refer(unit.audioEffects)))
+        expect(() => PluginFacades.bindFields(context, {}, twice)).toThrow(/'speed' takes the script name 'rate'/)
     })
 })

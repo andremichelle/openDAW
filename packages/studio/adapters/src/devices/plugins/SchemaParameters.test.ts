@@ -2,7 +2,7 @@
 // automation, its mapping from the constraints, its display from the unit, what constraints cannot say from `parameter`.
 import {describe, expect, it} from "vitest"
 import {isAbsent, Option, StringMapping, UUID, ValueMapping} from "@opendaw/lib-std"
-import {BoxGraph, BoxSchema, PointerTypes, SchemaBox} from "@opendaw/lib-box"
+import {AnyField, BoxGraph, BoxSchema, PointerTypes, SchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {SchemaParameters} from "./SchemaParameters"
 
@@ -104,6 +104,24 @@ describe("SchemaParameters", () => {
             .toEqual([{value: "999", unit: "Hz"}, {value: "1.00", unit: "kHz"}, {value: "2.54", unit: "kHz"},
                 {value: "9.99", unit: "kHz"}, {value: "10.0", unit: "kHz"}, {value: "18.0", unit: "kHz"}])
         expect(cutoff.stringMapping.y("2.54kHz")).toEqual({type: "explicit", value: 2540})
+    })
+
+    it("refuses a format or labels the field cannot show", () => {
+        const describeOne = (field: AnyField<PointerTypes>) => {
+            const graph = new BoxGraph(Option.None)
+            graph.beginTransaction()
+            const box = SchemaBox.create(graph, UUID.generate(), {type: "box", class: {name: "ParameterCheckTestBox", fields: {10: field}}})
+            graph.endTransaction()
+            return () => SchemaParameters.describe(box)
+        }
+        expect(describeOne({type: "float32", name: "key", pointerRules: Automatable, unit: "", constraints: "unipolar",
+            parameter: {format: "note"}})).toThrow(/'note' is for integers/)
+        expect(describeOne({type: "int32", name: "mix", pointerRules: Automatable, unit: "", constraints: {min: 0, max: 10},
+            parameter: {format: "bipolar-percent"}})).toThrow(/is for floats/)
+        expect(describeOne({type: "float32", name: "mix", pointerRules: Automatable, unit: "", constraints: {min: 0, max: 2, scaling: "linear"},
+            parameter: {format: "bipolar-percent"}})).toThrow(/needs unipolar/)
+        expect(describeOne({type: "float32", name: "rate", pointerRules: Automatable, unit: "", constraints: {min: 0, max: 3, scaling: "linear"},
+            parameter: {labels: ["a", "b"]}})).toThrow(/2 labels need linear constraints from 0 to 1/)
     })
 
     it("shows a key as its note name and reads a typed name or number", () => {

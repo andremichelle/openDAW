@@ -20,8 +20,9 @@ export namespace PluginFacades {
         Object.entries(box.schema.class.fields).forEach(([key, schema]) => {
             const field = record[key]
             if (field instanceof PointerField && PluginDevices.isSideChain(field) && !COMMON.has(schema.name)) {
+                if (field.deprecated) {return}
                 const name = Strings.hyphenToCamelCase(schema.name)
-                if (Reflect.has(target, name)) {return panic(`${box.name}: the field '${schema.name}' would replace the facade's '${name}'`)}
+                if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
                 Object.defineProperty(target, name, {
                     enumerable: true,
                     get: (): Nullable<SideChainSource> => SideChains.read(context, field),
@@ -33,7 +34,7 @@ export namespace PluginFacades {
             if (field.deprecated) {return}
             const name = (schema.type === "int32" || schema.type === "float32" || schema.type === "boolean") && isDefined(schema.parameter?.script)
                 ? schema.parameter.script : Strings.hyphenToCamelCase(schema.name)
-            if (Reflect.has(target, name)) {return panic(`${box.name}: the field '${schema.name}' would replace the facade's '${name}'`)}
+            if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
             if (schema.type === "string" && isDefined(schema.values) && field instanceof StringField) {
                 const values = schema.values
                 Object.defineProperty(target, name, {

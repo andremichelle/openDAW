@@ -2,7 +2,7 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
-import {asInstanceOf, isDefined, Nullable, Option, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isAbsent, isDefined, Nullable, Option, panic, UUID} from "@opendaw/lib-std"
 import {
     BooleanField, Box, BoxGraph, BoxSchema, EffectDeviceSchemaBox, Field, Float32Field, Int32Field, InstrumentDeviceSchemaBox,
     ObjectField, PointerField, PointerTypes, SchemaBox, StringField
@@ -93,6 +93,15 @@ const describeAll = (): ReadonlyArray<SchemaParameters.Description> => {
 const keysOf = (field: Field): string => field.address.fieldKeys.join("/")
 
 const unmatched: Array<string> = []
+// a float the old adapter mapped as decibels (its bottom is -inf) though the forge schema says linear
+const proposeDecibels = (): void => old.forEach(parameter => {
+    if (!(parameter.field instanceof Float32Field) || parameter.valueMapping.y(0.0) !== Number.NEGATIVE_INFINITY) {return}
+    const {schema} = fieldSchemaOf(Array.from(parameter.field.address.fieldKeys))
+    const constraints = schema.constraints
+    if (typeof constraints !== "object" || isAbsent(constraints) || Array.isArray(constraints) || constraints.scaling !== "linear") {return}
+    schema.constraints = {min: constraints.min, mid: parameter.valueMapping.y(0.5), max: parameter.valueMapping.y(1.0), scaling: "decibel"}
+})
+proposeDecibels()
 const propose = (): void => {
     const described = new Map(describeAll().map(description => [keysOf(description.field), description]))
     old.forEach(parameter => {
@@ -144,6 +153,8 @@ const propose = (): void => {
 }
 propose()
 // the script name and doc of every own field, read from the old script facade and the API it implements
+// the common device fields, the script API documents them on its device interfaces
+const COMMON_FIELDS: ReadonlySet<string> = new Set(["host", "index", "label", "enabled", "minimized", "icon"])
 const proposeScript = (): void => {
     const scripting = path.resolve(root, "../../scripting/src")
     const key = String(JSON.parse(readFileSync(path.join(crate, "plugin.json"), "utf8")).key)
@@ -153,7 +164,7 @@ const proposeScript = (): void => {
         .find(text => new RegExp(`box: ${boxName}\\b`).test(text)) ?? ""
     const scriptNames = new Map(Array.from(facade.matchAll(/(\w+): box\.(\w+)\b/g), ([, script, field]) => [field, script]))
     const api = readFileSync(path.join(scripting, "Api.ts"), "utf8")
-    // the interface's own members and those of the interfaces it extends (SideChainable), its own first
+    // the interface's own members and those of the interfaces it extends (SideChainable), its own win
     const membersOf = (name: string): ReadonlyArray<readonly [string, string]> => {
         const match = new RegExp(`export interface ${name}\\b([^{]*)\\{([\\s\\S]*?)\\n\\}`).exec(api)
         if (!isDefined(match)) {return []}
@@ -165,6 +176,7 @@ const proposeScript = (): void => {
     const docs = new Map([`${key}Effect`, `${key}Instrument`].flatMap(membersOf))
     Object.values(recordOf(recordOf(schemaJson.class).fields)).forEach(value => {
         const schema = recordOf(value)
+        if (COMMON_FIELDS.has(String(schema.name))) {return}
         const name = String(schema.name).replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
         const script = scriptNames.get(name) ?? name
         const doc = docs.get(script)

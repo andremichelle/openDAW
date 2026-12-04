@@ -52,8 +52,7 @@ export type ParameterSchema = {
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
-    // "frequency": Hz below 1 kHz, kHz above, typed with a prefix; "bipolar-percent": a unipolar value as -100 to 100 %;
-    // "note": a key as its note name (60 is C3), typed as name or number
+    // "frequency": Hz below 1 kHz, kHz above; "bipolar-percent": unipolar as -100 to 100 %; "note": 60 is C3
     readonly format?: "frequency" | "bipolar-percent" | "note"
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int

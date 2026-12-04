@@ -1,5 +1,5 @@
 import {MidiKeys} from "@opendaw/lib-dsp"
-import {clamp, isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping} from "@opendaw/lib-std"
+import {clamp, isAbsent, isDefined, Option, Optional, StringMapping, Strings, ValueMapping, panic} from "@opendaw/lib-std"
 import {
     AnyField,
     BooleanField,
@@ -88,6 +88,17 @@ export namespace SchemaParameters {
     const nameOf = (schema: Described, parameter: Optional<ParameterSchema>, prefix: string): string =>
         parameter?.name ?? `${prefix}${displayName(schema.name)}`
 
+    // a format or labels that cannot show the float's values are refused, not ignored
+    const checkFloat = (name: string, constraints: Float32Field["constraints"], parameter: Optional<ParameterSchema>): void => {
+        if (parameter?.format === "note") {return panic(`'${name}': the format 'note' is for integers`)}
+        if (parameter?.format === "bipolar-percent" && constraints !== "unipolar") {return panic(`'${name}': 'bipolar-percent' needs unipolar constraints`)}
+        const labels = parameter?.labels
+        if (isDefined(labels) && (typeof constraints !== "object" || constraints.scaling !== "linear"
+            || constraints.min !== 0 || constraints.max !== labels.length - 1)) {
+            return panic(`'${name}': ${labels.length} labels need linear constraints from 0 to ${labels.length - 1}`)
+        }
+    }
+
     const descriptionOf = (field: Field, schema: Described, prefix: string): Option<Description> => {
         if (schema.type === "boolean" && field instanceof BooleanField && automatable(schema.pointerRules)) {
             return Option.wrap({type: "boolean", field, valueMapping: ValueMapping.bool, stringMapping: StringMapping.bool,
@@ -95,6 +106,7 @@ export namespace SchemaParameters {
         }
         if (schema.type === "float32" && field instanceof Float32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
+            checkFloat(schema.name, schema.constraints, parameter)
             return floatMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: floatFormat(schema.constraints, schema.unit, parameter),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
@@ -102,6 +114,9 @@ export namespace SchemaParameters {
         }
         if (schema.type === "int32" && field instanceof Int32Field && automatable(schema.pointerRules)) {
             const parameter = schema.parameter
+            if (parameter?.format === "bipolar-percent" || parameter?.format === "frequency") {
+                return panic(`'${schema.name}': the format '${parameter.format}' is for floats`)
+            }
             return intMapping(schema.constraints, parameter).map((valueMapping): Description => ({
                 type: "number", field, valueMapping, stringMapping: intFormat(schema.unit, parameter, valueMapping),
                 name: nameOf(schema, parameter, prefix), anchor: parameter?.anchor
