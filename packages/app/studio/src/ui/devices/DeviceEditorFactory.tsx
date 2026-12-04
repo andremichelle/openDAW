@@ -22,7 +22,6 @@ import {
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
-    SoundfontDeviceBox,
     SpielwerkDeviceBox,
     TapeDeviceBox,
     UnknownAudioEffectDeviceBox,
@@ -69,7 +68,6 @@ import {
     InstrumentCompositeBoxAdapter,
     PlayfieldDeviceBoxAdapter,
     PlayfieldSampleBoxAdapter,
-    SoundfontDeviceBoxAdapter,
     SpielwerkDeviceBoxAdapter,
     TapeDeviceBoxAdapter,
     UnknownAudioEffectDeviceBoxAdapter,
@@ -270,12 +268,6 @@ export namespace DeviceEditorFactory {
                                         adapter={service.project.boxAdapters.adapterFor(box, MIDIOutputDeviceBoxAdapter)}
                                         deviceHost={deviceHost}/>
             ),
-            visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/instruments/SoundfontDeviceEditor"), ({SoundfontDeviceEditor}) => (
-                <SoundfontDeviceEditor lifecycle={lifecycle}
-                                       service={service}
-                                       adapter={service.project.boxAdapters.adapterFor(box, SoundfontDeviceBoxAdapter)}
-                                       deviceHost={deviceHost}/>
-            )),
             visitSamplerDeviceBox: (box: SamplerDeviceBox) => LazyEditor.of(lifecycle, () => import("./instruments/SamplerDeviceEditor"), ({SamplerDeviceEditor}) => (
                 <SamplerDeviceEditor lifecycle={lifecycle}
                                      service={service}

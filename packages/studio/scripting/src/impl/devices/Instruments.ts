@@ -28,7 +28,6 @@ import {
     SamplerGroupBox,
     SamplerModulationBox,
     SamplerZoneBox,
-    SoundfontDeviceBox,
     SoundfontFileBox,
     TapeDeviceBox,
     VaporisateurDeviceBox,
@@ -114,7 +113,6 @@ import {
     SamplerZone,
     ScriptParameter,
     ScriptSample,
-    Soundfont,
     SoundfontFile,
     Tape,
     Vaporisateur,
@@ -140,7 +138,7 @@ import {TrackImpls} from "../timeline/Tracks"
 import {TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
-    | VaporisateurImpl | PlayfieldImpl | SamplerImpl | SoundfontImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
+    | VaporisateurImpl | PlayfieldImpl | SamplerImpl | MIDIOutputImpl | TapeImpl | NeonImpl | TubularImpl | SurgeonImpl | CubedImpl
     | GuitarImpl
     | OpenDrumKickImpl | OpenDrumSnareImpl | OpenDrumClapImpl | OpenDrumTomImpl | OpenDrumRimImpl | OpenDrumHatImpl
     | OpenDrumShakerImpl | OpenDrumCymbalImpl | OpenDrumBellImpl | OpenDrumPercImpl
@@ -688,24 +686,6 @@ export class SamplerImpl extends InstrumentFacade<SamplerDeviceBox> implements S
         return this.box.modulations.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, SamplerModulationBox))
             .sort((left, right) => left.index.getValue() - right.index.getValue())
-    }
-}
-
-export class SoundfontImpl extends InstrumentFacade<SoundfontDeviceBox> implements Soundfont {
-    readonly key = "Soundfont" as const
-    declare presetIndex: int
-
-    constructor(context: Context, box: SoundfontDeviceBox) {
-        super(context, box)
-        this.bind({presetIndex: box.presetIndex})
-    }
-
-    get file(): Nullable<SoundfontFile> {
-        const fileBox = Accessors.pointerBox(this.box.file, SoundfontFileBox)
-        return isNull(fileBox) ? null : AudioFiles.toSoundfont(fileBox)
-    }
-    set file(file: Nullable<SoundfontFile>) {
-        AudioFiles.assign(this.context, this.box.file, () => isNull(file) ? null : AudioFiles.useSoundfont(this.context.boxGraph, file))
     }
 }
 
@@ -1427,7 +1407,6 @@ export namespace InstrumentImpls {
         if (box instanceof VaporisateurDeviceBox) {return new VaporisateurImpl(context, box)}
         if (box instanceof PlayfieldDeviceBox) {return new PlayfieldImpl(context, box)}
         if (box instanceof SamplerDeviceBox) {return new SamplerImpl(context, box)}
-        if (box instanceof SoundfontDeviceBox) {return new SoundfontImpl(context, box)}
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}
         if (box instanceof TapeDeviceBox) {return new TapeImpl(context, box)}
         if (box instanceof NeonDeviceBox) {return new NeonImpl(context, box)}

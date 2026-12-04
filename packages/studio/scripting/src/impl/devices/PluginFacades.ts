@@ -10,9 +10,9 @@ import {
     StringField
 } from "@opendaw/lib-box"
 import {PluginDevices} from "@opendaw/studio-adapters"
-import {AnyGroove, Sample, SideChainSource} from "../../Api"
+import {AnyGroove, Sample, SideChainSource, SoundfontFile} from "../../Api"
 import {GrooveImpls} from "../Grooves"
-import {AudioFileBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, SoundfontFileBox} from "@opendaw/studio-boxes"
 import {Accessors} from "../Common"
 import {AudioFiles} from "../AudioFiles"
 import {SideChains} from "./SideChains"
@@ -54,6 +54,21 @@ export namespace PluginFacades {
                     },
                     set: (sample: Nullable<Sample>) =>
                         AudioFiles.assign(context, field, () => isNull(sample) ? null : AudioFiles.use(context, sample))
+                })
+                return
+            }
+            if (field instanceof PointerField && PluginDevices.isSoundfontFile(field) && !COMMON.has(schema.name)) {
+                if (field.deprecated) {return}
+                const name = pointerName()
+                if (Reflect.has(target, name) || Reflect.has(spec, name)) {return panic(`${box.name}: the field '${schema.name}' takes the script name '${name}', which is taken`)}
+                Object.defineProperty(target, name, {
+                    enumerable: true,
+                    get: (): Nullable<SoundfontFile> => {
+                        const fileBox = Accessors.pointerBox(field, SoundfontFileBox)
+                        return isNull(fileBox) ? null : AudioFiles.toSoundfont(fileBox)
+                    },
+                    set: (file: Nullable<SoundfontFile>) => AudioFiles.assign(context, field,
+                        () => isNull(file) ? null : AudioFiles.useSoundfont(context.boxGraph, file))
                 })
                 return
             }

@@ -3,8 +3,8 @@
 import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
-import type {Sample} from "../../Api"
-import type {Korpus, Nano} from "../../PluginApi"
+import type {Sample, SoundfontFile} from "../../Api"
+import type {Korpus, Nano, Soundfont} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -53,7 +53,13 @@ export class NanoImpl extends PluginInstrumentImpl implements Nano {
     declare tail: boolean
 }
 
-export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl
+export class SoundfontImpl extends PluginInstrumentImpl implements Soundfont {
+    declare readonly key: "Soundfont"
+    declare file: Nullable<SoundfontFile>
+    declare presetIndex: int
+}
+
+export type AnyPluginInstrumentImpl = KorpusImpl | NanoImpl | SoundfontImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -61,6 +67,7 @@ export namespace PluginInstrumentImpls {
         switch (box.name) {
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
+            case "SoundfontDeviceBox": return Option.wrap(new SoundfontImpl(context, box, "Soundfont"))
             default: return Option.None
         }
     }

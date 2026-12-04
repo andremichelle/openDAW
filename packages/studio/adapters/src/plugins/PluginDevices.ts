@@ -111,6 +111,9 @@ export namespace PluginDevices {
     export const isAudioFile = (pointer: PointerField): pointer is PointerField<Pointers.AudioFile> =>
         pointer.pointerType === Pointers.AudioFile
 
+    export const isSoundfontFile = (pointer: PointerField): pointer is PointerField<Pointers.SoundfontFile> =>
+        pointer.pointerType === Pointers.SoundfontFile
+
     export const isNeuralAmpModel = (pointer: PointerField): pointer is PointerField<Pointers.NeuralAmpModel> =>
         pointer.pointerType === Pointers.NeuralAmpModel
 }

@@ -20,7 +20,6 @@ import {
     InstrumentCompositeBox,
     PlayfieldDeviceBox,
     SamplerDeviceBox,
-    SoundfontDeviceBox,
     TapeDeviceBox,
     VaporisateurDeviceBox,
     WclapInstrumentBox
@@ -50,5 +49,4 @@ export type InstrumentBox =
     | PlayfieldDeviceBox
     | SamplerDeviceBox
     | InstrumentCompositeBox
-    | SoundfontDeviceBox
     | MIDIOutputDeviceBox

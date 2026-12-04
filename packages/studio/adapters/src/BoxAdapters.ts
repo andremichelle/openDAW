@@ -91,7 +91,6 @@ import {
     MidSideCompositeBox,
     RootBox,
     SignatureEventBox,
-    SoundfontDeviceBox,
     SoundfontFileBox,
     SpielwerkDeviceBox,
     TapeDeviceBox,
@@ -191,7 +190,6 @@ import {RandomModulatorBoxAdapter} from "./modulation/RandomModulatorBoxAdapter"
 import {ModulationBoxAdapter} from "./modulation/ModulationBoxAdapter"
 import {UnknownAudioEffectDeviceBoxAdapter} from "./devices/audio-effects/UnknownAudioEffectDeviceBoxAdapter"
 import {UnknownMidiEffectDeviceBoxAdapter} from "./devices/midi-effects/UnknownMidiEffectDeviceBoxAdapter"
-import {SoundfontDeviceBoxAdapter} from "./devices/instruments/SoundfontDeviceBoxAdapter"
 import {SoundfontFileBoxAdapter} from "./soundfont/SoundfontFileBoxAdapter"
 import {MasteringDeviceBoxAdapter} from "./devices/audio-effects/MasteringDeviceBoxAdapter"
 import {MIDIOutputDeviceBoxAdapter} from "./devices/instruments/MIDIOutputDeviceBoxAdapter"
@@ -348,7 +346,6 @@ export class BoxAdapters implements Terminable {
             visitFrequencySplitBox: (box: FrequencySplitBox) => new FrequencySplitBoxAdapter(this.#context, box),
             visitMidSideCompositeBox: (box: MidSideCompositeBox) => new MidSideCompositeBoxAdapter(this.#context, box),
             visitRootBox: (box: RootBox): BoxAdapter => new RootBoxAdapter(this.#context, box),
-            visitSoundfontDeviceBox: (box: SoundfontDeviceBox) => new SoundfontDeviceBoxAdapter(this.#context, box),
             visitSoundfontFileBox: (box: SoundfontFileBox) => new SoundfontFileBoxAdapter(this.#context, box),
             visitSpielwerkDeviceBox: (box: SpielwerkDeviceBox) => new SpielwerkDeviceBoxAdapter(this.#context, box),
             visitAudioSinkDeviceBox: (box: AudioSinkDeviceBox) => new AudioSinkDeviceBoxAdapter(this.#context, box),

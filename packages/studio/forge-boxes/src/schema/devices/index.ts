@@ -22,7 +22,6 @@ import {SamplerGroupBox} from "./instruments/SamplerGroupBox"
 import {SamplerModulationBox} from "./instruments/SamplerModulationBox"
 import {UnknownAudioEffectDevice} from "./audio-effects/UnknownAudioEffectDevice"
 import {UnknownMidiEffectDevice} from "./midi-effects/UnknownMidiEffectDevice"
-import {SoundfontDeviceBox} from "./instruments/SoundfontDeviceBox"
 import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
@@ -67,7 +66,6 @@ export const DeviceDefinitions = [
     MIDIOutputDeviceBox,
     MIDIOutputBox,
     MIDIOutputParameterBox,
-    SoundfontDeviceBox,
     NeonDeviceBox,
     WclapInstrumentBox,
     TubularDeviceBox,

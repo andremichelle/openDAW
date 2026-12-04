@@ -24,7 +24,6 @@ import {
     PlayfieldDeviceBox,
     SamplerDeviceBox,
     SamplerModulationBox,
-    SoundfontDeviceBox,
     SoundfontFileBox,
     TapeDeviceBox,
     VaporisateurDeviceBox
@@ -256,20 +255,18 @@ export namespace InstrumentFactories {
             })
     }
 
-    export const Soundfont: InstrumentFactory<SoundfontFileBox, SoundfontDeviceBox> = {
+    export const Soundfont: InstrumentFactory<SoundfontFileBox, InstrumentDeviceSchemaBox> = {
         ...PluginCatalogue.factoryOf("Soundfont"),
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                  name: string,
                  icon: IconSymbol,
-                 attachment?: SoundfontFileBox): SoundfontDeviceBox =>
-            SoundfontDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue(name)
-                box.icon.setValue(IconSymbol.toName(icon))
-                if (isDefined(attachment)) {box.file.refer(attachment)}
-                box.host.refer(host)
-            })
+                 attachment?: SoundfontFileBox): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "SoundfontDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph), box => {
+                    if (isDefined(attachment)) {DeviceFields.typed(box, "file", PointerField).refer(attachment)}
+                })
     }
 
     export const Apparat: InstrumentFactory<void, ApparatDeviceBox> = {

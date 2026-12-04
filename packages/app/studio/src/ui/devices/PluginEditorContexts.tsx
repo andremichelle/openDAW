@@ -74,6 +74,7 @@ import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/devices/audio-effects/NeuralAmp/NamModelControls"
+import {SoundfontControls} from "@/ui/devices/instruments/Soundfont/SoundfontControls"
 
 const valueClass = Html.adoptStyleSheet(css, "PluginValueLabel")
 const grooveEditorClass = Html.adoptStyleSheet(grooveEditorCss, "PluginGrooveEditor")
@@ -297,6 +298,9 @@ export namespace PluginEditorContexts {
                         {content}
                     </Column>
                 ),
+                soundfont: (file, presetIndex) => SoundfontControls.create(lifecycle, service, boxGraph, editing,
+                    PluginDevices.isSoundfontFile(file) ? file : panic(`${box.name}: '${file.fieldName}' is no soundfont pointer`),
+                    presetIndex instanceof Int32Field ? presetIndex : panic(`${box.name}: '${presetIndex.fieldName}' is no integer field`)),
                 neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
                     PluginDevices.isNeuralAmpModel(pointer) ? pointer : panic(`${box.name}: '${pointer.fieldName}' is no model pointer`)),
                 sampleTarget: (pointer, {drop, browse, menu: menuElement}) => {

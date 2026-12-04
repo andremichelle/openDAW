@@ -889,19 +889,6 @@ export interface InstrumentComposite extends Instrument {
 }
 
 /**
- * Soundfont (.sf2) player
- * @group Instruments
- */
-export interface Soundfont extends Instrument {
-    /** Always "Soundfont" */
-    readonly key: "Soundfont"
-    /** The soundfont file (null = none) */
-    file: Nullable<SoundfontFile>
-    /** Preset index within the soundfont (0 to 65535) */
-    presetIndex: int
-}
-
-/**
  * Sampler envelope (delay, attack, hold, decay, sustain, release)
  * @group Instrument Parts
  */
@@ -2217,8 +2204,6 @@ export interface Instruments extends PluginInstruments {
     "Playfield": Playfield
     /** {@link Sampler} */
     "Sampler": Sampler
-    /** {@link Soundfont} */
-    "Soundfont": Soundfont
     /** {@link MIDIOutput} */
     "MIDIOutput": MIDIOutput
     /** {@link Tape} */

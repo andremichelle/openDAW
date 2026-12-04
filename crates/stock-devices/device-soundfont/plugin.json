@@ -1,6 +1,7 @@
 {
     "id": "opendaw.soundfont",
     "key": "Soundfont",
+    "version": "1.0.0",
     "kind": "instrument",
     "name": "Soundfont",
     "icon": "SoundFont",
@@ -12,5 +13,6 @@
         "general-midi"
     ],
     "boxType": "SoundfontDeviceBox",
-    "module": "device_soundfont.wasm"
+    "module": "device_soundfont.wasm",
+    "editor": "editor.js"
 }

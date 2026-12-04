@@ -3,13 +3,28 @@
 import {describe, expect, it} from "vitest"
 import {existsSync, readdirSync, readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {
-    AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox,
+    AudioFileBox,
+    AudioUnitBox,
+    CaptureMidiBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    SamplerDeviceBox,
     SamplerModulationBox,
-    SoundfontDeviceBox, SoundfontFileBox, TrackBox
+    SoundfontFileBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, SamplerImport, SamplerModulation, SamplerSoundfont, SoundfontBank, TrackType} from "@opendaw/studio-adapters"
+import {
+    ProjectSkeleton,
+    SamplerImport,
+    SamplerModulation,
+    SamplerSoundfont,
+    SoundfontBank,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {SoundBankLoader} from "spessasynth_core"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -94,7 +109,7 @@ describe("Sampler vs Soundfont device", () => {
         const blob = simplifySoundfont(bank)
         const device = await render(scene((source, unit) => {
             const file = SoundfontFileBox.create(source, UUID.generate(), box => box.fileName.setValue(name))
-            SoundfontDeviceBox.create(source, UUID.generate(), box => {box.host.refer(unit.input); box.file.refer(file)})
+            PluginDevices.createInstrument(source, "SoundfontDeviceBox", UUID.generate(), box => {box.host.refer(unit.input); DeviceFields.typed(box, "file", PointerField).refer(file)})
             return new Map()
         }), blob)
         const {instrument, samples} = SamplerSoundfont.convert(bank, 0)

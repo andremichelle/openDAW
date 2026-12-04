@@ -196,6 +196,8 @@ export namespace PluginEditorContext {
                      // a class of the plugin's stylesheet on the checkbox
                      readonly className?: string
                  }): HTMLElement
+        // the studio's soundfont of a soundfont file pointer and the preset at `presetIndex`: library, import, presets
+        soundfont(file: PointerField, presetIndex: PrimitiveField<number, PointerTypes>): HTMLElement
         // the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack
         neuralAmpModel(pointer: PointerField): HTMLElement
         // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)

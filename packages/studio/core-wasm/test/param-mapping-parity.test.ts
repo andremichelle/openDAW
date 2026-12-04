@@ -48,7 +48,6 @@ import {
     CubedDeviceBox,
     GuitarDeviceBox,
     GrooveShuffleBox,
-    SoundfontDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
     LfoModulatorBox,
@@ -224,7 +223,7 @@ const buildBoxes = () => {
     const guitarUnit = createUnit(12)
     const guitar = GuitarDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(guitarUnit.input))
     const soundfontUnit = createUnit(8)
-    const soundfont = SoundfontDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(soundfontUnit.input))
+    const soundfont = PluginDevices.createInstrument(boxGraph, "SoundfontDeviceBox", UUID.generate(), box => box.host.refer(soundfontUnit.input))
     const lfoModulator = LfoModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(0)})
     const stepsModulator = StepsModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(1)})
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})

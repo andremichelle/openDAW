@@ -38,6 +38,5 @@ export namespace DeviceManualUrls {
     export const OpenDrumClap = "manuals/devices/instruments/opendrum-clap"
     export const OpenDrumSnare = "manuals/devices/instruments/opendrum-snare"
     export const MIDIOutput = "manuals/devices/instruments/midioutput"
-    export const Soundfont = "manuals/devices/instruments/soundfont"
     export const FrequencySplit = "manuals/devices/audio/frequency-split"
 }
