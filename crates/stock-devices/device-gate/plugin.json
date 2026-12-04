@@ -1,6 +1,7 @@
 {
     "id": "opendaw.gate",
     "key": "Gate",
+    "version": "1.0.0",
     "kind": "audio-effect",
     "name": "Gate",
     "icon": "Gate",
@@ -12,5 +13,6 @@
         "gate"
     ],
     "boxType": "GateDeviceBox",
-    "module": "device_gate.wasm"
+    "module": "device_gate.wasm",
+    "editor": "editor.js"
 }

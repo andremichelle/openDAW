@@ -12,7 +12,6 @@ import {
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    GateDeviceBox,
     ModularAudioInputBox,
     ModularAudioOutputBox,
     ModularBox,
@@ -290,8 +289,8 @@ export namespace EffectFactories {
         external: false,
         type: "audio",
         boxName: "GateDeviceBox",
-        create: ({boxGraph}, hostField, index): GateDeviceBox =>
-            GateDeviceBox.create(boxGraph, UUID.generate(), (box) => {
+        create: ({boxGraph}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createEffect(boxGraph, "GateDeviceBox", UUID.generate(), (box) => {
                 box.label.setValue("Gate")
                 box.index.setValue(index)
                 box.host.refer(hostField)

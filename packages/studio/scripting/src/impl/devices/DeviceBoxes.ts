@@ -12,7 +12,6 @@ import {
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    GateDeviceBox,
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     ScaleMatrixDeviceBox,
@@ -33,7 +32,7 @@ export type MIDIEffectBox =
 
 export type AudioEffectBox =
     | ConvolverDeviceBox
-    | DelayDeviceBox | EffectDeviceSchemaBox | GateDeviceBox | NeuralAmpDeviceBox | RevampDeviceBox
+    | DelayDeviceBox | EffectDeviceSchemaBox | NeuralAmpDeviceBox | RevampDeviceBox
     | VocoderDeviceBox
     | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox | FrequencySplitBox | AudioSinkDeviceBox
     | AudioFxBundlerBox
@@ -309,7 +308,7 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             case "Gate":
-                return GateDeviceBox.create(boxGraph, UUID.generate(), box => {
+                return PluginDevices.createEffect(boxGraph, "GateDeviceBox", UUID.generate(), box => {
                     box.label.setValue(label)
                     box.index.setValue(index)
                     box.host.refer(host)

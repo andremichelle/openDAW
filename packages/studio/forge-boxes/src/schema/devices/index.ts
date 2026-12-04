@@ -34,7 +34,6 @@ import {MasteringDeviceBox} from "./audio-effects/MasteringDeviceBox"
 import {MIDIOutputDeviceBox} from "./instruments/MIDIOutputDeviceBox"
 import {MIDIOutputBox} from "./instruments/MIDIOutputBox"
 import {MIDIOutputParameterBox} from "./instruments/MIDIOutputParameterBox"
-import {GateDeviceBox} from "./audio-effects/GateDeviceBox"
 import {NeuralAmpDeviceBox} from "./audio-effects/NeuralAmpDeviceBox"
 import {WclapDeviceBox} from "./audio-effects/WclapDeviceBox"
 import {WclapParameterBox} from "./audio-effects/WclapParameterBox"
@@ -75,7 +74,6 @@ export const DeviceDefinitions = [
     DeviceInterfaceKnobBox,
     ModularDeviceBox,
     MasteringDeviceBox,
-    GateDeviceBox,
     DelayDeviceBox,
     ConvolverDeviceBox,
     RevampDeviceBox,

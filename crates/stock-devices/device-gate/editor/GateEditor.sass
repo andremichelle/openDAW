@@ -1,5 +1,3 @@
-@use "@/mixins"
-
 component
   display: grid
   grid-template-columns: repeat(3, auto) 1fr
@@ -8,7 +6,6 @@ component
   column-gap: 0.5em
   align-items: start
   position: relative
-  @include mixins.Control
 
   > section
     width: 100%
@@ -20,9 +17,11 @@ component
     pointer-events: none
 
     &.envelope
+      grid-area: 1 / 1 / 2 / 4
       --color: var(--color-blue)
 
     &.bounds
+      grid-area: 2 / 1 / 2 / 4
       --color: var(--color-orange)
 
   > div.sidechain

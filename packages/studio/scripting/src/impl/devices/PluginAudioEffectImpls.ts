@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit, SideChainSource} from "../../Api"
-import type {AutotuneEffect, CompressorEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
+import type {AutotuneEffect, CompressorEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, FoldEffect, GateEffect, MaximizerEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -75,6 +75,18 @@ export class FoldEffectImpl extends PluginAudioEffectImpl implements FoldEffect 
     declare volume: float
 }
 
+export class GateEffectImpl extends PluginAudioEffectImpl implements GateEffect {
+    declare readonly key: "Gate"
+    declare threshold: float
+    declare return: float
+    declare attack: float
+    declare hold: float
+    declare release: float
+    declare floor: float
+    declare inverse: boolean
+    declare sideChain: Nullable<SideChainSource>
+}
+
 export class MaximizerEffectImpl extends PluginAudioEffectImpl implements MaximizerEffect {
     declare readonly key: "Maximizer"
     declare lookahead: boolean
@@ -131,7 +143,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -144,6 +156,7 @@ export namespace PluginAudioEffectImpls {
             case "CrusherDeviceBox": return Option.wrap(new CrusherEffectImpl(context, box, "Crusher", audioUnitOf))
             case "DattorroReverbDeviceBox": return Option.wrap(new DattorroReverbEffectImpl(context, box, "DattorroReverb", audioUnitOf))
             case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))
+            case "GateDeviceBox": return Option.wrap(new GateEffectImpl(context, box, "Gate", audioUnitOf))
             case "MaximizerDeviceBox": return Option.wrap(new MaximizerEffectImpl(context, box, "Maximizer", audioUnitOf))
             case "ReverbDeviceBox": return Option.wrap(new ReverbEffectImpl(context, box, "Reverb", audioUnitOf))
             case "StereoToolDeviceBox": return Option.wrap(new StereoToolEffectImpl(context, box, "StereoTool", audioUnitOf))

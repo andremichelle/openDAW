@@ -9,7 +9,7 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
-import {SyncSource, Synchronization, Update, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
+import {SyncSource, Synchronization, Update, UpdateTask, SchemaRegistry, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -42,7 +42,7 @@ describe("reorder does not rebuild devices", () => {
         await settle()
         engine.bind()
 
-        // The reorder is step 117 (PRIMITIVE on both DelayDeviceBox and GateDeviceBox `index`, field 2). Drive
+        // The reorder is step 117 (PRIMITIVE on both DelayDeviceBox and EffectDeviceSchemaBox `index`, field 2). Drive
         // up to AT=117 (just before it), capturing the applied list per step so we can invert exactly.
         const REORDER = 117
         const applied: Array<ReadonlyArray<Update>> = []

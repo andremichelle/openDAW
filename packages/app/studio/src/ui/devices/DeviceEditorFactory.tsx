@@ -16,7 +16,6 @@ import {
     BoxVisitor,
     ConvolverDeviceBox,
     DelayDeviceBox,
-    GateDeviceBox,
     MIDIOutputDeviceBox,
     ModularDeviceBox,
     NanoDeviceBox,
@@ -75,7 +74,6 @@ import {
     ConvolverDeviceBoxAdapter,
     DelayDeviceBoxAdapter,
     DeviceHost,
-    GateDeviceBoxAdapter,
     MIDIOutputDeviceBoxAdapter,
     ModularDeviceBoxAdapter,
     NanoDeviceBoxAdapter,
@@ -435,12 +433,6 @@ export namespace DeviceEditorFactory {
                                        service={service}
                                        adapter={service.project.boxAdapters.adapterFor(box, ConvolverDeviceBoxAdapter)}
                                        deviceHost={deviceHost}/>
-            )),
-            visitGateDeviceBox: (box: GateDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/GateDeviceEditor"), ({GateDeviceEditor}) => (
-                <GateDeviceEditor lifecycle={lifecycle}
-                                  service={service}
-                                  adapter={service.project.boxAdapters.adapterFor(box, GateDeviceBoxAdapter)}
-                                  deviceHost={deviceHost}/>
             )),
             visitRevampDeviceBox: (box: RevampDeviceBox) => LazyEditor.of(lifecycle, () => import("@/ui/devices/audio-effects/RevampDeviceEditor"), ({RevampDeviceEditor}) => (
                 <RevampDeviceEditor lifecycle={lifecycle}

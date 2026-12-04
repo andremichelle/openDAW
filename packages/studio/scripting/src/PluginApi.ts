@@ -222,6 +222,31 @@ export interface FoldEffect extends AudioEffect {
 }
 
 /**
+ * Attenuates signals below a threshold to reduce noise
+ * @group Audio Effects
+ */
+export interface GateEffect extends AudioEffect {
+    /** Always "Gate" */
+    readonly key: "Gate"
+    /** Threshold in dB (-80 to 0, default -6) */
+    threshold: float
+    /** Hysteresis in dB (0 to 24, default 0) */
+    return: float
+    /** Attack in ms (0 to 1000, default 1) */
+    attack: float
+    /** Hold in ms (0 to 500, default 50) */
+    hold: float
+    /** Release in ms (1 to 2000, default 100) */
+    release: float
+    /** Closed gain in dB (-72 to 0, default -72) */
+    floor: float
+    /** Invert (opens below threshold, default false) */
+    inverse: boolean
+    /** External detection source (null = the effect listens to its own input) */
+    sideChain: Nullable<SideChainSource>
+}
+
+/**
  * Brickwall limiter with automatic makeup gain
  * @group Audio Effects
  */
@@ -411,6 +436,8 @@ export interface PluginAudioEffects {
     "DattorroReverb": DattorroReverbEffect
     /** {@link FoldEffect} */
     "Fold": FoldEffect
+    /** {@link GateEffect} */
+    "Gate": GateEffect
     /** {@link MaximizerEffect} */
     "Maximizer": MaximizerEffect
     /** {@link ReverbEffect} */

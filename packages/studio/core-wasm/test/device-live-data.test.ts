@@ -4,7 +4,7 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, GateDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
 import {createVelocity} from "./helpers/velocity-box"
 import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -73,8 +73,8 @@ describe("device live data", () => {
         const tidal = PluginDevices.createEffect(source, "TidalDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(2)
         })
-        const gate = GateDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(3); box.threshold.setValue(-60)
+        const gate = PluginDevices.createEffect(source, "GateDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(3); DeviceFields.typed(box, "threshold", Float32Field).setValue(-60)
         })
         const maximizer = PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(4); DeviceFields.typed(box, "threshold", Float32Field).setValue(-24)

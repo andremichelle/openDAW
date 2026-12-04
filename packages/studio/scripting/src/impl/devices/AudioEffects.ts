@@ -9,7 +9,6 @@ import {
     DelayDeviceBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    GateDeviceBox,
     NeuralAmpDeviceBox,
     RevampDeviceBox,
     StereoCompositeBox,
@@ -35,7 +34,6 @@ import {
     DeepPartial,
     DelayEffect,
     FrequencySplitEffect,
-    GateEffect,
     GroupAudioUnit,
     NeuralAmpEffect,
     RevampBell,
@@ -82,7 +80,7 @@ export abstract class SideChainableEffect<B extends SideChainBox> extends AudioE
 
 export type AnyAudioEffectImpl =
     | ConvolverEffectImpl
-    | DelayEffectImpl | AnyPluginAudioEffectImpl | GateEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
+    | DelayEffectImpl | AnyPluginAudioEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl
     | SinkEffectImpl | VocoderEffectImpl
     | WerkstattEffectImpl | AudioEffectCompositeImpl | StereoSplitEffectImpl | MidSideSplitEffectImpl | FrequencySplitEffectImpl
     | UnsupportedAudioEffectImpl
@@ -143,25 +141,6 @@ export class DelayEffectImpl extends AudioEffectFacade<DelayDeviceBox> implement
             preMillisTimeLeft: box.preMillisTimeLeft, preSyncTimeRight: box.preSyncTimeRight,
             preMillisTimeRight: box.preMillisTimeRight, feedback: box.feedback, cross: box.cross,
             lfoSpeed: box.lfoSpeed, lfoDepth: box.lfoDepth, filter: box.filter, wet: box.wet, dry: box.dry
-        })
-    }
-}
-
-export class GateEffectImpl extends SideChainableEffect<GateDeviceBox> implements GateEffect {
-    readonly key = "Gate" as const
-    declare threshold: float
-    declare return: float
-    declare attack: float
-    declare hold: float
-    declare release: float
-    declare floor: float
-    declare inverse: boolean
-
-    constructor(context: Context, box: GateDeviceBox) {
-        super(context, box)
-        this.bind({
-            threshold: box.threshold, return: box.return, attack: box.attack, hold: box.hold,
-            release: box.release, floor: box.floor, inverse: box.inverse
         })
     }
 }
@@ -428,7 +407,6 @@ export namespace AudioEffectImpls {
     export const wrap = (context: Context, box: Box): AnyAudioEffectImpl => context.facade(box, () => {
         if (box instanceof ConvolverDeviceBox) {return new ConvolverEffectImpl(context, box)}
         if (box instanceof DelayDeviceBox) {return new DelayEffectImpl(context, box)}
-        if (box instanceof GateDeviceBox) {return new GateEffectImpl(context, box)}
         if (box instanceof NeuralAmpDeviceBox) {return new NeuralAmpEffectImpl(context, box)}
         if (box instanceof RevampDeviceBox) {return new RevampEffectImpl(context, box)}
         if (box instanceof AudioSinkDeviceBox) {return new SinkEffectImpl(context, box)}
