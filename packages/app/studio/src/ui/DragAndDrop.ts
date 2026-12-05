@@ -217,13 +217,14 @@ export namespace DragAndDrop {
     )
 
     export const findInsertLocation = ({clientX}: Client, parent: Element, limit?: [int, int]): [int, Nullable<Element>] => {
-        const elements = Array.from(parent.querySelectorAll("[data-drag]"))
+        const elements = Array.from(parent.querySelectorAll(":scope > [data-drag]"))
         const [minIndex, maxIndex] = limit ?? [0, elements.length]
         let index: int = minIndex
         while (true) {
             const child = elements[index] ?? null
             if (index >= maxIndex) {return [index, child]}
-            const rect = child.getBoundingClientRect()
+            // an editor loaded on demand sits in a wrapper without a box of its own (display: contents)
+            const rect = (child.querySelector("[data-drag]") ?? child).getBoundingClientRect()
             const center = (rect.left + rect.right) / 2
             if (clientX < center) {return [index, child]}
             index++
