@@ -11,6 +11,7 @@ import {
     StringField,
     BoxSchema,
     DeviceFields,
+    DeviceSchemaBox,
     EffectDeviceSchemaBox,
     InstrumentDeviceSchemaBox,
     PointerField,
@@ -24,8 +25,6 @@ import {PluginCatalogue} from "./PluginCatalogue"
 import {PluginBoxes} from "./PluginBoxes"
 import {PluginCreateValue} from "./PluginManifest"
 
-// The device boxes of stock plugins, built from the catalogue's copies of their schemas before the plugins load. An
-// effect and an instrument have different common fields, each has its own class.
 export namespace PluginDevices {
     const schemaOf = (boxType: string, shape: DeviceFields.Shape): BoxSchema<PointerTypes> => {
         const schema = SchemaRegistry.find(boxType).unwrap(`no schema for '${boxType}'`)
@@ -40,8 +39,7 @@ export namespace PluginDevices {
                                      constructor?: Procedure<InstrumentDeviceSchemaBox>): InstrumentDeviceSchemaBox =>
         InstrumentDeviceSchemaBox.create(graph, uuid, schemaOf(boxType, "instrument"), constructor)
 
-    // what plugin.json's `create` sets on a new device while it is built, `targets` the project boxes it may refer to
-    // by the host's names, a name without a box (a graph without a global groove) leaves its pointer unset
+    // a name in `targets` without a box (a graph without a global groove) leaves its pointer unset
     export const applyCreate = (box: SchemaBox,
                                 create: Readonly<Record<string, PluginCreateValue>>,
                                 targets: Readonly<Record<string, Optional<Box>>>): void =>
@@ -79,17 +77,18 @@ export namespace PluginDevices {
 
     // a new device of a stock plugin with its label at `index` of `host`, started as its plugin.json says
     export const createStockEffect = (graph: BoxGraph, boxType: string, host: Field, index: int, label: string,
-                                      targets: Readonly<Record<string, Optional<Box>>>): EffectDeviceSchemaBox =>
-        createEffect(graph, boxType, UUID.generate(), box => {
+                                      targets: Readonly<Record<string, Optional<Box>>>): EffectDeviceSchemaBox => {
+        const device = createEffect(graph, boxType, UUID.generate(), box => {
             box.label.setValue(label)
             box.index.setValue(index)
             const create = PluginCatalogue.byBoxType(boxType).mapOr(manifest => manifest.create, undefined)
             if (isDefined(create)) {applyCreate(box, create, targets)}
             box.host.refer(host)
         })
+        appendCreateBoxes(graph, device, targets)
+        return device
+    }
 
-    // a new instrument of a stock plugin with its label and icon at `host`, started as its plugin.json says, then
-    // as `procedure` says (a sample the factory was given)
     export const createStockInstrument = (graph: BoxGraph, boxType: string, host: Field, label: string, icon: string,
                                           targets: Readonly<Record<string, Optional<Box>>>,
                                           procedure?: Procedure<InstrumentDeviceSchemaBox>): InstrumentDeviceSchemaBox =>
@@ -102,14 +101,18 @@ export namespace PluginDevices {
             procedure?.(box)
             box.host.refer(host)
         })
-        PluginCatalogue.byBoxType(boxType).ifSome(({boxes, createBoxes}) => {
+        appendCreateBoxes(graph, device, targets)
+        return device
+    }
+
+    // the own boxes plugin.json's `createBoxes` starts a new device with
+    const appendCreateBoxes = (graph: BoxGraph, device: DeviceSchemaBox, targets: Readonly<Record<string, Optional<Box>>>): void =>
+        PluginCatalogue.byBoxType(device.name).ifSome(({boxes, createBoxes}) => {
             const ownTypes = (boxes ?? []).map(({class: {name}}) => name)
             const starts = createBoxes ?? []
             starts.forEach(({box, into, values}) => PluginBoxes.append(graph, ownTypes, box, PluginBoxes.fieldAt(device, into),
                 created => {if (isDefined(values)) {applyCreate(created, values, targets)}}))
         })
-        return device
-    }
 
     // a plugin's pointer to the output it listens to (a compressor's key input)
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>

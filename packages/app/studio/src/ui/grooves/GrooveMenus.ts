@@ -4,7 +4,7 @@ import {MenuItem, Project} from "@opendaw/studio-core"
 import {Box, PointerField} from "@opendaw/lib-box"
 import {isDefined, Nullable} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
-import {PluginEditorMenus} from "@/ui/devices/PluginEditorMenus"
+import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
 
 export namespace GrooveMenus {
     export const NoneLabel = "None"

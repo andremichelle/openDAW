@@ -1,35 +1,20 @@
 import {Arrays, int, isDefined, isNull, Nullable, Procedure, Provider, Terminable} from "@opendaw/lib-std"
-import {PluginCatalogue} from "@opendaw/studio-adapters"
 import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
 import type {JobBridges, RequestJobWorker} from "./job-bridge"
 
 // where a loaded plugin package serves worker `index` of the plugin realizing `boxType`, null when none does
 export type PluginWorkerUrl = (boxType: string, index: int) => Nullable<string>
 
-// the url of worker `index` of a plugin's `boxType`: its package's, else beside the engine, null without one
-export const workerModuleUrl = (base: string, boxType: string, index: int,
-                                pluginWorkerUrl: PluginWorkerUrl = () => null): Nullable<string> =>
-    pluginWorkerUrl(boxType, index) ?? PluginCatalogue.byBoxType(boxType).match({
-        none: () => null,
-        some: ({workers}) => {
-            const file = workers?.[index]
-            return isDefined(file) ? `${base}/wasm/plugins/${file}` : null
-        }
-    })
-
 type Running = { readonly worker: Worker, readonly waiting: Array<Procedure<Nullable<string>>> }
 
-// The workers of device plugins: one per plugin worker, started on first use, its module compiled once. Each engine
-// gets a port of its own to it (the realtime engine and an offline render both), the worker confirms every port.
+// each engine gets a port of its own to a worker, the worker confirms every port
 export class JobWorkers implements Terminable {
-    readonly #base: string
     readonly #scriptUrl: Nullable<string>
     readonly #pluginWorkerUrl: PluginWorkerUrl
     readonly #modules: Map<string, Promise<WebAssembly.Module>> = new Map()
     readonly #running: Map<string, Running> = new Map()
 
-    constructor(base: string, scriptUrl: Nullable<string>, pluginWorkerUrl: PluginWorkerUrl = () => null) {
-        this.#base = base
+    constructor(scriptUrl: Nullable<string>, pluginWorkerUrl: PluginWorkerUrl) {
         this.#scriptUrl = scriptUrl
         this.#pluginWorkerUrl = pluginWorkerUrl
     }
@@ -43,7 +28,7 @@ export class JobWorkers implements Terminable {
 
     // resolves when the worker serves `port`, rejects with the reason it does not
     async connect(boxType: string, index: int, port: MessagePort): Promise<void> {
-        const url = workerModuleUrl(this.#base, boxType, index, this.#pluginWorkerUrl)
+        const url = this.#pluginWorkerUrl(boxType, index)
         if (isNull(url)) {throw new Error("the plugin has no such worker")}
         if (isNull(this.#scriptUrl)) {throw new Error("the host serves no worker script")}
         const module = await this.#compile(url)

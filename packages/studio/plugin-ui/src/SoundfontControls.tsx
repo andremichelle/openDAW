@@ -9,8 +9,6 @@ import {FlexSpacer} from "./FlexSpacer"
 
 const className = Html.adoptStyleSheet(css, "SoundfontControls")
 
-// The soundfont of a file pointer and the preset at an index: two menus, `soundfont` chooses or imports one,
-// `preset` chooses among its presets
 export namespace SoundfontControls {
     export type View = {
         readonly element: HTMLElement

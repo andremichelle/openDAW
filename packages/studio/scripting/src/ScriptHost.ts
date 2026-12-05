@@ -1,5 +1,6 @@
 import {Errors, Func, Nullable, Option, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {PluginScriptRef, ScriptExecutionContext, ScriptExecutionProtocol} from "./ScriptExecutionProtocol"
 import {DialogRequest, DialogValue, ScriptHostProtocol} from "./ScriptHostProtocol"
 
@@ -42,8 +43,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
     async executeScript(script: string, context: ScriptExecutionContext): Promise<void> {
         this.#executing = true
         this.#showProgress()
-        const {status, error} = await Promises.tryCatch(this.#executor.executeScript(script,
-            {...context, plugins: this.#plugins(script)}))
+        const {status, error} = await Promises.tryCatch(this.#executor.executeScript(script, this.#contextOf(script, context)))
         this.#executing = false
         this.#hideProgress()
         if (status === "rejected" && !Errors.isAbort(error)) {
@@ -53,7 +53,12 @@ export class ScriptHost implements ScriptExecutionProtocol {
     }
 
     evaluateScript(script: string, context: ScriptExecutionContext): Promise<Nullable<string>> {
-        return this.#executor.evaluateScript(script, {...context, plugins: this.#plugins(script)})
+        return this.#executor.evaluateScript(script, this.#contextOf(script, context))
+    }
+
+    #contextOf(script: string, context: ScriptExecutionContext): ScriptExecutionContext {
+        return {...context, plugins: this.#plugins(script),
+            ...(PluginCatalogue.isInstalled() ? {catalogue: PluginCatalogue.json()} : {})}
     }
 
     async #showDialog(host: ScriptHostProtocol, request: DialogRequest): Promise<Nullable<ReadonlyArray<DialogValue>>> {

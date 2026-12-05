@@ -7,9 +7,7 @@ import {PluginPackages} from "./PluginPackages"
 
 export type PluginLoadStep = Func<PluginPackage, Promise<void>>
 
-// A plugin loads once per session, when it first appears in an action, and the action waits for it
-// (plans/opendaw-plugins.md, decision 14). Loading runs the steps the host registers in their order: the DSP module
-// kept for the engine, the editor module imported, later the migrations and the script module.
+// a plugin loads once per session, when it first appears in an action, and the action waits for it
 export namespace PluginLoader {
     // every host needs a plugin's migrations before it decodes a graph with its boxes, so they install first
     const installMigrations: PluginLoadStep = ({manifest: {boxType, boxes, migrate}, url}) => isDefined(migrate)
@@ -50,7 +48,7 @@ export namespace PluginLoader {
             }
         })
         loads.set(id, promise)
-        promise.catch(() => loads.delete(id))
+        promise.catch(() => {if (loads.get(id) === promise) {loads.delete(id)}})
         return promise
     }
 

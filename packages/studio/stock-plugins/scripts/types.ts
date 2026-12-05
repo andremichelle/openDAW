@@ -85,8 +85,7 @@ const renderTyped = (name: string, base: string, fields: Json, skip: ReadonlySet
     ].join("\n"))
 }
 
-// the typed view of a plugin's boxes for SDK users, generated from its schema.json: the device box the manifest names
-// on the box class of its kind, the plugin's other boxes on SchemaBox
+// the device box the manifest names goes on the box class of its kind, the other boxes on SchemaBox
 export const renderTypes = (manifest: Json, schemas: unknown): string => {
     const list = Array.isArray(schemas) ? schemas.map(object) : []
     const isDevice = (schema: Json): boolean => object(schema.class).name === manifest.boxType

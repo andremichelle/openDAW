@@ -79,15 +79,18 @@ const HOST_DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
     {url: "/wasm/plugins/device_playfield_sample.wasm", boxType: "PlayfieldSampleBox"} // composite child (one Playfield slot)
 ]
 
-// every device module this package builds by the box type it realizes, the engine asks for one when it first meets that
-// box. A stock plugin with a schema is built by @opendaw/stock-plugins instead (PLUGIN_DEVICES).
-export const DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
-    ...PluginCatalogue.stock.filter(({schema}) => isAbsent(schema)).map(({module, boxType}) => ({url: `/wasm/plugins/${module}`, boxType})),
-    ...HOST_DEVICES
+// the stock plugins without a schema, script devices on generated boxes, whose modules this package builds
+export const SCRIPT_DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [
+    {url: "/wasm/plugins/device_apparat.wasm", boxType: "ApparatDeviceBox"},
+    {url: "/wasm/plugins/device_spielwerk.wasm", boxType: "SpielwerkDeviceBox"},
+    {url: "/wasm/plugins/device_werkstatt.wasm", boxType: "WerkstattDeviceBox"}
 ]
 
-// the device modules of the stock plugins @opendaw/stock-plugins builds, relative to where the host serves them
-export const PLUGIN_DEVICES: ReadonlyArray<{ url: string, boxType: string }> =
+// a stock plugin with a schema is built by @opendaw/stock-plugins instead (pluginDevices)
+export const DEVICES: ReadonlyArray<{ url: string, boxType: string }> = [...SCRIPT_DEVICES, ...HOST_DEVICES]
+
+// the device modules of the served catalogue's plugins with a schema, relative to where the host serves them
+export const pluginDevices = (): ReadonlyArray<{ url: string, boxType: string }> =>
     PluginCatalogue.stock.filter(({schema}) => isDefined(schema)).map(({id, module, boxType}) => ({url: `/${id}/${module}`, boxType}))
 
 // Playfield pads are cells: a pad receives its `index` note (5) as its `key` (45).
@@ -151,16 +154,15 @@ const fetchBytes = (url: string): Promise<ArrayBuffer> => fetch(url).then(respon
     ? response.arrayBuffer()
     : Promise.reject(new Error(`Could not load wasm module '${url}' (${response.status} ${response.statusText})`)))
 
-// The module bytes of one device box type, null when no module realizes it. `pluginModule` tells where a plugin's
-// module is (the studio's PluginPackages), unpacked or from its .odplug.
+// null when no module realizes the box type, `pluginModule` tells where a plugin's module is
 export const fetchDeviceModule = async (base: string, boxType: string, extraDevices: ReadonlyArray<ExtraDevice> = [],
                                         pluginModule: Func<string, Nullable<string>> = () => null): Promise<Nullable<ArrayBuffer>> => {
     const stock = DEVICES.find(device => device.boxType === boxType)
     if (isDefined(stock)) {return fetchBytes(`${base}${stock.url}`)}
     const url = pluginModule(boxType)
     if (isNotNull(url)) {return fetchBytes(url)}
-    if (PLUGIN_DEVICES.some(device => device.boxType === boxType)) {
-        return Promise.reject(new Error(`No plugins are served, '${boxType}' cannot be loaded`))
+    if (PluginCatalogue.byBoxType(boxType).nonEmpty()) {
+        return Promise.reject(new Error(`No module is served for the stock plugin '${boxType}'`))
     }
     const extra = extraDevices.find(device => device.boxType === boxType)
     return isDefined(extra) ? fetchBytes(extra.url) : null

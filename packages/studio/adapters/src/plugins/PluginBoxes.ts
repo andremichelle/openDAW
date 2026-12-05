@@ -2,8 +2,6 @@ import {asInstanceOf, clamp, int, isDefined, Option, Optional, panic, Procedure,
 import {ArrayField, BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaObjectField, SchemaRegistry} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "./PluginEditorContext"
 
-// A plugin's own boxes in a collection field, numbered by their index field: what its editor and its script module
-// do with them (plans/opendaw-plugin-euclid.md, steps 3 and 5)
 export namespace PluginBoxes {
     const indexOf = (box: SchemaBox): Int32Field => {
         const field = box.field("index").unwrapOrNull()

@@ -33,8 +33,6 @@ import {Pointers} from "@opendaw/studio-enums"
 import {ParameterAdapterSet} from "../../ParameterAdapterSet"
 import {AutomatableParameterFieldAdapter} from "../../AutomatableParameterFieldAdapter"
 
-// The parameters of a plugin box, read from its schema: every field that accepts automation becomes one, its value
-// mapping and display format come from its constraints and unit, and from its optional parameter entry.
 export namespace SchemaParameters {
     type Described = AnyField<PointerTypes> & FieldName
 
@@ -264,8 +262,7 @@ export namespace SchemaParameters {
         return StringMapping.numeric({unit: parameter?.unit ?? unit, fractionDigits: 0})
     }
 
-    // integers shown with `offset` added, `off` shown and typed as "Off"; a typed number clamps to the range, with an
-    // offset it does not land on an Off below the shown numbers
+    // a typed number clamps to the range, with an offset it does not land on an Off below the shown numbers
     const offFormat = (unit: string, off: Optional<number>, offset: number, min: number, max: number): StringMapping<number> => ({
         x: (value: number) => ({unit, value: value === off ? "Off" : String(value + offset)}),
         y: (text: string) => {

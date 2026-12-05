@@ -154,7 +154,7 @@ const PLUGINS = [
 
 describe("a plugin from its .odplug", () => {
     it("refuses a stock plugin's module while no plugins are served", async () => {
-        await expect(fetchDeviceModule(DIST, "FoldDeviceBox")).rejects.toThrow(/No plugins are served, 'FoldDeviceBox'/)
+        await expect(fetchDeviceModule(DIST, "FoldDeviceBox")).rejects.toThrow(/No module is served for the stock plugin 'FoldDeviceBox'/)
         expect(await fetchDeviceModule(DIST, "acme.none:NoDeviceBox")).toBeNull()
     })
     it.each(PLUGINS)("renders $boxType from the archive bit identical to its unpacked file", async ({file, boxType, peak, project}) => {

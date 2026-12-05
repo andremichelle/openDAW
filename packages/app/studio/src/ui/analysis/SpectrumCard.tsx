@@ -8,7 +8,7 @@ import {card, dropdown, toggle} from "./AnalysisControls.tsx"
 import {AnalysisSettings} from "./AnalysisSettings.ts"
 import {observeProject} from "./AnalysisSource.ts"
 import {clearBg, FREQ_TICKS, SPEC_X_LIN, SPEC_X_LOG, SPEC_Y, unitLabel} from "./AnalysisCommon.ts"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 const SPEC_TOP_MARGIN = 11.0
 
 const drawSpectrum = (painter: CanvasPainter, spectrum: Float32Array, spectrumLow: Float32Array, sampleRate: number,

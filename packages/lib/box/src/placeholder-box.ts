@@ -22,8 +22,7 @@ import {Serializer} from "./serializer"
 import {BoxSchema} from "./schema"
 import {SchemaFields} from "./schema-box"
 
-// What a placeholder knows of a missing box type: the fields it can read (a device's host, index, label, ...) and
-// the pointer types its other fields accept, so pointers into them stay resolved.
+// the fields a placeholder can read and the pointer types its other fields accept
 export type Placeholder = {
     readonly schema: BoxSchema<PointerTypes>
     readonly fieldRules: PointerRules<PointerTypes>
@@ -50,8 +49,7 @@ export class RawField extends Field<PointerTypes> {
 // the record a placeholder's fields live in, handed over from initializeFields (it runs inside the Box constructor)
 let constructing: Nullable<Record<number, Field>> = null
 
-// Stands in for a box whose plugin is missing: the known fields are real, every other field is kept raw, the box
-// saves back byte identical. Only the known fields count in the checksum, as the engine reads only those.
+// every field but the known ones is kept raw and saves back byte identical, only known fields count in the checksum
 export class PlaceholderBox extends Box<PointerTypes, Fields> {
     static create(graph: BoxGraph, uuid: UUID.Bytes, placeholder: Placeholder,
                   constructor?: Procedure<PlaceholderBox>): PlaceholderBox {

@@ -13,8 +13,7 @@ type Section = { readonly type: "entries", readonly entries: ReadonlyArray<MenuE
 type ContextSource = { readonly element: Element, readonly collect: Func<Client, Section>, readonly exclusive: boolean }
 type DeviceMenu = { readonly entries: Provider<ReadonlyArray<MenuEntry>>, readonly last: boolean }
 
-// The overlays of a frame drawn by the studio: tooltips, the text input and menus travel as data and come back as
-// results and action ids, keys and unused wheel events go to the studio
+// tooltips, the text input and menus travel as data and the studio draws them
 export class FrameOverlays {
     static readonly #MAX_DEPTH = 8
 
@@ -103,8 +102,7 @@ export class FrameOverlays {
         return id
     }
 
-    // the entries `collect` gives join the context menu of a right click in `element`, `exclusive` keeps the menus
-    // around it out
+    // `exclusive` keeps the menus around the element out
     contextMenu(element: Element, collect: Func<Client, Section>, exclusive: boolean = false): Subscription {
         const source: ContextSource = {element, collect, exclusive}
         this.#contexts.push(source)
@@ -257,7 +255,7 @@ export class FrameOverlays {
             const target = event.target
             if (!(target instanceof Node)) {return}
             const around = this.#contexts.filter(({element}) => element.contains(target))
-                .sort((a, b) => a.element.contains(b.element) ? 1 : b.element.contains(a.element) ? -1 : 0)
+                .sort((outer, inner) => outer.element.contains(inner.element) ? 1 : inner.element.contains(outer.element) ? -1 : 0)
             const until = around.findIndex(({exclusive}) => exclusive)
             const used = until === -1 ? around : around.slice(0, until + 1)
             this.#actions.delete(this.#ids.context)

@@ -17,10 +17,6 @@ import {PluginAudioEffectAdapter} from "../devices/plugins/PluginAudioEffectAdap
 import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {BoxAdapters} from "../BoxAdapters"
 import {ParameterFieldAdapters} from "../ParameterFieldAdapters"
-import {checkManifest, checkUnique, checkVersion, pointerNumbers, renderStockPlugins, schemasOf} from "../../scripts/stock-plugins"
-import {mkdtempSync, writeFileSync} from "node:fs"
-import {tmpdir} from "node:os"
-import * as path from "node:path"
 
 const fixture = (name: string): Buffer => readFileSync(new URL(`./fixtures/${name}`, import.meta.url))
 const hex = (bytes: Uint8Array): string => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("")
@@ -154,82 +150,9 @@ describe("Fold's version", () => {
         expect(PluginCatalogue.byKey("Fold").unwrap("fold").version).toBe("1.0.0")
     })
 
-    it("needs a version major.minor.patch for a plugin with a schema", () => {
-        expect(() => checkVersion("ok.json", "1.0.0")).not.toThrow()
-        expect(() => checkVersion("ok.json", "12.4.30")).not.toThrow()
-        expect(() => checkVersion("v.json", undefined)).toThrow(/v.json: a plugin with a schema needs a version major.minor.patch, not 'undefined'/)
-        expect(() => checkVersion("v.json", "1.0")).toThrow(/not '1.0'/)
-        expect(() => checkVersion("v.json", 1)).toThrow(/not '1'/)
-    })
 })
 
 describe("the stock catalogue's schema copies", () => {
-    it("turns pointer names into their numbers", () => {
-        expect(pointerNumbers("test", {pointerType: "Automation", pointerRules: {accepts: ["Modulation", "MIDIControl"]}}))
-            .toEqual({pointerType: Pointers.Automation, pointerRules: {accepts: [Pointers.Modulation, Pointers.MIDIControl]}})
-    })
-
-    it("refuses an unknown pointer name and a pointer number, keeps every other list", () => {
-        expect(() => pointerNumbers("test.json", {pointerType: "NoSuchPointer"})).toThrow(/test.json: unknown pointer type 'NoSuchPointer'/)
-        expect(() => pointerNumbers("test.json", {accepts: [Pointers.Automation]})).toThrow(/unknown pointer type '9'/)
-        expect(pointerNumbers("test.json", {parameter: {labels: ["2x", "4x"]}})).toEqual({parameter: {labels: ["2x", "4x"]}})
-    })
-
-    it("refuses two plugins with the same id, key, box type or module", () => {
-        const plugin = (file: string, id: string, key: string) => ({file, manifest: {id, key, boxType: `${key}Box`, module: `${key}.wasm`}})
-        expect(() => checkUnique([plugin("a.json", "a", "A"), plugin("b.json", "b", "B")])).not.toThrow()
-        expect(() => checkUnique([plugin("a.json", "a", "A"), plugin("b.json", "a", "B")])).toThrow(/b.json: duplicate id 'a'/)
-        expect(() => checkUnique([plugin("a.json", "a", "A"), plugin("b.json", "b", "A")])).toThrow(/b.json: duplicate key 'A'/)
-    })
-
-    it("copies a schema.json next to its plugin.json: the device box and the plugin's other boxes", () => {
-        const folder = mkdtempSync(path.join(tmpdir(), "stock-plugin-"))
-        const manifest = path.join(folder, "plugin.json")
-        const box = (name: string) => ({
-            type: "box", class: {name, fields: {1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true}}}
-        })
-        const write = (value: unknown) => writeFileSync(path.join(folder, "schema.json"), JSON.stringify(value))
-        expect(schemasOf(manifest, "TestDeviceBox")).toBeUndefined()
-        write([box("TestDeviceBox")])
-        const single = schemasOf(manifest, "TestDeviceBox")
-        expect(JSON.stringify(single?.schema)).toContain(`"pointerType":${Pointers.AudioEffectHost}`)
-        expect(single?.boxes).toEqual([])
-        write([box("TestLaneBox"), box("TestDeviceBox")])
-        const both = schemasOf(manifest, "TestDeviceBox")
-        expect(Reflect.get(Object(both?.schema).class, "name")).toBe("TestDeviceBox")
-        expect(both?.boxes.map(each => Reflect.get(Object(each).class, "name"))).toEqual(["TestLaneBox"])
-        expect(() => schemasOf(manifest, "OtherDeviceBox")).toThrow(/declares no 'OtherDeviceBox', the manifest's box type/)
-        write(box("TestDeviceBox"))
-        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/must be a list of box schemas/)
-        write([])
-        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/must be a list of box schemas/)
-        write([{type: "box"}])
-        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/box 0 has no class name/)
-        write([box("TestDeviceBox"), box("TestDeviceBox")])
-        expect(() => schemasOf(manifest, "TestDeviceBox")).toThrow(/declares 'TestDeviceBox' twice/)
-    })
-
-    it("checks a manifest's kind and worker modules", () => {
-        expect(() => checkManifest("ok.json", {kind: "audio-effect", workers: ["convolver_worker.wasm"]})).not.toThrow()
-        expect(() => checkManifest("ok.json", {kind: "instrument"})).not.toThrow()
-        expect(() => checkManifest("kind.json", {kind: "utility"})).toThrow(/kind.json: unknown kind 'utility'/)
-        expect(() => checkManifest("ok.json", {kind: "midi-effect", script: "script.js"})).not.toThrow()
-        expect(() => checkManifest("script.json", {kind: "midi-effect", script: "script.ts"})).toThrow(/script must be a .js file/)
-        expect(() => checkManifest("script.json", {kind: "midi-effect", script: 7})).toThrow(/script must be a .js file/)
-        expect(() => checkManifest("ok.json", {kind: "midi-effect", migrate: "migrate.js"})).not.toThrow()
-        expect(() => checkManifest("migrate.json", {kind: "midi-effect", migrate: "migrate.ts"})).toThrow(/migrate must be a .js file/)
-        expect(() => checkManifest("ok.json", {kind: "midi-effect", shortcuts: {"delete-lane": {code: "DeleteAction", description: "Delete", shift: false}}})).not.toThrow()
-        expect(() => checkManifest("keys.json", {kind: "midi-effect", shortcuts: {x: {code: 3, description: "x"}}})).toThrow(/shortcuts must map ids/)
-        expect(() => checkManifest("keys.json", {kind: "midi-effect", shortcuts: {x: {code: "KeyA", description: "x", ctrl: 1}}})).toThrow(/shortcuts must map ids/)
-        expect(() => checkManifest("keys.json", {kind: "midi-effect", shortcuts: []})).toThrow(/shortcuts must map ids/)
-        expect(() => checkManifest("workers.json", {kind: "midi-effect", workers: ["worker.js"]})).toThrow(/list of .wasm files/)
-        expect(() => checkManifest("workers.json", {kind: "midi-effect", workers: "worker.wasm"})).toThrow(/list of .wasm files/)
-    })
-
-    it("renders the catalogue the studio ships", () => {
-        expect(readFileSync(new URL("./StockPlugins.ts", import.meta.url), "utf8")).toBe(renderStockPlugins())
-    })
-
     it("names the box type a device is created for when no schema is known", () => {
         expect(() => PluginDevices.createEffect(graphOf(), "NoSuchDeviceBox", UUID.generate())).toThrow(/NoSuchDeviceBox/)
     })

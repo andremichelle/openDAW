@@ -14,6 +14,7 @@ export namespace PluginAdapters {
 
     // the device adapter of a plugin box's kind
     export const create = (context: BoxAdaptersContext, box: PluginBox): PluginDeviceAdapter => {
+        if (box.tags.type !== "device") {return panic(`${box.name} is one of a plugin's own boxes, no device`)}
         switch (box.tags.deviceType) {
             case "audio-effect": return new PluginAudioEffectAdapter(context, box)
             case "midi-effect": return new PluginMidiEffectAdapter(context, box)

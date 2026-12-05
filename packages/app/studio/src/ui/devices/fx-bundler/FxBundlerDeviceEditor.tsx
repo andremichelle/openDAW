@@ -14,9 +14,8 @@ import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {StudioService} from "@/service/StudioService"
 import {DeviceLine} from "@/ui/devices/DeviceLine"
 import {FxBundlerMacroList} from "./FxBundlerMacroList"
-import {ParameterLabel} from "@/ui/components/ParameterLabel"
+import {ParameterLabel, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
 
 const className = Html.adoptStyleSheet(css, "FxBundlerDeviceEditor")
 

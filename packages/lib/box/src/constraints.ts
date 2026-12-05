@@ -29,6 +29,28 @@ export namespace Constraints {
         return {type: "range", min: constraint.min, max: constraint.max}
     }
 
+    // the integer lies inside the constraint (a check for untrusted values, `clampInt32` changes nothing yet)
+    export const allowsInt32 = (constraint: Int32, value: int): boolean => {
+        if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {return false}
+        if (constraint === "non-negative" || constraint === "index") {return value >= 0}
+        if (constraint === "positive") {return value > 0}
+        const kind = int32Kind(constraint)
+        switch (kind.type) {
+            case "range":
+                return kind.min <= value && value <= kind.max
+            case "length":
+                return value >= 0 && value < kind.length
+            case "values":
+                return kind.values.includes(value)
+            case "open":
+                return true
+        }
+    }
+
+    // a float the constraint can hold: any finite number (declared ranges are not kept by every default), minus infinity in decibel
+    export const holdsFloat32 = (constraint: Float32, value: float): boolean => Number.isFinite(value)
+        || (value === Number.NEGATIVE_INFINITY && (constraint === "decibel" || (typeof constraint === "object" && constraint.scaling === "decibel")))
+
     // TODO There are many challenges to be solved. One is project-migration:
     //  Old values might be out of range now!
 

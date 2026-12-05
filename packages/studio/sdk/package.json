@@ -52,11 +52,12 @@
     "@opendaw/lib-runtime": "^0.0.91",
     "@opendaw/lib-std": "^0.0.90",
     "@opendaw/lib-xml": "^0.0.76",
-    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-adapters": "^0.6.0",
     "@opendaw/studio-boxes": "^0.0.126",
-    "@opendaw/studio-core": "^0.4.1",
-    "@opendaw/studio-core-wasm": "^0.2.1",
-    "@opendaw/studio-enums": "^0.1.16"
+    "@opendaw/studio-core": "^0.5.0",
+    "@opendaw/studio-core-wasm": "^0.3.0",
+    "@opendaw/studio-enums": "^0.1.16",
+    "@opendaw/stock-plugins": "^0.0.1"
   },
   "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff"
 }

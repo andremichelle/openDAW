@@ -143,8 +143,7 @@ export default defineConfig(({command}) => {
                 }
             },
             {
-                // The plugins (built by @opendaw/stock-plugins into its dist/plugins/) served under /plugins/: live from
-                // the package dist in dev, copied into the bundle at build. The studio compiles no plugin, it loads them.
+                // served under /plugins/, live from the package dist in dev, copied into the bundle at build
                 name: "stock-plugin-assets",
                 configureServer(server) {
                     const sourceDir = resolve(__dirname, "../../studio/stock-plugins/dist/plugins")
@@ -152,16 +151,16 @@ export default defineConfig(({command}) => {
                         const name = (req.url ?? "").split("?")[0].replace(/^\//, "")
                         const file = resolve(sourceDir, name)
                         if (!file.startsWith(sourceDir) || !existsSync(file) || !statSync(file).isFile()) {return next()}
-                        res.setHeader("Content-Type", name.endsWith(".js") ? "text/javascript" : "application/octet-stream")
+                        res.setHeader("Content-Type", name.endsWith(".js") ? "text/javascript"
+                            : name.endsWith(".json") ? "application/json" : "application/octet-stream")
                         res.setHeader("Cache-Control", "no-store")
                         res.end(readFileSync(file))
                     })
                 },
                 generateBundle() {
                     const sourceDir = resolve(__dirname, "../../studio/stock-plugins/dist/plugins")
-                    if (!existsSync(sourceDir)) {
-                        console.warn("stock-plugin-assets: no plugins built, skipping")
-                        return
+                    if (!existsSync(resolve(sourceDir, "catalogue.json"))) {
+                        this.error("stock-plugin-assets: the stock plugins are not built (npx turbo run build --filter=@opendaw/stock-plugins)")
                     }
                     const walk = (relative: string): ReadonlyArray<string> =>
                         readdirSync(resolve(sourceDir, relative), {withFileTypes: true}).flatMap(entry =>

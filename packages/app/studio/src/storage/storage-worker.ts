@@ -3,6 +3,7 @@ import {Communicator, Messenger} from "@opendaw/lib-runtime"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {StorageInspectorProtocol} from "./StorageInspectorProtocol"
 import {StorageScan} from "@opendaw/studio-core/StorageScan"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {SampleFormats} from "./SampleFormats"
 
 const fileOf = async (root: FileSystemDirectoryHandle, path: string): Promise<File> => {
@@ -19,7 +20,8 @@ const head = (root: FileSystemDirectoryHandle) => async (path: string, bytes: in
     new Uint8Array(await (await fileOf(root, path)).slice(0, bytes).arrayBuffer())
 
 Communicator.executor(Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0]).channel("storage"), new class implements StorageInspectorProtocol {
-    async scan(walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
+    async scan(catalogue: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
+        PluginCatalogue.install(JSON.parse(catalogue))
         const root = await navigator.storage.getDirectory()
         return StorageScan.scan(await StorageWalk.walk(root, walkProgress), read(root), scanProgress)
     }

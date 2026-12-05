@@ -1,7 +1,6 @@
 import {Editing, Lifecycle, unitValue, ValueGuide} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging.tsx"
-import {KnobFrame, LabelKnob} from "@opendaw/plugin-ui"
+import {KnobFrame, LabelKnob, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
 
 type Construct = {

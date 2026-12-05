@@ -18,8 +18,6 @@ type Valid<T> = PluginEditorContext.Valid<T>
 type AudioFile = { readonly data: FrameProtocol.AudioFile, readonly file: Option<PluginEditorContext.AudioFile> }
 type Stream = { readonly kind: FrameProtocol.StreamKind, readonly procedure: Procedure<Int32Array | Float32Array | number> }
 
-// The studio's project as a frame sees it: the transport, the key and chord tracks and the unit mirrored from the studio,
-// streams and clipboard reads answered by id, the plugin's shortcuts matched in the frame
 export class FrameProject {
     readonly isPlaying: DefaultObservableValue<boolean>
     readonly position: DefaultObservableValue<ppqn>

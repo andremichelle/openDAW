@@ -3,8 +3,7 @@ import {Address} from "./address"
 import {FieldKey} from "./field"
 import {Serializer} from "./serializer"
 
-// The box records of a serialized graph (BoxGraph.toArrayBuffer), read without any schema: a record starts with its
-// creation index, name and uuid, the fields follow. Lets a loader find the box types it needs before decoding.
+// the box records of a serialized graph, read without any schema, to find the box types a loader needs
 export namespace GraphBytes {
     export type Entry = {
         readonly creationIndex: int

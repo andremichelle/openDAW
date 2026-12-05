@@ -22,8 +22,6 @@ const className = Html.adoptStyleSheet(css, "GrooveEditor")
 const containerClass = Html.adoptStyleSheet(containerCss, "PluginGrooveEditor")
 const OffsetLimit = PPQN.fromSignature(1, 8)
 
-// The editor of a groove: the menu choosing it (with a pointer), its type and duration, its parameters, its curve and
-// a stack's members
 export namespace GrooveEditor {
     export type Stack = {
         readonly names: Provider<ReadonlyArray<string>>

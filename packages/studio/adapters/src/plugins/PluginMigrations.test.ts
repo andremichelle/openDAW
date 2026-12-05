@@ -1,6 +1,6 @@
 // A plugin ships its migrations (plans/opendaw-plugins.md, decision 16): they upgrade the plugin's older boxes where
 // boxes enter, touch nothing else, and running them twice changes nothing.
-import {afterEach, describe, expect, it} from "vitest"
+import {afterEach, describe, expect, it, vi} from "vitest"
 import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {BooleanField, BoxGraph, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {PluginMigrationModule, PluginMigrations} from "./PluginMigrations"
@@ -70,10 +70,14 @@ describe("PluginMigrations", () => {
         PluginMigrations.migrate(graph)
         expect(transactions.count).toBe(0)
     })
-    it("names a field a migration asks for that does not exist or is no value", () => {
+    it("reports a failing migration with the field it asked for and keeps the box", () => {
+        const errors = vi.spyOn(console, "error").mockImplementation(() => {})
+        const reported = (): string => errors.mock.calls.map(call => String(call[1])).join("\n")
         const {graph} = graphWith(false)
         PluginMigrations.install(["acme.mig:LaneBox"], {default: (context, box) => {context.field(box, "solo")}})
-        expect(() => PluginMigrations.migrate(graph)).toThrow(/acme.mig:LaneBox has no field 'solo'/)
+        PluginMigrations.migrate(graph)
+        expect(reported()).toMatch(/acme.mig:LaneBox has no field 'solo'/)
+        expect(graph.inTransaction()).toBe(false)
         SchemaRegistry.register({
             type: "box", class: {name: "acme.mig:HostBox", fields: {1: {type: "field", name: "lanes", pointerRules: {accepts: [], mandatory: false}}}}
         })
@@ -82,8 +86,10 @@ describe("PluginMigrations", () => {
         SchemaRegistry.create(host, "acme.mig:HostBox", UUID.generate())
         host.endTransaction()
         PluginMigrations.install(["acme.mig:HostBox"], {default: (context, box) => {context.field(box, "lanes")}})
-        expect(() => PluginMigrations.migrate(host)).toThrow(/'lanes' of acme.mig:HostBox is no plain value/)
+        PluginMigrations.migrate(host)
+        expect(reported()).toMatch(/'lanes' of acme.mig:HostBox is no plain value/)
         PluginMigrations.uninstall(["acme.mig:HostBox"])
+        errors.mockRestore()
     })
     it("tells a migration module by its default export and shares what a script module shares", () => {
         expect(PluginMigrations.isModule(LaneMigration)).toBe(true)

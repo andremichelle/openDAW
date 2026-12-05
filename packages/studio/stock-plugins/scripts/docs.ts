@@ -3,7 +3,7 @@ import * as path from "node:path"
 import {fileURLToPath} from "node:url"
 import {DeviceBaseSchemas, ParameterPointerRules} from "../../boxes/src/constants"
 import {Pointers} from "../../enums/src/Pointers"
-import {SharedModules} from "../src/SharedModules"
+import {SharedModules} from "../../plugin-ui/src/SharedModules"
 import {renderTypes} from "./types"
 
 const root = path.dirname(fileURLToPath(import.meta.url))

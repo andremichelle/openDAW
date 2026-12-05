@@ -69,8 +69,7 @@ export class SchemaObjectField extends ObjectField<Fields> {
 export namespace SchemaFields {
     const ReservedNames = new Set(["constructor", "pointers", "name", "address"])
 
-    // Box and ObjectField build their fields inside their own constructor, before a subclass can keep its schema,
-    // so the class being constructed is handed over here (constructions nest, objects inside boxes).
+    // the class under construction, as Box and ObjectField build fields before a subclass can keep its schema
     let pending: Nullable<ClassSchema<PointerTypes>> = null
 
     export const withClass = <T>(schema: ClassSchema<PointerTypes>, construct: () => T): T => {

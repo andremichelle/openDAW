@@ -4,8 +4,7 @@ import {PluginResolver} from "@opendaw/studio-adapters"
 import * as Y from "yjs"
 import {BoxTypes} from "./YSync"
 
-// The box types of plugins in a Live Room: a type no class and no schema knows is resolved through the plugin resolver,
-// its kind from the box its host pointer targets in the room document. A plugin that cannot load becomes a placeholder.
+// a type no class and no schema knows resolves through the plugin resolver, one that cannot load becomes a placeholder
 export const PluginBoxTypes: BoxTypes = {
     unknown: (name: string): boolean => PluginResolver.unknownTypes([name]).length > 0,
     resolve: async (names: ReadonlyArray<string>, boxes: Y.Map<unknown>): Promise<void> => {

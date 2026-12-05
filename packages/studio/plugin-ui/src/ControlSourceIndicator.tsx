@@ -5,8 +5,6 @@ import {AnimationFrame, Html} from "@opendaw/lib-dom"
 
 export type ControlSources = { catchupAndSubscribeControlSources(listener: ControlSourceListener): Subscription }
 
-// The control-source ring every automatable control shows: it follows the control's own bounds and lights up per source
-// (automation, midi, modulation, external)
 export namespace ControlSourceIndicator {
     // the class of the element holding a control and its ring
     export const className = Html.adoptStyleSheet(css, "AutomationControl")

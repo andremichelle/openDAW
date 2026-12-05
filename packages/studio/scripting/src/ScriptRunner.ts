@@ -11,6 +11,8 @@ import {
     PPQN,
     WavFile
 } from "@opendaw/lib-dsp"
+import {isDefined} from "@opendaw/lib-std"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {AudioSendRouting, TransientPlayMode, VoicingMode} from "@opendaw/studio-enums"
 import {ScriptHostProtocol} from "./ScriptHostProtocol"
 import {ScriptExecutionContext} from "./ScriptExecutionProtocol"
@@ -39,6 +41,7 @@ export class ScriptRunner {
     }
 
     async evaluate(jsCode: string, context: ScriptExecutionContext): Promise<unknown> {
+        if (isDefined(context.catalogue)) {PluginCatalogue.install(JSON.parse(context.catalogue))}
         await PluginScriptLoader.install(context.plugins ?? [])
         Object.assign(globalThis, ScriptGlobals.create(this.#api, context))
         // Runs as a function body, not a module, so a script may `return` early

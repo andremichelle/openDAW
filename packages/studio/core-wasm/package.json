@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core-wasm",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -41,9 +41,9 @@
     "@opendaw/lib-std": "^0.0.90",
     "@opendaw/lib-wasm-worker": "^0.0.2",
     "@opendaw/nam-wasm": "^1.2.0",
-    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-adapters": "^0.6.0",
     "@opendaw/studio-boxes": "^0.0.126",
-    "@opendaw/studio-core": "^0.4.1"
+    "@opendaw/studio-core": "^0.5.0"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

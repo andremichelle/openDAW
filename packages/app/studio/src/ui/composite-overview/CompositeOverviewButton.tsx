@@ -2,7 +2,7 @@ import {DefaultObservableValue, Lifecycle, UUID} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {CompositeCell, DeviceBoxAdapter, IndexedBoxAdapter, IndexedBoxAdapterCollection} from "@opendaw/studio-adapters"
-import {Button} from "@/ui/components/Button"
+import {Button} from "@opendaw/plugin-ui"
 import {IconCartridge} from "@/ui/components/Icon"
 import {StudioService} from "@/service/StudioService"
 

@@ -1,12 +1,11 @@
-import {Func, isDefined, Maybe, panic, unitValue} from "@opendaw/lib-std"
+import {Func, isDefined, Maybe, panic, RuntimeNotifier, tryCatch, unitValue} from "@opendaw/lib-std"
 import {Box, BoxGraph, Field, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO, BoxVisitor, ModulationBox} from "@opendaw/studio-boxes"
 import {PluginScriptModules} from "./PluginScriptContext"
 import {migrateAutomation} from "../migration/MigrateAutomation"
 import {PluginBoxes} from "./PluginBoxes"
 
-// What a plugin's migration works through: the fields of its boxes by name, deprecated ones included, which it reads
-// and clears with writeDeprecated (plans/opendaw-plugins.md, decision 16)
+// the fields of its boxes by name, deprecated ones included, which it reads and clears with writeDeprecated
 export interface PluginMigrationContext {
     // by a path of names ("lowPass.order" in a nested object)
     field(box: SchemaBox, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
@@ -19,8 +18,7 @@ export interface PluginMigrationContext {
 // a plugin's migrate.js: called for every box of the plugin's types in a graph that was decoded
 export type PluginMigrationModule = { readonly default: (context: PluginMigrationContext, box: SchemaBox) => void }
 
-// The migrations of the loaded plugins, run on their older boxes where boxes enter: a decoded project, a preset.
-// A migration touches only its plugin's boxes, gives the same result everywhere and is safe to run twice.
+// a migration touches only its plugin's boxes, gives the same result everywhere and is safe to run twice
 export namespace PluginMigrations {
     // the libraries a plugin's migrate.js gets from the host instead of bundling them, those of its script module
     export const Shared: ReadonlyArray<string> = PluginScriptModules.Shared
@@ -57,11 +55,18 @@ export namespace PluginMigrations {
         const boxes = graph.boxes().filter((box): box is SchemaBox => box instanceof SchemaBox && modules.has(box.name))
         if (boxes.length === 0) {return}
         const context = contextOf(graph)
+        const failed: Set<string> = new Set()
         graph.beginTransaction()
         boxes.forEach(box => {
             const module = modules.get(box.name)
-            if (isDefined(module)) {module.default(context, box)}
+            if (!isDefined(module)) {return}
+            const migrated = tryCatch(() => module.default(context, box))
+            if (migrated.status === "failure") {
+                console.error(`The migration of ${box.name} failed, the box may be migrated in part`, migrated.error)
+                failed.add(box.name)
+            }
         })
         graph.endTransaction()
+        failed.forEach(name => RuntimeNotifier.notify({message: `${name} could not be updated to this version and may sound different`}))
     }
 }

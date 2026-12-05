@@ -83,7 +83,7 @@ export namespace WasmEngine {
     export const install = (urls: WasmEngineUrls): void => {
         config.wrap(urls)
         const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
-        jobWorkers.wrap(new JobWorkers(urls.wasmUrl, jobWorkerUrl, PluginPackages.workerUrl))
+        jobWorkers.wrap(new JobWorkers(jobWorkerUrl, PluginPackages.workerUrl))
         PluginLoader.addStep(async ({manifest: {boxType, module}, url}) => {
             const response = await fetch(url(module))
             if (!response.ok) {throw new Error(`Could not load '${url(module)}' (${response.status} ${response.statusText})`)}
@@ -153,8 +153,7 @@ export namespace WasmEngine {
                     dispatcher.dispatchAndForget(this.registerSchemas, schemas)
                 }
             })
-        // every box schema reaches the engine before the first box of its type: the known ones ahead of the full
-        // dump, a later one when it is registered (on the same ordered channel as the updates)
+        // every box schema reaches the engine before the first box of its type
         const encode = (schema: BoxSchema<PointerTypes>): ArrayBuffer => new Uint8Array(SchemaEncoding.encode(schema)).slice().buffer
         sender.registerSchemas(SchemaRegistry.engineSchemas().map(encode))
         const schemas = SchemaRegistry.subscribe(schema => sender.registerSchemas([encode(schema)]))

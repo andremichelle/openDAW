@@ -6,11 +6,11 @@ if (localStorage.getItem("opendaw-suppress-unload-guard") !== null) {
     window.addEventListener("beforeunload", event => event.stopImmediatePropagation(), {capture: true})
 }
 import {App} from "@/ui/App.tsx"
-import {EmptyExec, isDefined, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {EmptyExec, Errors, isDefined, isInstanceOf, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
 import {SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
-import {PluginEditorModules} from "@/ui/devices/PluginEditorModules"
+import {PluginEditorModules} from "@/ui/plugins/PluginEditorModules"
 import {installCursors} from "@/ui/Cursors.ts"
 import {BuildInfo} from "./BuildInfo"
 import {Surface} from "@/ui/surface/Surface.tsx"
@@ -114,9 +114,22 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}],
         jobWorkerUrl: JobWorkerUrl
     })
-    PluginPackages.serveUnpacked(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href)
-    PluginLoader.addStep(({manifest: {editor}, url}) => isDefined(editor)
-        ? PluginEditorModules.load(url(editor)).then(EmptyExec)
+    const plugins = await Promises.tryCatch(PluginPackages.serve(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href))
+    if (plugins.status === "rejected") {
+        const unreachable = isInstanceOf(plugins.error, Errors.Warning)
+        console.error(plugins.error)
+        document.querySelector("#preloader")?.remove()
+        Dialogs.info({
+            headline: "Devices Unavailable",
+            message: unreachable
+                ? "openDAW could not load its devices. This is usually a temporary network issue, please reload the page."
+                : `openDAW could not read its devices (${Errors.toString(plugins.error)}). Please report this issue.`
+        }).finally()
+        return
+    }
+    // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
+    PluginLoader.addStep(({manifest: {editor}, url}) => isDefined(editor) && !StudioPreferences.settings.debug["plugin-editors-in-frames"]
+        ? PluginEditorModules.load(url(editor)).then(EmptyExec, error => console.warn(`Editor ${editor} could not preload`, error))
         : Promise.resolve())
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()

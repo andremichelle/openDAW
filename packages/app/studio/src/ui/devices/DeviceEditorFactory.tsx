@@ -1,6 +1,6 @@
 import {PlaceholderDeviceEditor} from "@/ui/devices/PlaceholderDeviceEditor.tsx"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
-import {PluginEditors} from "@/ui/devices/PluginEditors"
+import {PluginEditors} from "@/ui/plugins/PluginEditors"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {
     ApparatDeviceBox,

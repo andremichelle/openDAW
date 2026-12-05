@@ -7,6 +7,7 @@ export type ScriptExecutionContext = {
     sampleRate: number, baseFrequency: number
     // the script modules of the plugins the script names and of those in the project (plans/opendaw-plugins.md, decision 15)
     plugins?: ReadonlyArray<PluginScriptRef>
+    catalogue?: string // the served plugin catalogue as JSON
 }
 
 export interface ScriptExecutionProtocol {

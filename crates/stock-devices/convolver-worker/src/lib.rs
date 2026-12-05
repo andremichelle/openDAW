@@ -36,8 +36,10 @@ pub fn transform_into(input: &[u8], output: &mut [f32]) -> i32 {
         FORMAT_I16 => 2,
         _ => return BAD_INPUT
     };
+    let expected = frames.checked_mul(size).and_then(|bytes| bytes.checked_mul(channels as usize))
+        .and_then(|bytes| bytes.checked_add(HEADER_WORDS * 4));
     if version != VERSION || !(1..=2).contains(&channels) || !(ratio > 0.0 && ratio.is_finite())
-        || input.len() != HEADER_WORDS * 4 + frames * size * channels as usize {return BAD_INPUT;}
+        || expected != Some(input.len()) {return BAD_INPUT;}
     if output.len() < IR_FLOATS {return TOO_SMALL;}
     let (stereo, right) = (channels == 2, if channels == 2 { 1 } else { 0 });
     let convolver = convolver();
@@ -66,4 +68,22 @@ pub extern "C" fn transform(input: *const u8, length: usize, output: *mut u8, ca
     let output = unsafe { core::slice::from_raw_parts_mut(output.cast::<f32>(), capacity / 4) };
     let written = transform_into(input, output);
     if written < 0 { written } else { written * 4 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_a_header_whose_length_overflows() {
+        let mut input = vec![0u32; HEADER_WORDS];
+        input[0] = VERSION;
+        input[1] = u32::MAX;
+        input[2] = 2;
+        input[3] = FORMAT_F32;
+        input[6] = 1.0f32.to_bits();
+        let bytes = unsafe { core::slice::from_raw_parts(input.as_ptr().cast::<u8>(), HEADER_WORDS * 4) };
+        let mut output = vec![0.0f32; 1];
+        assert_eq!(transform_into(bytes, &mut output), BAD_INPUT);
+    }
 }

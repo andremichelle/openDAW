@@ -241,7 +241,6 @@ const propose = (): void => {
     })
 }
 propose()
-// the script name and doc of every own field, read from the old script facade and the API it implements
 // the common device fields, the script API documents them on its device interfaces
 const COMMON_FIELDS: ReadonlySet<string> = new Set(["host", "index", "label", "enabled", "minimized", "icon"])
 const proposeScript = (): void => {

@@ -358,8 +358,7 @@ export class YSync<T> implements Terminable {
         return this.#unknownTypes(batch).filter(name => !this.#attempted.has(name))
     }
 
-    // resolves the types of the held batches, then applies them in order, a later batch may bring new types again.
-    // A type is tried once: if it still cannot be built, its batch applies and the reconcile path handles the box.
+    // a type is tried once, if it still cannot be built its batch applies and the reconcile path handles the box
     #drain(): void {
         this.#resolving = true
         const unknown = Array.from(new Set(this.#held.flatMap(batch => this.#unattempted(batch))))
@@ -370,13 +369,17 @@ export class YSync<T> implements Terminable {
             .catch((reason: unknown) => console.warn("[YSync] box types did not resolve", reason))
             .then(() => {
                 this.#resolving = false
+                const failures: Array<unknown> = []
                 while (this.#held.length > 0) {
                     if (this.#unattempted(this.#held[0]).length > 0) {
                         this.#drain()
-                        return
+                        break
                     }
-                    this.#applyBatch(asDefined(this.#held.shift()))
+                    const applied = tryCatch(() => this.#applyBatch(asDefined(this.#held.shift())))
+                    if (applied.status === "failure") {failures.push(applied.error)}
                 }
+                failures.slice(1).forEach(failure => console.error("[YSync] a held batch failed", failure))
+                if (failures.length > 0) {throw failures[0]}
             })
     }
 

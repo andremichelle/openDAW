@@ -70,8 +70,7 @@ const typeOf = (field: Json): string | undefined => {
     }
 }
 
-// a plugin with a script module or with nested objects brings its declarations (script/script.d.ts), they replace the
-// generated ones
+// declarations (script/script.d.ts) replace the generated ones
 export type PluginFiles = { readonly manifest: unknown, readonly schema: unknown, readonly declarations?: string }
 
 // every stock plugin with a schema: its manifest and its schema
@@ -121,8 +120,7 @@ const numberTypesIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> => [
 const sideChainIn = (texts: ReadonlyArray<string>): ReadonlyArray<string> =>
     ["AnyGroove", "Sample", "SideChainSource", "SoundfontFile"].filter(name => texts.some(text => new RegExp(`\\b${name}\\b`).test(text)))
 
-// the typed facades of the stock plugins of a kind: the generic facade binds the fields at runtime, each class only
-// states the types its declaration promises, a plugin with a script module takes every declared member
+// a plugin with a script module takes every declared member
 export const renderPluginImpls = (files: ReadonlyArray<PluginFiles> = readPlugins(), kind: string = "audio-effect"): string => {
     const {impl, impls, union, noun, suffix, box, unit} = KINDS[kind]
     const plugins = pluginsOf(files).filter(({manifest}) => manifest.kind === kind)

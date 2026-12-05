@@ -17,6 +17,7 @@
 * `@opendaw/studio-adapters`
 * `@opendaw/studio-core`
 * `@opendaw/studio-core-wasm`
+* `@opendaw/stock-plugins`
 
 ## WASM engine
 
@@ -43,6 +44,24 @@ With a bundler that resolves package assets (e.g. vite), the two module URLs can
 package: `import wasmProcessorUrl from "@opendaw/studio-core-wasm/wasm-processor.js?url"`. The engine is
 enabled by default; `WasmEngine.setEnabled(false)` persists an opt-out to the TypeScript engine. Offline
 renders (mixdown, stems, freeze) follow automatically via `OfflineEngineRenderer`.
+
+## Stock plugins
+
+The stock devices are plugins. `@opendaw/stock-plugins` ships them as files in `dist/plugins`: every plugin's
+DSP module, editor and workers in a folder of its own, and `catalogue.json`, which lists them with their box
+types. Serve that folder from your host and hand its url to `PluginPackages.serve` before the engine starts and
+before any project is created or loaded:
+
+```ts
+import {PluginPackages} from "@opendaw/studio-core"
+
+await PluginPackages.serve("/opendaw-plugins")
+```
+
+It reads `catalogue.json` and registers the box types, the files load when a project needs them. Serve
+`node_modules/@opendaw/stock-plugins/dist/plugins` as a whole and copy it again when you update the SDK, the catalogue
+and the files come from the same build. A worker of your own that decodes projects installs the catalogue too: send
+it `PluginCatalogue.json()` and call `PluginCatalogue.install(JSON.parse(json))` there.
 
 ## Latency calibration
 

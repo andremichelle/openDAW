@@ -24,7 +24,7 @@
     "@opendaw/lib-jsx": "^0.0.99",
     "@opendaw/lib-std": "^0.0.90",
     "@opendaw/plugin-ui": "^0.0.1",
-    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-adapters": "^0.6.0",
     "@opendaw/studio-enums": "^0.1.16"
   },
   "devDependencies": {

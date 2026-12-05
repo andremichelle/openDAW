@@ -38,7 +38,7 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
-import {PluginActions} from "@/ui/devices/PluginActions"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import type {StudioService} from "@/service/StudioService"
 
 export type PresetCategoryKey = "instrument" | "audio-effect" | "midi-effect"

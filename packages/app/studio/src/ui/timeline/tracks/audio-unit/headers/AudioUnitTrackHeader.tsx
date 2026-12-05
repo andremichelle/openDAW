@@ -19,7 +19,7 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {createHoverEditSwitch, isDeviceDrag} from "./HoverEditSwitch"
-import {PluginActions} from "@/ui/devices/PluginActions"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 
 type Construct = {

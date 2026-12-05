@@ -58,16 +58,14 @@ export namespace FrameProtocol {
         }>>
     }
 
-    // what the studio knows of the unit, sent again when it changes
-    // `automated` names the parameters with an automation track by key, `padKey` the Playfield pad the device sits in
+    // `automated` names the parameters with an automation track by key, `padKey` the Playfield pad of the device
     export type Unit = {
         readonly type: "unit", readonly noteNames: ReadonlyArray<Optional<string>>, readonly hasNotesTrack: boolean,
         readonly selectedNotes: Optional<PluginEditorContext.Notes>, readonly automated: ReadonlyArray<string>,
         readonly padKey: Optional<int>
     }
 
-    // the groove pointers of the plugin's boxes by address: the groove's name and the menu choosing it, `action` marks
-    // an entry the studio triggers when the frame names its index path
+    // `action` marks an entry the studio triggers when the frame names its index path
     export type Groove = { readonly key: string, readonly name: string, readonly entries: ReadonlyArray<MenuData> }
 
     // a sidechain pointer's label and the sources it can listen to, `address` the output a source refers to
@@ -95,8 +93,7 @@ export namespace FrameProtocol {
     export type GrooveEditorMenu = "chooser" | "type" | "duration" | "members"
     export type GrooveStackAction = "remove" | "reveal" | "move"
     export type GrooveMenu = { readonly label: string, readonly menu: ReadonlyArray<MenuData> }
-    // a groove editor: the chooser and how many pointers share the groove, then the groove's settings (`id` changes with
-    // the groove and its type), its curve as `warp` sampled over one cell, normalised
+    // `id` changes with the groove and its type, `warp` is the curve sampled over one cell, normalised
     export type GrooveEditor = {
         readonly chooser: GrooveMenu, readonly shared: int
         readonly groove: Optional<{
@@ -216,8 +213,7 @@ export namespace FrameProtocol {
         | { readonly type: "audio-file" } & AudioFile
         | { readonly type: "audio-file-state", readonly key: string, readonly state: PluginEditorContext.AudioFileState }
 
-    // `positions` names the parameters a pattern change sets at a later position (the next bar), by key
-    // `samples` the audio files the edit uses (made when missing), `releases` those that go when nothing points at them
+    // `positions` sets parameters at a later position (the next bar) by key, `releases` go when nothing points at them
     export type Transaction = {
         readonly type: "transaction", readonly tasks: FrameTasks, readonly mark: boolean,
         readonly positions: ReadonlyArray<{ readonly key: string, readonly position: number }>,

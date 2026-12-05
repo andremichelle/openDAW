@@ -22,7 +22,7 @@ import {
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFactory, DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
 
 export namespace EffectFactories {
@@ -31,45 +31,44 @@ export namespace EffectFactories {
     const MID_SIDE_ENTRY_COUNT = 2
     const FREQUENCY_SPLIT_ENTRY_COUNT = 4
 
-    export const Arpeggio: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Arpeggio"),
+    const stockEffect = (key: string, rest: Omit<EffectFactory, keyof DeviceFactory>): EffectFactory =>
+        PluginCatalogue.stockFactory(key, rest)
+
+    export const Arpeggio: EffectFactory = stockEffect("Arpeggio", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ArpeggioDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", hostField, index, "Arpeggio", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const NoteFilter: EffectFactory = {
-        ...PluginCatalogue.factoryOf("NoteFilter"),
+    export const NoteFilter: EffectFactory = stockEffect("NoteFilter", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "NoteFilterDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "NoteFilterDeviceBox", hostField, index, "Filter", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const ScaleMatrix: EffectFactory = {
-        ...PluginCatalogue.factoryOf("ScaleMatrix"),
+    export const ScaleMatrix: EffectFactory = stockEffect("ScaleMatrix", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ScaleMatrixDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ScaleMatrixDeviceBox", hostField, index, "Scale Matrix", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const ChordKeys: EffectFactory = {
-        ...PluginCatalogue.factoryOf("ChordKeys"),
+    export const ChordKeys: EffectFactory = stockEffect("ChordKeys", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ChordKeysDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ChordKeysDeviceBox", hostField, index, "Chord Keys", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
     // the lowest pad of the Playfield the effect plays into, key 60 into any other instrument
     const firstNote = (host: Field): int => {
@@ -81,8 +80,7 @@ export namespace EffectFactories {
         return keys.length > 0 ? Math.min(...keys) : 60
     }
 
-    export const Euclid: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Euclid"),
+    export const Euclid: EffectFactory = stockEffect("Euclid", {
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -97,40 +95,36 @@ export namespace EffectFactories {
             })
             return device
         }
-    }
+    })
 
-    export const Pitch: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Pitch"),
+    export const Pitch: EffectFactory = stockEffect("Pitch", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "PitchDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "PitchDeviceBox", hostField, index, "Pitch", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Velocity: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Velocity"),
+    export const Velocity: EffectFactory = stockEffect("Velocity", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "VelocityDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "VelocityDeviceBox", hostField, index, "Velocity", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Zeitgeist: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Zeitgeist"),
+    export const Zeitgeist: EffectFactory = stockEffect("Zeitgeist", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ZeitgeistDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ZeitgeistDeviceBox", hostField, index, "Zeitgeist", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Spielwerk: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Spielwerk"),
+    export const Spielwerk: EffectFactory = stockEffect("Spielwerk", {
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -141,177 +135,160 @@ export namespace EffectFactories {
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })
-    }
+    })
 
-    export const StereoTool: EffectFactory = {
-        ...PluginCatalogue.factoryOf("StereoTool"),
+    export const StereoTool: EffectFactory = stockEffect("StereoTool", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "StereoToolDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "StereoToolDeviceBox", hostField, index, "Stereo Tool", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Delay: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Delay"),
+    export const Delay: EffectFactory = stockEffect("Delay", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "DelayDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", hostField, index, "Delay", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Convolver: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Convolver"),
+    export const Convolver: EffectFactory = stockEffect("Convolver", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "ConvolverDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ConvolverDeviceBox", hostField, index, "Convolver", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const DattorroReverb: EffectFactory = {
-        ...PluginCatalogue.factoryOf("DattorroReverb"),
+    export const DattorroReverb: EffectFactory = stockEffect("DattorroReverb", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "DattorroReverbDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", hostField, index, "Dattorro Reverb", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Maximizer: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Maximizer"),
+    export const Maximizer: EffectFactory = stockEffect("Maximizer", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "MaximizerDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", hostField, index, "Maximizer", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Compressor: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Compressor"),
+    export const Compressor: EffectFactory = stockEffect("Compressor", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CompressorDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "CompressorDeviceBox", hostField, index, "Compressor", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Gate: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Gate"),
+    export const Gate: EffectFactory = stockEffect("Gate", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "GateDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", hostField, index, "Gate", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Reverb: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Reverb"),
+    export const Reverb: EffectFactory = stockEffect("Reverb", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "ReverbDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "ReverbDeviceBox", hostField, index, "Reverb", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Tuner: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Tuner"),
+    export const Tuner: EffectFactory = stockEffect("Tuner", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "TunerDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "TunerDeviceBox", hostField, index, "Tuner", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Autotune: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Autotune"),
+    export const Autotune: EffectFactory = stockEffect("Autotune", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "AutotuneDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "AutotuneDeviceBox", hostField, index, "Autotune", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Crusher: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Crusher"),
+    export const Crusher: EffectFactory = stockEffect("Crusher", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CrusherDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "CrusherDeviceBox", hostField, index, "Crusher", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Corrode: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Corrode"),
+    export const Corrode: EffectFactory = stockEffect("Corrode", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CorrodeDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "CorrodeDeviceBox", hostField, index, "Corrode", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Fold: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Fold"),
+    export const Fold: EffectFactory = stockEffect("Fold", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "FoldDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", hostField, index, "Fold", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Waveshaper: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Waveshaper"),
+    export const Waveshaper: EffectFactory = stockEffect("Waveshaper", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "WaveshaperDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "WaveshaperDeviceBox", hostField, index, "Waveshaper", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Tidal: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Tidal"),
+    export const Tidal: EffectFactory = stockEffect("Tidal", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "TidalDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "TidalDeviceBox", hostField, index, "Tidal", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Revamp: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Revamp"),
+    export const Revamp: EffectFactory = stockEffect("Revamp", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "RevampDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", hostField, index, "Revamp", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const NeuralAmp: EffectFactory = {
-        ...PluginCatalogue.factoryOf("NeuralAmp"),
+    export const NeuralAmp: EffectFactory = stockEffect("NeuralAmp", {
         separatorBefore: false,
         external: true,
         type: "audio",
         boxName: "NeuralAmpDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", hostField, index, "Tone3000", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
     export const Wclap: EffectFactory = {
         defaultName: "WebCLAP",
@@ -349,18 +326,16 @@ export namespace EffectFactories {
             })
     }
 
-    export const Vocoder: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Vocoder"),
+    export const Vocoder: EffectFactory = stockEffect("Vocoder", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "VocoderDeviceBox",
         create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
             PluginDevices.createStockEffect(boxGraph, "VocoderDeviceBox", hostField, index, "Vocoder", {groove: rootBoxAdapter.groove.box})
-    }
+    })
 
-    export const Werkstatt: EffectFactory = {
-        ...PluginCatalogue.factoryOf("Werkstatt"),
+    export const Werkstatt: EffectFactory = stockEffect("Werkstatt", {
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -371,7 +346,7 @@ export namespace EffectFactories {
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })
-    }
+    })
 
     export const Sink: EffectFactory = {
         defaultName: "Sink",

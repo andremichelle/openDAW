@@ -16,8 +16,7 @@ type Kind = { readonly entry: "script" | "migrate", readonly folder: string, rea
 const ScriptKind: Kind = {entry: "script", folder: "script", suffix: "Script"}
 const MigrateKind: Kind = {entry: "migrate", folder: "migrate", suffix: "Migrate"}
 
-// every stock plugin naming a module of `kind`: <folder>/<Key><Suffix>.ts becomes <outDir>/<id>/<file>, its shared
-// libraries stay imports the host fills (plans/opendaw-plugin-euclid.md, step 3), returns the files written
+// <folder>/<Key><Suffix>.ts becomes <outDir>/<id>/<file>, shared libraries stay imports the host fills
 const buildModules = async (kind: Kind, outDir: string, stockDevices: string): Promise<ReadonlyArray<string>> => {
     const plugins: ReadonlyArray<{ folder: string, manifest: Manifest, file: string }> = readdirSync(stockDevices)
         .map(crate => path.join(stockDevices, crate))

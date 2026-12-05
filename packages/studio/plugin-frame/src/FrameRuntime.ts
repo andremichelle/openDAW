@@ -22,8 +22,6 @@ const isEditor = (value: unknown): value is Editor =>
 const isHostMessage = (value: unknown): value is FrameProtocol.HostMessage =>
     typeof value === "object" && isDefined(value) && typeof Reflect.get(value, "type") === "string"
 
-// The runtime of a plugin editor in a sandboxed frame: waits for the studio's port, builds the replica and the context,
-// loads the editor and reports its size
 export namespace FrameRuntime {
     const shared: ReadonlyMap<string, object> = new Map<string, object>([
         ["@opendaw/lib-std", LibStd], ["@opendaw/lib-jsx", LibJsx], ["@opendaw/lib-dom", LibDom], ["@opendaw/plugin-ui", PluginUi]

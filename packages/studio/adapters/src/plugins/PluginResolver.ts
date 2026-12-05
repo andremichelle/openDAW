@@ -4,15 +4,11 @@ import {BoxIO, DeviceBaseSchemas, ParameterPointerRules} from "@opendaw/studio-b
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginCatalogue} from "./PluginCatalogue"
 
-// Before a serialized graph is decoded, every box type it holds must be known: a generated class, a registered schema
-// or a placeholder. A box type name says which plugin it belongs to: a stock name through the catalogue, every other
-// name carries its plugin id (`<plugin id>:<box name>`). The kind of a device comes from the slot its host pointer sits
-// in. A plugin that loads registers its schemas, a missing one becomes a placeholder of its kind
-// (plans/opendaw-plugins.md, decision 13).
+// a box type name says its plugin: a stock name through the catalogue, any other as `<plugin id>:<box name>`
 export namespace PluginResolver {
     export type Kind = "instrument" | "audio-effect" | "midi-effect"
-    // a plugin box type: the plugin it belongs to ("" when its name does not say) and the kind of device it is
-    export type Ref = { readonly boxType: string, readonly pluginId: string, readonly kind: Kind }
+    // "" as pluginId when the name does not say, kind "box" for one of the plugin's other boxes
+    export type Ref = { readonly boxType: string, readonly pluginId: string, readonly kind: Kind | "box" }
     // the plugin's box schemas, None when it cannot be loaded
     export type Load = (ref: Ref) => Promise<Option<ReadonlyArray<BoxSchema<PointerTypes>>>>
 
@@ -38,6 +34,7 @@ export namespace PluginResolver {
 
     // the base fields of the kind under the missing box type's name
     export const placeholderSchema = (ref: Ref): BoxSchema<Pointers> => {
+        if (ref.kind === "box") {return {type: "box", class: {name: ref.boxType, fields: {}}}}
         const base: BoxSchema<Pointers> = DeviceBaseSchemas[ref.kind]
         return {...base, class: {...base.class, name: ref.boxType}}
     }
@@ -70,16 +67,16 @@ export namespace PluginResolver {
     export const unknownTypes = (names: Iterable<string>): ReadonlyArray<string> =>
         Array.from(new Set(names)).filter(name => !isGenerated(name) && SchemaRegistry.find(name).isEmpty())
 
-    // the plugin and the kind of each unknown box type: a stock type from the catalogue, any other from its name and
-    // the kind its host slot gives
+    // a box of a named plugin without a host slot is one of its other boxes
     const refsFor = (unknown: ReadonlyArray<string>, kindOf: Func<string, Option<Kind>>): ReadonlyArray<Ref> =>
         unknown.map(boxType => {
             const stock = refOf(boxType)
             if (stock.nonEmpty()) {return stock.unwrap()}
-            const kind = kindOf(boxType)
-            return kind.nonEmpty()
-                ? {boxType, pluginId: pluginIdOf(boxType), kind: kind.unwrap()}
-                : panic(`No plugin is known for box type '${boxType}'`)
+            const pluginId = pluginIdOf(boxType)
+            return kindOf(boxType).match<Ref>({
+                some: kind => ({boxType, pluginId, kind}),
+                none: () => pluginId === "" ? panic(`No plugin is known for box type '${boxType}'`) : {boxType, pluginId, kind: "box"}
+            })
         })
 
     const unknownRefs = (arrayBuffer: ArrayBufferLike): ReadonlyArray<Ref> => {
@@ -115,7 +112,11 @@ export namespace PluginResolver {
             const schemas = pluginId === "" ? Option.None : await load(pluginTypes[0])
             if (schemas.nonEmpty()) {
                 schemas.unwrap().forEach(schema => SchemaRegistry.register(schema))
-                pluginTypes.forEach(ref => resolved.set(ref.boxType, ref))
+                pluginTypes.forEach(ref => {
+                    if (SchemaRegistry.find(ref.boxType).nonEmpty()) {return resolved.set(ref.boxType, ref)}
+                    registerPlaceholder(ref)
+                    missing.push(ref)
+                })
             } else {
                 pluginTypes.forEach(ref => {
                     registerPlaceholder(ref)

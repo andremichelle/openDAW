@@ -63,8 +63,7 @@ export interface DefaultFactory {
     }): HTMLElement
     // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
     parameterDropDown(parameter: Parameter<number>, names: ReadonlyArray<string>): HTMLElement
-    // a menu choosing the string field's (or model's) value from `values`, shown by `label`, framed unless told not or
-    // coloured by `color` and `activeColor`
+    // framed unless told not
     dropDown(field: Value<string> | MutableObservableValue<string>, values: ReadonlyArray<string>,
              options?: {
                  readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
@@ -73,7 +72,6 @@ export interface DefaultFactory {
     canvas(paint: Procedure<Canvas>): Display
     // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
     icon(name: string): HTMLElement
-    // a parameter's framed value to drag, centred, without value flyout, with its automation menu unless told not
     // a boolean's label toggles on click, `menu` names a number's values to choose from
     parameterLabel(parameter: Parameter<number> | Parameter<boolean>, options?: {
         readonly align?: "center" | "end"
@@ -87,8 +85,7 @@ export interface DefaultFactory {
     // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
     valueLabel(spec: PluginEditorContext.ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
     choiceLabel(spec: PluginEditorContext.ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
-    // typed values are clamped to `min` and `max` or passed through `guard`, `maxChars` sets its width, `strings`
-    // shows and reads them (a pattern from 1)
+    // `strings` shows and reads the value (a pattern from 1)
     numberInput(target: Value<number> | Parameter<number> | MutableObservableValue<number>,
                 options?: {
                     readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
@@ -110,8 +107,7 @@ export interface DefaultFactory {
                  // a class of the plugin's stylesheet on the checkbox
                  readonly className?: string
              }): HTMLElement
-    // the house framed button with text or an icon, `onClick` makes its own edit (context.edit)
-    // with `framed: false` and an element as content a plain house button (the Sampler's Editor button)
+    // `framed: false` with an element as content is a plain house button (the Sampler's Editor button)
     button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
            options?: {
                readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors, readonly tooltip?: string
@@ -124,9 +120,7 @@ export interface DefaultFactory {
     column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
     // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
     sidechainButton(pointer: Pointer): HTMLElement
-    // `colored: false` leaves the colours to the plugin's stylesheet, `pointer` shows the pointer cursor
-    // `tinyTriangle` marks it a menu, `color`, `activeColor` and `tooltip` replace the house colours, `stretch` fills
-    // its cell
+    // `colored: false` leaves the colours to the plugin's stylesheet
     menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
                options?: {
                    readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean

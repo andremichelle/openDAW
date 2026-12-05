@@ -3,6 +3,7 @@ import * as path from "node:path"
 
 export default defineConfig({
     test: {
+        setupFiles: ["vitest.setup.ts"],
         globals: true,
         environment: "jsdom"
     },

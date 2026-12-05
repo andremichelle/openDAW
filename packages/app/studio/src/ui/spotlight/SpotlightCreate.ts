@@ -15,7 +15,7 @@ import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
-import {PluginActions} from "@/ui/devices/PluginActions"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
 
 export namespace SpotlightCreate {

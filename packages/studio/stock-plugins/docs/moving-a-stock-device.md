@@ -49,8 +49,8 @@ crates/stock-devices/device-<name>/
    stock device with a `schema.json` (`scripts/dsp.ts`, the engine's flags), the engine fetches it through
    `PluginPackages`. A worker the device uses is listed in `workers` and built the same way.
 7. **Build.** `npm run build -w @opendaw/stock-plugins` writes `dist/plugins/<id>/` (module, editor.js, types.d.ts)
-   and `dist/odplug/<id>-<version>.odplug`. Nothing else is registered by hand: the catalogue (`StockPlugins.ts`), the
-   docs, the types and the package come from the folder.
+   and `dist/odplug/<id>-<version>.odplug`. Nothing else is registered by hand: the catalogue
+   (`dist/plugins/catalogue.json`, which the studio serves), the docs, the types and the package come from the folder.
 
 ## A device with its own boxes (Euclid)
 

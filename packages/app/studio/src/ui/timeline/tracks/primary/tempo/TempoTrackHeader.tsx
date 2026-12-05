@@ -4,12 +4,10 @@ import {clamp, Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
 import {bpm} from "@opendaw/lib-dsp"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {Button} from "@/ui/components/Button"
+import {Button, Checkbox, NumberInput} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {TempoRange} from "@opendaw/studio-adapters"
-import {Checkbox} from "@/ui/components/Checkbox"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper"
 
 const className = Html.adoptStyleSheet(css, "TempoTrackHeader")

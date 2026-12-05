@@ -18,8 +18,7 @@ import {MIDIOutputDeviceBoxAdapter} from "@opendaw/studio-adapters"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {MIDIOutputBox, RootBox} from "@opendaw/studio-boxes"
 import {Html} from "@opendaw/lib-dom"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox, NumberInput} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 const className = Html.adoptStyleSheet(css, "DeviceSelector")

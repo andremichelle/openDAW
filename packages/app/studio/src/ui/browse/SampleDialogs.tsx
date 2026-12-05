@@ -20,11 +20,9 @@ import {
 import {bpm} from "@opendaw/lib-dsp"
 import {Promises} from "@opendaw/lib-runtime"
 import {SampleStorage} from "@opendaw/studio-core"
-import {Button} from "@/ui/components/Button"
+import {Button, FlexSpacer, NumberInput} from "@opendaw/plugin-ui"
 import {TextInput} from "@/ui/components/TextInput"
-import {NumberInput} from "@/ui/components/NumberInput"
 import {Html} from "@opendaw/lib-dom"
-import {FlexSpacer} from "@/ui/components/FlexSpacer"
 
 const className = Html.adoptStyleSheet(css, "SampleDialog")
 

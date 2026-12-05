@@ -11,10 +11,9 @@ import {ScriptBridges, ScriptEngine} from "../../src/script-bridge"
 import {NamBridges} from "../../src/nam-bridge"
 import {WclapBridges, WclapHostCallbacks} from "../../src/wclap/wclap-bridge"
 import {linkDevice, registerComposite, registerEffectComposite} from "../../src/device-linker"
-import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS, PLUGIN_DEVICES} from "../../src/engine-modules"
+import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS, pluginDevices} from "../../src/engine-modules"
 import {EngineExports, withUnsignedPointers} from "../../src/engine-exports"
 import {JobBridges} from "../../src/job-bridge"
-import {workerModuleUrl} from "../../src/job-workers"
 import {WasmProtocol, WasmRuntime} from "@opendaw/lib-wasm-worker"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 
@@ -36,7 +35,7 @@ export const PLUGINS_DIST = path.resolve(__dirname, "../../../stock-plugins/dist
 // every device module as an absolute file: this package's build and the stock plugins' build
 export const DEVICE_FILES: ReadonlyArray<{file: string, boxType: string}> = [
     ...DEVICE_URLS.map(({url, boxType}) => ({file: path.join(DIST, url.slice(1)), boxType})),
-    ...PLUGIN_DEVICES.map(({url, boxType}) => ({file: path.join(PLUGINS_DIST, url.slice(1)), boxType}))
+    ...pluginDevices().map(({url, boxType}) => ({file: path.join(PLUGINS_DIST, url.slice(1)), boxType}))
 ]
 
 // a device module's file by its name (`device_fold.wasm`), wherever it is built
@@ -103,8 +102,8 @@ export const loadFullEngine = async (sampleRate = 48000,
     // a plugin worker in this thread: the worker module from dist runs in a WasmRuntime behind a channel
     const jobBridges: JobBridges = new JobBridges(memory, (boxType, index) => {
         // a stock plugin with a schema brings its workers in its own folder, as its package serves them
-        const url = workerModuleUrl(DIST, boxType, index, (plugin, at) => PluginCatalogue.byBoxType(plugin)
-            .mapOr(({id, schema, workers}) => isDefined(schema) && isDefined(workers?.[at]) ? path.join(PLUGINS_DIST, id, workers[at]) : null, null))
+        const url = PluginCatalogue.byBoxType(boxType).mapOr(({id, schema, workers}) =>
+            isDefined(schema) && isDefined(workers?.[index]) ? path.join(PLUGINS_DIST, id, workers[index]) : null, null)
         if (url === null) {
             setTimeout(() => jobBridges.failed(boxType, index, "the plugin has no such worker"))
             return

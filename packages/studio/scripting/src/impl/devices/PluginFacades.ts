@@ -28,8 +28,7 @@ export namespace PluginFacades {
     // an instrument sits alone in its host, a field "index" is its own (openDrum Perc's FM index)
     const InstrumentCommon: ReadonlySet<string> = new Set(["host", "label", "icon", "enabled", "minimized"])
 
-    // every own primitive field of the plugin's device box by its script name, a string field with values takes
-    // only those
+    // a string field with values takes only those
     export const bindFields = (context: Context, target: object, box: DeviceSchemaBox): void => {
         const COMMON = box instanceof InstrumentDeviceSchemaBox ? InstrumentCommon : EffectCommon
         const record = box.record()

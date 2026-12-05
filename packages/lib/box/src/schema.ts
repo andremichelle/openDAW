@@ -60,14 +60,12 @@ export type ParameterSchema = {
     readonly off?: int // the value shown and typed as "Off"
     readonly offset?: int // added to an integer to show it (1 shows 0 as "1")
     readonly range?: { readonly min: int, readonly max: int } // the knob's range of an integer without one ("any")
-    // "frequency": Hz below 1 kHz, kHz above; "bipolar-percent": unipolar as -100 to 100 %; "note": 60 is C3;
-    // "octaves": semitones shown in octaves
+    // "frequency": Hz below 1 kHz, kHz above, "bipolar-percent": -100 to 100 %, "note": 60 is C3, "octaves": semitones in octaves
     readonly format?: "frequency" | "bipolar-percent" | "note" | "octaves"
     readonly unitPrefix?: boolean // a number shown and typed with metric prefixes (ms, kHz)
     readonly fractionDigits?: int
     readonly anchor?: float // the unit value a bipolar knob grows from
-    // what Reset restores, when it is not the field's default (a band's own frequency), one per element of a list of
-    // objects (Vaporisateur's oscillators), "-Infinity" for a silent decibel value JSON cannot write
+    // what Reset restores when it is not the field's default, one per list element, "-Infinity" for a silent decibel value
     readonly reset?: ParameterReset | ReadonlyArray<ParameterReset>
     // no parameter of an automatable field, as the device had none (Vaporisateur's LFO sync)
     readonly omit?: true

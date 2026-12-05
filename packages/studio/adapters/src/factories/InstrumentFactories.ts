@@ -16,6 +16,7 @@ import {Box, BoxGraph, DeviceFields, Field, InstrumentDeviceSchemaBox, PointerFi
 import {IconSymbol, Pointers, VoicingMode} from "@opendaw/studio-enums"
 import {DeviceManualUrls} from "../DeviceManualUrls"
 import {InstrumentFactory} from "./InstrumentFactory"
+import {DeviceFactory} from "./DeviceFactory"
 import {InstrumentBox} from "./InstrumentBox"
 import {PluginCatalogue} from "../plugins/PluginCatalogue"
 import {PluginDevices} from "../plugins/PluginDevices"
@@ -23,6 +24,9 @@ import {TrackType} from "../timeline/TrackType"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
 
 export namespace InstrumentFactories {
+    const stockInstrument = <A, B extends InstrumentBox>(key: string, rest: Omit<InstrumentFactory<A, B>, keyof DeviceFactory>): InstrumentFactory<A, B> =>
+        PluginCatalogue.stockFactory(key, rest)
+
     export const Tape: InstrumentFactory<void, TapeDeviceBox> = {
         defaultName: "Audio Track",
         defaultIcon: IconSymbol.Tape,
@@ -45,8 +49,7 @@ export namespace InstrumentFactories {
         })
     }
 
-    export const Nano: InstrumentFactory<AudioFileBox, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Nano"),
+    export const Nano: InstrumentFactory<AudioFileBox, InstrumentDeviceSchemaBox> = stockInstrument("Nano", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -57,7 +60,7 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph), box => {
                     if (isDefined(attachment)) {DeviceFields.typed(box, "file", PointerField).refer(attachment)}
                 })
-    }
+    })
 
     export type PlayfieldAttachment = ReadonlyArray<{
         note: byte
@@ -110,8 +113,7 @@ export namespace InstrumentFactories {
                 box.host.refer(host)
             })
     }
-    export const Neon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Neon"),
+    export const Neon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Neon", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -120,10 +122,9 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "NeonDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
-    export const Cubed: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Cubed"),
+    export const Cubed: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Cubed", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -132,11 +133,10 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "CubedDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
 
-    export const Korpus: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Korpus"),
+    export const Korpus: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Korpus", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -145,10 +145,9 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "KorpusDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
-    export const Guitar: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Guitar"),
+    export const Guitar: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Guitar", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -157,10 +156,9 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "GuitarDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
-    export const Vaporisateur: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Vaporisateur"),
+    export const Vaporisateur: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Vaporisateur", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -169,7 +167,7 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "VaporisateurDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
     export const MIDIOutput: InstrumentFactory<void, MIDIOutputDeviceBox> = {
         defaultName: "MIDIOutput",
@@ -190,8 +188,7 @@ export namespace InstrumentFactories {
             })
     }
 
-    export const Soundfont: InstrumentFactory<SoundfontFileBox, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Soundfont"),
+    export const Soundfont: InstrumentFactory<SoundfontFileBox, InstrumentDeviceSchemaBox> = stockInstrument("Soundfont", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -202,10 +199,9 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph), box => {
                     if (isDefined(attachment)) {DeviceFields.typed(box, "file", PointerField).refer(attachment)}
                 })
-    }
+    })
 
-    export const Apparat: InstrumentFactory<void, ApparatDeviceBox> = {
-        ...PluginCatalogue.factoryOf("Apparat"),
+    export const Apparat: InstrumentFactory<void, ApparatDeviceBox> = stockInstrument("Apparat", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -215,7 +211,7 @@ export namespace InstrumentFactories {
             box.icon.setValue(IconSymbol.toName(icon))
             box.host.refer(host)
         })
-    }
+    })
 
     export const InstrumentComposite: InstrumentFactory<void, InstrumentCompositeBox> = {
         defaultName: "Composite",
@@ -239,8 +235,7 @@ export namespace InstrumentFactories {
     export const isLayerInstrument = (factory: InstrumentFactory<any, any>): boolean =>
         factory.trackType === TrackType.Notes
 
-    export const Tubular: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Tubular"),
+    export const Tubular: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Tubular", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -249,10 +244,9 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "TubularDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
-    export const Sampler: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Sampler"),
+    export const Sampler: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Sampler", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -261,7 +255,7 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "SamplerDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
 
     export const isPadInstrument = (factory: InstrumentFactory<any, any>): boolean =>
         isLayerInstrument(factory) && factory !== Playfield && factory !== InstrumentComposite
@@ -269,8 +263,7 @@ export namespace InstrumentFactories {
     export const fitsCell = (cell: InstrumentCompositeCellBox, factory: InstrumentFactory<any, any>): boolean =>
         PlayfieldPads.isPad(cell) ? isPadInstrument(factory) : isLayerInstrument(factory)
 
-    export const Surgeon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = {
-        ...PluginCatalogue.factoryOf("Surgeon"),
+    export const Surgeon: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Surgeon", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -279,10 +272,9 @@ export namespace InstrumentFactories {
                  _attachment?: void): InstrumentDeviceSchemaBox =>
             PluginDevices.createStockInstrument(boxGraph, "SurgeonDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
-    }
+    })
     // an openDrum instrument of its plugin, started as its plugin.json says
-    const openDrum = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => ({
-        ...PluginCatalogue.factoryOf(key),
+    const openDrum = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => stockInstrument(key, {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -303,8 +295,9 @@ export namespace InstrumentFactories {
     export const OpenDrumPerc = openDrum("OpenDrumPerc")
     export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
     export type Keys = keyof typeof Named
-    export const Sorted: ReadonlyArray<[Keys, InstrumentFactory]> = (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)
-        .sort(([, a], [, b]) => a.defaultName.localeCompare(b.defaultName))
+    // by name, the names come from the served catalogue
+    export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)
+        .sort(([, left], [, right]) => left.defaultName.localeCompare(right.defaultName))
 
     export const keyOfBox = (box: Box): Optional<Keys> => {
         const stripped = box.name.replace(/(Device|Instrument)?Box$/, "")

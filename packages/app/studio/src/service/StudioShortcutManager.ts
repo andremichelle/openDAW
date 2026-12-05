@@ -29,7 +29,7 @@ import {RouteLocation} from "@opendaw/lib-jsx"
 import {CreateTrack} from "@/ui/browse/CreateTrackButtons"
 import {ShortcutStorage} from "@/service/ShortcutStorage"
 import {TimeSelectionShortcuts, TimeSelectionShortcutsFactory} from "@/ui/shortcuts/TimeSelectionShortcuts"
-import {PluginShortcuts} from "@/ui/devices/PluginShortcuts"
+import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 
 export namespace StudioShortcutManager {
     export type ShortcutsMap = Record<string, ShortcutDefinitions>
@@ -47,7 +47,7 @@ export namespace StudioShortcutManager {
     } as const satisfies Record<string, { factory: ShortcutDefinitions, workingDefinition: ShortcutDefinitions }>
 
     // the studio's shortcuts and those the plugins declare
-    export const Contexts: Readonly<Record<string, PluginShortcuts.Context>> = {...StudioContexts, ...PluginShortcuts.Contexts}
+    export const contexts = (): Readonly<Record<string, PluginShortcuts.Context>> => ({...StudioContexts, ...PluginShortcuts.contexts()})
 
     export const toJSONString = (source: ShortcutsMap): Option<string> => {
         const contexts: JSONValue = Objects.entries(source).reduce((record, [key, definition]) => {
@@ -66,7 +66,7 @@ export namespace StudioShortcutManager {
         }
     }
 
-    export const store = (): void => ShortcutStorage.store(Contexts, localStorage)
+    export const store = (): void => ShortcutStorage.store(contexts(), localStorage)
 
     export const install = (service: StudioService): Subscription => {
         const {global: gc} = ShortcutManager.get()
@@ -82,7 +82,7 @@ export namespace StudioShortcutManager {
             }
         } = service
         const gs = GlobalShortcuts
-        if (ShortcutStorage.load(Contexts, localStorage)) {console.debug("Custom shortcuts loaded.")}
+        if (ShortcutStorage.load(contexts(), localStorage)) {console.debug("Custom shortcuts loaded.")}
         return Terminable.many(
             gc.register(gs["group-tracks"].shortcut, () => service.runIfProject(TrackGrouping.groupSelectedTracks)),
             gc.register(gs["ungroup-tracks"].shortcut, () => service.runIfProject(TrackGrouping.ungroupSelectedTracks)),

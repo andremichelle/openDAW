@@ -1,0 +1,121 @@
+import {isDefined, Optional, panic} from "@opendaw/lib-std"
+import {BoxSchema, PointerTypes, SchemaValidation} from "@opendaw/lib-box"
+import {PluginCreateBox, PluginCreateValue, PluginManifest, PluginShortcut} from "./PluginManifest"
+import {PluginSchemas} from "./PluginSchemas"
+
+// Reads a plugin's manifest: plugin.json with the copies of its schemas (an .odplug's schema.json, an entry of the
+// served catalogue.json), pointer types by name
+export namespace PluginManifests {
+    const KINDS: ReadonlyArray<PluginManifest["kind"]> = ["instrument", "audio-effect", "midi-effect"]
+
+    const field = (record: unknown, key: string): unknown => Reflect.get(Object(record), key)
+
+    const text = (record: unknown, key: string, optional: boolean = false): string => {
+        const value = field(record, key)
+        return typeof value === "string" ? value
+            : optional && !isDefined(value) ? "" : panic(`plugin.json: '${key}' must be a string`)
+    }
+
+    const strings = (value: unknown, key: string): ReadonlyArray<string> => !isDefined(value) ? []
+        : Array.isArray(value) && value.every(entry => typeof entry === "string") ? value.map(String)
+            : panic(`plugin.json: '${key}' must be a list of names`)
+
+    const shortcutOf = (value: unknown): PluginShortcut => {
+        const {code, description, ctrl, shift, alt}: Record<string, unknown> = Object(value)
+        const flag = (key: string, flagValue: unknown): Optional<boolean> => typeof flagValue === "boolean" ? flagValue
+            : isDefined(flagValue) ? panic(`plugin.json: shortcut '${key}' must be true or false`) : undefined
+        return typeof code === "string" && typeof description === "string"
+            ? {code, description, ctrl: flag("ctrl", ctrl), shift: flag("shift", shift), alt: flag("alt", alt)}
+            : panic("plugin.json: a shortcut needs a code and a description")
+    }
+
+    const shortcutsOf = (value: unknown): Optional<Readonly<Record<string, PluginShortcut>>> => {
+        if (!isDefined(value)) {return undefined}
+        if (typeof value !== "object" || Array.isArray(value)) {return panic("plugin.json: 'shortcuts' must map ids to shortcuts")}
+        return Object.fromEntries(Object.entries(Object(value)).map(([id, shortcut]) => [id, shortcutOf(shortcut)]))
+    }
+
+    // field paths to a value, or to a reset value, a random range or a project box by name
+    const createOf = (value: unknown): Optional<Readonly<Record<string, PluginCreateValue>>> => {
+        if (!isDefined(value)) {return undefined}
+        if (typeof value !== "object" || Array.isArray(value)) {return panic("plugin.json: 'create' must map field paths to values")}
+        const valueOf = (path: string, entry: unknown): PluginCreateValue => {
+            if (typeof entry === "number" || typeof entry === "boolean" || typeof entry === "string") {return entry}
+            const number = (key: string): number => {
+                const found = field(entry, key)
+                return typeof found === "number" ? found : panic(`plugin.json: create '${path}' needs a number '${key}'`)
+            }
+            const type = field(entry, "type")
+            const plain = field(entry, "value")
+            if (type === "init" && (typeof plain === "number" || typeof plain === "boolean" || typeof plain === "string")) {
+                return {type, value: plain}
+            }
+            if (type === "random") {return {type, min: number("min"), max: number("max")}}
+            const target = field(entry, "target")
+            if (type === "refer" && typeof target === "string") {return {type, target}}
+            return panic(`plugin.json: create '${path}' is no value, init, random or refer`)
+        }
+        return Object.fromEntries(Object.entries(Object(value)).map(([path, entry]) => [path, valueOf(path, entry)]))
+    }
+
+    const createBoxesOf = (value: unknown): ReadonlyArray<PluginCreateBox> => {
+        if (!isDefined(value)) {return []}
+        if (!Array.isArray(value)) {return panic("plugin.json: 'createBoxes' must be a list")}
+        return value.map((entry: unknown): PluginCreateBox => {
+            const box = field(entry, "box")
+            const into = field(entry, "into")
+            const values = createOf(field(entry, "values"))
+            return typeof box === "string" && typeof into === "string"
+                ? {box, into, ...(isDefined(values) ? {values} : {})}
+                : panic("plugin.json: a createBoxes entry needs a box and the field it goes into")
+        })
+    }
+
+    // a schema copy with its pointer types as numbers, checked to build a box
+    const schemaOf = (value: unknown): BoxSchema<PointerTypes> => {
+        const converted: unknown = PluginSchemas.pointerNumbers(value)
+        SchemaValidation.check(converted)
+        return Object(converted)
+    }
+
+    // the manifest of `record`, its schemas from `schema` (the device box) and `boxes` (its other boxes) when it has any
+    export const parse = (record: unknown): PluginManifest => {
+        const kind = KINDS.find(entry => entry === field(record, "kind"))
+        if (!isDefined(kind)) {return panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect")}
+        const rawSchema = field(record, "schema")
+        const rawBoxes = field(record, "boxes") ?? []
+        if (!Array.isArray(rawBoxes)) {return panic("plugin.json: 'boxes' must be a list of box schemas")}
+        const schema = isDefined(rawSchema) ? schemaOf(rawSchema) : undefined
+        const boxes = rawBoxes.map(schemaOf)
+        const boxType = text(record, "boxType")
+        if (isDefined(schema)) {
+            if (schema.class.name !== boxType) {return panic(`plugin.json: the device schema is no '${boxType}'`)}
+            PluginSchemas.checkDevice(schema, kind)
+        }
+        const names = [boxType, ...boxes.map(({class: {name}}) => name)]
+        names.forEach((name, index) => {if (names.indexOf(name) !== index) {panic(`plugin.json: '${name}' is declared twice`)}})
+        const version = text(record, "version", !isDefined(schema))
+        const editor = text(record, "editor", true)
+        const script = text(record, "script", true)
+        const migrate = text(record, "migrate", true)
+        const importer = text(record, "import", true)
+        const accepts = strings(field(record, "accepts"), "accepts")
+            .map((entry): "soundfont" => entry === "soundfont" ? entry : panic(`plugin.json: '${entry}' is nothing a plugin accepts`))
+        const editorWorkers = field(record, "editorWorkers")
+        const createBoxes = createBoxesOf(field(record, "createBoxes"))
+        const shortcuts = shortcutsOf(field(record, "shortcuts"))
+        const create = createOf(field(record, "create"))
+        return {
+            id: text(record, "id"), key: text(record, "key"), ...(version === "" ? {} : {version}), kind,
+            name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
+            description: text(record, "description"), manual: text(record, "manual"), tags: strings(field(record, "tags"), "tags"),
+            boxType, module: text(record, "module"), workers: strings(field(record, "workers"), "workers"),
+            ...(isDefined(editorWorkers) ? {editorWorkers: strings(editorWorkers, "editorWorkers")} : {}),
+            ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
+            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
+            ...(isDefined(create) ? {create} : {}), ...(createBoxes.length > 0 ? {createBoxes} : {}),
+            ...(accepts.length > 0 ? {accepts} : {}), ...(importer === "" ? {} : {import: importer}),
+            ...(isDefined(schema) ? {schema} : {}), ...(boxes.length > 0 ? {boxes} : {})
+        }
+    }
+}

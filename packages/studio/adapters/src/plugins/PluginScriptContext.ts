@@ -2,9 +2,7 @@ import type {Func, int, Procedure, Provider} from "@opendaw/lib-std"
 import type {DeviceSchemaBox, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "./PluginEditorContext"
 
-// The script side of the plugin framework: a plugin's script.js default export extends the host's facade of its device
-// box with what its declarations (script.d.ts) promise. The host keeps the common parts (label, enabled, minimized,
-// index, move, remove, audio unit) and the fields bound from the schema (plans/opendaw-plugin-euclid.md, step 3).
+// the host keeps the common parts (label, enabled, minimized, index, move, remove, audio unit)
 export interface PluginScriptContext {
     readonly box: DeviceSchemaBox
     // changes the project as part of the running script
@@ -38,7 +36,6 @@ export interface PluginScriptContext {
     remove(box: PluginEditorContext.Box): void
     // one object per box, the same on every call, with the uuid, box and attached getters every facade has
     cached<T extends object>(box: PluginEditorContext.Box, create: Provider<T>): T
-    // sets the properties a script passed (`addLane({note: 38})`) on `target`, nested lists and objects included,
     // an unknown property is refused
     apply<T extends object>(target: T, props: unknown): T
 }

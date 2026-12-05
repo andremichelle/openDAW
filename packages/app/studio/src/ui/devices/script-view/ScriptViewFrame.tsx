@@ -31,7 +31,7 @@ import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {FontBytes} from "@/ui/FontBytes"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Layers} from "@/ui/surface/Layers.tsx"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 
 export type ScriptViewMode = "inline" | "window"
 

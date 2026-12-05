@@ -214,7 +214,7 @@ Communicator.executor<OfflineEngineProtocol>(
                 guarded.finally(() => pending.delete(guarded))
             }
             // an offline render starts the plugin workers it needs itself, its own instances
-            const jobWorkers = new JobWorkers(variant.wasmUrl, variant.jobWorkerUrl ?? null,
+            const jobWorkers = new JobWorkers(variant.jobWorkerUrl ?? null,
                 (boxType, index) => variant.pluginWorkers?.[boxType]?.[index] ?? null)
             const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs),
                 message => engineToClient.log(message))
@@ -425,7 +425,8 @@ Communicator.executor<OfflineEngineProtocol>(
             settle(engineState)
             // the settle quanta let devices hand work to their plugin workers, the render starts when it is done
             await engineState.jobs.settled()
-            return engineState.stepper.step(numSamples, outputChannels => {
+            return engineState.stepper.stepWaiting(numSamples,
+                () => engineState.jobs.running > 0 ? engineState.jobs.settled() : null, outputChannels => {
                 renderQuantum(engineState, outputChannels)
                 stateSender.tryWrite()
                 return trimStart(engineState)

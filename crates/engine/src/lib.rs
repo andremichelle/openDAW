@@ -4008,13 +4008,14 @@ pub extern "C" fn device_take_request(out_ptr: u32, capacity: u32) -> i32 {
         Some(engine) => engine,
         None => return -1
     };
-    match engine.take_device_request() {
-        Some(name) if name.len() <= capacity as usize => {
+    // a name longer than the capacity names no box type the host knows, it is dropped and the next one taken
+    while let Some(name) = engine.take_device_request() {
+        if name.len() <= capacity as usize {
             unsafe { core::ptr::copy_nonoverlapping(name.as_ptr(), out_ptr as *mut u8, name.len()); }
-            name.len() as i32
+            return name.len() as i32;
         }
-        _ => -1
     }
+    -1
 }
 
 /// Register a box schema (lib-box `SchemaEncoding`) the host wrote into the input buffer, before the first box of that

@@ -7,7 +7,7 @@ import {describe, expect, it} from "vitest"
 import {isDefined} from "@opendaw/lib-std"
 import {SchemaRegistry} from "@opendaw/lib-box"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
-import {gzipSync} from "node:zlib"
+import {gunzipSync, gzipSync} from "node:zlib"
 import {PluginPackages} from "./PluginPackages"
 import {TarArchives} from "./TarArchives"
 
@@ -50,8 +50,17 @@ const TOY = {
     description: "d", manual: "m", tags: ["test"], boxType: "acme.toy:ToyDeviceBox", module: "dsp.wasm"
 }
 const TOY_SCHEMA = {
-    class: {name: "acme.toy:ToyDeviceBox", fields: {1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true}}},
-    tags: {"device-type": "audio-effect"}
+    type: "box",
+    class: {
+        name: "acme.toy:ToyDeviceBox", fields: {
+            1: {type: "pointer", name: "host", pointerType: "AudioEffectHost", mandatory: true},
+            2: {type: "int32", name: "index", constraints: "index", unit: ""},
+            3: {type: "string", name: "label"},
+            4: {type: "boolean", name: "enabled", value: true},
+            5: {type: "boolean", name: "minimized", value: false}
+        }
+    },
+    tags: {type: "device", "device-type": "audio-effect"}
 }
 const toy = (manifest: unknown, schema: unknown = [TOY_SCHEMA], extra: ReadonlyArray<PackedFile> = []): ArrayBuffer => bufferOf(archive([
     {path: "plugin.json", bytes: encode(manifest)}, {path: "schema.json", bytes: encode(schema)},
@@ -64,11 +73,11 @@ const servedModules = (): Record<string, string> => Object.fromEntries(PluginCat
     .map(({id, boxType, module}) => [boxType, `https://studio.test/plugins/${id}/${module}`]))
 
 describe("PluginPackages", () => {
-    it("runs Fold unpacked from the served base, by id and by box type", () => {
+    it("runs Fold unpacked from the served base, by id and by box type", async () => {
         expect(PluginPackages.byId("opendaw.fold").isEmpty()).toBe(true)
         expect(PluginPackages.moduleUrl("FoldDeviceBox")).toBeNull()
         expect(PluginPackages.moduleUrls()).toEqual({})
-        PluginPackages.serveUnpacked("https://studio.test/plugins/")
+        await PluginPackages.serve("https://studio.test/plugins/")
         const fold = PluginPackages.byId("opendaw.fold").unwrap("fold")
         expect(fold.source).toBe("unpacked")
         expect(fold.url("editor.js")).toBe("https://studio.test/plugins/opendaw.fold/editor.js")
@@ -96,7 +105,7 @@ describe("PluginPackages", () => {
         expect(() => fold.url("nothing.js")).toThrow(/opendaw.fold: nothing.js is not in the plugin/)
     })
     it("runs a plugin the catalogue does not know, its editor and workers included", async () => {
-        const lane = {class: {name: "acme.toy:LaneBox", fields: {1: {type: "pointer", name: "device", pointerType: "MIDIEffectHost", mandatory: true}}}}
+        const lane = {type: "box", class: {name: "acme.toy:LaneBox", fields: {1: {type: "pointer", name: "device", pointerType: "MIDIEffectHost", mandatory: true}}}}
         const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", script: "script.js", workers: ["loader.wasm"]}, [lane, TOY_SCHEMA], [
             {path: "script.js", bytes: new TextEncoder().encode("export default () => {}")},
             {path: "editor.js", bytes: new TextEncoder().encode("export default () => null")},
@@ -128,6 +137,11 @@ describe("PluginPackages", () => {
         const keyed = await PluginPackages.install(toy({...TOY, shortcuts: {"delete-lane": {code: "DeleteAction", description: "Delete", shift: true}}}))
         expect(keyed.manifest.shortcuts).toEqual({"delete-lane": {code: "DeleteAction", description: "Delete", ctrl: undefined, shift: true, alt: undefined}})
         await expect(PluginPackages.install(toy({...TOY, shortcuts: []}))).rejects.toThrow(/'shortcuts' must map ids/)
+        await expect(PluginPackages.install(toy({...TOY, boxType: "ReverbDeviceBox"},
+            [{...TOY_SCHEMA, class: {...TOY_SCHEMA.class, name: "ReverbDeviceBox"}}]))).rejects.toThrow(/must start with 'acme.toy:'/)
+        await expect(PluginPackages.install(toy({...TOY, id: "__proto__"}))).rejects.toThrow(/is no plugin id/)
+        const truncated = gunzipSync(archive([{path: "plugin.json", bytes: new TextEncoder().encode("{}")}])).slice(0, 513)
+        expect(() => TarArchives.untar(truncated)).toThrow(/malformed tar header/)
         await expect(PluginPackages.install(toy({...TOY, shortcuts: {x: {code: "KeyA"}}}))).rejects.toThrow(/needs a code and a description/)
         const created = await PluginPackages.install(toy({...TOY, create: {depth: 0.75, seed: {type: "random", min: 0, max: 9},
                 reset: {type: "init", value: true}, groove: {type: "refer", target: "groove"}}}))
@@ -154,7 +168,7 @@ describe("PluginPackages", () => {
         await expect(PluginPackages.install(toy({...TOY, editor: "editor.js"}))).rejects.toThrow(/editor.js is not in the plugin/)
         await expect(PluginPackages.install(toy({...TOY, id: "opendaw.fold", boxType: "FoldDeviceBox"},
             [{...TOY_SCHEMA, class: {...TOY_SCHEMA.class, name: "FoldDeviceBox"}}])))
-            .rejects.toThrow(/opendaw.fold 1.0.0: its schema differs from the one this studio was built with/)
+            .rejects.toThrow(/opendaw.fold 1.0.0: its schema differs from the one of the served catalogue/)
     })
 })
 

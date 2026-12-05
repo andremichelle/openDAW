@@ -1,7 +1,6 @@
 import {BoxSchema, PointerTypes} from "@opendaw/lib-box"
 
-// a key of a plugin's editor, listed with the studio's shortcuts so it can be rebound: a key code (as KeyboardEvent.code
-// or "DeleteAction") with its modifiers
+// a key code (as KeyboardEvent.code or "DeleteAction") with its modifiers, listed so it can be rebound
 export type PluginShortcut = {
     readonly code: string
     readonly ctrl?: boolean
@@ -10,15 +9,13 @@ export type PluginShortcut = {
     readonly description: string
 }
 
-// what a new device of the plugin starts with, by field path: a value, a reset value, a random integer from min up to
-// max (excluded), or a project box the host names ("groove": the project's shuffle groove)
+// by field path: a value, a reset value, a random integer from min up to max (excluded), or a project box the host names
 export type PluginCreateValue = number | boolean | string
     | { readonly type: "init", readonly value: number | boolean | string }
     | { readonly type: "random", readonly min: number, readonly max: number }
     | { readonly type: "refer", readonly target: string }
 
-// the facts the studio knows about a plugin before loading it (crates/stock-devices/*/plugin.json)
-// one of the plugin's own boxes a new device starts with: appended to the device's field `into`, its fields set by path
+// one of the plugin's own boxes a new device starts with, appended to the device's field `into`
 export type PluginCreateBox = {
     readonly box: string
     readonly into: string

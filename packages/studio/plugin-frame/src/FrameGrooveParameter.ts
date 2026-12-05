@@ -3,8 +3,7 @@ import {
 } from "@opendaw/lib-std"
 import type {GrooveMappings, PluginEditorContext} from "@opendaw/studio-adapters"
 
-// A parameter of a groove in a frame: its values come from the studio, a change goes back as a unit value, `mark`
-// tells whether it ends the undo step
+// `mark` tells whether a change ends the undo step
 export class FrameGrooveParameter implements PluginEditorContext.Parameter<number> {
     readonly name: string
     readonly anchor: unitValue

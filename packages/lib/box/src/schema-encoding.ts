@@ -2,8 +2,7 @@ import {ByteArrayOutput, panic} from "@opendaw/lib-std"
 import {PointerTypes} from "./pointer"
 import {AnyField, BoxSchema, FieldRecord} from "./schema"
 
-// A box schema as bytes for the engine (crates/boxgraph schema_codec.rs): field keys, types, array lengths and nested
-// objects, the subset the forge writes into registry.rs. Reserved and deprecated keys hold no data and are left out.
+// the schema bytes the engine reads (crates/boxgraph schema_codec.rs), reserved and deprecated keys are left out
 export namespace SchemaEncoding {
     const Tags = {int32: 0, float32: 1, boolean: 2, string: 3, bytes: 4, pointer: 5, field: 6, object: 7, array: 8} as const
 

@@ -18,8 +18,7 @@ import {AudioFiles} from "../AudioFiles"
 import {Accessors, Props} from "../Common"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 
-// The script modules of the plugins a script runs with (plans/opendaw-plugins.md, decision 15): each extends the
-// facade of its device box. The worker installs them before the script starts.
+// the worker installs them before the script starts
 export namespace PluginScripts {
     const modules: Map<string, PluginScriptModule> = new Map()
 
@@ -33,8 +32,7 @@ export namespace PluginScripts {
     const stock = (boxType: string): Option<Plugin> => PluginCatalogue.byBoxType(boxType).map(({id, key, script, boxes}) =>
         ({id, key, scripted: isDefined(script), boxes: (boxes ?? []).map(({class: {name}}) => name)}))
 
-    // extends a plugin's facade by its script module; a plugin with a script module that was not loaded for this
-    // script stops it with its name
+    // a plugin with a script module that was not loaded for this script stops it with its name
     export const extend = (context: Context, facade: object, box: DeviceSchemaBox,
                            pluginOf: Func<string, Option<Plugin>> = stock): void => {
         const plugin = pluginOf(box.name)
@@ -60,8 +58,7 @@ export namespace PluginScripts {
         return field instanceof PointerField && PluginDevices.isGroove(field) ? field : panic(`'${path}' of ${owner.name} is no groove`)
     }
 
-    // what a script module works through: `ownTypes` are the plugin's box types besides its device box
-    // the getters every facade has (Common.ts Facade), where a plugin's nested facade does not define them
+    // `ownTypes` are the plugin's box types besides its device box
     export const withFacadeMembers = <T extends object>(box: SchemaBox, target: T): T => {
         const members: PropertyDescriptorMap = {
             uuid: {get: () => UUID.toString(box.address.uuid)},

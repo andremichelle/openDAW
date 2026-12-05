@@ -6,8 +6,7 @@ import {EffectFacade} from "./EffectChain"
 import {PluginFacades} from "./PluginFacades"
 import {PluginScripts} from "./PluginScripts"
 
-// a plugin's audio effect without a script module, its fields read from its schema (plans/opendaw-plugin-euclid.md,
-// step 3); its unit comes through `audioUnitOf`, the facades of units import every device
+// its unit comes through `audioUnitOf`, the facades of units import every device
 export class PluginAudioEffectImpl extends EffectFacade<EffectDeviceSchemaBox> {
     readonly key: keyof AudioEffects
     readonly #audioUnitOf: Func<Box, AnyAudioUnit>

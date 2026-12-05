@@ -5,9 +5,8 @@ import {Html} from "@opendaw/lib-dom"
 import {Project} from "@opendaw/studio-core"
 import {AudioEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
 import {StretchSelector} from "@/ui/timeline/editors/audio/StretchSelector"
-import {NumberInput} from "@/ui/components/NumberInput"
+import {DigitDragging, NumberInput} from "@opendaw/plugin-ui"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper"
-import {DigitDragging} from "@/ui/components/DigitDragging"
 
 const className = Html.adoptStyleSheet(css, "AudioEditorHeader")
 

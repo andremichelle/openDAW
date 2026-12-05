@@ -2,7 +2,7 @@ import {int, isDefined, Option, UUID} from "@opendaw/lib-std"
 import {Field, IndexedBox} from "@opendaw/lib-box"
 import {EffectPointerType} from "@opendaw/studio-adapters"
 import {EffectBox, EffectChains, EffectFactories, Project} from "@opendaw/studio-core"
-import {PluginActions} from "@/ui/devices/PluginActions"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import {AnyDragData, DragDevice} from "@/ui/AnyDragData"
 
 export namespace EffectDrop {

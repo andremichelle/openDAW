@@ -167,7 +167,8 @@
     },
     "@opendaw/studio-core-wasm#test": {
       "dependsOn": [
-        "build"
+        "build",
+        "@opendaw/stock-plugins#build"
       ],
       "cache": false
     },

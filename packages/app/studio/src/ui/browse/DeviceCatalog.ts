@@ -123,7 +123,7 @@ export namespace DeviceCatalog {
             case "midi-effect":
                 return Object.entries(EffectFactories.MidiNamed).map(([key, factory]) => effectStock(key, factory, "Stock MIDI effect"))
             case "instrument":
-                return InstrumentFactories.Sorted
+                return InstrumentFactories.sorted()
                     .filter(([_key, factory]) => DeviceSlot.acceptsInstrument(slot, factory))
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
@@ -321,7 +321,7 @@ export namespace DeviceCatalog {
                     return created.box.nonEmpty()
                 },
                 settle: async service => {
-                    const {PluginImports} = await import("@/ui/devices/PluginImports")
+                    const {PluginImports} = await import("@/ui/plugins/PluginImports")
                     if (prepared.value.isEmpty()) {prepared.value = Option.wrap(PluginImports.prepare(service, soundfont, false))}
                     const result = await prepared.value.unwrap()
                     const {project} = service

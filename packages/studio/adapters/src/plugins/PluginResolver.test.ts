@@ -41,6 +41,36 @@ const decode = (bytes: ArrayBufferLike): BoxGraph<BoxIO.TypeMap> => {
     return graph
 }
 
+const LANE_POINTER = 9001
+
+// a plugin with a device and its own lane box that points into the device
+const lanesPlugin = (id: string) => {
+    const device = DeviceFactory.createAudioEffect(`${id}:LanesDeviceBox`, {
+        10: {
+            type: "float32", name: "gain", pointerRules: ParameterPointerRules,
+            value: 0.0, constraints: {min: -24.0, max: 24.0, scaling: "linear"}, unit: "dB"
+        },
+        11: {type: "field", name: "lanes", pointerRules: {accepts: [LANE_POINTER], mandatory: false}}
+    })
+    const lane: BoxSchema<PointerTypes> = {
+        type: "box", class: {name: `${id}:LaneBox`, fields: {
+            1: {type: "pointer", name: "device", pointerType: LANE_POINTER, mandatory: true},
+            2: {type: "int32", name: "note", constraints: {min: 0, max: 127}, unit: "", value: 60}
+        }}
+    }
+    return {device, lane}
+}
+
+const projectWithLane = (device: BoxSchema<PointerTypes>, lane: BoxSchema<PointerTypes>) => {
+    const {boxGraph, unit, gain} = projectWith(device)
+    boxGraph.beginTransaction()
+    const laneBox = SchemaBox.create(boxGraph, UUID.generate(), lane)
+    asInstanceOf(laneBox.field("device").unwrap("device"), PointerField).refer(gain.field("lanes").unwrap("lanes"))
+    asInstanceOf(laneBox.field("note").unwrap("note"), Int32Field).setValue(64)
+    boxGraph.endTransaction()
+    return {boxGraph, unit, gain, laneBox}
+}
+
 describe("PluginResolver", () => {
     it("registers the schemas of a plugin that loads, then the project decodes", async () => {
         const schema = gainSchema("opendaw.resolved-gain:GainDeviceBox")
@@ -137,5 +167,36 @@ describe("PluginResolver", () => {
 
     it("finds no kind for a host type that is not a generated box", () => {
         expect(PluginResolver.kindOfHost("acme.chorus:ChorusDeviceBox", Address.compose(UUID.generate(), 1)).isEmpty()).toBe(true)
+    })
+    it("loads a plugin once for its device and its own boxes", async () => {
+        const {device, lane} = lanesPlugin("acme.lanes-loaded")
+        const {boxGraph} = projectWithLane(device, lane)
+        const asked: Array<PluginResolver.Ref> = []
+        const missing = await PluginResolver.resolve(boxGraph.toArrayBuffer(), async ref => {
+            asked.push(ref)
+            return Option.wrap([device, lane])
+        })
+        expect(missing).toEqual([])
+        expect(asked.map(({pluginId}) => pluginId)).toEqual(["acme.lanes-loaded"])
+        expect(decode(boxGraph.toArrayBuffer()).boxes().some(box => box.name === lane.class.name)).toBe(true)
+    })
+    it("keeps the own boxes of a missing plugin as placeholders that save back the same bytes", async () => {
+        const {device, lane} = lanesPlugin("acme.lanes-missing")
+        const {boxGraph, laneBox} = projectWithLane(device, lane)
+        const bytes = boxGraph.toArrayBuffer()
+        const missing = await PluginResolver.resolve(bytes, PluginResolver.NoPlugins)
+        expect(missing.map(({boxType, kind}) => [boxType, kind]).sort()).toEqual([
+            [device.class.name, "audio-effect"], [lane.class.name, "box"]].sort())
+        const decoded = decode(bytes)
+        expect(decoded.boxes().filter(box => box instanceof PlaceholderBox).length).toBe(2)
+        const placeholder = asInstanceOf(decoded.findBox(laneBox.address.uuid).unwrap("lane"), PlaceholderBox)
+        expect(new Int8Array(placeholder.toArrayBuffer())).toEqual(new Int8Array(laneBox.toArrayBuffer()))
+    })
+    it("keeps a box type a loaded plugin no longer declares as a placeholder", async () => {
+        const {device, lane} = lanesPlugin("acme.lanes-dropped")
+        const {boxGraph} = projectWithLane(device, lane)
+        const missing = await PluginResolver.resolve(boxGraph.toArrayBuffer(), async () => Option.wrap([device]))
+        expect(missing.map(({boxType}) => boxType)).toEqual([lane.class.name])
+        expect(decode(boxGraph.toArrayBuffer()).boxes().some(box => box.name === lane.class.name)).toBe(true)
     })
 })

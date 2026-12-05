@@ -3,7 +3,7 @@ import * as path from "node:path"
 import {fileURLToPath} from "node:url"
 import {build, Plugin} from "esbuild"
 import {compile} from "sass"
-import {SharedModules} from "../src/SharedModules"
+import {SharedModules} from "../../plugin-ui/src/SharedModules"
 
 const root = path.dirname(fileURLToPath(import.meta.url))
 const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")

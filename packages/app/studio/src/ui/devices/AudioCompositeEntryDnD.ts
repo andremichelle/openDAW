@@ -7,7 +7,7 @@ import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
 import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
-import {PluginActions} from "@/ui/devices/PluginActions"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import {DeviceLineDnD} from "@/ui/devices/DeviceLineDnD"
 
 // a composite's rows: a split row takes effects beside its line, the list's gaps make and move branches

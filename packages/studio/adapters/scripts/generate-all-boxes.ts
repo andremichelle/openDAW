@@ -9,6 +9,7 @@ import {BoxGraph, Field, PointerField, PointerTypes, SchemaRegistry, Vertex} fro
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../src/project/ProjectSkeleton"
 import {PluginCatalogue} from "../src/plugins/PluginCatalogue"
+import {Catalogue} from "../../stock-plugins/scripts/catalogue"
 
 const uuidFor = (index: number): UUID.Bytes => {
     const bytes = new Uint8Array(UUID.length)
@@ -21,11 +22,10 @@ const uuidFor = (index: number): UUID.Bytes => {
     return bytes as UUID.Bytes
 }
 
+PluginCatalogue.install(Catalogue.readCatalogue())
 const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
 graph.beginTransaction()
 BoxIO.names.forEach((name, index) => BoxIO.create(name, graph, uuidFor(index)))
-// the stock plugin boxes, built from the catalogue's schema copies (plans/opendaw-plugins.md, step 7), one box per type:
-// each plugin's device box and its other box types
 PluginCatalogue.stock.flatMap(({schema, boxes}) => isDefined(schema) ? [schema, ...(boxes ?? [])] : [])
     .forEach((schema, index) => SchemaRegistry.create(graph, schema.class.name, uuidFor(BoxIO.names.length + index)))
 const boxes = graph.boxes()

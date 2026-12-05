@@ -5,7 +5,7 @@ import {tmpdir} from "node:os"
 import * as path from "node:path"
 import {describe, expect, it} from "vitest"
 import {buildEditors} from "../../scripts/editors"
-import {SharedModules} from "../SharedModules"
+import {SharedModules} from "../../../plugin-ui/src/SharedModules"
 
 describe("plugin editors", () => {
     it("builds Fold's editor.js importing only the shared libraries", async () => {

@@ -10,7 +10,7 @@ import {PluginLoader} from "./PluginLoader"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 
-PluginPackages.serveUnpacked("https://studio.test/plugins")
+await PluginPackages.serve("https://studio.test/plugins")
 
 const withSteps = async (steps: ReadonlyArray<(plugin: PluginPackage) => Promise<void>>, test: () => Promise<void>) => {
     const registered: ReadonlyArray<Terminable> = steps.map(PluginLoader.addStep)

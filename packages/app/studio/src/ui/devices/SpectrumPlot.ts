@@ -1,7 +1,7 @@
 import {int, isDefined, linear, Optional} from "@opendaw/lib-std"
 import {gainToDb, LowBandAnalyser} from "@opendaw/lib-dsp"
 import {LogScale, Scale} from "@opendaw/studio-core"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 
 // The studio's spectrum display (Mastering, Frequency Split), on the frequency axis of 20 Hz to 20 kHz
 export namespace SpectrumPlot {

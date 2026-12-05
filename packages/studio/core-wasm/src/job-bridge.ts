@@ -3,8 +3,7 @@ import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
 import {decodeUtf8} from "./utf8"
 import type {BridgeImports} from "./device-linker"
 
-// asks for worker `index` of the plugin realizing `boxType`, answered with `connected` or `failed` (an audio worklet
-// cannot create a channel, whoever can creates it and hands over one end)
+// an audio worklet cannot create a channel, so the main thread creates it and hands over one end
 export type RequestJobWorker = (boxType: string, index: int) => void
 
 export type JobEngine = {
@@ -39,10 +38,7 @@ type Job = {
     failed: boolean
 }
 
-// Worker jobs of device plugins: a device hands bytes to one of its plugin's workers and polls once per block. The
-// result is copied into the region the device reserved when the poll reports it done, so a device that died never
-// has its memory written. The workers answer over ports of their own, the main thread is not in the path. Neither
-// import throws into the engine, a failure is reported and the device sees a refused or failed job.
+// the result is copied only when the poll reports it done, so a device that died never has its memory written
 export class JobBridges implements Terminable {
     readonly #memory: WebAssembly.Memory
     readonly #engine: MutableObservableOption<JobEngine> = new MutableObservableOption()

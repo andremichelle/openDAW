@@ -20,20 +20,12 @@ const sassInline: Plugin = {
     }
 }
 
-// the frame takes three namespaces of studio-adapters from their sources, its index would bring the whole studio model
-const ADAPTERS = path.join(REPOSITORY, "packages/studio/adapters/src")
+// the frame takes the part of studio-adapters in its frame.ts, its index would bring the whole studio model
 const adaptersSubset: Plugin = {
     name: "adapters-subset",
     setup(builder) {
-        builder.onResolve({filter: /^@opendaw\/studio-adapters$/}, () => ({path: "studio-adapters", namespace: "adapters-subset"}))
-        builder.onLoad({filter: /.*/, namespace: "adapters-subset"}, () => ({
-            contents: [
-                `export {GrooveMappings} from "./grooves/GrooveMappings"`,
-                `export {SchemaParameters} from "./devices/plugins/SchemaParameters"`,
-                `export {PluginBoxes} from "./plugins/PluginBoxes"`,
-                `export {PluginModules} from "./plugins/PluginModules"`
-            ].join("\n"), loader: "ts", resolveDir: ADAPTERS
-        }))
+        builder.onResolve({filter: /^@opendaw\/studio-adapters$/},
+            () => ({path: path.join(REPOSITORY, "packages/studio/adapters/src/frame.ts")}))
     }
 }
 

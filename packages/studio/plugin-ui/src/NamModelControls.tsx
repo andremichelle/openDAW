@@ -9,8 +9,6 @@ import {MenuButton} from "./MenuButton"
 
 const className = Html.adoptStyleSheet(css, "NamModelControls")
 
-// A Neural Amp Modeler model: browse TONE3000 or the hard drive, the pack's name, the model's
-// menu, step arrows and the info button
 export namespace NamModelControls {
     export type Actions = {
         readonly tone3000: Exec

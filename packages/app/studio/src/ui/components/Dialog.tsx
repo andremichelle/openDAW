@@ -1,7 +1,7 @@
 import css from "./Dialog.sass?inline"
 import {Exec, isDefined, ObservableValue, Procedure, safeExecute, Terminator} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
-import {Button} from "@/ui/components/Button.tsx"
+import {Button} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Events, Html} from "@opendaw/lib-dom"

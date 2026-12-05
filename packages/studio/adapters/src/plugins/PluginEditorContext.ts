@@ -24,9 +24,7 @@ import type {Colors} from "@opendaw/studio-enums"
 import type {Sample} from "../sample/Sample"
 import type {SoundfontBank} from "../soundfont/SoundfontBank"
 
-// The plugin framework: everything a plugin's editor gets from the host to draw its controls area. The host draws the
-// device around it (header, menu, meter). An editor is `export default (context: PluginEditorContext) => HTMLElement`
-// (plans/opendaw-plugin-fold.md, section 3).
+// an editor is `export default (context: PluginEditorContext) => HTMLElement`, the host draws the device around it
 export interface PluginEditorContext {
     readonly lifecycle: Lifecycle
     readonly box: PluginEditorContext.Box
@@ -61,16 +59,13 @@ export namespace PluginEditorContext {
             readonly headline: string, readonly message: string,
             readonly choices: ReadonlyArray<{ readonly text: string, readonly value: T }>, readonly okText?: string
         }): Promise<Option<T>>
-        // the studio's reader of soundfont files (.sf2, .sf3, .dls), none when it cannot be loaded, it throws on what it
-        // cannot read
+        // the studio's reader of soundfont files, none when it cannot be loaded, throws on what it cannot read
         soundfontReader(): Promise<Option<Func<ArrayBuffer, SoundfontBank.Bank>>>
-        // the soundfont in `buffer` read by the studio (also in a frame): none when the reader cannot be loaded, rejects
-        // when the bytes are no soundfont it can read
+        // none when the reader cannot be loaded, rejects when the bytes are no soundfont it can read
         readSoundfont(buffer: ArrayBuffer): Promise<Option<SoundfontBank.Bank>>
         // files chosen in the studio's file picker (also in a frame), rejects with an AbortError when cancelled
         openFiles(options: { readonly types?: ReadonlyArray<FileType>, readonly multiple?: boolean }): Promise<ReadonlyArray<File>>
-        // `buffer` saved to a file chosen in the studio's file picker, resolves with its name, rejects with an AbortError
-        // when cancelled
+        // saved to a file chosen in the studio's file picker, resolves with its name, rejects with an AbortError when cancelled
         saveFile(buffer: ArrayBuffer, options: { readonly suggestedName?: string, readonly types?: ReadonlyArray<FileType> }): Promise<string>
         // an audio file stored in the sample library without tempo detection, the project keeps it as made by its user
         importSample(name: string, buffer: ArrayBuffer): Promise<Sample>
@@ -257,8 +252,7 @@ export namespace PluginEditorContext {
         }): void
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void
-        // the plugin's own element changes the parameter: a number by dragging, the wheel and typing after a double click,
-        // a boolean by a click, with the value flyout and the automation and MIDI learn menu, returned wrapped
+        // a number by dragging, the wheel and typing, a boolean by a click, with the value flyout and the automation menu
         parameter(element: HTMLElement, parameter: Parameter<number> | Parameter<boolean>, options?: {
             // false leaves the value to the plugin, only the menu stays
             readonly change?: boolean
@@ -273,8 +267,7 @@ export namespace PluginEditorContext {
         choice<T extends number | boolean>(element: HTMLElement, target: Parameter<T> | Value<T>, value: T): Subscription
         // a press on the plugin's element opens the menu of `entries` below it, another press closes it
         menu(element: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>): Subscription
-        // the studio's floating text input at `anchor` (or at `at`, where a pointer is), resolves with the typed text,
-        // rejects when cancelled
+        // the studio's floating text input, resolves with the typed text, rejects when cancelled
         floatingInput(anchor: HTMLElement, value: string, options?: {
             readonly unit?: string, readonly numeric?: boolean, readonly at?: { readonly clientX: number, readonly clientY: number }
         }): Promise<string>
@@ -286,13 +279,9 @@ export namespace PluginEditorContext {
         tooltip(element: HTMLElement, text: Provider<string>): Subscription
         // the studio's editor of the groove a pointer refers to (choosing it and its settings), drawn again when it changes
         grooveEditor(pointer: Pointer): HTMLElement
-        // samples, audio files and soundfonts dropped on `target` (`highlight` shows that it takes them): `locate` reads
-        // where a drop lands at once and returns what takes the samples when they are ready, a soundfont goes to this
-        // plugin's import module
+        // samples, audio files and soundfonts dropped on `target`, `locate` returns what takes the samples when they are ready
         sampleDrop(target: HTMLElement, highlight: HTMLElement, locate: Func<DragEvent, Procedure<ReadonlyArray<Sample>>>): Subscription
-        // the plugin's window of this device, brought to front when it is open, closed with the device or the project;
-        // `content` builds it with a context of its own, ended when the window closes; in a frame `content` is an export
-        // of the editor module, its own frame builds it
+        // the plugin's window of this device, closed with the device or the project, `content` builds it with a context of its own
         window(spec: { readonly title: string, readonly icon: string, readonly width: int, readonly height: int },
                content: Func<PluginEditorContext, HTMLElement>): void
         // an element in the device's header, beside its name
@@ -303,8 +292,7 @@ export namespace PluginEditorContext {
         notify(message: string, icon?: string, origin?: Element): void
         // a modal dialog: `content` builds its body with a context of its own, ended when the dialog closes
         dialog(spec: Dialog, content: Func<PluginEditorContext, HTMLElement>): void
-        // a modal dialog of a view the editor module exports: it builds its body and buttons with a context of its own
-        // (in a frame, in a frame of its own) from `input`, what it sends arrives at `receive`
+        // a modal dialog of a view the editor module exports, what the view sends arrives at `receive`
         dialog(spec: DialogHead, view: DialogView, input: JSONValue, receive: Procedure<JSONValue>): void
         // whether `target` is one of the device's parameters or a plain field, not a model of the plugin's own
         isParameter(target: unknown): target is Parameter<number> | Parameter<boolean>
@@ -382,8 +370,7 @@ export namespace PluginEditorContext {
         floats(key: Optional<int>, procedure: Procedure<Float32Array>): Subscription
         // a single float the device broadcasts (a phase), not an array
         float(key: Optional<int>, procedure: Procedure<number>): Subscription
-        // plays a note on the device's unit until the returned terminable ends it (a pad or a key auditioned), or
-        // for `duration` when given
+        // plays a note on the device's unit until the returned terminable ends it, or for `duration` when given
         audition(pitch: int, velocity: unitValue, duration?: ppqn): Terminable
         // the unit, without its effects, as a local instrument preset of this plugin
         savePreset(spec: { readonly uuid: string, readonly name: string, readonly description: string }): Promise<void>
@@ -408,8 +395,7 @@ export namespace PluginEditorContext {
         useSample(sample: Sample): string
         // the frames of the sample an audio file pointer refers to, none without one or when it cannot be loaded
         sampleFrames(pointer: Pointer): Promise<Option<AudioData>>
-        // a note region at the playhead (or a clip in the first free slot) on the unit's first notes track, in one edit,
-        // false without a notes track
+        // a note region at the playhead (or a clip in the first free slot) in one edit, false without a notes track
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
         // the notes of the first selected note region or clip, none without one
         selectedNotes(): Option<Notes>

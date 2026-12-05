@@ -7,16 +7,16 @@ import {SchemaBox} from "./schema-box"
 import {Placeholder, PlaceholderBox} from "./placeholder-box"
 import {DeviceFields} from "./device-fields"
 import {DeviceBoxes} from "./device-boxes"
+import {SchemaValidation} from "./schema-validation"
 
-// The box schemas known at runtime (plugins), consulted when no generated class has the name. Never unregistered:
-// undo, redo and late remote updates rebuild boxes of every schema seen in this session. A name whose plugin is
-// missing gets a placeholder instead, explicitly, so an unknown name anywhere else still fails loudly.
+// never unregistered, undo, redo and late remote updates rebuild boxes of every schema seen in this session
 export namespace SchemaRegistry {
     const schemas: Map<string, BoxSchema<PointerTypes>> = new Map()
     const placeholders: Map<string, Placeholder> = new Map()
     const notifier: Notifier<BoxSchema<PointerTypes>> = new Notifier()
 
     export const register = (schema: BoxSchema<PointerTypes>): void => {
+        SchemaValidation.check(schema)
         const name = schema.class.name
         const known = schemas.get(name)
         if (known === schema) {return}
@@ -34,8 +34,8 @@ export namespace SchemaRegistry {
     }
 
     // every schema a reader of this graph's boxes needs (a placeholder's known fields), in registration order
-    export const engineSchemas = (): ReadonlyArray<BoxSchema<PointerTypes>> =>
-        [...schemas.values(), ...Array.from(placeholders.values()).map(({schema}) => schema)]
+    export const engineSchemas = (): ReadonlyArray<BoxSchema<PointerTypes>> => [...schemas.values(),
+        ...Array.from(placeholders.values()).map(({schema}) => schema).filter(({class: {name}}) => !schemas.has(name))]
 
     export const placeholderList = (): ReadonlyArray<Placeholder> => Array.from(placeholders.values())
     export const schemaList = (): ReadonlyArray<BoxSchema<PointerTypes>> => Array.from(schemas.values())

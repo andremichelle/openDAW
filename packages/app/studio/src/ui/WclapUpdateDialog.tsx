@@ -5,7 +5,7 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {WclapUpdates} from "@/service/WclapUpdates"
 import {Dialogs} from "@/ui/components/dialogs"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 // Moves every project to the newer builds of its WebCLAP plugins and deletes the old builds no project uses anymore

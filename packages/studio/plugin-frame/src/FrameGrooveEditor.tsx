@@ -16,8 +16,6 @@ import {FrameGrooveParameter} from "./FrameGrooveParameter"
 type Editor = FrameProtocol.GrooveEditor
 type Settings = NonNullable<Editor["groove"]>
 
-// The groove editor in a frame: the studio sends the groove's settings and curve, the shared view shows them and its
-// edits go back to the studio, it is built again when the groove or its type changes
 export namespace FrameGrooveEditor {
     export const create = (lifecycle: Lifecycle, project: FrameProject, overlays: FrameOverlays,
                            pointer: PluginEditorContext.Pointer): HTMLElement => {
