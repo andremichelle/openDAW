@@ -3,7 +3,7 @@ import {Events} from "@opendaw/lib-dom"
 import {MIDILearning, MIDIMappableField} from "@opendaw/studio-core"
 
 export namespace MapTarget {
-    const StateClasses = ["midi-map", "midi-map-mapped", "midi-map-target"]
+    const StateClasses = ["midi-map", "midi-map-mapped", "midi-map-key", "midi-map-target"]
 
     export const select = (midiLearning: MIDILearning, field: MIDIMappableField, element: Element): Terminable =>
         Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
@@ -19,6 +19,7 @@ export namespace MapTarget {
             const active = midiLearning.mapMode.getValue()
             element.classList.toggle("midi-map", active)
             element.classList.toggle("midi-map-mapped", active && midiLearning.hasMidiConnection(field.address))
+            element.classList.toggle("midi-map-key", active && midiLearning.hasKeyConnection(field.address))
             element.classList.toggle("midi-map-target", active && midiLearning.mapTarget
                 .mapOr(target => target.address.equals(field.address), false))
         }
