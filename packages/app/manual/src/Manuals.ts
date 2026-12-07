@@ -57,6 +57,7 @@ export const Manuals: ReadonlyArray<Manual> = [
             {type: "page", label: "Latency", path: "/manuals/latency"},
             {type: "page", label: "Latency Calibration", path: "/manuals/latency-calibration"},
             {type: "page", label: "Live Rooms", path: "/manuals/live-rooms"},
+            {type: "page", label: "Mapping", path: "/manuals/mapping"},
             {type: "page", label: "Mixer", path: "/manuals/mixer"},
             {type: "page", label: "Mastering", path: "/manuals/mastering"},
             {type: "page", label: "Modulation", path: "/manuals/modulation"},

@@ -19,7 +19,9 @@ export interface ObservablePrintValue extends Observable<ObservablePrintValue> {
     getPrintValue(): PrintValue
 }
 
-export type ControlSource = "automated" | "modulated" | "midi" | "external"
+export type ControlSource = "automated" | "modulated" | "midi" | "key" | "external"
+
+export type MIDIControlSource = Extract<ControlSource, "midi" | "key">
 
 export interface ControlSourceListener {
     onControlSourceAdd(source: ControlSource): void

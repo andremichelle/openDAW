@@ -16,7 +16,7 @@ import {
     ValueGuard
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {deferNextFrame, Events, Files, Html} from "@opendaw/lib-dom"
+import {deferNextFrame, Events, Files, Html, Key, Shortcut} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {Address, Float32Field, Int32Field} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -27,6 +27,7 @@ import {
     MenuItem,
     MidiDevices,
     MIDIEncoding,
+    MIDIKeyMode,
     MIDIMappingPreset,
     MIDITakeover
 } from "@opendaw/studio-core"
@@ -40,6 +41,7 @@ import {Icon} from "@/ui/components/Icon.tsx"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {EditorHeader} from "@/ui/code-editor/EditorHeader"
 import {ScrollFade} from "@/ui/components/ScrollFade"
+import {Surface} from "@/ui/surface/Surface"
 
 const className = Html.adoptStyleSheet(css, "MIDIMappingPanel")
 
@@ -56,19 +58,24 @@ const EncodingChoices: ReadonlyArray<Choice<MIDIEncoding>> = [
     [MIDIEncoding.SignBit, "Relative (sign bit)"]
 ]
 
+const KeyModeChoices: ReadonlyArray<Choice<MIDIKeyMode>> = [
+    [MIDIKeyMode.Toggle, "Toggle"], [MIDIKeyMode.Momentary, "Momentary"]
+]
+
 const ValueStep = 0.01
 
 const labelOf = <T extends int>(choices: ReadonlyArray<Choice<T>>, value: int): string =>
     Option.wrap(choices.find(([choice]) => choice === value)).mapOr(([, label]) => label, "")
 
-type SortColumn = "midi-device" | "cc" | "track" | "device" | "parameter"
+type SortColumn = "source" | "control" | "track" | "device" | "parameter"
 
-const SortColumns: ReadonlyArray<SortColumn> = ["track", "device", "parameter", "cc", "midi-device"]
+const SortColumns: ReadonlyArray<SortColumn> = ["track", "device", "parameter", "control", "source"]
 
 type Row = {
     box: MIDIControllerBox
-    midiDevice: string
-    cc: int
+    isKey: boolean
+    source: string
+    control: string
     track: string
     device: string
     parameterName: string
@@ -93,11 +100,22 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const rowsLifecycle = lifecycle.own(new Terminator())
     const body: HTMLElement = <div className="rows" onInit={element => ScrollFade.install(lifecycle, element)}/>
     const targetLabel: HTMLElement = <span className="target-label"/>
+    const midiAccess = MidiDevices.available()
+    const enableMidi: HTMLElement = (
+        <Button lifecycle={lifecycle}
+                appearance={{framed: true, tooltip: "Use MIDI devices for mapping", cursor: "pointer"}}
+                onClick={() => midiAccess.setValue(true)}>
+            <span>Enable MIDI</span>
+        </Button>
+    )
     let visibleBoxes: ReadonlyArray<MIDIControllerBox> = []
     let syncingSelection = false
-    const updateTargetLabel = () => targetLabel.textContent = midiLearning.mapTarget
-        .flatMap(field => parameterFieldAdapters.opt(field.address))
-        .mapOr(adapter => `${adapter.name}: move a knob or fader on your MIDI device`, "Click a parameter to map it")
+    const updateTargetLabel = () => {
+        const action = midiAccess.getValue() ? "move a control or press a key" : "press a key"
+        targetLabel.textContent = midiLearning.mapTarget
+            .flatMap(field => parameterFieldAdapters.opt(field.address))
+            .mapOr(adapter => `${adapter.name}: ${action}`, "Click a parameter to map it")
+    }
     const updateSelectionState = () => {
         syncingSelection = true
         nothingSelected.setValue(selection.size() === 0)
@@ -176,10 +194,13 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         const vertex = box.parameter.targetVertex
         const unit = vertex.flatMap(target => ParameterOwner.audioUnitOf(project, target))
         const parameter = box.parameter.targetAddress.flatMap(address => parameterFieldAdapters.opt(address))
+        const keyCode = box.keyCode.getValue()
+        const isKey = keyCode !== ""
         return {
             box,
-            midiDevice: midiDeviceLabel(box),
-            cc: box.controlId.getValue(),
+            isKey,
+            source: isKey ? "Computer Keyboard" : midiDeviceLabel(box),
+            control: isKey ? Shortcut.of(keyCode).format().join("") : `CC ${box.controlId.getValue()}`,
             track: unit.mapOr(adapter => adapter.label, ""),
             device: vertex.flatMap(target => target.box instanceof AudioUnitBox
                 ? Option.wrap("Channelstrip") : ParameterOwner.nameOf(project, target)).unwrapOrElse(""),
@@ -190,10 +211,10 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     }
     const sortKey = (row: Row, column: SortColumn): string => {
         switch (column) {
-            case "midi-device":
-                return row.midiDevice
-            case "cc":
-                return String(row.cc)
+            case "source":
+                return row.source
+            case "control":
+                return row.control
             case "track":
                 return row.track
             case "device":
@@ -211,7 +232,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const matches = (row: Row): boolean => {
         const query = search.getValue().trim().toLowerCase()
         if (query.length === 0) {return true}
-        return [row.midiDevice, String(row.cc), row.track, row.device, row.parameterName]
+        return [row.source, row.control, row.track, row.device, row.parameterName]
             .some(text => text.toLowerCase().includes(query))
     }
     const wholeValueGuard = (parameter: Option<AutomatableParameterFieldAdapter>,
@@ -257,14 +278,14 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const render = () => {
         rowsLifecycle.terminate()
         Html.empty(body)
-        const boxes = midiLearning.controllerBoxes()
+        const boxes = midiLearning.mappingBoxes()
         selection.values().filter(box => !boxes.includes(box)).forEach(box => selection.removeByKey(box.address))
         const rows = boxes.map(toRow).filter(matches).sort(compare)
         visibleBoxes = rows.map(({box}) => box)
         updateSelectionState()
         if (boxes.length === 0) {
             body.append(<div className="placeholder">
-                No MIDI mappings yet. Click a parameter and move a knob or fader on your MIDI device.
+                No mappings yet. Click a parameter, then move a knob or fader or press a key.
             </div>)
             return
         }
@@ -273,11 +294,12 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             return
         }
         rows.forEach(row => {
-            const {box, unit, parameter} = row
+            const {box, unit, parameter, isKey} = row
             const locate = () => unit.ifSome(adapter => userEditingManager.audioUnit.edit(adapter.box.editing))
             const selected = new DefaultObservableValue<boolean>(selection.hasKey(box.address))
             const takeoverLabel: HTMLElement = <span/>
             const encodingLabel: HTMLElement = <span/>
+            const keyModeLabel: HTMLElement = <span/>
             const takeoverCell: HTMLElement = dropdown(choiceMenu(TakeoverChoices, box.takeover), takeoverLabel, true)
             rowsLifecycle.ownAll(
                 selected.subscribe(owner => {
@@ -290,6 +312,8 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                     encodingLabel.textContent = labelOf(EncodingChoices, owner.getValue())
                     takeoverCell.classList.toggle("disabled", owner.getValue() !== MIDIEncoding.Absolute)
                 }),
+                box.keyMode.catchupAndSubscribe(owner =>
+                    keyModeLabel.textContent = labelOf(KeyModeChoices, owner.getValue())),
                 box.controlId.subscribe(() => renderRequest.request()),
                 box.deviceChannel.subscribe(() => renderRequest.request()),
                 box.filterDeviceId.subscribe(() => renderRequest.request())
@@ -300,8 +324,9 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                               appearance={{framed: true, color: Colors.black, cursor: "pointer"}}>
                         <Icon symbol={IconSymbol.Checkbox}/>
                     </Checkbox>
-                    {dropdown(midiDeviceMenu(box), <span>{row.midiDevice}</span>)}
-                    <span className="cc">{String(row.cc)}</span>
+                    {isKey ? <span className="source">{row.source}</span>
+                        : dropdown(midiDeviceMenu(box), <span>{row.source}</span>)}
+                    <span className="control">{row.control}</span>
                     <span className="link" onInit={element =>
                         rowsLifecycle.own(Events.subscribe(element, "click", locate))}>{row.track}</span>
                     <span className="link" onInit={element =>
@@ -323,8 +348,9 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                                  maxChars={6}
                                  step={ValueStep}
                                  decimal={true}/>
-                    {takeoverCell}
-                    {dropdown(choiceMenu(EncodingChoices, box.encoding), encodingLabel)}
+                    {isKey ? <span/> : takeoverCell}
+                    {isKey ? <span/> : dropdown(choiceMenu(EncodingChoices, box.encoding), encodingLabel)}
+                    {isKey ? dropdown(choiceMenu(KeyModeChoices, box.keyMode), keyModeLabel, true) : <span/>}
                     <Button lifecycle={rowsLifecycle}
                             className="delete"
                             appearance={{tooltip: "Delete mapping", cursor: "pointer", color: Colors.dark}}
@@ -365,6 +391,15 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             }
         }),
         midiLearning.mapTarget.catchupAndSubscribe(updateTargetLabel),
+        midiAccess.catchupAndSubscribe(owner => {
+            enableMidi.classList.toggle("hidden", owner.getValue() || !MidiDevices.canRequestMidiAccess())
+            updateTargetLabel()
+        }),
+        Surface.subscribeKeyboard("keydown", event => {
+            if (event.code !== Key.Escape || Events.isTextInput(event.target) || midiLearning.mapTarget.nonEmpty()
+                || isDefined(document.querySelector("dialog[open]"))) {return}
+            service.closeCodeEditor()
+        }),
         Terminable.create(() => midiLearning.mapMode.setValue(false))
     )
     midiLearning.mapMode.setValue(true)
@@ -373,6 +408,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         <div className={className}>
             <EditorHeader lifecycle={lifecycle} onClose={() => service.closeCodeEditor()} closeTooltip="Close MIDI Mapping">
                 {targetLabel}
+                {enableMidi}
                 <SearchInput lifecycle={lifecycle} model={search} placeholder="Search mappings"/>
                 <Button lifecycle={lifecycle}
                         appearance={{framed: true, tooltip: "Export mappings as JSON", cursor: "pointer"}}
@@ -406,8 +442,8 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                             <Icon symbol={IconSymbol.Checkbox}/>
                         </Checkbox>
                     </span>
-                    {header("MIDI Device", "midi-device")}
-                    {header("CC", "cc")}
+                    {header("Source", "source")}
+                    {header("Control", "control")}
                     {header("Track", "track")}
                     {header("Device", "device")}
                     {header("Parameter", "parameter")}
@@ -415,6 +451,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
                     <span>Max</span>
                     <span>Takeover</span>
                     <span>Encoding</span>
+                    <span>Key Mode</span>
                     <span/>
                 </div>
                 {body}
