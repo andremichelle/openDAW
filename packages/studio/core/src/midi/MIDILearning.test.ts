@@ -429,6 +429,15 @@ describe("MIDILearning map mode keys", () => {
         expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
     })
 
+    it("leaves Escape to a text field", async () => {
+        const project = await enterMapMode()
+        const input = document.createElement("input")
+        document.body.append(input)
+        input.dispatchEvent(new KeyboardEvent("keydown", {code: "Escape", key: "Escape", bubbles: true, cancelable: true}))
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        input.remove()
+    })
+
     it("leaves Escape to an open dialog", async () => {
         const project = await enterMapMode()
         const dialog = openDialog()
@@ -487,11 +496,12 @@ describe("MIDILearning control sources", () => {
         expect(sources.has("midi")).toBe(true)
     })
 
-    it("notifies changes when a mapping changes kind", async () => {
+    it("notifies changes when an existing MIDI mapping becomes a key mapping", async () => {
         const project = await createLearnedProject()
         let count = 0
         lifecycle.own(project.midiLearning.subscribeChanges(() => count++))
         project.midiLearning.bindKey(project.primaryAudioUnitBox.volume as unknown as MappableField, "KeyQ")
+        expect(project.boxGraph.boxes().filter(box => box instanceof MIDIControllerBox).length).toBe(1)
         expect(count).toBeGreaterThan(0)
     })
 })
