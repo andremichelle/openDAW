@@ -46,6 +46,15 @@ export type MIDIMappableField = PrimitiveField<PrimitiveValues, Pointers.MIDICon
 
 const isKeyBox = (box: MIDIControllerBox): boolean => box.keyCode.getValue() !== ""
 
+const plainKeyOf = (event: KeyboardEvent): Option<Shortcut> => {
+    if (event.code === Key.Escape || event.repeat || Events.isTextInput(event.target)
+        || Keyboard.isControlKey(event) || event.shiftKey || event.altKey) {return Option.None}
+    return Shortcut.fromEvent(event)
+}
+
+const notifyKeyInUse = (headline: string, key: Shortcut): Promise<void> =>
+    RuntimeNotifier.info({headline, message: `'${key.format().join("")}' is already used by a shortcut.`})
+
 const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean => {
     if (isKeyBox(box)) {return false}
     if (box.controlId.getValue() !== controlId) {return false}
@@ -74,8 +83,15 @@ export class MIDILearning implements Terminable {
         this.#changes = this.#terminator.own(new Notifier<void>())
         this.mapMode = this.#terminator.own(new DefaultObservableValue<boolean>(false))
         this.mapTarget = this.#terminator.own(new MutableObservableOption<MIDIMappableField>())
+        const mapKeyLifecycle = this.#terminator.own(new Terminator())
         this.#terminator.own(this.mapMode.subscribe(owner => {
-            if (!owner.getValue()) {this.mapTarget.clear()}
+            mapKeyLifecycle.terminate()
+            if (owner.getValue()) {
+                mapKeyLifecycle.own(Events.subscribe(window, "keydown",
+                    (event: KeyboardEvent) => this.#mapKeyDown(event), {capture: true}))
+            } else {
+                this.mapTarget.clear()
+            }
         }))
         this.#terminator.own(MidiDevices.subscribeMessageEvents((event: MIDIMessageEvent) => {
             if (!isDefined(event.data)) {return}
@@ -140,6 +156,22 @@ export class MIDILearning implements Terminable {
         return connections.length > 0
     }
 
+    mapKey(key: Shortcut): boolean {
+        if (!this.mapMode.getValue()) {return false}
+        return this.mapTarget.match({
+            none: () => false,
+            some: field => {
+                if (ShortcutManager.get().hasConflict(key)) {
+                    notifyKeyInUse("Map Key", key).finally()
+                } else {
+                    this.bindKey(field, key.code)
+                    this.mapTarget.clear()
+                }
+                return true
+            }
+        })
+    }
+
     hasMidiConnection(address: Address): boolean {
         return this.#findConnectionByParameterAddress(address).mapOr(({box}) => !isKeyBox(box), false)
     }
@@ -179,24 +211,17 @@ export class MIDILearning implements Terminable {
         }
         const learnLifecycle = this.#terminator.spawn()
         const abortController = new AbortController()
-        learnLifecycle.own(Events.subscribe(window, "keydown", (event: KeyboardEvent) => {
-            if (event.code === Key.Escape || event.repeat) {return}
-            const shortcut = Shortcut.fromEvent(event)
-            if (shortcut.isEmpty() || Keyboard.isControlKey(event) || event.shiftKey || event.altKey) {return}
+        learnLifecycle.own(Events.subscribe(window, "keydown", (event: KeyboardEvent) => plainKeyOf(event).ifSome(key => {
             event.preventDefault()
             event.stopImmediatePropagation()
             learnLifecycle.terminate()
             abortController.abort(Errors.AbortError)
-            const key = shortcut.unwrap("shortcut")
             if (ShortcutManager.get().hasConflict(key)) {
-                RuntimeNotifier.info({
-                    headline: "Learn Key...",
-                    message: `'${key.format().join("")}' is already used by a shortcut.`
-                }).finally()
+                notifyKeyInUse("Learn Key...", key).finally()
             } else {
                 this.bindKey(field, key.code)
             }
-        }, {capture: true}))
+        }), {capture: true}))
         return RuntimeNotifier.info({
             headline: "Learn Key...",
             message: "Press a key on your computer keyboard...",
@@ -263,6 +288,17 @@ export class MIDILearning implements Terminable {
             box.deviceChannel.setValue(channel)
             box.controlId.setValue(controlId)
         })
+    }
+
+    #mapKeyDown(event: KeyboardEvent): void {
+        if (this.mapTarget.isEmpty()) {return}
+        if (event.code === Key.Escape) {
+            this.mapTarget.clear()
+        } else if (!plainKeyOf(event).mapOr(key => this.mapKey(key), false)) {
+            return
+        }
+        event.preventDefault()
+        event.stopImmediatePropagation()
     }
 
     #registerMIDIControllerBox(box: MIDIControllerBox): Omit<MIDIConnection, "box"> {

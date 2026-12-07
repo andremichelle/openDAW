@@ -7,6 +7,7 @@ import type {Project} from "../project/Project"
 import {MidiData} from "@opendaw/lib-midi"
 import {PrimitiveField, PrimitiveValues} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
+import {Shortcut, ShortcutManager} from "@opendaw/lib-dom"
 import {MIDIEncoding} from "./MIDIEncoding"
 import {MIDITakeover} from "./MIDITakeover"
 import {MIDIKeyMode} from "./MIDIKeyMode"
@@ -336,6 +337,80 @@ describe("MIDILearning map mode", () => {
         project.midiLearning.receive(MidiData.control(0, 21, 64), "")
         expect(project.midiLearning.hasMidiConnection(project.primaryAudioUnitBox.volume.address)).toBe(true)
         expect(project.midiLearning.numberOfConnections).toBe(2)
+    })
+})
+
+describe("MIDILearning map mode keys", () => {
+    afterEach(() => lifecycle.terminate())
+
+    const panningOf = (project: Project): MappableField =>
+        project.primaryAudioUnitBox.panning as unknown as MappableField
+
+    const panningAddress = (project: Project) => project.primaryAudioUnitBox.panning.address
+
+    const controllerBoxCount = (project: Project): int =>
+        project.boxGraph.boxes().filter(box => box instanceof MIDIControllerBox).length
+
+    const enterMapMode = async (): Promise<Project> => {
+        const project = await createLearnedProject()
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        return project
+    }
+
+    it("binds the selected target to a plain key", async () => {
+        const project = await enterMapMode()
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(true)
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+        expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+        expect(project.midiLearning.mapMode.getValue()).toBe(true)
+    })
+
+    it("ignores a key without a target", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapTarget.clear()
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(false)
+    })
+
+    it("ignores a key outside map mode", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapMode.setValue(false)
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(false)
+    })
+
+    it("refuses a key a shortcut uses and keeps the target", async () => {
+        const project = await enterMapMode()
+        const context = ShortcutManager.get().createContext(() => true, "Test")
+        context.register(Shortcut.of("KeyW"), () => true)
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyW"))).toBe(true)
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(false)
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        context.terminate()
+    })
+
+    it("turns a MIDI mapping into a key mapping in the same box", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+        expect(controllerBoxCount(project)).toBe(2)
+    })
+
+    it("turns a key mapping back into a MIDI mapping on the next CC", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        expect(project.midiLearning.hasMidiConnection(panningAddress(project))).toBe(true)
+    })
+
+    it("keeps one box when the target is bound to the key it already has", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        expect(controllerBoxCount(project)).toBe(2)
     })
 })
 
