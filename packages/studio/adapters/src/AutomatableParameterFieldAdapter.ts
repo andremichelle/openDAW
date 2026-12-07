@@ -4,6 +4,7 @@ import {
     clamp,
     ControlSource,
     ControlSourceListener,
+    MIDIControlSource,
     isNull,
     Listeners,
     Notifier,
@@ -55,7 +56,7 @@ export class AutomatableParameterFieldAdapter<T extends PrimitiveValues = any> i
     #automationHandle: Option<Terminable> = Option.None
     #controlledValue: Nullable<unitValue> = null
     #modulationValue: Nullable<unitValue> = null
-    #midiControlled: boolean = false
+    #midiControlSource: Option<MIDIControlSource> = Option.None
 
     constructor(context: BoxAdaptersContext,
                 field: PrimitiveField<T, any>,
@@ -134,13 +135,13 @@ export class AutomatableParameterFieldAdapter<T extends PrimitiveValues = any> i
         this.#valueChangeNotifier.notify(this)
     }
 
-    registerMidiControl(): Terminable {
-        this.#controlSource.proxy.onControlSourceAdd("midi")
-        this.#midiControlled = true
+    registerMidiControl(source: MIDIControlSource): Terminable {
+        this.#controlSource.proxy.onControlSourceAdd(source)
+        this.#midiControlSource = Option.wrap(source)
         return {
             terminate: () => {
-                this.#midiControlled = false
-                this.#controlSource.proxy.onControlSourceRemove("midi")
+                this.#midiControlSource = Option.None
+                this.#controlSource.proxy.onControlSourceRemove(source)
             }
         }
     }
@@ -209,7 +210,7 @@ export class AutomatableParameterFieldAdapter<T extends PrimitiveValues = any> i
     }
 
     catchupAndSubscribeControlSources(observer: ControlSourceListener): Subscription {
-        if (this.#midiControlled) {observer.onControlSourceAdd("midi")}
+        this.#midiControlSource.ifSome(source => observer.onControlSourceAdd(source))
         this.#field.pointerHub.filter(...ExternalControlTypes)
             .forEach(pointer => observer.onControlSourceAdd(mapPointerToControlSource(pointer.pointerType)))
         return this.#controlSource.subscribe(observer)

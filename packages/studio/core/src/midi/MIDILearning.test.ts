@@ -1,5 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest"
-import {asInstanceOf, ByteArrayInput, ByteArrayOutput, int, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {
+    asInstanceOf, ByteArrayInput, ByteArrayOutput, ControlSource, int, isDefined, Option, Terminable, Terminator, UUID
+} from "@opendaw/lib-std"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {MIDIControllerBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../project/ProjectEnv"
@@ -411,6 +413,48 @@ describe("MIDILearning map mode keys", () => {
         project.midiLearning.mapTarget.wrap(panningOf(project))
         project.midiLearning.mapKey(Shortcut.of("KeyQ"))
         expect(controllerBoxCount(project)).toBe(2)
+    })
+})
+
+describe("MIDILearning control sources", () => {
+    afterEach(() => lifecycle.terminate())
+
+    const panningOf = (project: Project): MappableField =>
+        project.primaryAudioUnitBox.panning as unknown as MappableField
+
+    const sourcesOf = (project: Project): Set<ControlSource> => {
+        const sources = new Set<ControlSource>()
+        lifecycle.own(project.parameterFieldAdapters.get(project.primaryAudioUnitBox.panning.address)
+            .catchupAndSubscribeControlSources({
+                onControlSourceAdd: source => sources.add(source),
+                onControlSourceRemove: source => sources.delete(source)
+            }))
+        return sources
+    }
+
+    it("reports a key mapping as the control source key", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(panningOf(project), "KeyQ")
+        expect(sourcesOf(project).has("key")).toBe(true)
+    })
+
+    it("drops the key source when the mapping becomes MIDI", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(panningOf(project), "KeyQ")
+        const sources = sourcesOf(project)
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        expect(sources.has("key")).toBe(false)
+        expect(sources.has("midi")).toBe(true)
+    })
+
+    it("notifies changes when a mapping changes kind", async () => {
+        const project = await createLearnedProject()
+        let count = 0
+        lifecycle.own(project.midiLearning.subscribeChanges(() => count++))
+        project.midiLearning.bindKey(project.primaryAudioUnitBox.volume as unknown as MappableField, "KeyQ")
+        expect(count).toBeGreaterThan(0)
     })
 })
 

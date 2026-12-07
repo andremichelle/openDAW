@@ -5,6 +5,7 @@ import {
     Errors,
     Exec,
     int,
+    MIDIControlSource,
     MutableObservableOption,
     isDefined,
     Notifier,
@@ -305,7 +306,17 @@ export class MIDILearning implements Terminable {
         const address = box.parameter.targetAddress.unwrap("No parameter address")
         const adapter = this.#project.parameterFieldAdapters.get(address)
         const {editing} = this.#project
-        const registration = adapter.registerMidiControl()
+        const sourceOf = (): MIDIControlSource => isKeyBox(box) ? "key" : "midi"
+        const registered = {source: sourceOf()}
+        const registration = new Terminator()
+        registration.own(adapter.registerMidiControl(registered.source))
+        const kindSubscription = box.keyCode.subscribe(() => {
+            if (sourceOf() === registered.source) {return}
+            registered.source = sourceOf()
+            registration.terminate()
+            registration.own(adapter.registerMidiControl(registered.source))
+            this.#changes.notify()
+        })
         const state = new MIDIMappingState()
         let pendingValue: Nullable<unitValue> = null
         const update = (value: unitValue) => {
@@ -344,6 +355,7 @@ export class MIDILearning implements Terminable {
             subscription: {
                 terminate: () => {
                     pendingValue = null
+                    kindSubscription.terminate()
                     registration.terminate()
                 }
             }, deliver, toggle
