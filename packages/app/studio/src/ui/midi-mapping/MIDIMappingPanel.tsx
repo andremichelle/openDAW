@@ -16,7 +16,7 @@ import {
     ValueGuard
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {deferNextFrame, Events, Files, Html} from "@opendaw/lib-dom"
+import {deferNextFrame, Events, Files, Html, Key} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {Address, Float32Field, Int32Field} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -40,6 +40,7 @@ import {Icon} from "@/ui/components/Icon.tsx"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {EditorHeader} from "@/ui/code-editor/EditorHeader"
 import {ScrollFade} from "@/ui/components/ScrollFade"
+import {Surface} from "@/ui/surface/Surface"
 
 const className = Html.adoptStyleSheet(css, "MIDIMappingPanel")
 
@@ -93,11 +94,22 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
     const rowsLifecycle = lifecycle.own(new Terminator())
     const body: HTMLElement = <div className="rows" onInit={element => ScrollFade.install(lifecycle, element)}/>
     const targetLabel: HTMLElement = <span className="target-label"/>
+    const midiAccess = MidiDevices.available()
+    const enableMidi: HTMLElement = (
+        <Button lifecycle={lifecycle}
+                appearance={{framed: true, tooltip: "Use MIDI devices for mapping", cursor: "pointer"}}
+                onClick={() => midiAccess.setValue(true)}>
+            <span>Enable MIDI</span>
+        </Button>
+    )
     let visibleBoxes: ReadonlyArray<MIDIControllerBox> = []
     let syncingSelection = false
-    const updateTargetLabel = () => targetLabel.textContent = midiLearning.mapTarget
-        .flatMap(field => parameterFieldAdapters.opt(field.address))
-        .mapOr(adapter => `${adapter.name}: move a knob or fader on your MIDI device`, "Click a parameter to map it")
+    const updateTargetLabel = () => {
+        const action = midiAccess.getValue() ? "move a control or press a key" : "press a key"
+        targetLabel.textContent = midiLearning.mapTarget
+            .flatMap(field => parameterFieldAdapters.opt(field.address))
+            .mapOr(adapter => `${adapter.name}: ${action}`, "Click a parameter to map it")
+    }
     const updateSelectionState = () => {
         syncingSelection = true
         nothingSelected.setValue(selection.size() === 0)
@@ -365,6 +377,15 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
             }
         }),
         midiLearning.mapTarget.catchupAndSubscribe(updateTargetLabel),
+        midiAccess.catchupAndSubscribe(owner => {
+            enableMidi.classList.toggle("hidden", owner.getValue() || !MidiDevices.canRequestMidiAccess())
+            updateTargetLabel()
+        }),
+        Surface.subscribeKeyboard("keydown", event => {
+            if (event.code !== Key.Escape || Events.isTextInput(event.target) || midiLearning.mapTarget.nonEmpty()
+                || isDefined(document.querySelector("dialog[open]"))) {return}
+            service.closeCodeEditor()
+        }),
         Terminable.create(() => midiLearning.mapMode.setValue(false))
     )
     midiLearning.mapMode.setValue(true)
@@ -373,6 +394,7 @@ export const MIDIMappingPanel = ({lifecycle, service}: Construct): HTMLElement =
         <div className={className}>
             <EditorHeader lifecycle={lifecycle} onClose={() => service.closeCodeEditor()} closeTooltip="Close MIDI Mapping">
                 {targetLabel}
+                {enableMidi}
                 <SearchInput lifecycle={lifecycle} model={search} placeholder="Search mappings"/>
                 <Button lifecycle={lifecycle}
                         appearance={{framed: true, tooltip: "Export mappings as JSON", cursor: "pointer"}}
