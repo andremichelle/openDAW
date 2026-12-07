@@ -292,7 +292,7 @@ export class MIDILearning implements Terminable {
     }
 
     #mapKeyDown(event: KeyboardEvent): void {
-        if (this.mapTarget.isEmpty()) {return}
+        if (this.mapTarget.isEmpty() || isDefined(document.querySelector("dialog[open]"))) {return}
         if (event.code === Key.Escape) {
             this.mapTarget.clear()
         } else if (!plainKeyOf(event).mapOr(key => this.mapKey(key), false)) {

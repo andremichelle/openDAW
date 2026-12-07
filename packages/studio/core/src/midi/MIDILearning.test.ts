@@ -407,6 +407,44 @@ describe("MIDILearning map mode keys", () => {
         expect(project.midiLearning.hasMidiConnection(panningAddress(project))).toBe(true)
     })
 
+    const pressKey = (code: string, key: string) =>
+        window.dispatchEvent(new KeyboardEvent("keydown", {code, key, cancelable: true}))
+
+    const openDialog = (): HTMLDialogElement => {
+        const dialog = document.createElement("dialog")
+        dialog.setAttribute("open", "")
+        document.body.append(dialog)
+        return dialog
+    }
+
+    it("binds a pressed key to the selected target", async () => {
+        const project = await enterMapMode()
+        pressKey("KeyQ", "q")
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+    })
+
+    it("clears the target on Escape", async () => {
+        const project = await enterMapMode()
+        pressKey("Escape", "Escape")
+        expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+    })
+
+    it("leaves Escape to an open dialog", async () => {
+        const project = await enterMapMode()
+        const dialog = openDialog()
+        pressKey("Escape", "Escape")
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        dialog.remove()
+    })
+
+    it("does not bind a key while a dialog is open", async () => {
+        const project = await enterMapMode()
+        const dialog = openDialog()
+        pressKey("KeyQ", "q")
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(false)
+        dialog.remove()
+    })
+
     it("keeps one box when the target is bound to the key it already has", async () => {
         const project = await enterMapMode()
         project.midiLearning.mapKey(Shortcut.of("KeyQ"))
