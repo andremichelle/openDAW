@@ -463,6 +463,18 @@ describe("MIDILearning map mode keys", () => {
     })
 })
 
+describe("MIDILearning mapping boxes", () => {
+    afterEach(() => lifecycle.terminate())
+
+    it("lists MIDI and key mappings, controller boxes only MIDI", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(project.primaryAudioUnitBox.panning as unknown as MappableField, "KeyQ")
+        expect(project.midiLearning.mappingBoxes().length).toBe(2)
+        expect(project.midiLearning.controllerBoxes().length).toBe(1)
+        expect(project.midiLearning.numberOfConnections).toBe(1)
+    })
+})
+
 describe("MIDILearning control sources", () => {
     afterEach(() => lifecycle.terminate())
 

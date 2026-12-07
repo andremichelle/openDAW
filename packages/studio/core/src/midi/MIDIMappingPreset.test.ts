@@ -8,6 +8,7 @@ import type {Project} from "../project/Project"
 import {MIDIMappingPreset} from "./MIDIMappingPreset"
 import {MIDIEncoding} from "./MIDIEncoding"
 import {MIDITakeover} from "./MIDITakeover"
+import {MIDIKeyMode} from "./MIDIKeyMode"
 
 // jsdom lacks AudioWorkletNode, which EngineWorklet extends at module-eval time.
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
@@ -78,13 +79,22 @@ const createMappedProject = async (): Promise<{project: Project, unit: AudioUnit
     return {project, unit}
 }
 
+// Adds a momentary key mapping on the tape panning next to the MIDI mapping on its volume.
+const createKeyMappedProject = async (): Promise<{project: Project, unit: AudioUnitBox}> => {
+    const {project, unit} = await createMappedProject()
+    const {midiLearning} = project
+    midiLearning.bindKey(unit.panning as unknown as Parameters<typeof midiLearning.bindKey>[0], "KeyQ")
+    midiLearning.setKeyMode(unit.panning.address, MIDIKeyMode.Momentary)
+    return {project, unit}
+}
+
 describe("MIDIMappingPreset", () => {
     afterEach(() => lifecycle.terminate())
 
     it("exports a mapping with address and names", async () => {
         const {project, unit} = await createMappedProject()
         const preset = MIDIMappingPreset.create(project)
-        expect(preset.version).toBe(1)
+        expect(preset.version).toBe(2)
         expect(preset.mappings.length).toBe(1)
         const [entry] = preset.mappings
         expect(entry.address).toBe(unit.volume.address.toString())
@@ -95,6 +105,41 @@ describe("MIDIMappingPreset", () => {
         expect(entry.min).toBeCloseTo(0.25, 6)
         expect(entry.max).toBeCloseTo(0.75, 6)
         expect(entry.takeover).toBe(MIDITakeover.Scaling)
+        expect(entry.keyCode).toBe("")
+        expect(entry.keyMode).toBe(MIDIKeyMode.Toggle)
+    })
+
+    it("exports a key mapping with its key and mode", async () => {
+        const {project, unit} = await createKeyMappedProject()
+        const preset = MIDIMappingPreset.create(project)
+        expect(preset.mappings.length).toBe(2)
+        const entry = preset.mappings.find(({keyCode}) => keyCode !== "")
+        expect(entry?.address).toBe(unit.panning.address.toString())
+        expect(entry?.keyCode).toBe("KeyQ")
+        expect(entry?.keyMode).toBe(MIDIKeyMode.Momentary)
+    })
+
+    it("imports a key mapping into another project", async () => {
+        const {project} = await createKeyMappedProject()
+        const preset = MIDIMappingPreset.parse(JSON.stringify(MIDIMappingPreset.create(project))).unwrap("parse")
+        const other = await createProject()
+        const otherUnit = addTape(other)
+        expect(MIDIMappingPreset.apply(other, preset)).toEqual({imported: 2, replaced: 0, skipped: 0})
+        expect(other.midiLearning.hasKeyConnection(otherUnit.panning.address)).toBe(true)
+        expect(other.midiLearning.keyMode(otherUnit.panning.address).unwrap("keyMode")).toBe(MIDIKeyMode.Momentary)
+        expect(other.midiLearning.hasMidiConnection(otherUnit.volume.address)).toBe(true)
+    })
+
+    it("imports a version 1 file as MIDI mappings", async () => {
+        const {project} = await createMappedProject()
+        const mappings = MIDIMappingPreset.create(project).mappings.map(({keyCode: _, keyMode: __, ...entry}) => entry)
+        const preset = MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings})).unwrap("parse")
+        expect(preset.mappings[0].keyCode).toBe("")
+        expect(preset.mappings[0].keyMode).toBe(MIDIKeyMode.Toggle)
+        const other = await createProject()
+        const otherUnit = addTape(other)
+        expect(MIDIMappingPreset.apply(other, preset)).toEqual({imported: 1, replaced: 0, skipped: 0})
+        expect(other.midiLearning.hasMidiConnection(otherUnit.volume.address)).toBe(true)
     })
 
     it("round-trips through JSON text", async () => {
@@ -158,7 +203,8 @@ describe("MIDIMappingPreset", () => {
     it("rejects malformed input", () => {
         expect(MIDIMappingPreset.parse("{").isEmpty()).toBe(true)
         expect(MIDIMappingPreset.parse("null").isEmpty()).toBe(true)
-        expect(MIDIMappingPreset.parse('{"version":2,"mappings":[]}').isEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse('{"version":3,"mappings":[]}').isEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse('{"version":2,"mappings":[]}').nonEmpty()).toBe(true)
         expect(MIDIMappingPreset.parse('{"version":1}').isEmpty()).toBe(true)
         const entry = {address: "a", unit: "u", owner: "o", parameter: "p", deviceId: "", filterDeviceId: "", channel: 0,
             min: 0, max: 1, takeover: 0, encoding: 0}
@@ -171,6 +217,11 @@ describe("MIDIMappingPreset", () => {
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...entry, controlId: 7, encoding: 4}]})).isEmpty()).toBe(true)
         const {filterDeviceId: _, ...withoutFilter} = entry
         expect(MIDIMappingPreset.parse(JSON.stringify({version: 1, mappings: [{...withoutFilter, controlId: 7}]})).isEmpty()).toBe(true)
+        const keyEntry = {...entry, controlId: 0, keyCode: "KeyQ", keyMode: 0}
+        expect(MIDIMappingPreset.parse(JSON.stringify({version: 2, mappings: [keyEntry]})).nonEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse(JSON.stringify({version: 2, mappings: [{...keyEntry, keyMode: 2}]})).isEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse(JSON.stringify({version: 2, mappings: [{...keyEntry, keyCode: 7}]})).isEmpty()).toBe(true)
+        expect(MIDIMappingPreset.parse(JSON.stringify({version: 2, mappings: [{...entry, controlId: 7}]})).isEmpty()).toBe(true)
     })
 
     it("imports all mappings as one undo step", async () => {
@@ -180,7 +231,7 @@ describe("MIDIMappingPreset", () => {
         addTape(other)
         addTape(other, "Second")
         const second = MIDIMappingPreset.create(project).mappings[0]
-        const twoEntries: MIDIMappingPreset = {version: 1, mappings: [...preset.mappings, {...second, address: "", unit: "Second", owner: "Second"}]}
+        const twoEntries: MIDIMappingPreset = {version: 2, mappings: [...preset.mappings, {...second, address: "", unit: "Second", owner: "Second"}]}
         expect(MIDIMappingPreset.apply(other, twoEntries)).toEqual({imported: 2, replaced: 0, skipped: 0})
         expect(other.midiLearning.numberOfConnections).toBe(2)
         other.editing.undo()

@@ -4,9 +4,10 @@ import {AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-
 import type {Project} from "../project"
 import {MIDITakeover} from "./MIDITakeover"
 import {MIDIEncoding} from "./MIDIEncoding"
+import {MIDIKeyMode} from "./MIDIKeyMode"
 
 export type MIDIMappingPreset = {
-    version: 1
+    version: 2
     mappings: ReadonlyArray<MIDIMappingPreset.Entry>
 }
 
@@ -24,7 +25,11 @@ export namespace MIDIMappingPreset {
         max: unitValue
         takeover: MIDITakeover
         encoding: MIDIEncoding
+        keyCode: string
+        keyMode: MIDIKeyMode
     }
+
+    type EntryV1 = Omit<Entry, "keyCode" | "keyMode">
 
     export type ImportResult = {
         imported: int
@@ -46,8 +51,8 @@ export namespace MIDIMappingPreset {
         ParameterOwner.nameOf(project, adapter.field).unwrapOrElse("")
 
     export const create = (project: Project): MIDIMappingPreset => ({
-        version: 1,
-        mappings: project.midiLearning.controllerBoxes().flatMap(box => box.parameter.targetAddress
+        version: 2,
+        mappings: project.midiLearning.mappingBoxes().flatMap(box => box.parameter.targetAddress
             .flatMap(address => project.parameterFieldAdapters.opt(address))
             .mapOr(adapter => [{
                 address: adapter.address.toString(),
@@ -61,14 +66,16 @@ export namespace MIDIMappingPreset {
                 min: box.min.getValue(),
                 max: box.max.getValue(),
                 takeover: box.takeover.getValue(),
-                encoding: box.encoding.getValue()
+                encoding: box.encoding.getValue(),
+                keyCode: box.keyCode.getValue(),
+                keyMode: box.keyMode.getValue()
             }], []))
     })
 
     const isRecord = (value: unknown): value is Record<string, unknown> =>
         typeof value === "object" && isDefined(value) && !Array.isArray(value)
 
-    const isEntry = (value: unknown): value is Entry => {
+    const isEntryV1 = (value: unknown): value is EntryV1 => {
         if (!isRecord(value)) {return false}
         return StringKeys.every(key => typeof value[key] === "string")
             && IntegerRanges.every(([key, min, max]) => {
@@ -83,12 +90,22 @@ export namespace MIDIMappingPreset {
             && isEnumValue(Object.values(MIDIEncoding), value.encoding)
     }
 
+    const isEntry = (value: unknown): value is Entry => isRecord(value) && typeof value.keyCode === "string"
+        && isEnumValue(Object.values(MIDIKeyMode), value.keyMode) && isEntryV1(value)
+
     export const parse = (text: string): Option<MIDIMappingPreset> => {
         const {status, value} = tryCatch((): unknown => JSON.parse(text))
         if (status === "failure" || !isRecord(value)) {return Option.None}
         const {version, mappings} = value
-        if (version !== 1 || !Array.isArray(mappings) || !mappings.every(isEntry)) {return Option.None}
-        return Option.wrap({version, mappings})
+        if (!Array.isArray(mappings)) {return Option.None}
+        if (version === 1 && mappings.every(isEntryV1)) {
+            return Option.wrap({
+                version: 2,
+                mappings: mappings.map(entry => ({...entry, keyCode: "", keyMode: MIDIKeyMode.Toggle}))
+            })
+        }
+        if (version === 2 && mappings.every(isEntry)) {return Option.wrap({version, mappings})}
+        return Option.None
     }
 
     const resolve = (project: Project, entry: Entry): Option<AutomatableParameterFieldAdapter> => {
@@ -120,6 +137,8 @@ export namespace MIDIMappingPreset {
                     box.max.setValue(entry.max)
                     box.takeover.setValue(entry.takeover)
                     box.encoding.setValue(entry.encoding)
+                    box.keyCode.setValue(entry.keyCode)
+                    box.keyMode.setValue(entry.keyMode)
                 })
                 return {...result, imported: result.imported + 1, replaced: result.replaced + (replaced ? 1 : 0)}
             }

@@ -122,8 +122,10 @@ export class MIDILearning implements Terminable {
     get numberOfConnections(): int {return this.controllerBoxes().length}
 
     controllerBoxes(): ReadonlyArray<MIDIControllerBox> {
-        return this.#connections.values().map(({box}) => box).filter(box => !isKeyBox(box))
+        return this.mappingBoxes().filter(box => !isKeyBox(box))
     }
+
+    mappingBoxes(): ReadonlyArray<MIDIControllerBox> {return this.#connections.values().map(({box}) => box)}
 
     subscribeChanges(observer: Observer<void>): Subscription {return this.#changes.subscribe(observer)}
 
