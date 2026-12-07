@@ -29,11 +29,11 @@ export const MidiButton = ({lifecycle, service}: Construct) => {
     const button: HTMLElement = (
         <Button lifecycle={lifecycle}
                 className={className}
-                onClick={() => available.getValue() ? toggleMapping() : available.setValue(true)}
+                onClick={toggleMapping}
                 appearance={{
                     activeColor: Colors.orange,
                     cursor: "pointer",
-                    tooltip: () => available.getValue() ? "MIDI Mapping" : "MIDI Access"
+                    tooltip: "MIDI Mapping"
                 }}>
             <Icon symbol={IconSymbol.Midi}/>
         </Button>

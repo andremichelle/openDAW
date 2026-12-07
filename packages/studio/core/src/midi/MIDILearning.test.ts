@@ -1,5 +1,7 @@
 import {afterEach, describe, expect, it} from "vitest"
-import {asInstanceOf, ByteArrayInput, ByteArrayOutput, int, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
+import {
+    asInstanceOf, ByteArrayInput, ByteArrayOutput, ControlSource, int, isDefined, Option, Terminable, Terminator, UUID
+} from "@opendaw/lib-std"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {MIDIControllerBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../project/ProjectEnv"
@@ -7,8 +9,10 @@ import type {Project} from "../project/Project"
 import {MidiData} from "@opendaw/lib-midi"
 import {PrimitiveField, PrimitiveValues} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
+import {Shortcut, ShortcutManager} from "@opendaw/lib-dom"
 import {MIDIEncoding} from "./MIDIEncoding"
 import {MIDITakeover} from "./MIDITakeover"
+import {MIDIKeyMode} from "./MIDIKeyMode"
 
 // jsdom lacks AudioWorkletNode, which EngineWorklet extends at module-eval time.
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
@@ -335,6 +339,326 @@ describe("MIDILearning map mode", () => {
         project.midiLearning.receive(MidiData.control(0, 21, 64), "")
         expect(project.midiLearning.hasMidiConnection(project.primaryAudioUnitBox.volume.address)).toBe(true)
         expect(project.midiLearning.numberOfConnections).toBe(2)
+    })
+})
+
+describe("MIDILearning map mode keys", () => {
+    afterEach(() => lifecycle.terminate())
+
+    const panningOf = (project: Project): MappableField =>
+        project.primaryAudioUnitBox.panning as unknown as MappableField
+
+    const panningAddress = (project: Project) => project.primaryAudioUnitBox.panning.address
+
+    const controllerBoxCount = (project: Project): int =>
+        project.boxGraph.boxes().filter(box => box instanceof MIDIControllerBox).length
+
+    const enterMapMode = async (): Promise<Project> => {
+        const project = await createLearnedProject()
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        return project
+    }
+
+    it("binds the selected target to a plain key", async () => {
+        const project = await enterMapMode()
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(true)
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+        expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+        expect(project.midiLearning.mapMode.getValue()).toBe(true)
+    })
+
+    it("ignores a key without a target", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapTarget.clear()
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(false)
+    })
+
+    it("ignores a key outside map mode", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapMode.setValue(false)
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyQ"))).toBe(false)
+    })
+
+    it("refuses a key a shortcut uses and keeps the target", async () => {
+        const project = await enterMapMode()
+        const context = ShortcutManager.get().createContext(() => true, "Test")
+        context.register(Shortcut.of("KeyW"), () => true)
+        expect(project.midiLearning.mapKey(Shortcut.of("KeyW"))).toBe(true)
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(false)
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        context.terminate()
+    })
+
+    it("turns a MIDI mapping into a key mapping in the same box", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+        expect(controllerBoxCount(project)).toBe(2)
+    })
+
+    it("turns a key mapping back into a MIDI mapping on the next CC", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        expect(project.midiLearning.hasMidiConnection(panningAddress(project))).toBe(true)
+    })
+
+    const pressKey = (code: string, key: string) =>
+        window.dispatchEvent(new KeyboardEvent("keydown", {code, key, cancelable: true}))
+
+    const openDialog = (): HTMLDialogElement => {
+        const dialog = document.createElement("dialog")
+        dialog.setAttribute("open", "")
+        document.body.append(dialog)
+        return dialog
+    }
+
+    it("binds a pressed key to the selected target", async () => {
+        const project = await enterMapMode()
+        pressKey("KeyQ", "q")
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(true)
+    })
+
+    it("clears the target on Escape", async () => {
+        const project = await enterMapMode()
+        pressKey("Escape", "Escape")
+        expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+    })
+
+    it("leaves Escape to a text field", async () => {
+        const project = await enterMapMode()
+        const input = document.createElement("input")
+        document.body.append(input)
+        input.dispatchEvent(new KeyboardEvent("keydown", {code: "Escape", key: "Escape", bubbles: true, cancelable: true}))
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        input.remove()
+    })
+
+    it("leaves Escape to an open dialog", async () => {
+        const project = await enterMapMode()
+        const dialog = openDialog()
+        pressKey("Escape", "Escape")
+        expect(project.midiLearning.mapTarget.nonEmpty()).toBe(true)
+        dialog.remove()
+    })
+
+    it("does not bind a key while a dialog is open", async () => {
+        const project = await enterMapMode()
+        const dialog = openDialog()
+        pressKey("KeyQ", "q")
+        expect(project.midiLearning.hasKeyConnection(panningAddress(project))).toBe(false)
+        dialog.remove()
+    })
+
+    it("keeps one box when the target is bound to the key it already has", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.mapKey(Shortcut.of("KeyQ"))
+        expect(controllerBoxCount(project)).toBe(2)
+    })
+})
+
+describe("MIDILearning control sources", () => {
+    afterEach(() => lifecycle.terminate())
+
+    const panningOf = (project: Project): MappableField =>
+        project.primaryAudioUnitBox.panning as unknown as MappableField
+
+    const sourcesOf = (project: Project): Set<ControlSource> => {
+        const sources = new Set<ControlSource>()
+        lifecycle.own(project.parameterFieldAdapters.get(project.primaryAudioUnitBox.panning.address)
+            .catchupAndSubscribeControlSources({
+                onControlSourceAdd: source => sources.add(source),
+                onControlSourceRemove: source => sources.delete(source)
+            }))
+        return sources
+    }
+
+    it("reports a key mapping as the control source key", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(panningOf(project), "KeyQ")
+        expect(sourcesOf(project).has("key")).toBe(true)
+    })
+
+    it("drops the key source when the mapping becomes MIDI", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(panningOf(project), "KeyQ")
+        const sources = sourcesOf(project)
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        expect(sources.has("key")).toBe(false)
+        expect(sources.has("midi")).toBe(true)
+    })
+
+    it("notifies changes when an existing MIDI mapping becomes a key mapping", async () => {
+        const project = await createLearnedProject()
+        let count = 0
+        lifecycle.own(project.midiLearning.subscribeChanges(() => count++))
+        project.midiLearning.bindKey(project.primaryAudioUnitBox.volume as unknown as MappableField, "KeyQ")
+        expect(project.boxGraph.boxes().filter(box => box instanceof MIDIControllerBox).length).toBe(1)
+        expect(count).toBeGreaterThan(0)
+    })
+})
+
+describe("MIDILearning keys", () => {
+    afterEach(() => lifecycle.terminate())
+
+    const panningOf = (project: Project): MappableField =>
+        project.primaryAudioUnitBox.panning as unknown as MappableField
+
+    const panningUnitValue = (project: Project): number =>
+        project.parameterFieldAdapters.get(project.primaryAudioUnitBox.panning.address).getUnitValue()
+
+    const keyBox = (project: Project): MIDIControllerBox =>
+        asInstanceOf(project.boxGraph.boxes().find(box =>
+            box instanceof MIDIControllerBox && box.keyCode.getValue() === "KeyQ"), MIDIControllerBox)
+
+    const createKeyProject = async (): Promise<Project> => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(panningOf(project), "KeyQ")
+        return project
+    }
+
+    // Values within one animation frame are coalesced and no frame runs in tests, so each case sends once.
+    it("sends 127 when the key is pressed", async () => {
+        const project = await createKeyProject()
+        expect(project.midiLearning.receiveKey("KeyQ", true)).toBe(true)
+        expect(panningUnitValue(project)).toBeCloseTo(1.0, 6)
+    })
+
+    it("toggles by default", async () => {
+        const project = await createKeyProject()
+        expect(project.midiLearning.keyMode(project.primaryAudioUnitBox.panning.address))
+            .toEqual(Option.wrap(MIDIKeyMode.Toggle))
+    })
+
+    it("ignores the release in toggle mode", async () => {
+        const project = await createKeyProject()
+        project.midiLearning.receiveKey("KeyQ", true)
+        expect(project.midiLearning.receiveKey("KeyQ", false)).toBe(true)
+        expect(panningUnitValue(project)).toBeCloseTo(1.0, 6)
+    })
+
+    it("switches to min when the parameter is closer to max in toggle mode", async () => {
+        const project = await createKeyProject()
+        project.editing.modify(() => project.primaryAudioUnitBox.panning.setValue(0.8))
+        project.midiLearning.receiveKey("KeyQ", true)
+        expect(panningUnitValue(project)).toBeCloseTo(0.0, 6)
+    })
+
+    it("toggles between the mapped min and max", async () => {
+        const project = await createKeyProject()
+        const box = keyBox(project)
+        project.editing.modify(() => {
+            box.min.setValue(0.2)
+            box.max.setValue(0.4)
+        })
+        project.midiLearning.receiveKey("KeyQ", true)
+        expect(panningUnitValue(project)).toBeCloseTo(0.2, 6)
+    })
+
+    it("sends 0 when the key is released in momentary mode", async () => {
+        const project = await createKeyProject()
+        project.midiLearning.setKeyMode(project.primaryAudioUnitBox.panning.address, MIDIKeyMode.Momentary)
+        expect(project.midiLearning.receiveKey("KeyQ", false)).toBe(true)
+        expect(panningUnitValue(project)).toBeCloseTo(0.0, 6)
+    })
+
+    it("changes the key mode in one undo step and keeps it after reload", async () => {
+        const project = await createKeyProject()
+        const {address} = project.primaryAudioUnitBox.panning
+        project.midiLearning.setKeyMode(address, MIDIKeyMode.Momentary)
+        const reloaded = await reload(project)
+        expect(reloaded.midiLearning.keyMode(reloaded.primaryAudioUnitBox.panning.address))
+            .toEqual(Option.wrap(MIDIKeyMode.Momentary))
+        project.editing.undo()
+        expect(project.midiLearning.keyMode(address)).toEqual(Option.wrap(MIDIKeyMode.Toggle))
+    })
+
+    it("reports no key mode for a MIDI mapping", async () => {
+        const project = await createKeyProject()
+        expect(project.midiLearning.keyMode(project.primaryAudioUnitBox.volume.address).isEmpty()).toBe(true)
+    })
+
+    it("resets takeover and encoding when a MIDI mapping becomes a key mapping", async () => {
+        const project = await createLearnedProject()
+        project.editing.modify(() => {
+            controllerBox(project).takeover.setValue(MIDITakeover.Pickup)
+            controllerBox(project).encoding.setValue(MIDIEncoding.TwosComplement)
+        })
+        project.midiLearning.bindKey(project.primaryAudioUnitBox.volume as unknown as MappableField, "KeyE")
+        expect(controllerBox(project).takeover.getValue()).toBe(MIDITakeover.Jump)
+        expect(controllerBox(project).encoding.getValue()).toBe(MIDIEncoding.Absolute)
+    })
+
+    it("ignores another key", async () => {
+        const project = await createKeyProject()
+        const before = panningUnitValue(project)
+        expect(project.midiLearning.receiveKey("KeyW", true)).toBe(false)
+        expect(panningUnitValue(project)).toBe(before)
+    })
+
+    it("reports a key mapping as key, not as midi", async () => {
+        const project = await createKeyProject()
+        const {panning, volume} = project.primaryAudioUnitBox
+        expect(project.midiLearning.hasKeyConnection(panning.address)).toBe(true)
+        expect(project.midiLearning.hasMidiConnection(panning.address)).toBe(false)
+        expect(project.midiLearning.hasKeyConnection(volume.address)).toBe(false)
+        expect(project.midiLearning.numberOfConnections).toBe(1)
+        expect(project.midiLearning.controllerBoxes().length).toBe(1)
+    })
+
+    it("does not trigger a key mapping with a MIDI CC", async () => {
+        const project = await createKeyProject()
+        const box = keyBox(project)
+        const before = panningUnitValue(project)
+        project.midiLearning.receive(MidiData.control(0, box.controlId.getValue(), 127), "")
+        expect(panningUnitValue(project)).toBe(before)
+    })
+
+    it("does not trigger a MIDI mapping with a key", async () => {
+        const project = await createKeyProject()
+        const before = volumeUnitValue(project)
+        project.midiLearning.receiveKey("KeyQ", true)
+        expect(volumeUnitValue(project)).toBe(before)
+    })
+
+    it("forgets a key mapping", async () => {
+        const project = await createKeyProject()
+        project.midiLearning.forgetKeyConnection(project.primaryAudioUnitBox.panning.address)
+        expect(project.midiLearning.hasKeyConnection(project.primaryAudioUnitBox.panning.address)).toBe(false)
+        expect(project.midiLearning.receiveKey("KeyQ", true)).toBe(false)
+    })
+
+    it("recognises a key mapping after the project is reloaded", async () => {
+        const reloaded = await reload(await createKeyProject())
+        expect(reloaded.midiLearning.hasKeyConnection(reloaded.primaryAudioUnitBox.panning.address)).toBe(true)
+        expect(reloaded.midiLearning.receiveKey("KeyQ", true)).toBe(true)
+    })
+
+    it("turns a key mapping into a MIDI mapping when learned in map mode", async () => {
+        const project = await createKeyProject()
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(panningOf(project))
+        project.midiLearning.receive(MidiData.control(0, 21, 64), "")
+        expect(project.midiLearning.hasMidiConnection(project.primaryAudioUnitBox.panning.address)).toBe(true)
+        expect(project.midiLearning.receiveKey("KeyQ", true)).toBe(false)
+    })
+
+    it("turns a MIDI mapping into a key mapping when a key is bound", async () => {
+        const project = await createLearnedProject()
+        project.midiLearning.bindKey(project.primaryAudioUnitBox.volume as unknown as MappableField, "KeyE")
+        const {volume} = project.primaryAudioUnitBox
+        expect(project.midiLearning.hasKeyConnection(volume.address)).toBe(true)
+        const before = volumeUnitValue(project)
+        project.midiLearning.receive(MidiData.control(0, 7, 0), "")
+        expect(volumeUnitValue(project)).toBe(before)
     })
 })
 
