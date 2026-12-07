@@ -16,11 +16,12 @@ parameter shows a ring:
 Click a parameter, then either move a knob or fader on your controller or press a key. Whatever comes first becomes
 the mapping and replaces the one the parameter had. Map as many parameters as you like, one after the other.
 
-- Only plain keys are learned, without ⌘/Ctrl, Shift or Alt. A key that a [keyboard shortcut](/manuals/keyboard-shortcuts)
-  already uses is refused with a message.
+- Only plain keys are learned, without ⌘/Ctrl, Shift or Alt. Escape, Enter, Backspace and Delete are never learned.
+  A key that a [keyboard shortcut](/manuals/keyboard-shortcuts) already uses is refused with a message.
 - Press Escape to deselect the parameter, press it again to close the screen.
 - MIDI controls need MIDI access. If it is not granted yet, click **Enable MIDI** in the screen's header and accept
-  the browser's prompt. Keys work without it, also in Safari.
+  the browser's prompt. Keys work without it, also in Safari. When a project with MIDI mappings loads without MIDI
+  access, openDAW asks whether to **Turn on MIDI**.
 
 ## Learn from the context menu
 
@@ -45,6 +46,7 @@ filter, and select rows to delete them in one step. Track and Device jump to the
 - **Min** and **Max** — the range the control or key moves the parameter in, in the parameter's unit.
 - **Takeover** (MIDI) — what happens when the knob and the parameter disagree: **Jump** sets the value at once,
   **Pickup** waits until the knob passes the current value, **Scaling** moves the value smoothly towards the knob.
+  Takeover only applies to Absolute encoding.
 - **Encoding** (MIDI) — **Absolute** for ordinary knobs, or one of the relative formats for endless encoders.
 - **Key Mode** (keys) — Toggle or Momentary, see above.
 

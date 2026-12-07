@@ -142,6 +142,37 @@ describe("MIDIMappingPreset", () => {
         expect(other.midiLearning.hasMidiConnection(otherUnit.volume.address)).toBe(true)
     })
 
+    it("imports a key mapping with jump takeover and absolute encoding", async () => {
+        const {project, unit} = await createKeyMappedProject()
+        const mappings = MIDIMappingPreset.create(project).mappings.map(entry => entry.keyCode === ""
+            ? entry : {...entry, takeover: MIDITakeover.Pickup, encoding: MIDIEncoding.TwosComplement})
+        MIDIMappingPreset.apply(project, {version: 2, mappings})
+        const box = project.midiLearning.mappingBoxes().find(({keyCode}) => keyCode.getValue() === "KeyQ")
+        expect(box?.parameter.targetAddress.unwrap("target").equals(unit.panning.address)).toBe(true)
+        expect(box?.takeover.getValue()).toBe(MIDITakeover.Jump)
+        expect(box?.encoding.getValue()).toBe(MIDIEncoding.Absolute)
+    })
+
+    it("turns a key mapping into the imported MIDI mapping and the other way round", async () => {
+        const {project, unit} = await createKeyMappedProject()
+        const swapped = MIDIMappingPreset.create(project).mappings.map(entry => ({
+            ...entry,
+            address: entry.keyCode === "" ? unit.panning.address.toString() : unit.volume.address.toString()
+        }))
+        expect(MIDIMappingPreset.apply(project, {version: 2, mappings: swapped}))
+            .toEqual({imported: 2, replaced: 2, skipped: 0})
+        expect(project.midiLearning.hasMidiConnection(unit.panning.address)).toBe(true)
+        expect(project.midiLearning.hasKeyConnection(unit.volume.address)).toBe(true)
+        expect(project.midiLearning.keyMode(unit.volume.address).unwrap("keyMode")).toBe(MIDIKeyMode.Momentary)
+        expect(project.midiLearning.mappingBoxes().length).toBe(2)
+    })
+
+    it("round-trips both kinds through JSON text", async () => {
+        const {project} = await createKeyMappedProject()
+        const preset = MIDIMappingPreset.create(project)
+        expect(MIDIMappingPreset.parse(JSON.stringify(preset)).unwrap("parse failed")).toEqual(preset)
+    })
+
     it("round-trips through JSON text", async () => {
         const {project} = await createMappedProject()
         const preset = MIDIMappingPreset.create(project)

@@ -135,8 +135,9 @@ export namespace MIDIMappingPreset {
                     box.controlId.setValue(entry.controlId)
                     box.min.setValue(entry.min)
                     box.max.setValue(entry.max)
-                    box.takeover.setValue(entry.takeover)
-                    box.encoding.setValue(entry.encoding)
+                    const isKey = entry.keyCode !== ""
+                    box.takeover.setValue(isKey ? MIDITakeover.Jump : entry.takeover)
+                    box.encoding.setValue(isKey ? MIDIEncoding.Absolute : entry.encoding)
                     box.keyCode.setValue(entry.keyCode)
                     box.keyMode.setValue(entry.keyMode)
                 })

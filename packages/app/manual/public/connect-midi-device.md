@@ -5,9 +5,9 @@ track, from the track header's menu, so each instrument can listen to its own co
 
 ## 1. Grant MIDI access
 
-Choose a device in a track's **Capture MIDI** menu (section 3) or click **Enable MIDI** on the
-[Mapping](/manuals/mapping) screen, and accept the browser's prompt. The {icon:Midi} button in the app header lights up
-once access is granted.
+Open a track's **Capture MIDI** menu (section 3) and choose **Click to access external devices...**, or click
+**Enable MIDI** on the [Mapping](/manuals/mapping) screen, then accept the browser's prompt. The {icon:Midi} button in
+the app header lights up once access is granted.
 
 ![screenshot](header-midi.webp)
 
