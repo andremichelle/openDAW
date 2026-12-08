@@ -123,9 +123,9 @@ explicit user action with a warning that it runs with full access, and every imp
 1. `@opendaw/plugin-ui` builds a `dist` (bundle with its css, declarations, the three sass partials) and is
    publishable, the private studio-icons and studio-scrollbars are bundled in.
 2. `PluginEditorContext` is already in the published `@opendaw/studio-adapters`.
-3. The studio menu has Plugins: Install from File (a warning that the plugin runs with openDAW's access, then
-   `PluginStorage.install`, kept in OPFS `plugins/<id>.odplug`), and Remove for each kept plugin (gone at the next
-   start). Boot installs the kept ones again and lists the ones that fail. Added plugins are in
+3. The dashboard's odPlug tab has Install openDAW Plugin below its list (moved there from the studio menu 2026-12-08) (a warning that the plugin's code runs sandboxed, then
+   `PluginStorage.install`, kept in OPFS `plugins/<id>.odplug`). The tab lists the kept plugins,
+   Remove Plugin in their context menu (gone at the next start, moved there from the studio menu 2026-12-08). Boot installs the kept ones again and lists the ones that fail. Added plugins are in
    `PluginCatalogue.added`, the device browser lists them for their kind (`PluginFactories.effect/instrument` from
    the manifest), the script and storage workers get their schemas (`addedJson`, `installAdded`).
 4. An SDK app calls `PluginPackages.install(archive)` and inserts with `PluginFactories.effect(manifest)`.

@@ -1,18 +1,32 @@
-import {Errors, isDefined} from "@opendaw/lib-std"
+import {Errors, isDefined, Notifier, Observer, Option, Subscription} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
-import {PluginCatalogue} from "@opendaw/studio-adapters"
-import {FilePickerAcceptTypes, MenuItem, PluginStorage} from "@opendaw/studio-core"
+import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
+import {FilePickerAcceptTypes, PluginStorage} from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
 
 // plugins from outside: installed from an .odplug after a warning, kept for the next start, removed by the user
 export namespace PluginInstalls {
     const stored: Array<string> = []
+    const changes: Notifier<void> = new Notifier()
+
+    // a kept plugin: its file and its manifest while it is installed in this session
+    export type Kept = { readonly file: string, readonly id: string, readonly manifest: Option<PluginManifest> }
+
+    export const kept = (): ReadonlyArray<Kept> => stored.map(file => {
+        const id = idOf(file)
+        return {file, id, manifest: Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === id))}
+    })
+
+    export const subscribe = (observer: Observer<void>): Subscription => changes.subscribe(observer)
 
     // the device browser's key of an added plugin, apart from every stock key
     export const deviceKeyOf = (id: string): string => `plugin:${id}`
 
-    const refresh = (): Promise<void> => PluginStorage.list().then(files => {stored.splice(0, stored.length, ...files)})
+    const refresh = (): Promise<void> => PluginStorage.list().then(files => {
+        stored.splice(0, stored.length, ...files)
+        changes.notify()
+    })
 
     export const install = async (): Promise<void> => {
         const files = await Promises.tryCatch(Files.open(FilePickerAcceptTypes.PluginFiles))
@@ -24,8 +38,9 @@ export namespace PluginInstalls {
         if (!isDefined(file)) {return}
         const approved = await Dialogs.approve({
             headline: "Install Plugin",
-            message: `${file.name} runs inside openDAW with the same access as openDAW itself: your projects, your samples `
-                + "and everything this page can do. Only install plugins from people you trust.",
+            message: `${file.name} adds its own devices to openDAW. Its code runs sandboxed, with no access to the internet `
+                + "or your other projects. It can change its own devices and open openDAW's file dialogs. "
+                + "Only install plugins from people you trust.",
             approveText: "Install", cancelText: "Cancel"
         })
         if (!approved) {return}
@@ -53,29 +68,24 @@ export namespace PluginInstalls {
         Dialogs.info({
             headline: "Plugins Not Installed",
             message: failures.map(({file, reason}) => `${file}: ${reasonOf(reason)}`).join("\n")
-                + "\n\nRemove them in the studio menu under Plugins."
+                + "\n\nRemove them in the dashboard under odPlug."
         }).finally()
     }
 
-    export const menu = (): MenuItem => MenuItem.default({label: "Plugins"})
-        .setRuntimeChildrenProcedure(parent => {
-            parent.addMenuItem(MenuItem.default({label: "Install from File..."})
-                .setTriggerProcedure(() => install().catch(reason => Dialogs.info({
-                    headline: "Plugin Not Installed", message: reasonOf(reason)
-                }))))
-            stored.forEach((file, index) => parent.addMenuItem(
-                MenuItem.default({label: `Remove ${labelOf(file)}`, separatorBefore: index === 0})
-                    .setTriggerProcedure(() => remove(file).catch(reason => Dialogs.info({
-                        headline: "Plugin Not Removed", message: reasonOf(reason)
-                    })))))
-        })
+    export const installFromFile = (): Promise<void> => install().catch(reason => Dialogs.info({
+        headline: "Plugin Not Installed", message: reasonOf(reason)
+    }))
 
     const idOf = (file: string): string => file.slice(0, -PluginStorage.Extension.length)
 
     const labelOf = (file: string): string =>
         PluginCatalogue.added.find(({id}) => id === idOf(file))?.name ?? idOf(file)
 
-    const remove = async (file: string): Promise<void> => {
+    export const remove = (file: string): Promise<void> => removeFile(file).catch(reason => Dialogs.info({
+        headline: "Plugin Not Removed", message: reasonOf(reason)
+    }))
+
+    const removeFile = async (file: string): Promise<void> => {
         const approved = await Dialogs.approve({
             headline: "Remove Plugin",
             message: `${labelOf(file)} is not installed at the next start. Projects that use it show its devices as unavailable.`,

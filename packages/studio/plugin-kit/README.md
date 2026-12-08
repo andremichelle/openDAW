@@ -66,9 +66,8 @@ npm run build
 
 ## Install
 
-In openDAW: the studio menu, Plugins, Install from File. openDAW warns that a plugin runs with the same access as
-openDAW itself, keeps it for the next start and lists it in the device browser. Plugins, Remove takes it out at the
-next start, projects that use it show its devices as unavailable.
+In openDAW: the dashboard's odPlug tab, Install openDAW Plugin below the list. openDAW warns that a plugin's code runs sandboxed and
+can change its own devices, keeps it for the next start and lists it in the device browser. The tab lists the installed plugins, Remove Plugin in a plugin's context menu takes it out at the next start, projects that use it show its devices as unavailable.
 
 An app built on `@opendaw/studio-sdk` installs one with `await PluginPackages.install(archive)` after
 `SdkAssets.install()`, and creates its device with `PluginFactories.effect(plugin.manifest)` or
