@@ -1,0 +1,20 @@
+component
+  display: contents
+
+  label
+    min-width: var(--drop-down-width, unset) !important
+    max-width: 100% !important
+    margin: 0
+    padding: 0 0.5em !important
+    text-align: center
+    font-size: 0.75em
+
+    > .text
+      flex: 1 1 auto
+      min-width: 0
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
+
+    > :not(.text)
+      flex: 0 0 auto

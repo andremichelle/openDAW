@@ -124,6 +124,9 @@ export class SampleSelector {
         return ContextMenu.subscribe(button, collector => collector.addItems(this.createRemoveMenuData()))
     }
 
+    // files dropped from the desktop, the first becomes the sample
+    async dropFiles(files: ReadonlyArray<File>): Promise<void> {(await this.#importDropped(files)).ifSome(sample => this.newSample(sample))}
+
     async #importDropped(files: ReadonlyArray<File>): Promise<Option<Sample>> {
         const imported = await this.#service.sampleService.importFiles(files)
         imported.forEach(entry => this.#service.project.trackUserCreatedSample(UUID.parse(entry.uuid)))

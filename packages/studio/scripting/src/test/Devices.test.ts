@@ -1,6 +1,6 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {Mixing} from "@opendaw/lib-dsp"
-import {createFixture, sample} from "./Fixture"
+import {createFixture, installStockScripts, sample} from "./Fixture"
 import {AudioEffects, GuitarStroke, MIDIEffects} from "../Api"
 
 describe("Devices", () => {
@@ -456,6 +456,9 @@ describe("Devices", () => {
         convolver.impulse = sample("Hall")
         expect(convolver.impulse?.name).toBe("Hall")
     })
+
+    // the script APIs of Euclid and Scale Matrix are their plugins' script modules
+    beforeAll(installStockScripts)
 
     it("builds Euclid lanes with their rhythm in every pattern", () => {
         const {project} = createFixture()

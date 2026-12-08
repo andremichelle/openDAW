@@ -1,0 +1,32 @@
+{
+  "name": "@opendaw/plugin-kit",
+  "version": "0.0.1",
+  "type": "module",
+  "license": "LGPL-3.0-or-later",
+  "description": "Build openDAW plugins: the DSP crates, the editor types and the opendaw-plugin command",
+  "bin": {
+    "opendaw-plugin": "./dist/cli.js"
+  },
+  "files": [
+    "dist/**/*",
+    "crates/**/*",
+    "template/**/*"
+  ],
+  "scripts": {
+    "build": "tsc && node scripts/copy-crates.mjs",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@opendaw/lib-dom": "^0.0.97",
+    "@opendaw/lib-jsx": "^0.0.99",
+    "@opendaw/lib-std": "^0.0.90",
+    "@opendaw/plugin-ui": "^0.0.1",
+    "@opendaw/studio-adapters": "^0.6.0",
+    "esbuild": "^0.28.2",
+    "sass": "^1.108.2"
+  },
+  "devDependencies": {
+    "@opendaw/typescript-config": "^0.0.32",
+    "@types/node": "^26.6.11"
+  }
+}

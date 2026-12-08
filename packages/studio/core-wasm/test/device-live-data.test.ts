@@ -4,10 +4,12 @@
 // input peaks, tidal [0] phase, revamp [0xFFF] spectrum (FFT runs only once the UI subscribes).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, CompressorDeviceBox, GateDeviceBox, MaximizerDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, RevampDeviceBox, TidalDeviceBox, TrackBox, VaporisateurDeviceBox, VelocityDeviceBox} from "@opendaw/studio-boxes"
-import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, PlayfieldDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {createVelocity} from "./helpers/velocity-box"
+import {PlayfieldPads, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const SYNTH = `class Processor {
     voices = []
@@ -62,20 +64,20 @@ describe("device live data", () => {
         const apparat = ApparatDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.input); box.code.setValue("// @apparat js 1 1\n" + SYNTH)
         })
-        const compressor = CompressorDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(0); box.threshold.setValue(-40); box.makeup.setValue(30)
+        const compressor = PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "threshold", Float32Field).setValue(-40); DeviceFields.typed(box, "makeup", Float32Field).setValue(30)
         })
-        const revamp = RevampDeviceBox.create(source, UUID.generate(), box => {
+        const revamp = PluginDevices.createEffect(source, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(1)
         })
-        const tidal = TidalDeviceBox.create(source, UUID.generate(), box => {
+        const tidal = PluginDevices.createEffect(source, "TidalDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects); box.index.setValue(2)
         })
-        const gate = GateDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(3); box.threshold.setValue(-60)
+        const gate = PluginDevices.createEffect(source, "GateDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(3); DeviceFields.typed(box, "threshold", Float32Field).setValue(-60)
         })
-        const maximizer = MaximizerDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(4); box.threshold.setValue(-24)
+        const maximizer = PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(4); DeviceFields.typed(box, "threshold", Float32Field).setValue(-24)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0); box.target.refer(unit); box.tracks.refer(unit.tracks)
@@ -150,10 +152,8 @@ describe("device live data", () => {
             box.collection.refer(rootBox.audioUnits); box.output.refer(primaryAudioBusBox.input); box.index.setValue(1)
         })
         unitA.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
-        const vaporisateur = VaporisateurDeviceBox.create(source, UUID.generate(), box => {box.host.refer(unitA.input)})
-        const velocity = VelocityDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unitA.midiEffects); box.index.setValue(0)
-        })
+        const vaporisateur = PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => {box.host.refer(unitA.input)})
+        const velocity = createVelocity(source, unitA.midiEffects)
         // Unit B: a Playfield pad (its Nano's voice positions at [1001], the pad's peaks at its bare address).
         const unitB = AudioUnitBox.create(source, UUID.generate(), box => {
             box.collection.refer(rootBox.audioUnits); box.output.refer(primaryAudioBusBox.input); box.index.setValue(2)

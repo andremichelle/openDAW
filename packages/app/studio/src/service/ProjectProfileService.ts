@@ -15,6 +15,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {Files} from "@opendaw/lib-dom"
 import {
     FilePickerAcceptTypes,
+    PluginLoader,
     Project,
     ProjectBundle,
     ProjectEnv,
@@ -31,6 +32,12 @@ import {ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@ope
 import {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {WclapMissing} from "@/service/WclapMissing"
+
+// a project that cannot open says why, the console keeps the stack
+const reportOpenFailure = async (headline: string, error: unknown): Promise<void> => {
+    console.warn(error)
+    await RuntimeNotifier.info({headline, message: error instanceof Error ? error.message : String(error)})
+}
 
 export class ProjectProfileService {
     readonly #profile: MutableObservableOption<ProjectProfile>
@@ -134,8 +141,7 @@ export class ProjectProfileService {
                 .then(buffer => Project.loadAnyVersion(this.#env, buffer))
                 .then(template => template.copyWithNewIdentities()))
         if (status === "rejected") {
-            console.warn(error)
-            RuntimeNotifier.notify({message: "Could not open template.", icon: "Warning"})
+            await reportOpenFailure("Could not open template", error)
             return
         }
         await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
@@ -158,8 +164,7 @@ export class ProjectProfileService {
                     return Project.loadAnyVersion(this.#env, buffer)
                 }))
         if (status === "rejected") {
-            console.warn(error)
-            RuntimeNotifier.notify({message: "Could not load project.", icon: "Warning"})
+            await reportOpenFailure("Could not load project", error)
             return
         }
         trace("decoded and migrated")
@@ -214,10 +219,7 @@ export class ProjectProfileService {
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
             this.#profile.wrap(profile)
         } catch (error) {
-            if (!Errors.isAbort(error)) {
-                console.warn(error)
-                RuntimeNotifier.notify({message: "Could not load project.", icon: "Warning"})
-            }
+            if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}
         }
     }
 
@@ -257,6 +259,7 @@ export class ProjectProfileService {
                 boxGraph.debugBoxes()
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
+                await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
                 await ProjectMigration.migrate(this.#env, skeleton)
                 boxGraph.verifyPointers()
                 const project = Project.fromSkeleton(this.#env, skeleton, false)

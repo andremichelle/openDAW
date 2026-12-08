@@ -3,7 +3,7 @@ import {Icon} from "@/ui/components/Icon.tsx"
 import {Lifecycle, Nullable, ObservableValue, Observer, Subscription, Terminator} from "@opendaw/lib-std"
 import {TransportGroup} from "@/ui/header/TransportGroup.tsx"
 import {TimeStateDisplay} from "@/ui/header/TimeStateDisplay.tsx"
-import {RadioGroup} from "@/ui/components/RadioGroup.tsx"
+import {Checkbox, RadioGroup} from "@opendaw/plugin-ui"
 import {createElement, Group} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
@@ -24,7 +24,6 @@ import {CaptureMidiButton} from "@/ui/header/CaptureMidiButton"
 import {MidiButton} from "@/ui/header/MidiButton"
 import {ScreenRecordButton} from "@/ui/header/ScreenRecordButton"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
-import {Checkbox} from "@/ui/components/Checkbox"
 
 const className = Html.adoptStyleSheet(css, "Header")
 

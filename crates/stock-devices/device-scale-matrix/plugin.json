@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.scale-matrix",
+    "key": "ScaleMatrix",
+    "version": "1.0.0",
+    "kind": "midi-effect",
+    "name": "Scale Matrix",
+    "icon": "Piano",
+    "brief": "Scale Quantiser",
+    "description": "Moves every note onto the nearest key of a scale",
+    "manual": "manuals/devices/midi/scale-matrix",
+    "tags": [
+        "scale",
+        "utility"
+    ],
+    "boxType": "ScaleMatrixDeviceBox",
+    "module": "device_scale_matrix.wasm",
+    "editor": "editor.js",
+    "script": "script.js"
+}

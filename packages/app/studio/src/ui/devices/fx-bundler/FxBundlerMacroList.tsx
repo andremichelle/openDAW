@@ -16,13 +16,11 @@ import {FxBundlerMacroBox} from "@opendaw/studio-boxes"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {Icon} from "@/ui/components/Icon"
 import {MenuButton} from "@/ui/components/MenuButton"
-import {ParameterLabel} from "@/ui/components/ParameterLabel"
+import {ParameterLabel, RelativeUnitValueDragging, ValueLabel} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 import {Surface} from "@/ui/surface/Surface"
-import {SamplerValueLabel} from "@/ui/devices/instruments/SamplerDeviceEditor/SamplerValueLabel"
 import {StudioService} from "@/service/StudioService"
 
 type Construct = {
@@ -144,8 +142,8 @@ export const FxBundlerMacroList = ({lifecycle, service, adapter}: Construct) => 
                 targetSubscription)
         }
         // the value the target reaches with this offset, from where its knob stands
-        const print = (offset: number): SamplerValueLabel.Printed => mapping.target.match({
-            none: () => SamplerValueLabel.Unavailable,
+        const print = (offset: number): ValueLabel.Printed => mapping.target.match({
+            none: () => ValueLabel.Unavailable,
             some: parameter => {
                 const {value, unit} = parameter.stringMapping
                     .x(parameter.valueMapping.y(clamp(parameter.getUnitValue() + offset, 0.0, 1.0)))
@@ -161,7 +159,7 @@ export const FxBundlerMacroList = ({lifecycle, service, adapter}: Construct) => 
                 return undefined
             }
         })
-        const offsetLabel = (name: string, field: Float32Field) => SamplerValueLabel.create(rowLifecycle, editing, observe, {
+        const offsetLabel = (name: string, field: Float32Field) => ValueLabel.create(rowLifecycle, editing, observe, {
             name, min: -1.0, max: 1.0, step: 0.01, print, parse,
             get: () => field.getValue(),
             set: value => field.setValue(value)

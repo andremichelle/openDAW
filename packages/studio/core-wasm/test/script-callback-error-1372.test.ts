@@ -5,9 +5,9 @@ import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {
     ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox,
-    VaporisateurDeviceBox, WerkstattDeviceBox, WerkstattParameterBox
+    WerkstattDeviceBox, WerkstattParameterBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -100,7 +100,7 @@ class Processor {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         const device = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)

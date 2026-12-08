@@ -7,13 +7,13 @@ import {
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
     MidSideCompositeBox,
-    ReverbDeviceBox,
-    StereoCompositeBox,
-    StereoToolDeviceBox
+    StereoCompositeBox
 } from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, renderEffect, renderEffectToggling, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field, BooleanField} from "@opendaw/lib-box"
 
 const LEN = 256 // engine output_len: planar L|R, 128 each (matches load-full-engine's quantum)
 const channelPeaks = (out: Float32Array): [number, number] => {
@@ -28,12 +28,12 @@ const channelPeaks = (out: Float32Array): [number, number] => {
 
 // A silent effect (StereoTool at the -72 dB floor) so a WET branch differs sharply from the DRY input.
 const silencer = (source: BoxGraph, hostField: AudioEffectCompositeCellBox["audioEffects"]) =>
-    StereoToolDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
         box.host.refer(hostField)
         box.index.setValue(0)
-        box.volume.setValue(-72.0)
-        box.panning.setValue(0.0)
-        box.stereo.setValue(0.0)
+        DeviceFields.typed(box, "volume", Float32Field).setValue(-72.0)
+        DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
     })
 
 describe("AudioComposite (audible)", () => {
@@ -172,12 +172,12 @@ describe("AudioComposite (audible)", () => {
                 box.index.setValue(0)
             })
             cell = entry
-            ReverbDeviceBox.create(src, UUID.generate(), box => {
+            PluginDevices.createEffect(src, "ReverbDeviceBox", UUID.generate(), box => {
                 box.host.refer(entry.audioEffects)
                 box.index.setValue(0)
-                box.decay.setValue(0.95)
-                box.dry.setValue(Number.NEGATIVE_INFINITY)
-                box.wet.setValue(0.0)
+                DeviceFields.typed(box, "decay", Float32Field).setValue(0.95)
+                DeviceFields.typed(box, "dry", Float32Field).setValue(Number.NEGATIVE_INFINITY)
+                DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
             })
             return composite
         })
@@ -243,11 +243,11 @@ describe("AudioComposite (audible)", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(1)
             })
-            StereoToolDeviceBox.create(source, UUID.generate(), box => {
-                box.host.refer(entryA.audioEffects); box.index.setValue(0); box.volume.setValue(0.0)
+            PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
+                box.host.refer(entryA.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
             })
-            StereoToolDeviceBox.create(source, UUID.generate(), box => {
-                box.host.refer(entryB.audioEffects); box.index.setValue(0); box.volume.setValue(0.0)
+            PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
+                box.host.refer(entryB.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
             })
             return composite
         }))
@@ -281,13 +281,13 @@ describe("AudioComposite (audible)", () => {
     // The sine is mono (pure mid). A StereoTool inverting the right channel in front turns it into pure side.
     const midSide = (antiPhase: boolean, mutedEntry: number): BoxGraph =>
         buildEffectProject(0.3, (source: BoxGraph, unit: AudioUnitBox): Box => {
-            StereoToolDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(0.0)
-                box.panning.setValue(0.0)
-                box.stereo.setValue(0.0)
-                box.invertR.setValue(antiPhase)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "invertR", BooleanField).setValue(antiPhase)
             })
             const composite = MidSideCompositeBox.create(source, UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
@@ -323,20 +323,20 @@ describe("AudioComposite (audible)", () => {
 
     it("an untouched MID/SIDE split renders the same as no split", async () => {
         const reference = await renderEffect(buildEffectProject(0.3, (source: BoxGraph, unit: AudioUnitBox): Box =>
-            StereoToolDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(0.0)
-                box.panning.setValue(-0.5)
-                box.stereo.setValue(0.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(-0.5)
+                DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
             })))
         const split = await renderEffect(buildEffectProject(0.3, (source: BoxGraph, unit: AudioUnitBox): Box => {
-            StereoToolDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(0.0)
-                box.panning.setValue(-0.5)
-                box.stereo.setValue(0.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(-0.5)
+                DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
             })
             const composite = MidSideCompositeBox.create(source, UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)

@@ -1,7 +1,7 @@
 import css from "./TimelineRangeSlider.sass?inline"
 import {int, Lifecycle, Option, Terminator, unitValue} from "@opendaw/lib-std"
 import {createElement, Frag} from "@opendaw/lib-jsx"
-import {ValueDragging} from "@/ui/hooks/dragging.ts"
+import {ValueDragging} from "@opendaw/plugin-ui"
 import {TimelineRange} from "@opendaw/studio-core"
 import {Events, Html} from "@opendaw/lib-dom"
 

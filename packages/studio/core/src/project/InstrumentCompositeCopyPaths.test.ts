@@ -1,12 +1,9 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
-import {
-    AudioUnitBox, CaptureMidiBox, DelayDeviceBox, InstrumentCompositeBox, InstrumentCompositeCellBox, NanoDeviceBox,
-    PitchDeviceBox, VaporisateurDeviceBox
-} from "@opendaw/studio-boxes"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
+import {AudioUnitBox, CaptureMidiBox, InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
-import {AudioUnitFactory, InstrumentFactories, ProjectSkeleton, TransferAudioUnits} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, InstrumentFactories, ProjectSkeleton, TransferAudioUnits, PluginDevices} from "@opendaw/studio-adapters"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
 
 // The copy paths carry no per-box code, they walk the graph's dependencies. These tests pin what that walk
@@ -32,8 +29,8 @@ describe("Instrument Composite copy paths", () => {
             })
         const pad = layer(composite, 0, PAD)
         InstrumentFactories.Vaporisateur.create(boxGraph, pad.instrument, "Pad synth", IconSymbol.Piano)
-        const padDelay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(pad.audioEffects); box.index.setValue(0)})
-        PitchDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(pad.midiEffects); box.index.setValue(0)})
+        const padDelay = PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(pad.audioEffects); box.index.setValue(0)})
+        PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {box.host.refer(pad.midiEffects); box.index.setValue(0)})
         const stack = layer(composite, 1, STACK)
         const inner = InstrumentFactories.InstrumentComposite.create(boxGraph, stack.instrument, "Inner", IconSymbol.Stack)
         InstrumentFactories.Nano.create(boxGraph, layer(inner, 0, DEEP).instrument, "Deep nano", IconSymbol.Piano)
@@ -58,10 +55,10 @@ describe("Instrument Composite copy paths", () => {
         const inner = composites.find(box => box.label.getValue() === "Inner")!
         expect(hostOf(outer)).toBe(copied)
         expect(hostOf(inner)).toBe(cell(STACK))
-        expect(hostOf(boxes.find(box => box instanceof VaporisateurDeviceBox)!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof DelayDeviceBox)!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof PitchDeviceBox)!)).toBe(cell(PAD))
-        expect(hostOf(boxes.find(box => box instanceof NanoDeviceBox)!)).toBe(cell(DEEP))
+        expect(hostOf(boxes.find((box): box is InstrumentDeviceSchemaBox => box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox")!)).toBe(cell(PAD))
+        expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox")!)).toBe(cell(PAD))
+        expect(hostOf(boxes.find((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "PitchDeviceBox")!)).toBe(cell(PAD))
+        expect(hostOf(boxes.find((box): box is InstrumentDeviceSchemaBox => box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox")!)).toBe(cell(DEEP))
         expect(boxes.filter(box => box instanceof AudioUnitBox && box.type.getValue() !== AudioUnitType.Output).length).toBe(1)
     })
 

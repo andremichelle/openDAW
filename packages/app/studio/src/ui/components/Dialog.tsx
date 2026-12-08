@@ -1,7 +1,7 @@
 import css from "./Dialog.sass?inline"
 import {Exec, isDefined, ObservableValue, Procedure, safeExecute, Terminator} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
-import {Button} from "@/ui/components/Button.tsx"
+import {Button} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Events, Html} from "@opendaw/lib-dom"
@@ -30,31 +30,36 @@ type Construct = {
     style?: Partial<CSSStyleDeclaration>
     growWidth?: boolean
     error?: boolean
+    // the footer, for buttons that arrive later
+    footer?: Procedure<HTMLElement>
 }
 
+// a button of a dialog's footer, `close` closes the dialog
+export const dialogButton = (lifecycle: Terminator, close: Exec, {onClick, primary, text, disabled}: Button): HTMLElement => (
+    <Button lifecycle={lifecycle}
+            disabled={disabled}
+            onClick={() => {
+                if (disabled?.getValue() === true) {return}
+                onClick({close})
+            }}
+            appearance={primary === true ? {
+                framed: true,
+                color: Colors.blue
+            } : {
+                color: Colors.gray
+            }}><span>{text}</span></Button>
+)
+
 export const Dialog = (
-    {headline, icon, onCancel, buttons, leading, cancelable, style, growWidth, error}: Construct, children: JsxValue) => {
+    {headline, icon, onCancel, buttons, leading, cancelable, style, growWidth, error, footer}: Construct, children: JsxValue) => {
     const lifecycle = new Terminator()
     const dialog: HTMLDialogElement = (
         <dialog className={Html.buildClassList(className, error && "error", growWidth && "grow-width")} style={style}>
             <h1><Icon symbol={icon}/> <span>{headline}</span></h1>
             {children}
-            <footer>
+            <footer onInit={(element: HTMLElement) => footer?.(element)}>
                 {isDefined(leading) && <div className="leading">{leading}</div>}
-                {buttons?.map(({onClick, primary, text, disabled}) => (
-                    <Button lifecycle={lifecycle}
-                            disabled={disabled}
-                            onClick={() => {
-                                if (disabled?.getValue() === true) {return}
-                                onClick({close: () => dialog.close()})
-                            }}
-                            appearance={primary === true ? {
-                                framed: true,
-                                color: Colors.blue
-                            } : {
-                                color: Colors.gray
-                            }}><span>{text}</span></Button>
-                ))}
+                {buttons?.map(button => dialogButton(lifecycle, () => dialog.close(), button))}
             </footer>
         </dialog>
     )

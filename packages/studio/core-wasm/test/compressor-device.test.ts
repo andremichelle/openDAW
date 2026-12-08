@@ -4,25 +4,26 @@
 // params applied. (The CTAGDRC DSP internals are covered by dsp::ctagdrc; this proves the end-to-end chain.)
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {CompressorDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 const compressor = (ratio: number) =>
-    buildEffectProject(0.8, (source, unit) => CompressorDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.8, (source, unit) => PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.lookahead.setValue(false)
-        box.automakeup.setValue(false)
-        box.autoattack.setValue(false)
-        box.autorelease.setValue(false)
-        box.inputgain.setValue(0.0)
-        box.threshold.setValue(-30.0)
-        box.ratio.setValue(ratio)
-        box.knee.setValue(0.0)
-        box.attack.setValue(1.0)
-        box.release.setValue(50.0)
-        box.makeup.setValue(0.0)
-        box.mix.setValue(1.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(false)
+        DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+        DeviceFields.typed(box, "autoattack", BooleanField).setValue(false)
+        DeviceFields.typed(box, "autorelease", BooleanField).setValue(false)
+        DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(-30.0)
+        DeviceFields.typed(box, "ratio", Float32Field).setValue(ratio)
+        DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "attack", Float32Field).setValue(1.0)
+        DeviceFields.typed(box, "release", Float32Field).setValue(50.0)
+        DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
     }))
 
 describe("compressor device", () => {

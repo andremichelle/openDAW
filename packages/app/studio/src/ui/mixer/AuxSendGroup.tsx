@@ -19,7 +19,7 @@ import {MenuButton} from "@/ui/components/MenuButton.tsx"
 import {Icon} from "../components/Icon"
 import {showNewAudioBusOrAuxDialog} from "@/ui/dialogs.tsx"
 import {Html} from "@opendaw/lib-dom"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 
 const className = Html.adoptStyleSheet(css, "AuxSendGroup")

@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.fold",
+    "key": "Fold",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Fold",
+    "icon": "Fold",
+    "brief": "Wavefolder",
+    "description": "Folds the signal back into audio-range",
+    "manual": "manuals/devices/audio/fold",
+    "tags": [
+        "distortion",
+        "wavefolder"
+    ],
+    "boxType": "FoldDeviceBox",
+    "module": "device_fold.wasm",
+    "editor": "editor.js"
+}

@@ -1,0 +1,830 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "VaporisateurDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "volume",
+                    "deprecated": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -6,
+                    "constraints": "decibel",
+                    "unit": "dB"
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "octave",
+                    "deprecated": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "any",
+                    "unit": "oct"
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "tune",
+                    "deprecated": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "any",
+                    "unit": "ct"
+                },
+                "13": {
+                    "type": "int32",
+                    "name": "waveform",
+                    "deprecated": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "any",
+                    "unit": ""
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "cutoff",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 8000,
+                    "constraints": {
+                        "min": 20,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Flt. Cutoff",
+                        "fractionDigits": 0,
+                        "description": "Filter cutoff in Hz (20 to 20000, default 8000)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "resonance",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.1,
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 10,
+                        "scaling": "exponential"
+                    },
+                    "unit": "q",
+                    "parameter": {
+                        "name": "Flt. Q",
+                        "fractionDigits": 3,
+                        "description": "Filter resonance (0.01 to 10, default 0.1)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.005,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 5,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Attack",
+                        "fractionDigits": 3,
+                        "description": "Envelope attack in seconds (0.001 to 5.0, default 0.005)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 5,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Release",
+                        "fractionDigits": 3,
+                        "description": "Envelope release in seconds (0.001 to 5.0, default 0.5)"
+                    }
+                },
+                "18": {
+                    "type": "float32",
+                    "name": "filter-envelope",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Flt. Env.",
+                        "anchor": 0.5,
+                        "fractionDigits": 1,
+                        "description": "Filter envelope amount (-1.0 to 1.0, default 0.0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "decay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.001,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 5,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Decay",
+                        "reset": 0.1,
+                        "fractionDigits": 3,
+                        "description": "Envelope decay in seconds (0.001 to 5.0, default 0.1)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "sustain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sustain",
+                        "reset": 0.5,
+                        "fractionDigits": 1,
+                        "description": "Envelope sustain level (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "glide-time",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Glide time",
+                        "fractionDigits": 1,
+                        "description": "Glide time (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "22": {
+                    "type": "int32",
+                    "name": "voicing-mode",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Play Mode",
+                        "anchor": 0.5,
+                        "labels": [
+                            "mono",
+                            "poly"
+                        ],
+                        "description": "Monophonic or polyphonic"
+                    }
+                },
+                "23": {
+                    "type": "int32",
+                    "name": "unison-count",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "values": [
+                            1,
+                            3,
+                            5
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Unisono",
+                        "unit": "#",
+                        "description": "Unison voices (1, 3 or 5, default 1)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "unison-detune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 30,
+                    "constraints": {
+                        "min": 1,
+                        "max": 1200,
+                        "scaling": "exponential"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Detune",
+                        "fractionDigits": 0,
+                        "description": "Unison detune in cents (1 to 1200, default 30)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "unison-stereo",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Stereo",
+                        "description": "Unison stereo spread (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "26": {
+                    "type": "int32",
+                    "name": "filter-order",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "values": [
+                            1,
+                            2,
+                            3,
+                            4
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Flt. Order",
+                        "unit": "db",
+                        "fractionDigits": 0,
+                        "labels": [
+                            "12",
+                            "24",
+                            "36",
+                            "48"
+                        ],
+                        "description": "Filter order (1 to 4 poles, default 1)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "filter-keyboard",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Flt. Kbd.",
+                        "anchor": 0.5,
+                        "fractionDigits": 1,
+                        "description": "Filter keyboard tracking (-1.0 to 1.0, default 0.0)"
+                    }
+                },
+                "30": {
+                    "type": "object",
+                    "name": "lfo",
+                    "class": {
+                        "name": "VaporisateurLFO",
+                        "fields": {
+                            "1": {
+                                "type": "int32",
+                                "name": "waveform",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": {
+                                    "values": [
+                                        0,
+                                        1,
+                                        2,
+                                        3
+                                    ]
+                                },
+                                "unit": "",
+                                "parameter": {
+                                    "name": "LFO Shape",
+                                    "labels": [
+                                        "Sine",
+                                        "Triangle",
+                                        "Saw",
+                                        "Square"
+                                    ]
+                                }
+                            },
+                            "2": {
+                                "type": "float32",
+                                "name": "rate",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0.0001,
+                                "constraints": {
+                                    "min": 0.0001,
+                                    "max": 30,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "Hz",
+                                "parameter": {
+                                    "name": "Rate",
+                                    "reset": 1,
+                                    "unitPrefix": true,
+                                    "fractionDigits": 1
+                                }
+                            },
+                            "3": {
+                                "type": "boolean",
+                                "name": "sync",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": false,
+                                "parameter": {
+                                    "omit": true
+                                }
+                            },
+                            "10": {
+                                "type": "float32",
+                                "name": "target-tune",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "parameter": {
+                                    "name": "Vibrato ⦿",
+                                    "anchor": 0.5,
+                                    "fractionDigits": 1
+                                }
+                            },
+                            "11": {
+                                "type": "float32",
+                                "name": "target-cutoff",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "parameter": {
+                                    "name": "Cutoff ⦿",
+                                    "anchor": 0.5,
+                                    "fractionDigits": 1
+                                }
+                            },
+                            "12": {
+                                "type": "float32",
+                                "name": "target-volume",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "parameter": {
+                                    "name": "Tremolo ⦿",
+                                    "anchor": 0.5,
+                                    "fractionDigits": 1
+                                }
+                            }
+                        }
+                    }
+                },
+                "40": {
+                    "type": "array",
+                    "name": "oscillators",
+                    "length": 2,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "VaporisateurOsc",
+                            "fields": {
+                                "1": {
+                                    "type": "int32",
+                                    "name": "waveform",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "constraints": {
+                                        "values": [
+                                            0,
+                                            1,
+                                            2,
+                                            3
+                                        ]
+                                    },
+                                    "unit": "",
+                                    "parameter": {
+                                        "name": "Waveform",
+                                        "reset": [
+                                            2,
+                                            3
+                                        ],
+                                        "labels": [
+                                            "Sine",
+                                            "Triangle",
+                                            "Sawtooth",
+                                            "Square"
+                                        ]
+                                    }
+                                },
+                                "2": {
+                                    "type": "float32",
+                                    "name": "volume",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": "-Infinity",
+                                    "constraints": "decibel",
+                                    "unit": "db",
+                                    "parameter": {
+                                        "name": "Volume",
+                                        "reset": [
+                                            -6,
+                                            "-Infinity"
+                                        ]
+                                    }
+                                },
+                                "3": {
+                                    "type": "int32",
+                                    "name": "octave",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": -3,
+                                        "max": 3
+                                    },
+                                    "unit": "oct",
+                                    "parameter": {
+                                        "name": "Octave",
+                                        "anchor": 0.5
+                                    }
+                                },
+                                "4": {
+                                    "type": "float32",
+                                    "name": "tune",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "constraints": {
+                                        "min": -1200,
+                                        "max": 1200,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": "ct",
+                                    "parameter": {
+                                        "name": "Tune",
+                                        "anchor": 0.5,
+                                        "fractionDigits": 0
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "Two oscillators"
+                },
+                "50": {
+                    "type": "object",
+                    "name": "noise",
+                    "class": {
+                        "name": "VaporisateurNoise",
+                        "fields": {
+                            "1": {
+                                "type": "float32",
+                                "name": "attack",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0.001,
+                                "constraints": {
+                                    "min": 0.001,
+                                    "max": 5,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "s",
+                                "parameter": {
+                                    "name": "Attack",
+                                    "fractionDigits": 3
+                                }
+                            },
+                            "2": {
+                                "type": "float32",
+                                "name": "hold",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0.001,
+                                "constraints": {
+                                    "min": 0.001,
+                                    "max": 5,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "s",
+                                "parameter": {
+                                    "name": "Hold",
+                                    "fractionDigits": 3
+                                }
+                            },
+                            "3": {
+                                "type": "float32",
+                                "name": "release",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0.001,
+                                "constraints": {
+                                    "min": 0.001,
+                                    "max": 5,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "s",
+                                "parameter": {
+                                    "name": "Release",
+                                    "fractionDigits": 3
+                                }
+                            },
+                            "4": {
+                                "type": "float32",
+                                "name": "volume",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0.001,
+                                "constraints": "decibel",
+                                "unit": "db",
+                                "parameter": {
+                                    "name": "Volume"
+                                }
+                            }
+                        }
+                    }
+                },
+                "99": {
+                    "type": "int32",
+                    "name": "version",
+                    "constraints": "any",
+                    "unit": "",
+                    "script": false
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

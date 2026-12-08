@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.note-filter",
+    "key": "NoteFilter",
+    "version": "1.0.0",
+    "kind": "midi-effect",
+    "name": "Filter",
+    "icon": "Piano",
+    "brief": "Filter",
+    "description": "Passes a key range and transposes or sets the keys",
+    "manual": "manuals/devices/midi/note-filter",
+    "tags": [
+        "key-range",
+        "utility"
+    ],
+    "boxType": "NoteFilterDeviceBox",
+    "module": "device_note_filter.wasm",
+    "editor": "editor.js"
+}

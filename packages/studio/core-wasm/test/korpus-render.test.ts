@@ -3,104 +3,105 @@
 // engine-path breaks. Field surface: exciter/object A/object B/routing per the frozen table.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, KorpusDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {InstrumentDeviceSchemaBox, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 type Config = {
     name: string
-    apply: (box: KorpusDeviceBox) => void
+    apply: (box: InstrumentDeviceSchemaBox) => void
     silent?: boolean
 }
 
 const CONFIGS: ReadonlyArray<Config> = [
     {name: "strike marimba (default)", apply: _box => {}},
     {name: "gamelan pair (coupled)", apply: box => {
-        box.objectB.setValue(1)
-        box.dampingB.setValue(0.75)
-        box.tuneB.setValue(0.07)
-        box.couple.setValue(0.25)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(1)
+        DeviceFields.typed(box, "dampingB", Float32Field).setValue(0.75)
+        DeviceFields.typed(box, "tuneB", Float32Field).setValue(0.07)
+        DeviceFields.typed(box, "couple", Float32Field).setValue(0.25)
     }},
     {name: "bar into skin (serial)", apply: box => {
-        box.dampingA.setValue(0.3)
-        box.objectB.setValue(3)
-        box.dampingB.setValue(0.45)
-        box.tuneB.setValue(-12)
-        box.routing.setValue(1)
-        box.levelB.setValue(0.8)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.3)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(3)
+        DeviceFields.typed(box, "dampingB", Float32Field).setValue(0.45)
+        DeviceFields.typed(box, "tuneB", Float32Field).setValue(-12)
+        DeviceFields.typed(box, "routing", Int32Field).setValue(1)
+        DeviceFields.typed(box, "levelB", Float32Field).setValue(0.8)
     }},
     {name: "breath bar", apply: box => {
-        box.exciter.setValue(1)
-        box.intensity.setValue(0.45)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(1)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.45)
     }},
     {name: "bowed vibraphone", apply: box => {
-        box.exciter.setValue(2)
-        box.intensity.setValue(0.3)
-        box.position.setValue(0.25)
-        box.objectA.setValue(1)
-        box.dampingA.setValue(0.85)
-        box.vibrato.setValue(0.15)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(2)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.3)
+        DeviceFields.typed(box, "position", Float32Field).setValue(0.25)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(1)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.85)
+        DeviceFields.typed(box, "vibrato", Float32Field).setValue(0.15)
     }},
     {name: "picked wire", apply: box => {
-        box.exciter.setValue(3)
-        box.intensity.setValue(0.6)
-        box.position.setValue(0.12)
-        box.objectA.setValue(5)
-        box.dampingA.setValue(0.8)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(3)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.6)
+        DeviceFields.typed(box, "position", Float32Field).setValue(0.12)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(5)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.8)
     }},
     {name: "wind pipe", apply: box => {
-        box.exciter.setValue(4)
-        box.intensity.setValue(0.55)
-        box.position.setValue(0.3)
-        box.objectA.setValue(0)
-        box.dampingA.setValue(0.5)
-        box.vibrato.setValue(0.15)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(4)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.55)
+        DeviceFields.typed(box, "position", Float32Field).setValue(0.3)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(0)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "vibrato", Float32Field).setValue(0.15)
     }},
     {name: "bowed wire into a plate (serial)", apply: box => {
-        box.exciter.setValue(2)
-        box.intensity.setValue(0.55)
-        box.position.setValue(0.12)
-        box.objectA.setValue(5)
-        box.dampingA.setValue(0.7)
-        box.air.setValue(0.7)
-        box.objectB.setValue(4)
-        box.routing.setValue(1)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(2)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.55)
+        DeviceFields.typed(box, "position", Float32Field).setValue(0.12)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(5)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "air", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(4)
+        DeviceFields.typed(box, "routing", Int32Field).setValue(1)
     }},
     {name: "picked banjo over a marimba (coupled)", apply: box => {
-        box.exciter.setValue(3)
-        box.objectA.setValue(3)
-        box.vibrato.setValue(0.4)
-        box.objectB.setValue(0)
-        box.tuneB.setValue(-12)
-        box.couple.setValue(0.5)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(3)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(3)
+        DeviceFields.typed(box, "vibrato", Float32Field).setValue(0.4)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(0)
+        DeviceFields.typed(box, "tuneB", Float32Field).setValue(-12)
+        DeviceFields.typed(box, "couple", Float32Field).setValue(0.5)
     }},
     {name: "wind over a bell", apply: box => {
-        box.exciter.setValue(4)
-        box.intensity.setValue(0.55)
-        box.objectB.setValue(2)
-        box.tuneB.setValue(12)
+        DeviceFields.typed(box, "exciter", Int32Field).setValue(4)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.55)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(2)
+        DeviceFields.typed(box, "tuneB", Float32Field).setValue(12)
     }},
     {name: "heavy mallet, fast bow, deep pick (stroke)", apply: box => {
-        box.stroke.setValue(1.0)
+        DeviceFields.typed(box, "stroke", Float32Field).setValue(1.0)
     }},
     {name: "struck vibraphone tremolo", apply: box => {
-        box.objectA.setValue(1)
-        box.dampingA.setValue(0.8)
-        box.vibrato.setValue(0.5)
-        box.air.setValue(0.8)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(1)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.8)
+        DeviceFields.typed(box, "vibrato", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "air", Float32Field).setValue(0.8)
     }},
     {name: "bell ringing a wire with Level A off (serial)", apply: box => {
-        box.intensity.setValue(0.7)
-        box.objectA.setValue(2)
-        box.dampingA.setValue(0.8)
-        box.levelA.setValue(0.0)
-        box.objectB.setValue(5)
-        box.dampingB.setValue(0.9)
-        box.tuneB.setValue(12.0)
-        box.routing.setValue(1)
+        DeviceFields.typed(box, "intensity", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "objectA", Int32Field).setValue(2)
+        DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.8)
+        DeviceFields.typed(box, "levelA", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "objectB", Int32Field).setValue(5)
+        DeviceFields.typed(box, "dampingB", Float32Field).setValue(0.9)
+        DeviceFields.typed(box, "tuneB", Float32Field).setValue(12.0)
+        DeviceFields.typed(box, "routing", Int32Field).setValue(1)
     }},
-    {name: "object A alone with Level A off", apply: box => box.levelA.setValue(0.0), silent: true},
+    {name: "object A alone with Level A off", apply: box => DeviceFields.typed(box, "levelA", Float32Field).setValue(0.0), silent: true},
 ]
 
 describe("korpus 2 configs through the wasm engine", () => {
@@ -113,7 +114,7 @@ describe("korpus 2 configs through the wasm engine", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        KorpusDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createInstrument(source, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
             apply(box)
         })
@@ -181,7 +182,7 @@ describe("korpus 2 configs through the wasm engine", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        const korpus = KorpusDeviceBox.create(source, UUID.generate(), box => {
+        const korpus = PluginDevices.createInstrument(source, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
@@ -232,9 +233,9 @@ describe("korpus 2 configs through the wasm engine", () => {
         const strikePeak = renderPeak(200)
         expect(strikePeak, `strike before the switch (peak ${strikePeak})`).toBeGreaterThan(1e-3)
         source.beginTransaction()
-        korpus.exciter.setValue(2)
-        korpus.objectA.setValue(1)
-        korpus.dampingA.setValue(0.85)
+        DeviceFields.typed(korpus, "exciter", Int32Field).setValue(2)
+        DeviceFields.typed(korpus, "objectA", Int32Field).setValue(1)
+        DeviceFields.typed(korpus, "dampingA", Float32Field).setValue(0.85)
         source.endTransaction()
         await sync.settle()
         engine.stop(); engine.play()
@@ -251,9 +252,9 @@ describe("korpus 2 configs through the wasm engine", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        const korpus = KorpusDeviceBox.create(source, UUID.generate(), box => {
+        const korpus = PluginDevices.createInstrument(source, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
-            box.stroke.setValue(0.0)
+            DeviceFields.typed(box, "stroke", Float32Field).setValue(0.0)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes)
@@ -299,7 +300,7 @@ describe("korpus 2 configs through the wasm engine", () => {
         const light = renderRms(200)
         expect(light, `the light head must speak (rms ${light})`).toBeGreaterThan(1e-4)
         source.beginTransaction()
-        korpus.stroke.setValue(1.0)
+        DeviceFields.typed(korpus, "stroke", Float32Field).setValue(1.0)
         source.endTransaction()
         await sync.settle()
         engine.stop(); engine.play()
@@ -318,7 +319,7 @@ describe("korpus 2 configs through the wasm engine", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        const korpus = KorpusDeviceBox.create(source, UUID.generate(), box => {
+        const korpus = PluginDevices.createInstrument(source, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
@@ -371,7 +372,7 @@ describe("korpus 2 configs through the wasm engine", () => {
         expect(ringing, `marimba must ring before the choke (rms ${ringing})`).toBeGreaterThan(1e-3)
         // The note is still held — only the knob moves. No stop/play: the voice keeps sounding.
         source.beginTransaction()
-        korpus.dampingA.setValue(0.0)
+        DeviceFields.typed(korpus, "dampingA", Float32Field).setValue(0.0)
         source.endTransaction()
         await sync.settle()
         renderRms(100) // let the choke settle through the smoothed live path

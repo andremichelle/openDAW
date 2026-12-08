@@ -67,6 +67,7 @@ import {
     ProjectSkeleton,
     RegionAdapters,
     RemoteSelections,
+    PluginResolver,
     RootBoxAdapter,
     SampleLoaderManager,
     ScriptCompiler,
@@ -99,6 +100,7 @@ import {StudioPreferences} from "../StudioPreferences"
 import {RegionOverlapResolver, TrackFocus} from "../ui"
 import {SampleGarbage} from "../samples"
 import {AudioUnitFreeze} from "../AudioUnitFreeze"
+import {PluginLoader} from "../plugins/PluginLoader"
 import {AutomationSuspension} from "./AutomationSuspension"
 
 export type RestartWorklet = {
@@ -138,6 +140,8 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
 
     static async loadAnyVersion(env: ProjectEnv, arrayBuffer: ArrayBuffer): Promise<Project> {
         console.debug("loadAnyVersion")
+        await PluginResolver.resolve(ProjectSkeleton.graphChunk(arrayBuffer))
+        await PluginLoader.ensureForGraph(ProjectSkeleton.graphChunk(arrayBuffer))
         const skeleton = ProjectSkeleton.decode(arrayBuffer)
         await ProjectMigration.migrate(env, skeleton)
         return this.fromSkeleton(env, skeleton)
@@ -264,6 +268,14 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         ))
         this.userEditingManager = new UserEditingManager(this.editing)
         this.#terminator.own(new NestedHostExit(this.boxAdapters, this.userEditingManager.audioUnit))
+        // a plugin box that enters without its plugin loaded (a Live Room update) starts the load, decision 17
+        this.#terminator.own(this.boxGraph.subscribeToAllUpdates({
+            onUpdate: update => {
+                if (update.type !== "new") {return}
+                PluginLoader.idsOf([update.name]).filter(id => !PluginLoader.isLoaded(id)).forEach(id =>
+                    PluginLoader.load(id).catch((reason: unknown) => console.warn(`The plugin '${id}' did not load`, reason)))
+            }
+        }))
         this.midiLearning = this.#terminator.own(new MIDILearning(this))
         this.captureDevices = this.#terminator.own(new CaptureDevices(this))
         this.recordingSession = new RecordingSession(this)

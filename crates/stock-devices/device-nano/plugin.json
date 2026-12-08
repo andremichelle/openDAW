@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.nano",
+    "key": "Nano",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Nano",
+    "icon": "NanoWave",
+    "brief": "Polyphonic Sampler",
+    "description": "Polyphonic sampler with root key, region, crossfade loop and envelope",
+    "manual": "manuals/devices/instruments/nano",
+    "tags": [
+        "sampler"
+    ],
+    "boxType": "NanoDeviceBox",
+    "module": "device_nano.wasm",
+    "editor": "editor.js"
+}

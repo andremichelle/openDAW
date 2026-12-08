@@ -3,10 +3,7 @@ import {Surface} from "@/ui/surface/Surface"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {createElement} from "@opendaw/lib-jsx"
 import {DefaultObservableValue, Errors, isDefined, isInstanceOf, Terminator} from "@opendaw/lib-std"
-import {Button} from "@/ui/components/Button"
-import {RadioGroup} from "@/ui/components/RadioGroup"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Button, Checkbox, NumberInput, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 export interface VideoExportConfig {

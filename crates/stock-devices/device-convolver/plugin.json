@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.convolver",
+    "key": "Convolver",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Convolver",
+    "icon": "Convolver",
+    "brief": "Convolution Reverb",
+    "description": "Convolution effect: convolves the signal with an impulse-response sample (spaces, springs, cabinets)",
+    "manual": "manuals/devices/audio/convolver",
+    "tags": [
+        "reverb",
+        "space"
+    ],
+    "boxType": "ConvolverDeviceBox",
+    "module": "device_convolver.wasm",
+    "editor": "editor.js",
+    "workers": [
+        "convolver_worker.wasm"
+    ]
+}

@@ -2,7 +2,8 @@
 //! `dsp::convolution::Convolver` (zero-latency non-uniform partitioned convolution, SIMD128).
 //!
 //! The IR is the `file` pointer `[10]`, observed with `abi::observe_sample` and resolved to planar
-//! frames each block (`resolve_sample`), resampled to the engine rate at load time. The transform
+//! frames each block (`resolve_sample`), resampled to the engine rate at load time. The transform runs
+//! on the plugin's worker, the old IR plays until the result is taken over whole. Without a worker it
 //! is TIME-DISTRIBUTED (a budget of partitions per block), so an IR swap never spikes the render.
 //!
 //! Parameters: wet `[11]` / dry `[12]` (decibel), pre-delay `[13]` (pow-by-center 0..0.5 s). Normalize
@@ -17,8 +18,9 @@
 #[cfg(target_family = "wasm")]
 use core::panic::PanicInfo;
 use core::sync::atomic::{AtomicUsize, Ordering};
-use abi::{float_value, AudioEffect, Block, FieldValue, ParamValue, Ports};
-use dsp::convolution::Convolver;
+use abi::{float_value, AudioEffect, Block, FieldValue, Job, JobStatus, ParamValue, Ports, SampleRef};
+use dsp::convolution::ir_job::{self, HEADER_WORDS};
+use dsp::convolution::{Convolver, IR_FLOATS};
 use dsp::db_to_gain;
 use math::value_mapping::{Decibel, Power};
 
@@ -41,8 +43,11 @@ fn pre_delay_mapping() -> Power {
     Power::by_center(0.050, 0.0, 0.500)
 }
 
-// per-block IR transform budget in 8192-partition units (a full 8 s IR loads in ~24 blocks)
+// per-block IR transform budget in 8192-partition units (a full 8 s IR loads in ~24 blocks), without a worker
 const LOAD_BUDGET: usize = 2;
+// the plugin's worker (plugin.json `workers`) and its method
+const WORKER: u32 = 0;
+const TRANSFORM: &str = "transform";
 
 pub struct ConvolverState {
     convolver: Convolver,
@@ -56,27 +61,81 @@ pub struct ConvolverState {
     pre_delay_id: u32,
     normalize_id: u32,
     reverse_id: u32,
-    sample_id: u32
+    sample_id: u32,
+    // the worker transforms the IR into `staging`, the playing IR stays until it is taken over
+    job: Option<Job>,
+    // the worker failed for this IR, it loads in the device
+    local: bool,
+    job_header: [u32; HEADER_WORDS],
+    staging: [f32; IR_FLOATS]
+}
+
+fn bytes<T>(values: &[T]) -> &[u8] {
+    unsafe { core::slice::from_raw_parts(values.as_ptr().cast::<u8>(), core::mem::size_of_val(values)) }
 }
 
 pub struct ConvolverDevice;
 
 impl ConvolverDevice {
     fn maintain_ir(state: &mut ConvolverState) {
+        if let Some(job) = state.job {
+            let wanted = !state.reload && state.sample.is_some();
+            match abi::poll_job(job) {
+                JobStatus::Pending => return,
+                JobStatus::Done(written) => {
+                    state.job = None;
+                    let length = (written as usize / 4).min(IR_FLOATS);
+                    if wanted && !state.convolver.import_ir(&state.staging[..length]) {
+                        state.reload = true;
+                        state.local = true;
+                    }
+                }
+                JobStatus::Failed => {
+                    state.job = None;
+                    state.reload |= wanted;
+                    state.local |= wanted;
+                }
+            }
+        }
         let Some(handle) = state.sample else { return };
         if !state.reload && !state.convolver.loading() {
             return;
         }
         let Some(sample) = abi::resolve_sample(handle) else { return };
         let stereo = sample.channel_count > 1;
+        let ratio = if sample.sample_rate > 0.0 { sample.sample_rate / state.sample_rate } else { 1.0 };
+        if state.reload && !state.local {
+            if let Some(job) = Self::submit(state, &sample, stereo, ratio) {
+                state.job = Some(job);
+                state.reload = false;
+                return;
+            }
+        }
         abi::with_planes!(sample, |left, right| {
             if state.reload {
-                let ratio = if sample.sample_rate > 0.0 { sample.sample_rate / state.sample_rate } else { 1.0 };
                 state.convolver.begin_load(left, right, stereo, state.normalize, state.reverse, ratio);
                 state.reload = false;
+                state.local = false;
             }
             state.convolver.load_step(left, right, LOAD_BUDGET);
         });
+    }
+
+    // hands the IR planes to the worker, None when there is no worker to take it
+    fn submit(state: &mut ConvolverState, sample: &SampleRef, stereo: bool, ratio: f32) -> Option<Job> {
+        let format = if sample.format == abi::SAMPLE_FORMAT_I16 { ir_job::FORMAT_I16 } else { ir_job::FORMAT_F32 };
+        let staging = &mut state.staging;
+        let header = &mut state.job_header;
+        let (normalize, reverse) = (state.normalize, state.reverse);
+        abi::with_planes!(sample, |left, right| {
+            *header = ir_job::header(left.len() as u32, stereo, format, normalize, reverse, ratio);
+            let output = unsafe { core::slice::from_raw_parts_mut(staging.as_mut_ptr().cast::<u8>(), IR_FLOATS * 4) };
+            if stereo {
+                abi::submit_job(WORKER, TRANSFORM, &[bytes(&header[..]), bytes(left), bytes(right)], output)
+            } else {
+                abi::submit_job(WORKER, TRANSFORM, &[bytes(&header[..]), bytes(left)], output)
+            }
+        })
     }
 
     fn sample_changed(state: &mut ConvolverState, id: u32, sample: Option<u32>) {
@@ -113,6 +172,8 @@ impl AudioEffect for ConvolverDevice {
         state.sample_rate = sample_rate;
         state.sample = None;
         state.reload = false;
+        state.job = None;
+        state.local = false;
         state.normalize = true;
         state.reverse = false;
         state.wet_id = abi::bind_parameter(&WET_FIELD);
@@ -212,4 +273,105 @@ pub extern "C" fn map_parameter(id: u32, unit: f32) -> f32 {
 #[no_mangle]
 pub extern "C" fn reset(state_ptr: u32) {
     unsafe { abi::with_state(state_ptr, <ConvolverDevice as AudioEffect>::reset) }
+}
+
+#[cfg(test)]
+mod worker_tests {
+    // The IR through the plugin's worker (the worker crate as the native job runner) against the load in the device:
+    // both must play bit for bit alike, a failing worker falls back to the load in the device, and while a job runs
+    // the playing IR keeps sounding.
+    extern crate std;
+    use std::boxed::Box;
+    use std::vec::Vec;
+    use super::{ConvolverDevice, ConvolverState, FILE_POINTER, IR_FLOATS};
+    use abi::{AudioEffect, FieldValue};
+
+    const SR: f32 = 48_000.0;
+    const FRAMES: usize = 40_000;
+
+    fn worker(_worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> i32 {
+        if method != "transform" {return -2;}
+        let joined: Vec<u8> = input.concat();
+        let mut aligned = std::vec![0u32; joined.len().div_ceil(4)];
+        unsafe { core::slice::from_raw_parts_mut(aligned.as_mut_ptr().cast::<u8>(), joined.len()) }.copy_from_slice(&joined);
+        let input = unsafe { core::slice::from_raw_parts(aligned.as_ptr().cast::<u8>(), joined.len()) };
+        let output = unsafe { core::slice::from_raw_parts_mut(output.as_mut_ptr().cast::<f32>(), output.len() / 4) };
+        let written = convolver_worker::transform_into(input, output);
+        if written < 0 { -2 } else { written * 4 }
+    }
+
+    fn failing(_worker: u32, _method: &str, _input: &[&[u8]], _output: &mut [u8]) -> i32 { -2 }
+
+    fn pending(_worker: u32, _method: &str, _input: &[&[u8]], _output: &mut [u8]) -> i32 { -1 }
+
+    fn sample(handle: u32, seed: u32) {
+        let mut state = seed;
+        let planar: Vec<f32> = (0..FRAMES * 2).map(|index| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            if index % 997 == 0 { (state >> 8) as f32 / (1u32 << 24) as f32 - 0.5 } else { 0.0 }
+        }).collect();
+        abi::set_native_sample(handle, Box::leak(planar.into_boxed_slice()), 2, 44_100.0);
+    }
+
+    fn device(handle: u32) -> Box<ConvolverState> {
+        let mut state: Box<ConvolverState> = unsafe {
+            Box::from_raw(std::alloc::alloc_zeroed(std::alloc::Layout::new::<ConvolverState>()).cast::<ConvolverState>())
+        };
+        ConvolverDevice::init(&mut state, SR);
+        state.convolver.dry_gain = 0.0;
+        // normalize starts the load in the device at the gain of its first partitions, the import at the final one
+        let normalize_id = state.normalize_id;
+        ConvolverDevice::field_changed(&mut state, normalize_id, FieldValue::Bool(false));
+        ConvolverDevice::sample_changed(&mut state, abi::observe_sample(&FILE_POINTER), Some(handle));
+        state
+    }
+
+    // maintains the IR once per block until it is loaded, returns the blocks it took
+    fn load(state: &mut ConvolverState) -> usize {
+        let mut blocks = 0;
+        loop {
+            ConvolverDevice::maintain_ir(state);
+            blocks += 1;
+            if !state.reload && state.job.is_none() && !state.convolver.loading() {return blocks;}
+            assert!(blocks < 1000, "the IR never loaded");
+        }
+    }
+
+    fn render(state: &mut ConvolverState, blocks: usize) -> Vec<u32> {
+        let mut seed = 77u32;
+        let mut bits = Vec::new();
+        for _ in 0..blocks {
+            let input: Vec<f32> = (0..128).map(|_| {
+                seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                (seed >> 8) as f32 / (1u32 << 24) as f32 - 0.5
+            }).collect();
+            let (mut left, mut right) = (std::vec![0.0f32; 128], std::vec![0.0f32; 128]);
+            state.convolver.process(&input, &input, &mut left, &mut right, 0, 128);
+            bits.extend(left.iter().chain(right.iter()).map(|value| value.to_bits()));
+        }
+        bits
+    }
+
+    // one test: the native job runner is process-wide
+    #[test]
+    fn worker_and_device_loads_play_alike() {
+        sample(30, 0x1234_5678);
+        sample(31, 0x0BAD_F00D);
+        abi::set_native_job_runner(failing);
+        let mut local = device(30);
+        let local_blocks = load(&mut local);
+        assert!(local_blocks > 2, "a failing worker falls back to the load in the device");
+        abi::set_native_job_runner(worker);
+        let mut remote = device(30);
+        assert_eq!(load(&mut remote), 2, "submitted in one block, taken over in the next");
+        assert_eq!(render(&mut local, 400), render(&mut remote, 400));
+        assert_eq!(IR_FLOATS, remote.staging.len());
+        ConvolverDevice::sample_changed(&mut remote, abi::observe_sample(&FILE_POINTER), Some(31));
+        abi::set_native_job_runner(pending);
+        ConvolverDevice::maintain_ir(&mut remote);
+        assert!(remote.job.is_some(), "the new IR is on its way");
+        ConvolverDevice::maintain_ir(&mut remote);
+        assert!(remote.job.is_some(), "still on its way");
+        assert_eq!(render(&mut remote, 20), render(&mut local, 20), "the playing IR keeps sounding meanwhile");
+    }
 }

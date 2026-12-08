@@ -111,14 +111,16 @@ export const StudioSettingsSchema = z.object({
         "footer-show-build-infos": z.boolean(),
         "show-cpu-stats": z.boolean(),
         "enable-beta-features": z.boolean(),
-        "enable-debug-menu": z.boolean()
+        "enable-debug-menu": z.boolean(),
+        "plugin-editors-in-frames": z.boolean().default(false)
     }).default({
         "footer-show-fps-meter": false,
         "footer-show-samples-memory": false,
         "footer-show-build-infos": false,
         "show-cpu-stats": false,
         "enable-beta-features": false,
-        "enable-debug-menu": false
+        "enable-debug-menu": false,
+        "plugin-editors-in-frames": false
     })
 })
 

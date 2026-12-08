@@ -1,9 +1,10 @@
-import {Box, BoxGraph} from "@opendaw/lib-box"
+import {Box, BoxGraph, InstrumentDeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
 import {int, isInstanceOf, Option, unitValue, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, InstrumentCompositeCellBox, NanoDeviceBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, InstrumentCompositeCellBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
 import {BoxAdapters} from "../../../BoxAdapters"
 import {InstrumentCompositeCellBoxAdapter} from "../InstrumentComposite/InstrumentCompositeCellBoxAdapter"
-import {NanoDeviceBoxAdapter} from "../NanoDeviceBoxAdapter"
+import {PluginDevices} from "../../../plugins/PluginDevices"
+import {NanoFields} from "./NanoFields"
 
 export type PlayfieldPadOptions = {
     sampleStart?: unitValue
@@ -51,15 +52,15 @@ export namespace PlayfieldPads {
     }
 
     const createNano = (boxGraph: BoxGraph, cell: InstrumentCompositeCellBox, file: AudioFileBox,
-                        sampleStart: unitValue, sampleEnd: unitValue): NanoDeviceBox =>
-        NanoDeviceBox.create(boxGraph, UUID.generate(), box => {
+                        sampleStart: unitValue, sampleEnd: unitValue): InstrumentDeviceSchemaBox =>
+        PluginDevices.createInstrument(boxGraph, NanoFields.BoxType, UUID.generate(), box => {
             box.host.refer(cell.instrument)
-            box.file.refer(file)
+            NanoFields.of(box).file.refer(file)
             box.label.setValue(file.fileName.getValue())
             applyDefaults(box, sampleStart, sampleEnd)
         })
 
-    export const resetParameters = (cell: InstrumentCompositeCellBox, nano: Option<NanoDeviceBox>): void => {
+    export const resetParameters = (cell: InstrumentCompositeCellBox, nano: Option<InstrumentDeviceSchemaBox>): void => {
         cell.key.setValue(DefaultKey)
         cell.gain.setValue(0.0)
         cell.pan.setValue(0.0)
@@ -71,11 +72,12 @@ export namespace PlayfieldPads {
 
     // a Nano placed on a pad starts like a sample pad
     export const preparePadInstrument = (instrument: Box): void => {
-        if (isInstanceOf(instrument, NanoDeviceBox)) {applyDefaults(instrument, 0.0, 1.0)}
+        if (NanoFields.isNano(instrument)) {applyDefaults(instrument, 0.0, 1.0)}
     }
 
     // the part of a pad's Nano that makes it play like the former slot
-    export const applyPadMode = (box: NanoDeviceBox): void => {
+    export const applyPadMode = (nano: SchemaBox): void => {
+        const box = NanoFields.of(nano)
         box.volume.setValue(0.0)
         box.rootKey.setValue(DefaultKey)
         box.loopFade.setValue(0.001)
@@ -85,8 +87,9 @@ export namespace PlayfieldPads {
         box.tail.setValue(true)
     }
 
-    const applyDefaults = (box: NanoDeviceBox, sampleStart: unitValue, sampleEnd: unitValue): void => {
-        applyPadMode(box)
+    const applyDefaults = (nano: SchemaBox, sampleStart: unitValue, sampleEnd: unitValue): void => {
+        applyPadMode(nano)
+        const box = NanoFields.of(nano)
         box.octave.setValue(0)
         box.tune.setValue(0.0)
         box.attack.setValue(0.001)
@@ -99,11 +102,9 @@ export namespace PlayfieldPads {
         box.oneShot.setValue(true)
     }
 
-    export const nanoBoxOf = (cell: InstrumentCompositeCellBox): Option<NanoDeviceBox> => {
-        const instrument = cell.instrument.pointerHub.incoming().at(0)?.box
-        return isInstanceOf(instrument, NanoDeviceBox) ? Option.wrap(instrument) : Option.None
-    }
+    export const nanoBoxOf = (cell: InstrumentCompositeCellBox): Option<InstrumentDeviceSchemaBox> =>
+        NanoFields.asNano(cell.instrument.pointerHub.incoming().at(0)?.box)
 
-    export const nanoOf = (boxAdapters: BoxAdapters, pad: InstrumentCompositeCellBoxAdapter): Option<NanoDeviceBoxAdapter> =>
-        nanoBoxOf(pad.box).map(box => boxAdapters.adapterFor(box, NanoDeviceBoxAdapter))
+    export const nanoOf = (boxAdapters: BoxAdapters, pad: InstrumentCompositeCellBoxAdapter): Option<NanoFields.View> =>
+        nanoBoxOf(pad.box).map(box => NanoFields.viewOf(boxAdapters, box))
 }

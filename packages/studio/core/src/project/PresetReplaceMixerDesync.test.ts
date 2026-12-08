@@ -1,13 +1,7 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, tryCatch, UUID} from "@opendaw/lib-std"
 import {
-    AudioUnitBoxAdapter,
-    AudioUnitFactory,
-    Devices,
-    InstrumentFactories,
-    PresetEncoder,
-    ProjectSkeleton,
-    TrackType
+    AudioUnitBoxAdapter, AudioUnitFactory, Devices, InstrumentFactories, PresetEncoder, ProjectSkeleton, TrackType, PluginDevices
 } from "@opendaw/studio-adapters"
 import {PresetDecoder} from "@opendaw/studio-adapters"
 import {
@@ -17,8 +11,7 @@ import {
     CaptureMidiBox,
     RootBox,
     TrackBox,
-    ValueEventCollectionBox,
-    VaporisateurDeviceBox
+    ValueEventCollectionBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import type {ProjectEnv} from "./ProjectEnv"
@@ -56,7 +49,7 @@ const buildPresetBytes = (): ArrayBuffer => {
     boxGraph.beginTransaction()
     const capture = CaptureMidiBox.create(boxGraph, UUID.generate())
     const unit = AudioUnitFactory.create(source, AudioUnitType.Instrument, Option.wrap(capture))
-    VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const track = TrackBox.create(boxGraph, UUID.generate(), box => {
         box.type.setValue(TrackType.Audio)
         box.tracks.refer(unit.tracks)

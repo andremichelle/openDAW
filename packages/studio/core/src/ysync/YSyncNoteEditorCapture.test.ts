@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it, vi} from "vitest"
 import * as Y from "yjs"
 import {BoxGraph} from "@opendaw/lib-box"
 import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {AudioUnitFactory, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {
     AudioUnitBox,
     BoxIO,
@@ -10,8 +10,7 @@ import {
     NoteEventCollectionBox,
     NoteRegionBox,
     RootBox,
-    TrackBox,
-    VaporisateurDeviceBox
+    TrackBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import type {ProjectEnv} from "../project/ProjectEnv"
@@ -76,7 +75,7 @@ const createUnit = ({project}: Peer): void => {
     const {boxGraph, skeleton} = project
     const capture = CaptureMidiBox.create(boxGraph, UUID.generate())
     const unit = AudioUnitFactory.create(skeleton, AudioUnitType.Instrument, Option.wrap(capture))
-    VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     TrackBox.create(boxGraph, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
         box.tracks.refer(unit.tracks)

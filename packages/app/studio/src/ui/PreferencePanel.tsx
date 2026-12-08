@@ -3,14 +3,11 @@ import {Html} from "@opendaw/lib-dom"
 import {Exec, isDefined, Lifecycle, Optional} from "@opendaw/lib-std"
 import {createElement, Frag} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Button, Checkbox, NumberInput, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {RadioGroup} from "@/ui/components/RadioGroup"
 import {Preferences} from "@opendaw/lib-fusion"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 import {DropDown} from "@/ui/composite/DropDown"
-import {Button} from "@/ui/components/Button"
 
 const className = Html.adoptStyleSheet(css, "PreferencePanel")
 

@@ -1,7 +1,7 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {ArrayField, Box, Field, ObjectField, PointerField, PrimitiveField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
-import {createFixture} from "./Fixture"
+import {createFixture, installStockScripts} from "./Fixture"
 import {Fields} from "../impl/Fields"
 import {Facade} from "../impl/Common"
 import {AudioEffects, Instruments, MIDIEffects} from "../Api"
@@ -39,6 +39,7 @@ const assertMirrored = (facade: object, unused: ReadonlyArray<string> = []) => {
 }
 
 describe("Schema parity", () => {
+    beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
         const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Guitar", "Apparat", "InstrumentComposite",
@@ -141,7 +142,7 @@ describe("Schema parity", () => {
         expect(assertMirrored(project.addMarker())).toEqual([])
         expect(assertMirrored(project.groove)).toEqual([])
         const value = unit.addValueTrack(unit, "volume")
-        expect(assertMirrored(value)).toEqual(["type"])
+        expect(assertMirrored(value)).toEqual(["type", "regionHue"]) // the track colour is not scripted
         const valueRegion = value.addRegion()
         expect(assertMirrored(valueRegion)).toEqual([])
         expect(assertMirrored(valueRegion.addEvent())).toEqual(["interpolation"])

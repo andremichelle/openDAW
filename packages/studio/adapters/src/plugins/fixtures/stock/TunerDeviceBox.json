@@ -1,0 +1,169 @@
+{
+    "note": "TunerDeviceBox as the generated class and its adapter wrote it before the device became a plugin (scripts/move-stock-device.ts)",
+    "kind": "audio-effect",
+    "device": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+    "automated": "10",
+    "checksum": "268c4932bd7ecae08ab9ab1fd53d9d8abaace989a8c8c1b686ad8ff3f7d0d252",
+    "defaults": {
+        "uuid": "4d5e6f7a-8b9c-4dae-9f1a-3b4c5d6e7f80",
+        "bytes": "464c4453000c0001000000010000020000000400000000000300000004000000000004000000010100050000000100000a0000000443dc0000001400000004000000000015000000010000170000000101001800000004428a000000190000000440c00000001a0000000100",
+        "checksum": "53008c520c1b0100040016000102000e011c00040043dc418a10001d00040000"
+    },
+    "edited": {
+        "uuid": "5e6f7a8b-9cad-4ebf-8a2b-4c5d6e7f8091",
+        "bytes": "464c4453000c000100000001000002000000040000000200030000001e0000000d006c006100620065006c002000660069007800740075007200650004000000010000050000000101000a0000000443da20000014000000040000000100150000000101001700000001000018000000044252000000190000000441240000001a0000000101",
+        "checksum": "5e4525477b016200650a6c1c20066647b3622a14741d7707721e65452514001b"
+    },
+    "parameters": [
+        {
+            "keys": "10",
+            "name": "Reference",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 410,
+                    "back": 0,
+                    "text": {
+                        "value": "410",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 410
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 413.5,
+                    "back": 0.05,
+                    "text": {
+                        "value": "414",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 414
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 417,
+                    "back": 0.1,
+                    "text": {
+                        "value": "417",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 417
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 427.5,
+                    "back": 0.25,
+                    "text": {
+                        "value": "428",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 428
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 433.31,
+                    "back": 0.333,
+                    "text": {
+                        "value": "433",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 433
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 445,
+                    "back": 0.5,
+                    "text": {
+                        "value": "445",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 445
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 456.69,
+                    "back": 0.6669999999999999,
+                    "text": {
+                        "value": "457",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 457
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 462.5,
+                    "back": 0.75,
+                    "text": {
+                        "value": "463",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 463
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 473,
+                    "back": 0.9,
+                    "text": {
+                        "value": "473",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 473
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 476.5,
+                    "back": 0.95,
+                    "text": {
+                        "value": "477",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 477
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 480,
+                    "back": 1,
+                    "text": {
+                        "value": "480",
+                        "unit": "Hz"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 480
+                    }
+                }
+            ]
+        }
+    ]
+}

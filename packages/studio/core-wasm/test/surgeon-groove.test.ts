@@ -1,11 +1,25 @@
 // Surgeon's patterns through a groove in the FULL engine. The oscillators run freely, so a moved step starts at
 // another phase: a moved render is compared by where it is quiet, a zero offset sample by sample.
 import {describe, expect, it} from "vitest"
-import {int, isDefined, Nullable, Procedure, UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, GrooveOffsetBox, SurgeonDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {asInstanceOf, int, isDefined, Nullable, panic, Procedure, UUID} from "@opendaw/lib-std"
+import {AudioUnitBox, GrooveOffsetBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, PluginBoxes, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {
+    Float32Field,
+    InstrumentDeviceSchemaBox,
+    Int32Field,
+    PointerField,
+    PointerTypes,
+    PrimitiveField
+} from "@opendaw/lib-box"
+
+// a number field of Surgeon's live controls or patterns by its path
+const valueAt = (box: InstrumentDeviceSchemaBox, path: string): PrimitiveField<number, PointerTypes> => {
+    const field = PluginBoxes.fieldAt(box, path)
+    return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`no number at ${path}`)
+}
 
 const SAMPLES_PER_PULSE = 25 // 48k, 120 bpm, 960 per quarter
 const BAR = 3840
@@ -13,7 +27,7 @@ const BAR = 3840
 type Loop = { from: int, to: int }
 
 const render = async (offset: Nullable<int>, bars: int, loop: Nullable<Loop> = null,
-                      setup: Procedure<SurgeonDeviceBox> = () => {}, pattern: int = 0): Promise<Float32Array> => {
+                      setup: Procedure<InstrumentDeviceSchemaBox> = () => {}, pattern: int = 0): Promise<Float32Array> => {
     const {boxGraph: source, mandatoryBoxes: {rootBox, primaryAudioBusBox, timelineBox}} =
         ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
     source.beginTransaction()
@@ -27,7 +41,7 @@ const render = async (offset: Nullable<int>, bars: int, loop: Nullable<Loop> = n
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    const surgeon = SurgeonDeviceBox.create(source, UUID.generate(), box => {
+    const surgeon = PluginDevices.createInstrument(source, "SurgeonDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
         setup(box)
     })
@@ -37,7 +51,7 @@ const render = async (offset: Nullable<int>, bars: int, loop: Nullable<Loop> = n
             box.index.setValue(1)
             box.offset.setValue(offset)
         })
-        surgeon.patterns.fields()[pattern].groove.refer(groove)
+        asInstanceOf(PluginBoxes.fieldAt(surgeon, `patterns.${pattern}.groove`), PointerField).refer(groove)
     }
     source.endTransaction()
     const {engine, memory} = await loadFullEngine()
@@ -85,9 +99,9 @@ describe("Surgeon through a groove", () => {
     }, 300000)
     it("plays the second step at once with an early offset", async () => {
         // every step starts a note, the second one is pulled to the start
-        const everyStep: Procedure<SurgeonDeviceBox> = box => {
-            box.live.density.setValue(1.0)
-            box.live.tie.setValue(0.0)
+        const everyStep: Procedure<InstrumentDeviceSchemaBox> = box => {
+            valueAt(box, "live.density").setValue(1.0)
+            valueAt(box, "live.tie").setValue(0.0)
         }
         const grooved = await render(-240, 2, null, everyStep)
         const straight = await render(null, 2, null, everyStep)
@@ -97,11 +111,11 @@ describe("Surgeon through a groove", () => {
     }, 300000)
     it("starts the first step late on every pass of a loop", async () => {
         // short notes on every step: after the wrap it stays quiet until the groove lets the first step start
-        const shortNotes: Procedure<SurgeonDeviceBox> = box => {
-            box.live.density.setValue(1.0)
-            box.live.tie.setValue(0.0)
-            box.live.held.setValue(0.0)
-            box.live.lengthD.setValue(0.0)
+        const shortNotes: Procedure<InstrumentDeviceSchemaBox> = box => {
+            valueAt(box, "live.density").setValue(1.0)
+            valueAt(box, "live.tie").setValue(0.0)
+            valueAt(box, "live.held").setValue(0.0)
+            valueAt(box, "live.lengthD").setValue(0.0)
         }
         const offset = 480
         const grooved = await render(offset, 5, {from: 0, to: BAR * 2}, shortNotes)
@@ -115,11 +129,11 @@ describe("Surgeon through a groove", () => {
     }, 300000)
     it("plays no step from behind the loop end with an early groove", async () => {
         // the last step of the loop is pulled a step early, then nothing starts until the wrap
-        const shortNotes: Procedure<SurgeonDeviceBox> = box => {
-            box.live.density.setValue(1.0)
-            box.live.tie.setValue(0.0)
-            box.live.held.setValue(0.0)
-            box.live.lengthD.setValue(0.0)
+        const shortNotes: Procedure<InstrumentDeviceSchemaBox> = box => {
+            valueAt(box, "live.density").setValue(1.0)
+            valueAt(box, "live.tie").setValue(0.0)
+            valueAt(box, "live.held").setValue(0.0)
+            valueAt(box, "live.lengthD").setValue(0.0)
         }
         const grooved = await render(-480, 3, {from: 0, to: BAR * 2}, shortNotes)
         const wrap = BAR * 2 * SAMPLES_PER_PULSE

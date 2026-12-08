@@ -9,7 +9,6 @@ import {PPQN} from "@opendaw/lib-dsp"
 import {
     AudioUnitBox,
     CaptureMidiBox,
-    DelayDeviceBox,
     InstrumentCompositeBox,
     InstrumentCompositeCellBox,
     MIDIOutputBox,
@@ -17,11 +16,11 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    PitchDeviceBox,
     TrackBox,
     WclapMidiEffectBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus} from "@opendaw/studio-adapters"
+import {DeviceFields, EffectDeviceSchemaBox, Int32Field} from "@opendaw/lib-box"
+import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import type {WclapBundle} from "../src/wclap/wclap-bridge"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -92,11 +91,11 @@ const build = (preset: Preset, layers: number, notes: ReadonlyArray<[number, num
             outputOn(cell.instrument, index)
         }
     }
-    const effect: WclapMidiEffectBox | PitchDeviceBox = options.effect === "pitch"
-        ? PitchDeviceBox.create(source, UUID.generate(), box => {
+    const effect: WclapMidiEffectBox | EffectDeviceSchemaBox = options.effect === "pitch"
+        ? PluginDevices.createEffect(source, "PitchDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(0)
-            box.octaves.setValue(1)
+            DeviceFields.typed(box, "octaves", Int32Field).setValue(1)
         })
         : WclapMidiEffectBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
@@ -263,7 +262,7 @@ describe("WebCLAP note effect, held notes", () => {
     }, 60000)
 
     it("keeps the note when a rewire leaves the MIDI effects as they are", async () => {
-        expect((await holdThenChange(({source, unit}) => DelayDeviceBox.create(source, UUID.generate(), box => {
+        expect((await holdThenChange(({source, unit}) => PluginDevices.createEffect(source, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }))).notes).toEqual(["+60/0"])
@@ -284,7 +283,7 @@ describe("WebCLAP note effect, held notes", () => {
     }, 60000)
 
     it("keeps a plugin instrument's voice when a rewire leaves the MIDI effects as they are", async () => {
-        const {peakAfter} = await holdThenChange(({source, unit}) => DelayDeviceBox.create(source, UUID.generate(), box => {
+        const {peakAfter} = await holdThenChange(({source, unit}) => PluginDevices.createEffect(source, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }), 0, {instrument: "vaporisateur"})

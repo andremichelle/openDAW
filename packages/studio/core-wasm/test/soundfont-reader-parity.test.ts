@@ -5,7 +5,10 @@ import {describe, expect, it} from "vitest"
 import {existsSync, readdirSync, readFileSync} from "node:fs"
 import {SoundFont2} from "soundfont2"
 import {SoundBankLoader} from "spessasynth_core"
-import {SamplerImport, SamplerSoundfont, SamplerSoundfontExport, SoundfontBank} from "@opendaw/studio-adapters"
+import {SoundfontBank} from "@opendaw/studio-adapters"
+import {SamplerImport} from "../../../../crates/stock-devices/device-sampler/editor/SamplerImport"
+import {SamplerSoundfont} from "../../../../crates/stock-devices/device-sampler/editor/SamplerSoundfont"
+import {SamplerSoundfontExport} from "../../../../crates/stock-devices/device-sampler/editor/SamplerSoundfontExport"
 import {simplifySoundfont} from "../src/soundfont-simplify"
 
 const readNew = (bytes: Uint8Array): SoundfontBank.Bank => {

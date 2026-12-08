@@ -1,0 +1,169 @@
+{
+    "note": "MaximizerDeviceBox as the generated class and its adapter wrote it before the device became a plugin (scripts/move-stock-device.ts)",
+    "kind": "audio-effect",
+    "device": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+    "automated": "11",
+    "checksum": "dab5dafc6d010cb87e0d3dd80d9c499c7d66a85c1886fcfa8157c228c259d627",
+    "defaults": {
+        "uuid": "4d5e6f7a-8b9c-4dae-9f1a-3b4c5d6e7f80",
+        "bytes": "464c445300070001000000010000020000000400000000000300000004000000000004000000010100050000000100000a0000000101000b0000000400000000",
+        "checksum": "53404c4707000101040001000002000e0001000000010b030404000000000000"
+    },
+    "edited": {
+        "uuid": "5e6f7a8b-9cad-4ebf-8a2b-4c5d6e7f8091",
+        "bytes": "464c44530007000100000001000002000000040000000200030000001e0000000d006c006100620065006c002000660069007800740075007200650004000000010000050000000101000a0000000100000b00000004c1700000",
+        "checksum": "5e44254667006300650a6c012002660462007c007400b673721e650400010000"
+    },
+    "parameters": [
+        {
+            "keys": "11",
+            "name": "Threshold",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": -24,
+                    "back": 0,
+                    "text": {
+                        "value": "-24.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -24
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": -22.8,
+                    "back": 0.04999999999999997,
+                    "text": {
+                        "value": "-22.80",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -22.8
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": -21.6,
+                    "back": 0.09999999999999994,
+                    "text": {
+                        "value": "-21.60",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -21.6
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": -18,
+                    "back": 0.25,
+                    "text": {
+                        "value": "-18.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -18
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": -16.008,
+                    "back": 0.333,
+                    "text": {
+                        "value": "-16.01",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -16.01
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": -12,
+                    "back": 0.5,
+                    "text": {
+                        "value": "-12.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -12
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": -7.991999999999997,
+                    "back": 0.6670000000000001,
+                    "text": {
+                        "value": "-7.99",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -7.99
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": -6,
+                    "back": 0.75,
+                    "text": {
+                        "value": "-6.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -6
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": -2.3999999999999986,
+                    "back": 0.9,
+                    "text": {
+                        "value": "-2.40",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -2.4
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": -1.2000000000000028,
+                    "back": 0.9499999999999998,
+                    "text": {
+                        "value": "-1.20",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -1.2
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 0,
+                    "back": 1,
+                    "text": {
+                        "value": "0.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                }
+            ]
+        }
+    ]
+}

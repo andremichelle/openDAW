@@ -2,7 +2,7 @@ import css from "./PreRollSelector.sass?inline"
 import {Html} from "@opendaw/lib-dom"
 import {Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {NumberInput} from "@/ui/components/NumberInput"
+import {NumberInput} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "PreRollSelector")
 

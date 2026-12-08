@@ -1,6 +1,6 @@
 import {createElement} from "@opendaw/lib-jsx"
 import {RailSection} from "@/ui/dashboard/RailSection"
-import {FlexSpacer} from "@/ui/components/FlexSpacer"
+import {FlexSpacer} from "@opendaw/plugin-ui"
 
 type Provider = { name: string, href: string, logo: string }
 

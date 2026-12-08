@@ -1,0 +1,119 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "PitchDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "MIDIEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "semi-tones",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -36,
+                        "max": 36
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Semi-Tones",
+                        "description": "Semitone shift (-36 to 36, default 0)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "cents",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -50.0,
+                        "max": 50.0,
+                        "scaling": "linear"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Cents",
+                        "unit": "cents",
+                        "description": "Cent shift (-50 to 50, default 0)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "octaves",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -7,
+                        "max": 7
+                    },
+                    "unit": "oct",
+                    "parameter": {
+                        "name": "Octaves",
+                        "description": "Octave shift (-7 to 7, default 0)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "midi-effect"
+        }
+    }
+]

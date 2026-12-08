@@ -3,13 +3,10 @@ import {UUID} from "@opendaw/lib-std"
 import {
     AudioUnitBox,
     CaptureMidiBox,
-    CubedDeviceBox,
     GrooveFunctionBox,
     GrooveShuffleBox,
     GrooveStackBox,
-    GrooveStackEntryBox,
-    VaporisateurDeviceBox,
-    ZeitgeistDeviceBox
+    GrooveStackEntryBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -18,6 +15,8 @@ import {PresetEncoder} from "../preset/PresetEncoder"
 import {PresetDecoder} from "../preset/PresetDecoder"
 import {PresetHeader} from "../preset/PresetHeader"
 import {GrooveBox, isGrooveBox} from "../grooves/GrooveBoxAdapter"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox, DeviceFields, PointerField, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 const empty = (): ProjectSkeleton => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
 
@@ -30,10 +29,10 @@ const groovesOf = (skeleton: ProjectSkeleton): ReadonlyArray<GrooveBox> =>
         .filter((box): box is GrooveBox => isGrooveBox(box))
         .sort((a, b) => a.index.getValue() - b.index.getValue())
 
-const zeitgeistsOf = (skeleton: ProjectSkeleton): ReadonlyArray<ZeitgeistDeviceBox> =>
-    skeleton.boxGraph.boxes().filter((box): box is ZeitgeistDeviceBox => box instanceof ZeitgeistDeviceBox)
+const zeitgeistsOf = (skeleton: ProjectSkeleton): ReadonlyArray<EffectDeviceSchemaBox> =>
+    skeleton.boxGraph.boxes().filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "ZeitgeistDeviceBox"))
 
-const grooveOf = (zeitgeist: ZeitgeistDeviceBox) => zeitgeist.groove.targetVertex.map(vertex => vertex.box)
+const grooveOf = (zeitgeist: EffectDeviceSchemaBox) => DeviceFields.typed(zeitgeist, "groove", PointerField).targetVertex.map(vertex => vertex.box)
 
 // An instrument with one Zeitgeist on the given groove (or the global one)
 const createUnit = (skeleton: ProjectSkeleton, groove?: (skeleton: ProjectSkeleton) => GrooveBox) => {
@@ -46,16 +45,16 @@ const createUnit = (skeleton: ProjectSkeleton, groove?: (skeleton: ProjectSkelet
         box.index.setValue(1)
     })
     audioUnit.capture.refer(CaptureMidiBox.create(boxGraph, UUID.generate()))
-    VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => {
+    PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
         box.label.setValue("Vapo")
         box.host.refer(audioUnit.input)
     })
     const target = groove?.(skeleton) ?? globalOf(skeleton)
-    const zeitgeist = ZeitgeistDeviceBox.create(boxGraph, UUID.generate(), box => {
+    const zeitgeist = PluginDevices.createEffect(boxGraph, "ZeitgeistDeviceBox", UUID.generate(), box => {
         box.label.setValue("Zeitgeist")
         box.host.refer(audioUnit.midiEffects)
         box.index.setValue(0)
-        box.groove.refer(target)
+        DeviceFields.typed(box, "groove", PointerField).refer(target)
     })
     boxGraph.endTransaction()
     return {audioUnit, zeitgeist, groove: target}
@@ -209,10 +208,10 @@ describe("grooves travel with a Zeitgeist", () => {
         const target = empty()
         const {audioUnit, zeitgeist} = createUnit(source)
         source.boxGraph.beginTransaction()
-        zeitgeist.groove.defer()
+        DeviceFields.typed(zeitgeist, "groove", PointerField).defer()
         source.boxGraph.endTransaction()
         transfer(audioUnit, target)
-        expect(zeitgeistsOf(target)[0].groove.targetAddress.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(zeitgeistsOf(target)[0], "groove", PointerField).targetAddress.isEmpty()).toBe(true)
     })
 })
 
@@ -228,22 +227,22 @@ describe("grooves travel with a Cubed", () => {
         })
         audioUnit.capture.refer(CaptureMidiBox.create(boxGraph, UUID.generate()))
         const target = groove(skeleton)
-        CubedDeviceBox.create(boxGraph, UUID.generate(), box => {
+        PluginDevices.createInstrument(boxGraph, "CubedDeviceBox", UUID.generate(), box => {
             box.host.refer(audioUnit.input)
-            box.groove.refer(target)
+            DeviceFields.typed(box, "groove", PointerField).refer(target)
         })
         boxGraph.endTransaction()
         return {audioUnit, groove: target}
     }
-    const cubedOf = (skeleton: ProjectSkeleton): ReadonlyArray<CubedDeviceBox> =>
-        skeleton.boxGraph.boxes().filter((box): box is CubedDeviceBox => box instanceof CubedDeviceBox)
+    const cubedOf = (skeleton: ProjectSkeleton): ReadonlyArray<InstrumentDeviceSchemaBox> =>
+        skeleton.boxGraph.boxes().filter((box): box is InstrumentDeviceSchemaBox => (box instanceof InstrumentDeviceSchemaBox && box.name === "CubedDeviceBox"))
 
     it("a copy into another project carries the groove into its list", () => {
         const source = empty()
         const target = empty()
         const {audioUnit} = createCubed(source, customGroove("Laid Back"))
         transfer(audioUnit, target)
-        const pasted = cubedOf(target)[0].groove.targetVertex.unwrap().box as GrooveFunctionBox
+        const pasted = DeviceFields.typed(cubedOf(target)[0], "groove", PointerField).targetVertex.unwrap().box as GrooveFunctionBox
         expect(pasted.graph).toBe(target.boxGraph)
         expect(groovesOf(target).map(box => box.label.getValue())).toEqual(["Global Shuffle", "Laid Back"])
     })
@@ -251,7 +250,7 @@ describe("grooves travel with a Cubed", () => {
         const source = empty()
         const {audioUnit, groove} = createCubed(source, customGroove("Laid Back"))
         transfer(audioUnit, source)
-        expect(cubedOf(source).map(cubed => cubed.groove.targetVertex.unwrap().box)).toEqual([groove, groove])
+        expect(cubedOf(source).map(cubed => DeviceFields.typed(cubed, "groove", PointerField).targetVertex.unwrap().box)).toEqual([groove, groove])
         expect(groovesOf(source).length).toBe(2)
     })
     it("a preset carries a custom groove and maps the global one", () => {
@@ -262,7 +261,7 @@ describe("grooves travel with a Cubed", () => {
             target.boxGraph.beginTransaction()
             PresetDecoder.decode(preset, target)
             target.boxGraph.endTransaction()
-            const pasted = cubedOf(target)[0].groove.targetVertex.unwrap().box
+            const pasted = DeviceFields.typed(cubedOf(target)[0], "groove", PointerField).targetVertex.unwrap().box
             expect(groovesOf(target).map(box => box.label.getValue())).toEqual(labels)
             expect(groovesOf(target)).toContain(pasted)
         }
