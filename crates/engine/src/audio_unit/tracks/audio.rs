@@ -105,6 +105,11 @@ pub(crate) const TIME_STRETCH_RATE_KEY: u16 = 3;             // playback-rate (f
 // AudioSignalsmithBox field keys (WASM CONTRACT: mirror the TS AudioSignalsmithBox schema).
 pub(crate) const SIGNALSMITH_WARP_HUB_KEY: u16 = 1;          // AudioSignalsmithBox.warp-markers hub
 pub(crate) const SIGNALSMITH_TRANSPOSE_KEY: u16 = 2;        // transpose (f32 semitones)
+pub(crate) const SIGNALSMITH_NOTES_HUB_KEY: u16 = 3;         // AudioSignalsmithBox.notes hub
+// AudioNoteBox field keys (WASM CONTRACT: mirror the TS AudioNoteBox schema).
+pub(crate) const AUDIO_NOTE_POSITION_KEY: u16 = 2;           // source seconds (f32)
+pub(crate) const AUDIO_NOTE_DURATION_KEY: u16 = 3;           // seconds (f32)
+pub(crate) const AUDIO_NOTE_PITCH_KEY: u16 = 4;              // semitones (f32)
 // AudioFileBox / TransientMarkerBox keys (the source's transient onsets, in seconds).
 pub(crate) const AUDIO_FILE_TRANSIENTS_HUB_KEY: u16 = 10;    // AudioFileBox.transient-markers hub
 pub(crate) const TRANSIENT_POSITION_KEY: u16 = 2;            // TransientMarkerBox.position (seconds, f32)
@@ -221,7 +226,23 @@ pub(crate) fn read_warp_markers(graph: &BoxGraph, region_uuid: Uuid) -> Vec<(f64
 #[derive(Clone)]
 pub(crate) struct SignalsmithConfig {
     pub(crate) warp: alloc::vec::Vec<(f64, f64)>,
-    pub(crate) transpose: f32
+    pub(crate) transpose: f32,
+    // (source start seconds, source end seconds, semitones), sorted by start
+    pub(crate) notes: alloc::vec::Vec<(f64, f64, f32)>
+}
+
+const AUDIO_NOTE_GLIDE_SECONDS: f64 = 0.010;
+
+impl SignalsmithConfig {
+    /// Transpose plus the pitch of the note at `seconds` in the source, ramped at the note's edges.
+    pub(crate) fn semitones_at(&self, seconds: f64) -> f32 {
+        let index = self.notes.partition_point(|note| note.0 <= seconds);
+        if index == 0 { return self.transpose; }
+        let (start, end, pitch) = self.notes[index - 1];
+        if seconds >= end { return self.transpose; }
+        let edge = (seconds - start).min(end - seconds) / AUDIO_NOTE_GLIDE_SECONDS;
+        self.transpose + pitch * edge.min(1.0) as f32
+    }
 }
 
 pub(crate) fn read_signalsmith(graph: &BoxGraph, region_uuid: Uuid) -> Option<SignalsmithConfig> {
@@ -236,7 +257,16 @@ pub(crate) fn read_signalsmith(graph: &BoxGraph, region_uuid: Uuid) -> Option<Si
         .collect();
     warp.sort_by(|left, right| left.0.partial_cmp(&right.0).unwrap_or(core::cmp::Ordering::Equal));
     let transpose = region_float(graph, play_mode, &[SIGNALSMITH_TRANSPOSE_KEY]);
-    Some(SignalsmithConfig {warp, transpose})
+    let mut notes: alloc::vec::Vec<(f64, f64, f32)> = graph.incoming(&Address::of(play_mode, alloc::vec![SIGNALSMITH_NOTES_HUB_KEY]))
+        .into_iter()
+        .map(|address| {
+            let start = region_float(graph, address.uuid, &[AUDIO_NOTE_POSITION_KEY]) as f64;
+            (start, start + region_float(graph, address.uuid, &[AUDIO_NOTE_DURATION_KEY]) as f64,
+                region_float(graph, address.uuid, &[AUDIO_NOTE_PITCH_KEY]))
+        })
+        .collect();
+    notes.sort_by(|left, right| left.0.partial_cmp(&right.0).unwrap_or(core::cmp::Ordering::Equal));
+    Some(SignalsmithConfig {warp, transpose, notes})
 }
 
 pub(crate) fn read_time_stretch(graph: &BoxGraph, region_uuid: Uuid) -> Option<TimeStretchConfig> {
@@ -444,6 +474,7 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
                                  tempo_map: &SharedTempoMap, mark: &DirtyMark, region_changes: &Rc<RefCell<Members>>) -> Option<AudioRegionBinding> {
     let region = read_audio_region(graph, region_uuid, &tempo_map.borrow())?;
     let is_time_stretch = region.time_stretch.is_some();
+    let is_signalsmith = region.signalsmith.is_some();
     let file = region.file;
     content.borrow_mut().regions.add(region);
     let edit_sub = graph.subscribe_vertex(Propagation::Parent, Address::box_of(region_uuid),
@@ -464,6 +495,27 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
         for marker_uuid in markers {
             marker_subs.push(graph.subscribe_vertex(Propagation::Parent, Address::box_of(marker_uuid),
                 audio_region_reread(content, tempo_map, region_uuid)));
+        }
+        // Audio notes are their own boxes too: re-read on a note edit, rebuild on add / remove.
+        if is_signalsmith {
+            let notes_hub = Address::of(pm_uuid, vec![SIGNALSMITH_NOTES_HUB_KEY]);
+            let notes: Vec<Uuid> = graph.incoming(&notes_hub).into_iter().map(|address| address.uuid).collect();
+            for note_uuid in notes {
+                marker_subs.push(graph.subscribe_vertex(Propagation::Parent, Address::box_of(note_uuid),
+                    audio_region_reread(content, tempo_map, region_uuid)));
+            }
+            let changes = region_changes.clone();
+            let dirty = mark.clone();
+            let primed = Rc::new(core::cell::Cell::new(false));
+            let flag = primed.clone();
+            marker_subs.push(graph.subscribe_pointer_hub(notes_hub, Box::new(move |_graph, _event| {
+                if !flag.get() { return; }
+                let mut members = changes.borrow_mut();
+                members.removed.push(region_uuid);
+                members.added.push(region_uuid);
+                dirty.mark();
+            })));
+            primed.set(true);
         }
         let primed = Rc::new(core::cell::Cell::new(false));
         let changes = region_changes.clone();

@@ -133,6 +133,7 @@ import {
     VelocityDeviceBox,
     VocoderDeviceBox,
     WarpMarkerBox,
+    AudioNoteBox,
     WaveshaperDeviceBox,
     WerkstattDeviceBox,
     ZeitgeistDeviceBox
@@ -259,6 +260,7 @@ import {AudioPitchStretchBoxAdapter} from "./audio/AudioPitchStretchBoxAdapter"
 import {AudioSignalsmithBoxAdapter} from "./audio/AudioSignalsmithBoxAdapter"
 import {TransientMarkerBoxAdapter} from "./audio/TransientMarkerBoxAdapter"
 import {WarpMarkerBoxAdapter} from "./audio/WarpMarkerBoxAdapter"
+import {AudioNoteBoxAdapter} from "./audio/AudioNoteBoxAdapter"
 import {AudioTimeStretchBoxAdapter} from "./audio/AudioTimeStretchBoxAdapter"
 import {SignatureEventBoxAdapter} from "./timeline/SignatureEventBoxAdapter"
 
@@ -323,6 +325,7 @@ export class BoxAdapters implements Terminable {
             visitAudioPitchStretchBox: (box: AudioPitchStretchBox) => new AudioPitchStretchBoxAdapter(this.#context, box),
             visitAudioSignalsmithBox: (box: AudioSignalsmithBox) => new AudioSignalsmithBoxAdapter(this.#context, box),
             visitTransientMarkerBox: (box: TransientMarkerBox) => new TransientMarkerBoxAdapter(box),
+            visitAudioNoteBox: (box: AudioNoteBox) => new AudioNoteBoxAdapter(this.#context, box),
             visitWarpMarkerBox: (box: WarpMarkerBox) => new WarpMarkerBoxAdapter(this.#context, box),
             visitApparatDeviceBox: (box: ApparatDeviceBox) => new ApparatDeviceBoxAdapter(this.#context, box),
             visitCubedDeviceBox: (box: CubedDeviceBox) => new CubedDeviceBoxAdapter(this.#context, box),
