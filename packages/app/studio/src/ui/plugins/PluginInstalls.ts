@@ -88,11 +88,17 @@ export namespace PluginInstalls {
     const removeFile = async (file: string): Promise<void> => {
         const approved = await Dialogs.approve({
             headline: "Remove Plugin",
-            message: `${labelOf(file)} is not installed at the next start. Projects that use it show its devices as unavailable.`,
+            message: `Delete ${labelOf(file)} from this device?`,
             approveText: "Remove", cancelText: "Cancel"
         })
         if (!approved) {return}
+        const label = labelOf(file)
         await PluginStorage.remove(idOf(file))
         await refresh()
+        await Dialogs.info({
+            headline: "Plugin Removed",
+            message: `${label} is deleted and stays loaded until you reload openDAW. After the reload, projects that use it `
+                + "show its devices as unavailable."
+        })
     }
 }
