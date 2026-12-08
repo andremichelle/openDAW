@@ -21,6 +21,7 @@ import {Dialogs} from "@/ui/components/dialogs"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {PluginServices} from "@/ui/plugins/PluginServices"
@@ -292,6 +293,7 @@ export class PluginFrameProject implements Terminable {
             case "import-sample":
             case "import-files":
             case "file-samples":
+            case "record-sample":
                 this.#services(message)
                 return true
             case "read-soundfont":
@@ -554,7 +556,7 @@ export class PluginFrameProject implements Terminable {
         }
     }
 
-    #services(message: Extract<FrameProtocol.FrameMessage, { type: "import-sample" | "import-files" | "file-samples" }>): void {
+    #services(message: Extract<FrameProtocol.FrameMessage, { type: "import-sample" | "import-files" | "file-samples" | "record-sample" }>): void {
         const services = PluginServices.create(this.#service)
         const {id} = message
         const answer = (samples: ReadonlyArray<Sample>): void => this.#send({type: "service-result", id, samples, error: undefined})
@@ -583,6 +585,9 @@ export class PluginFrameProject implements Terminable {
                 })
                 return void this.#wait(services.fileSamples(folder, parsed)).then(() => answer([]), fail)
             }
+            case "record-sample":
+                if (!this.#service.hasProfile) {return answer([])}
+                return void RecordSampleDialog.open(this.#service).then(recorded => answer(recorded.mapOr(sample => [sample], [])), fail)
         }
     }
 

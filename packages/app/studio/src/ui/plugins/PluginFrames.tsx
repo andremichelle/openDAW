@@ -392,6 +392,8 @@ export namespace PluginFrames {
                 case "notifier-info":
                 case "notifier-approve":
                     return post({type: "notifier-answer", id: message.id, approved: false})
+                case "record-sample":
+                    return post({type: "service-result", id: message.id, samples: [], error: undefined})
             }
         }
         const modals = (): int => state.dialogs + overlay.project.mapOr(project => project.modals, 0)
@@ -412,7 +414,8 @@ export namespace PluginFrames {
         const admits = (message: FrameProtocol.FrameMessage): boolean => {
             if (isDefined(view) && (message.type === "dialog" || message.type === "window")) {return false}
             if (GESTURE_TYPES.has(message.type) && !gesture()) {return false}
-            if (message.type === "sample-target" && message.action === "record" && (view?.kind === "import" || !gesture())) {return false}
+            if (((message.type === "sample-target" && message.action === "record") || message.type === "record-sample")
+                && (view?.kind === "import" || !gesture())) {return false}
             if (MODAL_TYPES.has(message.type) && modals() > 0) {return false}
             return message.type !== "text-input" || state.inputs === 0
         }

@@ -281,6 +281,8 @@ export namespace PluginEditorContext {
         grooveEditor(pointer: Pointer): HTMLElement
         // samples, audio files and soundfonts dropped on `target`, `locate` returns what takes the samples when they are ready
         sampleDrop(target: HTMLElement, highlight: HTMLElement, locate: Func<DragEvent, Procedure<ReadonlyArray<Sample>>>): Subscription
+        // the studio's recorder, the saved recording or none when cancelled, call it from a click
+        recordSample(): Promise<Option<Sample>>
         // the plugin's window of this device, closed with the device or the project, `content` builds it with a context of its own
         window(spec: { readonly title: string, readonly icon: string, readonly width: int, readonly height: int },
                content: Func<PluginEditorContext, HTMLElement>): void

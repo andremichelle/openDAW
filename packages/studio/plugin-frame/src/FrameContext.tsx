@@ -238,6 +238,8 @@ export namespace FrameContext {
                 }),
                 grooveEditor: pointer => FrameGrooveEditor.create(lifecycle, project, overlays, pointer),
                 notify: (message, icon) => send({type: "notify", message, icon}),
+                recordSample: () => project.services(id => send({type: "record-sample", id}))
+                    .then(samples => Option.wrap(samples.at(0))),
                 sampleDrop: (target, highlight, locate) => drops.target(target, highlight,
                     (kind: DropKind) => kind === "sample" || kind === "file" || (kind === "soundfont" && drops.soundfonts),
                     ({event, kind, files}) => {

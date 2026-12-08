@@ -72,6 +72,7 @@ import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/plugins/neural-amp/NamModelControls"
@@ -278,6 +279,7 @@ export namespace PluginEditorContexts {
                     return element
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
+                recordSample: () => service.hasProfile ? RecordSampleDialog.open(service) : Promise.resolve(Option.None),
                 sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
                     drag: (_event: DragEvent, data: AnyDragData): boolean =>
                         data.type === "sample" || data.type === "file"
