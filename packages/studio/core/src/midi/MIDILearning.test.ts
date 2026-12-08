@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it} from "vitest"
 import {asInstanceOf, ByteArrayInput, ByteArrayOutput, int, isDefined, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {MIDIControllerBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../project/ProjectEnv"
 import type {Project} from "../project/Project"
@@ -328,6 +328,22 @@ describe("MIDILearning map mode", () => {
         const project = await enterMapMode()
         project.midiLearning.mapMode.setValue(false)
         expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+    })
+
+    // live error 1389: the target outlived its deleted device and the next CC mapped it ("parameter field adapter")
+    it("forgets a target whose device is deleted", async () => {
+        const project = await createLearnedProject()
+        const product = project.editing.modify(() => project.api.createInstrument(InstrumentFactories.Neon))
+            .unwrap("instrument")
+        const field = project.parameterFieldAdapters.adapters()
+            .find(adapter => adapter.field.box === product.instrumentBox)?.field
+        expect(isDefined(field)).toBe(true)
+        project.midiLearning.mapMode.setValue(true)
+        project.midiLearning.mapTarget.wrap(field as unknown as MappableField)
+        project.editing.modify(() => project.api.deleteAudioUnit(product.audioUnitBox))
+        expect(project.midiLearning.mapTarget.isEmpty()).toBe(true)
+        expect(() => project.midiLearning.receive(MidiData.control(0, 30, 64), "")).not.toThrow()
+        expect(project.midiLearning.numberOfConnections).toBe(1)
     })
 
     it("leaves the other mappings untouched", async () => {
