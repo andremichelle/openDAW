@@ -525,7 +525,7 @@ impl Voice {
             self.out_dc = (shaped, tone);
             self.air.0 += 0.35 * (self.noise() - self.air.0);
             self.air.1 += 0.35 * (self.noise() - self.air.1);
-            let breath_air = noise_amount * air_gain * 0.05 * self.breath * (1.0 + 0.5 * vib);
+            let breath_air = noise_amount * air_gain * 0.05 * self.breath * (1.0 + 0.15 * vib * vib_breath);
             let center = self.noise_lp * breath_air * (1.0 - width);
             let mut sound = tone * out_gain * norm * if mouthpiece == VESSEL {1.0} else {diameter_gain} * if is_jet(mouthpiece) {0.3 + 0.9 * self.breath} else {1.0};
             if clicks > 0.0 {
