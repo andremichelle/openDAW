@@ -1,4 +1,4 @@
-import {asInstanceOf, isDefined, Optional, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Notifier, Optional, Procedure, Subscription, UUID} from "@opendaw/lib-std"
 import {Field} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {WclapParameterBox} from "@opendaw/studio-boxes"
@@ -17,11 +17,40 @@ export namespace WclapParameters {
         return false
     }
 
+    // The parameters a plugin's own UI touched, newest first, per device. Session UI state like `dragging`: it is
+    // not in the box graph, so it neither reaches the undo history nor a live room.
+    const recent = new Map<string, Array<number>>()
+    const touched = new Notifier<{ uuid: string, paramId: number }>()
+    const RECENT_LIMIT = 8
+
+    // Notified when the newest entry changes; paramId -1 means the device has no recent parameter left (reconcile).
+    const touch = (uuid: string, paramId: number): void => {
+        const previous = recent.get(uuid) ?? []
+        const next = [paramId, ...previous.filter(id => id !== paramId)].slice(0, RECENT_LIMIT)
+        recent.set(uuid, next)
+        if (next[0] !== previous[0]) {touched.notify({uuid, paramId})}
+    }
+
+    export const recentOf = (uuid: string): ReadonlyArray<number> => (recent.get(uuid) ?? []).slice()
+
+    export const subscribeTouched = (uuid: string, procedure: Procedure<number>): Subscription =>
+        touched.subscribe(event => {if (event.uuid === uuid) {procedure(event.paramId)}})
+
     export const reconcile = (project: Project, uuid: string, params: ReadonlyArray<WclapParamInfo>): void => {
         const hub = parametersOf(project, uuid)
         if (!isDefined(hub)) {return}
         const wanted = new Map(params.filter(isAutomatable).map(param => [param.id, param]))
         dragging.forEach(key => {if (key.startsWith(`${uuid}:`)) {dragging.delete(key)}}) // a drag the reload ended
+        const recents = recent.get(uuid)
+        if (isDefined(recents)) {
+            const kept = recents.filter(id => wanted.has(id))
+            if (kept.length === 0) {
+                recent.delete(uuid)
+            } else {
+                recent.set(uuid, kept)
+            }
+            if (kept.length !== recents.length) {touched.notify({uuid, paramId: kept[0] ?? -1})}
+        }
         outsideHistory(project, () => {
             const existing = new Map<number, WclapParameterBox>()
             for (const {box} of hub.pointerHub.incoming()) {
@@ -86,9 +115,7 @@ export namespace WclapParameters {
         const key = `${uuid}:${paramId}`
         if (gesture === 1) {
             dragging.add(key)
-            return
-        }
-        if (gesture === 2) {
+        } else if (gesture === 2) {
             if (dragging.delete(key)) {project.editing.mark()}
             return
         }
@@ -97,7 +124,13 @@ export namespace WclapParameters {
         const paramBox = hub.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, WclapParameterBox))
             .find(paramBox => (paramBox.clapId.getValue() >>> 0) === paramId)
-        if (!isDefined(paramBox) || paramBox.value.getValue() === Math.fround(value)) {return}
+        if (!isDefined(paramBox)) {return}
+        if (gesture === 1) {
+            touch(uuid, paramId) // a grab counts even when no value follows
+            return
+        }
+        if (paramBox.value.getValue() === Math.fround(value)) {return}
+        touch(uuid, paramId)
         // through the adapter like a knob or MIDI learn, so automation recording and suspension see the write
         const adapter = project.parameterFieldAdapters.opt(paramBox.value.address)
         project.editing.modify(() => adapter.match({
