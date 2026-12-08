@@ -1,6 +1,6 @@
 # Quick Recorder
 
-> **Status:** Implemented on next-release 2026-12-08, uncommitted. All four places checked in Chrome.
+> **Status:** Implemented on next-release 2026-12-08, committed in 50b25a77b. All four places checked in Chrome.
 
 ## Goal
 
