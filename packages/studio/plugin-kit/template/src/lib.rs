@@ -1,16 +1,8 @@
 #![cfg_attr(target_family = "wasm", no_std)]
 
-#[cfg(target_family = "wasm")]
-use core::panic::PanicInfo;
-use abi::{float_value, AudioEffect, Block, ParamValue, Ports};
+use abi::{float_value, AudioEffect, Block, ParamValue};
 use dsp::db_to_gain;
 use math::value_mapping::Linear;
-
-#[cfg(target_family = "wasm")]
-#[panic_handler]
-fn panic(info: &PanicInfo) -> ! {
-    abi::panic_to_host(info)
-}
 
 // the field key of `gain` in schema.json and its mapping from the knob's 0..1 to dB
 const GAIN_FIELD: [u16; 1] = [10];
@@ -46,28 +38,4 @@ impl AudioEffect for Effect {
     }
 }
 
-#[no_mangle]
-pub extern "C" fn kind() -> u32 {
-    abi::DEVICE_KIND_AUDIO_EFFECT
-}
-
-#[no_mangle]
-pub extern "C" fn state_size(_sample_rate: f32) -> u32 {
-    core::mem::size_of::<State>() as u32
-}
-
-#[no_mangle]
-pub extern "C" fn process(desc_ptr: u32) {
-    let ports = unsafe { Ports::<State>::from_descriptor(desc_ptr) };
-    abi::render_effect::<Effect>(ports);
-}
-
-#[no_mangle]
-pub extern "C" fn init(state_ptr: u32, sample_rate: f32) {
-    unsafe { abi::with_state(state_ptr, |state| <Effect as AudioEffect>::init(state, sample_rate)) }
-}
-
-#[no_mangle]
-pub extern "C" fn parameter_changed(state_ptr: u32, id: u32, kind: u32, value: f32, modulation: f32) {
-    unsafe { abi::with_state(state_ptr, |state| <Effect as AudioEffect>::parameter_changed(state, id, ParamValue::from_wire(kind, value, modulation))) }
-}
+abi::export_audio_effect!(Effect);

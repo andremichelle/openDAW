@@ -1,0 +1,107 @@
+import {cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
+import {execFileSync} from "node:child_process"
+import {tmpdir} from "node:os"
+import * as path from "node:path"
+import {block, REPOSITORY, renderFormats, source} from "./formats"
+
+const SITE = path.resolve(REPOSITORY, "packages/studio/docs/plugins")
+const GUIDE = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide")
+const CRATES = ["abi", "dsp", "math"]
+const API_FILES = [
+    "packages/studio/adapters/src/plugins/PluginEditorContext.ts",
+    "packages/studio/plugin-ui/src/DefaultFactory.tsx",
+    "packages/studio/adapters/src/plugins/PluginImportModule.ts",
+    "packages/studio/adapters/src/plugins/PluginScriptContext.ts",
+    "packages/studio/adapters/src/plugins/PluginSandboxMigrations.ts",
+    "packages/studio/adapters/src/plugins/PluginManifest.ts"
+]
+
+// the rustdoc of the crates a plugin's DSP uses, served under /docs/plugins/rust/
+const buildRustdoc = (): void => {
+    const target = mkdtempSync(path.join(tmpdir(), "plugin-rustdoc-"))
+    execFileSync("cargo", ["doc", "--no-deps", "--target-dir", target, ...CRATES.flatMap(crate => ["-p", crate])],
+        {cwd: path.resolve(REPOSITORY, "crates"), stdio: "inherit"})
+    const output = path.join(SITE, "rust")
+    rmSync(output, {recursive: true, force: true})
+    cpSync(path.join(target, "doc"), output, {recursive: true})
+    rmSync(target, {recursive: true, force: true})
+}
+
+const braces = (line: string): number => (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length
+
+// the public items of a crate's lib.rs with their documentation, function bodies left out
+const publicItems = (relative: string): string => {
+    const lines = source(relative).split("\n")
+    const state = {index: 0, depth: 0, docs: new Array<string>(), output: new Array<string>()}
+    while (state.index < lines.length) {
+        const line = lines[state.index++]
+        const trimmed = line.trim()
+        if (state.depth === 0 && trimmed.startsWith("///")) {
+            state.docs.push(line)
+            continue
+        }
+        if (state.depth === 0 && trimmed.startsWith("#[")) {continue}
+        if (state.depth === 0 && /^pub (fn|unsafe fn|struct|enum|trait|const|type|static)\b|^macro_rules!/.test(trimmed)) {
+            const isFunction = /^pub (unsafe )?fn/.test(trimmed)
+            const item = {lines: [line], depth: braces(line), opened: line.includes("{")}
+            while (!item.opened && !/;\s*$/.test(item.lines[item.lines.length - 1]) && state.index < lines.length) {
+                const next = lines[state.index++]
+                item.lines.push(next)
+                item.depth += braces(next)
+                item.opened = next.includes("{")
+            }
+            while (item.depth > 0 && state.index < lines.length) {
+                const next = lines[state.index++]
+                item.depth += braces(next)
+                if (!isFunction) {item.lines.push(next)}
+            }
+            const text = item.lines.join("\n")
+            state.output.push(...state.docs, isFunction ? `${text.slice(0, text.indexOf("{")).trimEnd()} { ... }` : text, "")
+        } else {
+            state.depth += braces(line)
+        }
+        state.docs.length = 0
+    }
+    return state.output.join("\n").trim()
+}
+
+// the modules of a crate with their module documentation
+const modules = (crate: string): string => source(`crates/${crate}/src/lib.rs`).split("\n")
+    .flatMap(line => {
+        const name = /^pub mod (\w+);/.exec(line.trim())?.[1]
+        if (name === undefined) {return []}
+        const file = [`crates/${crate}/src/${name}.rs`, `crates/${crate}/src/${name}/mod.rs`]
+            .find(candidate => existsSync(path.resolve(REPOSITORY, candidate)))
+        const docs = file === undefined ? "" : source(file).split("\n")
+            .filter(text => text.startsWith("//!")).map(text => text.replace(/^\/\/! ?/, "")).join(" ").trim()
+        return [`- \`${crate}::${name}\`${docs === "" ? "" : `: ${docs}`}`]
+    }).join("\n")
+
+const withoutFrontMatter = (text: string): string => text.replace(/^---\n[\s\S]*?\n---\n+/, "")
+
+// one markdown file with everything an AI agent needs to build a plugin
+const renderLlms = (): string => [
+    withoutFrontMatter(readFileSync(path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/index.md"), "utf8")),
+    ...readdirSync(GUIDE).filter(name => name.endsWith(".md") && !name.startsWith("17-")).sort()
+        .map(name => withoutFrontMatter(readFileSync(path.join(GUIDE, name), "utf8"))),
+    withoutFrontMatter(renderFormats()),
+    "# The TypeScript API",
+    "",
+    "The declarations a plugin's editor, import module, script module and migration get, with their documentation.",
+    "",
+    ...API_FILES.flatMap(file => [`## ${path.basename(file)}`, "", block(file.endsWith("x") ? "tsx" : "typescript", source(file)), ""]),
+    "# The Rust API",
+    "",
+    "The public items of the crates a plugin's DSP depends on, bodies left out. The full reference with every type is the",
+    "rustdoc at https://opendaw.studio/docs/plugins/rust/abi/index.html.",
+    "",
+    "## crate abi", "", block("rust", publicItems("crates/abi/src/lib.rs")), "",
+    ...["dsp", "math"].flatMap(crate => [`## crate ${crate}`, "", modules(crate), ""])
+].join("\n\n")
+    .replace(/\]\(\.\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
+    .replace(/\]\(\.\/guide\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
+    .replace(/\]\(\//g, "](https://opendaw.studio/docs/plugins/")
+
+buildRustdoc()
+writeFileSync(path.join(SITE, "llms.txt"), renderLlms())
+console.log(`plugin docs: ${SITE}`)

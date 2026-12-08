@@ -37,64 +37,66 @@ type Canvas = PluginEditorContext.Canvas
 type Display = PluginEditorContext.Display
 type MenuEntry = PluginEditorContext.MenuEntry
 
-// the house controls of an editor: drawn here, changed through the host's behaviour (context.ui)
+/** the house controls of an editor: drawn here, changed through the host's behaviour (context.ui) */
 export interface DefaultFactory {
-    // `offset` moves the knob down by that many em, `guide` sets how dragging snaps
+    /** `offset` moves the knob down by that many em, `guide` sets how dragging snaps */
     knob(parameter: Parameter<number>, options?: {
         readonly anchor?: unitValue
         readonly offset?: number
-        // the title above the knob, the parameter's name unless given
+        /** the title above the knob, the parameter's name unless given */
         readonly label?: string
         readonly color?: keyof typeof Colors
         readonly guide?: ValueGuide.Options
     }): HTMLElement
+    /** a switch of a boolean parameter, with its automation menu */
     toggle(parameter: Parameter<boolean>): HTMLElement
-    // one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not
+    /** one of `choices` for a parameter, a field (one undo step) or a model writing itself, framed unless told not */
     radioGroup(target: Parameter<number> | Parameter<boolean>
                    | Value<number> | Value<boolean>
                    | MutableObservableValue<number | boolean>, choices: ReadonlyArray<Choice>, options?: {
         readonly framed?: boolean
-        // the choices side by side in one frame
+        /** the choices side by side in one frame */
         readonly landscape?: boolean
         readonly color?: keyof typeof Colors
         readonly activeColor?: keyof typeof Colors
-        // a class of the plugin's stylesheet on the group
+        /** a class of the plugin's stylesheet on the group */
         readonly className?: string
     }): HTMLElement
-    // a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu
+    /** a menu choosing an integer parameter's value by its `names` (index 0 the first), with its automation menu */
     parameterDropDown(parameter: Parameter<number>, names: ReadonlyArray<string>): HTMLElement
-    // framed unless told not
+    /** a menu choosing one of `values` for a string field, framed unless `framed` is false */
     dropDown(field: Value<string> | MutableObservableValue<string>, values: ReadonlyArray<string>,
              options?: {
                  readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
                  readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
              }): HTMLElement
+    /** a canvas drawn by `paint`, again when the display updates or its size changes */
     canvas(paint: Procedure<Canvas>): Display
-    // one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent
+    /** one of the studio's icons by its name (IconSymbol), coloured by the CSS colour of its parent */
     icon(name: string): HTMLElement
-    // a boolean's label toggles on click, `menu` names a number's values to choose from
+    /** a boolean's label toggles on click, `menu` names a number's values to choose from */
     parameterLabel(parameter: Parameter<number> | Parameter<boolean>, options?: {
         readonly align?: "center" | "end"
         readonly menu?: ReadonlyArray<string>
         readonly flyout?: boolean
-        // false leaves out the automation and MIDI learn menu
+        /** false leaves out the automation and MIDI learn menu */
         readonly automation?: boolean
-        // how dragging snaps and how far it travels
+        /** how dragging snaps and how far it travels */
         readonly guide?: ValueGuide.Options
     }): HTMLElement
-    // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
+    /** a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example) */
     valueLabel(spec: PluginEditorContext.ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
-    // `unavailable` is the menu's text while `available` says false
+    /** `unavailable` is the menu's text while `available` says false */
     choiceLabel(spec: PluginEditorContext.ChoiceLabel, observe: Func<Exec, Subscription>,
                 options?: { readonly unavailable?: string }): HTMLElement
-    // `strings` shows and reads the value (a pattern from 1)
+    /** `strings` shows and reads the value (a pattern from 1) */
     numberInput(target: Value<number> | Parameter<number> | MutableObservableValue<number>,
                 options?: {
                     readonly step?: number, readonly maxChars?: int, readonly min?: number, readonly max?: number
                     readonly guard?: Func<number, number>
                     readonly strings?: StringMapping<number>
                 }): HTMLElement
-    // a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob
+    /** a field or a parameter (with automation menu) as text or icon, with `title` a labelled control like a knob */
     checkbox(target: Value<boolean> | Parameter<boolean> | MutableObservableValue<boolean>,
              content: string | { readonly icon: string, readonly label?: string },
              options?: {
@@ -103,45 +105,46 @@ export interface DefaultFactory {
                  readonly activeColor?: keyof typeof Colors
                  readonly title?: string
                  readonly rows?: ReadonlyArray<number>
-                 // false keeps the default cursor
+                 /** false keeps the default cursor */
                  readonly pointer?: boolean
                  readonly tooltip?: string
-                 // a class of the plugin's stylesheet on the checkbox
+                 /** a class of the plugin's stylesheet on the checkbox */
                  readonly className?: string
              }): HTMLElement
-    // `framed: false` with an element as content is a plain house button (the Sampler's Editor button)
+    /** `framed: false` with an element as content is a plain house button (the Sampler's Editor button) */
     button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
            options?: {
                readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors, readonly tooltip?: string
                readonly framed?: boolean, readonly pointer?: boolean
            }): HTMLElement
-    // the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel
+    /** the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel */
     volumeSlider(parameter: Parameter<number>,
                  options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
-    // the house column of a control: `title` above `content`, rows in em (the knob's by default)
+    /** the house column of a control: `title` above `content`, rows in em (the knob's by default) */
     column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
-    // the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain")
+    /** the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain") */
     sidechainButton(pointer: Pointer): HTMLElement
-    // `colored: false` leaves the colours to the plugin's stylesheet
+    /** `colored: false` leaves the colours to the plugin's stylesheet */
     menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
                options?: {
                    readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean
                    readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
                    readonly tooltip?: string, readonly stretch?: boolean
                }): HTMLElement
-    // a menu shown as a value label, its text redrawn when `observe` notifies
+    /** a menu shown as a value label, its text redrawn when `observe` notifies */
     valueMenu(text: Provider<string>, entries: Provider<ReadonlyArray<MenuEntry>>, observe: Func<Exec, Subscription>): HTMLElement
-    // the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe`
+    /** the groove a pointer field refers to: a menu choosing it, showing its name, `pointer` read again on `observe` */
     grooveMenu(pointer: Provider<Pointer>, observe: Func<Exec, Subscription>): HTMLElement
-    // the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip
+    /** the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip */
     grooveButton(pointer: Provider<Pointer>, label: HTMLElement | string, options?: {
         readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
         readonly pointer?: boolean
     }): HTMLElement
 }
 
+/** creates the house controls of an editor */
 export namespace DefaultFactory {
-    // the rows of a knob's column in em: label, knob, value
+    /** the rows of a knob's column in em: label, knob, value */
     export const KnobRows: ReadonlyArray<number> = [0.625, 2, 0.625]
 
     const isBoolean = (parameter: Parameter<number> | Parameter<boolean>): parameter is Parameter<boolean> =>
@@ -152,6 +155,7 @@ export namespace DefaultFactory {
 
     const colorOf = (name: Optional<keyof typeof Colors>): Optional<Color> => isDefined(name) ? Colors[name] : undefined
 
+    /** the factory for an editor's context */
     export const of = (context: PluginEditorContext): DefaultFactory => {
         const {lifecycle, ui, boxes, edit} = context
         const editing = Edits.of(context)

@@ -4,10 +4,12 @@ import {BoxIO, BoxVisitor, ModulationBox} from "@opendaw/studio-boxes"
 import {automationValues, migrateAutomation} from "../migration/MigrateAutomation"
 import {PluginBoxes} from "./PluginBoxes"
 
-// a plugin from a file upgrades its boxes in a sandbox: it gets a copy of a box's values, the studio writes back its answer
+/** a plugin from a file upgrades its boxes in a sandbox: it gets a copy of a box's values, the studio writes back its answer */
 export namespace PluginSandboxMigrations {
+    /** a field value as a migration sees it, bytes as numbers */
     export type Value = number | boolean | string | ReadonlyArray<number>
 
+    /** @internal */
     export type Snapshot = {
         readonly uuid: string
         readonly name: string
@@ -16,13 +18,14 @@ export namespace PluginSandboxMigrations {
         readonly modulations: Readonly<Record<string, ReadonlyArray<number>>>
     }
 
+    /** @internal */
     export type Result = {
         readonly values: Readonly<Record<string, Value>>
         readonly automation: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>>
         readonly modulations: Readonly<Record<string, ReadonlyArray<readonly [number, number]>>>
     }
 
-    // runs the plugin's migrate.js on snapshots, a rejected answer is a failed migration
+    /** @internal */
     export type Runner = Func<ReadonlyArray<Snapshot>, Promise<ReadonlyArray<Result | string>>>
 
     const asModulation = (box: Box): Maybe<ModulationBox> =>
@@ -41,6 +44,7 @@ export namespace PluginSandboxMigrations {
             return []
         })
 
+    /** @internal */
     export const of = (box: SchemaBox): Snapshot => {
         const fields = primitives(box.fields(), "")
         return {
@@ -55,7 +59,7 @@ export namespace PluginSandboxMigrations {
         }
     }
 
-    // the same box in the same state has the same key: its uuid and a 53 bit hash of its values
+    /** @internal */
     export const keyOf = (snapshot: Snapshot): string => {
         const text = JSON.stringify(snapshot,
             (_key, value: unknown) => typeof value === "number" && !Number.isFinite(value) ? `#${value}` : value)
@@ -66,12 +70,13 @@ export namespace PluginSandboxMigrations {
         return `${snapshot.uuid}:${(hash[0] & 0x1fffff).toString(36)}${hash[1].toString(36)}`
     }
 
+    /** @internal */
     export const Unchanged: Result = {values: {}, automation: {}, modulations: {}}
 
     const isBytes = (value: Value): value is ReadonlyArray<number> =>
         Array.isArray(value) && value.every(byte => Number.isInteger(byte) && byte >= -128 && byte <= 127)
 
-    // a value of the field's own type, bytes as numbers
+    /** a value of the field's own type, bytes as numbers */
     const typedFor = (current: PrimitiveValues, value: Value): Option<PrimitiveValues> => {
         if (typeof current === "object") {return isBytes(value) ? Option.wrap(new Int8Array(value)) : Option.None}
         return typeof current === typeof value && typeof value !== "object" ? Option.wrap(value) : Option.None
@@ -92,7 +97,7 @@ export namespace PluginSandboxMigrations {
         return field instanceof PrimitiveField ? field : panic(`'${path}' of ${box.name} is no plain value`)
     }
 
-    // inside a transaction: the answer of the sandbox written into the box, its automation and its modulations
+    /** @internal */
     export const apply = (graph: BoxGraph<BoxIO.TypeMap>, box: SchemaBox, {values, automation, modulations}: Result): void => {
         Object.entries(values).forEach(([path, value]) => write(primitiveAt(box, path), value))
         Object.entries(automation).forEach(([path, pairs]) => migrateAutomation(graph, primitiveAt(box, path), tableOf(pairs)))
@@ -105,17 +110,35 @@ export namespace PluginSandboxMigrations {
         })
     }
 
+    /** the default export of migrate.js, called once for every box of the plugin's types in a project or preset */
     export type Migrate = (context: Context, box: Target) => void
-    export type Target = { readonly name: string, readonly uuid: string }
-    export type FieldHandle = { readonly path: string, getValue(): Value, setValue(value: Value): void }
-    // what a sandboxed migrate.js gets, the counterpart of PluginMigrationContext on a copy of the values
+    /** the box being migrated */
+    export type Target = {
+        /** the box type */
+        readonly name: string
+        /** the box's uuid */
+        readonly uuid: string
+    }
+    /** a field of the box by its path, read and written by the migration */
+    export type FieldHandle = {
+        /** the field's path of schema names ("highPass.frequency", "steps.3") */
+        readonly path: string
+        /** the value the project holds, or the one the migration wrote */
+        getValue(): Value
+        /** writes the value, of the field's own type */
+        setValue(value: Value): void
+    }
+    /** what a migration gets: the fields of its box and the remapping of automation and modulation */
     export type Context = {
+        /** a field of the migrated box by its path, throws for another box or a path it has not */
         field(box: Target, path: string): FieldHandle
+        /** maps every automation value of a parameter, unit values (0 to 1) in and out */
         remapAutomation(field: FieldHandle, map: Func<number, number>): void
+        /** maps the depth of every modulation aimed at a parameter, -1 to 1 in and out */
         remapModulations(field: FieldHandle, depth: Func<number, number>): void
     }
 
-    // runs in the sandbox as its source text, it may refer to nothing outside its own body
+    /** @internal */
     export const runIn = (migrate: Migrate, snapshot: Snapshot): Result => {
         const target: Target = Object.freeze({name: snapshot.name, uuid: snapshot.uuid})
         const values: Record<string, Value> = Object.assign(Object.create(null), snapshot.fields)
@@ -156,6 +179,7 @@ export namespace PluginSandboxMigrations {
         return {values: changed, automation, modulations}
     }
 
+    /** @internal */
     export const isResult = (value: unknown): value is Result => {
         const record = (entry: unknown): entry is Record<string, unknown> =>
             typeof entry === "object" && isDefined(entry) && !Array.isArray(entry)
