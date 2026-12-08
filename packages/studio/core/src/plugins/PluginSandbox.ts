@@ -1,4 +1,4 @@
-import {int, isDefined, Option} from "@opendaw/lib-std"
+import {EmptyExec, Exec, int, isDefined, Option, Procedure} from "@opendaw/lib-std"
 import {Port} from "@opendaw/lib-runtime"
 import {PluginSandboxMigrations} from "@opendaw/studio-adapters"
 
@@ -66,9 +66,15 @@ addEventListener("message", event => {
         + `<meta http-equiv="Content-Security-Policy" content="${csp}"></head>`
         + `<body><script>${source.replace(/<\/(script)/gi, "<\\/$1")}</script></body></html>`
 
-    type Pending = { resolve: (answers: ReadonlyArray<PluginSandboxMigrations.Result | string>) => void, reject: (reason: unknown) => void }
+    type Pending = { resolve: Procedure<ReadonlyArray<PluginSandboxMigrations.Result | string>>, reject: Procedure<unknown> }
 
-    const open = (code: string, page: string = srcdoc(script(), CSP)): Promise<MessagePort> => new Promise((resolve, reject) => {
+    // a frame that runs code, `close` removes it and everything it started
+    export type Opened<P> = { readonly port: P, readonly close: Exec }
+
+    // the runner of a plugin's migrate.js and what closes its frame
+    export type Migrations = { readonly runner: PluginSandboxMigrations.Runner, readonly release: Exec }
+
+    const open = (code: string, page: string = srcdoc(script(), CSP)): Promise<Opened<MessagePort>> => new Promise((resolve, reject) => {
         if (typeof document === "undefined") {return reject(new Error("no sandbox in this environment"))}
         const frame = document.createElement("iframe")
         frame.setAttribute("sandbox", "allow-scripts")
@@ -78,10 +84,16 @@ addEventListener("message", event => {
         frame.addEventListener("load", () => {
             const channel = new MessageChannel()
             Option.wrap(frame.contentWindow).match({
-                none: () => reject(new Error("the sandbox did not open")),
+                none: () => {
+                    frame.remove()
+                    reject(new Error("the sandbox did not open"))
+                },
                 some: window => {
                     window.postMessage({code}, "*", [channel.port2])
-                    resolve(channel.port1)
+                    resolve({port: channel.port1, close: () => {
+                        channel.port1.close()
+                        frame.remove()
+                    }})
                 }
             })
         }, {once: true})
@@ -90,12 +102,12 @@ addEventListener("message", event => {
     })
 
     // the runner of a plugin's migrate.js, its frame opens with the first request
-    export const migrations = (id: string, code: string): PluginSandboxMigrations.Runner => {
-        const state: { port: Option<Promise<MessagePort>>, next: int } = {port: Option.None, next: 0}
+    export const migrations = (id: string, code: string): Migrations => {
+        const state: { opened: Option<Promise<Opened<MessagePort>>>, next: int } = {opened: Option.None, next: 0}
         const pending: Map<int, Pending> = new Map()
-        const portOf = (): Promise<MessagePort> => state.port.unwrapOrElse(() => {
-            const port = open(code).then(opened => {
-                opened.onmessage = ({data}: MessageEvent) => {
+        const portOf = (): Promise<MessagePort> => state.opened.unwrapOrElse(() => {
+            const opening = open(code).then(opened => {
+                opened.port.onmessage = ({data}: MessageEvent) => {
                     const answered = Reflect.get(Object(data), "id")
                     const request = typeof answered === "number" ? pending.get(answered) : undefined
                     if (!isDefined(request) || typeof answered !== "number") {return}
@@ -107,10 +119,17 @@ addEventListener("message", event => {
                 }
                 return opened
             })
-            state.port = Option.wrap(port)
-            return port
-        })
-        return snapshots => portOf().then(port => new Promise((resolve, reject) => {
+            opening.catch(() => {state.opened = Option.None})
+            state.opened = Option.wrap(opening)
+            return opening
+        }).then(({port}) => port)
+        const release = (): void => {
+            state.opened.ifSome(opening => opening.then(({close}) => close(), EmptyExec))
+            state.opened = Option.None
+            pending.forEach(({reject}) => reject(new Error(`${id} was removed`)))
+            pending.clear()
+        }
+        const runner: PluginSandboxMigrations.Runner = snapshots => portOf().then(port => new Promise((resolve, reject) => {
             const requestId = state.next++
             const timeout = setTimeout(() => {
                 pending.delete(requestId)
@@ -129,17 +148,21 @@ addEventListener("message", event => {
             })
             port.postMessage({id: requestId, snapshots})
         }))
+        return {runner, release}
     }
 
     // the script worker `code` (one classic script) in a frame of its own, what it sends arrives without shared memory
-    export const scriptWorker = async (code: string): Promise<Port> => {
-        const port = await open(code, srcdoc(scriptsScript(), SCRIPTS_CSP))
+    export const scriptWorker = async (code: string): Promise<Opened<Port>> => {
+        const {port, close} = await open(code, srcdoc(scriptsScript(), SCRIPTS_CSP))
         return {
-            postMessage: (message: unknown, transfer?: Array<Transferable>) => port.postMessage(unshare(message), transfer ?? []),
-            get onmessage() {return port.onmessage},
-            set onmessage(listener) {port.onmessage = listener},
-            get onmessageerror() {return port.onmessageerror},
-            set onmessageerror(listener) {port.onmessageerror = listener}
+            port: {
+                postMessage: (message: unknown, transfer?: Array<Transferable>) => port.postMessage(unshare(message), transfer ?? []),
+                get onmessage() {return port.onmessage},
+                set onmessage(listener) {port.onmessage = listener},
+                get onmessageerror() {return port.onmessageerror},
+                set onmessageerror(listener) {port.onmessageerror = listener}
+            },
+            close
         }
     }
 }

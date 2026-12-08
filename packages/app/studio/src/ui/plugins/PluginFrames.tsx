@@ -82,6 +82,8 @@ export namespace PluginFrames {
     const RELOAD_WINDOW_MS = 10_000
     // how long a studio control the user operated for the frame (a menu entry, a dialog button) counts as its gesture
     const GRANT_MS = 5_000
+    // an import that waits for no dialog and no request for this long is stopped
+    const IMPORT_IDLE_MS = 30_000
 
     // a frame asks for these only right after the user operated it
     const GESTURE_TYPES: ReadonlySet<string> = new Set([
@@ -166,8 +168,7 @@ export namespace PluginFrames {
             send: EmptyProcedure, members: members(), applying: false, expected: true, generation: 0, pending: false,
             touched: new Map(), grantedAt: -Infinity, dialogs: 0, inputs: 0, reloads: []
         }
-        // the user operates the frame right now, or a control of the studio for it a moment ago
-        // an import runs because the user dropped or picked a soundfont, its frame asks while it runs
+        // the user operates the frame or a studio control for it, an import runs because the user dropped a soundfont
         const gesture = (): boolean => view?.kind === "import" || (navigator.userActivation.isActive && (frame.ownerDocument.activeElement === frame
             || frame.matches(":hover") || performance.now() - state.grantedAt < GRANT_MS))
         const shortcutOf = (id: string): Optional<ReadonlyArray<string>> =>
@@ -393,6 +394,14 @@ export namespace PluginFrames {
         }
         const modals = (): int => state.dialogs + overlay.project.mapOr(project => project.modals, 0)
             + overlay.notifier.mapOr(notifier => notifier.size, 0)
+        if (view?.kind === "import") {
+            const idle = {since: performance.now()}
+            const timer = setInterval(() => {
+                if (modals() > 0 || overlay.project.mapOr(project => project.busy, 0) > 0) {idle.since = performance.now()}
+                else if (performance.now() - idle.since > IMPORT_IDLE_MS) {reload(`the import did not finish in ${IMPORT_IDLE_MS} ms`)}
+            }, 1_000)
+            lifecycle.own(Terminable.create(() => clearInterval(timer)))
+        }
         const admits = (message: FrameProtocol.FrameMessage): boolean => {
             if (isDefined(view) && (message.type === "dialog" || message.type === "window")) {return false}
             if (GESTURE_TYPES.has(message.type) && !gesture()) {return false}

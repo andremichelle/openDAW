@@ -120,7 +120,7 @@ export namespace PluginSandboxMigrations {
         const target: Target = Object.freeze({name: snapshot.name, uuid: snapshot.uuid})
         const values: Record<string, Value> = Object.assign(Object.create(null), snapshot.fields)
         const changed: Record<string, Value> = {}
-        const remapped = (pairs: ReadonlyArray<readonly [number, number]>, map: (value: number) => number) =>
+        const remapped = (pairs: ReadonlyArray<readonly [number, number]>, map: Func<number, number>) =>
             pairs.map(([input, output]): readonly [number, number] => {
                 const mapped = map(output)
                 if (typeof mapped !== "number" || !Number.isFinite(mapped)) {throw new Error(`a map returned ${String(mapped)}`)}

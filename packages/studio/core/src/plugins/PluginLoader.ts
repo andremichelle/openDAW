@@ -18,7 +18,10 @@ export namespace PluginLoader {
         if (!PluginPackages.isStock(id)) {
             return fetch(url(migrate))
                 .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url(migrate)}: ${response.status}`)))
-                .then(code => PluginMigrations.installSandboxed(boxTypes, PluginSandbox.migrations(id, code)))
+                .then(code => {
+                    const {runner, release} = PluginSandbox.migrations(id, code)
+                    PluginMigrations.installSandboxed(boxTypes, runner, release)
+                })
         }
         return PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]]), source => import(/* @vite-ignore */ source))
             .then(module => PluginMigrations.isModule(module)

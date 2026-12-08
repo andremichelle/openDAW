@@ -79,6 +79,7 @@ export class PluginFrameProject implements Terminable {
     readonly #grooveEditors: PluginFrameGrooveEditors
     readonly #last: { unit: string, grooves: string, sidechains: string, clipboard: Optional<ClipboardEntry> }
     readonly #selects: { open: int }
+    readonly #waiting: { count: int }
 
     constructor({service, adapter, box, send, members}: Construct) {
         this.#service = service
@@ -104,6 +105,7 @@ export class PluginFrameProject implements Terminable {
             key => Option.wrap(this.#groovePointers().find(pointer => pointer.address.toString() === key)))
         this.#last = {unit: "", grooves: "", sidechains: "", clipboard: undefined}
         this.#selects = {open: 0}
+        this.#waiting = {count: 0}
         const {project} = service
         const {engine, timelineBox, timelineBoxAdapter: {keyTrack, chordTrack}, boxGraph} = project
         const transport = (): void => send({
@@ -362,6 +364,14 @@ export class PluginFrameProject implements Terminable {
     // the select dialogs open
     get modals(): int {return this.#selects.open}
 
+    // the requests the studio still works on or waits for the user with (a file dialog, a worker call)
+    get busy(): int {return this.#selects.open + this.#waiting.count + this.#calls.size}
+
+    #wait<T>(promise: Promise<T>): Promise<T> {
+        this.#waiting.count++
+        return promise.finally(() => this.#waiting.count--)
+    }
+
     // whether the frame may refer the sidechain pointer at `pointer` to `target`: one of the sources the studio offers
     offers(pointer: Address, target: Address): boolean {
         const deviceHost = this.#adapter.deviceHost()
@@ -479,7 +489,7 @@ export class PluginFrameProject implements Terminable {
             type: "files-result", id, files: [], name: "", error: String(reason), aborted: Errors.isAbort(reason)
         })
         if (message.type === "open-files") {
-            services.openFiles({types, multiple: message.multiple === true})
+            this.#wait(services.openFiles({types, multiple: message.multiple === true}))
                 .then(files => this.#send({type: "files-result", id, files, name: "", error: undefined, aborted: false}), fail)
             return
         }
@@ -487,14 +497,14 @@ export class PluginFrameProject implements Terminable {
         if (!(data instanceof ArrayBuffer)) {return fail("No file")}
         if (data.byteLength > PluginFrameProject.#MAX_FILE_BYTES) {return fail("The file is too large")}
         const suggested = typeof suggestedName === "string" ? suggestedName.slice(0, PluginFrameProject.#MAX_NAME) : undefined
-        PluginServices.saveFromFrame(data, {suggestedName: suggested, types})
+        this.#wait(PluginServices.saveFromFrame(data, {suggestedName: suggested, types}))
             .then(name => this.#send({type: "files-result", id, files: [], name, error: undefined, aborted: false}), fail)
     }
 
     #readSoundfont({id, data}: Extract<FrameProtocol.FrameMessage, { type: "read-soundfont" }>): void {
         const fail = (reason: unknown): void => this.#send({type: "soundfont", id, bank: undefined, error: String(reason)})
         if (!(data instanceof ArrayBuffer)) {return fail("No soundfont")}
-        PluginServices.create(this.#service).readSoundfont(data)
+        this.#wait(PluginServices.create(this.#service).readSoundfont(data))
             .then(bank => this.#send({type: "soundfont", id, bank: bank.unwrapOrUndefined(), error: undefined}), fail)
     }
 
@@ -548,12 +558,12 @@ export class PluginFrameProject implements Terminable {
             case "import-sample":
                 if (typeof message.name !== "string" || !(message.data instanceof ArrayBuffer)) {return fail("No sample")}
                 if (message.data.byteLength > PluginFrameProject.#MAX_FILE_BYTES) {return fail("The sample is too large")}
-                return void services.importSample(message.name.slice(0, PluginFrameProject.#MAX_NAME), message.data)
+                return void this.#wait(services.importSample(message.name.slice(0, PluginFrameProject.#MAX_NAME), message.data))
                     .then(sample => answer([sample]), fail)
             case "import-files": {
                 const {files} = message
                 if (!this.#isFiles(files)) {return fail("No files")}
-                return void services.importFiles(files.slice(0, 256)).then(answer, fail)
+                return void this.#wait(services.importFiles(files.slice(0, 256))).then(answer, fail)
             }
             case "file-samples": {
                 const {folder, samples} = message
@@ -566,7 +576,7 @@ export class PluginFrameProject implements Terminable {
                     const result = Sample.safeParse(sample)
                     return result.success && result.data.name.length <= PluginFrameProject.#MAX_NAME ? [result.data] : []
                 })
-                return void services.fileSamples(folder, parsed).then(() => answer([]), fail)
+                return void this.#wait(services.fileSamples(folder, parsed)).then(() => answer([]), fail)
             }
         }
     }

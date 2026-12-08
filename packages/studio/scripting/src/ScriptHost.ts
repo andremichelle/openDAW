@@ -1,4 +1,4 @@
-import {Errors, Func, Nullable, Option, Predicate, Provider, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
+import {Errors, Exec, Func, Nullable, Option, Predicate, Provider, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
 import {Communicator, Messenger, Port, Promises} from "@opendaw/lib-runtime"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {PluginScriptRef, ScriptExecutionContext, ScriptExecutionProtocol} from "./ScriptExecutionProtocol"
@@ -8,7 +8,6 @@ export class ScriptHost implements ScriptExecutionProtocol {
     readonly #host: ScriptHostProtocol
     readonly #executor: ScriptExecutionProtocol
     readonly #sandbox: Option<ScriptHost.Sandbox>
-    #sandboxed: Option<Promise<ScriptExecutionProtocol>> = Option.None
 
     #progress: Option<RuntimeNotification.ProgressUpdater> = Option.None
     #executing: boolean = false
@@ -68,28 +67,19 @@ export class ScriptHost implements ScriptExecutionProtocol {
         return this.#run(script, context, (executor, prepared) => executor.evaluateScript(script, prepared))
     }
 
-    // a script with a module the sandbox is for runs in the sandbox, its modules go there as code
+    // a script with a module the sandbox is for runs in a sandbox of its own, closed with the run
     async #run<R>(script: string, context: ScriptExecutionContext,
                   run: (executor: ScriptExecutionProtocol, context: ScriptExecutionContext) => Promise<R>): Promise<R> {
         const plugins = this.#plugins(script)
         if (!this.#sandbox.mapOr(({needs}) => plugins.some(needs), false)) {return run(this.#executor, this.#contextOf(context, plugins))}
         const coded = await Promise.all(plugins.map(async plugin => ({...plugin, code: await ScriptHost.#codeOf(plugin.url)})))
-        return run(await this.#sandboxedExecutor(), this.#contextOf(context, coded))
+        const {port, close} = await this.#sandbox.unwrap("sandbox").open()
+        return run(this.#connect(Messenger.for(port)), this.#contextOf(context, coded)).finally(close)
     }
 
     static async #codeOf(url: string): Promise<string> {
         const response = await fetch(url)
         return response.ok ? response.text() : Promise.reject(new Error(`${url}: ${response.status}`))
-    }
-
-    // opened with the first script that needs it, a failed opening is tried again with the next
-    #sandboxedExecutor(): Promise<ScriptExecutionProtocol> {
-        return this.#sandboxed.unwrapOrElse(() => {
-            const opened = this.#sandbox.unwrap("sandbox").open().then(port => this.#connect(Messenger.for(port)))
-            opened.catch(() => {this.#sandboxed = Option.None})
-            this.#sandboxed = Option.wrap(opened)
-            return opened
-        })
     }
 
     #contextOf(context: ScriptExecutionContext, plugins: ReadonlyArray<PluginScriptRef>): ScriptExecutionContext {
@@ -117,5 +107,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
 
 export namespace ScriptHost {
     // a script worker without the host's origin, for the scripts that run with a module `needs` names
-    export type Sandbox = { readonly needs: Predicate<PluginScriptRef>, readonly open: Provider<Promise<Port>> }
+    export type Sandbox = { readonly needs: Predicate<PluginScriptRef>, readonly open: Provider<Promise<Opened>> }
+    // the sandbox's port and what closes it with everything the script started there
+    export type Opened = { readonly port: Port, readonly close: Exec }
 }
