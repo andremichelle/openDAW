@@ -50,6 +50,7 @@ export class AtemImpl extends PluginInstrumentImpl implements Atem {
     declare root: int
     declare shade: unitValue
     declare diameter: unitValue
+    declare vibratoType: unitValue
 }
 
 export interface CubedImpl extends Cubed {}

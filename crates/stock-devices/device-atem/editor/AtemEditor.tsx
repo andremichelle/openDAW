@@ -1,4 +1,5 @@
 import css from "./AtemEditor.sass?inline"
+import headerCss from "./AtemHeaderButton.sass?inline"
 import {Arrays, int, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
@@ -8,6 +9,7 @@ import {AtemNames} from "./AtemNames"
 import {BoreDisplay} from "./BoreDisplay"
 
 const className = Html.adoptStyleSheet(css, "AtemEditor")
+const headerClassName = Html.adoptStyleSheet(headerCss, "AtemHeaderButton")
 
 type Cell = { u: int, v: int }
 
@@ -51,7 +53,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const taperControl = dragControl("position", {u: 1, v: 0})
     const partialControl = dragControl("harmonic", {u: 1, v: 2})
     const diameterControl = dragControl("diameter", {u: 0, v: 2})
-    const glideControl = dragControl("glide", {u: 1, v: 8})
+    const glideControl = dragControl("glide", {u: 0, v: 8})
     const lossControl = dragControl("loss", {u: 1, v: 2})
     const holesControl = dragControl("holes", {u: 0, v: 4})
     const bellControl = dragControl("bell", {u: 1, v: 4})
@@ -62,6 +64,10 @@ export default (context: PluginEditorContext): HTMLElement => {
     const formantControl = dragControl("formant", {u: 1, v: 6})
     const droneNoteControl = dragControl("droneNote", {u: 1, v: 4})
     const dronePipesControl = menuControl("droneInterval", 3, {u: 0, v: 6})
+    const voicingText: HTMLElement = <span className={headerClassName}/>
+    lifecycle.own(voicing.catchupAndSubscribe(owner => voicingText.textContent = owner.getPrintValue().value))
+    ui.header(ui.parameter(factory.button(voicingText, () => context.edit(() => voicing.setValue(1 - voicing.getValue())),
+        {framed: false, color: "orange", pointer: true, tooltip: "Mono with legato glide, or Poly"}), voicing, {change: false}))
     const refresh = () => {
         const kind = mouthpiece.getControlledValue()
         const lips = AtemNames.isLips(kind)
@@ -99,8 +105,8 @@ export default (context: PluginEditorContext): HTMLElement => {
                 {dragControl("velocity", {u: 1, v: 4})}
                 {dragControl("attack", {u: 0, v: 6})}
                 {dragControl("release", {u: 1, v: 6})}
-                {menuControl("voicing", 2, {u: 0, v: 8})}
                 {glideControl}
+                {dragControl("detune", {u: 1, v: 8})}
             </div>
             <div className="labels">
                 {section("BORE", "green", [1, 7], "first")}
@@ -112,9 +118,9 @@ export default (context: PluginEditorContext): HTMLElement => {
                 {holesControl}
                 {bellControl}
                 {dragControl("vibrato", {u: 0, v: 6})}
-                {dragControl("rate", {u: 1, v: 6})}
-                {dragControl("delay", {u: 0, v: 8})}
-                {dragControl("detune", {u: 1, v: 8})}
+                {dragControl("vibratoType", {u: 1, v: 6})}
+                {dragControl("rate", {u: 0, v: 8})}
+                {dragControl("delay", {u: 1, v: 8})}
             </div>
             <div className="labels">
                 {section("PHRASE", "red", [1, 7], "first")}

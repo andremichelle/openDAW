@@ -73,12 +73,13 @@ pub mod param {
     pub const ROOT: usize = 37;
     pub const SHADE: usize = 38;
     pub const DIAMETER: usize = 39;
-    pub const COUNT: usize = 40;
+    pub const VIBRATO_TYPE: usize = 40;
+    pub const COUNT: usize = 41;
 }
 
 // WASM CONTRACT: AtemDeviceBox field keys (studio-boxes)
 const PARAM_FIELDS: [u16; param::COUNT] = [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
-    32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49];
+    32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
 
 // cents from equal temperament per step above the root: equal, just, pythagorean, shruti, maqam rast, maqam bayati, turkish (Arel-Ezgi-Uzdilek)
 const TUNINGS: [[f32; 12]; 7] = [
@@ -137,6 +138,7 @@ pub struct Settings {
     pub root: i32,
     pub shade: f32,
     pub diameter: f32,
+    pub vibrato_type: f32,
     pub base: f32
 }
 
@@ -146,7 +148,7 @@ impl Settings {
         release: 0.028, bore: 0, position: 0.27, harmonic: 2, holes: 0.67, bell: 0.3, loss: 0.44, vibrato: 1.0,
         rate: 3.8, delay: 0.24, detune: 0.28, voicing: POLY, glide: 0.28, width: 0.61, gain: 0.5011872, growl: 0.0,
         flutter: 0.0, articulation: 1, scoop: 0.0, fall: 0.0, curve: 0.5, clicks: 0.0, mute: 0, wah: 0.5, bugle: 0,
-        formant: 0.5, drone: 0.0, drone_note: 38, drone_interval: 1, tuning: 0, root: 0, shade: 0.0, diameter: 0.5, base: 440.0
+        formant: 0.5, drone: 0.0, drone_note: 38, drone_interval: 1, tuning: 0, root: 0, shade: 0.0, diameter: 0.5, vibrato_type: 0.5, base: 440.0
     };
 }
 
@@ -437,6 +439,7 @@ pub fn apply_parameter(state: &mut State, index: usize, value: ParamValue) {
         param::TUNING => settings.tuning = int_value(value, &TUNING_MAPPING).clamp(0, 6),
         param::SHADE => settings.shade = float_value(value, &UNIPOLAR),
         param::DIAMETER => settings.diameter = float_value(value, &UNIPOLAR),
+        param::VIBRATO_TYPE => settings.vibrato_type = float_value(value, &UNIPOLAR),
         param::ROOT => settings.root = int_value(value, &ROOT_MAPPING).clamp(0, 11),
         _ => {}
     }

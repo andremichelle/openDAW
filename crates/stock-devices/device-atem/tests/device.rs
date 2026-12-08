@@ -392,3 +392,23 @@ fn a_narrow_bore_is_brighter_at_a_similar_level() {
     assert!((20.0 * (narrow.1 / wide.1).log10()).abs() < 6.0, "levels {} {}", narrow.1, wide.1);
     assert!(cents(narrow.2, midi_hz(62)).abs() < 10.0 && cents(wide.2, midi_hz(62)).abs() < 10.0);
 }
+
+#[test]
+fn vibrato_type_moves_the_wobble_from_pitch_to_breath() {
+    let measure = |kind: f32| {
+        let rendered = held(&Patch {mouthpiece: 1, vibrato: 1.0, noise: 0.0, ..PATCH}, 69, 2.5, |state| set(state, param::VIBRATO_TYPE, kind));
+        let window = (0.05 * RATE) as usize;
+        let chunks: Vec<&[f32]> = rendered[(1.2 * RATE) as usize..].chunks(window).filter(|chunk| chunk.len() == window).collect();
+        let found: Vec<f32> = chunks.iter().filter_map(|chunk| pitch(chunk)).map(|value| cents(value, 440.0)).collect();
+        let levels: Vec<f32> = chunks.iter().map(|chunk| rms(chunk)).collect();
+        let spread = |values: &[f32]| values.iter().fold(f32::MIN, |high, value| high.max(*value)) - values.iter().fold(f32::MAX, |low, value| low.min(*value));
+        let mean = levels.iter().sum::<f32>() / levels.len() as f32;
+        (spread(&found), spread(&levels) / mean)
+    };
+    let (jaw_pitch, jaw_level) = measure(0.0);
+    let (natural_pitch, _) = measure(0.5);
+    let (breath_pitch, breath_level) = measure(1.0);
+    assert!(jaw_pitch > 8.0 && natural_pitch > 8.0, "jaw {} natural {}", jaw_pitch, natural_pitch);
+    assert!(breath_pitch < jaw_pitch * 0.5, "breath {} jaw {}", breath_pitch, jaw_pitch);
+    assert!(breath_level > jaw_level * 1.5, "breath level {} jaw level {}", breath_level, jaw_level);
+}

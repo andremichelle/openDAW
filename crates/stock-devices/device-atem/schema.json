@@ -951,6 +951,28 @@
                         "name": "Diameter",
                         "description": "Bore diameter: narrow is bright and reedy, wide is round and dark (0.0 to 1.0, default 0.5)"
                     }
+                },
+                "50": {
+                    "type": "float32",
+                    "name": "vibrato-type",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Type",
+                        "format": "bipolar-percent",
+                        "anchor": 0.5,
+                        "description": "Where the vibrato comes from: 0 = the jaw (pitch only), 0.5 = the mouthpiece's natural mix, 1 = the diaphragm (breath only) (0.0 to 1.0, default 0.5)"
+                    }
                 }
             }
         },

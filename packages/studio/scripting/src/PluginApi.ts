@@ -152,6 +152,8 @@ export interface Atem extends Instrument {
     shade: unitValue
     /** Bore diameter: narrow is bright and reedy, wide is round and dark (0.0 to 1.0, default 0.5) */
     diameter: unitValue
+    /** Where the vibrato comes from: 0 = the jaw (pitch only), 0.5 = the mouthpiece's natural mix, 1 = the diaphragm (breath only) (0.0 to 1.0, default 0.5) */
+    vibratoType: unitValue
 }
 
 /**

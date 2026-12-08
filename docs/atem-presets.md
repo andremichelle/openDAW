@@ -50,6 +50,7 @@ within 10 cents and inside a sane level over its playing range.
 | Root | 47 `root` | 0 C … 11 B | 0 |
 | Shading | 48 `shade` | 0–1, down to −50 cents | 0 |
 | Diameter | 49 `diameter` | 0–1, narrow and bright to wide and dark | 0.5 |
+| Vibrato Type | 50 `vibratoType` | 0 jaw (pitch) · 0.5 natural mix · 1 diaphragm (breath) | 0.5 |
 
 ## Presets
 

@@ -72,9 +72,11 @@ How much the key velocity changes the breath and the accent of the attack. At 0 
 ## 2. Blow and Play
 
 - **Attack** and **Release** set how fast the breath starts and stops.
-- **Voicing** **Mono** plays one note at a time like a real wind player. A new note while one is held glides to
+- **Mono** / **Poly** in the device header is the voicing. **Mono** plays one note at a time like a real wind player. A new note while one is held glides to
   it without a new attack, releasing a note falls back to the one still held. **Poly** plays up to six notes.
 - **Glide** is the legato glide time in Mono.
+- **Detune** gives every note its own small offset and a slow drift, up to about 18 cents, the way a real player is
+  never exactly in tune. At 0 every note is perfectly in tune.
 
 ---
 
@@ -98,12 +100,12 @@ The display draws the tube with its holes and its bell.
 
 ## 4. Vibrato
 
-- **Vibrato** is the depth. Each mouthpiece mixes pitch and breath vibrato the way its players do: a flute pulses
-  the breath, a reed bends the pitch.
+- **Vibrato** is the depth.
+- **Type** is where the vibrato comes from. In the middle each mouthpiece mixes pitch and breath the way its players
+  do: a flute pulses the breath, a reed or brass player bends the pitch with the jaw and the breath barely moves.
+  Turned left it becomes pure jaw vibrato (pitch only), turned right pure diaphragm vibrato (breath only).
 - **Rate** is the speed in Hz.
 - **Delay** is how long a note is held before the vibrato fades in.
-- **Detune** gives every note its own small offset and a slow drift, up to about 18 cents, the way a real player is
-  never exactly in tune. At 0 every note is perfectly in tune.
 
 ---
 

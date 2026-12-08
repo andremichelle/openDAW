@@ -83,14 +83,20 @@ fn loop_periods(mouthpiece: i32, conical: bool, stopped: bool, flare: i32, diame
 fn character(mouthpiece: i32) -> (f32, f32, f32, f32, f32) {
     match mouthpiece {
         JET => (0.35, 1.0, 0.65, 1.6, 1.0),
-        REED => (1.0, 0.45, 1.6, 0.7, 0.5),
-        DOUBLE => (1.0, 0.4, 1.4, 0.6, 0.5),
+        REED => (1.0, 0.15, 1.6, 0.7, 0.5),
+        DOUBLE => (1.0, 0.13, 1.4, 0.6, 0.5),
         FREE => (0.6, 0.5, 1.0, 0.3, 0.2),
         VESSEL => (0.3, 1.0, 0.9, 1.2, 0.8),
         END => (0.4, 1.0, 0.6, 2.6, 1.6),
         DIDGE => (0.2, 0.4, 1.3, 0.3, 0.3),
-        _ => (0.8, 0.5, 1.2, 0.5, 0.35)
+        _ => (0.8, 0.17, 1.2, 0.5, 0.35)
     }
+}
+
+// Vibrato Type: below the middle the jaw takes over (pitch only), above it the diaphragm (breath only)
+fn vibrato_mix(pitch: f32, breath: f32, kind: f32) -> (f32, f32) {
+    let shift = (2.0 * kind - 1.0).clamp(-1.0, 1.0);
+    if shift < 0.0 {(pitch - (1.0 - pitch) * shift, breath * (1.0 + shift))} else {(pitch * (1.0 - shift), breath + (1.0 - breath) * shift)}
 }
 
 // breath to mouth pressure: the first quarter reaches the speaking threshold, the rest spans the dynamics
@@ -266,7 +272,8 @@ impl Voice {
         }
         let len = left.len();
         let chunk_seconds = len as f32 / sample_rate;
-        let (vib_pitch, vib_breath, out_gain, air_gain, turbulence) = character(mouthpiece);
+        let (natural_pitch, natural_breath, out_gain, air_gain, turbulence) = character(mouthpiece);
+        let (vib_pitch, vib_breath) = vibrato_mix(natural_pitch, natural_breath, settings.vibrato_type);
         let glide = if settings.glide <= 0.0 {1.0} else {1.0 - expf(-(len as f32) / (settings.glide * 0.35 * sample_rate))};
         self.frequency *= powf(self.target / self.frequency, glide);
         self.drift = (self.drift + 0.02 * (self.noise() - self.drift)).clamp(-1.0, 1.0);
