@@ -30,7 +30,8 @@ adapters and DSP modules leave the SDK packages and arrive at runtime from `@ope
 
 1. Update `@opendaw/studio-sdk` and run `npm install`. `@opendaw/stock-plugins` comes with it. The wrappers of step 2
    find the runtime files through the SDK's own dependencies, so npm, pnpm and Yarn work without the app listing
-   `studio-core`, `studio-core-wasm` or `stock-plugins` itself.
+   `studio-core`, `studio-core-wasm` or `stock-plugins` itself. An app that lists `studio-core` or `studio-core-wasm` itself keeps
+   them at the versions the SDK depends on: the runtime files come from the SDK's copies, the app's own code from its.
 2. Add the SDK's wrapper to your build tool, it serves the runtime files (workers, engine, stock plugins) under
    `/opendaw` from the installed SDK version: `openDAW()` from `@opendaw/studio-sdk/vite`, `OpenDAWWebpackPlugin` from
    `@opendaw/studio-sdk/webpack`, `withOpenDAW(config)` from `@opendaw/studio-sdk/next`, or

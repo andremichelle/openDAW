@@ -1,5 +1,5 @@
 import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
-import {Arrays, int, isInstanceOf, Option, Optional, panic, UUID} from "@opendaw/lib-std"
+import {Arrays, int, isDefined, isInstanceOf, Option, Optional, panic, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
     AudioEffectCompositeBox,
@@ -180,6 +180,14 @@ export namespace DeviceBoxes {
         }
         const {schema, name} = addedOf(key, "instrument").unwrap(`Unknown instrument '${key}'`)
         return {trackType: schema?.tags?.content === "audio" ? TrackType.Audio : TrackType.Notes, defaultName: name}
+    }
+
+    // the track type of an instrument box: a stock instrument by its key, a plugin from a file by its box type
+    export const trackTypeOfBox = (box: Box): TrackType => {
+        const key = InstrumentFactories.keyOfBox(box)
+        if (isDefined(key)) {return InstrumentFactories.Named[key].trackType}
+        const added = PluginCatalogue.added.find(manifest => manifest.kind === "instrument" && manifest.boxType === box.name)
+        return added?.schema?.tags?.content === "audio" ? TrackType.Audio : TrackType.Notes
     }
 
     export const createInstrument = (boxGraph: BoxGraph,

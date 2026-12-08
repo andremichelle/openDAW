@@ -223,4 +223,28 @@ describe("a plugin from a file", () => {
         expect(() => Reflect.apply(unit.addMIDIEffect, unit, ["Level"])).toThrow(/key/)
         expect(() => Reflect.apply(project.addInstrumentUnit, project, ["Level"])).toThrow(/Voice/)
     })
+    it("swaps the tracks when an audio instrument from a file is replaced by a notes instrument and back", () => {
+        const looper = {
+            type: "box", tags: {type: "device", "device-type": "instrument", content: "audio"}, class: {
+                name: "acme.looper:LooperDeviceBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: "InstrumentHost", mandatory: true},
+                    2: {type: "string", name: "label"}, 3: {type: "string", name: "icon"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false}
+                }
+            }
+        }
+        PluginCatalogue.installAdded(JSON.stringify([{version: "1.0.0", icon: "Waveform", description: "", manual: "", tags: [],
+            id: "acme.looper", key: "Looper", kind: "instrument", name: "Looper", brief: "Looper",
+            boxType: "acme.looper:LooperDeviceBox", module: "acme_looper.wasm", schema: looper}]))
+        const {project} = createFixture()
+        const unit = Reflect.apply(project.addInstrumentUnit, project, ["Looper"])
+        expect(unit.audioTracks.length).toBe(1)
+        expect(unit.noteTracks.length).toBe(0)
+        unit.setInstrument("Vaporisateur")
+        expect(unit.noteTracks.length).toBe(1)
+        expect(unit.audioTracks.length).toBe(0)
+        Reflect.apply(unit.setInstrument, unit, ["Looper"])
+        expect(unit.audioTracks.length).toBe(1)
+        expect(unit.noteTracks.length).toBe(0)
+    })
 })

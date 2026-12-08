@@ -17,7 +17,8 @@ import {
     Terminator,
     TimeSpan,
     tryCatch,
-    UUID
+    UUID,
+    VitalSigns
 } from "@opendaw/lib-std"
 import {Communicator, Messenger, Port, Wait} from "@opendaw/lib-runtime"
 import {AudioAnalyser, AudioData, dbToGain, PcmData, ppqn, RenderQuantum} from "@opendaw/lib-dsp"
@@ -57,7 +58,7 @@ import {EngineExports, settleCompensation, takeNotices, takeReportMessage} from 
 import {compileDeviceModule, createEngineMemory, fetchDeviceModule, loadEngineModules, pluginModuleAt} from "./engine-modules"
 import {isWasmOfflineVariant} from "./protocol"
 import {JobBridges} from "./job-bridge"
-import {answerJobRequests, JobWorkers} from "./job-workers"
+import {answerJobRequests, JobLifetime, JobWorkers} from "./job-workers"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {WasmMidiDrain} from "./midi-drain"
 import {QuantumStepper} from "./quantum-stepper"
@@ -224,9 +225,11 @@ Communicator.executor<OfflineEngineProtocol>(
                 guarded.finally(() => pending.delete(guarded))
             }
             // an offline render starts the plugin workers it needs itself, its own instances
+            // the render's worker ports, they end with the worker
+            const renderLifetime: JobLifetime = {owner: new Terminator(), vitals: new VitalSigns()}
             const jobWorkers = new JobWorkers(variant.jobWorkerUrl ?? null,
                 (boxType, index) => variant.pluginWorkers?.[boxType]?.[index] ?? null)
-            const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs, new Terminator()),
+            const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs, renderLifetime),
                 message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
                 createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs)

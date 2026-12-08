@@ -4,7 +4,7 @@
 // construction, and wires the offline render variant. `ensureReady` compiles the modules + registers the
 // processor module once. The WASM engine is the DEFAULT; localStorage only records an explicit opt-out.
 // Every engine (re)boot re-reads it, so the existing restart machinery swaps engines without a page reload.
-import {isDefined, isNull, MutableObservableOption, Nullable, Terminable, Terminator} from "@opendaw/lib-std"
+import {isDefined, isNull, MutableObservableOption, Nullable, Terminable, Terminator, VitalSigns} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -21,7 +21,7 @@ import {
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
 import {EncodedBoxSchema, isPlaceholderSchema} from "./device-linker"
 import {WorkletProbe} from "./WorkletProbe"
-import {JobWorkers} from "./job-workers"
+import {JobLifetime, JobWorkers} from "./job-workers"
 import {reasonOf} from "./job-bridge"
 import {createSyncLoopback} from "./sync/loopback"
 import {UpdateHistory} from "./sync/update-history"
@@ -143,7 +143,7 @@ export namespace WasmEngine {
     // the source checksum against the engine's rolling checksum and escalates a divergence.
     const CHECKSUM_INTERVAL_MS = 1_000
     const connectSync = (messenger: Messenger, project: Project): Terminable => {
-        const ports = new Terminator()
+        const ports: JobLifetime = {owner: new Terminator(), vitals: new VitalSigns()}
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
             fetchDevice,
             requestWorker: (boxType: string, index: number): void => {
@@ -206,7 +206,8 @@ export namespace WasmEngine {
                 loopback.terminate()
                 devices.terminate()
                 schemas.terminate()
-                ports.terminate()
+                ports.vitals.terminate()
+                ports.owner.terminate()
             }
         }
     }

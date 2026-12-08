@@ -1,4 +1,4 @@
-import {Arrays, int, isDefined, isNull, Nullable, Procedure, Provider, Terminable, Terminator} from "@opendaw/lib-std"
+import {Arrays, int, isDefined, isNull, Nullable, Procedure, Provider, Terminable, Terminator, VitalSigns} from "@opendaw/lib-std"
 import type {WasmProtocol} from "@opendaw/lib-wasm-worker"
 import type {JobBridges, RequestJobWorker} from "./job-bridge"
 import {reasonOf} from "./job-bridge"
@@ -6,7 +6,10 @@ import {reasonOf} from "./job-bridge"
 // where a loaded plugin package serves worker `index` of the plugin realizing `boxType`, null when none does
 export type PluginWorkerUrl = (boxType: string, index: int) => Nullable<string>
 
-type Waiting = { readonly settle: Procedure<Nullable<string>>, readonly broken: Procedure<string>, readonly lifetime: Terminator }
+// what a served port belongs to: `owner` releases it, `vitals` tells that it ended before the worker answered
+export type JobLifetime = { readonly owner: Terminator, readonly vitals: VitalSigns }
+
+type Waiting = { readonly settle: Procedure<Nullable<string>>, readonly broken: Procedure<string>, readonly lifetime: JobLifetime }
 
 // `served` are told when the worker dies after it served their ports
 type Running = { readonly worker: Worker, readonly waiting: Array<Waiting>, readonly served: Array<Procedure<string>> }
@@ -24,15 +27,17 @@ export class JobWorkers implements Terminable {
     }
 
     // a port served by worker `index` of the plugin realizing `boxType`, rejects with the reason there is none
-    async open(boxType: string, index: int, broken: Procedure<string>, lifetime: Terminator): Promise<MessagePort> {
+    async open(boxType: string, index: int, broken: Procedure<string>, lifetime: JobLifetime): Promise<MessagePort> {
         const channel = new MessageChannel()
-        await this.connect(boxType, index, channel.port1, broken, lifetime)
+        await this.connect(boxType, index, channel.port1, broken, lifetime).catch(reason => {
+            channel.port2.close()
+            return Promise.reject(reason)
+        })
         return channel.port2
     }
 
-    // resolves when the worker serves `port`, rejects with the reason it does not
-    // `broken` when it dies later, until `lifetime` ends
-    async connect(boxType: string, index: int, port: MessagePort, broken: Procedure<string>, lifetime: Terminator): Promise<void> {
+    // resolves when the worker serves `port`, rejects with the reason it does not, `broken` when it dies before `lifetime` ends
+    async connect(boxType: string, index: int, port: MessagePort, broken: Procedure<string>, lifetime: JobLifetime): Promise<void> {
         const url = this.#pluginWorkerUrl(boxType, index)
         if (isNull(url)) {throw new Error("the plugin has no such worker")}
         if (isNull(this.#scriptUrl)) {throw new Error("the host serves no worker script")}
@@ -73,9 +78,10 @@ export class JobWorkers implements Terminable {
             if (event.data.type !== "connected") {return}
             const connected = running.waiting.shift()
             if (!isDefined(connected)) {return}
-            const {broken, lifetime, settle} = connected
+            const {broken, lifetime: {owner, vitals}, settle} = connected
+            if (vitals.isTerminated) {return settle("the connection ended before the worker answered")}
             running.served.push(broken)
-            lifetime.own(Terminable.create(() => Arrays.removeIf(running.served, served => served === broken)))
+            owner.own(Terminable.create(() => Arrays.removeIf(running.served, served => served === broken)))
             settle(null)
         }
         // a failed worker refuses its waiting ports and breaks the ones it served, the next connect starts it again
@@ -96,7 +102,7 @@ export class JobWorkers implements Terminable {
 }
 
 // answers the requests of bridges in the same scope (a worker can create channels, an audio worklet cannot)
-export const answerJobRequests = (workers: JobWorkers, bridges: Provider<JobBridges>, lifetime: Terminator): RequestJobWorker =>
+export const answerJobRequests = (workers: JobWorkers, bridges: Provider<JobBridges>, lifetime: JobLifetime): RequestJobWorker =>
     (boxType, index) => workers.open(boxType, index, reason => bridges().failed(boxType, index, reason), lifetime).then(
         port => bridges().connected(boxType, index, port),
         (reason: unknown) => bridges().failed(boxType, index, reasonOf(reason)))

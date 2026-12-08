@@ -45,8 +45,7 @@ export namespace PluginMigrations {
     export const install = (boxTypes: ReadonlyArray<string>, module: PluginMigrationModule): void =>
         boxTypes.forEach(boxType => modules.set(boxType, module))
 
-    // a plugin from a file: its migrate.js runs in a sandbox, asked by `prepare` before a graph is migrated
-    // `release` closes the sandbox once none of its box types is installed
+    // a plugin from a file's migrate.js runs in a sandbox, `release` closes it when none of its box types is left
     export const installSandboxed = (boxTypes: ReadonlyArray<string>, runner: PluginSandboxMigrations.Runner,
                                      release: Exec = EmptyExec): void => {
         uninstall(boxTypes)

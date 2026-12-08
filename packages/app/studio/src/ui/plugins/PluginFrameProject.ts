@@ -282,7 +282,7 @@ export class PluginFrameProject implements Terminable {
                 const answer = (frames: FrameProtocol.HostMessage & { type: "frames" }): void => this.#send(frames)
                 this.#audioPointer(key).match({
                     none: () => answer({type: "frames", id, frames: undefined}),
-                    some: pointer => PluginServices.sampleFrames(this.#service.project, pointer).then(data => answer({
+                    some: pointer => this.#wait(PluginServices.sampleFrames(this.#service.project, pointer)).then(data => answer({
                         type: "frames", id, frames: data.map(({sampleRate, numberOfFrames, frames}) =>
                             ({sampleRate, numberOfFrames, channels: frames.map(channel => new Float32Array(channel))})).unwrapOrUndefined()
                     }))
@@ -347,7 +347,7 @@ export class PluginFrameProject implements Terminable {
                 const {id} = message
                 if (typeof message.entryType !== "string") {return true}
                 const entryType = this.#typeOf(message.entryType)
-                Option.async(Clipboard.readText()).then(text => this.#send({
+                this.#wait(Option.async(Clipboard.readText())).then(text => this.#send({
                     type: "bytes", id, data: text.flatMap(ClipboardManager.decode)
                         .flatMap(entry => entry.type === entryType && entry.data instanceof ArrayBuffer
                             ? Option.wrap(entry.data) : Option.None).unwrapOrUndefined()
@@ -364,8 +364,11 @@ export class PluginFrameProject implements Terminable {
     // the select dialogs open
     get modals(): int {return this.#selects.open}
 
-    // the requests the studio still works on or waits for the user with (a file dialog, a worker call)
-    get busy(): int {return this.#selects.open + this.#waiting.count + this.#calls.size}
+    // the requests the studio still answers: a select or file dialog, a sample or clipboard read, an import of files
+    get waiting(): int {return this.#selects.open + this.#waiting.count}
+
+    // the calls to the plugin's editor workers still running
+    get computing(): int {return this.#calls.size}
 
     #wait<T>(promise: Promise<T>): Promise<T> {
         this.#waiting.count++
@@ -787,7 +790,7 @@ export class PluginFrameProject implements Terminable {
     #readClipboard({id, entryType: requested, menu}: Extract<FrameProtocol.FrameMessage, { type: "clipboard-read" }>): void {
         if (typeof requested !== "string") {return}
         const entryType = this.#typeOf(requested)
-        Option.async(Clipboard.readText()).then(text => {
+        this.#wait(Option.async(Clipboard.readText())).then(text => {
             const system = text.flatMap(ClipboardManager.decode)
             const entry = (system.nonEmpty() ? system : ClipboardManager.peek())
                 .flatMap(each => each.type === entryType ? Option.wrap(each) : Option.None)

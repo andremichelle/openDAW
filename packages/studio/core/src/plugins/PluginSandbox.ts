@@ -103,7 +103,8 @@ addEventListener("message", event => {
 
     // the runner of a plugin's migrate.js, its frame opens with the first request
     export const migrations = (id: string, code: string): Migrations => {
-        const state: { opened: Option<Promise<Opened<MessagePort>>>, next: int } = {opened: Option.None, next: 0}
+        const state: { opened: Option<Promise<Opened<MessagePort>>>, next: int, released: boolean } =
+            {opened: Option.None, next: 0, released: false}
         const pending: Map<int, Pending> = new Map()
         const portOf = (): Promise<MessagePort> => state.opened.unwrapOrElse(() => {
             const opening = open(code).then(opened => {
@@ -123,13 +124,17 @@ addEventListener("message", event => {
             state.opened = Option.wrap(opening)
             return opening
         }).then(({port}) => port)
+        const removed = (): Error => new Error(`${id} was removed`)
         const release = (): void => {
+            state.released = true
             state.opened.ifSome(opening => opening.then(({close}) => close(), EmptyExec))
             state.opened = Option.None
-            pending.forEach(({reject}) => reject(new Error(`${id} was removed`)))
+            pending.forEach(({reject}) => reject(removed()))
             pending.clear()
         }
-        const runner: PluginSandboxMigrations.Runner = snapshots => portOf().then(port => new Promise((resolve, reject) => {
+        const ask = (port: MessagePort, snapshots: ReadonlyArray<PluginSandboxMigrations.Snapshot>)
+            : Promise<ReadonlyArray<PluginSandboxMigrations.Result | string>> => new Promise((resolve, reject) => {
+            if (state.released) {return reject(removed())}
             const requestId = state.next++
             const timeout = setTimeout(() => {
                 pending.delete(requestId)
@@ -147,7 +152,9 @@ addEventListener("message", event => {
                 }
             })
             port.postMessage({id: requestId, snapshots})
-        }))
+        })
+        const runner: PluginSandboxMigrations.Runner = snapshots =>
+            state.released ? Promise.reject(removed()) : portOf().then(port => ask(port, snapshots))
         return {runner, release}
     }
 

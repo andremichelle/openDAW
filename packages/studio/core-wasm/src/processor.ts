@@ -109,7 +109,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     readonly #jobs: JobBridges
     readonly #pendingResources: Set<Promise<unknown>> = new Set()
     readonly #pendingDevices: Set<Promise<unknown>> = new Set()
-    // a device type that failed is asked for again, its notice shows once
+    // a device type that failed is asked for again and logged each time, its notice shows once per installed version
     readonly #unavailable: Set<string> = new Set()
     readonly #link: LinkDevice
     readonly #fetchDevice: FetchDevice
@@ -292,9 +292,10 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
             Communicator.executor<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL), {
                 applyUpdates: (bytes: ArrayBuffer): void => this.#guarded(() => this.#applyUpdates(bytes)),
                 checksum: (bytes: Int8Array): Promise<void> => this.#verifyChecksum(bytes),
-                registerSchemas: (schemas: ReadonlyArray<EncodedBoxSchema>): void => this.#guarded(() =>
-                    schemas.forEach(({bytes, placeholder}) =>
-                        registerEncodedBoxSchema(this.#engine, this.#memory, bytes, placeholder)))
+                registerSchemas: (schemas: ReadonlyArray<EncodedBoxSchema>): void => this.#guarded(() => {
+                    schemas.forEach(({bytes, placeholder}) => registerEncodedBoxSchema(this.#engine, this.#memory, bytes, placeholder))
+                    this.#unavailable.clear()
+                })
             }),
             Communicator.executor<EngineCommands>(messenger.channel("engine-commands"), {
                 play: (): void => this.#guarded(() => this.#play()),
@@ -710,6 +711,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         drainDeviceRequests(this.#engine, this.#memory, this.#fetchDevice, this.#link, this.#pendingDevices,
             error => this.#fail(error), () => this.#drainRequests(), message => this.#engineToClient.log(message),
             (boxType, reason) => {
+                this.#engineToClient.log(`device '${boxType}' stays silent: ${reason}`)
                 if (this.#unavailable.has(boxType)) {return}
                 this.#unavailable.add(boxType)
                 this.#engineToClient.notice({type: "device-unavailable", boxType, reason})
