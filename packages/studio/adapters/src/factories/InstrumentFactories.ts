@@ -147,6 +147,17 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph))
     })
 
+    export const Atem: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Atem", {
+        trackType: TrackType.Notes,
+        create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
+                 host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
+                 name: string,
+                 icon: IconSymbol,
+                 _attachment?: void): InstrumentDeviceSchemaBox =>
+            PluginDevices.createStockInstrument(boxGraph, "AtemDeviceBox", host, name, IconSymbol.toName(icon),
+                PluginDevices.projectTargets(boxGraph))
+    })
+
     export const Guitar: InstrumentFactory<void, InstrumentDeviceSchemaBox> = stockInstrument("Guitar", {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
@@ -293,7 +304,7 @@ export namespace InstrumentFactories {
     export const OpenDrumCymbal = openDrum("OpenDrumCymbal")
     export const OpenDrumBell = openDrum("OpenDrumBell")
     export const OpenDrumPerc = openDrum("OpenDrumPerc")
-    export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
+    export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Atem, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
     export type Keys = keyof typeof Named
     // by name, the names come from the served catalogue
     export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

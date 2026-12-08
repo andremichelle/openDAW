@@ -148,7 +148,7 @@ export namespace DeviceBoxes {
             "MIDIOutputDeviceBox", "TapeDeviceBox", "NeonDeviceBox", "TubularDeviceBox", "SurgeonDeviceBox", "CubedDeviceBox", "GuitarDeviceBox", "ApparatDeviceBox",
             "OpenDrumKickDeviceBox", "OpenDrumSnareDeviceBox", "OpenDrumClapDeviceBox", "OpenDrumTomDeviceBox",
             "OpenDrumRimDeviceBox", "OpenDrumHatDeviceBox", "OpenDrumShakerDeviceBox", "OpenDrumCymbalDeviceBox",
-            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox", "KorpusDeviceBox",
+            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox", "KorpusDeviceBox", "AtemDeviceBox",
             "InstrumentCompositeBox"]
             .includes(boxName)
 

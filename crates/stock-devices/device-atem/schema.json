@@ -1,0 +1,972 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "AtemDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "mouthpiece",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mouthpiece",
+                        "labels": [
+                            "Jet",
+                            "Reed",
+                            "Lips",
+                            "Double Reed",
+                            "Free Reed",
+                            "Vessel",
+                            "End-Blown",
+                            "Didgeridoo"
+                        ],
+                        "description": "0 = Jet (flute), 1 = Reed (clarinet, saxophone), 2 = Lips (brass), 3 = Double Reed (oboe, duduk), 4 = Free Reed (harmonica), 5 = Vessel (ocarina), 6 = End-Blown (ney, shakuhachi), 7 = Didgeridoo (default 1)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "breath",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.7,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Breath",
+                        "description": "Blowing pressure, live while a note sounds (0.0 to 1.0, default 0.7)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "noise",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.82,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Noise",
+                        "description": "Breath noise (0.0 to 1.0, default 0.82)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "stiffness",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.52,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Stiffness",
+                        "description": "Jet length, reed stiffness or lip tension, depending on the mouthpiece (0.0 to 1.0, default 0.52)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "overblow",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.3,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Overblow",
+                        "description": "Pushes to a higher register: lips step up partials, a reed opens its vent above 0.5 (0.0 to 1.0, default 0.3)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "velocity",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.81,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Velocity",
+                        "description": "How much key velocity changes breath and accent (0.0 to 1.0, default 0.81)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.015,
+                    "constraints": {
+                        "min": 0.002,
+                        "max": 2.0,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Attack",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Breath attack in seconds (0.002 to 2.0, default 0.015)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.028,
+                    "constraints": {
+                        "min": 0.005,
+                        "max": 3.0,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Release",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Breath release in seconds (0.005 to 3.0, default 0.028)"
+                    }
+                },
+                "18": {
+                    "type": "int32",
+                    "name": "bore",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Bore",
+                        "labels": [
+                            "Cylindrical",
+                            "Conical",
+                            "Stopped",
+                            "Hybrid",
+                            "Flared"
+                        ],
+                        "description": "0 = Cylindrical, 1 = Conical, 2 = Stopped (jets only: a closed pipe, a pan pipe), 3 = Hybrid (a cylinder opening into a cone, like a trumpet), 4 = Flared (widening all along, like a flugelhorn). Jets choose Open (0) or Stopped (2) (default 0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "position",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.27,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Taper",
+                        "description": "Taper of a conical bore (0.0 to 1.0, default 0.27)"
+                    }
+                },
+                "20": {
+                    "type": "int32",
+                    "name": "harmonic",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 2,
+                    "constraints": {
+                        "min": 1,
+                        "max": 8
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Partial",
+                        "description": "The partial of a lip-blown tube that sounds at the played pitch (1 to 8, default 2)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "holes",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.67,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Holes",
+                        "description": "Open tone holes, brighter when open (0.0 to 1.0, default 0.67)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "bell",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.3,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Bell",
+                        "description": "Bell size, brighter and brassier when large (0.0 to 1.0, default 0.3)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "loss",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.44,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Loss",
+                        "description": "Energy the bore loses, duller when high (0.0 to 1.0, default 0.44)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "vibrato",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Vibrato",
+                        "description": "Vibrato depth (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "rate",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 3.8,
+                    "constraints": {
+                        "min": 1.0,
+                        "max": 12.0,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Rate",
+                        "fractionDigits": 1,
+                        "description": "Vibrato rate in Hz (1.0 to 12.0, default 3.8)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "delay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.24,
+                    "constraints": {
+                        "min": 0.0,
+                        "max": 2.0,
+                        "scaling": "linear"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Delay",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Seconds a note is held before the vibrato fades in (0.0 to 2.0, default 0.24)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "detune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.28,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Detune",
+                        "description": "Per note detune and slow drift, up to about 18 cents (0.0 to 1.0, default 0.28)"
+                    }
+                },
+                "28": {
+                    "type": "int32",
+                    "name": "voicing",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Voicing",
+                        "labels": [
+                            "Mono",
+                            "Poly"
+                        ],
+                        "description": "0 = Mono with legato glide, 1 = Poly (default 1)"
+                    }
+                },
+                "29": {
+                    "type": "float32",
+                    "name": "glide",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.28,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Glide",
+                        "description": "Legato glide time in Mono (0.0 to 1.0, default 0.28)"
+                    }
+                },
+                "30": {
+                    "type": "float32",
+                    "name": "width",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.61,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Width",
+                        "description": "Stereo width of the air and the poly notes (0.0 to 1.0, default 0.61)"
+                    }
+                },
+                "31": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -6.0,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (default -6)"
+                    }
+                },
+                "32": {
+                    "type": "float32",
+                    "name": "growl",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Growl",
+                        "description": "A sung subharmonic and roughness in the breath (0.0 to 1.0, default 0)"
+                    }
+                },
+                "33": {
+                    "type": "float32",
+                    "name": "flutter",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Flutter",
+                        "description": "Flutter tongue, a fast rolled R (0.0 to 1.0, default 0)"
+                    }
+                },
+                "34": {
+                    "type": "int32",
+                    "name": "articulation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Tonguing",
+                        "labels": [
+                            "Soft",
+                            "Normal",
+                            "Hard",
+                            "Double",
+                            "Triple"
+                        ],
+                        "description": "0 = Soft, 1 = Normal, 2 = Hard, 3 = Double, 4 = Triple tonguing (default 1)"
+                    }
+                },
+                "35": {
+                    "type": "float32",
+                    "name": "scoop",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Scoop",
+                        "description": "Each note starts up to two semitones below and slides up (0.0 to 1.0, default 0)"
+                    }
+                },
+                "36": {
+                    "type": "float32",
+                    "name": "fall",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Fall",
+                        "description": "The pitch falls up to an octave after a note is released (0.0 to 1.0, default 0)"
+                    }
+                },
+                "37": {
+                    "type": "float32",
+                    "name": "curve",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Curve",
+                        "description": "Velocity curve, soft below 0.5, hard above (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "38": {
+                    "type": "float32",
+                    "name": "clicks",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Clicks",
+                        "description": "Key clicks and pad thumps at each note start (0.0 to 1.0, default 0)"
+                    }
+                },
+                "39": {
+                    "type": "int32",
+                    "name": "mute",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mute",
+                        "labels": [
+                            "Open",
+                            "Straight",
+                            "Cup",
+                            "Harmon",
+                            "Wah"
+                        ],
+                        "description": "Brass mute: 0 = Open, 1 = Straight, 2 = Cup, 3 = Harmon, 4 = Wah (default 0)"
+                    }
+                },
+                "40": {
+                    "type": "float32",
+                    "name": "wah",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Wah",
+                        "description": "Wah position of the Harmon and Wah mutes (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "41": {
+                    "type": "int32",
+                    "name": "bugle",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Bugle",
+                        "labels": [
+                            "Off",
+                            "On"
+                        ],
+                        "description": "1 = a valveless bugle: lips snap to the natural harmonics of the root (default 0)"
+                    }
+                },
+                "42": {
+                    "type": "float32",
+                    "name": "formant",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Formant",
+                        "description": "Didgeridoo mouth formant (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "43": {
+                    "type": "float32",
+                    "name": "drone",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Drone",
+                        "description": "Level of the drone pipes that sound while notes are held (0.0 to 1.0, default 0)"
+                    }
+                },
+                "44": {
+                    "type": "int32",
+                    "name": "drone-note",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 38,
+                    "constraints": {
+                        "min": 24,
+                        "max": 72
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Drone Note",
+                        "format": "note",
+                        "description": "MIDI note of the drone (24 to 72, default 38)"
+                    }
+                },
+                "45": {
+                    "type": "int32",
+                    "name": "drone-interval",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Drone Pipes",
+                        "labels": [
+                            "Unison",
+                            "Fifth",
+                            "Octave"
+                        ],
+                        "description": "Drone pipes: 0 = Unison, 1 = Root and fifth, 2 = Root and octave below (default 1)"
+                    }
+                },
+                "46": {
+                    "type": "int32",
+                    "name": "tuning",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Tuning",
+                        "labels": [
+                            "Equal",
+                            "Just",
+                            "Pythagorean",
+                            "Shruti",
+                            "Maqam Rast",
+                            "Maqam Bayati",
+                            "Turkish"
+                        ],
+                        "description": "0 = Equal, 1 = Just, 2 = Pythagorean, 3 = Shruti, 4 = Maqam Rast, 5 = Maqam Bayati, 6 = Turkish AEU (default 0)"
+                    }
+                },
+                "47": {
+                    "type": "int32",
+                    "name": "root",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 11
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Root",
+                        "labels": [
+                            "C",
+                            "C#",
+                            "D",
+                            "D#",
+                            "E",
+                            "F",
+                            "F#",
+                            "G",
+                            "G#",
+                            "A",
+                            "A#",
+                            "B"
+                        ],
+                        "description": "Root of the tuning and of the bugle, 0 = C to 11 = B (default 0)"
+                    }
+                },
+                "48": {
+                    "type": "float32",
+                    "name": "shade",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Shading",
+                        "description": "Half-covering the end or holes, bends down up to a quarter tone and darkens (0.0 to 1.0, default 0)"
+                    }
+                },
+                "49": {
+                    "type": "float32",
+                    "name": "diameter",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Diameter",
+                        "description": "Bore diameter: narrow is bright and reedy, wide is round and dark (0.0 to 1.0, default 0.5)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

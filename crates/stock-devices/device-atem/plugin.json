@@ -1,0 +1,20 @@
+{
+    "id": "opendaw.atem",
+    "key": "Atem",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Atem",
+    "icon": "Saxophone",
+    "brief": "Wind Instrument",
+    "description": "A blown physical model: flutes, reeds, double reeds, free reeds, vessels and brass on a waveguide bore",
+    "manual": "manuals/devices/instruments/atem",
+    "tags": [
+        "wind",
+        "brass",
+        "woodwind",
+        "physical-modeling"
+    ],
+    "boxType": "AtemDeviceBox",
+    "module": "device_atem.wasm",
+    "editor": "editor.js"
+}
