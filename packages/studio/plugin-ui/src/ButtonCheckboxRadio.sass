@@ -43,6 +43,10 @@ component
     *
       pointer-events: none
 
+  &[data-class="checkbox"], &[data-class="button"]
+    > label
+      cursor: var(--label-cursor)
+
   > input
     display: none
 

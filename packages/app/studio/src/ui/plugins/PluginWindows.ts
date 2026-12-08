@@ -1,4 +1,4 @@
-import {Terminator, UUID} from "@opendaw/lib-std"
+import {Func, Terminator, UUID} from "@opendaw/lib-std"
 import {SchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
@@ -10,7 +10,7 @@ export namespace PluginWindows {
 
     export const open = (service: StudioService, box: SchemaBox,
                          {title, icon, width, height}: { title: string, icon: string, width: number, height: number },
-                         content: (session: Terminator) => HTMLElement): void => {
+                         content: Func<Terminator, HTMLElement>): void => {
         const existing = windows.opt(box.address.uuid)
         if (existing.nonEmpty()) {
             existing.unwrap().handle.toFront()

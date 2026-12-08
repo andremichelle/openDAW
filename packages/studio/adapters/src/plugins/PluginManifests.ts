@@ -3,8 +3,7 @@ import {BoxSchema, PointerTypes, SchemaValidation} from "@opendaw/lib-box"
 import {PluginCreateBox, PluginCreateValue, PluginManifest, PluginShortcut} from "./PluginManifest"
 import {PluginSchemas} from "./PluginSchemas"
 
-// Reads a plugin's manifest: plugin.json with the copies of its schemas (an .odplug's schema.json, an entry of the
-// served catalogue.json), pointer types by name
+// plugin.json with the copies of its schemas, pointer types by name
 export namespace PluginManifests {
     const KINDS: ReadonlyArray<PluginManifest["kind"]> = ["instrument", "audio-effect", "midi-effect"]
 
@@ -71,14 +70,12 @@ export namespace PluginManifests {
         })
     }
 
-    // a schema copy with its pointer types as numbers, checked to build a box
     const schemaOf = (value: unknown): BoxSchema<PointerTypes> => {
         const converted: unknown = PluginSchemas.pointerNumbers(value)
         SchemaValidation.check(converted)
-        return Object(converted)
+        return converted
     }
 
-    // the manifest of `record`, its schemas from `schema` (the device box) and `boxes` (its other boxes) when it has any
     export const parse = (record: unknown): PluginManifest => {
         const kind = KINDS.find(entry => entry === field(record, "kind"))
         if (!isDefined(kind)) {return panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect")}
@@ -92,6 +89,7 @@ export namespace PluginManifests {
             if (schema.class.name !== boxType) {return panic(`plugin.json: the device schema is no '${boxType}'`)}
             PluginSchemas.checkDevice(schema, kind)
         }
+        boxes.forEach(box => PluginSchemas.checkTags(box, undefined))
         const names = [boxType, ...boxes.map(({class: {name}}) => name)]
         names.forEach((name, index) => {if (names.indexOf(name) !== index) {panic(`plugin.json: '${name}' is declared twice`)}})
         const version = text(record, "version", !isDefined(schema))

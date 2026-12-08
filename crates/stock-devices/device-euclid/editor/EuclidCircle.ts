@@ -2,7 +2,7 @@ import {int} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {EuclidRhythm} from "./EuclidRhythm"
 
-/** Paints a lane's steps on the outer ring, its accents on the middle ring and its bursts on the inner ring. */
+// a lane's steps on the outer ring, its accents on the middle ring, its bursts on the inner ring
 export namespace EuclidCircle {
     export type Picture = {
         readonly steps: ReadonlyArray<EuclidRhythm.Step>

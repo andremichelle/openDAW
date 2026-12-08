@@ -16,6 +16,7 @@ import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {GrooveReveal} from "@/ui/grooves/GrooveReveal"
 
 type Panel = { readonly key: string, readonly pointer: PointerField<Pointers.Groove> }
+type Shown = { readonly pointer: PointerField<Pointers.Groove>, readonly groove: Nullable<GrooveAdapter> }
 
 export class PluginFrameGrooveEditors implements Terminable {
     static readonly #CURVE_POINTS = 256
@@ -43,13 +44,13 @@ export class PluginFrameGrooveEditors implements Terminable {
             }
             case "groove-editor-choose": {
                 const {key, menu, choice} = message
-                this.#with(key, (pointer, groove) => PluginEditorMenus.pick(this.#entries(pointer, groove, menu), choice))
+                this.#with(key, ({pointer, groove}) => PluginEditorMenus.pick(this.#entries(pointer, groove, menu), choice))
                 return true
             }
             case "groove-editor-parameter": {
                 const {key, slot, unit, mark} = message
                 if (typeof unit !== "number" || !Number.isFinite(unit)) {return true}
-                this.#with(key, (_pointer, groove) => this.#parameterOf(groove, slot).ifSome(parameter =>
+                this.#with(key, ({groove}) => this.#parameterOf(groove, slot).ifSome(parameter =>
                     this.#service.project.editing.modify(() => parameter.setUnitValue(clampUnit(unit)), mark === true)))
                 return true
             }
@@ -60,7 +61,7 @@ export class PluginFrameGrooveEditors implements Terminable {
                 const {key, target, value} = message
                 if (typeof value !== "number" || !Number.isFinite(value)) {return true}
                 const {editing} = this.#service.project
-                this.#with(key, (_pointer, groove) => {
+                this.#with(key, ({groove}) => {
                     if (target === "seed" && isInstanceOf(groove, GrooveRandomBoxAdapter)) {
                         EditWrapper.forValue(editing, groove.box.seed).setValue(clamp(Math.round(value), 0, GrooveRandomBoxAdapter.MaxSeed))
                     } else if (target === "offset" && isInstanceOf(groove, GrooveOffsetBoxAdapter)) {
@@ -73,7 +74,7 @@ export class PluginFrameGrooveEditors implements Terminable {
             case "groove-editor-stack": {
                 const {key, action, index, target} = message
                 const {editing} = this.#service.project
-                this.#with(key, (_pointer, groove) => {
+                this.#with(key, ({groove}) => {
                     if (!isInstanceOf(groove, GrooveStackBoxAdapter)) {return}
                     const entry = groove.entries.adapters().at(Number(index))
                     if (!isDefined(entry)) {return}
@@ -108,8 +109,8 @@ export class PluginFrameGrooveEditors implements Terminable {
     }
 
     // runs `procedure` with the pointer of a shown editor and its groove, null without one
-    #with(key: string, procedure: (pointer: PointerField<Pointers.Groove>, groove: Nullable<GrooveAdapter>) => void): void {
-        this.#panels.get(key).ifSome(({pointer}) => procedure(pointer, this.#grooveOf(pointer)))
+    #with(key: string, procedure: Procedure<Shown>): void {
+        this.#panels.get(key).ifSome(({pointer}) => procedure({pointer, groove: this.#grooveOf(pointer)}))
     }
 
     #entries(pointer: PointerField<Pointers.Groove>, groove: Nullable<GrooveAdapter>,

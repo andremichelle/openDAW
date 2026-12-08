@@ -12,19 +12,16 @@ type Construct = {
     context: PluginEditorContext
     rates: ReadonlyArray<Parameter>
     levels: ReadonlyArray<Parameter>
-    // The pitch envelope: level 50 is the centre line and the curve starts at L4 (the DX7 holds it there).
+    // the pitch envelope: level 50 is the centre line, the curve starts at L4
     centred?: boolean
 }
 
-// The DX7 four-stage envelope: rates 1-3 run from key-on through L1, L2 to L3 (held while the key is down),
-// rate 4 releases to L4. A segment's width follows its rate (99 = instant, 0 = slowest), so the drawing
-// reads like Dexed's. Drag a point: horizontal = rate, vertical = level, shift = fine.
+// the DX7 four-stage envelope, a point drags its rate horizontally and its level vertically
 export const DxEnvelopeEditor = ({context, rates, levels, centred}: Construct) => {
     const {lifecycle, theme} = context
     const factory = DefaultFactory.of(context)
     const selectedStage = lifecycle.own(new DefaultObservableValue<int>(0))
-    // Segment widths as fractions of the canvas: each stage grows as its rate slows, the sustain hold after
-    // stage 3 keeps a fixed share, all normalised to the full width.
+    // segment widths as shares of the canvas, a stage grows as its rate slows
     const layout = (rateValues: ReadonlyArray<number>): {widths: ReadonlyArray<number>, hold: number, xs: ReadonlyArray<number>} => {
         const raw = rateValues.map(rate => 0.12 + 0.88 * (1.0 - rate / 99.0))
         const total = raw.reduce((sum, width) => sum + width, 0.0) + HOLD

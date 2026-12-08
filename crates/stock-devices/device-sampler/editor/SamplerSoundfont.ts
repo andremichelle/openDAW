@@ -2,11 +2,10 @@ import {clamp, int, isDefined, Optional} from "@opendaw/lib-std"
 import type {SoundfontBank} from "@opendaw/studio-adapters"
 import {SamplerImport} from "./SamplerImport"
 
-// One preset of a soundfont as a Sampler instrument. Envelopes and the filter are per zone in a soundfont and
-// per instrument in the Sampler: the first zone's are taken.
+// one soundfont preset as a Sampler instrument, the envelope and filter of its first zone
 export namespace SamplerSoundfont {
     export type Result = { readonly instrument: SamplerImport.Instrument, readonly samples: ReadonlyArray<SamplerImport.Sample> }
-    type Generators = Record<number, Optional<{ value?: number, range?: { lo: number, hi: number } }>>
+    type Generators = SoundfontBank.Generators
 
     // the generator numbers of the SF2 specification
     const StartOffset = 0, EndOffset = 1, LoopStartOffset = 2, LoopEndOffset = 3, StartCoarse = 4, FilterCutoff = 8,
@@ -24,8 +23,14 @@ export namespace SamplerSoundfont {
     export const presetNames = (soundfont: SoundfontBank.Bank): ReadonlyArray<string> =>
         soundfont.presets.map(({header: {name, bank, preset}}) => `${String(bank).padStart(3, "0")}:${String(preset).padStart(3, "0")} ${name}`)
 
-    const valueOf = (generators: Generators, type: int): Optional<number> => generators[type]?.value
-    const rangeOf = (generators: Generators, type: int): { lo: number, hi: number } => generators[type]?.range ?? {lo: 0, hi: 127}
+    const valueOf = (generators: Generators, type: int): Optional<number> => {
+        const generator: Optional<Generators[number]> = generators[type]
+        return generator?.value
+    }
+    const rangeOf = (generators: Generators, type: int): SoundfontBank.Range => {
+        const generator: Optional<Generators[number]> = generators[type]
+        return generator?.range ?? {lo: 0, hi: 127}
+    }
     const seconds = (timecents: number): number => timecents <= TimecentsOff ? 0.0 : Math.pow(2.0, timecents / 1200.0)
 
     export const convert = (soundfont: SoundfontBank.Bank, presetIndex: int): Result => {
@@ -34,8 +39,7 @@ export namespace SamplerSoundfont {
         const sampleIndices = new Map<string, int>()
         const groups: Array<SamplerImport.Group> = []
         const zones: Array<SamplerImport.Zone> = []
-        let envelope: Optional<SamplerImport.Envelope> = undefined
-        let filter: Optional<SamplerImport.Filter> = undefined
+        const first: { envelope: Optional<SamplerImport.Envelope>, filter: Optional<SamplerImport.Filter> } = {envelope: undefined, filter: undefined}
         const groupFor = (choke: int): int => {
             const existing = groups.findIndex(group => group.choke === choke)
             if (existing >= 0) {return existing}
@@ -49,14 +53,14 @@ export namespace SamplerSoundfont {
             sampleIndices.set(key, samples.length - 1)
             return samples.length - 1
         }
-        if (!isDefined(preset)) {return {instrument: {name: "", groups, zones, envelope, filter}, samples}}
+        if (!isDefined(preset)) {return {instrument: {name: "", groups, zones, envelope: first.envelope, filter: first.filter}, samples}}
         preset.zones.forEach(presetZone => {
-            const presetGenerators = presetZone.generators as Generators
+            const presetGenerators = presetZone.generators
             const instrumentZones = presetZone.instrument.zones
             const paired = new Set<int>()
             instrumentZones.forEach((zone, zoneIndex) => {
                 if (paired.has(zoneIndex)) {return}
-                const generators = zone.generators as Generators
+                const generators = zone.generators
                 // a preset generator is an offset on top of the instrument's
                 const sum = (type: int, fallback: number): number =>
                     (valueOf(generators, type) ?? fallback) + (valueOf(presetGenerators, type) ?? 0)
@@ -73,7 +77,7 @@ export namespace SamplerSoundfont {
                 const partnerIndex = header.type === TypeLeft || header.type === TypeRight
                     ? instrumentZones.findIndex((other, otherIndex) => {
                         if (otherIndex === zoneIndex || paired.has(otherIndex) || !isDefined(other.sample)) {return false}
-                        const otherGenerators = other.generators as Generators
+                        const otherGenerators = other.generators
                         const otherKeys = rangeOf(otherGenerators, KeyRange), otherVelocities = rangeOf(otherGenerators, VelRange)
                         return soundfont.samples[header.link] === other.sample && other.sample !== sample
                             && other.sample.data.length === sample.data.length
@@ -117,8 +121,8 @@ export namespace SamplerSoundfont {
                     loopMode: modes === 1 ? 2 : modes === 3 ? 1 : 0,
                     loopStart, loopEnd, loopAlternate: false
                 })
-                if (!isDefined(envelope)) {
-                    envelope = {
+                if (!isDefined(first.envelope)) {
+                    first.envelope = {
                         delay: seconds(sum(VolDelay, TimecentsOff)),
                         attack: seconds(sum(VolAttack, TimecentsOff)),
                         hold: seconds(sum(VolHold, TimecentsOff)),
@@ -128,7 +132,7 @@ export namespace SamplerSoundfont {
                     }
                     const cutoffCents = sum(FilterCutoff, 13500)
                     if (cutoffCents < OpenFilter) {
-                        filter = {
+                        first.filter = {
                             cutoff: 8.176 * Math.pow(2.0, cutoffCents / 1200.0),
                             resonance: clamp(sum(FilterQ, 0) / 960.0, 0.0, 1.0)
                         }
@@ -136,6 +140,6 @@ export namespace SamplerSoundfont {
                 }
             })
         })
-        return {instrument: {name: preset.header.name.trim(), groups, zones, envelope, filter}, samples}
+        return {instrument: {name: preset.header.name.trim(), groups, zones, envelope: first.envelope, filter: first.filter}, samples}
     }
 }

@@ -1,4 +1,4 @@
-import {clamp, int, isDefined, Option} from "@opendaw/lib-std"
+import {clamp, int, isDefined, isNull, isRecord, Option} from "@opendaw/lib-std"
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {CubedStep} from "./CubedStep"
 
@@ -12,7 +12,7 @@ export namespace CubedPatternData {
     export const Type = "cubed-pattern"
     export const Version = 1
 
-    /** Accepts `60`, `C3` or `C#3`. The octave offset matches MidiKeys.toFullString. */
+    // `60`, `C3` or `C#3`, the octave as MidiKeys.toFullString writes it
     export const parseNote = (text: string): Option<int> => {
         const trimmed = text.trim()
         if (/^\d+$/.test(trimmed)) {
@@ -20,7 +20,7 @@ export namespace CubedPatternData {
             return value >= 0 && value <= 127 ? Option.wrap(value) : Option.None
         }
         const match = trimmed.match(/^([A-Ga-g])([#b]?)(-?\d+)$/)
-        if (match === null) {return Option.None}
+        if (isNull(match)) {return Option.None}
         const bases: Record<string, int> = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11}
         const accidental = match[2] === "#" ? 1 : match[2] === "b" ? -1 : 0
         const note = bases[match[1].toUpperCase()] + accidental + (parseInt(match[3], 10) + 2) * 12
@@ -49,8 +49,8 @@ export namespace CubedPatternData {
     const readFlag = (value: unknown): boolean => value === true
 
     const readStep = (value: unknown): Option<CubedStep> => {
-        if (typeof value !== "object" || value === null) {return Option.None}
-        const source = value as Record<string, unknown>
+        if (!isRecord(value)) {return Option.None}
+        const source = value
         return readNote(source.note).map(note => ({
             note,
             active: readFlag(isDefined(source.gate) ? source.gate : source.active),
@@ -60,8 +60,8 @@ export namespace CubedPatternData {
     }
 
     const readObject = (value: unknown): Option<CubedPatternData> => {
-        if (typeof value !== "object" || value === null) {return Option.None}
-        const source = value as Record<string, unknown>
+        if (!isRecord(value)) {return Option.None}
+        const source = value
         if (isDefined(source.type) && source.type !== Type) {return Option.None}
         if (!Array.isArray(source.steps)) {return Option.None}
         const steps = source.steps.slice(0, MaxSteps).map(readStep)

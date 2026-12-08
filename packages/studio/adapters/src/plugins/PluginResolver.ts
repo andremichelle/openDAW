@@ -15,11 +15,11 @@ export namespace PluginResolver {
     // no plugin loads: every plugin box type becomes a placeholder
     export const NoPlugins: Load = async () => Option.None
 
-    let installed: Load = NoPlugins
+    const installed: { load: Load } = {load: NoPlugins}
     const resolved: Map<string, Ref> = new Map()
 
     // the realm's plugin loader
-    export const install = (load: Load): void => {installed = load}
+    export const install = (load: Load): void => {installed.load = load}
 
     // the plugin a box type belongs to: a stock plugin from the catalogue, any other from the id in the name
     export const pluginIdOf = (boxType: string): string => PluginCatalogue.byBoxType(boxType).mapOr(({id}) => id,
@@ -67,15 +67,16 @@ export namespace PluginResolver {
     export const unknownTypes = (names: Iterable<string>): ReadonlyArray<string> =>
         Array.from(new Set(names)).filter(name => !isGenerated(name) && SchemaRegistry.find(name).isEmpty())
 
-    // a box of a named plugin without a host slot is one of its other boxes
-    const refsFor = (unknown: ReadonlyArray<string>, kindOf: Func<string, Option<Kind>>): ReadonlyArray<Ref> =>
+    // a box of a named plugin without a host slot is one of its other boxes, `strict` refuses a name of no plugin
+    const refsFor = (unknown: ReadonlyArray<string>, kindOf: Func<string, Option<Kind>>, strict: boolean): ReadonlyArray<Ref> =>
         unknown.map(boxType => {
             const stock = refOf(boxType)
             if (stock.nonEmpty()) {return stock.unwrap()}
             const pluginId = pluginIdOf(boxType)
             return kindOf(boxType).match<Ref>({
                 some: kind => ({boxType, pluginId, kind}),
-                none: () => pluginId === "" ? panic(`No plugin is known for box type '${boxType}'`) : {boxType, pluginId, kind: "box"}
+                none: () => pluginId === "" && strict
+                    ? panic(`No plugin is known for box type '${boxType}'`) : {boxType, pluginId, kind: "box"}
             })
         })
 
@@ -86,7 +87,7 @@ export namespace PluginResolver {
         return refsFor(unknown, name => {
             const entry = entries.find(candidate => candidate.name === name)
             return isDefined(entry) ? kindFromHost(entries, entry) : Option.None
-        })
+        }, true)
     }
 
     const registerPlaceholder = (ref: Ref): void => {
@@ -95,14 +96,14 @@ export namespace PluginResolver {
     }
 
     // resolves the unknown box types of a serialized graph, loading their plugins, returns the refs of those missing
-    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed): Promise<ReadonlyArray<Ref>> =>
+    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed.load): Promise<ReadonlyArray<Ref>> =>
         loadRefs(unknownRefs(arrayBuffer), load)
 
     // resolves box types known by name, their kinds from where their boxes are hosted (a live room document)
     export const resolveNamed = async (names: Iterable<string>, kindOf: Func<string, Option<Kind>>,
-                                       load: Load = installed): Promise<ReadonlyArray<Ref>> => {
+                                       load: Load = installed.load): Promise<ReadonlyArray<Ref>> => {
         const unknown = unknownTypes(names)
-        return unknown.length === 0 ? [] : loadRefs(refsFor(unknown, kindOf), load)
+        return unknown.length === 0 ? [] : loadRefs(refsFor(unknown, kindOf, false), load)
     }
 
     const loadRefs = async (needed: ReadonlyArray<Ref>, load: Load): Promise<ReadonlyArray<Ref>> => {

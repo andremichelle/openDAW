@@ -68,12 +68,10 @@ export namespace SurgeonModel {
 
     const float = Math.fround
     const mix = (input: int): int => {
-        let value = input >>> 0
-        value ^= value >>> 16
-        value = Math.imul(value, 0x7FEB352D) >>> 0
-        value ^= value >>> 15
-        value = Math.imul(value, 0x846CA68B) >>> 0
-        return (value ^ (value >>> 16)) >>> 0
+        const first = input >>> 0
+        const second = Math.imul(first ^ (first >>> 16), 0x7FEB352D) >>> 0
+        const third = Math.imul(second ^ (second >>> 15), 0x846CA68B) >>> 0
+        return (third ^ (third >>> 16)) >>> 0
     }
 
     // a stable 0 to 1 value for a seed and three indices
@@ -91,13 +89,13 @@ export namespace SurgeonModel {
         const key = `${seed}:${step}:${chance}`
         const known = counted.get(key)
         const from = isDefined(known) && known.pass <= pass ? known : {pass: 0, count: 0}
-        let count = from.count
+        const tally = {count: from.count}
         for (let index = from.pass + 1; index <= pass; index++) {
-            if (unit(seed, step, index, 0) < chance) {count++}
+            if (unit(seed, step, index, 0) < chance) {tally.count++}
         }
         if (counted.size > 4096) {counted.clear()}
-        counted.set(key, {pass, count})
-        return count
+        counted.set(key, {pass, count: tally.count})
+        return tally.count
     }
 
     export const step = (pitch: PitchLoop, position: int): Step =>
@@ -146,8 +144,7 @@ export namespace SurgeonModel {
 
     // the parameter's 0 to 1 position at a step: base plus what the lanes add, limited to the range
     export const unitAt = ({lanes, base, amounts}: Pattern, param: int, position: int): number => {
-        let added = 0.0
-        lanes.forEach((lane, index) => added = float(added + float(float(amounts[param][index]) * laneValue(lane, position))))
+        const added = lanes.reduce((sum, lane, index) => float(sum + float(float(amounts[param][index]) * laneValue(lane, position))), 0.0)
         return clamp(float(float(base[param]) + added), 0.0, 1.0)
     }
 

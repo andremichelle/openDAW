@@ -15,7 +15,8 @@
     },
     "./api.declaration": "./src/api.declaration.d.ts",
     "./library": "./src/library.d.ts",
-    "./ScriptWorker.js": "./dist/ScriptWorker.js"
+    "./ScriptWorker.js": "./dist/ScriptWorker.js",
+    "./ScriptWorker.bundle.js": "./dist/ScriptWorker.bundle.js"
   },
   "files": [
     "dist/**/*",
@@ -24,7 +25,7 @@
     "./dist/ScriptWorker.js"
   ],
   "scripts": {
-    "build": "npm run generate-plugin-api && npm run generate-api && tsc && npm run docs",
+    "build": "npm run generate-plugin-api && npm run generate-api && tsc && npx tsx scripts/build-worker-bundle.ts && npm run docs",
     "generate-api": "npx tsx scripts/generate-api.ts",
     "generate-plugin-api": "npx tsx scripts/generate-plugin-api.ts",
     "lint": "eslint \"**/*.ts\"",

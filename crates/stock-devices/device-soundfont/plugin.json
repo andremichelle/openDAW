@@ -6,7 +6,7 @@
     "name": "Soundfont",
     "icon": "SoundFont",
     "brief": "Soundfont Player",
-    "description": "Soundfont Player",
+    "description": "Plays the instruments of a SoundFont file, General MIDI sets included",
     "manual": "manuals/devices/instruments/soundfont",
     "tags": [
         "sampler",

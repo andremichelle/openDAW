@@ -1,5 +1,5 @@
 import css from "./TubularEditor.sass?inline"
-import {DefaultObservableValue, EmptyExec, EmptyProcedure, int, Option, Terminable, tryCatch} from "@opendaw/lib-std"
+import {DefaultObservableValue, EmptyProcedure, Errors, int, isAbsent, Option, Terminable, tryCatch} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -29,7 +29,6 @@ const FirstOperatorTab = 4
 // shared by every Tubular editor: a preset load replaces the device box (and its editor), the tab must survive that
 const selectedTab = new DefaultObservableValue<int>(0)
 
-// Tubular's controls area: the section tabs with the algorithm miniature, the selected section
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui} = context
     const factory = DefaultFactory.of(context)
@@ -48,15 +47,15 @@ export default (context: PluginEditorContext): HTMLElement => {
                 const bytes = new Uint8Array(await file.arrayBuffer())
                 const decoded = tryCatch(() => Dx7Sysex.decode(bytes))
                 if (decoded.status === "failure") {
-                    console.warn("Not a DX7 dump:", file.name, decoded.error)
+                    ui.notify(`Not a DX7 dump: ${file.name}`, "Warning")
                     return
                 }
                 context.edit(() => TubularPreset.apply(fields, decoded.value[0].data))
-            }, EmptyExec)
+            }, error => {if (!Errors.isAbort(error)) {ui.notify(`Could not load the file: ${String(error)}`, "Warning")}})
     }
     const tabs: ReadonlyArray<HTMLElement> = Tabs.map(({label, group, icon}, index) => {
         const element: HTMLElement = (
-            <div className={`tab ${group}`}>{icon === undefined ? <span>{String(index - FirstOperatorTab + 1)}</span> : factory.icon(icon)}</div>
+            <div className={`tab ${group}`}>{isAbsent(icon) ? <span>{String(index - FirstOperatorTab + 1)}</span> : factory.icon(icon)}</div>
         )
         lifecycle.ownAll(
             Events.subscribe(element, "click", () => selectedTab.setValue(index)),

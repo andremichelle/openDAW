@@ -1,7 +1,6 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {OpenDrumEditor} from "../../opendrum/opendrum/editor/OpenDrumEditor"
 
-// openDrum Bell's controls area: the hit's picture and its sections
 export default (context: PluginEditorContext): HTMLElement => OpenDrumEditor.create(context, {
     engine: "bell",
     sections: [

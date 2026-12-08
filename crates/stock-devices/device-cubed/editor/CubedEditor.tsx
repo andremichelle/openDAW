@@ -13,7 +13,6 @@ const className = Html.adoptStyleSheet(css, "CubedEditor")
 
 export const RandomizeView = RandomizeDialog.view
 
-// Cubed's controls area: the waveform and the knobs, the pattern controls and the step grid
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui} = context
     const factory = DefaultFactory.of(context)

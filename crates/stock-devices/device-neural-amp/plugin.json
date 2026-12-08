@@ -6,7 +6,7 @@
     "name": "Tone3000",
     "icon": "Tone3000",
     "brief": "Amp Modeler",
-    "description": "Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.",
+    "description": "Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler",
     "manual": "manuals/devices/audio/neural-amp",
     "tags": [
         "distortion",

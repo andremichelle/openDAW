@@ -14,6 +14,8 @@ export namespace WasmProtocol {
     export type Connect = { readonly type: "connect", readonly port: MessagePort, readonly module: WebAssembly.Module }
     // the worker's answer to a connect, on its own channel
     export type Connected = { readonly type: "connected" }
+    // sent through a served port: the worker releases the instance serving it and closes the port
+    export type Close = { readonly type: "close" }
 
     export type Result = { readonly type: "result", readonly id: int, readonly output: ArrayBuffer }
     export type Failure = { readonly type: "failure", readonly id: int, readonly reason: string }

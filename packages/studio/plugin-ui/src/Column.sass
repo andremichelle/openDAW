@@ -1,4 +1,17 @@
 component
+  display: grid
+  grid-template-rows: var(--column-rows)
+  row-gap: var(--column-space)
+  height: 100%
+  margin: 0 1px
+  margin-top: var(--column-offset)
+  align-content: center
+  justify-items: center
+  color: inherit
+
+  &.colored
+    color: var(--column-color)
+
   > h5
     width: 100%
     white-space: nowrap

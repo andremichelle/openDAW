@@ -24,6 +24,17 @@ export const Checkbox = ({lifecycle, model, style, className, appearance, onInit
                checked={model.getValue()}/>
     )
     lifecycle.own(model.subscribe(model => input.checked = model.getValue()))
+    const label: HTMLLabelElement = (
+        <label htmlFor={id}
+               onclick={(event: MouseEvent) => {
+                   // Firefox does not forward a label click with a modifier key to its input
+                   if (!event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {return}
+                   event.preventDefault()
+                   model.setValue(!model.getValue())
+                   input.checked = model.getValue()
+               }}>{children}</label>
+    )
+    label.style.setProperty("--label-cursor", appearance?.cursor ?? "auto")
     return (
         <ButtonCheckboxRadio lifecycle={lifecycle}
                              style={style}
@@ -32,15 +43,7 @@ export const Checkbox = ({lifecycle, model, style, className, appearance, onInit
                              dataClass="checkbox"
                              onInit={onInit}>
             {input}
-            <label htmlFor={id}
-                   style={{cursor: appearance?.cursor ?? "auto"}}
-                   onclick={(event: MouseEvent) => {
-                       // Firefox does not forward a label click with a modifier key to its input
-                       if (!event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey) {return}
-                       event.preventDefault()
-                       model.setValue(!model.getValue())
-                       input.checked = model.getValue()
-                   }}>{children}</label>
+            {label}
         </ButtonCheckboxRadio>
     )
 }

@@ -5,7 +5,7 @@ import {
     AudioBusBoxAdapter, AudioFileBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, DeviceBoxUtils, DeviceHost, InstrumentCompositeCellBoxAdapter, InstrumentFactories,
     NoteLifeCycle, PluginEditorContext, PresetEncoder, TrackType
 } from "@opendaw/studio-adapters"
-import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
 import {PluginPackages, PresetStorage, Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {DragSample} from "@/ui/AnyDragData"
@@ -40,10 +40,17 @@ export namespace PluginProjectQueries {
     }
 
     // the notes of the first selected note region or clip, none without one
-    export const selectedNotes = (project: Project): Option<PluginEditorContext.Notes> =>
+    const isOnUnit = (selected: NoteRegionBox | NoteClipBox, unit: AudioUnitBoxAdapter): boolean =>
+        (selected instanceof NoteRegionBox ? selected.regions : selected.clips).targetVertex
+            .flatMap(({box: track}) => track instanceof TrackBox ? track.tracks.targetVertex : Option.None)
+            .mapOr(({box: owner}) => owner === unit.box, false)
+
+    // the notes of the selected region or clip, with `unit` only of one on its tracks
+    export const selectedNotes = (project: Project, unit?: AudioUnitBoxAdapter): Option<PluginEditorContext.Notes> =>
         Option.wrap(project.selection.selected().map(({box: selected}) => selected)
             .find((selected): selected is NoteRegionBox | NoteClipBox =>
-                selected instanceof NoteRegionBox || selected instanceof NoteClipBox)).map(selected => ({
+                (selected instanceof NoteRegionBox || selected instanceof NoteClipBox)
+                && (!isDefined(unit) || isOnUnit(selected, unit)))).map(selected => ({
             kind: selected instanceof NoteRegionBox ? "region" : "clip",
             duration: selected instanceof NoteRegionBox ? selected.loopDuration.getValue() : selected.duration.getValue(),
             notes: selected.events.targetVertex.mapOr(({box: collection}) => asInstanceOf(collection, NoteEventCollectionBox)

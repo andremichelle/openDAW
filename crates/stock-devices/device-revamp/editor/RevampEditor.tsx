@@ -5,8 +5,8 @@ import {Html} from "@opendaw/lib-dom"
 import {LowBandAnalyser} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
-import {createCurveRenderer, plotSpectrum} from "./Renderer"
-import {createDisplay} from "./Display"
+import {Renderer} from "./Renderer"
+import {Display} from "./Display"
 import {ColorSets, decibelValueGuide, orderValueGuide, symbols, xAxis, yAxis} from "./constants"
 import {LinearScale} from "./Scales"
 
@@ -16,7 +16,6 @@ const SPECTRUM = 0xFFF
 const SPECTRUM_LOW = 0xFFE
 const bands = ["highPass", "lowShelf", "lowBell", "midBell", "highBell", "highShelf", "lowPass"] as const
 
-// Revamp's controls area: the curves over the live spectrum, a switch per band and the bands' values
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, theme, project} = context
     const factory = DefaultFactory.of(context)
@@ -28,9 +27,9 @@ export default (context: PluginEditorContext): HTMLElement => {
     lifecycle.ownAll(
         project.floats(SPECTRUM_LOW, values => spectrumLow.set(values)),
         project.floats(SPECTRUM, values =>
-            plotSpectrum(spectrumContext, xAxis, spectrumScale, theme, values, project.sampleRate, spectrumLow)),
-        createDisplay(xAxis, yAxis, grid))
-    const curves = createCurveRenderer(context, xAxis, yAxis)
+            Renderer.plotSpectrum(spectrumContext, xAxis, spectrumScale, theme, values, project.sampleRate, spectrumLow)),
+        Display.create(xAxis, yAxis, grid))
+    const curves = Renderer.createCurveRenderer(context, xAxis, yAxis)
     const column = (band: string, names: ReadonlyArray<string>): HTMLElement => (
         <div className="column">
             {names.map(name => factory.parameterLabel(parameters.number(`${band}.${name}`), {

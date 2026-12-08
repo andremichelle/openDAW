@@ -5,8 +5,7 @@ import {SurgeonModel} from "./SurgeonModel"
 
 type NumberField = PluginEditorContext.Value<number>
 
-// Surgeon's patterns: the live controls are the selected pattern, its stored values are only brought up to date when
-// it is left. Every write happens inside the caller's edit.
+// the live controls are the selected pattern, its stored values catch up when it is left
 export class SurgeonPatterns {
     readonly #live: Func<Surgeon.Spec, NumberField>
     readonly #mapping: Func<Surgeon.Spec, ValueMapping<number>>

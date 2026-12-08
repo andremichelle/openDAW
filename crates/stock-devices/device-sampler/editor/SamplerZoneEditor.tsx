@@ -95,8 +95,6 @@ const ClickReach = 3
 const WavFiles: Parameters<PluginEditorContext.Services["openFiles"]>[0] = {types: [{description: "wav-file", accept: {"audio/wav": [".wav"]}}], multiple: true}
 
 const {numberIn} = SamplerValueLabel
-// The content of the sample zone window: the key × velocity map with its piano, the groups, sample zones and
-// modulation slots, the focused zone's sample and fields, and every parameter of the device panel.
 export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, ui, project, theme, edit} = context
     const factory = DefaultFactory.of(context)
@@ -237,7 +235,7 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
                 {scoped.choiceLabel({
                     names, get: () => field.getValue(), set: index => field.setValue(index),
                     available: () => group.box.isAttached()
-                }, observe)}
+                }, observe, {unavailable: "Select a sample zone first"})}
             </span>
         )
         const choke = (group: Group): HTMLElement => (

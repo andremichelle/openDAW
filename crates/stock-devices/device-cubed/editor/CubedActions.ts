@@ -1,4 +1,4 @@
-import {ByteArrayInput, ByteArrayOutput, clamp, EmptyExec, Func, Option, tryCatch} from "@opendaw/lib-std"
+import {ByteArrayInput, ByteArrayOutput, clamp, EmptyExec, Errors, Func, Option, tryCatch} from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {AblPattern} from "./AblPattern"
@@ -75,7 +75,7 @@ export namespace CubedActions {
                     }
                     context.edit(() => CubedPatterns.write(context, parsed.value))
                     notify(`Loaded ${file.name}`, "Cube")
-                }, EmptyExec)
+                }, (error: unknown) => {if (!Errors.isAbort(error)) {notify(String(error), "Warning")}})
         }
         return [
             {label: "Octave Up", action: () => transform(data => CubedPatternTransform.transpose(data, 12), "Notes would leave the MIDI range")},

@@ -1,5 +1,5 @@
 import {
-    DefaultObservableValue, Errors, Exec, int, JSONValue, isDefined, Notifier, Option, Optional, panic, Procedure, Provider, Subscription, Terminable,
+    DefaultObservableValue, Errors, Exec, Func, int, JSONValue, isDefined, Notifier, Option, Optional, panic, Procedure, Provider, Subscription, Terminable,
     Terminator, tryCatch, unitValue
 } from "@opendaw/lib-std"
 import {Events, Shortcut, ShortcutManager} from "@opendaw/lib-dom"
@@ -15,6 +15,7 @@ type SoundfontState = Extract<FrameProtocol.HostMessage, { type: "soundfont-stat
 type NamState = Extract<FrameProtocol.HostMessage, { type: "nam-state" }>
 
 type Valid<T> = PluginEditorContext.Valid<T>
+type Answer = Extract<FrameProtocol.HostMessage, { type: "select-result" | "frames" | "service-result" | "soundfont" | "files-result" | "worker-result" | "preset-saved" }>
 type AudioFile = { readonly data: FrameProtocol.AudioFile, readonly file: Option<PluginEditorContext.AudioFile> }
 type Stream = { readonly kind: FrameProtocol.StreamKind, readonly procedure: Procedure<Int32Array | Float32Array | number> }
 
@@ -47,7 +48,7 @@ export class FrameProject {
     readonly #namModels: Map<string, { state: Optional<NamState>, readonly observer: Procedure<NamState> }>
     readonly #grooveEditors: Map<string, { state: Optional<FrameProtocol.GrooveEditor>, readonly observer: Procedure<FrameProtocol.GrooveEditor> }>
     readonly #dialogs: Map<int, Procedure<JSONValue>>
-    readonly #requests: Map<int, Procedure<FrameProtocol.HostMessage>>
+    readonly #requests: Map<int, Procedure<Answer>>
     readonly #state: {
         nextBar: Optional<ppqn>, keys: Omit<FrameProtocol.Keys, "type">, chords: Omit<FrameProtocol.Chords, "type">,
         unit: Omit<FrameProtocol.Unit, "type">, tempo: { bpm: number, events: Option<EventCollection<ValueEvent>> }, ids: int
@@ -306,8 +307,7 @@ export class FrameProject {
     sampleFrames(pointer: PluginEditorContext.Pointer): Promise<Option<AudioData>> {
         const key = FrameProject.#fieldOf(pointer).address.toString()
         const {promise, resolve} = Promise.withResolvers<Option<AudioData>>()
-        this.#request(id => this.#send({type: "sample-frames", id, key}), answer => {
-            if (answer.type !== "frames") {return}
+        this.#request("frames", id => this.#send({type: "sample-frames", id, key}), answer => {
             resolve(Option.wrap(answer.frames).map(({sampleRate, numberOfFrames, channels}) => {
                 const data = AudioData.create(sampleRate, numberOfFrames, channels.length)
                 channels.forEach((channel, index) => data.frames[index].set(channel))
@@ -320,8 +320,7 @@ export class FrameProject {
     // the studio's sample services, answered with the samples they made
     services(ask: Procedure<int>): Promise<ReadonlyArray<Sample>> {
         const {promise, resolve, reject} = Promise.withResolvers<ReadonlyArray<Sample>>()
-        this.#request(ask, answer => {
-            if (answer.type !== "service-result") {return}
+        this.#request("service-result", ask, answer => {
             if (isDefined(answer.error)) {reject(new Error(answer.error))} else {resolve(answer.samples)}
         })
         return promise
@@ -329,8 +328,7 @@ export class FrameProject {
 
     readSoundfont(data: ArrayBuffer): Promise<Option<SoundfontBank.Bank>> {
         const {promise, resolve, reject} = Promise.withResolvers<Option<SoundfontBank.Bank>>()
-        this.#request(id => this.#send({type: "read-soundfont", id, data}), answer => {
-            if (answer.type !== "soundfont") {return}
+        this.#request("soundfont", id => this.#send({type: "read-soundfont", id, data}), answer => {
             if (isDefined(answer.error)) {reject(new Error(answer.error))} else {resolve(Option.wrap(answer.bank))}
         })
         return promise
@@ -360,12 +358,11 @@ export class FrameProject {
                     this.#send({type: "worker-abort", id: call.id})
                     reject(signal?.reason)
                 }
-                this.#request(id => {
+                this.#request("worker-result", id => {
                     call.id = id
                     this.#send({type: "worker-call", worker, id, method, input, maxResultBytes})
                 }, answer => {
                     signal?.removeEventListener("abort", abort)
-                    if (answer.type !== "worker-result") {return}
                     if (isDefined(answer.output)) {resolve(answer.output)} else {reject(new Error(answer.error ?? `${file} failed`))}
                 })
                 signal?.addEventListener("abort", abort, {once: true})
@@ -406,8 +403,7 @@ export class FrameProject {
 
     savePreset({uuid, name, description}: { readonly uuid: string, readonly name: string, readonly description: string }): Promise<void> {
         const {promise, resolve, reject} = Promise.withResolvers<void>()
-        this.#request(id => this.#send({type: "save-preset", id, uuid, name, description}), message => {
-            if (message.type !== "preset-saved") {return}
+        this.#request("preset-saved", id => this.#send({type: "save-preset", id, uuid, name, description}), message => {
             if (isDefined(message.error)) {reject(new Error(message.error))} else {resolve()}
         })
         return promise
@@ -418,9 +414,8 @@ export class FrameProject {
         readonly choices: ReadonlyArray<{ readonly text: string, readonly value: T }>, readonly okText?: string
     }): Promise<Option<T>> {
         const {promise, resolve} = Promise.withResolvers<Option<T>>()
-        this.#request(id => this.#send({type: "select", id, headline, message, choices: choices.map(({text}) => text), okText}),
+        this.#request("select-result", id => this.#send({type: "select", id, headline, message, choices: choices.map(({text}) => text), okText}),
             answer => {
-                if (answer.type !== "select-result") {return}
                 resolve(Option.wrap(isDefined(answer.index) ? choices.at(answer.index)?.value : undefined))
             })
         return promise
@@ -501,8 +496,7 @@ export class FrameProject {
     get shortcuts(): PluginEditorContext.Shortcuts {
         return {
             on: (element, id, action) => {
-                const shortcut = this.#shortcuts.get(id)
-                if (!isDefined(shortcut)) {return Terminable.Empty}
+                const shortcut = this.#shortcuts.get(id) ?? panic(`The plugin declares no shortcut '${id}'`)
                 const context = ShortcutManager.get().createContext(element, "plugin", 1)
                 context.register(shortcut, action)
                 return context
@@ -684,15 +678,14 @@ export class FrameProject {
 
     #audioFileOf(pointer: PluginEditorContext.Pointer): Option<AudioFile> {
         const field = FrameProject.#fieldOf(pointer)
-        if (field.pointerType !== Pointers.AudioFile) {return panic(`${field.fieldName} is no audio file pointer`)}
+        if (field.pointerType !== Pointers.AudioFile) {return Option.None}
         return Option.wrap(this.#audioFiles.get(field.address.toString()))
     }
 
     // a cancelled picker rejects with an AbortError, as it does in the studio
-    #files(ask: Procedure<int>): Promise<Extract<FrameProtocol.HostMessage, { type: "files-result" }>> {
-        const {promise, resolve, reject} = Promise.withResolvers<Extract<FrameProtocol.HostMessage, { type: "files-result" }>>()
-        this.#request(ask, answer => {
-            if (answer.type !== "files-result") {return}
+    #files(ask: Procedure<int>): Promise<Extract<Answer, { type: "files-result" }>> {
+        const {promise, resolve, reject} = Promise.withResolvers<Extract<Answer, { type: "files-result" }>>()
+        this.#request("files-result", ask, answer => {
             if (answer.aborted) {return reject(Errors.AbortError)}
             if (isDefined(answer.error)) {return reject(new Error(answer.error))}
             resolve(answer)
@@ -700,11 +693,14 @@ export class FrameProject {
         return promise
     }
 
-    #request(ask: Procedure<int>, answer: Procedure<FrameProtocol.HostMessage>): void {
+    // `answer` gets the studio's answer of type `type`, any other answer to the request is dropped
+    #request<K extends Answer["type"]>(type: K, ask: Procedure<int>, answer: Procedure<Extract<Answer, { type: K }>>): void {
         const id = this.#state.ids++
-        this.#requests.set(id, answer)
+        this.#requests.set(id, message => {if (FrameProject.#isAnswer(message, type)) {answer(message)}})
         ask(id)
     }
+
+    static #isAnswer<K extends Answer["type"]>(message: Answer, type: K): message is Extract<Answer, { type: K }> {return message.type === type}
 
     #watch(type: string): void {
         if (this.#watched.has(type)) {return}
@@ -712,7 +708,7 @@ export class FrameProject {
         this.#send({type: "clipboard-watch", entryType: type})
     }
 
-    #read(type: string, menu: boolean, apply: (json: Optional<string>) => boolean): void {
+    #read(type: string, menu: boolean, apply: Func<Optional<string>, boolean>): void {
         const id = this.#state.ids++
         this.#reads.set(id, json => this.#send({type: "clipboard-result", id, pasted: apply(json)}))
         this.#send({type: "clipboard-read", id, entryType: type, menu})

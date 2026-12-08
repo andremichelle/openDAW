@@ -1,13 +1,10 @@
-import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
+import {mkdirSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
-import {fileURLToPath} from "node:url"
-
-const root = path.dirname(fileURLToPath(import.meta.url))
-const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
-const DIST = path.resolve(root, "../dist/plugins")
+import {isDefined, isNotUndefined, isRecord, panic} from "../../../lib/std/src/lang"
+import {Catalogue} from "./catalogue"
 
 type Json = Record<string, unknown>
-const isJson = (value: unknown): value is Json => value !== null && typeof value === "object" && !Array.isArray(value)
+const isJson = (value: unknown): value is Json => isRecord(value) && !Array.isArray(value)
 const object = (value: unknown): Json => isJson(value) ? value : {}
 
 // the common fields of every device kind, typed on the box class already
@@ -15,7 +12,7 @@ const COMMON = new Set(["host", "index", "label", "icon", "enabled", "minimized"
 
 // as the box classes name a field: valid identifiers stay, hyphenated names are camel cased
 const identifierOf = (name: string): string =>
-    /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : name.replace(/-([a-z0-9])/g, (_, char: string) => char.toUpperCase())
+    /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ? name : name.replace(/-([a-z0-9])/g, (_match, char: string) => char.toUpperCase())
 const typeNameOf = (name: string): string => identifierOf(name).replace(/^./, first => first.toUpperCase())
 
 const baseOf = (schema: Json): string => {
@@ -35,7 +32,7 @@ const documentationOf = (field: Json): string => {
         : isJson(constraints) && typeof constraints.length === "number" ? `0 to ${constraints.length - 1}${unit}`
             : isJson(constraints) && Array.isArray(constraints.values) ? `one of ${constraints.values.join(", ")}${unit}`
                 : isJson(constraints) ? `${String(constraints.min)} to ${String(constraints.max)}${unit}` : unit.trim()
-    const value = field.value !== undefined ? `default ${JSON.stringify(field.value)}${values}` : ""
+    const value = isNotUndefined(field.value) ?`default ${JSON.stringify(field.value)}${values}` : ""
     return [String(field.name), [range, value].filter(part => part !== "").join(", ")].filter(part => part !== "").join(": ")
 }
 
@@ -71,7 +68,7 @@ const renderTyped = (name: string, base: string, fields: Json, skip: ReadonlySet
     const entries = Object.entries(fields)
         .map(([key, value]) => ({key: Number(key), field: object(value)}))
         .filter(({field}) => field.type !== "reserved" && field.deprecated !== true && !skip.has(String(field.name)))
-        .sort((a, b) => a.key - b.key)
+        .sort((left, right) => left.key - right.key)
         .map(({field}) => `    /** ${documentationOf(field)} */\n    readonly ${identifierOf(String(field.name))}: ${fieldType(field, name, rendered)}`)
     rendered.classes.add("Field")
     rendered.interfaces.push([
@@ -90,7 +87,7 @@ export const renderTypes = (manifest: Json, schemas: unknown): string => {
     const list = Array.isArray(schemas) ? schemas.map(object) : []
     const isDevice = (schema: Json): boolean => object(schema.class).name === manifest.boxType
     const device = list.find(isDevice)
-    if (device === undefined) {throw new Error(`${String(manifest.id)}: schema.json declares no '${String(manifest.boxType)}'`)}
+    if (!isDefined(device)) {return panic(`${String(manifest.id)}: schema.json declares no '${String(manifest.boxType)}'`)}
     const classes = new Set<string>()
     const render = (schema: Json, base: string, skip: ReadonlySet<string>, documentation: string): Array<string> => {
         const rendered: Rendered = {interfaces: [], classes}
@@ -113,14 +110,11 @@ export const renderTypes = (manifest: Json, schemas: unknown): string => {
 }
 
 // every stock plugin with a schema: <outDir>/<id>/types.d.ts, returns the files written
-export const buildTypes = (outDir: string = DIST): ReadonlyArray<string> => readdirSync(STOCK_DEVICES)
-    .map(folder => path.join(STOCK_DEVICES, folder))
-    .filter(folder => existsSync(path.join(folder, "plugin.json")) && existsSync(path.join(folder, "schema.json")))
-    .map(folder => {
-        const manifest = object(JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8")))
-        const schema: unknown = JSON.parse(readFileSync(path.join(folder, "schema.json"), "utf8"))
-        const outfile = path.join(outDir, String(manifest.id), "types.d.ts")
+export const buildTypes = (outDir: string = Catalogue.PLUGINS): ReadonlyArray<string> => Catalogue.entries()
+    .filter(({schemas}) => isDefined(schemas))
+    .map(entry => {
+        const outfile = path.join(outDir, Catalogue.textOf(entry, "id"), "types.d.ts")
         mkdirSync(path.dirname(outfile), {recursive: true})
-        writeFileSync(outfile, renderTypes(manifest, schema))
+        writeFileSync(outfile, renderTypes(entry.manifest, entry.schemas))
         return outfile
     })

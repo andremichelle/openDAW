@@ -1,3 +1,4 @@
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {
     SpielwerkDeviceBox,
     UnknownMidiEffectDeviceBox,
@@ -27,6 +28,7 @@ import {GrooveImpls} from "../Grooves"
 import {ScriptSupport} from "./ScriptDevices"
 import {MIDIEffectBox} from "./DeviceBoxes"
 import {AnyPluginMIDIEffectImpl, PluginMIDIEffectImpls} from "./PluginMIDIEffectImpls"
+import {PluginMIDIEffectImpl} from "./PluginMIDIEffectImpl"
 
 export abstract class MIDIEffectFacade<B extends EffectDeviceBox = EffectDeviceBox> extends EffectFacade<B> {
     abstract readonly key: keyof MIDIEffects | UnsupportedMIDIEffect["key"]
@@ -91,6 +93,10 @@ export namespace MIDIEffectImpls {
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginMIDIEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
+            const added = PluginCatalogue.byBoxType(box.name)
+            if (added.nonEmpty()) {
+                return new PluginMIDIEffectImpl(context, box, added.unwrap().key, each => Facades.audioUnitOf(context, each))
+            }
         }
         if (box instanceof SpielwerkDeviceBox) {return new SpielwerkEffectImpl(context, box)}
         if (box instanceof MidiFxBundlerBox) {return new MIDIFxBundlerImpl(context, box)}

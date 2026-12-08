@@ -43,7 +43,7 @@ const readCommits = (buffer: ArrayBuffer): ReadonlyArray<Commit> => {
 }
 
 type EngineExports = {
-    input_reserve(len: number): number; box_schema_register(len: number): number
+    input_reserve(len: number): number; box_schema_register(len: number): number; box_placeholder_register(len: number): number
     input_ptr(): number
     input_capacity(): number
     checksum_ptr(): number

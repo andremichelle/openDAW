@@ -75,7 +75,6 @@ export namespace PluginDevices {
         return {groove: rootBox?.groove.targetVertex.mapOr(target => target.box, undefined)}
     }
 
-    // a new device of a stock plugin with its label at `index` of `host`, started as its plugin.json says
     export const createStockEffect = (graph: BoxGraph, boxType: string, host: Field, index: int, label: string,
                                       targets: Readonly<Record<string, Optional<Box>>>): EffectDeviceSchemaBox => {
         const device = createEffect(graph, boxType, UUID.generate(), box => {
@@ -105,7 +104,6 @@ export namespace PluginDevices {
         return device
     }
 
-    // the own boxes plugin.json's `createBoxes` starts a new device with
     const appendCreateBoxes = (graph: BoxGraph, device: DeviceSchemaBox, targets: Readonly<Record<string, Optional<Box>>>): void =>
         PluginCatalogue.byBoxType(device.name).ifSome(({boxes, createBoxes}) => {
             const ownTypes = (boxes ?? []).map(({class: {name}}) => name)
@@ -114,15 +112,12 @@ export namespace PluginDevices {
                 created => {if (isDefined(values)) {applyCreate(created, values, targets)}}))
         })
 
-    // a plugin's pointer to the output it listens to (a compressor's key input)
     export const isSideChain = (pointer: PointerField): pointer is PointerField<Pointers.SideChain> =>
         pointer.pointerType === Pointers.SideChain
 
-    // a plugin's pointer to a groove of the project (a Zeitgeist's)
     export const isGroove = (pointer: PointerField): pointer is PointerField<Pointers.Groove> =>
         pointer.pointerType === Pointers.Groove
 
-    // a plugin's pointer to an audio file (a convolver's impulse response)
     export const isAudioFile = (pointer: PointerField): pointer is PointerField<Pointers.AudioFile> =>
         pointer.pointerType === Pointers.AudioFile
 

@@ -8,13 +8,11 @@ export namespace PluginBoxes {
         return field instanceof Int32Field ? field : panic(`${box.name} has no index`)
     }
 
-    // the boxes pointing into `field`, in their index order
     export const collect = (field: Field): ReadonlyArray<SchemaBox> => field.pointerHub.incoming()
         .map(({box}) => box)
         .filter((box): box is SchemaBox => box instanceof SchemaBox && box.field("index").nonEmpty())
         .sort((a, b) => indexOf(a).getValue() - indexOf(b).getValue())
 
-    // the field the box's pointer targets, the collection it is numbered in
     const collectionOf = (box: SchemaBox): Field => Option.wrap(box.fields()
         .flatMap(field => field instanceof PointerField ? [field.targetVertex.unwrapOrNull()] : [])
         .find((vertex): vertex is Field => vertex instanceof Field))
@@ -22,7 +20,6 @@ export namespace PluginBoxes {
 
     const renumber = (boxes: ReadonlyArray<SchemaBox>): void => boxes.forEach((each, index) => indexOf(each).setValue(index))
 
-    // a new box of one of `ownTypes`, pointing into `field` after the others
     export const append = (graph: BoxGraph, ownTypes: ReadonlyArray<string>, name: string, field: Field,
                            procedure?: Procedure<SchemaBox>): SchemaBox => {
         if (!ownTypes.includes(name)) {return panic(`${name} is no box type of this plugin`)}
@@ -38,14 +35,12 @@ export namespace PluginBoxes {
         return created
     }
 
-    // moves a collected box to `index`, every box of its collection renumbered
     export const move = (box: SchemaBox, index: int): void => {
         const others = collect(collectionOf(box)).filter(each => each !== box)
         const at = clamp(Math.round(index), 0, others.length)
         renumber([...others.slice(0, at), box, ...others.slice(at)])
     }
 
-    // deletes a collected box, the others close the gap
     export const remove = (box: SchemaBox): void => {
         const others = collect(collectionOf(box)).filter(each => each !== box)
         box.delete()
@@ -63,7 +58,6 @@ export namespace PluginBoxes {
         }, box.field(first).unwrapOrElse(missing))
     }
 
-    // the uuid of the box a pointer refers to
     export const targetOf = (pointer: PointerField): Optional<string> =>
         pointer.targetVertex.mapOr(vertex => UUID.toString(vertex.box.address.uuid), undefined)
 
@@ -78,12 +72,10 @@ export namespace PluginBoxes {
     export const targetField = (pointer: PointerField): Optional<Field> =>
         pointer.targetVertex.mapOr(vertex => vertex instanceof Field ? vertex : undefined, undefined)
 
-    // the audio file with `uuid` goes when nothing points at it any more
     export const releaseSample = (graph: BoxGraph, uuid: string): void => graph.findBox(UUID.parse(uuid)).ifSome(box => {
         if (box.name === "AudioFileBox" && box.isAttached() && box.pointerHub.isEmpty()) {box.delete()}
     })
 
-    // the boxes of a plugin as its editor and its script module reach them
     export const access = (graph: BoxGraph, ownTypes: ReadonlyArray<string>): PluginEditorContext.Boxes => {
         const fieldOf = (field: PluginEditorContext.Field): Field => field instanceof Field ? field : panic(`${field.fieldName} is no field`)
         const boxOf = (box: PluginEditorContext.Box): SchemaBox => box instanceof SchemaBox ? box : panic(`${box.name} is no plugin box`)

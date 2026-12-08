@@ -1,6 +1,7 @@
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
+import {isRecord} from "../../../lib/std/src/lang"
 import {DeviceBaseSchemas, ParameterPointerRules} from "../../boxes/src/constants"
 import {Pointers} from "../../enums/src/Pointers"
 import {SharedModules} from "../../plugin-ui/src/SharedModules"
@@ -19,7 +20,7 @@ const named = (value: unknown, key: string = ""): unknown => {
     if (key === "pointerType") {return nameOf(value)}
     if (key === "accepts" && Array.isArray(value)) {return value.map(nameOf)}
     if (Array.isArray(value)) {return value.map(element => named(element))}
-    if (value !== null && typeof value === "object") {
+    if (isRecord(value)) {
         return Object.fromEntries(Object.entries(value).map(([entryKey, entry]) => [entryKey, named(entry, entryKey)]))
     }
     return value

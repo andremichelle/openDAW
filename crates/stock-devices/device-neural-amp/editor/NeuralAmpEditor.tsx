@@ -7,7 +7,6 @@ import {Spectrum} from "./Spectrum"
 
 const className = Html.adoptStyleSheet(css, "NeuralAmpEditor")
 
-// NeuralAmp's controls area: the output spectrum, the studio's model browser, the gains, mix and mono
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters, fields, ui} = context
     const factory = DefaultFactory.of(context)

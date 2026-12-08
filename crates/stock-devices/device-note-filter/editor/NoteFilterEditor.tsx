@@ -6,7 +6,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "NoteFilterEditor")
 
-// Note Filter's controls area: the passing key range, and a transpose or a fixed key chosen by Set
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters} = context
     const factory = DefaultFactory.of(context)

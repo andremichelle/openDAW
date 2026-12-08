@@ -24,7 +24,6 @@ const PatternEntry = "surgeon-pattern"
 // a copied pattern on the clipboard, its groove by uuid so it only returns into the same project
 type CopiedPattern = { readonly pattern: SurgeonModel.Pattern, readonly groove: Maybe<string> }
 
-// Surgeon's controls area: the pattern tiles, the loops display, the loops and the sound with its lane amounts
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, theme, project, boxes, clipboard, box} = context
     const factory = DefaultFactory.of(context)

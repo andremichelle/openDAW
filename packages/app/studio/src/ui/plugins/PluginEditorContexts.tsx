@@ -303,7 +303,7 @@ export namespace PluginEditorContexts {
                 dialog: (spec: PluginEditorContext.Dialog | PluginEditorContext.DialogHead,
                          content: Func<PluginEditorContext, HTMLElement> | PluginEditorContext.DialogView,
                          input?: JSONValue, receive?: Procedure<JSONValue>): void => {
-                    const scope = lifecycle.own(new Terminator())
+                    const scope = lifecycle.spawn()
                     const context = PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []})
                     const body = content(context, input ?? null, value => receive?.(value))
                     if (body instanceof HTMLElement) {
@@ -423,7 +423,7 @@ export namespace PluginEditorContexts {
             development: isDevelopment(),
             wasmWorker: file => lifecycle.own(EditorWorkers.start(box.name, file)),
             scope: () => {
-                const scope = lifecycle.own(new Terminator())
+                const scope = lifecycle.spawn()
                 return {
                     context: PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}),
                     terminate: () => scope.terminate()

@@ -117,7 +117,10 @@ export abstract class CurveRenderer<PARAMETERS extends Parameters = Parameters> 
 }
 
 export class LowPass extends CurveRenderer<PassParameters> {
-    constructor(parameters: PassParameters, colorSet: ColorSet, sampleRate: number) {
+
+    constructor(parameters: PassParameters,
+                colorSet: ColorSet,
+                sampleRate: number) {
         super(parameters, colorSet, sampleRate)
     }
 
@@ -144,7 +147,10 @@ export class LowPass extends CurveRenderer<PassParameters> {
 }
 
 export class HighPass extends CurveRenderer<PassParameters> {
-    constructor(parameters: PassParameters, colorSet: ColorSet, sampleRate: number) {
+
+    constructor(parameters: PassParameters,
+                colorSet: ColorSet,
+                sampleRate: number) {
         super(parameters, colorSet, sampleRate)
     }
 
@@ -171,7 +177,10 @@ export class HighPass extends CurveRenderer<PassParameters> {
 }
 
 export class LowShelf extends CurveRenderer<ShelfParameters> {
-    constructor(parameters: ShelfParameters, colorSet: ColorSet, sampleRate: number) {
+
+    constructor(parameters: ShelfParameters,
+                colorSet: ColorSet,
+                sampleRate: number) {
         super(parameters, colorSet, sampleRate)
     }
 
@@ -196,7 +205,10 @@ export class LowShelf extends CurveRenderer<ShelfParameters> {
 }
 
 export class HighShelf extends CurveRenderer<ShelfParameters> {
-    constructor(parameters: ShelfParameters, colorSet: ColorSet, sampleRate: number) {
+
+    constructor(parameters: ShelfParameters,
+                colorSet: ColorSet,
+                sampleRate: number) {
         super(parameters, colorSet, sampleRate)
     }
 
@@ -221,7 +233,10 @@ export class HighShelf extends CurveRenderer<ShelfParameters> {
 }
 
 export class Bell extends CurveRenderer<BellParameters> {
-    constructor(parameters: BellParameters, colorSet: ColorSet, sampleRate: number) {
+
+    constructor(parameters: BellParameters,
+                colorSet: ColorSet,
+                sampleRate: number) {
         super(parameters, colorSet, sampleRate)
     }
 
@@ -248,6 +263,7 @@ export class Bell extends CurveRenderer<BellParameters> {
 }
 
 class Curve {
+
     constructor(readonly magResponse: Float32Array,
                 readonly strokePath: Path2D,
                 readonly fillPath: Path2D) {}

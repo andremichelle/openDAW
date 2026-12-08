@@ -10,7 +10,7 @@
     "manual": "manuals/devices/instruments/cubed",
     "tags": [
         "synth",
-        "fm"
+        "subtractive"
     ],
     "boxType": "CubedDeviceBox",
     "module": "device_cubed.wasm",

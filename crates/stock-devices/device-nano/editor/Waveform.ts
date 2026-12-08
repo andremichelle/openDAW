@@ -14,8 +14,7 @@ export namespace Waveform {
         }
     }
 
-    // the loop range as the device resolves it: clamped into the region, the whole region when degenerate,
-    // the fade clamped to half the range
+    // the loop range as the device resolves it
     export const loopRangeOf = (context: PluginEditorContext): Option<LoopRange> => {
         const {parameters, project, fields} = context
         return project.audioFile(fields.pointer("file")).flatMap(file => file.info).map(({numFrames, sampleRate}) => {

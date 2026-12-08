@@ -5,7 +5,7 @@ import {Tubular} from "./Tubular"
 type Construct = {
     context: PluginEditorContext
     algorithm: PluginEditorContext.Parameter<number>
-    // Operator box edge and outer padding in CSS pixels (the section uses 13/6, the nav miniature 6/2).
+    // operator box edge and outer padding in CSS pixels
     box: number
     padding: number
     labels: boolean
@@ -13,8 +13,7 @@ type Construct = {
 
 type Placed = { x: number, depth: number }
 
-// Positions for the six operators of an algorithm: carriers on the bottom row in panel order, every
-// modulator one row above its lowest target, centred over its targets and pushed right on collisions.
+// carriers on the bottom row, every modulator one row above its lowest target, centred over its targets
 const place = (roles: ReadonlyArray<Tubular.OperatorRole>): ReadonlyArray<Placed> => {
     const depth = roles.map(() => -1)
     for (let pass = 0; pass < 6; pass++) {
@@ -33,7 +32,7 @@ const place = (roles: ReadonlyArray<Tubular.OperatorRole>): ReadonlyArray<Placed
         const desired = ops.map(op => level === 0
             ? ops.indexOf(op)
             : roles[op].targets.reduce((sum, target) => sum + x[target - 1], 0.0) / roles[op].targets.length)
-        const order = ops.map((op, index) => ({op, want: desired[index]})).sort((a, b) => a.want - b.want)
+        const order = ops.map((op, index) => ({op, want: desired[index]})).sort((left, right) => left.want - right.want)
         const cursor = {x: -Infinity}
         order.forEach(({op, want}) => {
             const placed = Math.max(want, cursor.x + 1.0)

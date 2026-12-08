@@ -9,7 +9,6 @@ import {ScaleMatrix} from "./ScaleMatrix"
 
 const className = Html.adoptStyleSheet(css, "ScaleMatrixEditor")
 
-// Scale Matrix's controls area: the key, follow, the input to output grid (a click edits the custom grid), root and scale
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, theme, project, edit} = context
     const factory = DefaultFactory.of(context)

@@ -449,6 +449,9 @@ fn call_device_terminate(terminate_index: u32, _state_ptr: u32) {
 }
 
 const DEVICE_MAX_EVENTS: usize = 256; // per-quantum event scratch the device pulls into
+const DEVICE_ALLOC_LIMIT: usize = 16 << 20; // a device module's data region or stack, the largest stock module needs 220 KiB
+const DEVICE_STATE_LIMIT: usize = 256 << 20; // a device instance's state block, the largest stock device needs 37 MiB
+const DEVICE_REFUSED: u32 = u32::MAX; // `device_register` refused the device
 const MAX_BLOCKS_PER_QUANTUM: usize = 16; // a 128-frame quantum rarely splits past a few blocks; pre-reserved so render never reallocs
 // The `index` field of an EFFECT device box (DeviceFactory's midi-effect / audio-effect attributes), giving
 // the chain order within a host. ONLY effects have it: an instrument box has no `index` (its key 2 is `label`),
@@ -1814,6 +1817,7 @@ struct Engine {
     device_box_types: Vec<(String, usize)>, // box-type name -> index into `devices`: the ONLY device glue.
     device_requests: RefCell<Vec<String>>, // box types met without a linked device, not yet taken by the host
     device_requested: RefCell<BTreeSet<String>>, // every box type ever requested, so each is asked for once
+    placeholder_schemas: BTreeSet<String>, // box types registered from a missing plugin, the plugin's schema replaces them
     composites: Vec<CompositeSpec>,    // registered composite box types (host of a child collection); data, not code
     effect_composites: Vec<EffectCompositeSpec>, // registered EFFECT composite box types (parallel fx entries)
     device_allocs: Vec<Box<[u8]>>,     // talc-owned regions handed to devices (data + stacks); kept alive
@@ -1894,6 +1898,7 @@ impl Engine {
             device_box_types: Vec::new(),
             device_requests: RefCell::new(Vec::new()),
             device_requested: RefCell::new(BTreeSet::new()),
+            placeholder_schemas: BTreeSet::new(),
             composites: Vec::new(),
             effect_composites: Vec::new(),
             device_allocs: Vec::new(),
@@ -1905,7 +1910,11 @@ impl Engine {
     /// return the address. The block is kept alive for the session (devices live until shutdown), so the
     /// memory the device's `__memory_base` / `__stack_pointer` point at never moves or frees.
     fn device_alloc(&mut self, size: usize) -> u32 {
-        let block = vec![0u8; size].into_boxed_slice();
+        if size > DEVICE_ALLOC_LIMIT || self.device_allocs.try_reserve(1).is_err() {return 0;}
+        let mut block: Vec<u8> = Vec::new();
+        if block.try_reserve_exact(size).is_err() {return 0;}
+        block.resize(size, 0);
+        let block = block.into_boxed_slice();
         let ptr = block.as_ptr() as u32;
         self.device_allocs.push(block);
         ptr
@@ -1915,6 +1924,7 @@ impl Engine {
     /// Returns the device id (its index). The host calls this once per device, before `bind`.
     #[allow(clippy::too_many_arguments)] // one slot per device export; positional to match the loader's call
     fn device_register(&mut self, process_index: u32, state_size: u32, kind: u32, init_index: u32, parameter_changed_index: u32, field_changed_index: u32, sample_changed_index: u32, soundfont_changed_index: u32, reset_index: u32, terminate_index: u32, midi_effects_field: u32, audio_effects_field: u32, param_collection_field: u32, sample_collection_field: u32) -> u32 {
+        if state_size as usize > DEVICE_STATE_LIMIT || self.devices.try_reserve(1).is_err() {return DEVICE_REFUSED;}
         let id = self.devices.len() as u32;
         self.devices.push(DeviceReg {process_index, state_size, kind, init_index, parameter_changed_index, field_changed_index, sample_changed_index, soundfont_changed_index, reset_index, terminate_index,
             midi_effects_field: midi_effects_field as u16, audio_effects_field: audio_effects_field as u16,
@@ -1972,13 +1982,32 @@ impl Engine {
 
     fn register_box_schema(&mut self, name: String, schema: boxgraph::field::Schema) -> i32 {
         match self.registry.get(&name) {
-            Some(known) if *known == schema => 0,
+            Some(known) if *known == schema => {
+                self.placeholder_schemas.remove(&name);
+                0
+            }
+            Some(_) if self.placeholder_schemas.remove(&name) => {
+                self.registry.insert(name, schema);
+                0
+            }
             Some(_) => 2,
             None => {
                 self.registry.insert(name, schema);
                 0
             }
         }
+    }
+
+    /// The known fields of a missing plugin's box type, replaced when the plugin's own schema arrives.
+    fn register_placeholder_schema(&mut self, name: String, schema: boxgraph::field::Schema) -> i32 {
+        if self.registry.contains_key(&name) {return 0;}
+        self.placeholder_schemas.insert(name.clone());
+        self.registry.insert(name, schema);
+        0
+    }
+
+    fn forget_device_request(&self, box_type: &str) {
+        self.device_requested.borrow_mut().remove(box_type);
     }
 
     fn take_device_request(&self) -> Option<String> {
@@ -4001,6 +4030,19 @@ pub extern "C" fn device_set_box_type(device_id: u32, name_len: usize) {
     }
 }
 
+/// The host found no device for the box type named in the input buffer, the next box of that type asks again. Off-render.
+#[no_mangle]
+pub extern "C" fn device_forget_request(name_len: usize) {
+    let engine = match unsafe { ENGINE.get().as_ref() } {
+        Some(engine) => engine,
+        None => return
+    };
+    let bytes = unsafe { core::slice::from_raw_parts(INPUT.get().as_ptr(), name_len) };
+    if let Ok(name) = core::str::from_utf8(bytes) {
+        engine.forget_device_request(name);
+    }
+}
+
 /// The next box type met without a linked device, its UTF-8 name at `out_ptr`, returns the length or -1. Off-render.
 #[no_mangle]
 pub extern "C" fn device_take_request(out_ptr: u32, capacity: u32) -> i32 {
@@ -4029,6 +4071,21 @@ pub extern "C" fn box_schema_register(len: usize) -> i32 {
     let bytes = unsafe { core::slice::from_raw_parts(INPUT.get().as_ptr(), len) };
     match boxgraph::schema_codec::read_box_schema(&mut ByteReader::new(bytes)) {
         Ok((name, schema)) => engine.register_box_schema(name, schema),
+        Err(_) => 1
+    }
+}
+
+/// Register the known fields of a missing plugin's box type (like `box_schema_register`), the plugin's schema replaces
+/// them when it is registered later. 0 registered (or the type is known), 1 unreadable. Off-render.
+#[no_mangle]
+pub extern "C" fn box_placeholder_register(len: usize) -> i32 {
+    let engine = match unsafe { ENGINE.get().as_mut() } {
+        Some(engine) => engine,
+        None => return 1
+    };
+    let bytes = unsafe { core::slice::from_raw_parts(INPUT.get().as_ptr(), len) };
+    match boxgraph::schema_codec::read_box_schema(&mut ByteReader::new(bytes)) {
+        Ok((name, schema)) => engine.register_placeholder_schema(name, schema),
         Err(_) => 1
     }
 }

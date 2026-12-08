@@ -12,7 +12,7 @@ import {
     Strings,
     Unhandled
 } from "@opendaw/lib-std"
-import {Constraints, FieldKey, NoPointers, PointerRules, PointerTypes} from "@opendaw/lib-box"
+import {Constraints, FieldKey, NoPointers, PointerRules, PointerTypes, SchemaFields} from "@opendaw/lib-box"
 import {Scope, SourceFile} from "ts-morph"
 import {AnyField, ClassSchema, FieldName, Referencable, ResourceType} from "./schema"
 import type {BoxForge} from "./forge"
@@ -20,7 +20,6 @@ import type {BoxForge} from "./forge"
 export const STD_LIBRARY = "@opendaw/lib-std" as const
 export const BOX_LIBRARY = "@opendaw/lib-box" as const
 
-const reversed_field_names = new Set(["constructor", "pointers", "name", "address"])
 
 export type ClassOptions = Readonly<{
     import_std_lib: string[]
@@ -277,7 +276,7 @@ export class ClassWriter<E extends PointerTypes> {
 
     #printField(fieldKey: FieldKey, field: AnyField<E> | (AnyField<E> & FieldName)): Nullable<FieldPrinter> {
         const fieldName = "name" in field ? this.#toValidIdentifier(field.name) : String(fieldKey)
-        if (reversed_field_names.has(fieldName)) {
+        if (SchemaFields.ReservedNames.has(fieldName)) {
             return panic(`${fieldName} is a reserved keyword`)
         }
         const pointerRules = this.#printReferencablePointerRules(field)

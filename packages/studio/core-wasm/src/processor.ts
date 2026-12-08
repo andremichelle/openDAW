@@ -65,12 +65,12 @@ import {
     WASM_ENGINE_PROCESSOR_NAME,
     WASM_SYNC_CHANNEL,
     WasmDeviceProtocol,
-    WasmEngineAttachment,
+    isWasmEngineAttachment,
     WasmSyncProtocol,
     WasmWorkerProtocol
 } from "./protocol"
 import {createEngineMemory} from "./engine-modules"
-import {registerEncodedBoxSchema} from "./device-linker"
+import {EncodedBoxSchema, registerEncodedBoxSchema} from "./device-linker"
 
 const GONIO_PAIRS = 512
 const MonitorChannels = 16 // matches the engine's MONITOR_CHANNELS and MonitoringRouter
@@ -134,7 +134,8 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         super()
         const {syncStreamBuffer, controlFlagsBuffer, hrClockBuffer, variant} = processorOptions
         this.#fetchSample = processorOptions.fetchSample === true
-        const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} = variant as WasmEngineAttachment
+        if (!isWasmEngineAttachment(variant)) {throw new Error("the wasm engine processor got no engine modules")}
+        const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} = variant
         const messenger = Messenger.for(this.port)
         this.#engineToClient = Communicator.sender<EngineToClient>(
             messenger.channel("engine-to-client"),
@@ -184,7 +185,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         this.#wclap = createWclapBridges(this.#memory, sampleRate, this.#engineToClient, promise => this.#trackResource(promise))
         const devices = Communicator.sender<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL),
             dispatcher => new class implements WasmDeviceProtocol {
-                fetchDevice(boxType: string): Promise<Nullable<ArrayBuffer>> {
+                fetchDevice(boxType: string): Promise<Nullable<WebAssembly.Module>> {
                     return dispatcher.dispatchAndReturn(this.fetchDevice, boxType)
                 }
                 requestWorker(boxType: string, index: number): void {
@@ -289,8 +290,9 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
             Communicator.executor<WasmSyncProtocol>(messenger.channel(WASM_SYNC_CHANNEL), {
                 applyUpdates: (bytes: ArrayBuffer): void => this.#guarded(() => this.#applyUpdates(bytes)),
                 checksum: (bytes: Int8Array): Promise<void> => this.#verifyChecksum(bytes),
-                registerSchemas: (schemas: ReadonlyArray<ArrayBuffer>): void => this.#guarded(() =>
-                    schemas.forEach(schema => registerEncodedBoxSchema(this.#engine, this.#memory, schema)))
+                registerSchemas: (schemas: ReadonlyArray<EncodedBoxSchema>): void => this.#guarded(() =>
+                    schemas.forEach(({bytes, placeholder}) =>
+                        registerEncodedBoxSchema(this.#engine, this.#memory, bytes, placeholder)))
             }),
             Communicator.executor<EngineCommands>(messenger.channel("engine-commands"), {
                 play: (): void => this.#guarded(() => this.#play()),
@@ -704,7 +706,8 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         drainResourceRequests(this.#engine, this.#memory, this.#engineToClient, this.#pendingResources,
             sampleRate, error => this.#fail(error), this.#fetchSample)
         drainDeviceRequests(this.#engine, this.#memory, this.#fetchDevice, this.#link, this.#pendingDevices,
-            error => this.#fail(error), () => this.#drainRequests(), message => this.#engineToClient.log(message))
+            error => this.#fail(error), () => this.#drainRequests(), message => this.#engineToClient.log(message),
+            (boxType, reason) => this.#engineToClient.notice({type: "device-unavailable", boxType, reason}))
     }
 
     // Mirror the engine's broadcast table onto the LiveStreamBroadcaster whenever its generation moved (a

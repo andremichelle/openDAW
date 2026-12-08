@@ -6,7 +6,7 @@
     "name": "Crusher",
     "icon": "Bug",
     "brief": "Bit Crusher",
-    "description": "Degrates the audio signal",
+    "description": "Degrades the audio signal by reducing its sample rate and bit depth",
     "manual": "manuals/devices/audio/crusher",
     "tags": [
         "distortion",

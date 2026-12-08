@@ -1,7 +1,7 @@
 import {Func, int, isDefined, panic, Provider, UUID} from "@opendaw/lib-std"
 import {
-    Address, AddressLayout, ArrayField, Box, BoxGraph, Constraints, DeviceSchemaBox, Field, Float32Field, Int32Field, ObjectField,
-    PointerField, PrimitiveField, PrimitiveType, StringField
+    Address, AddressLayout, ArrayField, Box, BoxGraph, ByteArrayField, Constraints, DeviceSchemaBox, Field, Float32Field,
+    Int32Field, ObjectField, PointerField, PrimitiveField, PrimitiveType, StringField
 } from "@opendaw/lib-box"
 import {PluginDevices, Sample} from "@opendaw/studio-adapters"
 import {AudioFileBox} from "@opendaw/studio-boxes"
@@ -13,6 +13,8 @@ type Task = FrameTasks[number]
 export namespace PluginFrameEdits {
     export const MAX_TASKS = 4096
     export const MAX_STRING = 65536
+    // the characters of strings and the bytes of byte fields one edit may write
+    export const MAX_PAYLOAD = 1 << 20
     const MAX_DEPTH = 16
     // the device's place in the project, only the studio changes it
     const PROTECTED = ["host", "index", "enabled", "minimized", "icon"]
@@ -50,8 +52,16 @@ export namespace PluginFrameEdits {
         }
     }
 
-    const isMember = (members: ReadonlySet<Box>, uuid: UUID.Bytes): boolean =>
+    export const isMember = (members: ReadonlySet<Box>, uuid: UUID.Bytes): boolean =>
         Array.from(members).some(member => UUID.equals(member.address.uuid, uuid))
+
+    const updatePayload = (tasks: FrameTasks): int => tasks.reduce((sum, task) =>
+        sum + (task.type === "update-primitive" && typeof task.value === "string" ? task.value.length : 0), 0)
+
+    const fieldPayload = (fields: ReadonlyArray<Field>): int => fields.reduce((sum, field) => sum
+        + (field instanceof ObjectField || field instanceof ArrayField ? fieldPayload(field.fields())
+            : field instanceof StringField ? field.getValue().length
+                : field instanceof ByteArrayField ? field.getValue().byteLength : 0), 0)
 
     const protectedKeys = (box: DeviceSchemaBox): ReadonlyArray<int> =>
         PROTECTED.flatMap(name => box.field(name).mapOr(field => [field.fieldKey], []))
@@ -67,6 +77,7 @@ export namespace PluginFrameEdits {
     // checks the tasks against the project before they run, the boxes they add are checked by `audit` afterwards
     export const validate = (scope: Scope, graph: BoxGraph, tasks: unknown): tasks is FrameTasks => {
         if (!Array.isArray(tasks) || tasks.length > MAX_TASKS || !tasks.every(isTask)) {return false}
+        if (updatePayload(tasks) > MAX_PAYLOAD) {return false}
         const {box, ownTypes} = scope
         const members = scope.members()
         const locked = protectedKeys(box)
@@ -122,6 +133,9 @@ export namespace PluginFrameEdits {
         const members = scope.members()
         const added = tasks.flatMap(task => task.type === "new" ? [task.uuid] : [])
         const known = (uuid: UUID.Bytes): boolean => isMember(members, uuid) || added.some(each => UUID.equals(each, uuid))
+        const payload = added.reduce((sum, uuid) => sum + fieldPayload(graph.findBox(uuid).unwrap("added box").fields()),
+            updatePayload(tasks))
+        if (payload > MAX_PAYLOAD) {return panic(`The edit writes ${payload} bytes, more than ${MAX_PAYLOAD}`)}
         added.forEach(uuid => {
             const box = graph.findBox(uuid).unwrap("added box")
             outOfRange(box).forEach(field => panic(`${field.toString()} is out of range`))

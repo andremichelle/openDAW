@@ -10,7 +10,6 @@ const className = Html.adoptStyleSheet(css, "ConvolverEditor")
 const MaxImpulseFrames = 770048
 const LibraryPath: ReadonlyArray<string> = ["openDAW", "Impulse Responses"]
 
-// Convolver's controls area: the impulse response drop zone and its duration, normalize and reverse, three knobs
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project} = context
     const factory = DefaultFactory.of(context)

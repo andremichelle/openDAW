@@ -13,7 +13,6 @@ const CommonDecibel: ValueGuide.Options = {snap: {threshold: [-12, -9, -6, -3].m
 const Center: ValueGuide.Options = {snap: {threshold: 0.5, snapLength: 12}}
 const PanningLaws: ReadonlyArray<readonly [string, Mixing]> = [["Linear", Mixing.Linear], ["Equal Power", Mixing.EqualPower]]
 
-// Stereo Tool's controls area: volume with auto gain, panning, stereo width and the invert and swap switches
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters, fields, ui, edit} = context
     const factory = DefaultFactory.of(context)

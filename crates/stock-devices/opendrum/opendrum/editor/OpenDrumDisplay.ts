@@ -16,14 +16,13 @@ export namespace OpenDrumDisplay {
             const from = Math.floor(x / width * columns)
             const to = Math.min(columns, Math.max(from + 1, Math.floor((x + 1) / width * columns)))
             if (from >= lastColumn) {break}
-            let min = 0.0
-            let max = 0.0
+            const range = {min: 0.0, max: 0.0}
             for (let column = from; column < to; column++) {
-                min = Math.min(min, peaks[column * 2])
-                max = Math.max(max, peaks[column * 2 + 1])
+                range.min = Math.min(range.min, peaks[column * 2])
+                range.max = Math.max(range.max, peaks[column * 2 + 1])
             }
-            const top = middle - Math.min(1.0, max) * (middle - pixelRatio)
-            const bottom = middle - Math.max(-1.0, min) * (middle - pixelRatio)
+            const top = middle - Math.min(1.0, range.max) * (middle - pixelRatio)
+            const bottom = middle - Math.max(-1.0, range.min) * (middle - pixelRatio)
             context.fillRect(x, top, 1, Math.max(pixelRatio, bottom - top))
         }
         const curve = (values: Float32Array, style: string, dash: ReadonlyArray<number>): void => {

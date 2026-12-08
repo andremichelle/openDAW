@@ -96,7 +96,7 @@ export const StepGrid = ({context, stepRange, lane}: Construct) => {
         const laneArea: HTMLElement = <div className="lane-area">{laneCells}</div>
         inner.own(Events.subscribe(laneArea, "pointerdown", (event: PointerEvent) => {
             if (!Events.isPrimaryButton(event)) {return}
-            let mark = true
+            const gesture = {mark: true}
             const paint = (pointer: PointerEvent) => {
                 const column = laneCells.findIndex(cell => {
                     const rect = cell.getBoundingClientRect()
@@ -111,8 +111,8 @@ export const StepGrid = ({context, stepRange, lane}: Construct) => {
                 const value = laneSpec.fromRatio(ratio)
                 const field = step(laneSpec.list, index)
                 if (field.getValue() === value) {return}
-                context.edit(() => field.setValue(value), mark)
-                mark = false
+                context.edit(() => field.setValue(value), gesture.mark)
+                gesture.mark = false
             }
             paint(event)
             const move = Events.subscribe(window, "pointermove", (moveEvent: PointerEvent) => paint(moveEvent))

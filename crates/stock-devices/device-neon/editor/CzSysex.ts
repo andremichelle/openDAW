@@ -1,8 +1,6 @@
-import {int} from "@opendaw/lib-std"
+import {Func, int} from "@opendaw/lib-std"
 
-// The Casio CZ-101/1000 single-tone dump (264 bytes): F0 44 00 00 7n cmd prog, 128 tone bytes as 256
-// nibbles (LOW nibble first), F7. Layout per the published MIDI specification (youngmonkey), see
-// plans/neon.md. Decoded values stay in the raw hardware domains (0-99 etc.) — the box stores them raw.
+// the Casio CZ-101/1000 single-tone dump (264 bytes, 128 tone bytes as low-first nibbles), values stay raw
 
 export type CzEnvelope = {
     rates: ReadonlyArray<int> // 8 × 0-99
@@ -83,11 +81,11 @@ const encodeLevel = (level: int): int =>
 const encodePitchLevel = (level: int): int => level <= 0x3F ? level : level + 4
 
 const decodeEnvelope = (data: Uint8Array, endOffset: int, stepsOffset: int,
-                        rate: (byte: int) => int, level: (byte: int) => int): CzEnvelope => {
-    const rates: int[] = []
-    const levels: int[] = []
+                        rate: Func<int, int>, level: Func<int, int>): CzEnvelope => {
+    const rates: Array<int> = []
+    const levels: Array<int> = []
     const end = (data[endOffset] & 0x07) + 1
-    const sustainSteps: int[] = []
+    const sustainSteps: Array<int> = []
     for (let step = 0; step < 8; step++) {
         const rateByte = data[stepsOffset + step * 2]
         const levelByte = data[stepsOffset + step * 2 + 1]
@@ -99,18 +97,16 @@ const decodeEnvelope = (data: Uint8Array, endOffset: int, stepsOffset: int,
 }
 
 const encodeEnvelope = (out: Uint8Array, endOffset: int, stepsOffset: int, envelope: CzEnvelope,
-                        rate: (value: int) => int, level: (value: int) => int): void => {
+                        rate: Func<int, int>, level: Func<int, int>): void => {
     out[endOffset] = Math.min(Math.max(envelope.end, 1), 8) - 1
-    let previous = 0
+    const last = {level: 0}
     for (let step = 0; step < 8; step++) {
         const target = envelope.levels[step] ?? 0
-        let rateByte = rate(envelope.rates[step] ?? 0)
-        if (target < previous) {rateByte |= 0x80}
-        let levelByte = level(target)
-        if (envelope.sustain === step + 1) {levelByte |= 0x80}
+        const rateByte = rate(envelope.rates[step] ?? 0) | (target < last.level ? 0x80 : 0)
+        const levelByte = level(target) | (envelope.sustain === step + 1 ? 0x80 : 0)
         out[stepsOffset + step * 2] = rateByte
         out[stepsOffset + step * 2 + 1] = levelByte
-        previous = target
+        last.level = target
     }
 }
 
@@ -158,8 +154,7 @@ const encodeLine = (out: Uint8Array, waveOffset: int, blockOffset: int, line: Cz
 const DCA_KEY_FOLLOW_SECOND: ReadonlyArray<int> = [0x00, 0x08, 0x11, 0x1A, 0x24, 0x2F, 0x3A, 0x45, 0x52, 0x5F]
 const DCW_KEY_FOLLOW_SECOND: ReadonlyArray<int> = [0x00, 0x1F, 0x2C, 0x39, 0x46, 0x53, 0x60, 0x6E, 0x92, 0xFF]
 
-// The vibrato triples' 2nd+3rd bytes for the table ranges (the 1st byte is always the panel value).
-// Below the table range: delay v<32 -> (0, v); rate v<25 -> 16-bit (v+1)*0x20; depth v<32 -> (0, v+1).
+// the 2nd and 3rd bytes of the vibrato triples above the linear ranges (delay 32, rate 25, depth 32)
 const VIBRATO_DELAY_TAIL: ReadonlyArray<int> = [ // 32..99, 16-bit (2nd byte << 8 | 3rd byte)
     0x0021, 0x0023, 0x0025, 0x0027, 0x0029, 0x002B, 0x002D, 0x002F, 0x0031, 0x0033, 0x0035, 0x0037,
     0x0039, 0x003B, 0x003D, 0x003F, 0x0043, 0x0047, 0x004B, 0x004F, 0x0053, 0x0057, 0x005B, 0x005F,
@@ -239,7 +234,7 @@ export namespace CzSysex {
         const octaveBits = tone.octave > 0 ? 1 : tone.octave < 0 ? 2 : 0
         data[0] = (octaveBits << 2) | (tone.lineSelect & 0x03)
         data[1] = tone.detuneNote < 0 || tone.detuneFine < 0 ? 0x01 : 0x00
-        // FINE ranges: 0..15 -> 00..0F (16 entries), then 15-wide ranges 11..1F, 21..2F, 31..3F.
+        // fine 0..15 maps to 00..0F, then 15-wide ranges 11..1F, 21..2F, 31..3F
         const fine = Math.min(Math.abs(tone.detuneFine), 60)
         data[2] = fine <= 15 ? fine : ((Math.floor((fine - 16) / 15) + 1) << 4) | ((fine - 16) % 15 + 1)
         data[3] = Math.min(Math.abs(tone.detuneNote), 47)

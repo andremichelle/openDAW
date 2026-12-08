@@ -2,7 +2,7 @@
 // every device has by name, take the manual from the catalogue, build parameters from the schema (none for a
 // placeholder) and find their device host in a real project.
 import {describe, expect, it} from "vitest"
-import {panic, UUID} from "@opendaw/lib-std"
+import {isDefined, panic, UUID} from "@opendaw/lib-std"
 import {
     Box,
     BoxGraph,
@@ -45,7 +45,11 @@ const deviceSchema = (name: string, kind: string, host: Pointers, extra: BoxSche
 })
 
 const MidiSchema = deviceSchema("AdapterTestMidiDeviceBox", "midi-effect", Pointers.MIDIEffectHost,
-    {10: {type: "boolean", name: "latch", pointerRules: Automatable}})
+    {
+        10: {type: "boolean", name: "latch", pointerRules: Automatable},
+        11: {type: "object", name: "left", class: {name: "AdapterTestSide", fields: {1: {type: "boolean", name: "mute", pointerRules: Automatable}}}},
+        12: {type: "object", name: "right", class: {name: "AdapterTestSide", fields: {1: {type: "boolean", name: "mute", pointerRules: Automatable}}}}
+    })
 const InstrumentSchema = deviceSchema("AdapterTestInstrumentBox", "instrument", Pointers.InstrumentHost,
     {6: {type: "string", name: "icon"}, 10: {type: "float32", name: "tone", pointerRules: Automatable, constraints: "unipolar", unit: ""}})
 const MissingSchema = deviceSchema("AdapterTestMissingDeviceBox", "audio-effect", Pointers.AudioEffectHost)
@@ -137,6 +141,11 @@ describe("plugin device adapters", () => {
         expect([adapter.indexField, adapter.labelField, adapter.enabledField, adapter.minimizedField, adapter.host])
             .toEqual([box.index, box.label, box.enabled, box.minimized, box.host])
         expect(SchemaParameters.toggle(adapter.parameters, "latch").name).toBe("Latch")
+        // a name two nested fields share addresses no parameter, its field does
+        expect(() => SchemaParameters.toggle(adapter.parameters, "mute")).toThrow(/'mute' names 2 boolean parameters/)
+        expect(() => SchemaParameters.knob(adapter.parameters, "latch")).toThrow(/no number parameter 'latch'/)
+        const right = adapter.parameters.switches.find(({name}) => name === "Right Mute")
+        expect(isDefined(right) && SchemaParameters.toggleOf(adapter.parameters, right.field)).toBe(right)
         expect(adapter.audioUnitBoxAdapter().box).toBe(unit)
         adapter.terminate()
     })

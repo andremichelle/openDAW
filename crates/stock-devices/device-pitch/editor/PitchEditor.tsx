@@ -6,7 +6,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "PitchEditor")
 
-// Pitch's controls area: octaves, semitones and cents as rows of names and values
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

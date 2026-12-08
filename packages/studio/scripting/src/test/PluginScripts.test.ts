@@ -1,13 +1,13 @@
 // A plugin ships its script API as a script module (plans/opendaw-plugins.md, decision 15): it extends the host's facade
 // of its device box through a PluginScriptContext, the worker installs the modules a script runs with before it starts.
-import {mkdirSync, mkdtempSync, writeFileSync} from "node:fs"
+import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"
 import * as path from "node:path"
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {Int32Field, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
-import {PluginDevices, PluginModules, PluginScriptModule, PluginScriptModules} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginDevices, PluginModules, PluginScriptModule, PluginScriptModules} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginScripts} from "../impl/devices/PluginScripts"
 import {PluginScriptLoader} from "../PluginScriptLoader"
@@ -165,5 +165,28 @@ describe("the declarations of a plugin with a script module", () => {
         writeFileSync(path.join(folder, "plugin.json"), JSON.stringify({id: "acme.toy", key: "Toy", boxType: "T"}))
         writeFileSync(path.join(folder, "schema.json"), JSON.stringify({}))
         expect(readPlugins(devices)[0].schema).toBeUndefined()
+    })
+})
+
+describe("a plugin from a file", () => {
+    it("is in scripts with its key, its schema fields and its script module", () => {
+        const schema = JSON.parse(readFileSync(path.resolve(__dirname, "../../../plugin-kit/template/schema.json"), "utf8")
+            .replaceAll("__ID__", "acme.gain").replaceAll("__KEY__", "Gain"))[0]
+        PluginCatalogue.installAdded(JSON.stringify([{
+            id: "acme.gain", key: "Gain", version: "1.0.0", kind: "audio-effect", name: "Gain", icon: "Waveform", brief: "Gain",
+            description: "Changes the level", manual: "", tags: [], boxType: "acme.gain:GainDeviceBox", module: "acme_gain.wasm",
+            script: "script.js", schema
+        }]))
+        PluginScripts.install("acme.gain:GainDeviceBox", {default: (_context, facade) => Object.defineProperty(facade, "loud", {get: () => true})})
+        const {project} = createFixture()
+        const context = impl(project).context
+        const unit = asInstanceOf(Facades.boxOf(project.addInstrumentUnit("Vaporisateur")), AudioUnitBox)
+        context.edit(() => PluginDevices.createEffect(context.boxGraph, "acme.gain:GainDeviceBox", UUID.generate(),
+            box => box.host.refer(unit.audioEffects)))
+        const effect = project.instrumentUnits[0].audioEffects[0]
+        expect(effect.key).toBe("Gain")
+        expect(typeof Reflect.get(effect, "gain")).toBe("number")
+        expect(Reflect.get(effect, "loud")).toBe(true)
+        PluginScripts.uninstall("acme.gain:GainDeviceBox")
     })
 })

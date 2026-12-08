@@ -8,7 +8,6 @@ import {Display} from "./Display"
 
 const className = Html.adoptStyleSheet(css, "DattorroReverbEditor")
 
-// Dattorro Reverb's controls area: the display, six knobs and the diffusion and excursion groups
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

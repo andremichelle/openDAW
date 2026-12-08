@@ -47,7 +47,7 @@ const render = async (graph: BoxGraph): Promise<{ out: Float32Array, requested: 
     const requested: Array<string> = []
     const pending: Set<Promise<unknown>> = new Set()
     const errors: Array<unknown> = []
-    const fetchDevice = async (boxType: string): Promise<Nullable<ArrayBuffer>> => {
+    const fetchDevice = async (boxType: string): Promise<Nullable<WebAssembly.Module>> => {
         requested.push(boxType)
         return null
     }
@@ -83,5 +83,17 @@ describe("a missing plugin", () => {
         expect(missing.requested).toEqual(["TestGainDeviceBox"])
         expect(peakOf(missing.out)).toBeGreaterThan(0.25)
         expect(Array.from(missing.out)).toEqual(Array.from(dry.out))
+    }, 30000)
+})
+
+describe("a plugin installed after its placeholder", () => {
+    it("replaces the placeholder's fields in the engine, another schema is still refused", async () => {
+        const {engine, memory} = await loadFullEngine()
+        registerBoxSchema(engine, memory, TestGainDevice, true)
+        expect(() => registerBoxSchema(engine, memory, TestGain)).not.toThrow()
+        expect(() => registerBoxSchema(engine, memory, TestGainDevice)).toThrow(/known with other fields/)
+        expect(() => registerBoxSchema(engine, memory, TestGainDevice, true)).not.toThrow()
+        const sync = connectSyncToEngine(engine, memory, project(true))
+        await sync.settle()
     }, 30000)
 })

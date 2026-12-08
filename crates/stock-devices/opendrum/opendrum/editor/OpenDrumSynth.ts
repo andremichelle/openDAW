@@ -44,18 +44,14 @@ export namespace OpenDrumSynth {
     const LevelWindow = 0.035
 
     const hold = (values: Float32Array, reach: int): Float32Array => values.map((_, column) => {
-        let peak = 0.0
         const to = Math.min(values.length - 1, column + reach)
-        for (let index = Math.max(0, column - reach); index <= to; index++) {peak = Math.max(peak, values[index])}
-        return peak
+        return values.subarray(Math.max(0, column - reach), to + 1).reduce((peak, value) => Math.max(peak, value), 0.0)
     })
 
     const average = (values: Float32Array, reach: int): Float32Array => values.map((_, column) => {
         const from = Math.max(0, column - reach)
         const to = Math.min(values.length - 1, column + reach)
-        let sum = 0.0
-        for (let index = from; index <= to; index++) {sum += values[index]}
-        return sum / (to - from + 1)
+        return values.subarray(from, to + 1).reduce((sum, value) => sum + value, 0.0) / (to - from + 1)
     })
 
     const level = (peaks: Float32Array, length: int, span: number): Float32Array => {

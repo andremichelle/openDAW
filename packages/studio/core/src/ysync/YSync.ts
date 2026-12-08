@@ -111,7 +111,9 @@ export class YSync<T> implements Terminable {
         console.debug("join")
         assert(boxGraph.boxes().length === 0, "BoxGraph must be empty")
         if (isDefined(types)) {
-            const names = Array.from(boxes.values()).map(value => String((value as Y.Map<unknown>).get("name")))
+            const names = Array.from(boxes.values())
+                .flatMap(value => value instanceof Y.Map ? [value.get("name")] : [])
+                .filter((name): name is string => typeof name === "string")
             const unknown = Array.from(new Set(names)).filter(name => types.unknown(name))
             if (unknown.length > 0) {await types.resolve(unknown, boxes)}
         }

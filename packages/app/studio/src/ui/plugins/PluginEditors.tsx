@@ -1,7 +1,7 @@
 import {Func, isDefined, Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {DeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
-import {DeviceHost, PluginAdapters, PluginEditorContext} from "@opendaw/studio-adapters"
+import {DeviceHost, PluginAdapters, PluginCatalogue, PluginEditorContext} from "@opendaw/studio-adapters"
 import {PluginLoader, PluginPackages, StudioPreferences} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {LazyEditor} from "@/ui/devices/LazyEditor"
@@ -36,8 +36,10 @@ export namespace PluginEditors {
                     adapter: service.project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
                 }))))
 
+    // a plugin from outside always shows its editor in a frame
     const controlsOf = (construct: Construct, id: string): Promise<Option<Controls>> =>
-        StudioPreferences.settings.debug["plugin-editors-in-frames"] ? framedOf(construct, id)
+        StudioPreferences.settings.debug["plugin-editors-in-frames"] || !PluginCatalogue.stock.some(manifest => manifest.id === id)
+            ? framedOf(construct, id)
             : editorOf(id).then(module => module.map(({default: controls}) => controls))
 
     export const of = (construct: Construct): JsxValue => {

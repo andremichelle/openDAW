@@ -5,6 +5,7 @@ import {Context} from "../Context"
 import {Facade} from "../Common"
 import {Facades} from "../Facades"
 import {InstrumentCompositeLayerImpl} from "./Instruments"
+import type {PluginFacades} from "./PluginFacades"
 
 export type InstrumentDeviceBox = Box & {
     readonly host: PointerField<PointerTypes>
@@ -15,7 +16,7 @@ export type InstrumentDeviceBox = Box & {
 }
 
 export abstract class InstrumentFacade<B extends InstrumentDeviceBox = InstrumentDeviceBox> extends Facade<B> {
-    abstract readonly key: keyof Instruments | UnsupportedInstrument["key"]
+    abstract readonly key: keyof Instruments | UnsupportedInstrument["key"] | PluginFacades.AddedKey
     declare label: string
     declare icon: string
     declare enabled: boolean

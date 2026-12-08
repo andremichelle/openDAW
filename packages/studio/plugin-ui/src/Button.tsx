@@ -24,6 +24,8 @@ export const Button = ({
                        }: ButtonParameters, children: JsxValue) => {
     const id = Html.nextID()
     const input: HTMLInputElement = <input type="button" id={id} onclick={onClick} onInit={onInit}/>
+    const label: HTMLLabelElement = (<label htmlFor={id}>{children}</label>)
+    label.style.setProperty("--label-cursor", appearance?.cursor ?? "auto")
     const wrapper: HTMLElement = (
         <ButtonCheckboxRadio lifecycle={lifecycle}
                              style={style}
@@ -31,7 +33,7 @@ export const Button = ({
                              appearance={appearance}
                              dataClass="button">
             {input}
-            <label htmlFor={id} style={{cursor: appearance?.cursor ?? "auto"}}>{children}</label>
+            {label}
         </ButtonCheckboxRadio>
     )
     if (isDefined(disabled)) {

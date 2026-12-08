@@ -31,10 +31,11 @@ export namespace FrameProtocol {
         // the plugin's working shortcuts by id, rebound ones included
         readonly shortcuts: ReadonlyArray<{ readonly id: string, readonly shortcut: JSONValue }>
         // a dialog's or window's frame builds the editor module's export `name` instead of the editor
+        // an import's frame gets the import module as `editor` and builds nothing
         readonly view: Optional<View>
     }
 
-    export type View = { readonly kind: "dialog" | "window", readonly name: string, readonly input: JSONValue }
+    export type View = { readonly kind: "dialog" | "window" | "import", readonly name: string, readonly input: JSONValue }
 
     export type Transport = {
         readonly type: "transport", readonly isPlaying: boolean, readonly position: ppqn, readonly bpm: number,
@@ -212,6 +213,8 @@ export namespace FrameProtocol {
         | { readonly type: "sidechains", readonly sidechains: ReadonlyArray<Sidechain> }
         | { readonly type: "audio-file" } & AudioFile
         | { readonly type: "audio-file-state", readonly key: string, readonly state: PluginEditorContext.AudioFileState }
+        // an import frame's soundfont, `existing` tells whether the device had one
+        | { readonly type: "import-soundfont", readonly bank: SoundfontBank.Bank, readonly name: string, readonly existing: boolean }
 
     // `positions` sets parameters at a later position (the next bar) by key, `releases` go when nothing points at them
     export type Transaction = {
@@ -222,11 +225,14 @@ export namespace FrameProtocol {
 
     export type FrameMessage =
         | { readonly type: "ready" }
+        // the end of an import, `imported` false when the plugin declined or the user cancelled
+        | { readonly type: "import-done", readonly imported: boolean, readonly error: Optional<string> }
         | { readonly type: "size", readonly width: number, readonly height: number }
         | Transaction
         | { readonly type: "mark" }
         | { readonly type: "revert" }
         | { readonly type: "error", readonly message: string }
+        | { readonly type: "restart", readonly message: string }
         | { readonly type: "key", readonly kind: "keydown" | "keyup", readonly init: KeyInit }
         | { readonly type: "wheel", readonly init: WheelInit }
         | { readonly type: "tooltip", readonly phase: "show" | "update", readonly tooltip: Tooltip }

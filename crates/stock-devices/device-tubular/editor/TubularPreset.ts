@@ -1,8 +1,7 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {Dx7Sysex} from "./Dx7Sysex"
 
-// Moves a 155-byte DX7 voice into and out of Tubular's fields. The operators are OP1..OP6 (panel order), the voice
-// stores OP6 first. Call `apply` inside an edit so a load is one undoable transaction.
+// a 155-byte DX7 voice (OP6 first) into and out of Tubular's fields (OP1 first), `apply` runs inside an edit
 export namespace TubularPreset {
     const OperatorFields: ReadonlyArray<string> = [
         "rate1", "rate2", "rate3", "rate4", "level1", "level2", "level3", "level4",

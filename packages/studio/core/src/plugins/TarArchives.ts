@@ -36,8 +36,9 @@ export namespace TarArchives {
     export const untar = (bytes: Uint8Array<ArrayBuffer>): Array<ArchiveFile> => {
         const files: Array<ArchiveFile> = []
         const text = (offset: number, length: number): string => {
-            const end = bytes.indexOf(0, offset)
-            return new TextDecoder().decode(bytes.subarray(offset, Math.min(end === -1 ? offset + length : end, offset + length)))
+            const field = bytes.subarray(offset, offset + length)
+            const end = field.indexOf(0)
+            return new TextDecoder().decode(end === -1 ? field : field.subarray(0, end))
         }
         const state = {offset: 0, longName: ""}
         while (state.offset + BLOCK <= bytes.length && bytes[state.offset] !== 0) {
@@ -52,6 +53,7 @@ export namespace TarArchives {
             if (type === "L") {
                 state.longName = text(dataStart, size)
             } else if (type === "0" || type === "\0") {
+                if (files.some(({path}) => path === name)) {return panic(`The archive holds '${name}' twice`)}
                 files.push({path: name, bytes: bytes.slice(dataStart, dataStart + size)})
             }
             state.offset = dataStart + Math.ceil(size / BLOCK) * BLOCK

@@ -1,7 +1,7 @@
-import {Errors, Exec, int, isDefined, isNotNull, isNull, MutableObservableOption, Nullable, Option, panic} from "@opendaw/lib-std"
+import {Errors, Exec, Func, int, isDefined, isNotNull, isNull, MutableObservableOption, Nullable, Option, panic} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {SchemaRegistry} from "@opendaw/lib-box"
-import {PluginCatalogue, PluginManifest, PluginManifests} from "@opendaw/studio-adapters"
+import {SchemaRegistry, SchemaValidation} from "@opendaw/lib-box"
+import {PluginCatalogue, PluginManifest, PluginManifests, PluginMigrations} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {ArchiveFile, TarArchives} from "./TarArchives"
 import {PluginLoader} from "./PluginLoader"
@@ -32,33 +32,30 @@ export namespace PluginPackages {
 
     const withSchema = (): ReadonlyArray<PluginManifest> => PluginCatalogue.stock.filter(({schema}) => isDefined(schema))
 
-    export const byId = (id: string): Option<PluginPackage> => {
-        const plugin = installed.get(id)
-        if (isDefined(plugin)) {return Option.wrap(plugin)}
-        return Option.wrap(withSchema().find(manifest => manifest.id === id)).flatMap(unpacked)
+    // an installed plugin first, then a served one
+    const find = (predicate: Func<PluginManifest, boolean>): Option<PluginPackage> => {
+        const plugin = Array.from(installed.values()).find(({manifest}) => predicate(manifest))
+        return isDefined(plugin) ? Option.wrap(plugin) : Option.wrap(withSchema().find(predicate)).flatMap(unpacked)
     }
 
-    export const byBoxType = (boxType: string): Option<PluginPackage> => {
-        const plugin = Array.from(installed.values()).find(({manifest}) => manifest.boxType === boxType)
-        if (isDefined(plugin)) {return Option.wrap(plugin)}
-        return Option.wrap(withSchema().find(manifest => manifest.boxType === boxType)).flatMap(unpacked)
-    }
+    export const isStock = (id: string): boolean => PluginCatalogue.stock.some(manifest => manifest.id === id)
+
+    const added = (): ReadonlyArray<PluginPackage> => Array.from(installed.values()).filter(({manifest: {id}}) => !isStock(id))
+
+    export const byId = (id: string): Option<PluginPackage> => find(manifest => manifest.id === id)
+
+    export const byBoxType = (boxType: string): Option<PluginPackage> => find(manifest => manifest.boxType === boxType)
 
     // the plugin a box name belongs to: its device box or one of its other box types
-    export const byBoxName = (name: string): Option<PluginPackage> => {
-        const owns = ({boxType, boxes}: PluginManifest): boolean =>
-            boxType === name || (boxes ?? []).some(box => box.class.name === name)
-        const plugin = Array.from(installed.values()).find(({manifest}) => owns(manifest))
-        if (isDefined(plugin)) {return Option.wrap(plugin)}
-        return Option.wrap(withSchema().find(owns)).flatMap(unpacked)
-    }
+    export const byBoxName = (name: string): Option<PluginPackage> =>
+        find(({boxType, boxes}) => boxType === name || (boxes ?? []).some(box => box.class.name === name))
 
-    // the plugin that takes what the studio hands over (a soundfont), an installed one first
+    // the plugin that takes what the studio hands over (a soundfont): a stock one (an installed copy first), then an added one
     export const accepting = (kind: "soundfont"): Option<PluginPackage> => {
         const takes = ({accepts}: PluginManifest): boolean => (accepts ?? []).includes(kind)
-        const plugin = Array.from(installed.values()).find(({manifest}) => takes(manifest))
-        if (isDefined(plugin)) {return Option.wrap(plugin)}
-        return Option.wrap(withSchema().find(takes)).flatMap(unpacked)
+        const stock = withSchema().find(takes)
+        if (isDefined(stock)) {return Option.wrap(installed.get(stock.id)).match({none: () => unpacked(stock), some: Option.wrap})}
+        return Option.wrap(added().find(({manifest}) => takes(manifest)))
     }
 
     // where the engine fetches the DSP module of a box type, null when no known plugin realizes it
@@ -96,8 +93,8 @@ export namespace PluginPackages {
         return isDefined(file) ? JSON.parse(new TextDecoder().decode(file.bytes)) : panic(`The plugin has no ${name}`)
     }
 
-    // the stock catalogue's copies of a box type must be identical to the ones in schema.json
-    export const install = async (archive: ArrayBuffer): Promise<PluginPackage> => {
+    // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
+    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
         const files = await TarArchives.unpack(archive)
         const record = json(files, "plugin.json")
         const list: unknown = json(files, "schema.json")
@@ -106,10 +103,13 @@ export namespace PluginPackages {
         if (typeof boxType !== "string") {return panic("plugin.json: 'boxType' must be a string")}
         const schema: unknown = list.find(entry => Reflect.get(Object(Reflect.get(Object(entry), "class")), "name") === boxType)
         if (!isDefined(schema)) {return panic(`schema.json declares no '${boxType}', the box type plugin.json names`)}
-        const manifest = PluginManifests.parse({...Object(record), schema, boxes: list.filter(entry => entry !== schema)})
+        const source = {...Object(record), schema, boxes: list.filter(entry => entry !== schema)}
+        const manifest = PluginManifests.parse(source)
         const schemas = [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined)
         if (!/^[a-z0-9][a-z0-9._-]{0,127}$/i.test(manifest.id)) {return panic(`'${manifest.id}' is no plugin id`)}
-        if (!PluginCatalogue.stock.some(({id}) => id === manifest.id)) {
+        const stock = isStock(manifest.id)
+        if (stock && !replaceStock) {return panic(`${manifest.id} is a stock plugin and cannot be replaced`)}
+        if (!stock) {
             schemas.forEach(({class: {name}}) => {
                 if (!name.startsWith(`${manifest.id}:`)) {panic(`${manifest.id}: the box type '${name}' must start with '${manifest.id}:'`)}
             })
@@ -126,6 +126,14 @@ export namespace PluginPackages {
             ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], []),
             ...Option.wrap(manifest.import).mapOr(importer => [importer], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
+        schemas.forEach(entry => {
+            SchemaValidation.check(entry)
+            SchemaRegistry.find(entry.class.name).ifSome(known => {
+                if (JSON.stringify(known) !== JSON.stringify(entry)) {
+                    panic(`${manifest.id}: '${entry.class.name}' is loaded with other fields, remove the plugin and restart openDAW to install this version`)
+                }
+            })
+        })
         schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>
             [path, URL.createObjectURL(new Blob([bytes], {type: path.endsWith(".js") ? "text/javascript" : "application/octet-stream"}))]))
@@ -133,9 +141,12 @@ export namespace PluginPackages {
             manifest, source: "packed",
             url: (file: string): string => urls.get(file) ?? panic(`${manifest.id}: ${file} is not in the plugin`)
         }
+        Option.wrap(installed.get(manifest.id)).ifSome(({manifest: {boxType, boxes}}) =>
+            PluginMigrations.uninstall([boxType, ...(boxes ?? []).map(({class: {name}}) => name)]))
         released.get(manifest.id)?.()
         released.set(manifest.id, () => urls.forEach(url => URL.revokeObjectURL(url)))
         installed.set(manifest.id, plugin)
+        if (!stock) {PluginCatalogue.add(manifest, source)}
         PluginLoader.forget(manifest.id)
         return plugin
     }

@@ -4,8 +4,7 @@ import {CzEnvelope, CzTone} from "./CzSysex"
 
 type NumberField = PluginEditorContext.Value<number>
 
-// Writes a decoded CZ tone into a Neon by its field paths (raw hardware values, lossless). Call inside an edit, so
-// a preset load is one undoable transaction.
+// a decoded CZ tone into a Neon's fields (raw hardware values), called inside an edit
 export namespace NeonPreset {
     const applyEnvelope = (field: Func<string, NumberField>, index: number, source: CzEnvelope): void => {
         for (let stage = 0; stage < 8; stage++) {

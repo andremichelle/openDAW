@@ -11,10 +11,16 @@ export type JobEngine = {
     jobs_take_released(): number
 }
 
-const reasonOf = (reason: unknown): string => reason instanceof Error ? reason.message : String(reason)
+export const reasonOf = (reason: unknown): string => reason instanceof Error ? reason.message : String(reason)
 
 const PENDING = -1
 const FAILED = -2
+const JOB_TIME_LIMIT_MS = 60_000 // a job waited on longer fails and breaks its worker, the device does without it
+
+const closePort = (port: MessagePort): void => {
+    port.postMessage({type: "close"} satisfies WasmProtocol.Close)
+    port.close()
+}
 
 // the job imports of a host without plugin workers: every job is refused, a device does the work itself
 export const RefusedJobImports: BridgeImports = {
@@ -48,6 +54,7 @@ export class JobBridges implements Terminable {
     readonly #jobs: Map<int, Job> = new Map()
     readonly #waiting: Array<Exec> = []
     #ids: int = 0
+    #timeLimit: Option<ReturnType<typeof setTimeout>> = Option.None
 
     constructor(memory: WebAssembly.Memory,
                 request: RequestJobWorker,
@@ -74,7 +81,7 @@ export class JobBridges implements Terminable {
     connected(boxType: string, index: int, port: MessagePort): void {
         const connection = this.#connections.get(`${boxType}#${index}`)
         if (!isDefined(connection) || connection.broken) {
-            port.close()
+            closePort(port)
             return
         }
         connection.port = Option.wrap(port)
@@ -106,16 +113,19 @@ export class JobBridges implements Terminable {
         return count
     }
 
-    // resolves when no job is running anymore (finished jobs wait for their poll)
+    // resolves when no job is running anymore (finished jobs wait for their poll), jobs still running after the limit fail
     settled(): Promise<void> {
         if (this.running === 0) {return Promise.resolve()}
         const {promise, resolve} = Promise.withResolvers<void>()
         this.#waiting.push(resolve)
+        if (this.#timeLimit.isEmpty() && isDefined(globalThis.setTimeout)) {
+            this.#timeLimit = Option.wrap(setTimeout(() => this.#expire(), JOB_TIME_LIMIT_MS))
+        }
         return promise
     }
 
     terminate(): void {
-        this.#connections.forEach(connection => connection.port.ifSome(port => port.close()))
+        this.#connections.forEach(connection => connection.port.ifSome(port => closePort(port)))
         this.#connections.clear()
         this.#jobs.clear()
         this.#notify()
@@ -201,9 +211,18 @@ export class JobBridges implements Terminable {
         this.#notify()
     }
 
+    #expire(): void {
+        this.#timeLimit = Option.None
+        const late: Set<Connection> = new Set()
+        this.#jobs.forEach(job => {if (job.result.isEmpty() && !job.failed) {late.add(job.connection)}})
+        late.forEach(connection => this.#break(connection, `a job took longer than ${JOB_TIME_LIMIT_MS / 1000} s`))
+    }
+
     #break(connection: Connection, reason: string): void {
         connection.broken = true
         Arrays.clear(connection.queue)
+        connection.port.ifSome(port => closePort(port))
+        connection.port = Option.None
         this.#report(`worker ${connection.name} is not available: ${reason}`)
         this.#jobs.forEach(job => {if (job.connection === connection) {job.failed = true}})
         this.#notify()
@@ -211,6 +230,8 @@ export class JobBridges implements Terminable {
 
     #notify(): void {
         if (this.#waiting.length === 0 || this.running > 0) {return}
+        this.#timeLimit.ifSome(timer => clearTimeout(timer))
+        this.#timeLimit = Option.None
         const waiting = [...this.#waiting]
         Arrays.clear(this.#waiting)
         waiting.forEach(resolve => resolve())

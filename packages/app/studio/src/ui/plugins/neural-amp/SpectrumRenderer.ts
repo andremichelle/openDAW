@@ -1,4 +1,4 @@
-import {int, linear, Nullable, Terminable, Terminator} from "@opendaw/lib-std"
+import {int, isNull, linear, Nullable, Terminable, Terminator} from "@opendaw/lib-std"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {Address} from "@opendaw/lib-box"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
@@ -12,7 +12,7 @@ export const createSpectrumRenderer = (canvas: HTMLCanvasElement,
     const terminator = new Terminator()
     let spectrum: Nullable<Float32Array> = null
     const painter = terminator.own(new CanvasPainter(canvas, painter => {
-        if (spectrum === null) {return}
+        if (isNull(spectrum)) {return}
         const context = painter.context
         const width = painter.actualWidth
         const height = painter.actualHeight

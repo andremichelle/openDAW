@@ -60,8 +60,7 @@ export namespace SamplerImport {
     const MaxFrame: int = 0x7FFFFFFF
     const FilterLowPass12: int = 1
 
-    // Replaces the zones and groups of the device with the instrument. `files` holds the audio file (its uuid) of each
-    // zone's `sample` index, a zone whose sample is missing is left out.
+    // replaces the zones and groups, `files` holds the audio file uuid per sample index, a missing one drops its zone
     export const apply = (access: SamplerBoxes.Access, instrument: Instrument, files: ReadonlyArray<Optional<string>>): int => {
         const {fields} = access
         // the old zones go last: a sample they share with the new ones must never be without a zone

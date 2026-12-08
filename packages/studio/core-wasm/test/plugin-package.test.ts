@@ -16,7 +16,7 @@ import {buildEffectProject, peakOf, renderEffect} from "./helpers/effect-harness
 import {loadFullEngine, PLUGINS_DIST} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {drainDeviceRequests, settleResources} from "../src/boot"
-import {fetchDeviceModule} from "../src/engine-modules"
+import {compileDeviceModule, fetchDeviceModule, pluginModuleAt} from "../src/engine-modules"
 
 const DIST = path.resolve(__dirname, "../dist")
 const ODPLUGS = path.resolve(PLUGINS_DIST, "../odplug")
@@ -159,7 +159,7 @@ describe("a plugin from its .odplug", () => {
     })
     it.each(PLUGINS)("renders $boxType from the archive bit identical to its unpacked file", async ({file, boxType, peak, project}) => {
         const bytes = readFileSync(path.join(ODPLUGS, file))
-        const plugin = await PluginPackages.install(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
+        const plugin = await PluginPackages.install(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), true)
         expect(plugin.source).toBe("packed")
         const {engine, memory, link} = await loadFullEngine(48000, () => {}, () => null, {}, [], undefined,
             new Set([boxType]))
@@ -171,7 +171,7 @@ describe("a plugin from its .odplug", () => {
         const errors: Array<unknown> = []
         const drain = (): void => drainDeviceRequests(engine, memory, boxType => {
             requested.push(boxType)
-            return fetchDeviceModule(DIST, boxType, [], PluginPackages.moduleUrl)
+            return compileDeviceModule(fetchDeviceModule(DIST, boxType, [], pluginModuleAt(PluginPackages.moduleUrl)))
         }, link, pending, error => errors.push(error), drain, () => {})
         drain()
         await settleResources(pending)

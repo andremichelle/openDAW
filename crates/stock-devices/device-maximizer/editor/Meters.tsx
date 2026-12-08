@@ -74,43 +74,38 @@ export const Meters = ({lifecycle, theme, inputPeaks, outputPeaks, reduction}: C
             {meterRects}
         </g>
     )
-
     const svg: SVGSVGElement = (<svg classList={className}>{contentGroup}</svg>)
-
-    let innerHeight = 0
-
+    const size = {innerHeight: 0}
     const setLevelMeter = (meter: SVGRectElement, dbValue: number) => {
-        const h = meterRatio(mapping, Math.round(dbValue)) * innerHeight
-        meter.y.baseVal.value = innerHeight - h
+        const h = meterRatio(mapping, Math.round(dbValue)) * size.innerHeight
+        meter.y.baseVal.value = size.innerHeight - h
         meter.height.baseVal.value = h
     }
-
     const setReductionMeter = (meter: SVGRectElement, reductionDb: number) => {
-        const h0 = (1.0 - mapping.x(0)) * innerHeight
-        const h1 = (1.0 - meterRatio(mapping, Math.min(0, reductionDb))) * innerHeight
+        const h0 = (1.0 - mapping.x(0)) * size.innerHeight
+        const h1 = (1.0 - meterRatio(mapping, Math.min(0, reductionDb))) * size.innerHeight
         meter.y.baseVal.value = h0
         meter.height.baseVal.value = h1 - h0
     }
-
     lifecycle.ownAll(
         Html.watchResize(svg, () => {
             if (!svg.isConnected) {return}
             const {clientHeight} = svg
             svg.setAttribute("viewBox", `0 0 ${width} ${clientHeight}`)
-            innerHeight = clientHeight - paddingTop
+            size.innerHeight = clientHeight - paddingTop
             contentGroup.setAttribute("transform", `translate(0, ${paddingTop})`)
             backgroundRects.forEach((rect, index) => {
                 if (index === 2) {
                     // Reduction background: 0dB to -24dB only
-                    const zeroDbY = (1.0 - mapping.x(0)) * innerHeight
+                    const zeroDbY = (1.0 - mapping.x(0)) * size.innerHeight
                     rect.y.baseVal.value = zeroDbY
-                    rect.height.baseVal.value = innerHeight - zeroDbY
+                    rect.height.baseVal.value = size.innerHeight - zeroDbY
                 } else {
-                    rect.height.baseVal.value = innerHeight
+                    rect.height.baseVal.value = size.innerHeight
                 }
             })
             labelTexts.forEach((text, index) => text.setAttribute("y",
-                String(Math.ceil((1.0 - mapping.x(dbLabels[index])) * innerHeight))))
+                String(Math.ceil((1.0 - mapping.x(dbLabels[index])) * size.innerHeight))))
         }),
         AnimationFrame.add(() => {
             const [inpPeakL, inpPeakR, inpRmsL, inpRmsR] = inputPeaks

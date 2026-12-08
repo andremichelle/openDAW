@@ -1,7 +1,9 @@
 import * as LibStd from "@opendaw/lib-std"
-import {Func, isDefined, Notifier, Observer, panic, Subscription, Terminable} from "@opendaw/lib-std"
-import {GraphBytes} from "@opendaw/lib-box"
-import {PluginMigrations, PluginModules} from "@opendaw/studio-adapters"
+import {Func, int, isDefined, Notifier, Observer, Option, panic, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
+import {BoxGraph, GraphBytes} from "@opendaw/lib-box"
+import {BoxIO} from "@opendaw/studio-boxes"
+import {PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
+import {PluginSandbox} from "./PluginSandbox"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 
@@ -9,16 +11,24 @@ export type PluginLoadStep = Func<PluginPackage, Promise<void>>
 
 // a plugin loads once per session, when it first appears in an action, and the action waits for it
 export namespace PluginLoader {
-    // every host needs a plugin's migrations before it decodes a graph with its boxes, so they install first
-    const installMigrations: PluginLoadStep = ({manifest: {boxType, boxes, migrate}, url}) => isDefined(migrate)
-        ? PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]]), source => import(/* @vite-ignore */ source))
+    // a stock plugin's migrate.js runs in the page, one from a file in its sandbox
+    const installMigrations: PluginLoadStep = ({manifest: {id, boxType, boxes, migrate}, url}) => {
+        if (!isDefined(migrate)) {return Promise.resolve()}
+        const boxTypes = [boxType, ...(boxes ?? []).map(({class: {name}}) => name)]
+        if (!PluginPackages.isStock(id)) {
+            return fetch(url(migrate))
+                .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url(migrate)}: ${response.status}`)))
+                .then(code => PluginMigrations.installSandboxed(boxTypes, PluginSandbox.migrations(id, code)))
+        }
+        return PluginModules.load(url(migrate), new Map([["@opendaw/lib-std", LibStd]]), source => import(/* @vite-ignore */ source))
             .then(module => PluginMigrations.isModule(module)
-                ? PluginMigrations.install([boxType, ...(boxes ?? []).map(({class: {name}}) => name)], module)
+                ? PluginMigrations.install(boxTypes, module)
                 : panic(`${url(migrate)} exports no migrations`))
-        : Promise.resolve()
+    }
     const steps: Array<PluginLoadStep> = [installMigrations]
     const loads: Map<string, Promise<PluginPackage>> = new Map()
     const done: Set<string> = new Set()
+    const installs: Map<string, int> = new Map()
     const notifier: Notifier<string> = new Notifier()
 
     export const addStep = (step: PluginLoadStep): Terminable => {
@@ -38,10 +48,12 @@ export namespace PluginLoader {
     export const load = (id: string): Promise<PluginPackage> => {
         const existing = loads.get(id)
         if (isDefined(existing)) {return existing}
+        const install = installs.get(id) ?? 0
         const promise = PluginPackages.byId(id).match({
             none: () => Promise.reject(new Error(`No plugin '${id}' is known`)),
             some: async (plugin: PluginPackage): Promise<PluginPackage> => {
                 for (const step of [...steps]) {await step(plugin)}
+                if ((installs.get(id) ?? 0) !== install) {return plugin}
                 done.add(id)
                 notifier.notify(id)
                 return plugin
@@ -61,11 +73,26 @@ export namespace PluginLoader {
         Array.from(new Set(Array.from(names).flatMap(name => PluginPackages.byBoxName(name).mapOr(({manifest}) => [manifest.id], []))))
 
     // the plugins of a serialized box graph (a project's graph, a preset without its header, a script's result)
-    export const ensureForGraph = (graph: ArrayBufferLike): Promise<void> =>
-        ensure(idsOf(GraphBytes.entries(graph).map(({name}) => name)))
+    export const ensureForGraph = async (graph: ArrayBufferLike): Promise<void> => {
+        const names = GraphBytes.entries(graph).map(({name}) => name)
+        await ensure(idsOf(names))
+        if (names.some(name => PluginMigrations.isSandboxed(name))) {await prepareGraph(graph)}
+    }
+
+    // the sandboxed migrations asked about the boxes of a serialized graph, before a synchronous decode migrates it
+    const prepareGraph = async (bytes: ArrayBufferLike): Promise<void> => {
+        const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+        const decoded = tryCatch(() => {
+            PluginResolver.resolveOffline(bytes)
+            graph.fromArrayBuffer(bytes, false)
+        })
+        if (decoded.status === "failure") {return}
+        await PluginMigrations.prepare(graph)
+    }
 
     // a plugin installed again from a newer file loads again
     export const forget = (id: string): void => {
+        installs.set(id, (installs.get(id) ?? 0) + 1)
         loads.delete(id)
         done.delete(id)
     }

@@ -4,7 +4,7 @@ import {Html} from "@opendaw/lib-dom"
 import {Dialog} from "@/ui/components/Dialog"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {NamModel} from "@opendaw/nam-wasm"
-import {isDefined, Terminator} from "@opendaw/lib-std"
+import {isDefined, isNotNull, Optional, Terminator} from "@opendaw/lib-std"
 import {ArchitectureCanvas} from "./ArchitectureCanvas"
 import {computeStats, HistogramCanvas} from "./HistogramCanvas"
 import {MagnitudeCanvas} from "./MagnitudeCanvas"
@@ -23,7 +23,7 @@ const formatDate = (date: NonNullable<NamModel["metadata"]>["date"]): string => 
     return dateStr
 }
 
-const StatRow = ({label, value}: { label: string, value: string | number | undefined }) => {
+const StatRow = ({label, value}: { label: string, value: Optional<string | number> }) => {
     if (!isDefined(value) || value === "") {return null}
     return (
         <div className="stat">
@@ -94,7 +94,7 @@ export const showNamModelDialog = (model: NamModel): void => {
                         </div>
                     </div>
                 )}
-                {hasWeights && stats !== null && (
+                {hasWeights && isNotNull(stats) && (
                     <div className="section">
                         <h2>Weight Statistics</h2>
                         <div className="stats">

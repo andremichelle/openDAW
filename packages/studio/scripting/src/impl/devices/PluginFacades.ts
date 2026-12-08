@@ -23,6 +23,9 @@ import {Guard} from "../Guard"
 
 // The facade of a plugin without a script module, read from its schema (plans/opendaw-plugin-euclid.md, step 3)
 export namespace PluginFacades {
+    // the key of a plugin installed from a file, the script API lists only the stock keys
+    export type AddedKey = string & {}
+
     // the fields every device has, the script API reaches them through its common interface
     const EffectCommon: ReadonlySet<string> = new Set(["host", "index", "label", "icon", "enabled", "minimized"])
     // an instrument sits alone in its host, a field "index" is its own (openDrum Perc's FM index)

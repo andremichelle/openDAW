@@ -87,7 +87,8 @@ describe("PluginPackages", () => {
         expect(PluginPackages.moduleUrl("TapeDeviceBox")).toBeNull()
     })
     it("runs Fold from its .odplug: the same files, the same manifest and schema as the catalogue", async () => {
-        const fold = await PluginPackages.install(bufferOf(readFileSync(FOLD_ODPLUG)))
+        await expect(PluginPackages.install(bufferOf(readFileSync(FOLD_ODPLUG)))).rejects.toThrow(/stock plugin and cannot be replaced/)
+        const fold = await PluginPackages.install(bufferOf(readFileSync(FOLD_ODPLUG)), true)
         expect(fold.source).toBe("packed")
         const {schema, ...manifest} = fold.manifest
         const {schema: copy, ...stock} = PluginCatalogue.byBoxType("FoldDeviceBox").unwrap("fold")
@@ -104,17 +105,15 @@ describe("PluginPackages", () => {
         expect(Buffer.from(await fetchBytes(fold.url("schema.json"))).equals(readFileSync(path.join(FOLD_SOURCE, "schema.json")))).toBe(true)
         expect(() => fold.url("nothing.js")).toThrow(/opendaw.fold: nothing.js is not in the plugin/)
     })
-    it("runs a plugin the catalogue does not know, its editor and workers included", async () => {
+    it("runs a plugin the catalogue does not know, its editor and editor workers included", async () => {
         const lane = {type: "box", class: {name: "acme.toy:LaneBox", fields: {1: {type: "pointer", name: "device", pointerType: "MIDIEffectHost", mandatory: true}}}}
-        const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", script: "script.js", workers: ["loader.wasm"]}, [lane, TOY_SCHEMA], [
-            {path: "script.js", bytes: new TextEncoder().encode("export default () => {}")},
+        const plugin = await PluginPackages.install(toy({...TOY, editor: "editor.js", editorWorkers: ["loader.wasm"]}, [lane, TOY_SCHEMA], [
             {path: "editor.js", bytes: new TextEncoder().encode("export default () => null")},
             {path: "loader.wasm", bytes: new Uint8Array([1])}
         ]))
         expect(plugin.manifest.editor).toBe("editor.js")
-        expect(plugin.manifest.script).toBe("script.js")
         expect(plugin.manifest.migrate).toBeUndefined()
-        expect(plugin.manifest.workers).toEqual(["loader.wasm"])
+        expect(plugin.manifest.editorWorkers).toEqual(["loader.wasm"])
         expect(plugin.manifest.schema?.class.fields[1]).toEqual({type: "pointer", name: "host", pointerType: expect.any(Number), mandatory: true})
         expect(plugin.manifest.boxes?.map(box => box.class.name)).toEqual(["acme.toy:LaneBox"])
         expect(SchemaRegistry.find("acme.toy:LaneBox").nonEmpty()).toBe(true)
@@ -130,6 +129,11 @@ describe("PluginPackages", () => {
         expect(bare.manifest.editor).toBeUndefined()
         expect(bare.manifest.script).toBeUndefined()
         await expect(PluginPackages.install(toy({...TOY, script: "script.js"}))).rejects.toThrow(/script.js is not in the plugin/)
+        await expect(PluginPackages.install(toy({...TOY, workers: ["loader.wasm"]}))).rejects.toThrow(/loader.wasm is not in the plugin/)
+        const working = await PluginPackages.install(toy({...TOY, workers: ["loader.wasm"]}, [TOY_SCHEMA],
+            [{path: "loader.wasm", bytes: new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])}]))
+        expect(PluginPackages.workerUrl(working.manifest.boxType, 0)).toBe(working.url("loader.wasm"))
+        await expect(PluginPackages.install(toy({...TOY, accepts: ["soundfont"], import: "import.js"}))).rejects.toThrow(/import.js is not in the plugin/)
         await expect(PluginPackages.install(toy({...TOY, migrate: "migrate.js"}))).rejects.toThrow(/migrate.js is not in the plugin/)
         const migrating = await PluginPackages.install(toy({...TOY, migrate: "migrate.js"}, [TOY_SCHEMA],
             [{path: "migrate.js", bytes: new TextEncoder().encode("export default () => {}")}]))
@@ -158,7 +162,7 @@ describe("PluginPackages", () => {
         await expect(PluginPackages.install(toy({...TOY, id: 7}))).rejects.toThrow(/'id' must be a string/)
         await expect(PluginPackages.install(toy({...TOY, kind: "utility"}))).rejects.toThrow(/'kind' must be/)
         await expect(PluginPackages.install(toy({...TOY, tags: "test"}))).rejects.toThrow(/'tags' must be a list/)
-        await expect(PluginPackages.install(toy({...TOY, workers: [1]}))).rejects.toThrow(/'workers' must be a list/)
+        await expect(PluginPackages.install(toy({...TOY, editorWorkers: [1]}))).rejects.toThrow(/'editorWorkers' must be a list/)
         await expect(PluginPackages.install(toy(TOY, [{class: {name: "Other", fields: {}}}])))
             .rejects.toThrow(/schema.json declares no 'acme.toy:ToyDeviceBox', the box type plugin.json names/)
         await expect(PluginPackages.install(toy(TOY, [{fields: {}}]))).rejects.toThrow(/declares no 'acme.toy:ToyDeviceBox'/)
@@ -167,7 +171,7 @@ describe("PluginPackages", () => {
         await expect(PluginPackages.install(toy({...TOY, boxType: 3}))).rejects.toThrow(/'boxType' must be a string/)
         await expect(PluginPackages.install(toy({...TOY, editor: "editor.js"}))).rejects.toThrow(/editor.js is not in the plugin/)
         await expect(PluginPackages.install(toy({...TOY, id: "opendaw.fold", boxType: "FoldDeviceBox"},
-            [{...TOY_SCHEMA, class: {...TOY_SCHEMA.class, name: "FoldDeviceBox"}}])))
+            [{...TOY_SCHEMA, class: {...TOY_SCHEMA.class, name: "FoldDeviceBox"}}]), true))
             .rejects.toThrow(/opendaw.fold 1.0.0: its schema differs from the one of the served catalogue/)
     })
 })
@@ -196,5 +200,7 @@ describe("TarArchives", () => {
         const broken = header("x", 0, "0")
         broken.set(new TextEncoder().encode("zz"), 124)
         expect(() => TarArchives.untar(new Uint8Array([...broken, ...new Uint8Array(1024)]))).toThrow(/malformed tar header/)
+        const twice = new Uint8Array([...tar.subarray(0, tar.length - 1024), ...tar.subarray(0, tar.length - 1024), ...new Uint8Array(1024)])
+        expect(() => TarArchives.untar(twice)).toThrow(/holds .* twice/)
     })
 })

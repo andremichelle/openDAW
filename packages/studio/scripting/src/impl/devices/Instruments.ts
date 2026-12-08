@@ -70,9 +70,10 @@ import {AnyAudioEffectImpl, AudioEffectImpls} from "./AudioEffects"
 import {ScriptSupport} from "./ScriptDevices"
 import {InstrumentDeviceBox, InstrumentFacade} from "./InstrumentFacade"
 import {AnyPluginInstrumentImpl, PluginInstrumentImpls} from "./PluginInstrumentImpls"
+import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 import {Facades} from "../Facades"
 import {TrackImpls} from "../timeline/Tracks"
-import {TrackType} from "@opendaw/studio-adapters"
+import {PluginCatalogue, TrackType} from "@opendaw/studio-adapters"
 
 export type AnyInstrumentImpl =
     | PlayfieldImpl | MIDIOutputImpl | TapeImpl
@@ -484,6 +485,8 @@ export namespace InstrumentImpls {
         if (box instanceof InstrumentDeviceSchemaBox) {
             const plugin = PluginInstrumentImpls.create(context, box)
             if (plugin.nonEmpty()) {return plugin.unwrap()}
+            const added = PluginCatalogue.byBoxType(box.name)
+            if (added.nonEmpty()) {return new PluginInstrumentImpl(context, box, added.unwrap().key)}
         }
         if (box instanceof PlayfieldDeviceBox) {return new PlayfieldImpl(context, box)}
         if (box instanceof MIDIOutputDeviceBox) {return new MIDIOutputImpl(context, box)}

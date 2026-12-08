@@ -41,7 +41,7 @@ export namespace SamplerSoundfontExport {
         const files: Array<PluginEditorContext.Pointer> = []
         const fileUuids: Array<string> = []
         const zones: Array<SamplerImport.Zone> = []
-        let skipped = 0
+        const counted = {skipped: 0}
         const stacks = new Set<string>()
         SamplerBoxes.zones(access)
             .filter(zone => zone.enabled.getValue())
@@ -56,7 +56,7 @@ export namespace SamplerSoundfontExport {
                 const further = roundRobin.getValue() !== 0 && stacks.has(stack)
                 stacks.add(stack)
                 if (trigger.getValue() === TriggerRelease || further) {
-                    skipped++
+                    counted.skipped++
                     return
                 }
                 const known = fileUuids.indexOf(file)
@@ -88,20 +88,20 @@ export namespace SamplerSoundfontExport {
                 filter: type === FilterLowPass12 || type === FilterLowPass24
                     ? {cutoff: fields.number("cutoff").getValue(), resonance: fields.number("resonance").getValue()} : undefined
             },
-            files, skipped
+            files, skipped: counted.skipped
         }
     }
 
     // 16 bit as soundfonts store samples. `clipped` counts the frames beyond full scale.
     export const quantize = (source: Float32Array): Quantized => {
         const frames = new Int16Array(source.length)
-        let clipped = 0
+        const counted = {clipped: 0}
         for (let index = 0; index < source.length; index++) {
             const value = Math.round(source[index] * 32768.0)
-            if (value > 32767 || value < -32768) {clipped++}
+            if (value > 32767 || value < -32768) {counted.clipped++}
             frames[index] = clamp(value, -32768, 32767)
         }
-        return {frames, clipped}
+        return {frames, clipped: counted.clipped}
     }
 
     // `samples` holds the sample of each zone's `sample` index, a zone whose sample is missing is left out.
@@ -112,7 +112,7 @@ export namespace SamplerSoundfontExport {
         const data: Array<Int16Array> = []
         const firstHeader: Array<int> = []
         const zonesOfSample = (index: int) => instrument.zones.filter(zone => zone.sample === index)
-        let cursor = 0
+        const written = {frames: 0}
         samples.forEach((sample, index) => {
             firstHeader.push(headers.length)
             if (!isDefined(sample) || sample.channels.length === 0) {return}
@@ -125,14 +125,14 @@ export namespace SamplerSoundfontExport {
             sample.channels.slice(0, 2).forEach((channel, side) => {
                 headers.push({
                     name: stereo ? `${sample.name.slice(0, 17)} ${side === 0 ? "L" : "R"}` : sample.name,
-                    start: cursor, frames, loopStart, loopEnd,
+                    start: written.frames, frames, loopStart, loopEnd,
                     sampleRate: Math.round(sample.sampleRate),
                     rootKey: clamp(zone?.rootKey ?? 60, 0, 127),
                     link: stereo ? first + 1 - side : 0,
                     type: stereo ? side === 0 ? TypeLeft : TypeRight : TypeMono
                 })
                 data.push(channel.subarray(0, frames))
-                cursor += frames + Padding
+                written.frames += frames + Padding
             })
         })
         const generators: Array<Generator> = []
@@ -191,27 +191,27 @@ export namespace SamplerSoundfontExport {
             })
         })
         const name = instrument.name.length > 0 ? instrument.name : "Sampler"
-        const sampleBytes = cursor * 2
+        const sampleBytes = written.frames * 2
         const info = 4 + 12 + 16 + 8 + even(name.length + 1)
         const pdta = 4 + 8 * 9 + 76 + 8 + 10 + 8 + 44 + (bags.length + 1) * 4 + 10 + (generators.length + 1) * 4
             + (headers.length + 1) * 46
         const total = 12 + 8 + info + 8 + 4 + 8 + sampleBytes + 8 + pdta
         const buffer = new ArrayBuffer(total)
         const view = new DataView(buffer)
-        let position = 0
+        const writer = {position: 0}
         const ascii = (text: string, length: int): void => {
             for (let index = 0; index < length; index++) {
-                view.setUint8(position + index, index < text.length ? text.charCodeAt(index) & 0x7F : 0)
+                view.setUint8(writer.position + index, index < text.length ? text.charCodeAt(index) & 0x7F : 0)
             }
-            position += length
+            writer.position +=length
         }
         const u16 = (value: int): void => {
-            view.setUint16(position, value, true)
-            position += 2
+            view.setUint16(writer.position, value, true)
+            writer.position +=2
         }
         const u32 = (value: int): void => {
-            view.setUint32(position, value, true)
-            position += 4
+            view.setUint32(writer.position, value, true)
+            writer.position +=4
         }
         const chunk = (id: string, size: int): void => {
             ascii(id, 4)
@@ -234,25 +234,25 @@ export namespace SamplerSoundfontExport {
         ascii("sdta", 4)
         chunk("smpl", sampleBytes)
         data.forEach(channel => {
-            new Int16Array(buffer, position, channel.length).set(channel)
-            position += (channel.length + Padding) * 2
+            new Int16Array(buffer, writer.position, channel.length).set(channel)
+            writer.position +=(channel.length + Padding) * 2
         })
         chunk("LIST", pdta)
         ascii("pdta", 4)
         chunk("phdr", 76)
         label(name)
-        position += 18
+        writer.position +=18
         label("EOP")
         u16(0)
         u16(0)
         u16(1)
-        position += 12
+        writer.position +=12
         chunk("pbag", 8)
         u32(0)
         u16(1)
         u16(0)
         chunk("pmod", 10)
-        position += 10
+        writer.position +=10
         chunk("pgen", 8)
         u16(Instrument)
         u16(0)
@@ -268,7 +268,7 @@ export namespace SamplerSoundfontExport {
             u16(0)
         })
         chunk("imod", 10)
-        position += 10
+        writer.position +=10
         chunk("igen", (generators.length + 1) * 4)
         generators.forEach(([type, amount]) => {
             u16(type)
@@ -283,8 +283,8 @@ export namespace SamplerSoundfontExport {
             u32(header.start + header.loopStart)
             u32(header.start + header.loopEnd)
             u32(header.sampleRate)
-            view.setUint8(position++, header.rootKey)
-            view.setInt8(position++, 0)
+            view.setUint8(writer.position++, header.rootKey)
+            view.setInt8(writer.position++, 0)
             u16(header.link)
             u16(header.type)
         })

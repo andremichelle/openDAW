@@ -4,6 +4,7 @@ import type {Sample} from "@opendaw/studio-adapters"
 import {FrameProtocol} from "./FrameProtocol"
 
 export type DropKind = Exclude<FrameProtocol.DragKind, "none"> | "file"
+export type Dropped = { readonly event: DragEvent, readonly kind: DropKind, readonly files: ReadonlyArray<File> }
 
 // Drops on a frame's elements: the studio tells what it drags, files from the desktop arrive in the frame itself
 export class FrameDrops {
@@ -20,8 +21,7 @@ export class FrameDrops {
     get soundfonts(): boolean {return this.#state.soundfonts}
 
     // `drop` gets the event, its kind and the files dropped from the desktop
-    target(element: Element, highlight: Element, accepts: Predicate<DropKind>,
-           drop: (event: DragEvent, kind: DropKind, files: ReadonlyArray<File>) => void): Subscription {
+    target(element: Element, highlight: Element, accepts: Predicate<DropKind>, drop: Procedure<Dropped>): Subscription {
         const state = {count: 0}
         const kindOf = (event: DragEvent): Optional<DropKind> => {
             const types = event.dataTransfer?.types ?? []
@@ -51,7 +51,7 @@ export class FrameDrops {
                 leave()
                 if (!isDefined(kind) || !accepts(kind)) {return}
                 event.preventDefault()
-                drop(event, kind, kind === "file" ? Array.from(event.dataTransfer?.files ?? []) : [])
+                drop({event, kind, files: kind === "file" ? Array.from(event.dataTransfer?.files ?? []) : []})
             }))
     }
 

@@ -1,7 +1,7 @@
-import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
-import {isAbsent, isDefined, isNull, Optional, panic} from "../../../lib/std/src/lang"
+import {isAbsent, isDefined, isNull, isRecord, Optional, panic} from "../../../lib/std/src/lang"
 import {Pointers} from "../../enums/src/Pointers"
 
 const root = path.dirname(fileURLToPath(import.meta.url))
@@ -9,11 +9,54 @@ const root = path.dirname(fileURLToPath(import.meta.url))
 // reads and checks the manifests of crates/stock-devices, writes dist/plugins/catalogue.json
 export namespace Catalogue {
     export const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
-    export const CATALOGUE_FILE = path.resolve(root, "../dist/plugins/catalogue.json")
+    export const CRATES = path.resolve(STOCK_DEVICES, "..")
+    export const PLUGINS = path.resolve(root, "../dist/plugins")
+    export const PACKAGES = path.resolve(root, "../dist/odplug")
+    export const CATALOGUE_FILE = path.join(PLUGINS, "catalogue.json")
 
     const KINDS = ["instrument", "audio-effect", "midi-effect"]
 
-    type Manifest = Record<string, unknown>
+    export type Manifest = Record<string, unknown>
+    export type Entry = {
+        readonly folder: string
+        readonly file: string
+        readonly manifest: Manifest
+        readonly schemas: Optional<ReadonlyArray<unknown>>
+    }
+
+    export const manifestOf = (folder: string): Manifest => {
+        const file = path.join(folder, "plugin.json")
+        const manifest: unknown = JSON.parse(readFileSync(file, "utf8"))
+        return isRecord(manifest) && !Array.isArray(manifest) ? manifest : panic(`${file}: must be an object`)
+    }
+
+    const readSchemas = (schemaFile: string): Optional<ReadonlyArray<unknown>> => {
+        if (!existsSync(schemaFile)) {return undefined}
+        const list: unknown = JSON.parse(readFileSync(schemaFile, "utf8"))
+        if (!Array.isArray(list) || list.length === 0) {return panic(`${schemaFile}: must be a list of box schemas`)}
+        return list
+    }
+
+    // every folder of stockDevices with a plugin.json: its manifest and its schema.json if it has one
+    export const entries = (stockDevices: string = STOCK_DEVICES): ReadonlyArray<Entry> => readdirSync(stockDevices)
+        .map(name => path.join(stockDevices, name))
+        .filter(folder => existsSync(path.join(folder, "plugin.json")))
+        .map(folder => ({
+            folder, file: path.join(folder, "plugin.json"), manifest: manifestOf(folder),
+            schemas: readSchemas(path.join(folder, "schema.json"))
+        }))
+
+    export const textOf = ({file, manifest}: Entry, key: string): string => {
+        const value = manifest[key]
+        return typeof value === "string" ? value : panic(`${file}: ${key} must be a string`)
+    }
+
+    // the engine's workers and the editor's workers, both standalone modules
+    export const workersOf = (manifest: Manifest): ReadonlyArray<string> => [manifest.workers, manifest.editorWorkers]
+        .flatMap((list: unknown) => Array.isArray(list) ? list.map(String) : [])
+
+    // no stale file of an earlier build ships
+    export const clean = (): void => [PLUGINS, PACKAGES].forEach(folder => rmSync(folder, {recursive: true, force: true}))
 
     // every pointer type a schema.json names is one of the studio's (Pointers)
     export const checkPointers = (file: string, value: unknown, key: string = ""): void => {
@@ -30,9 +73,12 @@ export namespace Catalogue {
     // the plugin's schema.json next to its plugin.json: the device box the manifest names and the plugin's other boxes
     export const schemasOf = (file: string, boxType: unknown): Optional<{ schema: unknown, boxes: ReadonlyArray<unknown> }> => {
         const schemaFile = path.join(path.dirname(file), "schema.json")
-        if (!existsSync(schemaFile)) {return undefined}
-        const list: unknown = JSON.parse(readFileSync(schemaFile, "utf8"))
-        if (!Array.isArray(list) || list.length === 0) {return panic(`${schemaFile}: must be a list of box schemas`)}
+        const list = readSchemas(schemaFile)
+        return isAbsent(list) ? undefined : splitSchemas(schemaFile, list, boxType)
+    }
+
+    const splitSchemas = (schemaFile: string, list: ReadonlyArray<unknown>,
+                          boxType: unknown): { schema: unknown, boxes: ReadonlyArray<unknown> } => {
         checkPointers(schemaFile, list)
         const names = list.map(schema => Reflect.get(Reflect.get(Object(schema), "class") ?? {}, "name"))
         names.forEach((name, index) => {
@@ -71,6 +117,11 @@ export namespace Catalogue {
             panic(`${file}: shortcuts must map ids to {code, description, ctrl?, shift?, alt?}`)
         }
         if (typeof manifest.kind !== "string" || !KINDS.includes(manifest.kind)) {return panic(`${file}: unknown kind '${String(manifest.kind)}'`)}
+        const tags: unknown = isRecord(manifest.schema) ? manifest.schema.tags : undefined
+        const deviceType: unknown = isRecord(tags) ? tags["device-type"] : undefined
+        if (isDefined(manifest.schema) && deviceType !== manifest.kind) {
+            panic(`${file}: the schema's device-type '${String(deviceType)}' is not the kind '${manifest.kind}'`)
+        }
         if (isDefined(manifest.editor) && (typeof manifest.editor !== "string" || !manifest.editor.endsWith(".js"))) {
             panic(`${file}: editor must be a .js file`)
         }
@@ -97,21 +148,17 @@ export namespace Catalogue {
 
     // every manifest of crates/stock-devices with the copies of its schemas, pointer types by name, sorted by id
     export const readCatalogue = (): ReadonlyArray<Manifest> => {
-        const entries = readdirSync(STOCK_DEVICES)
-            .map(crate => path.join(STOCK_DEVICES, crate, "plugin.json"))
-            .filter(file => existsSync(file))
-            .map(file => {
-                const manifest: Manifest = JSON.parse(readFileSync(file, "utf8"))
-                const schemas = schemasOf(file, manifest.boxType)
+        const checked = entries()
+            .map(({file, manifest, schemas}) => {
                 if (isAbsent(schemas)) {return {file, manifest}}
+                const {schema, boxes} = splitSchemas(path.join(path.dirname(file), "schema.json"), schemas, manifest.boxType)
                 checkVersion(file, manifest.version)
-                const {schema, boxes} = schemas
                 return {file, manifest: {...manifest, schema, ...(boxes.length > 0 ? {boxes} : {})}}
             })
             .sort((left, right) => String(left.manifest.id).localeCompare(String(right.manifest.id)))
-        checkUnique(entries)
-        entries.forEach(({file, manifest}) => checkManifest(file, manifest))
-        return entries.map(({manifest}) => manifest)
+        checkUnique(checked)
+        checked.forEach(({file, manifest}) => checkManifest(file, manifest))
+        return checked.map(({manifest}) => manifest)
     }
 
     // dist/plugins/catalogue.json, served with the plugin files it describes

@@ -7,7 +7,6 @@ import {Display} from "./Display"
 
 const className = Html.adoptStyleSheet(css, "TidalEditor")
 
-// Tidal's controls area: the curve display and rate, depth, slope, symmetry, offset and channel offset
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

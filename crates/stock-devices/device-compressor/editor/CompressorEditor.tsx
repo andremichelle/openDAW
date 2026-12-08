@@ -8,7 +8,6 @@ import {Meters} from "./Meters"
 
 const className = Html.adoptStyleSheet(css, "CompressorEditor")
 
-// Compressor's controls area: the switches and sidechain, eight values, the transfer curve and the meters
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, project} = context
     const factory = DefaultFactory.of(context)

@@ -11,7 +11,8 @@ export class TunerRenderer {
     #context: Optional<CanvasRenderingContext2D>
     #frame: TunerCanvasLayout.Frame
 
-    constructor(state: TunerViewState, theme: PluginEditorContext.Theme) {
+    constructor(state: TunerViewState,
+                theme: PluginEditorContext.Theme) {
         this.#state = state
         this.#theme = theme
         this.#frame = TunerCanvasLayout.fit(TunerLayout.minWidth, TunerLayout.height)

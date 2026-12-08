@@ -47,14 +47,17 @@ export namespace FrameContext {
     export const parametersOf = (box: SchemaBox, replica: FrameReplica): Parameters => {
         const numbers: Array<FrameParameter<number>> = []
         const booleans: Array<FrameParameter<boolean>> = []
-        const notePosition = (key: string, position: number) => replica.notePosition(key, position)
+        const notePosition = (field: Field): Procedure<number> => {
+            const key = FrameProtocol.keyOf(field.address.fieldKeys)
+            return position => replica.notePosition(key, position)
+        }
         SchemaParameters.describe(box).forEach(description => {
             if (description.type === "boolean") {
                 const {field, valueMapping, stringMapping, name} = description
-                booleans.push(new FrameParameter({field, valueMapping, stringMapping, name, anchor: undefined, notePosition}))
+                booleans.push(new FrameParameter({field, valueMapping, stringMapping, name, anchor: undefined, notePosition: notePosition(field)}))
             } else {
                 const {field, valueMapping, stringMapping, name, anchor} = description
-                numbers.push(new FrameParameter({field, valueMapping, stringMapping, name, anchor, notePosition}))
+                numbers.push(new FrameParameter({field, valueMapping, stringMapping, name, anchor, notePosition: notePosition(field)}))
             }
         })
         return {numbers, booleans}
@@ -76,11 +79,12 @@ export namespace FrameContext {
         // the audio files an edit uses and releases, sent with it
         const files = {samples: new Map<string, Sample>(), releases: new Set<string>()}
         const edit = (procedure: Exec, mark: boolean = true): void => {
+            if (replica.isApplying()) {return replica.defer(() => edit(procedure, mark))}
             if (!replica.graph.inTransaction()) {
                 files.samples.clear()
                 files.releases.clear()
             }
-            replica.record(procedure).ifSome(({tasks, positions}) => {
+            replica.record(procedure, ({tasks, positions}) => {
                 const samples = Array.from(files.samples.values())
                 const releases = Array.from(files.releases)
                 if (tasks.length === 0 && releases.length === 0) {return}
@@ -107,7 +111,7 @@ export namespace FrameContext {
             const target = (action: "drop" | "browse" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
                 send({type: "sample-target", key, action, files, shift})
             lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
-                (event, _kind, files) => target("drop", files, event.shiftKey)))
+                ({event, files}) => target("drop", files, event.shiftKey)))
             if (isDefined(browse)) {lifecycle.own(Events.subscribe(browse, "click", () => target("browse", [], false)))}
             if (isDefined(menu)) {
                 lifecycle.own(overlays.contextMenu(menu, () => ({
@@ -232,7 +236,7 @@ export namespace FrameContext {
                 notify: (message, icon) => send({type: "notify", message, icon}),
                 sampleDrop: (target, highlight, locate) => drops.target(target, highlight,
                     (kind: DropKind) => kind === "sample" || kind === "file" || (kind === "soundfont" && drops.soundfonts),
-                    (event, kind, files) => {
+                    ({event, kind, files}) => {
                         if (kind === "soundfont") {return drops.samples([], EmptyProcedure)}
                         drops.samples(files, locate(event))
                     }),
@@ -256,10 +260,8 @@ export namespace FrameContext {
                 dialog: (spec: PluginEditorContext.Dialog | PluginEditorContext.DialogHead,
                          content: Func<PluginEditorContext, HTMLElement> | PluginEditorContext.DialogView,
                          input?: JSONValue, receive?: Procedure<JSONValue>): void => {
-                    if (Array.isArray(Reflect.get(spec, "buttons"))) {
-                        return panic("A dialog in a frame shows a view: ui.dialog(head, view, input, receive)")
-                    }
-                    project.dialog(spec, exportOf(content), input ?? null, value => receive?.(value))
+                    if (!isDefined(receive)) {return panic("A dialog in a frame shows a view: ui.dialog(head, view, input, receive)")}
+                    project.dialog(spec, exportOf(content), input ?? null, receive)
                 },
                 isParameter: (target): target is PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean> =>
                     target instanceof FrameParameter,

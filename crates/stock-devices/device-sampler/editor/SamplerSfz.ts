@@ -1,8 +1,7 @@
 import {clamp, int, isDefined, Optional} from "@opendaw/lib-std"
 import {SamplerImport} from "./SamplerImport"
 
-// An SFZ file as a Sampler instrument. The regions name their samples by path, `samplePaths` lists them in
-// the order the zones refer to.
+// an SFZ file as a Sampler instrument, `samplePaths` in the order the zones refer to them
 export namespace SamplerSfz {
     export type Result = { readonly instrument: SamplerImport.Instrument, readonly samplePaths: ReadonlyArray<string> }
     type Opcodes = Record<string, string>
@@ -32,19 +31,20 @@ export namespace SamplerSfz {
         const source = names.reduce((result, name) => result.split(name).join(variables.get(name) ?? ""), lines.join("\n"))
         const sections: Array<{ header: string, opcodes: Opcodes }> = []
         const pattern = /<(\w+)>|([A-Za-z_][\w]*)=/g
-        let pending: Optional<{ name: string, from: int }> = undefined
+        const open: { pending: Optional<{ name: string, from: int }> } = {pending: undefined}
         const close = (until: int): void => {
+            const {pending} = open
             if (!isDefined(pending)) {return}
             const section = sections.at(-1)
             if (isDefined(section)) {section.opcodes[pending.name] = source.slice(pending.from, until).trim()}
-            pending = undefined
+            open.pending = undefined
         }
         for (let match = pattern.exec(source); isDefined(match); match = pattern.exec(source)) {
             close(match.index)
             if (isDefined(match[1])) {
                 sections.push({header: match[1].toLowerCase(), opcodes: {}})
             } else {
-                pending = {name: match[2].toLowerCase(), from: pattern.lastIndex}
+                open.pending = {name: match[2].toLowerCase(), from: pattern.lastIndex}
             }
         }
         close(source.length)
@@ -56,9 +56,8 @@ export namespace SamplerSfz {
         const groups: Array<SamplerImport.Group> = []
         const zones: Array<SamplerImport.Zone> = []
         const scope: Record<string, Opcodes> = {}
-        let control: Opcodes = {}
-        let envelope: Optional<SamplerImport.Envelope> = undefined
-        let filter: Optional<SamplerImport.Filter> = undefined
+        const state: { control: Opcodes, envelope: Optional<SamplerImport.Envelope>, filter: Optional<SamplerImport.Filter> } =
+            {control: {}, envelope: undefined, filter: undefined}
         const groupFor = (roundRobin: int, choke: int, trigger: int): int => {
             const existing = groups.findIndex(group => group.roundRobin === roundRobin && group.choke === choke && group.trigger === trigger)
             if (existing >= 0) {return existing}
@@ -68,7 +67,7 @@ export namespace SamplerSfz {
         }
         tokenize(text).forEach(({header, opcodes}) => {
             if (header === "control") {
-                control = {...control, ...opcodes}
+                state.control = {...state.control, ...opcodes}
                 return
             }
             if (Inherited.includes(header)) {
@@ -86,7 +85,7 @@ export namespace SamplerSfz {
             const key = (name: string): Optional<int> => isDefined(region[name]) ? parseKey(region[name]) : undefined
             const path = region["sample"]
             if (!isDefined(path) || path.length === 0 || path.startsWith("*")) {return}
-            const fullPath = `${control["default_path"] ?? ""}${path}`.replace(/\\/g, "/")
+            const fullPath = `${state.control["default_path"] ?? ""}${path}`.replace(/\\/g, "/")
             const known = samplePaths.indexOf(fullPath)
             const sample = known >= 0 ? known : samplePaths.push(fullPath) - 1
             const single = key("key")
@@ -125,8 +124,8 @@ export namespace SamplerSfz {
                 loopEnd: isDefined(loopEnd) ? loopEnd + 1 : undefined,
                 loopAlternate: (region["loop_type"] ?? "").toLowerCase() === "alternate"
             })
-            if (!isDefined(envelope)) {
-                envelope = {
+            if (!isDefined(state.envelope)) {
+                state.envelope = {
                     delay: number("ampeg_delay") ?? 0.0,
                     attack: number("ampeg_attack") ?? 0.001,
                     hold: number("ampeg_hold") ?? 0.0,
@@ -135,9 +134,9 @@ export namespace SamplerSfz {
                     release: number("ampeg_release") ?? 0.001
                 }
                 const cutoff = number("cutoff")
-                if (isDefined(cutoff)) {filter = {cutoff, resonance: clamp((number("resonance") ?? 0.0) / 40.0, 0.0, 1.0)}}
+                if (isDefined(cutoff)) {state.filter = {cutoff, resonance: clamp((number("resonance") ?? 0.0) / 40.0, 0.0, 1.0)}}
             }
         })
-        return {instrument: {name, groups, zones, envelope, filter}, samplePaths}
+        return {instrument: {name, groups, zones, envelope: state.envelope, filter: state.filter}, samplePaths}
     }
 }

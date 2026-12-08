@@ -117,28 +117,27 @@ export const VocoderTransform = (context: PluginEditorContext,
         if (mode === DisplayMode.Modulator || mode === DisplayMode.Carrier) {
             const numBins = spectrum.length
             const freqStep = sampleRate / (numBins << 1)
-            let x0: int = 0
-            let lastEnergy = spectrum[0]
-            let currentEnergy = lastEnergy
+            const walk: { x0: int, lastEnergy: number, currentEnergy: number } = {x0: 0, lastEnergy: spectrum[0], currentEnergy: spectrum[0]}
             const spectrumPath = new Path2D()
-            spectrumPath.moveTo(0, (1.0 - yScale.unitToNorm(gainToDb(lastEnergy))) * H)
+            spectrumPath.moveTo(0, (1.0 - yScale.unitToNorm(gainToDb(walk.lastEnergy))) * H)
             for (let i = 1; i < numBins; ++i) {
                 const energy = spectrum[i]
-                if (currentEnergy < energy) currentEnergy = energy
-                let x1 = (xScale.unitToNorm(i * freqStep) * W) | 0
-                if (x1 > W) { i = numBins; x1 = W }
-                if (x0 < x1) {
-                    const xn = x1 - x0
+                if (walk.currentEnergy < energy) {walk.currentEnergy = energy}
+                const unclipped = (xScale.unitToNorm(i * freqStep) * W) | 0
+                const x1 = Math.min(unclipped, W)
+                if (unclipped > W) {i = numBins}
+                if (walk.x0 < x1) {
+                    const xn = x1 - walk.x0
                     const scale = 1.0 / xn
-                    const y1 = yScale.unitToNorm(gainToDb(lastEnergy))
-                    const y2 = yScale.unitToNorm(gainToDb(currentEnergy))
+                    const y1 = yScale.unitToNorm(gainToDb(walk.lastEnergy))
+                    const y2 = yScale.unitToNorm(gainToDb(walk.currentEnergy))
                     for (let px = 1; px <= xn; ++px) {
-                        spectrumPath.lineTo(x0 + px, (1.0 - linear(y1, y2, px * scale)) * H)
+                        spectrumPath.lineTo(walk.x0 + px, (1.0 - linear(y1, y2, px * scale)) * H)
                     }
-                    lastEnergy = currentEnergy
-                    currentEnergy = 0.0
+                    walk.lastEnergy = walk.currentEnergy
+                    walk.currentEnergy = 0.0
                 }
-                x0 = x1
+                walk.x0 = x1
             }
             context.lineWidth = 0
             context.strokeStyle = theme.display(0.80)

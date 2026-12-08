@@ -2,7 +2,6 @@ import {
     clampUnit,
     EmptyExec,
     Lifecycle,
-    Nullable,
     Option,
     panic,
     StringResult,
@@ -34,16 +33,9 @@ type Construct = {
     options?: ValueGuide.Options
 }
 
-const lookForSolidElement = (element: Element): Element => {
-    let elem: Nullable<Element> = element
-    while (getComputedStyle(elem).display === "contents") {
-        elem = elem.firstElementChild
-        if (elem === null) {
-            return panic("Illegal State. No solid element found.")
-        }
-    }
-    return elem
-}
+const lookForSolidElement = (element: Element): Element => getComputedStyle(element).display === "contents"
+    ? lookForSolidElement(element.firstElementChild ?? panic("Illegal State. No solid element found."))
+    : element
 
 export const RelativeUnitValueDragging = ({
                                               lifecycle, editing, parameter, supressValueFlyout, options
@@ -88,16 +80,16 @@ export const RelativeUnitValueDragging = ({
             return (enabled) => {
                 terminator.terminate()
                 if (!enabled) {return}
-                let value: Nullable<unitValue> = null
+                const wheel: { value: Option<unitValue> } = {value: Option.None}
                 const debounceApprove = Runtime.debounce(() => {
-                    value = null
+                    wheel.value = Option.None
                     editing.mark()
                 })
                 terminator.own(Events.subscribe(element, "wheel", event => {
-                    value ??= parameter.getUnitValue()
                     const ratio = parameter.valueMapping.floating() ? 0.008 : 0.01
-                    value = clampUnit(value - Math.sign(event.deltaY) * ratio)
-                    editing.modify(() => parameter.setUnitValue(value!), false)
+                    const value = clampUnit(wheel.value.unwrapOrElse(() => parameter.getUnitValue()) - Math.sign(event.deltaY) * ratio)
+                    wheel.value = Option.wrap(value)
+                    editing.modify(() => parameter.setUnitValue(value), false)
                     debounceApprove()
                     event.preventDefault()
                     event.stopImmediatePropagation()

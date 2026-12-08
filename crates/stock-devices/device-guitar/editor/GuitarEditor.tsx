@@ -16,7 +16,6 @@ const ShapeCount = 16
 
 type Cell = { u: int, v: int }
 
-// Guitar's controls area: the fretboard, the pattern sequencer and the strum, play, neck, pick, string and out controls
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project, clipboard} = context
     const factory = DefaultFactory.of(context)

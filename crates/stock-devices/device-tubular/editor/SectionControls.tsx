@@ -1,4 +1,4 @@
-import {int, MutableObservableValue, ObservableValue, Observer, Subscription} from "@opendaw/lib-std"
+import {int, isAbsent, MutableObservableValue, ObservableValue, Observer, Subscription} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
@@ -48,8 +48,8 @@ export namespace SectionControls {
 
     // Gate/Delay's tinted band behind a group of controls and, when it reaches the trailing column, Delay's rotated title
     export const band = (color: string, rows: [int, int], columns: [int, int], title?: string) => [
-        <div className={`label grid-rows-${rows[0]}-${rows[1]} grid-columns-${columns[0]}-${title === undefined ? columns[1] : 9} color-${color}`}/>,
-        title === undefined ? null
+        <div className={`label grid-rows-${rows[0]}-${rows[1]} grid-columns-${columns[0]}-${isAbsent(title) ? columns[1] : 9} color-${color}`}/>,
+        isAbsent(title) ? null
             : <h3 className={`rotated grid-rows-${rows[0]}-${rows[1]} grid-columns-8-9 color-${color}`}>{title}</h3>
     ]
 

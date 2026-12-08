@@ -6,7 +6,7 @@
     "name": "Vocoder",
     "icon": "Vocoder",
     "brief": "Vocoder",
-    "description": "Classic analysis/synthesis vocoder with independent carrier and modulator ranges.",
+    "description": "Classic analysis/synthesis vocoder with independent carrier and modulator ranges",
     "manual": "manuals/devices/audio/vocoder",
     "tags": [
         "vocal",

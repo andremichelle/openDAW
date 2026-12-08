@@ -13,7 +13,6 @@ const className = Html.adoptStyleSheet(css, "VocoderEditor")
 const MODULATOR_SPECTRUM = 0xFFE
 const CARRIER_SPECTRUM = 0xFFF
 
-// Vocoder's controls area: the band display, the modulator, bands and display choice, and ten knobs
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, project} = context
     const factory = DefaultFactory.of(context)

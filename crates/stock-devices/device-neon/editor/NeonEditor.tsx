@@ -15,8 +15,6 @@ const LineSelect = ["1", "2", "1+1'", "1+2'"]
 const EnvelopeFields = ["rate1", "rate2", "rate3", "rate4", "rate5", "rate6", "rate7", "rate8",
     "level1", "level2", "level3", "level4", "level5", "level6", "level7", "level8", "sustain", "end"]
 
-// Neon's controls area: line select, mode and play mode, the global knobs and the vibrato on the left, the selected
-// line's waves, key follows and envelopes on the right
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, edit} = context
     const factory = DefaultFactory.of(context)
@@ -46,7 +44,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             const bytes = new Uint8Array(await file.arrayBuffer())
             const decoded = tryCatch(() => CzSysex.decode(bytes))
             if (decoded.status === "failure") {
-                console.warn("Not a Casio CZ tone dump:", file.name, decoded.error)
+                ui.notify(`Not a Casio CZ tone dump: ${file.name}`, "Warning")
                 return
             }
             const name = file.name.replace(/\.syx$/i, "")
@@ -54,7 +52,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                 NeonPreset.apply(path => fields.number(path), decoded.value)
                 fields.string("label").setValue(name)
             })
-        }, error => {if (!Errors.isAbort(error)) {console.warn(error)}})
+        }, error => {if (!Errors.isAbort(error)) {ui.notify(`Could not load the file: ${String(error)}`, "Warning")}})
     ui.deviceMenu(() => [{label: "Load Casio CZ .syx…", separatorBefore: true, action: () => {loadPreset()}}], {last: true})
     const copyLine = (from: 0 | 1, to: 0 | 1) => edit(() => {
         ["wave1", "wave2", "dcwKeyFollow", "dcaKeyFollow"].forEach(name =>

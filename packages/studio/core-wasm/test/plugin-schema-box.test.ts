@@ -43,11 +43,10 @@ const render = async (gain: number): Promise<{ out: Float32Array, requested: Rea
     const requested: Array<string> = []
     const pending: Set<Promise<unknown>> = new Set()
     const errors: Array<unknown> = []
-    const fetchDevice = async (boxType: string): Promise<Nullable<ArrayBuffer>> => {
+    const fetchDevice = async (boxType: string): Promise<Nullable<WebAssembly.Module>> => {
         requested.push(boxType)
         if (boxType !== "TestGainDeviceBox") {return null}
-        const bytes = readFileSync(TEST_GAIN_MODULE)
-        return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+        return WebAssembly.compile(readFileSync(TEST_GAIN_MODULE))
     }
     const drain = (): void => drainDeviceRequests(engine, memory, fetchDevice, link, pending, error => errors.push(error), drain, () => {})
     drain()

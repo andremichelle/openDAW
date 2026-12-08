@@ -1,3 +1,4 @@
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {
     AudioBusBox,
     AudioEffectCompositeBox,
@@ -39,6 +40,7 @@ import {
     AudioFxBundlerEffect, FxBundlerMacro
 } from "../../Api"
 import {AnyPluginAudioEffectImpl, PluginAudioEffectImpls} from "./PluginAudioEffectImpls"
+import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 import {Context} from "../Context"
 import {Accessors, Facade, Props} from "../Common"
 import {EffectChain, EffectDeviceBox, EffectFacade} from "./EffectChain"
@@ -274,6 +276,10 @@ export namespace AudioEffectImpls {
         if (box instanceof EffectDeviceSchemaBox) {
             const plugin = PluginAudioEffectImpls.create(context, box, each => Facades.audioUnitOf(context, each))
             if (plugin.nonEmpty()) {return plugin.unwrap()}
+            const added = PluginCatalogue.byBoxType(box.name)
+            if (added.nonEmpty()) {
+                return new PluginAudioEffectImpl(context, box, added.unwrap().key, each => Facades.audioUnitOf(context, each))
+            }
         }
         if (box instanceof WerkstattDeviceBox) {return new WerkstattEffectImpl(context, box)}
         if (box instanceof AudioEffectCompositeBox) {return new AudioEffectCompositeImpl(context, box)}

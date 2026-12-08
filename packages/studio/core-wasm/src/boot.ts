@@ -1,16 +1,14 @@
-// Shared WASM-engine boot + resource plumbing for BOTH studio hosts: the realtime worklet processor and
-// the offline render worker. Links the engine + device side-modules (with the script/NAM bridges) and
-// runs the sample/soundfont load handshakes over the UNCHANGED EngineToClient RPC.
+// the engine boot and resource loads of the realtime worklet and the offline render worker
 import {Func, isDefined, isNull, Nullable, Procedure, Provider, tryCatch, UUID} from "@opendaw/lib-std"
 import {PcmData} from "@opendaw/lib-dsp"
 import {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import {EngineToClient} from "@opendaw/studio-adapters"
-import {EngineExports, readPanicMessage, withUnsignedPointers} from "./engine-exports"
-import {CompositeSpec, EffectCompositeSpec} from "./engine-modules"
-import {linkDevice, registerComposite, registerEffectComposite} from "./device-linker"
-import {ScriptBridges, ScriptEngine} from "./script-bridge"
+import {EngineExports, isEngineExports, readPanicMessage, withUnsignedPointers} from "./engine-exports"
+import {CompositeSpec, EffectCompositeSpec, NAM_BRIDGE_DEVICES, SCRIPT_BRIDGE_DEVICES, WCLAP_BRIDGE_DEVICES} from "./engine-modules"
+import {BridgeImports, linkDevice, registerComposite, registerEffectComposite, writeName} from "./device-linker"
+import {ScriptBridges} from "./script-bridge"
 import {NamBridges} from "./nam-bridge"
-import {JobBridges} from "./job-bridge"
+import {JobBridges, reasonOf} from "./job-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
 import {simplifySoundfont} from "./soundfont-simplify"
 import {decodeUtf8} from "./utf8"
@@ -25,9 +23,7 @@ export type WasmEngineModules = {
     effectComposites: ReadonlyArray<EffectCompositeSpec>
 }
 
-// A wasm trap surfaces as an anonymous "RuntimeError: unreachable" (panic=abort strips the message);
-// the engine's panic handler deposits the real message + location into a static buffer first, so attach
-// it before the error leaves the host.
+// a trap is an anonymous RuntimeError, the engine's panic handler left the real message behind
 export const describeEngineTrap = (engine: EngineExports, memory: WebAssembly.Memory, error: unknown): unknown => {
     console.warn(`[EngineTrap] memory ${(memory.buffer.byteLength / 0x100000).toFixed(1)} MB`)
     const message = tryCatch(() => readPanicMessage(engine, memory))
@@ -64,19 +60,31 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
     const table = new WebAssembly.Table({initial: ENGINE_TABLE_RESERVE, element: "anyfunc"})
     const now: Provider<number> = isDefined(globalThis.performance)
         ? () => performance.now() * 1000.0 : () => Date.now() * 1000.0
-    const engine = withUnsignedPointers(new WebAssembly.Instance(modules.engineModule,
-        {env: {memory, __indirect_function_table: table, host_perf_now: now}}).exports as unknown as EngineExports)
+    const exports = new WebAssembly.Instance(modules.engineModule,
+        {env: {memory, __indirect_function_table: table, host_perf_now: now}}).exports
+    if (!isEngineExports(exports)) {throw new Error("the engine module lacks its exports")}
+    const engine = withUnsignedPointers(exports)
     engine.init(sampleRate)
     wclapBridges.attachEngine(engine)
     jobBridges.attachEngine(engine)
-    const scriptBridges = new ScriptBridges(memory, engine as unknown as ScriptEngine, sampleRate,
+    const scriptBridges = new ScriptBridges(memory, engine, sampleRate,
         (uuid, message) => engineToClient.deviceMessage(uuid, message), broadcaster)
     const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate)
-    const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
+    const bridgesFor = (boxType: string): BridgeImports => ({
+        ...(SCRIPT_BRIDGE_DEVICES.includes(boxType) ? scriptBridges.imports() : {}),
+        ...(NAM_BRIDGE_DEVICES.includes(boxType) ? namBridges.imports() : {}),
+        ...(WCLAP_BRIDGE_DEVICES.includes(boxType) ? wclapBridges.imports() : {}),
+        ...jobBridges.importsFor(boxType)
+    })
     const link: LinkDevice = (deviceModule, boxType) =>
-        linkDevice(engine, memory, table, deviceModule, boxType, sampleRate,
-            {...bridgeImports, ...jobBridges.importsFor(boxType)})
-    modules.deviceModules.forEach((deviceModule, index) => link(deviceModule, modules.deviceBoxTypes[index]))
+        linkDevice(engine, memory, table, deviceModule, boxType, sampleRate, bridgesFor(boxType))
+    modules.deviceModules.forEach((deviceModule, index) => {
+        const boxType = modules.deviceBoxTypes[index]
+        const linked = tryCatch(() => link(deviceModule, boxType))
+        if (linked.status === "failure") {
+            engineToClient.log(`device '${boxType}' not linked, it stays silent: ${reasonOf(linked.error)}`)
+        }
+    })
     modules.composites.forEach(composite => registerComposite(engine, memory, composite))
     modules.effectComposites.forEach(composite => registerEffectComposite(engine, memory, composite))
     return {engine, scriptBridges, link}
@@ -84,36 +92,48 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
 
 export type LinkDevice = (deviceModule: WebAssembly.Module, boxType: string) => void
 
-// the bytes of a device module by its box type, null when no module realizes that type
-export type FetchDevice = Func<string, Promise<Nullable<ArrayBuffer>>>
+// the device module by its box type, null when no module realizes that type
+export type FetchDevice = Func<string, Promise<Nullable<WebAssembly.Module>>>
+
+// a device that did not load stays silent, the user is told why
+export type DeviceUnavailable = (boxType: string, reason: string) => void
 
 const DEVICE_NAME_CAPACITY = 256
 
-// a failed fetch leaves the device silent like a missing plugin, a failed link is an engine error
+// a device without a module or a failed load is asked for again by the next box of its type, a failed link is not
 export const drainDeviceRequests = (engine: EngineExports, memory: WebAssembly.Memory, fetchDevice: FetchDevice,
                                     link: LinkDevice, pending: Set<Promise<unknown>>, onError: Procedure<unknown>,
-                                    drained: Procedure<void>, log: Procedure<string>): void => {
+                                    drained: Procedure<void>, log: Procedure<string>,
+                                    unavailable: DeviceUnavailable = (boxType, reason) =>
+                                        log(`device '${boxType}' stays silent: ${reason}`)): void => {
     const track = (promise: Promise<unknown>): void => {
         const guarded = promise.catch(onError)
         pending.add(guarded)
         guarded.finally(() => pending.delete(guarded))
     }
+    const forget = (boxType: string): void => engine.device_forget_request(writeName(engine, memory, boxType))
     for (; ;) {
         const pointer = engine.input_reserve(DEVICE_NAME_CAPACITY)
         const length = engine.device_take_request(pointer, DEVICE_NAME_CAPACITY)
         if (length < 0) {break}
         const boxType = decodeUtf8(new Uint8Array(memory.buffer, pointer, length))
-        track(fetchDevice(boxType)
-            .then(bytes => isNull(bytes) ? null : WebAssembly.compile(bytes))
-            .then(deviceModule => {
-                if (isNull(deviceModule)) {
-                    log(`no device module for '${boxType}'`)
-                    return
-                }
-                link(deviceModule, boxType)
-                engine.devices_linked()
-                drained()
-            }, (reason: unknown) => log(`device '${boxType}' not loaded, it stays silent: ${reason}`)))
+        track(fetchDevice(boxType).then(deviceModule => {
+            if (isNull(deviceModule)) {
+                forget(boxType)
+                log(`no device module for '${boxType}'`)
+                return
+            }
+            const linked = tryCatch(() => link(deviceModule, boxType))
+            if (linked.status === "failure") {
+                unavailable(boxType, `its module does not link: ${reasonOf(linked.error)}`)
+                return
+            }
+            engine.devices_linked()
+            drained()
+        }, (reason: unknown) => {
+            forget(boxType)
+            unavailable(boxType, `its module did not load: ${reasonOf(reason)}`)
+        }))
     }
 }
 
@@ -122,11 +142,7 @@ export const settleResources = async (pending: Set<Promise<unknown>>): Promise<v
     while (pending.size > 0) {await Promise.all(pending)}
 }
 
-// Pop every sample/soundfont the engine queued and run the load handshake for each: fetch + decode over
-// the EngineToClient RPC, write into the engine allocation, mark ready. Each runs as its own async chain
-// tracked in `pending` (queryLoadingComplete awaits them); a failed sample resolves as 1-frame silence.
-// A throw INSIDE a continuation (an engine trap while writing the allocation) would otherwise vanish as
-// an unhandled rejection in the host's global scope, so it routes into `onError`.
+// loads every queued sample and soundfont, a failed sample plays one frame of silence, a trap goes to `onError`
 export const drainResourceRequests = (engine: EngineExports, memory: WebAssembly.Memory,
                                       engineToClient: EngineToClient, pending: Set<Promise<unknown>>,
                                       fallbackSampleRate: number, onError: Procedure<unknown>,

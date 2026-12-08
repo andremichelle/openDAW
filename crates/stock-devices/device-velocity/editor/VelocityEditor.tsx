@@ -9,8 +9,6 @@ const className = Html.adoptStyleSheet(css, "VelocityEditor")
 
 type Particle = { readonly original: unitValue, readonly computed: unitValue, lifeTime: int }
 
-// Velocity's controls area: the notes travelling from their original to their computed velocity, the magnet's range
-// and anchor, the six knobs
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, theme, project} = context
     const factory = DefaultFactory.of(context)

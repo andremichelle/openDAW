@@ -1,4 +1,4 @@
-import {Procedure} from "@opendaw/lib-std"
+import {Arrays, Procedure} from "@opendaw/lib-std"
 import {WasmProtocol} from "./WasmProtocol"
 import {WasmRuntime} from "./WasmRuntime"
 
@@ -10,11 +10,25 @@ new WasmRuntime({
 
 const serve = ({port, module}: WasmProtocol.Connect): void => {
     const listeners: Array<Procedure<WasmProtocol.ToWorker>> = []
-    new WasmRuntime({
+    const runtime = new WasmRuntime({
         post: (message, transfer) => port.postMessage(message, {transfer}),
         listen: listener => listeners.push(listener)
     })
-    port.onmessage = (event: MessageEvent<WasmProtocol.ToWorker>) => listeners.forEach(listener => listener(event.data))
+    const release = (): void => {
+        port.onmessage = null
+        port.close()
+        Arrays.clear(listeners)
+        runtime.terminate()
+    }
+    port.onmessage = (event: MessageEvent<WasmProtocol.ToWorker | WasmProtocol.Close>) => {
+        const message = event.data
+        if (message.type === "close") {
+            release()
+        } else {
+            listeners.forEach(listener => listener(message))
+        }
+    }
+    port.addEventListener("close", release)
     listeners.forEach(listener => listener({type: "init", module}))
 }
 

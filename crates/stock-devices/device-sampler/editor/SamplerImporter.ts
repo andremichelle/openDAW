@@ -6,8 +6,7 @@ import {SamplerSfz} from "./SamplerSfz"
 import {SamplerSoundfont} from "./SamplerSoundfont"
 import {SamplerText} from "./SamplerText"
 
-// Imports a soundfont preset or an SFZ file into a Sampler: the preset chosen and the samples stored first, the zones
-// written in one edit
+// a soundfont preset or an SFZ file into a Sampler, the zones written in one edit
 export namespace SamplerImporter {
     const Folder = "Multi Samples"
     const Accept: Parameters<PluginEditorContext.Services["openFiles"]>[0] = {

@@ -6,7 +6,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "CrusherEditor")
 
-// Crusher's controls area: crush, bits, boost and mix, every second knob a little lower
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

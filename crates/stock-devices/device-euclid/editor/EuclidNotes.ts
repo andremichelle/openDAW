@@ -1,7 +1,7 @@
 import {int} from "@opendaw/lib-std"
 import {EuclidRhythm} from "./EuclidRhythm"
 
-/** The notes a pattern plays, as the engine places them without groove and with every hit played. */
+// the notes a pattern plays as the engine places them, without groove and with every hit played
 export namespace EuclidNotes {
     export type Lane = {
         readonly note: int
@@ -25,7 +25,7 @@ export namespace EuclidNotes {
         return Math.min(steps.length * step, left)
     }
 
-    /** Every note in `[0, duration)`, the lanes restarting every `period` pulses (Infinity never). */
+    // every note in `[0, duration)`, the lanes restarting every `period` pulses (Infinity never)
     export const of = (lanes: ReadonlyArray<Lane>, duration: number, period: number): ReadonlyArray<Note> => {
         const notes: Array<Note> = []
         lanes.filter(lane => lane.audible && lane.steps.length > 0).forEach(lane => {

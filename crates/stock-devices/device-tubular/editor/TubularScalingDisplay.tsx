@@ -9,10 +9,7 @@ type Construct = {
     operator: string
 }
 
-// Keyboard level scaling: the level offset across the keyboard, falling or rising away from the break
-// point with the left and right depth and curve (-LIN, -EXP, +EXP, +LIN). Drag the nearest handle: the
-// break point moves horizontally, an end moves vertically through zero (flipping the curve's sign), shift
-// = fine.
+// keyboard level scaling around the break point, the nearest handle drags
 export const TubularScalingDisplay = ({context, operator}: Construct) => {
     const {lifecycle, theme, parameters} = context
     const factory = DefaultFactory.of(context)

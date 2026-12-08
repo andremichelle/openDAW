@@ -1,4 +1,4 @@
-import {clamp, int, Option} from "@opendaw/lib-std"
+import {clamp, Func, int, Option} from "@opendaw/lib-std"
 import {CubedPatternData} from "./CubedPatternData"
 import {CubedStep} from "./CubedStep"
 
@@ -6,7 +6,7 @@ export namespace CubedPatternTransform {
     const inRange = (note: int): boolean => note >= 0 && note <= 127
 
     // refused when a playing step would leave the MIDI range, silent steps are clamped
-    const mapNotes = ({length, steps}: CubedPatternData, map: (note: int) => int): Option<CubedPatternData> => {
+    const mapNotes = ({length, steps}: CubedPatternData, map: Func<int, int>): Option<CubedPatternData> => {
         if (steps.some(step => step.active && !inRange(map(step.note)))) {return Option.None}
         return Option.wrap({length, steps: steps.map(step => ({...step, note: clamp(map(step.note), 0, 127)}))})
     }

@@ -7,7 +7,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "DelayEditor")
 
-// Delay's controls area: the pre-delays of both sides, the delay, cross, filter and feedback, the LFO and the mix
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

@@ -42,6 +42,7 @@ export class ScriptRunner {
 
     async evaluate(jsCode: string, context: ScriptExecutionContext): Promise<unknown> {
         if (isDefined(context.catalogue)) {PluginCatalogue.install(JSON.parse(context.catalogue))}
+        if (isDefined(context.added)) {PluginCatalogue.installAdded(context.added)}
         await PluginScriptLoader.install(context.plugins ?? [])
         Object.assign(globalThis, ScriptGlobals.create(this.#api, context))
         // Runs as a function body, not a module, so a script may `return` early

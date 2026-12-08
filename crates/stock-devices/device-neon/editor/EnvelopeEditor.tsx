@@ -1,5 +1,5 @@
 import css from "./EnvelopeEditor.sass?inline"
-import {clamp, DefaultObservableValue, EmptyExec, int, Terminator} from "@opendaw/lib-std"
+import {clamp, DefaultObservableValue, EmptyExec, int, Procedure, Terminator} from "@opendaw/lib-std"
 import {Events, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -16,8 +16,7 @@ type Construct = {
 
 type NumberField = PluginEditorContext.Value<number>
 
-// The measured envelope rate law (mirrors envelope.rs): seconds for a FULL 0-99 swing at `rate`,
-// log-time interpolated through the VirtualCZ decay-ladder knots.
+// seconds for a full 0-99 swing at a rate, log-time interpolated (mirrors envelope.rs)
 const RATE_POINTS: ReadonlyArray<[number, number]> = [
     [10.0, 40.43], [15.0, 20.28], [20.0, 14.45], [25.0, 8.509], [30.0, 4.240], [35.0, 2.519],
     [40.0, 1.820], [45.0, 0.901], [53.0, 0.428], [60.0, 0.187], [70.0, 0.064], [80.0, 0.028],
@@ -57,10 +56,6 @@ const envelopeOf = ({fields}: PluginEditorContext, index: int): Envelope => ({
 const rateFields = (envelope: Envelope): ReadonlyArray<NumberField> => envelope.rates
 const levelFields = (envelope: Envelope): ReadonlyArray<NumberField> => envelope.levels
 
-// The tabbed 8-stage envelope editor (PITCH / DCW / DCA of the line selected by the shared L1/L2
-// selector). Canvas: drag the NEAREST handle RELATIVE to its values (dx per slot = full rate range,
-// dy = level; shift = ¼ fine). Below: the MARKER LANE — the S(ustain) and E(nd) badges live on the
-// stage strip; DRAG a badge to move it (S left of stage 1 = off), CLICK a bare stage to move E there.
 const PLAYHEAD_STRIDE = 12 // (position, level) x 6 envelopes per sounding voice, -2 closes the stream
 const PLAYHEAD_VALUES = 16 * PLAYHEAD_STRIDE + 1 // the engine's full voice pool
 
@@ -96,9 +91,8 @@ export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
         timeValue.textContent = formatSeconds(seconds)
         levelValue.textContent = `level ${Math.round(level)}`
     }
-    // Click-to-type on the readout: TIME resolves back through the measured rate law (rate from the
-    // wanted swing time and the stage's level delta), LEVEL is the raw 0-99 value.
-    const editNumber = (anchor: HTMLElement, current: number, unit: string, apply: (value: number) => void) => {
+    // a typed time resolves back to a rate through the rate law, a level is the raw 0-99 value
+    const editNumber = (anchor: HTMLElement, current: number, unit: string, apply: Procedure<number>) => {
         ui.floatingInput(anchor, String(current), {unit, numeric: true}).then(input => {
             const value = Number.parseFloat(input.replace(",", "."))
             if (Number.isFinite(value)) {
@@ -212,17 +206,14 @@ export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
     })
     const canvas = display.element
     lifecycle.own(project.floats(0, values => {
-        // The first delivery after subscribing is the engine's still-zeroed buffer (the -2 terminator
-        // only appears once the engine has processed a block) — zeros would parse as six playheads
-        // parked on the curve origin. Only accept frames carrying a valid terminator.
-        let terminated = false
-        for (let index = 0; index < values.length; index += PLAYHEAD_STRIDE) {
-            if (values[index] === -2) {
-                terminated = true
-                break
+        // the first delivery is the engine's zeroed buffer, only frames with a -2 terminator count
+        const terminated = (): boolean => {
+            for (let index = 0; index < values.length; index += PLAYHEAD_STRIDE) {
+                if (values[index] === -2) {return true}
             }
+            return false
         }
-        if (!terminated) {return}
+        if (!terminated()) {return}
         playheads.set(values.subarray(0, playheads.length))
         display.update()
     }))
@@ -246,8 +237,7 @@ export const EnvelopeEditor = ({context, lineIndex}: Construct) => {
         lane.appendChild(off)
         slots.forEach(slotElement => lane.appendChild(slotElement))
     }
-    // One drag session on the lane: pick S or E (whichever badge is nearer at pointerdown, or E for a
-    // bare-stage CLICK), then every horizontal move re-snaps that marker to the slot under the pointer.
+    // a drag picks the nearer badge (E for a bare stage) and snaps it to the slot under the pointer
     lifecycle.own(Events.subscribe(lane, "pointerdown", (event: PointerEvent) => {
         lane.setPointerCapture(event.pointerId)
         const rect = lane.getBoundingClientRect()

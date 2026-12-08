@@ -77,4 +77,12 @@ describe("the stock catalogue", () => {
         expect(() => Catalogue.checkManifest("workers.json", {kind: "midi-effect", workers: ["worker.js"]})).toThrow(/list of .wasm files/)
         expect(() => Catalogue.checkManifest("workers.json", {kind: "midi-effect", workers: "worker.wasm"})).toThrow(/list of .wasm files/)
     })
+
+    it("needs the schema's device-type to be the manifest's kind", () => {
+        const schema = (deviceType: unknown) => ({type: "box", class: {name: "TestDeviceBox", fields: {}}, tags: {"device-type": deviceType}})
+        expect(() => Catalogue.checkManifest("ok.json", {kind: "audio-effect", schema: schema("audio-effect")})).not.toThrow()
+        expect(() => Catalogue.checkManifest("type.json", {kind: "audio-effect", schema: schema("instrument")}))
+            .toThrow(/type.json: the schema's device-type 'instrument' is not the kind 'audio-effect'/)
+        expect(() => Catalogue.checkManifest("type.json", {kind: "instrument", schema: {type: "box"}})).toThrow(/device-type 'undefined'/)
+    })
 })

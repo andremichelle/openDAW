@@ -7,7 +7,6 @@ import {GateDisplay} from "./GateDisplay"
 
 const className = Html.adoptStyleSheet(css, "GateEditor")
 
-// Gate's controls area: envelope and bounds values, the sidechain, inverse and the level history
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, project} = context
     const factory = DefaultFactory.of(context)

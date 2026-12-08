@@ -17,7 +17,7 @@ const ODSL = path.resolve(__dirname, "./fixtures/odsl/test.odsl")
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
-    input_reserve(len: number): number; box_schema_register(len: number): number
+    input_reserve(len: number): number; box_schema_register(len: number): number; box_placeholder_register(len: number): number
     input_ptr(): number; checksum_ptr(): number
     init(sampleRate: number): void; bind(): number; apply_updates(len: number): number
 }

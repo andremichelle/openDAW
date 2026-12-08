@@ -233,7 +233,7 @@ export const scanCachedModels = async (packId: string, meta: PackMeta): Promise<
     const toneId = parseInt(packId, 10)
     if (isNaN(toneId)) {return new Set()}
     const entries = await Workers.Opfs.list(`${packPath(toneId)}/models`)
-        .catch(() => [] as ReadonlyArray<{ name: string, kind: string }>)
+        .catch((): ReadonlyArray<{ name: string, kind: string }> => [])
     const fileNames = new Set(entries.filter(entry => entry.kind === "file").map(entry => entry.name))
     const cached = new Set<number>()
     for (const model of meta.models) {
@@ -245,7 +245,7 @@ export const scanCachedModels = async (packId: string, meta: PackMeta): Promise<
 const referModel = async (boxGraph: BoxGraph, editing: Editing, pointer: PointerField,
                           text: string, label: string, packId: string): Promise<void> => {
     const jsonBuffer = new TextEncoder().encode(text)
-    const uuid = await UUID.sha256(jsonBuffer.buffer as ArrayBuffer)
+    const uuid = await UUID.sha256(jsonBuffer.buffer)
     editing.modify(() => {
         const oldTarget = pointer.targetVertex
         const modelBox = boxGraph.findBox<NeuralAmpModelBox>(uuid).unwrapOrElse(() =>

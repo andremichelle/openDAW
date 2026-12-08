@@ -1,4 +1,4 @@
-import {DefaultObservableValue, isRecord, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, isDefined, isRecord, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginEditorContext, Sample, SampleLoader} from "@opendaw/studio-adapters"
@@ -11,6 +11,8 @@ import {Dialogs} from "@/ui/components/dialogs"
 
 // bound to the project open when made, a project closed or replaced during an import keeps its own
 export namespace PluginServices {
+    type SaveOptions = Parameters<PluginEditorContext.Services["saveFile"]>[1]
+
     export const create = (service: StudioService): PluginEditorContext.Services => {
         const {project} = service
         return {
@@ -89,6 +91,22 @@ export namespace PluginServices {
             Object.entries(accept).forEach(([mime, extensions]) => {if (isMime(mime)) {copy[mime] = [...extensions]}})
             return {description, accept: copy}
         })
+
+    // a frame's file is saved through the picker, a browser without one downloads it only once the user approved
+    export const saveFromFrame = async (buffer: ArrayBuffer, {suggestedName, types}: SaveOptions): Promise<string> => {
+        const options = {suggestedName, types: pickerTypes(types)}
+        if (isDefined(window.showSaveFilePicker)) {
+            const handle = await window.showSaveFilePicker(options)
+            const writable = await handle.createWritable()
+            await writable.write(buffer)
+            await writable.close()
+            return handle.name
+        }
+        const approved = await RuntimeNotifier.approve({
+            headline: "Save File", message: `Save '${suggestedName ?? "Unknown"}'?`, approveText: "Save"
+        })
+        return approved ? Files.save(buffer, options) : Promise.reject(Errors.AbortError)
+    }
 
     export const useSample = ({boxGraph}: Project, sample: Sample): string => {
         const uuid = UUID.parse(sample.uuid)

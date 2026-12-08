@@ -1,14 +1,9 @@
-import {existsSync, mkdirSync, readdirSync, readFileSync} from "node:fs"
+import {existsSync, mkdirSync} from "node:fs"
 import * as path from "node:path"
-import {fileURLToPath} from "node:url"
 import {build} from "esbuild"
+import {panic} from "../../../lib/std/src/lang"
 import {PluginScriptModules} from "../../adapters/src/plugins/PluginScriptContext"
-
-const root = path.dirname(fileURLToPath(import.meta.url))
-const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
-const DIST = path.resolve(root, "../dist/plugins")
-
-type Manifest = { readonly id: string, readonly key: string, readonly script?: string, readonly migrate?: string }
+import {Catalogue} from "./catalogue"
 
 // a module a plugin ships besides its editor: the manifest entry naming it, its source folder and file suffix
 type Kind = { readonly entry: "script" | "migrate", readonly folder: string, readonly suffix: string }
@@ -18,19 +13,13 @@ const MigrateKind: Kind = {entry: "migrate", folder: "migrate", suffix: "Migrate
 
 // <folder>/<Key><Suffix>.ts becomes <outDir>/<id>/<file>, shared libraries stay imports the host fills
 const buildModules = async (kind: Kind, outDir: string, stockDevices: string): Promise<ReadonlyArray<string>> => {
-    const plugins: ReadonlyArray<{ folder: string, manifest: Manifest, file: string }> = readdirSync(stockDevices)
-        .map(crate => path.join(stockDevices, crate))
-        .filter(folder => existsSync(path.join(folder, "plugin.json")))
-        .flatMap(folder => {
-            const manifest: Manifest = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"))
-            const file = manifest[kind.entry]
-            return typeof file === "string" ? [{folder, manifest, file}] : []
-        })
+    const plugins = Catalogue.entries(stockDevices).filter(({manifest}) => typeof manifest[kind.entry] === "string")
     const written: Array<string> = []
-    for (const {folder, manifest, file} of plugins) {
-        const entry = path.join(folder, kind.folder, `${manifest.key}${kind.suffix}.ts`)
-        if (!existsSync(entry)) {throw new Error(`${manifest.id}: no ${kind.entry} source ${entry}`)}
-        const outfile = path.join(outDir, manifest.id, file)
+    for (const plugin of plugins) {
+        const id = Catalogue.textOf(plugin, "id")
+        const entry = path.join(plugin.folder, kind.folder, `${Catalogue.textOf(plugin, "key")}${kind.suffix}.ts`)
+        if (!existsSync(entry)) {return panic(`${id}: no ${kind.entry} source ${entry}`)}
+        const outfile = path.join(outDir, id, Catalogue.textOf(plugin, kind.entry))
         mkdirSync(path.dirname(outfile), {recursive: true})
         await build({
             entryPoints: [entry], outfile, bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true,
@@ -42,9 +31,11 @@ const buildModules = async (kind: Kind, outDir: string, stockDevices: string): P
 }
 
 // script/<Key>Script.ts into script.js, the plugin's script module
-export const buildScriptModules = (outDir: string = DIST, stockDevices: string = STOCK_DEVICES): Promise<ReadonlyArray<string>> =>
+export const buildScriptModules = (outDir: string = Catalogue.PLUGINS,
+                                   stockDevices: string = Catalogue.STOCK_DEVICES): Promise<ReadonlyArray<string>> =>
     buildModules(ScriptKind, outDir, stockDevices)
 
 // migrate/<Key>Migrate.ts into migrate.js, the plugin's migrations
-export const buildMigrations = (outDir: string = DIST, stockDevices: string = STOCK_DEVICES): Promise<ReadonlyArray<string>> =>
+export const buildMigrations = (outDir: string = Catalogue.PLUGINS,
+                                stockDevices: string = Catalogue.STOCK_DEVICES): Promise<ReadonlyArray<string>> =>
     buildModules(MigrateKind, outDir, stockDevices)

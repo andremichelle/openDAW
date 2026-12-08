@@ -38,6 +38,7 @@ import {MIDIReceiver} from "./midi"
 import {MixdownSection} from "./MixdownSection"
 import {PluginPackages} from "./plugins/PluginPackages"
 import {RenderQuantum} from "./RenderQuantum"
+import {NamWasm} from "./NamWasm"
 
 // The engine worker every offline render runs in: the wasm engine, installed by `WasmEngine.install`.
 // studio-core cannot import studio-core-wasm (that package depends on THIS one), so the url + artifact
@@ -109,11 +110,7 @@ export class OfflineEngineRenderer {
                     }
                 })
             }),
-            fetchNamWasm: async (): Promise<ArrayBuffer> => {
-                const url = new URL("@opendaw/nam-wasm/nam.wasm", import.meta.url)
-                const response = await fetch(url)
-                return response.arrayBuffer()
-            },
+            fetchNamWasm: (): Promise<ArrayBuffer> => NamWasm.fetchBytes(),
             fetchWclapBundle: (url: string): Promise<WclapBundle> => WclapBundles.fetch(url),
             wclapSend: (): void => {},
             wclapState: (): void => {},

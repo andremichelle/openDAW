@@ -10,7 +10,6 @@ import {TunerRange, TunerTiming, TunerViewState} from "./TunerViewState"
 
 const className = Html.adoptStyleSheet(css, "TunerEditor")
 
-// Tuner's controls area: view, display or range, readout and reference above the meter or the pitch history
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, theme, project, edit} = context
     const factory = DefaultFactory.of(context)

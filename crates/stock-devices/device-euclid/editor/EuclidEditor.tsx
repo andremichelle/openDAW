@@ -1,5 +1,5 @@
 import css from "./EuclidEditor.sass?inline"
-import {Arrays, Exec, int, isDefined, Mulberry32, Notifier, Option, Optional, Subscription, Terminator} from "@opendaw/lib-std"
+import {Arrays, Exec, Func, int, isDefined, Mulberry32, Notifier, Option, Procedure, Provider, Subscription, Terminator} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
@@ -27,7 +27,6 @@ type Tracked = {
     readonly audible: boolean
 }
 
-// Euclid's controls area: the pattern tiles, the circle of the selected lane, the lanes and the selected lane's rhythm
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, box, parameters, fields, ui, theme, project, boxes, clipboard, shortcuts, edit, mark} = context
     const factory = DefaultFactory.of(context)
@@ -65,18 +64,23 @@ export default (context: PluginEditorContext): HTMLElement => {
     const observe = (observer: Exec): Subscription => changed.subscribe(observer)
     const schedule = lifecycle.own(deferNextFrame(() => changed.notify()))
     lifecycle.own(project.subscribeToUpdates(() => changed.notify()))
-    let selected: int = 0
-    let edited: int = Math.max(0, pattern.getValue())
+    const state: {
+        selected: int, edited: int, rowElements: ReadonlyArray<HTMLElement>, reveal: boolean, rowDots: ReadonlyArray<HTMLElement>
+        rendering: string, tracked: ReadonlyArray<Tracked>, dragging: Option<int>, moved: boolean, playing: int
+    } = {
+        selected: 0, edited: Math.max(0, pattern.getValue()), rowElements: [], reveal: false, rowDots: [], rendering: "",
+        tracked: [], dragging: Option.None, moved: false, playing: -1
+    }
     lifecycle.own(fields.number("pattern").subscribe(owner => {
-        if (owner.getValue() >= 0) {edited = owner.getValue()}
+        if (owner.getValue() >= 0) {state.edited = owner.getValue()}
         schedule.request()
     }))
     const lanes = (): ReadonlyArray<PluginEditorContext.Box> => boxes.collect(lanesField)
     const lane = (): Option<PluginEditorContext.Box> => {
         const all = lanes()
-        return Option.wrap(all[Math.min(selected, all.length - 1)])
+        return Option.wrap(all[Math.min(state.selected, all.length - 1)])
     }
-    const rhythm = (): Option<Rhythm> => lane().map(each => rhythmOf(each, edited))
+    const rhythm = (): Option<Rhythm> => lane().map(each => rhythmOf(each, state.edited))
     const reported = {active: pattern.getValue(), waiting: Euclid.NoPattern, fresh: false}
     const reporting = (): boolean => project.isPlaying.getValue() && reported.fresh
     const playingPattern = (): int => reporting() ? reported.active : pattern.getValue()
@@ -94,31 +98,30 @@ export default (context: PluginEditorContext): HTMLElement => {
     const at = (column: int, row: int): Array<string> => [`column-${column}`, `row-${row}`]
     const parameter = (caption: string, field: PluginEditorContext.Parameter<number>, area: string): HTMLElement =>
         control(caption, factory.parameterLabel(field), area)
-    const numberIn = (text: string): Optional<number> => {
+    const numberIn = (text: string): Option<number> => {
         const match = /-?\d+(?:[.,]\d+)?/.exec(text)
-        return isDefined(match) ? parseFloat(match[0].replace(",", ".")) : undefined
+        return isDefined(match) ? Option.wrap(parseFloat(match[0].replace(",", "."))) : Option.None
     }
-    const value = (min: number, max: number, step: number, print: (value: number) => readonly [string, string],
-                   get: () => number, set: (value: number) => void, parse = numberIn): HTMLElement =>
-        factory.valueLabel({min, max, step, print, parse, get, set, available: () => lane().nonEmpty()}, observe)
+    const value = (min: number, max: number, step: number, print: Func<number, readonly [string, string]>,
+                   get: Provider<number>, set: Procedure<number>, parse: Func<string, Option<number>> = numberIn): HTMLElement =>
+        factory.valueLabel({
+            min, max, step, print, parse: text => parse(text).unwrapOrUndefined(), get, set, available: () => lane().nonEmpty()
+        }, observe)
     const integer = (value: number): readonly [string, string] => [String(Math.round(value)), ""]
     const percent = (value: number): readonly [string, string] => [String(Math.round(value * 100)), "%"]
-    const fromPercent = (text: string): Optional<number> => {
-        const parsed = numberIn(text)
-        return isDefined(parsed) ? parsed / 100 : undefined
-    }
-    const rhythmValue = (pick: (rhythm: Rhythm) => NumberField, min: int, max: int): HTMLElement =>
+    const fromPercent = (text: string): Option<number> => numberIn(text).map(parsed => parsed / 100)
+    const rhythmValue = (pick: Func<Rhythm, NumberField>, min: int, max: int): HTMLElement =>
         value(min, max, 1, integer, () => rhythm().mapOr(each => pick(each).getValue(), 0),
             next => rhythm().ifSome(each => pick(each).setValue(Math.round(next))))
-    const laneValue = (pick: (lane: Lane) => NumberField, min: number): HTMLElement =>
+    const laneValue = (pick: Func<Lane, NumberField>, min: number): HTMLElement =>
         value(min, 1, 0.01, percent, () => lane().mapOr(each => pick(laneOf(each)).getValue(), 0),
             next => lane().ifSome(each => pick(laneOf(each)).setValue(next)), fromPercent)
-    const choice = (names: ReadonlyArray<string>, field: () => Option<NumberField>): HTMLElement =>
+    const choice = (names: ReadonlyArray<string>, field: Provider<Option<NumberField>>): HTMLElement =>
         factory.choiceLabel({
             names, get: () => field().mapOr(each => each.getValue(), 0),
             set: index => field().ifSome(each => each.setValue(index)),
             available: () => lane().nonEmpty()
-        }, observe)
+        }, observe, {unavailable: "Select a lane first"})
     const noteMenu = (): HTMLElement => {
         const noteEntry = (note: int): PluginEditorContext.MenuEntry => ({
             label: project.noteName(note).mapOr(name => `${MidiKeys.toFullString(note)}  ${name}`, MidiKeys.toFullString(note)),
@@ -164,35 +167,28 @@ export default (context: PluginEditorContext): HTMLElement => {
     }
     const list: HTMLElement = <div className="lanes"/>
     const rows = lifecycle.own(new Terminator())
-    let rowElements: ReadonlyArray<HTMLElement> = []
-    let reveal = false
-    let rowDots: ReadonlyArray<HTMLElement> = []
-    let rendering: string = ""
-    let tracked: ReadonlyArray<Tracked> = []
-    let dragging: Option<int> = Option.None
-    let moved: boolean = false
     const track = (): void => {
         const all = lanes()
         const playing = Math.max(0, playingPattern())
         const audible = audibleIn(all, playing)
-        tracked = all.map((each, index) => ({
-            lane: each, dot: rowDots[index], steps: stepsOf(each, playing),
+        state.tracked = all.map((each, index) => ({
+            lane: each, dot: state.rowDots[index], steps: stepsOf(each, playing),
             duration: stepDuration(rhythmOf(each, playing)), audible: audible(each)
         })).filter(entry => isDefined(entry.dot))
     }
     const renderList = (): void => {
         const all = lanes()
-        const audible = audibleIn(all, edited)
+        const audible = audibleIn(all, state.edited)
         const signature = all.map(each => [boxes.uuidOf(each), laneOf(each).note.getValue(),
-            project.noteName(laneOf(each).note.getValue()).unwrapOrElse(""), rhythmOf(each, edited).mute.getValue(),
-            rhythmOf(each, edited).solo.getValue(), audible(each)
-        ].join(":")).join("|") + `#${edited}`
-        const current = Math.min(selected, all.length - 1)
-        if (signature === rendering) {
-            rowElements.forEach((row, index) => row.classList.toggle("selected", index === current))
+            project.noteName(laneOf(each).note.getValue()).unwrapOrElse(""), rhythmOf(each, state.edited).mute.getValue(),
+            rhythmOf(each, state.edited).solo.getValue(), audible(each)
+        ].join(":")).join("|") + `#${state.edited}`
+        const current = Math.min(state.selected, all.length - 1)
+        if (signature === state.rendering) {
+            state.rowElements.forEach((row, index) => row.classList.toggle("selected", index === current))
             return
         }
-        rendering = signature
+        state.rendering = signature
         rows.terminate()
         const rendered = all.map((each, index) => {
             const toggle = (label: string, active: boolean, flip: Exec): HTMLElement => {
@@ -210,7 +206,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             }
             const dot: HTMLElement = <span className="dot"/>
             const note = laneOf(each).note.getValue()
-            const {mute, solo} = rhythmOf(each, edited)
+            const {mute, solo} = rhythmOf(each, state.edited)
             const row: HTMLElement = (
                 <div className={Html.buildClassList("lane", !audible(each) && "silent")} tabIndex={-1}>
                     <span className="note">{MidiKeys.toFullString(note)}</span>
@@ -222,10 +218,10 @@ export default (context: PluginEditorContext): HTMLElement => {
             )
             rows.ownAll(
                 Events.subscribe(row, "pointerdown", (event: PointerEvent) => {
-                    selected = index
+                    state.selected = index
                     row.focus()
                     if (Events.isPrimaryButton(event)) {
-                        dragging = Option.wrap(index)
+                        state.dragging = Option.wrap(index)
                         list.setPointerCapture(event.pointerId)
                     }
                     changed.notify()
@@ -241,29 +237,29 @@ export default (context: PluginEditorContext): HTMLElement => {
             )
             return [row, dot] as const
         })
-        rowElements = rendered.map(([row]) => row)
-        rowDots = rendered.map(([, dot]) => dot)
-        rowElements.forEach((row, index) => row.classList.toggle("selected", index === current))
-        list.replaceChildren(...rowElements)
-        if (reveal) {
-            reveal = false
-            rowElements[current]?.scrollIntoView({block: "nearest"})
+        state.rowElements = rendered.map(([row]) => row)
+        state.rowDots = rendered.map(([, dot]) => dot)
+        state.rowElements.forEach((row, index) => row.classList.toggle("selected", index === current))
+        list.replaceChildren(...state.rowElements)
+        if (state.reveal) {
+            state.reveal = false
+            state.rowElements[current]?.scrollIntoView({block: "nearest"})
         }
     }
     const endDrag = (): void => {
-        dragging = Option.None
-        if (moved) {mark()}
-        moved = false
+        state.dragging = Option.None
+        if (state.moved) {mark()}
+        state.moved = false
     }
     lifecycle.ownAll(
-        Events.subscribe(list, "pointermove", (event: PointerEvent) => dragging.ifSome(from => {
-            const above = rowElements.filter(row => row.getBoundingClientRect().top <= event.clientY).length
+        Events.subscribe(list, "pointermove", (event: PointerEvent) => state.dragging.ifSome(from => {
+            const above = state.rowElements.filter(row => row.getBoundingClientRect().top <= event.clientY).length
             const to = Math.max(0, Math.min(lanes().length - 1, above - 1))
             if (to === from) {return}
             edit(() => boxes.move(lanes()[from], to), false)
-            moved = true
-            selected = to
-            dragging = Option.wrap(to)
+            state.moved = true
+            state.selected = to
+            state.dragging = Option.wrap(to)
         })),
         Events.subscribe(list, "pointerup", endDrag),
         Events.subscribe(list, "pointercancel", endDrag),
@@ -275,7 +271,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         const random = new Mulberry32(next)
         const targets = all ? lanes() : lane().mapOr(each => [each], [])
         targets.forEach(each => {
-            const {steps, pulses, rotate, accents, accentRotate} = rhythmOf(each, edited)
+            const {steps, pulses, rotate, accents, accentRotate} = rhythmOf(each, state.edited)
             const count = random.nextElement([8, 12, 16, 16, 16, 24, 32])
             const hits = random.nextInt(1, Math.ceil(count * 0.75) + 1)
             steps.setValue(count)
@@ -296,32 +292,32 @@ export default (context: PluginEditorContext): HTMLElement => {
         const start = lane().mapOr(each => laneOf(each).note.getValue(), 60)
         const note = Arrays.create(index => (start + index) % 128, 128).find(candidate => !used.has(candidate)) ?? start
         boxes.append(Euclid.LaneBox, lanesField, created => laneOf(created).note.setValue(note))
-        selected = lanes().length - 1
-        reveal = true
+        state.selected = lanes().length - 1
+        state.reveal = true
     })}
     const deleteLane = (target: PluginEditorContext.Box): void => {
         const index = lanes().indexOf(target)
         if (index < 0) {return}
-        const focused = rowElements.some(row => row === document.activeElement)
+        const focused = state.rowElements.some(row => row === document.activeElement)
         edit(() => boxes.remove(target))
-        selected = Math.max(0, Math.min(index, lanes().length - 1))
+        state.selected = Math.max(0, Math.min(index, lanes().length - 1))
         changed.notify()
-        if (focused) {rowElements[selected]?.focus()}
+        if (focused) {state.rowElements[state.selected]?.focus()}
     }
     const laneValues = (target: PluginEditorContext.Box): ReadonlyArray<number> => {
-        const values = rhythmOf(target, edited)
+        const values = rhythmOf(target, state.edited)
         return Euclid.RhythmKeys.map(key => values[key].getValue())
     }
     const applyLane = (target: PluginEditorContext.Box, values: ReadonlyArray<number>): void => {
         if (!target.isAttached()) {return}
         mark()
         edit(() => {
-            const rhythm = rhythmOf(target, edited)
+            const rhythm = rhythmOf(target, state.edited)
             Euclid.RhythmKeys.forEach((key, index) => rhythm[key].setValue(values[index]))
         })
     }
     const focusedLane = (): Option<PluginEditorContext.Box> => {
-        const index = rowElements.findIndex(row => row === document.activeElement)
+        const index = state.rowElements.findIndex(row => row === document.activeElement)
         return index >= 0 ? Option.wrap(lanes()[index]) : Option.None
     }
     lifecycle.own(clipboard.install(list, EuclidClipboard.LaneType, EuclidClipboard.isLane, {
@@ -381,7 +377,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         lifecycle.ownAll(
             Events.subscribe(tile, "pointerdown", () => tile.focus()),
             Events.subscribe(tile, "click", () => {
-                if (!off) {edited = index}
+                if (!off) {state.edited = index}
                 edit(() => pattern.setValueAt(target, project.nextBar()))
             })
         )
@@ -428,28 +424,27 @@ export default (context: PluginEditorContext): HTMLElement => {
             const target = index === Euclid.Patterns ? Euclid.Off : index
             tile.classList.toggle("active", active === target)
             tile.classList.toggle("fired", waiting === target)
-            tile.classList.toggle("edited", target === edited && active !== target)
+            tile.classList.toggle("edited", target === state.edited && active !== target)
         })
     }
-    let playing: int = -1
     const display = factory.canvas(({context: graphics, width, height}) => {
         graphics.clearRect(0, 0, width, height)
         lane().ifSome(each => {
-            const rhythm = rhythmOf(each, edited)
+            const rhythm = rhythmOf(each, state.edited)
             EuclidCircle.paint(graphics, width, height, theme, {
-                steps: stepsOf(each, edited), repeats: rhythm.repeats.getValue(), fade: rhythm.fade.getValue(), playing,
+                steps: stepsOf(each, state.edited), repeats: rhythm.repeats.getValue(), fade: rhythm.fade.getValue(), playing: state.playing,
                 caption: `${rhythm.pulses.getValue()}/${rhythm.steps.getValue()}`, rate: Euclid.Values[rhythm.rate.getValue()] ?? ""
             })
         })
     })
     const updatePlayhead = (): void => {
-        const shown = lane().flatMap(each => Option.wrap(tracked.find(entry => entry.lane === each)))
-        const step = edited === playingPattern() ? shown.mapOr(stepOf, -1) : -1
-        if (step !== playing) {
-            playing = step
+        const shown = lane().flatMap(each => Option.wrap(state.tracked.find(entry => entry.lane === each)))
+        const step = state.edited === playingPattern() ? shown.mapOr(stepOf, -1) : -1
+        if (step !== state.playing) {
+            state.playing = step
             display.update()
         }
-        tracked.forEach(entry => entry.dot.classList.toggle("on", sounding(entry)))
+        state.tracked.forEach(entry => entry.dot.classList.toggle("on", sounding(entry)))
     }
     lifecycle.own(project.position.subscribe(updatePlayhead))
     lifecycle.own(observe(() => {
@@ -465,7 +460,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             {tiles}
             {parameter("Length", length, "length")}
             {parameter("Rate", rate, "rate")}
-            {control("Groove", factory.grooveMenu(() => grooveOf(edited), observe), "groove")}
+            {control("Groove", factory.grooveMenu(() => grooveOf(state.edited), observe), "groove")}
             <header>{display.element}</header>
             {head("LANES", "lanes")}
             <div className="lanes-area">

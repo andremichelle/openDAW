@@ -1,6 +1,6 @@
 import {
-    ControlSource, ControlSourceListener, Notifier, Observer, Option, Optional, StringMapping, StringResult, Subscription, unitValue, ValueMapping,
-    clamp, isDefined
+    ControlSource, ControlSourceListener, Notifier, Observer, Option, Optional, Procedure, StringMapping, StringResult, Subscription, unitValue,
+    ValueMapping, clamp, isDefined
 } from "@opendaw/lib-std"
 import {PointerTypes, PrimitiveField} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -12,7 +12,7 @@ type Construct<T extends number | boolean> = {
     readonly stringMapping: StringMapping<T>
     readonly name: string
     readonly anchor: Optional<unitValue>
-    readonly notePosition: (key: string, position: number) => void
+    readonly notePosition: Procedure<number>
 }
 
 // A parameter of the device in a frame: its value in the replica, its controlled value and sources sent by the studio
@@ -25,7 +25,7 @@ export class FrameParameter<T extends number | boolean> implements PluginEditorC
     readonly #field: PrimitiveField<T, PointerTypes>
     readonly #notifier: Notifier<FrameParameter<T>>
     readonly #sourceNotifier: Notifier<ReadonlyArray<ControlSource>>
-    readonly #notePosition: (key: string, position: number) => void
+    readonly #notePosition: Procedure<number>
     readonly #controlled: { value: Optional<unitValue>, sources: ReadonlyArray<ControlSource> }
 
     constructor({field, valueMapping, stringMapping, name, anchor, notePosition}: Construct<T>) {
@@ -79,7 +79,7 @@ export class FrameParameter<T extends number | boolean> implements PluginEditorC
     setValueAt(value: T, position: Option<number>): void {
         if (value === this.getValue()) {return}
         this.#field.setValue(value)
-        position.ifSome(at => this.#notePosition(this.key, at))
+        position.ifSome(at => this.#notePosition(at))
     }
     getUnitValue(): unitValue {return this.valueMapping.x(this.getValue())}
     setUnitValue(value: unitValue): void {this.setValue(this.valueMapping.y(value))}

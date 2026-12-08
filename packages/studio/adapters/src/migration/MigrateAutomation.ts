@@ -51,15 +51,23 @@ const copyCollection = (boxGraph: BoxGraph<BoxIO.TypeMap>, source: ValueEventCol
     return copy
 }
 
+const ownersOf = (target: Field): Array<Owner> => target.pointerHub.incoming()
+    .map(pointer => asTrack(pointer.box))
+    .filter(isDefined)
+    .flatMap(track => [...track.regions.pointerHub.incoming(), ...track.clips.pointerHub.incoming()])
+    .map(pointer => asOwner(pointer.box))
+    .filter(isDefined)
+
+// the unit values of the automation events aimed at `target`, those migrateAutomation maps
+export const automationValues = (target: Field): Array<number> => Array.from(new Set(ownersOf(target)
+    .map(owner => owner.events.targetVertex.mapOr(vertex => asCollection(vertex.box), undefined))
+    .filter(isDefined)))
+    .flatMap(collection => eventsOf(collection).map(event => event.value.getValue()))
+
 // Must run inside a transaction. Collections shared with other targets are copied before rewriting.
 export const migrateAutomation = (boxGraph: BoxGraph<BoxIO.TypeMap>, target: Field,
                                                      map: (unit: number) => number): void => {
-    const owners: Array<Owner> = target.pointerHub.incoming()
-        .map(pointer => asTrack(pointer.box))
-        .filter(isDefined)
-        .flatMap(track => [...track.regions.pointerHub.incoming(), ...track.clips.pointerHub.incoming()])
-        .map(pointer => asOwner(pointer.box))
-        .filter(isDefined)
+    const owners: Array<Owner> = ownersOf(target)
     const done = new Set<ValueEventCollectionBox>()
     for (const owner of owners) {
         const collection = owner.events.targetVertex.mapOr(vertex => asCollection(vertex.box), undefined)

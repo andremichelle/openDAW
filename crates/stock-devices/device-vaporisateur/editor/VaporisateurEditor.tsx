@@ -14,7 +14,6 @@ const Waveforms: ReadonlyArray<PluginEditorContext.Choice> = [
     {value: 2, label: "Sawtooth", icon: "Sawtooth"}, {value: 3, label: "Square", icon: "Square"}
 ]
 
-// Vaporisateur's controls area: play mode and unison, the oscillators and noise, filter, LFO and envelope
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui, project, theme} = context
     const factory = DefaultFactory.of(context)
@@ -55,7 +54,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         ]
     }
     const noiseView = (): ReadonlyArray<HTMLElement> => [
-        <header>{display(painting => Displays.waveform(painting, theme, x => Displays.smoothNoise(x, 32))).element}</header>,
+        <header>{display(painting => Displays.waveform(painting, theme, phase => Displays.smoothNoise(phase, 32))).element}</header>,
         oscillatorSelector(),
         <div>{label(number("noise.attack"))}</div>,
         <div>{label(number("noise.hold"))}</div>,

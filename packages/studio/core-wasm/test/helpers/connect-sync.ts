@@ -12,7 +12,7 @@ import {Communicator, Messenger} from "@opendaw/lib-runtime"
 import {SchemaRegistry, SyncSource, Synchronization, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {serializeUpdateTasks} from "../../src/sync/serialize-update-tasks"
-import {registerBoxSchema} from "../../src/device-linker"
+import {isPlaceholderSchema, registerBoxSchema} from "../../src/device-linker"
 
 export type EngineSync = {
     // Drain every shipped transaction into the engine and assert the engine checksum equals the source's.
@@ -25,6 +25,7 @@ type SyncEngine = {
     checksum_ptr(): number
     apply_updates(len: number): number
     box_schema_register(len: number): number
+    box_placeholder_register(len: number): number
 }
 
 let channelCounter = 0
@@ -51,7 +52,7 @@ export const connectSyncToEngine = (engine: SyncEngine, memory: WebAssembly.Memo
         }
     }
     // as the studio: every schema the engine does not build in (plugin boxes) reaches it before the first box
-    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema, isPlaceholderSchema(schema)))
     const a = new BroadcastChannel(channelName)
     const b = new BroadcastChannel(channelName)
     Communicator.executor<Synchronization<BoxIO.TypeMap>>(Messenger.for(b), target)

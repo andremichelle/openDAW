@@ -11,13 +11,11 @@ export namespace ChordKeysKeyboard {
         const whiteWidth = width / (octaves * 7)
         const whites: Array<KeyRect> = []
         const blacks: Array<KeyRect> = []
-        let index = 0
         for (let pitch = low; pitch < low + octaves * 12; pitch++) {
             if (MidiKeys.isBlackKey(pitch)) {
-                blacks.push({pitch, x: index * whiteWidth - whiteWidth * 0.3, y: 0, w: whiteWidth * 0.6, h: height * 0.6})
+                blacks.push({pitch, x: whites.length * whiteWidth - whiteWidth * 0.3, y: 0, w: whiteWidth * 0.6, h: height * 0.6})
             } else {
-                whites.push({pitch, x: index * whiteWidth, y: 0, w: whiteWidth, h: height})
-                index++
+                whites.push({pitch, x: whites.length * whiteWidth, y: 0, w: whiteWidth, h: height})
             }
         }
         context.clearRect(0, 0, width, height)

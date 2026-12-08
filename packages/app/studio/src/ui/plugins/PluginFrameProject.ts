@@ -50,6 +50,11 @@ export class PluginFrameProject implements Terminable {
     static readonly #MAX_NOTES = 1 << 16
     static readonly #MAX_AUDITIONS = 128
     static readonly #MAX_TEXT = 4096
+    static readonly #MAX_WORKERS = 4
+    static readonly #MAX_CALLS = 64
+    static readonly #MAX_RESULT_BYTES = 1 << 26
+    static readonly #MAX_FILE_BYTES = 1 << 28
+    static readonly #MAX_NAME = 256
 
     readonly #service: StudioService
     readonly #adapter: PluginDeviceAdapter
@@ -73,6 +78,7 @@ export class PluginFrameProject implements Terminable {
     readonly #namModels: PluginFrameNamModels
     readonly #grooveEditors: PluginFrameGrooveEditors
     readonly #last: { unit: string, grooves: string, sidechains: string, clipboard: Optional<ClipboardEntry> }
+    readonly #selects: { open: int }
 
     constructor({service, adapter, box, send, members}: Construct) {
         this.#service = service
@@ -97,6 +103,7 @@ export class PluginFrameProject implements Terminable {
         this.#grooveEditors = new PluginFrameGrooveEditors(service, send,
             key => Option.wrap(this.#groovePointers().find(pointer => pointer.address.toString() === key)))
         this.#last = {unit: "", grooves: "", sidechains: "", clipboard: undefined}
+        this.#selects = {open: 0}
         const {project} = service
         const {engine, timelineBox, timelineBoxAdapter: {keyTrack, chordTrack}, boxGraph} = project
         const transport = (): void => send({
@@ -252,7 +259,7 @@ export class PluginFrameProject implements Terminable {
                 if (!Array.isArray(path) || path.length > 8 || !path.every(name => typeof name === "string")) {return true}
                 if (this.#libraries.size >= 16) {return true}
                 // only openDAW's own plugins may browse the sample library
-                if (!PluginCatalogue.stock.some(manifest => manifest.boxType === this.#box.name)) {
+                if (!this.#isStock()) {
                     this.#send({type: "library", key, path: path.join("/"), entries: [{label: "Not available", selectable: false}]})
                     return true
                 }
@@ -352,6 +359,9 @@ export class PluginFrameProject implements Terminable {
 
     terminate(): void {this.#terminator.terminate()}
 
+    // the select dialogs open
+    get modals(): int {return this.#selects.open}
+
     // whether the frame may refer the sidechain pointer at `pointer` to `target`: one of the sources the studio offers
     offers(pointer: Address, target: Address): boolean {
         const deviceHost = this.#adapter.deviceHost()
@@ -368,7 +378,7 @@ export class PluginFrameProject implements Terminable {
             type: "unit",
             noteNames: Array.from({length: 128}, (_, note) => PluginProjectQueries.noteName(unit, note).unwrapOrUndefined()),
             hasNotesTrack: PluginProjectQueries.hasNotesTrack(unit),
-            selectedNotes: PluginProjectQueries.selectedNotes(this.#service.project).unwrapOrUndefined(),
+            selectedNotes: PluginProjectQueries.selectedNotes(this.#service.project, this.#isStock() ? undefined : unit).unwrapOrUndefined(),
             automated: this.#parameters().filter(parameter => PluginProjectQueries.isAutomated(unit, parameter))
                 .map(parameter => FrameProtocol.keyOf(parameter.field.address.fieldKeys)),
             padKey: PluginProjectQueries.padKey(this.#adapter.deviceHost()).unwrapOrUndefined()
@@ -408,7 +418,7 @@ export class PluginFrameProject implements Terminable {
     #sampleDrop({id, files}: Extract<FrameProtocol.FrameMessage, { type: "sample-drop" }>): void {
         const answer = (samples: ReadonlyArray<Sample>): void => this.#send({type: "drop-samples", id, samples})
         if (Array.isArray(files) && files.length > 0) {
-            if (!files.every(file => file instanceof File)) {return answer([])}
+            if (!this.#isFiles(files)) {return answer([])}
             PluginServices.create(this.#service).importFiles(files.slice(0, 256)).then(answer, (reason: unknown) => {
                 answer([])
                 throw reason
@@ -437,7 +447,7 @@ export class PluginFrameProject implements Terminable {
                     return selector.replaceSample(Option.None)
                 case "drop":
                     if (Array.isArray(files) && files.length > 0) {
-                        if (files.every(file => file instanceof File)) {selector.dropFiles(files.slice(0, 256))}
+                        if (this.#isFiles(files)) {selector.dropFiles(files.slice(0, 256))}
                         return
                     }
                     return this.#drag.last.ifSome(data => {if (data.type === "sample") {selector.newSample(data.sample)}})
@@ -475,7 +485,9 @@ export class PluginFrameProject implements Terminable {
         }
         const {data, suggestedName} = message
         if (!(data instanceof ArrayBuffer)) {return fail("No file")}
-        services.saveFile(data, {suggestedName: typeof suggestedName === "string" ? suggestedName.slice(0, 256) : undefined, types})
+        if (data.byteLength > PluginFrameProject.#MAX_FILE_BYTES) {return fail("The file is too large")}
+        const suggested = typeof suggestedName === "string" ? suggestedName.slice(0, PluginFrameProject.#MAX_NAME) : undefined
+        PluginServices.saveFromFrame(data, {suggestedName: suggested, types})
             .then(name => this.#send({type: "files-result", id, files: [], name, error: undefined, aborted: false}), fail)
     }
 
@@ -491,7 +503,8 @@ export class PluginFrameProject implements Terminable {
         switch (message.type) {
             case "worker-start": {
                 const {worker, file} = message
-                if (!Number.isInteger(worker) || typeof file !== "string" || this.#workers.has(worker)) {return}
+                if (!Number.isInteger(worker) || typeof file !== "string" || this.#workers.has(worker)
+                    || this.#workers.size >= PluginFrameProject.#MAX_WORKERS) {return}
                 const started = tryCatch(() => EditorWorkers.start(this.#box.name, file.slice(0, 256)))
                 this.#workers.set(worker, started.status === "success" ? started.value
                     : {call: () => Promise.reject(started.error), terminate: EmptyExec})
@@ -503,12 +516,14 @@ export class PluginFrameProject implements Terminable {
                 const handle = this.#workers.get(worker)
                 if (!Number.isInteger(id) || this.#calls.has(id)) {return}
                 if (!isDefined(handle)) {return fail("No worker")}
-                if (typeof method !== "string" || !(input instanceof ArrayBuffer) || !Number.isInteger(maxResultBytes)) {
-                    return fail("Invalid call")
-                }
+                if (this.#calls.size >= PluginFrameProject.#MAX_CALLS) {return fail("Too many calls")}
+                if (typeof method !== "string" || !(input instanceof ArrayBuffer) || !Number.isInteger(maxResultBytes)
+                    || maxResultBytes < 0) {return fail("Invalid call")}
                 const controller = new AbortController()
                 this.#calls.set(id, controller)
-                handle.call(method, input, {maxResultBytes, signal: controller.signal})
+                handle.call(method, input, {
+                    maxResultBytes: Math.min(maxResultBytes, PluginFrameProject.#MAX_RESULT_BYTES), signal: controller.signal
+                })
                     .then(output => this.#send({type: "worker-result", id, output, error: undefined}),
                         reason => {if (!controller.signal.aborted) {fail(reason)}})
                     .finally(() => this.#calls.delete(id))
@@ -532,19 +547,24 @@ export class PluginFrameProject implements Terminable {
         switch (message.type) {
             case "import-sample":
                 if (typeof message.name !== "string" || !(message.data instanceof ArrayBuffer)) {return fail("No sample")}
-                return void services.importSample(message.name.slice(0, 256), message.data).then(sample => answer([sample]), fail)
+                if (message.data.byteLength > PluginFrameProject.#MAX_FILE_BYTES) {return fail("The sample is too large")}
+                return void services.importSample(message.name.slice(0, PluginFrameProject.#MAX_NAME), message.data)
+                    .then(sample => answer([sample]), fail)
             case "import-files": {
                 const {files} = message
-                if (!Array.isArray(files) || !files.every(file => file instanceof File)) {return fail("No files")}
+                if (!this.#isFiles(files)) {return fail("No files")}
                 return void services.importFiles(files.slice(0, 256)).then(answer, fail)
             }
             case "file-samples": {
                 const {folder, samples} = message
-                if (!Array.isArray(folder) || folder.length > 8 || !folder.every(name => typeof name === "string")
+                // only openDAW's own plugins may file samples in the library
+                if (!this.#isStock()) {return fail("Not available")}
+                if (!Array.isArray(folder) || folder.length > 8
+                    || !folder.every(name => typeof name === "string" && name.length <= PluginFrameProject.#MAX_NAME)
                     || !Array.isArray(samples)) {return fail("No folder")}
                 const parsed = samples.slice(0, 4096).flatMap(sample => {
                     const result = Sample.safeParse(sample)
-                    return result.success ? [result.data] : []
+                    return result.success && result.data.name.length <= PluginFrameProject.#MAX_NAME ? [result.data] : []
                 })
                 return void services.fileSamples(folder, parsed).then(() => answer([]), fail)
             }
@@ -582,11 +602,13 @@ export class PluginFrameProject implements Terminable {
     #select({id, headline, message, choices, okText}: Extract<FrameProtocol.FrameMessage, { type: "select" }>): void {
         if (!Array.isArray(choices)) {return this.#send({type: "select-result", id, index: undefined})}
         const text = (value: unknown): string => typeof value === "string" ? value.slice(0, 1024) : ""
+        this.#selects.open++
         Dialogs.select({
             headline: text(headline), message: text(message), okText: typeof okText === "string" ? text(okText) : undefined,
             choices: choices.slice(0, 256).map((choice, index) => ({text: text(choice), value: index}))
         }).then(choice => this.#send({type: "select-result", id, index: choice.unwrapOrUndefined()}),
             () => this.#send({type: "select-result", id, index: undefined}))
+            .finally(() => this.#selects.open--)
     }
 
     // a field of the plugin's boxes by its address
@@ -765,6 +787,12 @@ export class PluginFrameProject implements Terminable {
     }
 
     #typeOf(type: string): string {return PluginClipboard.typeOf(this.#box.name, type)}
+
+    #isStock(): boolean {return PluginCatalogue.stock.some(manifest => manifest.boxType === this.#box.name)}
+
+    #isFiles(files: unknown): files is ReadonlyArray<File> {
+        return Array.isArray(files) && files.every(file => file instanceof File && file.size <= PluginFrameProject.#MAX_FILE_BYTES)
+    }
 
     // the studio's clipboard entry, when it is of a watched type, so pastable answers at once
     #relayClipboard(): void {

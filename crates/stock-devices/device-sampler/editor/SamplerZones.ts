@@ -6,8 +6,7 @@ type Access = SamplerBoxes.Access
 type Zone = SamplerBoxes.Zone
 type Group = SamplerBoxes.Group
 
-// Creating, mapping and removing the sample zones of a Sampler. Everything edits boxes directly, the caller
-// wraps it in one modification.
+// creates, maps and removes the sample zones of a Sampler inside the caller's edit
 export namespace SamplerZones {
     export type Parsed = { readonly key: Optional<int>, readonly layer: Optional<int>, readonly robin: Optional<int> }
 
@@ -172,8 +171,7 @@ export namespace SamplerZones {
         && zone.velocityLow.getValue() === other.velocityLow.getValue()
         && zone.velocityHigh.getValue() === other.velocityHigh.getValue()
 
-    // Reads what a file name says about its sample. Notes are scientific pitch, C4 is key 60, as sample
-    // libraries write them. A dynamic is `pp` to `fff` or a numbered layer (`v3`, `vl3`), a round robin `rr2`.
+    // note (scientific pitch, C4 is key 60), dynamic (`pp` to `fff`, `v3`, `vl3`) and round robin (`rr2`) of a file name
     export const parseName = (name: string): Parsed => {
         const stem = name.replace(/\.[A-Za-z0-9]+$/, "")
         const note = /(?:^|[_\-\s.])([A-Ga-g])([#sb]?)(-?\d)(?=$|[_\-\s.])/.exec(stem)
@@ -191,8 +189,7 @@ export namespace SamplerZones {
         }
     }
 
-    // Maps zones from their file names: the note becomes root and key, dynamics become velocity layers, round
-    // robin numbers the sequence. Then the keys are spread, so no key between two samples stays empty.
+    // maps zones by their file names, then spreads the keys so no key between two samples stays empty
     export const mapByName = (access: Pick<Access, "fileName">, zones: ReadonlyArray<Zone>): void => {
         zones.forEach(zone => {
             const {key} = parseName(access.fileName(zone.file))

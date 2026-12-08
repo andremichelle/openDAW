@@ -1,6 +1,7 @@
 import {Arrays, isDefined} from "@opendaw/lib-std"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 export namespace DeviceTags {
     // the tags of the utilities, a plugin's tags are in its manifest
@@ -19,7 +20,8 @@ export namespace DeviceTags {
     }
 
     export const of = (deviceKey: string): ReadonlyArray<string> =>
-        PluginCatalogue.byKey(deviceKey).mapOr(({tags}) => tags, Utilities[deviceKey] ?? Arrays.empty())
+        PluginCatalogue.byKey(deviceKey).mapOr(({tags}) => tags, PluginCatalogue.added.find(({id}) => PluginInstalls.deviceKeyOf(id) === deviceKey)?.tags
+            ?? Utilities[deviceKey] ?? Arrays.empty())
 
     export type Tag = { readonly name: string, readonly variants: ReadonlyArray<string> }
 

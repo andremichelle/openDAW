@@ -17,7 +17,7 @@ export namespace DisplayPaint {
         return gradient
     }
 
-    export const initialize = (root: { style: { setProperty: (name: string, value: string) => void } }) => {
+    export const initialize = (root: HTMLElement) => {
         root.style.setProperty("--display-stroke", base.toString())
         root.style.setProperty("--display-fill", base.brightness(15).toString())
         root.style.setProperty("--display-grid", grid.toString())

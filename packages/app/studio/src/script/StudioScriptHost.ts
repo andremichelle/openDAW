@@ -3,7 +3,7 @@ import {RouteLocation} from "@opendaw/lib-jsx"
 import {Arrays, DefaultObservableValue, isDefined, Option, Optional, panic, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {MixdownOptions, PluginScriptRef, ScriptHost} from "@opendaw/studio-scripting"
-import {AudioContexts, OfflineEngineRenderer, PluginLoader, PluginPackages, Project} from "@opendaw/studio-core"
+import {AudioContexts, OfflineEngineRenderer, PluginLoader, PluginPackages, PluginSandbox, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
 import {PluginCatalogue, PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
@@ -97,14 +97,21 @@ export namespace StudioScriptHost {
                 Files.saveWithApproval({
                     buffer, headline: "Save File", suggestedName: fileName, types: acceptTypes(fileName, mimeType)
                 })
-        }, scriptWorkerUrl, script => pluginScripts(service, script))
+        }, scriptWorkerUrl, script => pluginScripts(service, script), Option.wrap(sandbox))
+    }
+
+    // a script that runs with the script module of a plugin from a file runs in a sandbox
+    const sandbox: ScriptHost.Sandbox = {
+        needs: ({boxType}) => PluginPackages.byBoxType(boxType).mapOr(({manifest: {id}}) => !PluginPackages.isStock(id), false),
+        open: () => import("@opendaw/studio-scripting/ScriptWorker.bundle.js?raw")
+            .then(({default: code}) => PluginSandbox.scriptWorker(code))
     }
 
     // the script modules a script runs with: the plugins whose key its text names and those in the open project
     const pluginScripts = (service: StudioService, script: string): ReadonlyArray<PluginScriptRef> => {
         const inProject = service.optProject.mapOr(project =>
             PluginLoader.idsOf(project.boxGraph.boxes().map(box => box.name)), [])
-        return PluginCatalogue.stock.flatMap(({id, key, boxType, script: module}): ReadonlyArray<PluginScriptRef> => {
+        return [...PluginCatalogue.stock, ...PluginCatalogue.added].flatMap(({id, key, boxType, script: module}): ReadonlyArray<PluginScriptRef> => {
             if (!isDefined(module)) {return []}
             const named = new RegExp(`["'\`]${key}["'\`]`).test(script)
             if (!named && !inProject.includes(id)) {return []}

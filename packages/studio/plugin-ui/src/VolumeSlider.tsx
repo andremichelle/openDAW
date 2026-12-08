@@ -5,7 +5,6 @@ import {
     EmptyExec,
     int,
     Lifecycle,
-    Nullable,
     Option,
     Observer,
     Subscription,
@@ -207,16 +206,16 @@ export const VolumeSlider = ({lifecycle, editing, parameter, markers = DefaultVo
             return (enabled) => {
                 terminator.terminate()
                 if (!enabled) {return}
-                let value: Nullable<unitValue> = null
+                const wheel: { value: Option<unitValue> } = {value: Option.None}
                 const debounceApprove = Runtime.debounce(() => {
-                    value = null
+                    wheel.value = Option.None
                     editing.mark()
                 })
                 terminator.own(Events.subscribe(wrapper, "wheel", event => {
                     const ratio = 0.005
-                    value ??= parameter.getUnitValue()
-                    value = clampUnit(value - Math.sign(event.deltaY) * ratio)
-                    editing.modify(() => parameter.setUnitValue(value!), false)
+                    const value = clampUnit(wheel.value.unwrapOrElse(() => parameter.getUnitValue()) - Math.sign(event.deltaY) * ratio)
+                    wheel.value = Option.wrap(value)
+                    editing.modify(() => parameter.setUnitValue(value), false)
                     debounceApprove()
                     event.preventDefault()
                     event.stopImmediatePropagation()

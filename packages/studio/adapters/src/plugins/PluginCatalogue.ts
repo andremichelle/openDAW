@@ -34,11 +34,39 @@ export namespace PluginCatalogue {
         source.wrap(text)
     }
 
+    const addedManifests: Array<PluginManifest> = []
+    const addedSources: Map<string, unknown> = new Map()
+
+    // the plugins installed from an .odplug that are no stock plugin, their schemas are registered
+    export const added: ReadonlyArray<PluginManifest> = addedManifests
+
+    // `source` is the manifest as written (pointer types by name), the one `PluginManifests.parse` read
+    export const add = (manifest: PluginManifest, source: unknown): void => {
+        addedSources.set(manifest.id, source)
+        const index = addedManifests.findIndex(({id}) => id === manifest.id)
+        if (index === -1) {addedManifests.push(manifest)} else {addedManifests[index] = manifest}
+    }
+
+    // the added plugins as JSON, for a scope of its own (a worker) to install with `installAdded`
+    export const addedJson = (): string => JSON.stringify(addedManifests.map(({id}) => addedSources.get(id)))
+
+    export const installAdded = (json: string): void => {
+        const list: unknown = JSON.parse(json)
+        if (!Array.isArray(list)) {return panic("The added plugins must be a list of manifests")}
+        list.forEach(source => {
+            const manifest = PluginManifests.parse(source)
+            ;[manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined).forEach(schema => SchemaRegistry.register(schema))
+            add(manifest, source)
+        })
+    }
+
     export const byKey = (key: string): Option<PluginManifest> =>
         Option.wrap(manifests.find(manifest => manifest.key === key))
 
+    // a stock plugin first, then an added one
     export const byBoxType = (boxType: string): Option<PluginManifest> =>
-        Option.wrap(manifests.find(manifest => manifest.boxType === boxType))
+        Option.wrap(manifests.find(manifest => manifest.boxType === boxType)
+            ?? addedManifests.find(manifest => manifest.boxType === boxType))
 
     const manifestOf = (key: string): PluginManifest => byKey(key).unwrap(isInstalled()
         ? `no stock plugin '${key}'` : `no plugin catalogue is served, '${key}' is unknown`)

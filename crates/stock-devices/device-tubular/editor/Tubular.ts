@@ -5,8 +5,7 @@ export namespace Tubular {
     export const Detunes = Array.from({length: 15}, (_, index) => index === 7 ? "0" : index > 7 ? `+${index - 7}` : String(index - 7))
     export const LfoWaves = ["Triangle", "Saw Down", "Saw Up", "Square", "Sine", "S&H"]
     export const Switch = ["Off", "On"]
-    // The 32 algorithms as msfa bus flags per operator in SYSEX order (OP6 first): bits 0-1 out bus (0 =
-    // output), bit 2 add to bus, bits 4-5 in bus, bits 6-7 feedback. Mirrors `ALGORITHMS` in fm.rs.
+    // msfa bus flags per operator, OP6 first: out bus 0-1, add 2, in bus 4-5, feedback 6-7 (`ALGORITHMS` in fm.rs)
     const ALGORITHMS: ReadonlyArray<ReadonlyArray<number>> = [
         [0xc1, 0x11, 0x11, 0x14, 0x01, 0x14], [0x01, 0x11, 0x11, 0x14, 0xc1, 0x14], [0xc1, 0x11, 0x14, 0x01, 0x11, 0x14],
         [0xc1, 0x11, 0x94, 0x01, 0x11, 0x14], [0xc1, 0x14, 0x01, 0x14, 0x01, 0x14], [0xc1, 0x94, 0x01, 0x14, 0x01, 0x14],
@@ -23,10 +22,7 @@ export namespace Tubular {
 
     export type OperatorRole = {carrier: boolean, targets: ReadonlyArray<number>, feedback: boolean}
 
-    // Each operator's role in `algorithm` (0-based), indexed by PANEL operator (0 = OP1): what it modulates
-    // (panel numbers 1-6), whether it reaches the output, whether it feeds back into itself. Follows the
-    // engine's bus walk: an operator writing a bus replaces (or adds to) its content, a reader takes all
-    // current writers.
+    // each operator's role in `algorithm` by panel operator (0 = OP1), following the engine's bus walk
     export const roles = (algorithm: number): ReadonlyArray<OperatorRole> => {
         const flags = ALGORITHMS[Math.max(0, Math.min(31, algorithm))]
         const result: Array<{carrier: boolean, targets: Array<number>, feedback: boolean}> =
@@ -47,7 +43,7 @@ export namespace Tubular {
                 writers[outBus - 1] = [panel]
             }
         })
-        result.forEach(role => role.targets.sort((a, b) => a - b))
+        result.forEach(role => role.targets.sort((left, right) => left - right))
         return result
     }
 

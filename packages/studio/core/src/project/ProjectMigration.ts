@@ -138,6 +138,7 @@ export class ProjectMigration {
         boxGraph.boxes().filter((box): box is SchemaBox => box instanceof SchemaBox && box.name === "ZeitgeistDeviceBox")
             .forEach(box => migrateZeitgeistDeviceBox(boxGraph, box, grooveTarget, beforeGrooveList))
         // The loaded plugins upgrade their own older boxes (plans/opendaw-plugins.md, decision 16).
+        await PluginMigrations.prepare(boxGraph)
         PluginMigrations.migrate(boxGraph)
         // 3rd pass. Drop content tracks whose type no longer matches their unit's capture device (a MIDI
         // instrument swapped for a Tape leaves note tracks on an audio-capture unit, and vice versa) — they

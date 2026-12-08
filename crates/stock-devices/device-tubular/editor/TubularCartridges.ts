@@ -1,8 +1,7 @@
 import {isRecord, Option, panic} from "@opendaw/lib-std"
 import {Dx7Sysex, Dx7Voice} from "./Dx7Sysex"
 
-// The DX7 cartridges the studio serves (/tubular): the index lists each cartridge's name and credits, every .syx is
-// fetched and decoded once (37 × 4 KB), so the menus can build synchronously from `loaded`
+// the DX7 cartridges the studio serves (/tubular), fetched and decoded once so menus build from `loaded`
 export type TubularCartridge = {
     readonly name: string
     readonly file: string

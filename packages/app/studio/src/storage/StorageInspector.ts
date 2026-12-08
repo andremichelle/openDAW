@@ -12,8 +12,8 @@ export namespace StorageInspector {
         const worker = new Worker(new URL("./storage-worker.ts", import.meta.url), {type: "module"})
         const protocol = Communicator.sender<StorageInspectorProtocol>(Messenger.for(worker).channel("storage"),
             router => new class implements StorageInspectorProtocol {
-                scan(catalogue: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
-                    return router.dispatchAndReturn(this.scan, catalogue, walkProgress, scanProgress)
+                scan(catalogue: string, added: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
+                    return router.dispatchAndReturn(this.scan, catalogue, added, walkProgress, scanProgress)
                 }
                 scanSampleFormats(progress: Procedure<unitValue>): Promise<SampleFormats.Report> {
                     return router.dispatchAndReturn(this.scanSampleFormats, progress)
@@ -24,7 +24,8 @@ export namespace StorageInspector {
 
     export const scan = (walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> => {
         const catalogue = PluginCatalogue.json()
-        return run(protocol => protocol.scan(catalogue, walkProgress, scanProgress))
+        const added = PluginCatalogue.addedJson()
+        return run(protocol => protocol.scan(catalogue, added, walkProgress, scanProgress))
     }
 
     export const scanSampleFormats = (progress: Procedure<unitValue>): Promise<SampleFormats.Report> =>

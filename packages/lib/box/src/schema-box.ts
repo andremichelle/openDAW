@@ -7,6 +7,7 @@ import {
     Option,
     panic,
     Procedure,
+    Provider,
     safeExecute,
     Strings,
     Unhandled,
@@ -67,22 +68,23 @@ export class SchemaObjectField extends ObjectField<Fields> {
 }
 
 export namespace SchemaFields {
-    const ReservedNames = new Set(["constructor", "pointers", "name", "address"])
+    // the names a field cannot take, shared by SchemaValidation
+    export const ReservedNames: ReadonlySet<string> = new Set(["constructor", "pointers", "name", "address", "__proto__", "prototype"])
 
     // the class under construction, as Box and ObjectField build fields before a subclass can keep its schema
-    let pending: Nullable<ClassSchema<PointerTypes>> = null
+    const construction: { pending: Nullable<ClassSchema<PointerTypes>> } = {pending: null}
 
-    export const withClass = <T>(schema: ClassSchema<PointerTypes>, construct: () => T): T => {
-        const outer = pending
-        pending = schema
+    export const withClass = <T>(schema: ClassSchema<PointerTypes>, construct: Provider<T>): T => {
+        const outer = construction.pending
+        construction.pending = schema
         const result = construct()
-        pending = outer
+        construction.pending = outer
         return result
     }
 
     export const build = (parent: Vertex): Fields => {
-        const schema = pending ?? panic("A schema field record is built outside of its construction")
-        pending = null
+        const schema = construction.pending ?? panic("A schema field record is built outside of its construction")
+        construction.pending = null
         const fields: Record<FieldKey, Field> = {}
         Object.entries(schema.fields).forEach(([key, field]) => {
             const fieldKey: FieldKey = Number(key)
@@ -106,7 +108,8 @@ export namespace SchemaFields {
     export const byName = (fields: ReadonlyArray<Field>, name: string): Option<Field> =>
         Option.wrap(fields.find(field => field.fieldName === name))
 
-    const identifierOf = (name: string): string =>
+    // the name a field is addressed by, a hyphenated name camel cased
+    export const identifierOf = (name: string): string =>
         isValidIdentifier(name) ? name : asValidIdentifier(Strings.hyphenToCamelCase(name))
 
     // the same field factory calls the generated classes make, `construct` carries no pointer rules yet

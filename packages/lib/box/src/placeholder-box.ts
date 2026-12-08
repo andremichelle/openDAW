@@ -47,7 +47,7 @@ export class RawField extends Field<PointerTypes> {
 }
 
 // the record a placeholder's fields live in, handed over from initializeFields (it runs inside the Box constructor)
-let constructing: Nullable<Record<number, Field>> = null
+const construction: { record: Nullable<Record<number, Field>> } = {record: null}
 
 // every field but the known ones is kept raw and saves back byte identical, only known fields count in the checksum
 export class PlaceholderBox extends Box<PointerTypes, Fields> {
@@ -68,8 +68,8 @@ export class PlaceholderBox extends Box<PointerTypes, Fields> {
             resource: placeholder.schema.resource, ephemeral: placeholder.schema.ephemeral
         })
         this.#placeholder = placeholder
-        this.#record = constructing ?? panic("A placeholder record is missing")
-        constructing = null
+        this.#record = construction.record ?? panic("A placeholder record is missing")
+        construction.record = null
         this.#known = {...this.#record}
         // the kind's tags (device-type), camel cased as in the generated classes
         this.#tags = Object.freeze(Object.fromEntries(Object.entries(placeholder.schema.tags ?? {})
@@ -112,7 +112,7 @@ export class PlaceholderBox extends Box<PointerTypes, Fields> {
 
     protected initializeFields(): Fields {
         const record = SchemaFields.build(this)
-        constructing = record
+        construction.record = record
         return record
     }
 }

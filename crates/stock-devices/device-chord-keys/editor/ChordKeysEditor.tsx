@@ -13,7 +13,6 @@ const className = Html.adoptStyleSheet(css, "ChordKeysEditor")
 const Octaves: int = 3
 const Degrees: ReadonlyArray<int> = [1, 2, 3, 4, 5, 6, 7]
 
-// Chord Keys' controls area: root, scale, follow and voice leading, the sounding chord on a keyboard and the degrees
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui, theme, project, edit} = context
     const factory = DefaultFactory.of(context)

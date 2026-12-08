@@ -3,7 +3,7 @@ import headerCss from "./PluginFrameHeader.sass?inline"
 import rootCss from "./PluginFrameRoot.sass?inline"
 import runtimeSource from "@opendaw/plugin-frame/runtime?raw"
 import {
-    Arrays, ControlSource, isRecord, EmptyExec, EmptyProcedure, Exec, int, isDefined, JSONValue, Lifecycle, Nullable, Option, Optional,
+    Arrays, ControlSource, isRecord, EmptyExec, EmptyProcedure, Exec, int, isDefined, JSONValue, Lifecycle, Option, Optional,
     Procedure, RuntimeNotifier, Terminable, Terminator, tryCatch, UUID
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
@@ -36,6 +36,7 @@ import {PluginEditorContexts} from "@/ui/plugins/PluginEditorContexts"
 import {IconLibrary} from "@/ui/IconLibrary"
 import {PluginWindows} from "@/ui/plugins/PluginWindows"
 import {PluginFrameEdits} from "@/ui/plugins/PluginFrameEdits"
+import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 
 const className = Html.adoptStyleSheet(css, "PluginFrames")
 const headerClassName = Html.adoptStyleSheet(headerCss, "PluginFrameHeader")
@@ -57,10 +58,16 @@ type View = FrameProtocol.View & {
     readonly buttons: Procedure<ReadonlyArray<{ readonly text: string, readonly primary: boolean, readonly action: Procedure<Exec> }>>
     readonly output: Procedure<JSONValue>
     readonly close: Exec
+    // an import's frame: the link once it is ready, then its end (an error, a reload or `import-done`)
+    readonly ready?: Procedure<Procedure<FrameProtocol.HostMessage>>
+    readonly done?: Procedure<{ readonly imported: boolean, readonly error: Optional<string> }>
 }
 
+type Link = Procedure<FrameProtocol.HostMessage>
 type Parameter = AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>
 type ContextRequest = Extract<FrameProtocol.FrameMessage, { type: "context-menu" }>
+type TextInputRequest = Extract<FrameProtocol.FrameMessage, { type: "text-input" }>
+type DialogRequest = Extract<FrameProtocol.FrameMessage, { type: "dialog" }>
 
 const isBooleanParameter = (parameter: Parameter): parameter is AutomatableParameterFieldAdapter<boolean> =>
     typeof parameter.getValue() === "boolean"
@@ -71,6 +78,25 @@ export namespace PluginFrames {
 
     const MAX_MENU_ENTRIES = 256
     const MAX_MENU_DEPTH = 8
+    const MAX_RELOADS = 3
+    const RELOAD_WINDOW_MS = 10_000
+    // how long a studio control the user operated for the frame (a menu entry, a dialog button) counts as its gesture
+    const GRANT_MS = 5_000
+
+    // a frame asks for these only right after the user operated it
+    const GESTURE_TYPES: ReadonlySet<string> = new Set([
+        "dialog", "window", "select", "text-input", "menu", "open-files", "save-file"
+    ])
+    // at most one of these is open per frame
+    const MODAL_TYPES: ReadonlySet<string> = new Set([
+        "dialog", "select", "notifier-info", "notifier-approve", "notifier-progress"
+    ])
+    // answers to a control the user operated in the studio for the frame
+    const GRANTING_TYPES: ReadonlySet<string> = new Set([
+        "menu-action", "dialog-button", "header-click", "text-input", "notifier-answer", "select-result", "files-result"
+    ])
+    // studio shortcuts a frame may trigger besides the plugin's own
+    const FORWARDED_SHORTCUTS = ["toggle-playback", "stop-playback", "project-undo", "project-redo"] as const
 
     const text = (value: unknown, max: int): string => typeof value === "string" ? value.slice(0, max) : ""
     const finite = (value: unknown): number => typeof value === "number" && Number.isFinite(value) ? value : 0
@@ -127,8 +153,6 @@ export namespace PluginFrames {
             visit(box)
             return found
         }
-        const isMember = (set: ReadonlySet<Box>, uuid: UUID.Bytes): boolean =>
-            Array.from(set).some(member => UUID.equals(member.address.uuid, uuid))
         const definitionOf = (id: string) => PluginShortcuts.of(box.name)
             .flatMap(definitions => Object.hasOwn(definitions, id) ? Option.wrap(definitions[id]) : Option.None)
         const frame: HTMLIFrameElement = (<iframe sandbox="allow-scripts"/>)
@@ -136,15 +160,23 @@ export namespace PluginFrames {
         const srcdoc = buildSrcdoc()
         const connection = lifecycle.own(new Terminator())
         const state: {
-            port: Nullable<MessagePort>, members: ReadonlySet<Box>, applying: boolean, expected: boolean, generation: number,
-            pending: boolean, touched: Map<string, Address>
-        } = {port: null, members: members(), applying: false, expected: true, generation: 0, pending: false, touched: new Map()}
-        const send = (message: FrameProtocol.HostMessage): void => state.port?.postMessage(message)
+            send: Link, members: ReadonlySet<Box>, applying: boolean, expected: boolean, generation: number, pending: boolean,
+            touched: Map<string, Address>, grantedAt: number, dialogs: int, inputs: int, reloads: Array<number>
+        } = {
+            send: EmptyProcedure, members: members(), applying: false, expected: true, generation: 0, pending: false,
+            touched: new Map(), grantedAt: -Infinity, dialogs: 0, inputs: 0, reloads: []
+        }
+        // the user operates the frame right now, or a control of the studio for it a moment ago
+        // an import runs because the user dropped or picked a soundfont, its frame asks while it runs
+        const gesture = (): boolean => view?.kind === "import" || (navigator.userActivation.isActive && (frame.ownerDocument.activeElement === frame
+            || frame.matches(":hover") || performance.now() - state.grantedAt < GRANT_MS))
         const shortcutOf = (id: string): Optional<ReadonlyArray<string>> =>
             definitionOf(id).mapOr(definition => definition.shortcut.format(), undefined)
         const menus = new Map<int, Menu>()
-        const overlay: { context: Option<ContextRequest>, project: Option<PluginFrameProject>, notifier: Option<PluginFrameNotifier> } =
-            {context: Option.None, project: Option.None, notifier: Option.None}
+        const overlay: {
+            context: Option<{ readonly request: ContextRequest, readonly send: Link }>, project: Option<PluginFrameProject>,
+            notifier: Option<PluginFrameNotifier>
+        } = {context: Option.None, project: Option.None, notifier: Option.None}
         const tooltips = {
             text: {text: "", clientX: 0, clientY: 0},
             value: {value: "", unit: "", clientX: 0, clientY: 0}
@@ -158,20 +190,20 @@ export namespace PluginFrames {
             return {...tooltips.value, clientX: left + tooltips.value.clientX, clientY: top + tooltips.value.clientY}
         }
         // a frame's menu entries as the studio's, an action sends its id back
-        const entriesOf = (id: int, list: unknown, depth: int): ReadonlyArray<PluginEditorContext.MenuEntry> =>
-            !Array.isArray(list) || depth > MAX_MENU_DEPTH ? []
-                : list.slice(0, MAX_MENU_ENTRIES).filter(isRecord).map(({label, checked, selectable, separatorBefore, shortcut, icon, header, children, action}) => ({
+        const entriesOf = (send: Link, id: int, list: unknown, depth: int): ReadonlyArray<PluginEditorContext.MenuEntry> =>
+            !Array.isArray(list) || depth > MAX_MENU_DEPTH ? [] : list.slice(0, MAX_MENU_ENTRIES).filter(isRecord)
+                .map(({label, checked, selectable, separatorBefore, shortcut, icon, header, children, action}) => ({
                     label: text(label, 256), checked: checked === true, selectable: selectable !== false,
                     separatorBefore: separatorBefore === true, shortcut: typeof shortcut === "string" ? shortcut : undefined,
                     icon: typeof icon === "string" ? icon.slice(0, 64) : undefined,
                     header: isRecord(header) && isColorName(header.color) ? {icon: text(header.icon, 64), color: header.color} : undefined,
-                    children: Array.isArray(children) ? () => entriesOf(id, children, depth + 1) : undefined,
+                    children: Array.isArray(children) ? () => entriesOf(send, id, children, depth + 1) : undefined,
                     action: typeof action === "number" ? () => send({type: "menu-action", id, action}) : undefined
                 }))
-        const itemsOf = (id: int, section: unknown): ReadonlyArray<MenuItem> => {
+        const itemsOf = (send: Link, id: int, section: unknown): ReadonlyArray<MenuItem> => {
             if (!isRecord(section)) {return []}
             if (section.type === "entries") {
-                return entriesOf(id, section.entries, 0).map(entry => PluginEditorMenus.itemOf(entry, shortcutOf))
+                return entriesOf(send, id, section.entries, 0).map(entry => PluginEditorMenus.itemOf(entry, shortcutOf))
             }
             if (section.type !== "parameter") {return []}
             const tracks = adapter.audioUnitBoxAdapter().tracks
@@ -180,10 +212,11 @@ export namespace PluginFrames {
                     ? parameterContextItems(editing, midiLearning, tracks, parameter)
                     : parameterContextItems(editing, midiLearning, tracks, parameter), [])
         }
-        const openMenu = (id: int, x: unknown, y: unknown, entries: unknown): void => {
+        const openMenu = (send: Link, {id, x, y, entries}: Extract<FrameProtocol.FrameMessage, { type: "menu" }>): void => {
             if (menus.has(id)) {return}
+            menus.forEach(menu => menu.terminate())
             const rect = frame.getBoundingClientRect()
-            const menu = Menu.create(PluginEditorMenus.rootOf(() => entriesOf(id, entries, 0), shortcutOf))
+            const menu = Menu.create(PluginEditorMenus.rootOf(() => entriesOf(send, id, entries, 0), shortcutOf))
             menu.moveTo(rect.left + finite(x), rect.top + finite(y) + Menu.Padding)
             menu.attach(Layers.get(frame).flyout)
             menus.set(id, menu)
@@ -193,12 +226,13 @@ export namespace PluginFrames {
             }))
             menu.own(AnimationFrame.add(() => {if (!frame.isConnected) {menu.terminate()}}))
         }
-        const textInput = ({id, x, y, value, unit, numeric}: Extract<FrameProtocol.FrameMessage, { type: "text-input" }>): void => {
+        const textInput = (send: Link, {id, x, y, value, unit, numeric}: TextInputRequest): void => {
             const rect = frame.getBoundingClientRect()
             const resolvers = Promise.withResolvers<string>()
+            state.inputs++
             resolvers.promise.then(
                 typed => send({type: "text-input", id, accepted: true, value: typed}),
-                () => send({type: "text-input", id, accepted: false, value: ""}))
+                () => send({type: "text-input", id, accepted: false, value: ""})).finally(() => state.inputs--)
             const unitText = text(unit, 32)
             Surface.get(frame).flyout.appendChild(
                 <FloatingTextInput position={{x: rect.left + finite(x), y: rect.top + finite(y)}} value={text(value, 1024)}
@@ -221,18 +255,20 @@ export namespace PluginFrames {
         const deviceMenu: { id: int, first: unknown, last: unknown } = {id: -1, first: [], last: []}
         const headerButton: HTMLButtonElement = (<button className={`${headerClassName} hidden`}/>)
         if (isDefined(host)) {
-            host.ui.deviceMenu(() => entriesOf(deviceMenu.id, deviceMenu.first, 0))
-            host.ui.deviceMenu(() => entriesOf(deviceMenu.id, deviceMenu.last, 0), {last: true})
-            lifecycle.own(Events.subscribe(headerButton, "click", () => send({type: "header-click"})))
+            host.ui.deviceMenu(() => entriesOf(state.send, deviceMenu.id, deviceMenu.first, 0))
+            host.ui.deviceMenu(() => entriesOf(state.send, deviceMenu.id, deviceMenu.last, 0), {last: true})
+            lifecycle.own(Events.subscribe(headerButton, "click", () => state.send({type: "header-click"})))
             host.ui.header(headerButton)
         }
         // the frame of a dialog or window the frame opens, built from an export of the same editor module
         const viewOf = (scope: Terminator, kind: "dialog" | "window", name: string, input: JSONValue,
                         hooks: Omit<View, "kind" | "name" | "input">): HTMLElement =>
             create({...construct, lifecycle: scope, host: undefined, view: {kind, name, input, ...hooks}})
-        const openDialog = ({id, name, headline, icon, growWidth, input}: Extract<FrameProtocol.FrameMessage, { type: "dialog" }>): void => {
+        const openDialog = (send: Link, {id, name, headline, icon, growWidth, input}: DialogRequest): void => {
             if (typeof name !== "string") {return}
             const scope = connection.spawn()
+            state.dialogs++
+            scope.own(Terminable.create(() => state.dialogs--))
             const shown: { dialog: Option<PluginDialogs.Shown> } = {dialog: Option.None}
             const body = viewOf(scope, "dialog", name.slice(0, 256), input ?? null, {
                 buttons: list => shown.dialog.ifSome(dialog => dialog.buttons(list)),
@@ -252,15 +288,27 @@ export namespace PluginFrames {
         }
         const sourcesOf = new Map<string, Map<ControlSource, number>>()
         const sourceList = (key: string): ReadonlyArray<ControlSource> => Array.from(sourcesOf.get(key)?.keys() ?? [])
+        // a frame that keeps failing stays stopped with a notice in its place
         const reload = (reason: string): void => {
-            console.warn(`${box.name} in a frame: ${reason}, the frame starts again`)
+            if (view?.kind === "import") {
+                connection.terminate()
+                return view.done?.({imported: false, error: reason})
+            }
+            const now = performance.now()
+            state.reloads = [...state.reloads.filter(time => now - time < RELOAD_WINDOW_MS), now]
             connection.terminate()
             state.generation++
+            if (state.reloads.length > MAX_RELOADS) {
+                console.warn(`${box.name} in a frame: ${reason}, it failed too often and stays stopped`)
+                frame.replaceWith(<div className="failed">This editor stopped because it failed too often.</div>)
+                return
+            }
+            console.warn(`${box.name} in a frame: ${reason}, the frame starts again`)
             state.expected = true
             frame.srcdoc = srcdoc
         }
         // the studio's values of the fields a frame's gesture touched, a change of the studio in between wins in both
-        const echo = (): void => {
+        const echo = (send: Link): void => {
             const tasks = Array.from(state.touched.values()).flatMap((address): FrameTasks => graph.findVertex(address).mapOr(vertex =>
                 vertex instanceof PrimitiveField && vertex.type !== PrimitiveType.Bytes
                     ? [{type: "update-primitive", address: address.decompose(), primitiveType: vertex.type, value: vertex.getValue()}]
@@ -270,7 +318,8 @@ export namespace PluginFrames {
             state.touched.clear()
             if (tasks.length > 0) {send({type: "updates", tasks})}
         }
-        const applyTransaction = ({tasks, mark, positions, samples, releases}: FrameProtocol.Transaction): void => {
+        const applyTransaction = (send: Link, {tasks, mark, positions, samples, releases}: FrameProtocol.Transaction): void => {
+            const marked = mark === true
             const used = Array.isArray(samples) ? samples.slice(0, PluginFrameEdits.MAX_TASKS).flatMap(sample => {
                 const parsed = Sample.safeParse(sample)
                 return parsed.success ? [parsed.data] : []
@@ -287,29 +336,33 @@ export namespace PluginFrames {
             const positionOf = (key: string): Option<number> => Option.wrap(Array.isArray(positions)
                 ? positions.find(entry => isRecord(entry) && entry.key === key && PluginFrameEdits.isPosition(entry.position))
                 : undefined).map(({position}) => position)
+            const created = used.filter(sample => graph.findBox(UUID.parse(sample.uuid)).isEmpty())
             state.applying = true
             const result = tryCatch(() => editing.modify(() => {
                 used.forEach(sample => PluginServices.useSample(service.project, sample))
                 tasks.forEach(task => {
-                if (task.type === "update-primitive") {
-                    const parameter = parameterAt(Address.reconstruct(task.address))
-                    if (parameter.nonEmpty()) {
-                        const target = parameter.unwrap()
-                        const value: unknown = task.value
-                        const position = positionOf(keyOf(target))
-                        if (isBooleanParameter(target)) {
-                            if (typeof value === "boolean") {target.setValueAt(value, position)}
-                        } else if (typeof value === "number") {
-                            target.setValueAt(value, position)
+                    if (task.type === "update-primitive") {
+                        const parameter = parameterAt(Address.reconstruct(task.address))
+                        if (parameter.nonEmpty()) {
+                            const target = parameter.unwrap()
+                            const value: unknown = task.value
+                            const position = positionOf(keyOf(target))
+                            if (isBooleanParameter(target)) {
+                                if (typeof value === "boolean") {target.setValueAt(value, position)}
+                            } else if (typeof value === "number") {
+                                target.setValueAt(value, position)
+                            }
+                            return
                         }
-                        return
                     }
-                }
-                applyUpdateTasks(graph, [task])
+                    applyUpdateTasks(graph, [task])
                 })
                 PluginFrameEdits.audit(scope, graph, tasks)
+                created.forEach(sample => graph.findBox(UUID.parse(sample.uuid)).ifSome(file => {
+                    if (file.pointerHub.isEmpty()) {file.unstage()}
+                }))
                 released.forEach(uuid => PluginBoxes.releaseSample(graph, uuid))
-            }, mark))
+            }, marked))
             state.applying = false
             if (result.status === "failure") {return reload(`an edit failed: ${String(result.error)}`)}
             tasks.forEach(task => {
@@ -318,25 +371,57 @@ export namespace PluginFrames {
                     state.touched.set(address.toString(), address)
                 }
             })
-            state.pending = mark !== true
-            if (!state.pending) {echo()}
+            state.pending = !marked
+            if (!state.pending) {echo(send)}
         }
-        const receive = (message: unknown): void => {
-            if (!isMessage(message) || overlay.project.mapOr(project => project.receive(message), false)
+        // a request the user did not just ask for, or a second modal, is answered as cancelled
+        const refuse = (post: Link, message: FrameProtocol.FrameMessage): void => {
+            switch (message.type) {
+                case "select":
+                    return post({type: "select-result", id: message.id, index: undefined})
+                case "text-input":
+                    return post({type: "text-input", id: message.id, accepted: false, value: ""})
+                case "menu":
+                    return post({type: "menu-closed", id: message.id})
+                case "open-files":
+                case "save-file":
+                    return post({type: "files-result", id: message.id, files: [], name: "", error: "Not allowed", aborted: true})
+                case "notifier-info":
+                case "notifier-approve":
+                    return post({type: "notifier-answer", id: message.id, approved: false})
+            }
+        }
+        const modals = (): int => state.dialogs + overlay.project.mapOr(project => project.modals, 0)
+            + overlay.notifier.mapOr(notifier => notifier.size, 0)
+        const admits = (message: FrameProtocol.FrameMessage): boolean => {
+            if (isDefined(view) && (message.type === "dialog" || message.type === "window")) {return false}
+            if (GESTURE_TYPES.has(message.type) && !gesture()) {return false}
+            if (MODAL_TYPES.has(message.type) && modals() > 0) {return false}
+            return message.type !== "text-input" || state.inputs === 0
+        }
+        // a forwarded key only triggers the plugin's own shortcuts and the studio's transport and history
+        const isForwarded = (event: KeyboardEvent): boolean =>
+            PluginShortcuts.of(box.name).mapOr(definitions => Object.values(definitions)
+                .some(({shortcut}) => shortcut.matches(event)), false)
+            || FORWARDED_SHORTCUTS.some(id => GlobalShortcuts[id].shortcut.matches(event))
+        const receive = (send: Link, post: Link, message: unknown): void => {
+            if (!isMessage(message)) {return}
+            if (!admits(message)) {return refuse(post, message)}
+            if (overlay.project.mapOr(project => project.receive(message), false)
                 || overlay.notifier.mapOr(notifier => notifier.receive(message), false)) {return}
             switch (message.type) {
                 case "transaction":
-                    return applyTransaction(message)
+                    return applyTransaction(send, message)
                 case "mark":
                     if (!state.pending) {return}
                     state.pending = false
                     editing.mark()
-                    return echo()
+                    return echo(send)
                 case "revert":
                     if (!state.pending) {return}
                     state.pending = false
                     editing.revertPending()
-                    return echo()
+                    return echo(send)
                 case "size":
                     if (view?.kind === "window") {return}
                     if (Number.isFinite(message.width)) {frame.style.width = `${Math.max(0, Math.min(4096, message.width))}px`}
@@ -345,7 +430,7 @@ export namespace PluginFrames {
                     }
                     return
                 case "dialog":
-                    return openDialog(message)
+                    return openDialog(send, message)
                 case "window":
                     return openWindow(message)
                 case "view-buttons":
@@ -359,10 +444,17 @@ export namespace PluginFrames {
                     return view?.close()
                 case "error":
                     console.warn(`${box.name} in a frame:`, String(message.message).slice(0, 4096))
+                    if (view?.kind === "import") {view.done?.({imported: false, error: String(message.message).slice(0, 4096)})}
                     return
+                case "import-done":
+                    if (view?.kind !== "import") {return}
+                    return view.done?.({imported: message.imported === true,
+                        error: typeof message.error === "string" ? message.error.slice(0, 4096) : undefined})
+                case "restart":
+                    return reload(`the frame lost its replica: ${String(message.message).slice(0, 4096)}`)
                 case "ready":
                     frame.dataset.ready = "true"
-                    return
+                    return view?.ready?.(send)
                 case "tooltip":
                     return showTooltip(message)
                 case "tooltip-hide":
@@ -370,9 +462,9 @@ export namespace PluginFrames {
                     if (message.kind === "value") {Layers.get(frame).valueTooltip.hide()}
                     return
                 case "text-input":
-                    return textInput(message)
+                    return textInput(send, message)
                 case "menu":
-                    return openMenu(message.id, message.x, message.y, message.entries)
+                    return openMenu(send, message)
                 case "menu-close":
                     return menus.get(message.id)?.terminate()
                 case "device-menu":
@@ -390,7 +482,7 @@ export namespace PluginFrames {
                     return
                 case "context-menu": {
                     const rect = frame.getBoundingClientRect()
-                    overlay.context = Option.wrap(message)
+                    overlay.context = Option.wrap({request: message, send})
                     frame.dispatchEvent(new MouseEvent("contextmenu", {
                         bubbles: true, cancelable: true, button: 2,
                         clientX: rect.left + finite(message.clientX), clientY: rect.top + finite(message.clientY)
@@ -401,10 +493,11 @@ export namespace PluginFrames {
                     if (frame.ownerDocument.activeElement !== frame || !navigator.userActivation.isActive || !isRecord(message.init)) {return}
                     if (message.kind !== "keydown" && message.kind !== "keyup") {return}
                     const {key, code, metaKey, ctrlKey, shiftKey, altKey, repeat} = message.init
-                    globalThis.dispatchEvent(new KeyboardEvent(message.kind, {
+                    const event = new KeyboardEvent(message.kind, {
                         key: text(key, 32), code: text(code, 32), metaKey: metaKey === true, ctrlKey: ctrlKey === true,
                         shiftKey: shiftKey === true, altKey: altKey === true, repeat: repeat === true
-                    }))
+                    })
+                    if (isForwarded(event)) {globalThis.dispatchEvent(event)}
                     return
                 }
                 case "wheel": {
@@ -427,8 +520,15 @@ export namespace PluginFrames {
             delete frame.dataset.ready
             const generation = ++state.generation
             const channel = new MessageChannel()
+            // this connection's port, an answer arriving after it closed is dropped
+            const link = {open: false}
+            const post = (message: FrameProtocol.HostMessage): void => {if (link.open) {channel.port1.postMessage(message)}}
+            const send = (message: FrameProtocol.HostMessage): void => {
+                if (link.open && GRANTING_TYPES.has(message.type)) {state.grantedAt = performance.now()}
+                post(message)
+            }
             channel.port1.onmessage = event => {
-                const received = tryCatch(() => receive(event.data))
+                const received = tryCatch(() => receive(send, post, event.data))
                 if (received.status === "failure") {reload(`a message failed: ${String(received.error)}`)}
             }
             connection.own(Terminable.create(() => {
@@ -437,9 +537,15 @@ export namespace PluginFrames {
                 Object.assign(deviceMenu, {id: -1, first: [], last: []})
                 headerButton.classList.add("hidden")
                 menus.forEach(menu => menu.terminate())
-                send({type: "terminate"})
+                if (state.pending) {
+                    state.pending = false
+                    editing.mark()
+                }
+                state.touched.clear()
+                post({type: "terminate"})
+                link.open = false
                 channel.port1.close()
-                state.port = null
+                state.send = EmptyProcedure
             }))
             const parent = getComputedStyle(wrapper)
             const inherited = INHERITED.map(name => `${name}: ${parent.getPropertyValue(name)};`).join(" ")
@@ -462,11 +568,12 @@ export namespace PluginFrames {
                             const forward = rolledBack ? [] : updates.filter(task => {
                                 switch (task.type) {
                                     case "new":
-                                        return isMember(state.members, task.uuid)
+                                        return PluginFrameEdits.isMember(state.members, task.uuid)
                                     case "delete":
-                                        return isMember(before, task.uuid)
+                                        return PluginFrameEdits.isMember(before, task.uuid)
                                     default:
-                                        return isMember(state.members, task.address[0]) || isMember(before, task.address[0])
+                                        return PluginFrameEdits.isMember(state.members, task.address[0])
+                                            || PluginFrameEdits.isMember(before, task.address[0])
                                 }
                             })
                             Arrays.clear(updates)
@@ -495,10 +602,13 @@ export namespace PluginFrames {
                 const ordered = [box, ...Array.from(state.members).filter(member => member !== box)]
                 const schemas = [box.schema, ...ownTypes.map(name => SchemaRegistry.find(name).unwrap(`${name} is not registered`))]
                 target.postMessage("connect", "*", [channel.port2])
-                state.port = channel.port1
+                link.open = true
+                state.send = send
                 send({
                     type: "init", editor, schemas, ownTypes, device: box.address.uuid,
-                    tasks: ordered.map(member => ({type: "new", name: member.name, uuid: member.address.uuid, buffer: member.toArrayBuffer()})),
+                    tasks: ordered.map(member => ({
+                        type: "new", name: member.name, uuid: member.address.uuid, buffer: member.toArrayBuffer()
+                    })),
                     controlled: parameters.map(parameter => ({key: keyOf(parameter), value: parameter.getControlledUnitValue()})),
                     sources: parameters.map(parameter => ({key: keyOf(parameter), sources: sourceList(keyOf(parameter))})),
                     sampleRate: service.audioContext.sampleRate, development: PluginEditorContexts.isDevelopment(),
@@ -507,7 +617,9 @@ export namespace PluginFrames {
                         .map(([id, {shortcut}]) => ({id, shortcut: shortcut.toJSON()})), []),
                     view: isDefined(view) ? {kind: view.kind, name: view.name, input: view.input} : undefined
                 })
-                overlay.project = Option.wrap(connection.own(new PluginFrameProject({service, adapter, box, send, members: () => state.members})))
+                overlay.project = Option.wrap(connection.own(new PluginFrameProject({
+                    service, adapter, box, send, members: () => state.members
+                })))
                 overlay.notifier = Option.wrap(connection.own(new PluginFrameNotifier(send, frame)))
                 connection.own(StudioPreferences.catchupAndSubscribe(enabled => send({type: "wheel-controls", enabled}),
                     "pointer", "modifying-controls-wheel"))
@@ -523,10 +635,11 @@ export namespace PluginFrames {
             Terminable.create(() => state.generation++),
             Events.subscribe(frame, "load", onLoad),
             // a right click in the frame collects the frame's sections first, then the studio's menus around it
-            ContextMenu.subscribe(frame, collector => overlay.context.ifSome(({id, sections, exclusive}) => {
+            ContextMenu.subscribe(frame, collector => overlay.context.ifSome(({request: {id, sections, exclusive}, send}) => {
                 overlay.context = Option.None
                 if (exclusive === true) {collector.stopPropagation()}
-                if (Array.isArray(sections)) {sections.slice(0, 16).forEach(section => collector.addItems(...itemsOf(id, section)))}
+                if (!Array.isArray(sections)) {return}
+                sections.slice(0, 16).forEach(section => collector.addItems(...itemsOf(send, id, section)))
             })),
             Terminable.create(() => {
                 Layers.get(frame).textTooltip.forceHide()

@@ -14,7 +14,6 @@ const ModeTooltips: ReadonlyArray<string> = [
     "A sine at Freq modulates both channels"
 ]
 
-// Corrode's controls area: the band display, the mode and the frequency, width and amount
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters} = context
     const factory = DefaultFactory.of(context)

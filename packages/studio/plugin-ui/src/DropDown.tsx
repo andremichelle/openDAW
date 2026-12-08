@@ -1,5 +1,5 @@
 import css from "./DropDown.sass?inline"
-import {Func, Lifecycle, MutableObservableValue, Procedure} from "@opendaw/lib-std"
+import {Func, isDefined, Lifecycle, MutableObservableValue, Procedure} from "@opendaw/lib-std"
 import {createElement, Inject} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@opendaw/studio-icons"
@@ -22,13 +22,17 @@ type Construct<T> = {
 export const DropDown = <T, >({lifecycle, owner, mapping, menu, appearance, width}: Construct<T>) => {
     const injectLabel = Inject.value(mapping(owner.getValue()))
     lifecycle.own(owner.subscribe(owner => {injectLabel.value = mapping(owner.getValue())}))
+    const label: HTMLLabelElement = (
+        <label>
+            <span className="text">{injectLabel}</span>
+            <Icon symbol={IconSymbol.Dropdown}/>
+        </label>
+    )
+    if (isDefined(width)) {label.style.setProperty("--drop-down-width", width)}
     return (
         <div className={className}>
             <MenuButton menu={menu} appearance={appearance ?? {framed: true, color: Colors.dark, activeColor: Colors.gray}}>
-                <label style={{minWidth: width ?? "unset", maxWidth: "100%"}}>
-                    <span className="text">{injectLabel}</span>
-                    <Icon symbol={IconSymbol.Dropdown}/>
-                </label>
+                {label}
             </MenuButton>
         </div>
     )

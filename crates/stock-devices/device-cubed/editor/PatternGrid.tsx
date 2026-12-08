@@ -1,5 +1,5 @@
 import css from "./PatternGrid.sass?inline"
-import {clamp, EmptyExec, int, ObservableValue, Procedure, Terminator} from "@opendaw/lib-std"
+import {clamp, EmptyExec, Exec, int, ObservableValue, Procedure, Terminator} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {MidiKeys} from "@opendaw/lib-dsp"
@@ -32,7 +32,7 @@ export const PatternGrid = ({context, stepRange}: Construct) => {
             mutate(step)
             field(absIndex).setValue(CubedStep.pack(step))
         })
-        const onChange = (absIndex: int, observer: () => void) => inner.own(field(absIndex).subscribe(observer))
+        const onChange = (absIndex: int, observer: Exec) => inner.own(field(absIndex).subscribe(observer))
         const noteCell = (absIndex: int): HTMLElement => {
             const cell: HTMLElement = <div className="cell note"/>
             const render = () => cell.textContent = MidiKeys.toFullString(readStep(absIndex).note)

@@ -26,6 +26,7 @@ jobs:
         shell: bash
         env:
           CI: true
+          OPENDAW_ALLOW_UNOPTIMISED: 1
         run: |
           npx turbo run build --filter=@opendaw/manual --filter=@opendaw/studio-scripting --filter=@opendaw/stock-plugins
 

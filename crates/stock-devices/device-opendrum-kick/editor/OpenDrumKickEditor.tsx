@@ -1,7 +1,6 @@
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {OpenDrumEditor} from "../../opendrum/opendrum/editor/OpenDrumEditor"
 
-// openDrum Kick's controls area: the hit's picture and its sections
 export default (context: PluginEditorContext): HTMLElement => OpenDrumEditor.create(context, {
     engine: "kick",
     contour: now => ({pitch: now("pitch"), sweep: now("sweep"), drift: now("drift")}),

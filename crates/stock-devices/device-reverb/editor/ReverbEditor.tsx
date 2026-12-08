@@ -10,7 +10,6 @@ const className = Html.adoptStyleSheet(css, "ReverbEditor")
 // dragging dry and wet snaps to the common levels
 const CommonDecibel: ValueGuide.Options = {snap: {threshold: [-12, -9, -6, -3].map(db => ValueMapping.DefaultDecibel.x(db)), snapLength: 12}}
 
-// Reverb's controls area: room size, pre-delay, damping, dry and wet
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

@@ -45,7 +45,7 @@ export namespace SamplerZoneTable {
     type Cell = { readonly zone: Zone, readonly column: Column, readonly element: HTMLElement }
     type Row = {
         readonly zone: Zone, readonly element: HTMLElement
-        readonly values: ReadonlyArray<HTMLElement>
+        readonly values: ReadonlyArray<HTMLElement>, readonly remove: HTMLElement
     }
 
     const MaxKey = SamplerZoneMap.NumKeys - 1
@@ -182,7 +182,6 @@ export namespace SamplerZoneTable {
         const hint: HTMLElement = <div className="hint">Click a zone on the map or a sample in the list. Its zones show here with all their values.</div>
         const cells = new WeakMap<Element, Cell>()
         const names = new WeakMap<Element, Zone>()
-        const removes = new WeakMap<Element, Zone>()
         const state: {
             rows: ReadonlyArray<Row>, listed: ReadonlyArray<Zone>, signature: string
             pressed: Optional<Cell>, lastPressed: Optional<Cell>, repeated: boolean
@@ -207,9 +206,7 @@ export namespace SamplerZoneTable {
                     return value
                 })
                 const remove: HTMLElement = <div className="remove">{factory.icon("Close")}</div>
-                removes.set(remove, zone)
-                Array.from(remove.querySelectorAll("*")).forEach(child => removes.set(child, zone))
-                return {zone, values, element: <div className="row">{name}{values}{remove}</div>}
+                return {zone, values, remove, element: <div className="row">{name}{values}{remove}</div>}
             })
             body.replaceChildren(before, ...state.rows.map(({element}) => element), after, hint)
         }
@@ -284,7 +281,8 @@ export namespace SamplerZoneTable {
                 if (!Events.isPrimaryButton(event) || !(event.target instanceof Element)) {return}
                 const previous = state.lastPressed
                 state.lastPressed = undefined
-                const removed = removes.get(event.target)
+                const {target} = event
+                const removed = state.rows.find(({remove}) => remove.contains(target))?.zone
                 if (isDefined(removed)) {
                     model.remove(removed)
                     return

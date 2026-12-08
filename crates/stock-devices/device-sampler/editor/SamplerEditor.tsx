@@ -15,7 +15,6 @@ const headerClassName = Html.adoptStyleSheet(headerCss, "SamplerHeaderButton")
 
 export {SamplerZoneEditor}
 
-// The Sampler's controls area: the voice parameters and the modulation slots, its header opens the sample zone window
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, ui, edit} = context
     const factory = DefaultFactory.of(context)

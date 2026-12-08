@@ -5,11 +5,10 @@ import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Waveform} from "./Waveform"
-import {attachMarkerDragging} from "./MarkerDragging"
+import {MarkerDragging} from "./MarkerDragging"
 
 const className = Html.adoptStyleSheet(css, "NanoEditor")
 
-// Nano's controls area: the sample with its markers and playheads, play mode, pitch, envelope, region, loop and mix
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, ui, project, edit} = context
     const factory = DefaultFactory.of(context)
@@ -74,7 +73,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         }),
         ...["sampleStart", "sampleEnd", "loopStart", "loopEnd", "loopFade"].map(path => number(path).subscribe(waveform.update)),
         parameters.boolean("loop").subscribe(waveform.update),
-        attachMarkerDragging(waveform.element, context),
+        MarkerDragging.attach(waveform.element, context),
         project.floats(1001, positions => {
             playbackCanvas.width = playbackCanvas.clientWidth
             playbackCanvas.height = playbackCanvas.clientHeight

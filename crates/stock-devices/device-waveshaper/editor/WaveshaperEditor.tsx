@@ -8,7 +8,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "WaveshaperEditor")
 
-// Waveshaper's controls area: the transfer curve at the current input gain with the equation menu, input, mix, output
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, theme} = context
     const factory = DefaultFactory.of(context)

@@ -11,7 +11,6 @@ const className = Html.adoptStyleSheet(css, "MaximizerEditor")
 // a marker per decibel from +3 down to -24, a long one every 3 dB
 const Markers = Arrays.create(index => ({long: (3 - index) % 3 === 0, decibel: 3 - index}), 28)
 
-// Maximizer's controls area: input, reduction and output meters, lookahead and the threshold slider
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, theme, project, edit} = context
     const factory = DefaultFactory.of(context)

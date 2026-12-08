@@ -12,7 +12,9 @@ fn convolver() -> &'static mut Convolver {
     static mut CONVOLVER: *mut Convolver = core::ptr::null_mut();
     unsafe {
         if CONVOLVER.is_null() {
-            CONVOLVER = std::alloc::alloc_zeroed(std::alloc::Layout::new::<Convolver>()).cast::<Convolver>();
+            let layout = std::alloc::Layout::new::<Convolver>();
+            CONVOLVER = std::alloc::alloc_zeroed(layout).cast::<Convolver>();
+            if CONVOLVER.is_null() {std::alloc::handle_alloc_error(layout)}
         }
         &mut *CONVOLVER
     }

@@ -10,7 +10,7 @@
     "manual": "manuals/devices/instruments/tubular",
     "tags": [
         "synth",
-        "subtractive"
+        "fm"
     ],
     "boxType": "TubularDeviceBox",
     "module": "device_tubular.wasm",

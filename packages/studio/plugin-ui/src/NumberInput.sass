@@ -2,3 +2,6 @@
 
 component
   @include mixins.Input
+
+  > div[contenteditable]
+    width: calc(0.5em + var(--number-input-chars))

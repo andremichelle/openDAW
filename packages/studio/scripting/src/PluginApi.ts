@@ -179,7 +179,7 @@ export interface CorrodeEffect extends AudioEffect {
 }
 
 /**
- * Degrates the audio signal
+ * Degrades the audio signal by reducing its sample rate and bit depth
  * @group Audio Effects
  */
 export interface CrusherEffect extends AudioEffect {
@@ -767,7 +767,7 @@ export interface Neon extends Instrument {
 }
 
 /**
- * Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.
+ * Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler
  * @group Audio Effects
  */
 export interface NeuralAmpEffect extends AudioEffect {
@@ -1524,7 +1524,7 @@ export interface ScaleMatrixEffect extends MIDIEffect {
 }
 
 /**
- * Soundfont Player
+ * Plays the instruments of a SoundFont file, General MIDI sets included
  * @group Instruments
  */
 export interface Soundfont extends Instrument {
@@ -1537,7 +1537,7 @@ export interface Soundfont extends Instrument {
 }
 
 /**
- * Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width.
+ * Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width
  * @group Audio Effects
  */
 export interface StereoToolEffect extends AudioEffect {
@@ -2087,7 +2087,7 @@ export interface VelocityEffect extends MIDIEffect {
 }
 
 /**
- * Classic analysis/synthesis vocoder with independent carrier and modulator ranges.
+ * Classic analysis/synthesis vocoder with independent carrier and modulator ranges
  * @group Audio Effects
  */
 export interface VocoderEffect extends AudioEffect {

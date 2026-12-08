@@ -1,11 +1,11 @@
 import * as LibStd from "@opendaw/lib-std"
-import {isDefined, Option, Terminator} from "@opendaw/lib-std"
+import {EmptyExec, isDefined, Option, Terminator, tryCatch} from "@opendaw/lib-std"
 import * as LibJsx from "@opendaw/lib-jsx"
 import * as LibDom from "@opendaw/lib-dom"
 import * as PluginUi from "@opendaw/plugin-ui"
-import {UiHost} from "@opendaw/plugin-ui"
+import {SharedModules, UiHost} from "@opendaw/plugin-ui"
 import {DeviceSchemaBox} from "@opendaw/lib-box"
-import {PluginEditorContext, PluginModules} from "@opendaw/studio-adapters"
+import {PluginEditorContext, PluginImportModule, PluginImportModules, PluginModules} from "@opendaw/studio-adapters"
 import {FrameProtocol} from "./FrameProtocol"
 import {FrameReplica} from "./FrameReplica"
 import {FrameContext} from "./FrameContext"
@@ -23,13 +23,17 @@ const isHostMessage = (value: unknown): value is FrameProtocol.HostMessage =>
     typeof value === "object" && isDefined(value) && typeof Reflect.get(value, "type") === "string"
 
 export namespace FrameRuntime {
-    const shared: ReadonlyMap<string, object> = new Map<string, object>([
-        ["@opendaw/lib-std", LibStd], ["@opendaw/lib-jsx", LibJsx], ["@opendaw/lib-dom", LibDom], ["@opendaw/plugin-ui", PluginUi]
-    ])
+    const instances: Readonly<Record<string, LibStd.Optional<object>>> = {
+        "@opendaw/lib-std": LibStd, "@opendaw/lib-jsx": LibJsx, "@opendaw/lib-dom": LibDom, "@opendaw/plugin-ui": PluginUi
+    }
+    const shared: ReadonlyMap<string, object> = new Map(SharedModules.map(name =>
+        [name, instances[name] ?? LibStd.panic(`${name} is not shared with the frame`)]))
 
     const start = (port: MessagePort): void => {
         const send = (message: FrameProtocol.FrameMessage): void => port.postMessage(message)
         const report = (reason: unknown): void => send({type: "error", message: String(reason instanceof Error ? reason.stack ?? reason.message : reason)})
+        const restart = (reason: unknown): void =>
+            send({type: "restart", message: String(reason instanceof Error ? reason.stack ?? reason.message : reason)})
         // the browser's notice of a resize loop is no error of the editor
         globalThis.addEventListener("error", event => {
             if (String(event.message).startsWith("ResizeObserver loop")) {return}
@@ -44,11 +48,31 @@ export namespace FrameRuntime {
         // updates, controlled values and sources arriving while the fonts load wait for the replica
         const state: {
             replica: Option<FrameReplica>, parameters: Option<FrameContext.Parameters>, project: Option<FrameProject>,
-            waiting: Array<FrameProtocol.HostMessage>
-        } = {replica: Option.None, parameters: Option.None, project: Option.None, waiting: []}
+            waiting: Array<FrameProtocol.HostMessage>, initialised: boolean, terminated: boolean,
+            importer: Option<{ readonly module: PluginImportModule, readonly context: PluginEditorContext }>
+        } = {
+            replica: Option.None, parameters: Option.None, project: Option.None, waiting: [], initialised: false, terminated: false,
+            importer: Option.None
+        }
+        // the plugin's soundfont import on the device, its edit joins the studio's pending step, which the studio closes
+        const importSoundfont = async ({bank, name, existing}: Extract<FrameProtocol.HostMessage, { type: "import-soundfont" }>) => {
+            const {module, context} = state.importer.unwrap("The frame is no import frame")
+            const importer = module.default.soundfont
+            if (!isDefined(importer)) {return send({type: "import-done", imported: false, error: "The plugin imports no soundfont"})}
+            const procedure = await importer(context.services, bank, name, existing)
+            procedure.match({
+                none: () => send({type: "import-done", imported: false, error: undefined}),
+                some: write => {
+                    context.edit(() => write(context), false)
+                    send({type: "import-done", imported: true, error: undefined})
+                }
+            })
+        }
         const parameterOf = (key: string) => state.parameters.flatMap(({numbers, booleans}) =>
             Option.wrap([...numbers, ...booleans].find(parameter => parameter.key === key)))
         const init = async (message: FrameProtocol.Init): Promise<void> => {
+            if (state.initialised) {return}
+            state.initialised = true
             const project = lifecycle.own(new FrameProject(send, message.shortcuts))
             state.project = Option.wrap(project)
             await Promise.all(message.fonts.map(({weight, bytes}) => {
@@ -56,12 +80,14 @@ export namespace FrameRuntime {
                 document.fonts.add(face)
                 return face.load()
             }))
+            if (state.terminated) {return}
             const replica = new FrameReplica(message.schemas)
             replica.apply(message.tasks)
             const box = replica.graph.findBox(message.device)
                 .map(found => found instanceof DeviceSchemaBox ? found : LibStd.panic(`${found.name} is no device`))
                 .unwrap("The device box was not sent")
             const parameters = FrameContext.parametersOf(box, replica)
+            lifecycle.own(replica.graph.subscribeTransaction({onBeginTransaction: EmptyExec, onEndTransaction: () => overlays.syncDeviceMenu()}))
             state.replica = Option.wrap(replica)
             state.parameters = Option.wrap(parameters)
             message.controlled.forEach(({key, value}) => parameterOf(key).ifSome(parameter => parameter.control(value)))
@@ -76,6 +102,12 @@ export namespace FrameRuntime {
                 root: !isDefined(view)
             })
             const module = await PluginModules.loadCode(message.editor, shared, url => import(/* @vite-ignore */ url))
+            if (state.terminated) {return}
+            if (view?.kind === "import") {
+                if (!PluginImportModules.isModule(module)) {return LibStd.panic("The import module exports no import")}
+                state.importer = Option.wrap({module, context})
+                return send({type: "ready"})
+            }
             if (!isEditor(module)) {return LibStd.panic("The editor exports no default function")}
             exports.module = Option.wrap(module)
             document.body.style.cssText = message.inherited
@@ -88,6 +120,7 @@ export namespace FrameRuntime {
                 const {width, height} = editor.getBoundingClientRect()
                 send({type: "size", width: Math.ceil(width), height: Math.ceil(height)})
             }))
+            overlays.syncDeviceMenu()
             send({type: "ready"})
         }
         // a dialog's view reports its buttons, a press runs the button's action, which may close the dialog
@@ -130,7 +163,10 @@ export namespace FrameRuntime {
             }
             switch (message.type) {
                 case "updates":
-                    state.replica.ifSome(replica => replica.apply(message.tasks))
+                    state.replica.ifSome(replica => {
+                        const applied = tryCatch(() => replica.apply(message.tasks))
+                        if (applied.status === "failure") {restart(applied.error)}
+                    })
                     break
                 case "controlled":
                     parameterOf(message.key).ifSome(parameter => parameter.control(message.value))
@@ -138,10 +174,15 @@ export namespace FrameRuntime {
                 case "sources":
                     parameterOf(message.key).ifSome(parameter => parameter.setSources(message.sources))
                     break
+                case "import-soundfont":
+                    importSoundfont(message).catch(reason =>
+                        send({type: "import-done", imported: false, error: String(reason instanceof Error ? reason.message : reason)}))
+                    break
                 case "dialog-button":
                     buttons.at(message.index)?.(() => send({type: "dialog-close"}))
                     break
                 case "terminate":
+                    state.terminated = true
                     lifecycle.terminate()
                     port.close()
                     break
@@ -149,7 +190,9 @@ export namespace FrameRuntime {
         }
         port.onmessage = (event: MessageEvent) => {
             const message: unknown = event.data
-            if (isHostMessage(message)) {receive(message)}
+            if (!isHostMessage(message)) {return}
+            receive(message)
+            if (!state.terminated && message.type !== "stream" && message.type !== "transport") {overlays.syncDeviceMenu()}
         }
     }
 

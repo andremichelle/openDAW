@@ -29,15 +29,15 @@ export namespace ValueDragging {
             if (event.shiftKey) {guide.disable()} else {guide.enable()}
             guide.begin(startValue)
             guide.ratio(event.altKey ? 0.25 : options?.ratio ?? 1.5)
-            let pointer = horizontal ? event.clientX : -event.clientY
+            const last = {pointer: horizontal ? event.clientX : -event.clientY}
             return Option.wrap({
                 abortSignal: process.abortSignal,
                 update: (event: Dragging.Event): void => {
                     if (event.shiftKey) {guide.disable()} else {guide.enable()}
                     guide.ratio(event.altKey ? 0.25 : options?.ratio ?? 1.5)
                     const newPointer = horizontal ? event.clientX : -event.clientY
-                    guide.moveBy(newPointer - pointer)
-                    pointer = newPointer
+                    guide.moveBy(newPointer - last.pointer)
+                    last.pointer = newPointer
                     process.modify(guide.value())
                 },
                 approve: () => process.finalise(startValue, guide.value()),

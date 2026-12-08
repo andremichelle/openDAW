@@ -32,6 +32,8 @@ export type EngineExports = {
     device_set_box_type: (deviceId: number, nameLen: number) => void
     // a box type the wiring met without a linked device (its UTF-8 name at outPtr, the length or -1)
     device_take_request: (outPtr: number, capacity: number) => number
+    // the host found no device for the box type named in the input buffer, the next box of that type asks again
+    device_forget_request: (nameLen: number) => void
     // rewires every unit after devices were linked late
     devices_linked: () => void
     // the state block of the device submitting a worker job, its owner from now on
@@ -40,6 +42,8 @@ export type EngineExports = {
     jobs_take_released: () => number
     // registers a box schema written into the input buffer: 0 registered, 1 unreadable, 2 known with other fields
     box_schema_register: (len: number) => number
+    // registers a missing plugin's known fields like box_schema_register, the plugin's schema replaces them later
+    box_placeholder_register: (len: number) => number
     device_set_sidechain_collection_field: (deviceId: number, field: number) => void
     device_set_release_all: (deviceId: number, releaseAllIndex: number) => void
     device_set_record_collection: (deviceId: number, recordField: number, bufferField: number, dataChangedIndex: number) => void
@@ -243,9 +247,17 @@ export type EngineExports = {
 }
 
 // A wasm32 pointer arrives as a signed i32, negative above 2 GiB of memory.
+const ENGINE_FUNCTIONS: ReadonlyArray<string> = ["init", "render", "input_reserve", "apply_updates", "bind",
+    "device_alloc", "device_register", "device_take_request", "device_forget_request", "box_schema_register",
+    "box_placeholder_register"]
+
+export const isEngineExports = (exports: WebAssembly.Exports): exports is WebAssembly.Exports & EngineExports =>
+    ENGINE_FUNCTIONS.every(name => typeof exports[name] === "function")
+
 export const withUnsignedPointers = (raw: EngineExports): EngineExports => ({
     ...raw,
     device_alloc: size => raw.device_alloc(size) >>> 0,
+    device_register: (...args) => raw.device_register(...args) >>> 0,
     input_ptr: () => raw.input_ptr() >>> 0,
     input_reserve: length => raw.input_reserve(length) >>> 0,
     output_ptr: () => raw.output_ptr() >>> 0,

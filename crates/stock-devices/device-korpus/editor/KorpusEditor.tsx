@@ -7,7 +7,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "KorpusEditor")
 
-// Korpus's controls area: the exciter, the two resonating objects and their routing
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, ui, edit} = context
     const factory = DefaultFactory.of(context)

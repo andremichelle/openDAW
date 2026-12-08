@@ -8,8 +8,6 @@ import {DefaultFactory} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "FoldEditor")
 
-// Fold's controls area: the oversampling, the folded sine at the current drive, drive and volume
-// (plans/opendaw-plugin-fold.md, section 3)
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields, theme} = context
     const factory = DefaultFactory.of(context)

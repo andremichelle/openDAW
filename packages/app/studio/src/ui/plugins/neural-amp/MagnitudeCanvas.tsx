@@ -5,7 +5,7 @@ import {isNull, Lifecycle} from "@opendaw/lib-std"
 
 type Construct = {
     lifecycle: Lifecycle
-    weights: number[]
+    weights: ReadonlyArray<number>
 }
 
 export const MagnitudeCanvas = ({lifecycle, weights}: Construct) => {
@@ -24,7 +24,7 @@ export const MagnitudeCanvas = ({lifecycle, weights}: Construct) => {
         ctx.scale(dpr, dpr)
         const segmentCount = 40
         const segmentSize = Math.floor(weights.length / segmentCount)
-        const segments: number[] = []
+        const segments: Array<number> = []
         for (let i = 0; i < segmentCount; i++) {
             const start = i * segmentSize
             const end = Math.min(start + segmentSize, weights.length)

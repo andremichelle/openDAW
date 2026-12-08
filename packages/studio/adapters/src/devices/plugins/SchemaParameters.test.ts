@@ -232,4 +232,28 @@ describe("SchemaParameters", () => {
         expect(at("Seed", 0.5)).toBe(ValueMapping.linearInteger(0, 65535).y(0.5))
         expect(numbers.get("Mode")?.stringMapping.x(1)).toEqual(StringMapping.indices("x", ["Off", "On"]).x(1))
     })
+
+    it("makes a parameter of every element of a list of automatable values, named by its number", () => {
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const box = SchemaBox.create(graph, UUID.generate(), {
+            type: "box", class: {
+                name: "ParameterListTestBox", fields: {
+                    10: {type: "array", name: "step-gains", length: 3, element: {type: "float32", name: "", pointerRules: Automatable,
+                        constraints: "unipolar", unit: "", parameter: {reset: [0.25, 0.5, 0.75]}}},
+                    11: {type: "array", name: "mutes", length: 2, element: {type: "boolean", name: "", pointerRules: Automatable,
+                        parameter: {name: "Mute #"}}},
+                    12: {type: "array", name: "plain", length: 2, element: {type: "float32", name: "", constraints: "unipolar", unit: ""}},
+                    13: {type: "array", name: "grid", length: 2, element: {type: "array", name: "", length: 2,
+                        element: {type: "boolean", name: "", pointerRules: Automatable}}}
+                }
+            }
+        })
+        const descriptions = SchemaParameters.describe(box)
+        graph.endTransaction()
+        expect(descriptions.map(({name}) => name)).toEqual(["Step Gains 1", "Step Gains 2", "Step Gains 3", "Mute 1", "Mute 2",
+            "Grid 1 1", "Grid 1 2", "Grid 2 1", "Grid 2 2"])
+        expect(descriptions.map(({reset}) => reset).slice(0, 3)).toEqual([0.25, 0.5, 0.75])
+        expect(descriptions[1].field.address.fieldKeys).toEqual(new Int16Array([10, 1]))
+    })
 })

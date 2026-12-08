@@ -14,7 +14,7 @@ interface WeightStats {
     negative: number
 }
 
-const computeStats = (weights: number[]): WeightStats => {
+const computeStats = (weights: ReadonlyArray<number>): WeightStats => {
     const count = weights.length
     let min = Infinity
     let max = -Infinity
@@ -41,7 +41,7 @@ const computeStats = (weights: number[]): WeightStats => {
 
 type Construct = {
     lifecycle: Lifecycle
-    weights: number[]
+    weights: ReadonlyArray<number>
 }
 
 export const HistogramCanvas = ({lifecycle, weights}: Construct) => {

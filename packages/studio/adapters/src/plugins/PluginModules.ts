@@ -46,11 +46,14 @@ export namespace PluginModules {
         const shimUrls = shimUrlsFor(shared)
         return fetch(url)
             .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url}: ${response.status}`)))
-            .then(code => importer(blobUrl(rewrite(code, shimUrls))))
+            .then(code => importOnce(blobUrl(rewrite(code, shimUrls)), importer))
     }
+
+    const importOnce = (url: string, importer: Func<string, Promise<unknown>>): Promise<unknown> =>
+        importer(url).finally(() => URL.revokeObjectURL(url))
 
     // a module from its code (a sandboxed frame receives the editor's code over its port)
     export const loadCode = (code: string, shared: ReadonlyMap<string, object>,
                              importer: Func<string, Promise<unknown>>): Promise<unknown> =>
-        importer(blobUrl(rewrite(code, shimUrlsFor(shared))))
+        importOnce(blobUrl(rewrite(code, shimUrlsFor(shared))), importer)
 }

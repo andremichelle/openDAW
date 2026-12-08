@@ -60,10 +60,18 @@ export namespace SchemaParameters {
 
     // a plugin's parameter by its schema field name, as an editor or a script facade addresses it
     export const knob = ({knobs}: Parameters, name: string): AutomatableParameterFieldAdapter<number> =>
-        Option.wrap(knobs.find(({field}) => field.fieldName === name)).unwrap(`no number parameter '${name}'`)
+        onlyNamed(knobs, name, "number")
 
     export const toggle = ({switches}: Parameters, name: string): AutomatableParameterFieldAdapter<boolean> =>
-        Option.wrap(switches.find(({field}) => field.fieldName === name)).unwrap(`no boolean parameter '${name}'`)
+        onlyNamed(switches, name, "boolean")
+
+    // a name nested objects share is ambiguous, knobOf and toggleOf address those by their field
+    const onlyNamed = <T extends AutomatableParameterFieldAdapter<number> | AutomatableParameterFieldAdapter<boolean>>(
+        parameters: ReadonlyArray<T>, name: string, type: string): T => {
+        const named = parameters.filter(({field}) => field.fieldName === name)
+        if (named.length > 1) {return panic(`'${name}' names ${named.length} ${type} parameters`)}
+        return Option.wrap(named[0]).unwrap(`no ${type} parameter '${name}'`)
+    }
 
     // a plugin's parameter of a field anywhere in its box (a nested band's "highPass.frequency")
     export const knobOf = ({knobs}: Parameters, field: Field): AutomatableParameterFieldAdapter<number> =>
@@ -91,17 +99,27 @@ export namespace SchemaParameters {
                      prefix: string, element?: int): ReadonlyArray<Description> =>
         Object.entries(schemas).flatMap(([key, schema]) => {
             const field = record[key]
-            if (isAbsent(field) || schema.type === "reserved") {return []}
-            if (schema.type === "object" && field instanceof ObjectField) {
-                return collect(field.record(), schema.class.fields, `${prefix}${displayName(schema.name)} `, element)
-            }
-            if (schema.type === "array" && schema.element.type === "object" && field instanceof ArrayField) {
-                const element = schema.element
-                return field.fields().flatMap((entry, index) => entry instanceof ObjectField
-                    ? collect(entry.record(), element.class.fields, `${prefix}${displayName(schema.name)} ${index + 1} `, index) : [])
-            }
-            return descriptionOf(field, schema, prefix, element).mapOr(description => [description], [])
+            return isAbsent(field) ? [] : collectField(field, schema, prefix, element)
         })
+
+    // an element of a list of values is named by the list and its number ("Steps 3")
+    const collectField = (field: Field, schema: Described, prefix: string, element?: int): ReadonlyArray<Description> => {
+        if (schema.type === "reserved") {return []}
+        if (schema.type === "object" && field instanceof ObjectField) {
+            return collect(field.record(), schema.class.fields, `${prefix}${displayName(schema.name)} `, element)
+        }
+        if (schema.type === "array" && schema.element.type === "object" && field instanceof ArrayField) {
+            const element = schema.element
+            return field.fields().flatMap((entry, index) => entry instanceof ObjectField
+                ? collect(entry.record(), element.class.fields, `${prefix}${displayName(schema.name)} ${index + 1} `, index) : [])
+        }
+        if (schema.type === "array" && field instanceof ArrayField) {
+            const element = schema.element
+            return element.type === "reserved" ? [] : field.fields().flatMap((entry, index) =>
+                collectField(entry, {...element, name: `${schema.name} ${index + 1}`}, prefix, index))
+        }
+        return descriptionOf(field, schema, prefix, element).mapOr(description => [description], [])
+    }
 
     const displayName = (name: string): string => Strings.hyphenToCamelCase(name)
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")

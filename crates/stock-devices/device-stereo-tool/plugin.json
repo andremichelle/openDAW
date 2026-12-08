@@ -6,7 +6,7 @@
     "name": "Stereo Tool",
     "icon": "Stereo",
     "brief": "Stereo Imaging",
-    "description": "Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width.",
+    "description": "Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width",
     "manual": "manuals/devices/audio/stereotool",
     "tags": [
         "stereo",

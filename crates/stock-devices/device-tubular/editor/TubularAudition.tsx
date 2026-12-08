@@ -11,8 +11,7 @@ import {TubularPreset} from "./TubularPreset"
 
 const className = Html.adoptStyleSheet(css, "TubularAudition")
 
-// A cursor over every voice of the bundled banks and any .syx loaded here: a bank menu, arrows step, space plays a
-// phrase, K keeps. Keepers persist in localStorage and become local openDAW presets on request (dev builds only).
+// steps through the voices of the bundled banks, keepers persist in localStorage (development builds only)
 export namespace TubularAudition {
     const StorageKey = "tubular-audition-keepers"
     const Phrase: ReadonlyArray<byte> = [48, 55, 60, 64]
@@ -72,12 +71,12 @@ export namespace TubularAudition {
                 const name = file.name.replace(/\.syx$/i, "")
                 banks.push({name, file: file.name, author: name, license: "loaded from file", source: "", voices: decoded.value})
                 select(banks.length - 1, 0, true)
-            }, EmptyExec)
+            }, (error: unknown) => {if (!Errors.isAbort(error)) {ui.notify(String(error), "Warning")}})
         const render = (): void => {
             const cartridge = banks[cursor.bank]
             bankLabel.textContent = cartridge.name
             status.textContent = `${cursor.bank + 1} / ${banks.length}  ·  keepers: ${keepers.size}`
-            replaceChildren(list, ...cartridge.voices.map((voice, voiceIndex) => {
+            const items: ReadonlyArray<HTMLElement> = cartridge.voices.map((voice, voiceIndex) => {
                 const key = keeperKey(cartridge, voiceIndex)
                 const classes = Html.buildClassList("voice", voiceIndex === cursor.index && "current", keepers.has(key) && "keeper")
                 return (
@@ -91,8 +90,9 @@ export namespace TubularAudition {
                         }}>{keepers.has(key) ? "★" : "☆"}</span>
                     </li>
                 )
-            }))
-            list.querySelector(".current")?.scrollIntoView({block: "nearest"})
+            })
+            replaceChildren(list, ...items)
+            items.at(cursor.index)?.scrollIntoView({block: "nearest"})
         }
         content.addEventListener("keydown", (event: KeyboardEvent) => {
             if (banks.length === 0) {return}

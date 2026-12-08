@@ -19,7 +19,8 @@ export class TunerViewState {
     #lastFrame = NaN
     #lastPoint = -Infinity
 
-    constructor(center: number, span: number) {
+    constructor(center: number,
+                span: number) {
         this.display = new TunerDisplayState()
         this.history = []
         this.center = center

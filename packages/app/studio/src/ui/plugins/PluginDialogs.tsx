@@ -32,11 +32,18 @@ export namespace PluginDialogs {
         dialog.addEventListener("close", () => scope.terminate(), {once: true})
         dialog.showModal()
         const close = (): void => dialog.close()
+        const added: { scope: Terminator, elements: ReadonlyArray<HTMLElement> } = {scope: scope.spawn(), elements: []}
         return {
             close,
-            buttons: list => list.forEach(({text, primary, action}) => footer.element?.appendChild(dialogButton(scope, close, {
-                text, primary, onClick: () => action(close)
-            })))
+            buttons: list => {
+                added.scope.terminate()
+                added.elements.forEach(element => element.remove())
+                added.scope = scope.spawn()
+                added.elements = list.map(({text, primary, action}) => dialogButton(added.scope, close, {
+                    text, primary, onClick: () => action(close)
+                }))
+                added.elements.forEach(element => footer.element?.appendChild(element))
+            }
         }
     }
 }

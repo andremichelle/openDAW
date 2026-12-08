@@ -11,17 +11,18 @@ import {
     Nullable,
     Option,
     Optional,
+    Procedure,
     SyncStream,
     Terminable,
     TimeSpan,
     tryCatch,
     UUID
 } from "@opendaw/lib-std"
-import {Communicator, Messenger, Wait} from "@opendaw/lib-runtime"
+import {Communicator, Messenger, Port, Wait} from "@opendaw/lib-runtime"
 import {AudioAnalyser, AudioData, dbToGain, PcmData, ppqn, RenderQuantum} from "@opendaw/lib-dsp"
 import {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import {SchemaRegistry, UpdateTask} from "@opendaw/lib-box"
-import {registerBoxSchema} from "./device-linker"
+import {isPlaceholderSchema, registerBoxSchema} from "./device-linker"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {
     ClipSequencingUpdates,
@@ -52,7 +53,8 @@ import {
     WclapStatus
 } from "@opendaw/studio-adapters"
 import {EngineExports, settleCompensation, takeNotices, takeReportMessage} from "./engine-exports"
-import {createEngineMemory, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
+import {compileDeviceModule, createEngineMemory, fetchDeviceModule, loadEngineModules, pluginModuleAt} from "./engine-modules"
+import {isWasmOfflineVariant} from "./protocol"
 import {JobBridges} from "./job-bridge"
 import {answerJobRequests, JobWorkers} from "./job-workers"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
@@ -151,15 +153,22 @@ const renderQuantum = (engineState: EngineState, out: Float32Array[]): void => {
     broadcaster.flush()
 }
 
-// In this worker `self` is a DedicatedWorkerGlobalScope; the studio tsconfig types it as Window,
-// hence the cast onto the Messenger's structural Port.
+// the worker scope as the messenger's port, the DOM lib types `self` as a Window
+const workerScope: Port = {
+    postMessage: (message: unknown, transfer?: Array<Transferable>): void => self.postMessage(message, {transfer}),
+    get onmessage() {return self.onmessage},
+    set onmessage(listener: Nullable<Procedure<MessageEvent>>) {self.onmessage = listener},
+    get onmessageerror() {return self.onmessageerror},
+    set onmessageerror(listener: Nullable<Procedure<MessageEvent>>) {self.onmessageerror = listener}
+}
+
 Communicator.executor<OfflineEngineProtocol>(
-    Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0]).channel("offline-engine"), {
+    Messenger.for(workerScope).channel("offline-engine"), {
         async initialize(enginePort: MessagePort, config: OfflineEngineInitializeConfig) {
-            // User scripts read the `sampleRate` global (an AudioWorkletGlobalScope built-in); provide it
-            // in this worker so the scriptable devices behave exactly as in the worklet.
-            ;(globalThis as unknown as {sampleRate: number}).sampleRate = config.sampleRate
-            const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>, jobWorkerUrl?: Nullable<string>, pluginModules?: Record<string, string>, pluginWorkers?: Record<string, ReadonlyArray<string>>}
+            // user scripts read the `sampleRate` global of the worklet scope
+            Object.assign(globalThis, {sampleRate: config.sampleRate})
+            const variant = config.variant
+            if (!isWasmOfflineVariant(variant)) {throw new Error("the offline engine got no wasm url")}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
             const messenger = Messenger.for(enginePort)
@@ -257,7 +266,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // The project's plugin schemas first: this realm decodes the boxes and its engine reads them.
             config.schemas?.forEach(schema => SchemaRegistry.register(schema))
             config.placeholders?.forEach(placeholder => SchemaRegistry.registerPlaceholder(placeholder))
-            SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
+            SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema, isPlaceholderSchema(schema)))
             // The project snapshot as ONE full-dump transaction (the SyncSource initialize analog).
             const {boxGraph} = ProjectSkeleton.decode(config.project)
             const tasks: Array<UpdateTask<BoxIO.TypeMap>> = boxGraph.boxes().map(box =>
@@ -325,8 +334,8 @@ Communicator.executor<OfflineEngineProtocol>(
                 drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate, onError,
                     config.fetchSample === true)
                 drainDeviceRequests(engine, memory,
-                    boxType => fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices,
-                        plugin => variant.pluginModules?.[plugin] ?? null),
+                    boxType => compileDeviceModule(fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices,
+                        pluginModuleAt(plugin => variant.pluginModules?.[plugin] ?? null))),
                     link, pending, onError, drainRequests, message => engineToClient.log(message))
             }
             drainRequests()

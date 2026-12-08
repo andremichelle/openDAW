@@ -1,8 +1,6 @@
 import {int} from "@opendaw/lib-std"
 
-// The DX7 voice formats: a 155-byte unpacked voice (VCED order, OP6 first), the 128-byte packed cartridge
-// slot, the 4104-byte 32-voice bulk dump (F0 43 0n 09 20 00 + 4096 + checksum + F7, or the bare body) and
-// the 163-byte single-voice dump (F0 43 0n 00 01 1B + 155 + checksum + F7). Mirrors Dexed's Cartridge.
+// DX7 voices: 155-byte VCED voice, 128-byte packed slot, 4104-byte bank dump, 163-byte voice dump (Dexed's Cartridge)
 
 export type Dx7Voice = {
     readonly name: string
@@ -19,9 +17,7 @@ export namespace Dx7Sysex {
     export const NAME_LENGTH = 10
 
     export const checksum = (bytes: Uint8Array): int => {
-        let sum = 0
-        for (const byte of bytes) {sum -= byte}
-        return sum & 0x7F
+        return bytes.reduce((sum, byte) => sum - byte, 0) & 0x7F
     }
 
     export const unpack = (bulk: Uint8Array): Uint8Array => {
@@ -130,14 +126,14 @@ export namespace Dx7Sysex {
     export const decode = (bytes: Uint8Array): ReadonlyArray<Dx7Voice> => {
         if (bytes.length === BANK_BODY && bytes[0] !== 0xF0) {return decodeBankBody(bytes)}
         const voices: Array<Dx7Voice> = []
-        let cursor = 0
-        while (cursor < bytes.length) {
-            const start = bytes.indexOf(0xF0, cursor)
+        const read = {cursor: 0}
+        while (read.cursor < bytes.length) {
+            const start = bytes.indexOf(0xF0, read.cursor)
             if (start < 0) {break}
             const end = bytes.indexOf(0xF7, start)
             if (end < 0) {throw new Error("unterminated sysex message")}
             voices.push(...decodeMessage(bytes.subarray(start, end + 1)))
-            cursor = end + 1
+            read.cursor = end + 1
         }
         if (voices.length === 0) {throw new Error("no DX7 voices found")}
         return voices

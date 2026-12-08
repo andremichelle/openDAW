@@ -7,8 +7,7 @@ type Construct = {
     resonance: PluginEditorContext.Parameter<number>
 }
 
-// The output low-pass as a magnitude curve on a log axis (60 Hz to 19 kHz, Dexed's cutoff mapping),
-// 24 dB per octave with a resonance peak; flat when the cutoff is fully open (the filter is bypassed).
+// the output low-pass as a magnitude curve on a log axis (Dexed's cutoff mapping)
 export const TubularFilterDisplay = ({context: editor, cutoff, resonance}: Construct) => {
     const {lifecycle, theme} = editor
     const factory = DefaultFactory.of(editor)

@@ -14,6 +14,7 @@ import {NeuralDemux} from "@/service/NeuralDemux.tsx"
 import {NextcloudDialogs} from "@/project/NextcloudDialogs"
 import {openManual} from "@/ui/manuals"
 import {ScreenRecorder} from "@/service/ScreenRecorder"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 export const populateStudioMenu = (service: StudioService) => {
     const Global = GlobalShortcuts
@@ -81,6 +82,7 @@ export const populateStudioMenu = (service: StudioService) => {
                             MenuItem.default({label: "DAWproject..."})
                                 .setTriggerProcedure(() => service.importDawproject().then(EmptyExec, EmptyExec))
                         )),
+                    PluginInstalls.menu(),
                     MenuItem.default({label: "Export", selectable: service.hasProfile})
                         .setRuntimeChildrenProcedure(parent => parent.addMenuItem(
                             MenuItem.default({label: "Mixdown...", selectable: service.hasProfile})

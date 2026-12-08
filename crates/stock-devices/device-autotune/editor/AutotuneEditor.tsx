@@ -7,7 +7,6 @@ import {AutotuneTuner} from "./AutotuneTuner"
 
 const className = Html.adoptStyleSheet(css, "AutotuneEditor")
 
-// Autotune's controls area: the tuner, the follow switch and key, scale, amount, retune, smooth and shift
 export default (context: PluginEditorContext): HTMLElement => {
     const {parameters} = context
     const factory = DefaultFactory.of(context)

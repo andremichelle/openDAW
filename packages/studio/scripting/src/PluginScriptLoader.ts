@@ -1,5 +1,5 @@
 import * as LibStd from "@opendaw/lib-std"
-import {panic} from "@opendaw/lib-std"
+import {isDefined, panic} from "@opendaw/lib-std"
 import {PluginModules, PluginScriptModules} from "@opendaw/studio-adapters"
 import {PluginScriptRef} from "./ScriptExecutionProtocol"
 import {PluginScripts} from "./impl/devices/PluginScripts"
@@ -11,8 +11,10 @@ export namespace PluginScriptLoader {
 
     export const install = async (plugins: ReadonlyArray<PluginScriptRef>): Promise<void> => {
         const missing = plugins.filter(({boxType}) => !PluginScripts.isInstalled(boxType))
-        await Promise.all(missing.map(async ({boxType, url}) => {
-            const module: unknown = await PluginModules.load(url, shared, source => import(/* @vite-ignore */ source))
+        await Promise.all(missing.map(async ({boxType, url, code}) => {
+            const importer = (source: string): Promise<unknown> => import(/* @vite-ignore */ source)
+            const module: unknown = await (isDefined(code)
+                ? PluginModules.loadCode(code, shared, importer) : PluginModules.load(url, shared, importer))
             if (!PluginScriptModules.isModule(module)) {return panic(`${url} exports no script module`)}
             PluginScripts.install(boxType, module)
         }))

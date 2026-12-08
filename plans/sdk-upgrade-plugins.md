@@ -7,7 +7,8 @@ adapters and DSP modules leave the SDK packages and arrive at runtime from `@ope
 
 1. Package versions: `studio-adapters` 0.6.0, `studio-core` 0.5.0, `studio-core-wasm` 0.3.0, new
    `@opendaw/stock-plugins`, which the SDK depends on.
-2. The host serves the stock plugins and awaits one call before anything creates or loads a project.
+2. The host's build tool serves the runtime files through the SDK's wrapper, and the app awaits one call before it
+   creates or loads a project.
 3. The stock device box classes (`DelayDeviceBox`, `NeonDeviceBox`, `SamplerZoneBox`, `EuclidLaneBox` and the other
    46) are no longer in `@opendaw/studio-boxes`. A stock device is a `SchemaBox` whose `name` is the old class name.
 4. Their adapters (`DelayDeviceBoxAdapter` and so on) are gone. Every stock device has one of
@@ -22,17 +23,21 @@ adapters and DSP modules leave the SDK packages and arrive at runtime from `@ope
 ## 2. Steps
 
 1. Update `@opendaw/studio-sdk` and run `npm install`. `@opendaw/stock-plugins` comes with it.
-2. Serve `node_modules/@opendaw/stock-plugins/dist/plugins` as a whole folder from your own origin, for example
-   `/opendaw-plugins`. Copy it in your build step, so the files always match the installed SDK, never by hand. It holds
-   `catalogue.json` and one folder per plugin (DSP module, editor, workers).
-3. Before the engine starts and before any project is created or loaded:
+2. Add the SDK's wrapper to your build tool, it serves the runtime files (workers, engine, stock plugins) under
+   `/opendaw` from the installed SDK version: `openDAW()` from `@opendaw/studio-sdk/vite`, `OpenDAWWebpackPlugin` from
+   `@opendaw/studio-sdk/webpack`, `withOpenDAW(config)` from `@opendaw/studio-sdk/next`, or
+   `npx opendaw-sdk copy <folder>` before the build of any other tool. Remove your own copies of the core-wasm and
+   core files.
+3. Replace your `Workers.install`, `WasmEngine.install` and plugin setup with one call, before the engine starts and
+   before any project is created or loaded:
    ```ts
-   import {PluginPackages} from "@opendaw/studio-core"
+   import {SdkAssets} from "@opendaw/studio-sdk"
 
-   await PluginPackages.serve("/opendaw-plugins")
+   await SdkAssets.install()
    ```
-   A second call with the same url does nothing, another url panics. An unreachable folder raises an
-   `Errors.Warning` (show "network issue, reload"), anything else is a bug to report.
+   An unreachable plugin folder raises an `Errors.Warning` (show "network issue, reload"), anything else is a bug.
+   An app that installs the engine itself instead calls `NamWasm.install(url)` with the url of
+   `@opendaw/nam-wasm/nam.wasm`, studio-core no longer resolves it from its own location.
 4. A worker of your own that decodes projects installs the catalogue too: send it `PluginCatalogue.json()` from the
    main thread and call `PluginCatalogue.install(JSON.parse(json))` in the worker before it decodes. The engine
    worklet, the offline renderer and the script worker need nothing, the SDK sends it to them.
@@ -52,7 +57,7 @@ adapters and DSP modules leave the SDK packages and arrive at runtime from `@ope
 1. `catalogue.json` loads from the served folder (network tab, status 200, no cache issue after an update).
 2. A project with stock devices plays in realtime and renders offline.
 3. The app's type check passes with no import from `@opendaw/studio-boxes` that names a removed device box.
-4. The served folder is copied by the build, not committed, so the next SDK update brings its files along.
+4. The runtime files come from the wrapper, not from a committed copy, so the next SDK update brings its files along.
 
 ## 4. Verified on our side
 

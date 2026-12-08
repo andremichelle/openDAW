@@ -1,18 +1,15 @@
-import {existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
+import {existsSync, mkdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
-import {fileURLToPath} from "node:url"
 import {gzipSync} from "node:zlib"
+import {isDefined, panic} from "../../../lib/std/src/lang"
+import {Catalogue} from "./catalogue"
 
-const root = path.dirname(fileURLToPath(import.meta.url))
-const STOCK_DEVICES = path.resolve(root, "../../../../crates/stock-devices")
-const PLUGINS = path.resolve(root, "../dist/plugins")
-const PACKAGES = path.resolve(root, "../dist/odplug")
 const BLOCK = 512
 
 export type PackedFile = { readonly path: string, readonly bytes: Uint8Array }
 
 const ascii = (header: Uint8Array, offset: number, length: number, text: string): void => {
-    if (text.length > length) {throw new Error(`'${text}' exceeds ${length} bytes in a tar header`)}
+    if (text.length > length) {return panic(`'${text}' exceeds ${length} bytes in a tar header`)}
     header.set(new TextEncoder().encode(text), offset)
 }
 const octal = (value: number, length: number): string => `${value.toString(8).padStart(length - 1, "0")}\0`
@@ -34,11 +31,12 @@ const headerOf = ({path: name, bytes}: PackedFile): Uint8Array => {
     return header
 }
 
-const duplicate = (name: string): never => {throw new Error(`'${name}' is in the archive twice`)}
+const duplicate = (name: string): never => panic(`'${name}' is in the archive twice`)
 
 // a .tar.gz of the files, sorted by path, every path once
 export const archive = (files: ReadonlyArray<PackedFile>): Uint8Array => {
-    const sorted = [...files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : duplicate(a.path))
+    const sorted = [...files].sort((left, right) =>
+        left.path < right.path ? -1 : left.path > right.path ? 1 : duplicate(left.path))
     const size = sorted.reduce((sum, {bytes}) => sum + BLOCK + Math.ceil(bytes.length / BLOCK) * BLOCK, 2 * BLOCK)
     const tar = new Uint8Array(size)
     sorted.reduce((offset, file) => {
@@ -51,14 +49,13 @@ export const archive = (files: ReadonlyArray<PackedFile>): Uint8Array => {
 
 // the files of one plugin's .odplug: its manifest and schema as written, the built files its manifest names
 export const pluginFiles = (folder: string, built: string): ReadonlyArray<PackedFile> => {
-    const manifest = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"))
+    const manifest = Catalogue.manifestOf(folder)
     const read = (directory: string, name: string): PackedFile => {
         const file = path.join(directory, name)
-        if (!existsSync(file)) {throw new Error(`${file} is missing, build the plugin first`)}
+        if (!existsSync(file)) {return panic(`${file} is missing, build the plugin first`)}
         return {path: name, bytes: readFileSync(file)}
     }
-    const workers: ReadonlyArray<string> = [manifest.workers, manifest.editorWorkers]
-        .flatMap((list: unknown) => Array.isArray(list) ? list.map(String) : [])
+    const workers = Catalogue.workersOf(manifest)
     return [
         read(folder, "plugin.json"),
         read(folder, "schema.json"),
@@ -73,13 +70,13 @@ export const pluginFiles = (folder: string, built: string): ReadonlyArray<Packed
 }
 
 // every stock plugin with a schema: <outDir>/<id>-<version>.odplug from its built files, returns the files written
-export const buildPackages = (outDir: string = PACKAGES, plugins: string = PLUGINS): ReadonlyArray<string> => readdirSync(STOCK_DEVICES)
-    .map(folder => path.join(STOCK_DEVICES, folder))
-    .filter(folder => existsSync(path.join(folder, "plugin.json")) && existsSync(path.join(folder, "schema.json")))
-    .map(folder => {
-        const {id, version} = JSON.parse(readFileSync(path.join(folder, "plugin.json"), "utf8"))
-        const outfile = path.join(outDir, `${id}-${version}.odplug`)
+export const buildPackages = (outDir: string = Catalogue.PACKAGES,
+                              plugins: string = Catalogue.PLUGINS): ReadonlyArray<string> => Catalogue.entries()
+    .filter(({schemas}) => isDefined(schemas))
+    .map(entry => {
+        const id = Catalogue.textOf(entry, "id")
+        const outfile = path.join(outDir, `${id}-${Catalogue.textOf(entry, "version")}.odplug`)
         mkdirSync(outDir, {recursive: true})
-        writeFileSync(outfile, archive(pluginFiles(folder, path.join(plugins, String(id)))))
+        writeFileSync(outfile, archive(pluginFiles(entry.folder, path.join(plugins, id))))
         return outfile
     })

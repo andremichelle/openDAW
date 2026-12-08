@@ -10,7 +10,6 @@ import {StepGrid} from "./StepGrid"
 const className = Html.adoptStyleSheet(css, "ArpeggioEditor")
 const MaxSeed = 999999
 
-// Arpeggio's controls area: the walk, time and note controls, the step sequencer with its toolbar
 export default (context: PluginEditorContext): HTMLElement => {
     const {lifecycle, parameters, fields} = context
     const factory = DefaultFactory.of(context)

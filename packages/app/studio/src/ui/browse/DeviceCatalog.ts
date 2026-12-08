@@ -2,9 +2,9 @@ import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, InstrumentFactory, PluginEditorContext, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
+import {InstrumentFactories, InstrumentFactory, PluginCatalogue, PluginEditorContext, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
-    PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
+    PluginFactories, PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -15,6 +15,7 @@ import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
@@ -116,7 +117,23 @@ export namespace DeviceCatalog {
         apply: (project, slot) => DeviceSlot.placeEffect(slot, (field, index) => project.api.insertEffect(field, factory, index))
     })
 
-    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
+    // the plugins installed from an .odplug, keyed apart from the stock keys
+    const addedFor = (slot: DeviceSlot): ReadonlyArray<Stock> => PluginCatalogue.added
+        .filter(({kind}) => kind === DeviceSlot.categoryOf(slot))
+        .flatMap((manifest): ReadonlyArray<Stock> => {
+            const key = PluginInstalls.deviceKeyOf(manifest.id)
+            if (manifest.kind !== "instrument") {return [effectStock(key, PluginFactories.effect(manifest), "Plugin")]}
+            const factory = PluginFactories.instrument(manifest)
+            return DeviceSlot.acceptsInstrument(slot, factory) ? [{
+                key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
+                brief: factory.briefDescription, description: factory.description, kindLabel: "Plugin",
+                boxNames: [manifest.boxType], apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
+            }] : []
+        })
+
+    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => [...stockDevicesFor(slot), ...addedFor(slot)]
+
+    const stockDevicesFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
         switch (DeviceSlot.categoryOf(slot)) {
             case "audio-effect":
                 return Object.entries(EffectFactories.AudioNamed).map(([key, factory]) => effectStock(key, factory, "Stock audio effect"))

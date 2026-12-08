@@ -1,5 +1,5 @@
 import {
-    clamp, DefaultObservableValue, EmptyExec, EmptyProcedure, Exec, int, Optional, Procedure, RuntimeNotifier, Terminable, unitValue
+    clamp, DefaultObservableValue, EmptyProcedure, Exec, int, Optional, Procedure, RuntimeNotifier, Terminable, unitValue
 } from "@opendaw/lib-std"
 import {FrameProtocol} from "@opendaw/plugin-frame"
 
@@ -36,10 +36,12 @@ export class PluginFrameNotifier implements Terminable {
             case "notifier-approve": {
                 const {id} = message
                 if (!this.#fresh(id)) {return true}
-                this.#open.set(id, {close: EmptyExec, update: EmptyProcedure})
+                const controller = new AbortController()
+                this.#open.set(id, {close: () => controller.abort(), update: EmptyProcedure})
                 RuntimeNotifier.approve({
                     headline: optional(message.headline, 256), message: text(message.message, 4096),
-                    approveText: optional(message.approveText, 64), cancelText: optional(message.cancelText, 64), origin: this.#origin
+                    approveText: optional(message.approveText, 64), cancelText: optional(message.cancelText, 64),
+                    origin: this.#origin, abortSignal: controller.signal
                 }).then(approved => this.#answer(id, approved === true), () => this.#answer(id, false))
                 return true
             }
@@ -75,6 +77,9 @@ export class PluginFrameNotifier implements Terminable {
                 return false
         }
     }
+
+    // the dialogs open
+    get size(): int {return this.#open.size}
 
     terminate(): void {
         this.#open.forEach(open => open.close())

@@ -10,7 +10,10 @@ export class TunerRangeGesture {
     readonly #maxSpan: number
     readonly #commit: Procedure<TunerRange>
 
-    constructor(state: TunerViewState, width: number, height: number, commit: Procedure<TunerRange>) {
+    constructor(state: TunerViewState,
+                width: number,
+                height: number,
+                commit: Procedure<TunerRange>) {
         this.#state = state
         this.#range = {center: state.center, span: state.span}
         const frame = TunerCanvasLayout.fit(width, height)

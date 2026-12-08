@@ -6892,3 +6892,49 @@ fn a_registered_box_schema_lets_its_boxes_in() {
     let other = Schema::from([(10u16, FieldType::Int32)]);
     assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "other fields under a known name");
 }
+
+// A project opened while its plugin was missing registered the placeholder's fields, the plugin installed later replaces them.
+#[test]
+fn a_plugin_schema_replaces_its_placeholder() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [92u8; 16];
+    let mut engine = engine_with_devices();
+    let placeholder = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32)]);
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0, "the plugin's schema replaces the placeholder");
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder), 0, "a late placeholder keeps the schema");
+    let mut fields = Fields::new();
+    fields.insert(10u16, FieldValue::Float32(-6.0));
+    let mut writer = boxgraph::bytes::ByteWriter::new();
+    boxgraph::field::write_fields(&mut writer, &fields);
+    engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+        settings: writer.into_bytes()}], &engine.registry).expect("a box of the plugin's schema is read");
+    assert_eq!(engine.graph.find_box(&GAIN).expect("the box").fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "a replaced placeholder is no placeholder anymore");
+}
+
+// A device module asking for more than the limits is refused instead of aborting the engine.
+#[test]
+fn oversized_device_requests_are_refused() {
+    let mut engine = engine_with_devices();
+    assert_eq!(engine.device_alloc(usize::MAX), 0);
+    assert_ne!(engine.device_alloc(256 * 1024), 0);
+    let count = engine.devices.len();
+    assert_eq!(engine.device_register(0, u32::MAX, abi::DEVICE_KIND_AUDIO_EFFECT, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), u32::MAX);
+    assert_eq!(engine.devices.len(), count);
+}
+
+// A box type whose device failed to load is asked for again once the host forgot the request.
+#[test]
+fn a_forgotten_device_request_is_asked_again() {
+    let engine = engine_with_devices();
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+    assert_eq!(engine.take_device_request(), None, "asked for once");
+    engine.forget_device_request("MissingDeviceBox");
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+}

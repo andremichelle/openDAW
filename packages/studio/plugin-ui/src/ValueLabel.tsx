@@ -79,13 +79,14 @@ export namespace ValueLabel {
     }
 
     export const gesture = (editing: Edits): Gesture => {
-        let active: Optional<{ readonly subject: Subject, y: number, readonly value: number, moved: boolean }> = undefined
+        const state: { active: Optional<{ readonly subject: Subject, y: number, readonly value: number, moved: boolean }> } = {active: undefined}
         return {
             begin: (subject, event) => {
                 subject.element.classList.add("modifying")
-                active = {subject, y: event.clientY, value: subject.get(), moved: false}
+                state.active = {subject, y: event.clientY, value: subject.get(), moved: false}
             },
             move: event => {
+                const active = state.active
                 if (!isDefined(active)) {return}
                 const {subject, value} = active
                 if (!active.moved) {
@@ -100,9 +101,10 @@ export namespace ValueLabel {
                 editing.modify(() => subject.set(next), false)
             },
             end: commit => {
+                const active = state.active
                 if (!isDefined(active)) {return Option.None}
                 const {subject, moved} = active
-                active = undefined
+                state.active = undefined
                 subject.element.classList.remove("modifying")
                 if (!moved) {return commit ? Option.wrap(subject) : Option.None}
                 if (commit) {editing.mark()} else {editing.revertPending()}

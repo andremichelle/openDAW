@@ -4,15 +4,25 @@
 // construction, and wires the offline render variant. `ensureReady` compiles the modules + registers the
 // processor module once. The WASM engine is the DEFAULT; localStorage only records an explicit opt-out.
 // Every engine (re)boot re-reads it, so the existing restart machinery swaps engines without a page reload.
-import {isDefined, MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
+import {isDefined, isNull, MutableObservableOption, Nullable, Terminable} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginLoader, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
-import {EngineModules, ExtraDevice, fetchDeviceModule, loadEngineModules} from "./engine-modules"
+import {
+    compileDeviceModule,
+    EngineModules,
+    ExtraDevice,
+    fetchBytes,
+    fetchDeviceModule,
+    loadEngineModules,
+    pluginModuleAt
+} from "./engine-modules"
 import {serializeUpdateTasks} from "./sync/serialize-update-tasks"
+import {EncodedBoxSchema, isPlaceholderSchema} from "./device-linker"
 import {WorkletProbe} from "./WorkletProbe"
 import {JobWorkers} from "./job-workers"
+import {reasonOf} from "./job-bridge"
 import {createSyncLoopback} from "./sync/loopback"
 import {UpdateHistory} from "./sync/update-history"
 import {
@@ -45,6 +55,8 @@ export namespace WasmEngine {
     const jobWorkers = new MutableObservableOption<JobWorkers>()
     // the DSP modules of the loaded plugins by box type, the engine's device requests are answered from here
     const pluginModules: Map<string, ArrayBuffer> = new Map()
+    // every device module compiled once, a module that is missing or failed is looked up again
+    const compiledModules: Map<string, Promise<Nullable<WebAssembly.Module>>> = new Map()
 
     // The last update ops sent to the realtime engine (box types and field keys, no values), for trap reports.
     export const recentUpdates = (): ReadonlyArray<string> => history.entries()
@@ -85,9 +97,8 @@ export namespace WasmEngine {
         const jobWorkerUrl = isDefined(urls.jobWorkerUrl) ? new URL(urls.jobWorkerUrl, location.href).href : null
         jobWorkers.wrap(new JobWorkers(jobWorkerUrl, PluginPackages.workerUrl))
         PluginLoader.addStep(async ({manifest: {boxType, module}, url}) => {
-            const response = await fetch(url(module))
-            if (!response.ok) {throw new Error(`Could not load '${url(module)}' (${response.status} ${response.statusText})`)}
-            pluginModules.set(boxType, await response.arrayBuffer())
+            pluginModules.set(boxType, await fetchBytes(url(module)))
+            compiledModules.delete(boxType)
         })
         // The OFFLINE render path (mixdown/stems/freeze/benchmarks): the worker self-loads the wasm
         // artifacts from `wasmUrl`, so no preloading is needed here.
@@ -109,6 +120,21 @@ export namespace WasmEngine {
         })
     }
 
+    const fetchDevice = (boxType: string): Promise<Nullable<WebAssembly.Module>> => {
+        const cached = compiledModules.get(boxType)
+        if (isDefined(cached)) {return cached}
+        const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
+        const served = pluginModuleAt(PluginPackages.moduleUrl)
+        const compiled = compileDeviceModule(fetchDeviceModule(wasmUrl, boxType, extraDevices, plugin => {
+            const loaded = pluginModules.get(plugin)
+            return isDefined(loaded) ? Promise.resolve(loaded) : served(plugin)
+        }))
+        const evict = (): void => {if (compiledModules.get(boxType) === compiled) {compiledModules.delete(boxType)}}
+        compiledModules.set(boxType, compiled)
+        compiled.then(module => {if (isNull(module)) {evict()}}, evict)
+        return compiled
+    }
+
     // SyncSource (unchanged) -> SYNCHRONOUS loopback -> serialize at emission time (the source graph's
     // schema AND state — a MessageChannel hop would let a later transaction delete boxes before the batch
     // resolves its primitive codecs) -> transaction bytes to the worklet's apply_updates. The `true` flag
@@ -117,19 +143,13 @@ export namespace WasmEngine {
     // the source checksum against the engine's rolling checksum and escalates a divergence.
     const CHECKSUM_INTERVAL_MS = 1_000
     const connectSync = (messenger: Messenger, project: Project): Terminable => {
-        const {wasmUrl, extraDevices} = config.unwrap("WasmEngine.install must run before an engine boots")
         const devices = Communicator.executor<WasmDeviceProtocol>(messenger.channel(WASM_DEVICE_CHANNEL), {
-            fetchDevice: (boxType: string): Promise<Nullable<ArrayBuffer>> => {
-                const loaded = pluginModules.get(boxType)
-                return isDefined(loaded)
-                    ? Promise.resolve(loaded.slice(0))
-                    : fetchDeviceModule(wasmUrl, boxType, extraDevices, PluginPackages.moduleUrl)
-            },
+            fetchDevice,
             requestWorker: (boxType: string, index: number): void => {
-                jobWorkers.unwrap("WasmEngine.install").open(boxType, index).then(
+                jobWorkers.unwrap("WasmEngine.install").open(boxType, index,
+                    reason => workers.workerFailed(boxType, index, reason)).then(
                     port => workers.workerConnected(boxType, index, port),
-                    (reason: unknown) => workers.workerFailed(boxType, index,
-                        reason instanceof Error ? reason.message : String(reason)))
+                    (reason: unknown) => workers.workerFailed(boxType, index, reasonOf(reason)))
             }
         })
         const workers = Communicator.sender<WasmWorkerProtocol>(messenger.channel(WASM_WORKER_CHANNEL),
@@ -149,12 +169,13 @@ export namespace WasmEngine {
                 checksum(bytes: Int8Array): Promise<void> {
                     return dispatcher.dispatchAndReturn(this.checksum, bytes)
                 }
-                registerSchemas(schemas: ReadonlyArray<ArrayBuffer>): void {
+                registerSchemas(schemas: ReadonlyArray<EncodedBoxSchema>): void {
                     dispatcher.dispatchAndForget(this.registerSchemas, schemas)
                 }
             })
         // every box schema reaches the engine before the first box of its type
-        const encode = (schema: BoxSchema<PointerTypes>): ArrayBuffer => new Uint8Array(SchemaEncoding.encode(schema)).slice().buffer
+        const encode = (schema: BoxSchema<PointerTypes>): EncodedBoxSchema =>
+            ({bytes: new Uint8Array(SchemaEncoding.encode(schema)).slice().buffer, placeholder: isPlaceholderSchema(schema)})
         sender.registerSchemas(SchemaRegistry.engineSchemas().map(encode))
         const schemas = SchemaRegistry.subscribe(schema => sender.registerSchemas([encode(schema)]))
         const throttle = {next: 0}

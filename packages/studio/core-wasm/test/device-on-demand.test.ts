@@ -16,12 +16,11 @@ const QUANTA = 32
 const foldProject = () => buildEffectProject(0.3, (source, unit) =>
     createFold(source, unit.audioEffects, {drive: 30.0, overSampling: 0, volume: 0.0}))
 
-const fetchStock = (requested: Array<string>) => async (boxType: string): Promise<Nullable<ArrayBuffer>> => {
+const fetchStock = (requested: Array<string>) => async (boxType: string): Promise<Nullable<WebAssembly.Module>> => {
     requested.push(boxType)
     const device = DEVICE_FILES.find(entry => entry.boxType === boxType)
     if (isAbsent(device)) {return null}
-    const bytes = readFileSync(device.file)
-    return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+    return WebAssembly.compile(readFileSync(device.file))
 }
 
 describe("devices on demand", () => {

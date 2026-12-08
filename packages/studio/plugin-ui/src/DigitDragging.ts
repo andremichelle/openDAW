@@ -18,22 +18,20 @@ export namespace DigitDragging {
         Dragging.attach(target, (event: PointerEvent) => {
             if (document.activeElement === target) {return Option.None}
             const startValue = read()
-            let lastY = event.clientY
-            let delta = 0.0
-            let moved = false
+            const drag = {lastY: event.clientY, delta: 0.0, moved: false}
             hooks.begin()
             return Option.wrap({
                 update: ({clientY, altKey}: Dragging.Event): void => {
-                    delta += (lastY - clientY) * (altKey ? FineRatio : 1.0)
-                    lastY = clientY
-                    const steps = Math.round(delta * Ratio)
-                    if (steps === 0 && !moved) {return}
-                    moved = true
+                    drag.delta += (drag.lastY - clientY) * (altKey ? FineRatio : 1.0)
+                    drag.lastY = clientY
+                    const steps = Math.round(drag.delta * Ratio)
+                    if (steps === 0 && !drag.moved) {return}
+                    drag.moved = true
                     write(startValue + steps * unit)
                 },
                 cancel: () => write(startValue),
                 finally: () => {
-                    if (moved) {target.blur()} else {target.focus()}
+                    if (drag.moved) {target.blur()} else {target.focus()}
                     hooks.end()
                 }
             })

@@ -1,7 +1,7 @@
 // Worker jobs of device plugins (plans/opendaw-plugins.md, step 6): a device submits bytes, polls once per block and
 // finds the result in the region it reserved. Inputs arrive in two slices the host joins. The worker side is lib-wasm-worker's runtime served over a port, with
 // its test module (reverse, fail, trap).
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {readFileSync} from "node:fs"
 import {fileURLToPath} from "node:url"
 import {Procedure} from "@opendaw/lib-std"
@@ -166,5 +166,26 @@ describe("JobBridges", () => {
         expect(poll(job)).toBe(FAILED)
         expect(submit("reverse", [1], 4096, 1, 3)).toBe(0)
         expect(reports).toEqual(["worker TestDeviceBox#3 is not available: the plugin has no such worker"])
+    })
+    it("fails a job waited on longer than the time limit and breaks its worker", async () => {
+        vi.useFakeTimers()
+        const {bridges, submit, poll, reports} = host(() => {})
+        const job = submit("reverse", [1, 2, 3, 4], 4096, 16)
+        const settled = bridges.settled()
+        vi.advanceTimersByTime(60_000)
+        await settled
+        vi.useRealTimers()
+        expect(poll(job)).toBe(FAILED)
+        expect(submit("reverse", [1, 2], 4096, 16)).toBe(0)
+        expect(reports.some(report => report.includes("longer than 60 s"))).toBe(true)
+    })
+    it("fails the running jobs of a worker that died after it connected", async () => {
+        const {bridges, submit, poll} = host(() => {})
+        const job = submit("reverse", [1, 2, 3, 4], 4096, 16)
+        bridges.connected("TestDeviceBox", 0, new MessageChannel().port2)
+        expect(poll(job)).toBe(PENDING)
+        bridges.failed("TestDeviceBox", 0, "the worker failed")
+        await bridges.settled()
+        expect(poll(job)).toBe(FAILED)
     })
 })

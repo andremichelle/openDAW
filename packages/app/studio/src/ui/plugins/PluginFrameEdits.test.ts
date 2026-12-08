@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {
     Address, applyUpdateTasks, BoxEditing, BoxGraph, DeviceSchemaBox, Int32Field, PointerField, PrimitiveType, SchemaBox,
-    SchemaRegistry
+    SchemaRegistry, StringField
 } from "@opendaw/lib-box"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {PluginCatalogue, PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
@@ -135,6 +135,24 @@ describe("PluginFrameEdits", () => {
                 return PluginFrameEdits.outOfRange(box).map(field => `${field.toString()} = ${String(field.getValue())}`)
             })
         expect(failures).toEqual([])
+    })
+    it("refuses an edit writing more strings than its budget", () => {
+        const {boxGraph, device, scope} = setup()
+        const address = Address.compose(device.address.uuid, fieldKey(device, "label")).decompose()
+        const labels = (count: number, length: number) => Array.from({length: count}, () =>
+            ({type: "update-primitive", address, primitiveType: PrimitiveType.String, value: "x".repeat(length)}))
+        const perTask = PluginFrameEdits.MAX_STRING
+        const fitting = PluginFrameEdits.MAX_PAYLOAD / perTask
+        expect(PluginFrameEdits.validate(scope, boxGraph, labels(fitting, perTask))).toBe(true)
+        expect(PluginFrameEdits.validate(scope, boxGraph, labels(fitting + 1, perTask))).toBe(false)
+        expect(PluginFrameEdits.validate(scope, boxGraph, labels(1, perTask + 1))).toBe(false)
+    })
+    it("keeps the budget when the edit runs", () => {
+        const {boxGraph, device, scope, editing} = setup()
+        const address = Address.compose(device.address.uuid, fieldKey(device, "label")).decompose()
+        const task = {type: "update-primitive", address, primitiveType: PrimitiveType.String, value: "x".repeat(1024)}
+        expect(runs(boxGraph, editing, scope, [task, task])).toBe(true)
+        expect(asInstanceOf(device.field("label").unwrap(), StringField).getValue()).toBe("x".repeat(1024))
     })
     it("only accepts positions the transport can be at", () => {
         expect(PluginFrameEdits.isPosition(0)).toBe(true)

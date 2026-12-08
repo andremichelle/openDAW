@@ -84,7 +84,9 @@ export interface DefaultFactory {
     }): HTMLElement
     // a plain number, redrawn when `observe` notifies (one of `project.subscribeToUpdates`, for example)
     valueLabel(spec: PluginEditorContext.ValueLabel, observe: Func<Exec, Subscription>): HTMLElement
-    choiceLabel(spec: PluginEditorContext.ChoiceLabel, observe: Func<Exec, Subscription>): HTMLElement
+    // `unavailable` is the menu's text while `available` says false
+    choiceLabel(spec: PluginEditorContext.ChoiceLabel, observe: Func<Exec, Subscription>,
+                options?: { readonly unavailable?: string }): HTMLElement
     // `strings` shows and reads the value (a pattern from 1)
     numberInput(target: Value<number> | Parameter<number> | MutableObservableValue<number>,
                 options?: {
@@ -155,16 +157,14 @@ export namespace DefaultFactory {
         const editing = Edits.of(context)
         // one undo step a change, the value with automation and modulation applied
         const parameterModel = <T extends number | boolean>(parameter: Parameter<T>): MutableObservableValue<T> => {
-            const plain: ObservableValue<T> = {
-                getValue: () => parameter.getValue(),
-                subscribe: (observer: Observer<ObservableValue<T>>) => parameter.subscribe(() => observer(plain)),
-                catchupAndSubscribe: (observer: Observer<ObservableValue<T>>) => parameter.catchupAndSubscribe(() => observer(plain))
-            }
             const model: MutableObservableValue<T> = {
                 getValue: () => parameter.getControlledValue(),
                 setValue: (value: T) => edit(() => parameter.setValue(value)),
                 subscribe: (observer: Observer<ObservableValue<T>>) => parameter.subscribe(() => observer(model)),
-                catchupAndSubscribe: (observer: Observer<ObservableValue<T>>) => plain.catchupAndSubscribe(observer)
+                catchupAndSubscribe: (observer: Observer<ObservableValue<T>>) => {
+                    observer(model)
+                    return model.subscribe(observer)
+                }
             }
             return model
         }
@@ -198,8 +198,7 @@ export namespace DefaultFactory {
                     <LabelKnob lifecycle={lifecycle} parameter={parameter} anchor={options?.anchor ?? parameter.anchor}/>,
                     parameter, {automation: false, flyout: false, guide: options?.guide})
                 return ui.parameter(
-                    <Column ems={KnobRows} color={colorOf(options?.color) ?? Colors.cream}
-                            style={isDefined(options?.offset) ? {marginTop: `${options.offset}em`} : undefined}>
+                    <Column ems={KnobRows} color={colorOf(options?.color) ?? Colors.cream} offset={options?.offset}>
                         <h5>{options?.label ?? parameter.name}</h5>
                         <KnobFrame>{dragged}</KnobFrame>
                     </Column>, parameter, {change: false})
@@ -210,8 +209,7 @@ export namespace DefaultFactory {
                     framed: options?.framed !== false, landscape: options?.landscape,
                     color: colorOf(options?.color), activeColor: colorOf(options?.activeColor)
                 }
-                const radio = <T extends number | boolean, >(model: MutableObservableValue<T>,
-                                                              values: ReadonlyArray<{ value: T, label: string, tooltip?: string, icon?: string, element?: HTMLElement }>) => (
+                const radio = <T extends number | boolean, >(model: MutableObservableValue<T>, values: ReadonlyArray<Choice & { readonly value: T }>) => (
                     <RadioGroup lifecycle={lifecycle} appearance={appearance} model={model} className={options?.className}
                                 elements={values.map(({value, label, tooltip, icon, element}) => ({
                                     value, tooltip, element: isDefined(element) ? element
@@ -278,10 +276,10 @@ export namespace DefaultFactory {
             },
             valueLabel: (spec, observe) => styled(ValueLabel.create(lifecycle, editing, observe,
                 {...spec, name: "", parse: spec.parse ?? ValueLabel.numberIn})),
-            choiceLabel: ({names, get, set, available}, observe) => styled(ValueLabel.choice(lifecycle, observe,
+            choiceLabel: ({names, get, set, available}, observe, options) => styled(ValueLabel.choice(lifecycle, observe,
                 {names, get, set: index => edit(() => set(index)), available},
                 button => ui.menu(button, () => available?.() === false
-                    ? [{label: "Select a sample zone first", selectable: false}]
+                    ? [{label: options?.unavailable ?? "Not available", selectable: false}]
                     : names.map((name, index) => ({label: name, checked: index === get(), action: () => edit(() => set(index))}))))),
             numberInput: (target, options) => {
                 const guard = options?.guard
@@ -359,7 +357,7 @@ export namespace DefaultFactory {
             sidechainButton: pointer => (
                 <MenuButton onInit={button => {
                     button.classList.add(sidechainClass)
-                    pointer.catchupAndSubscribe(() => button.classList.toggle("has-source", isDefined(boxes.targetOf(pointer))))
+                    lifecycle.own(pointer.catchupAndSubscribe(() => button.classList.toggle("has-source", isDefined(boxes.targetOf(pointer)))))
                 }} menu={button => ui.menu(button, () => [
                     ...isDefined(boxes.targetOf(pointer))
                         ? [{label: "Remove Sidechain", action: () => edit(() => pointer.defer())}] : [],
