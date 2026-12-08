@@ -81,5 +81,5 @@ a PROD project bundle with 20 device types loads, plays and renders, and a proje
 The checks in `../opendaw-sdk-bundlers` build one app with vite, webpack, Next.js (webpack and turbopack), esbuild
 and parcel, each in development and as a production build, render it offline and play it in realtime. The vite
 setup also installs two plugins from `.odplug` files: a tremolo whose depth changes the level, and an effect whose
-DSP gets its gain from its own worker, checked offline and in realtime. A copy of the vite setup is installed with
-pnpm without listing `@opendaw/stock-plugins` (2026-12-08, all 16 runs pass).
+DSP gets its gain from its own worker, checked offline and in realtime. Copies of the vite setup are installed with
+pnpm and with Yarn Plug'n'Play, without listing `@opendaw/stock-plugins` (2026-12-08, all 18 runs pass).

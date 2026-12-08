@@ -18,6 +18,8 @@ export namespace PluginTemplate {
         cpSync(template, target, {recursive: true})
         // npm drops a .gitignore from a package, the template carries it without the dot
         renameSync(path.join(target, "gitignore"), path.join(target, ".gitignore"))
+        // a package.json in the template would be a workspace of the openDAW repository
+        renameSync(path.join(target, "package.template.json"), path.join(target, "package.json"))
         const key = name.replace(/ /g, "")
         const replacements: ReadonlyArray<[string, string]> = [
             ["__ID__", id], ["__NAME__", name], ["__KEY__", key],
