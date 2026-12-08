@@ -26,12 +26,20 @@ Signalsmith play mode carries a list of notes. Each note is a span of the source
        6 frames are dropped.
     3. Monophonic, first channel only, runs on the calling thread.
 5. **Editor** (`AudioNoteEditor`, a lane between the warp markers and the waveform)
-    1. Double-click empty space creates a note of one snap interval, double-click a note deletes it.
-    2. Drag a note vertically to set its pitch in semitones (Shift for free), sideways to move it, and at
-       either end to resize it. A note stops at its neighbours.
-    3. Context menu: "Detect notes" replaces the notes with the detected ones, "Correct pitch" sets every
+    1. The lane is a piano roll. A note sits at the pitch it plays, detected pitch plus offset, and its label
+       names that pitch. The lane shows the range of its notes plus three semitones on each side, at least an
+       octave, with a line per semitone. A note without a detected pitch sits relative to the average of the
+       detected ones. The range holds still during a drag.
+    2. Double-click empty space creates a note of one snap interval, double-click a note deletes it.
+    3. Drag a note vertically to set its pitch in semitones (Shift for free).
+    4. Drag a note sideways to move its audio in time. The drag puts warp markers on both note edges and on
+       the nearest note edge or warp marker on either side, then shifts the two edge markers. The audio between
+       stretches or shrinks, the note itself keeps its length. A move takes at most 75% of a neighbour.
+    5. Drag either end of a note to correct where the note begins or ends. This moves no audio. A note stops
+       at its neighbours.
+    6. Context menu: "Detect notes" replaces the notes with the detected ones, "Correct pitch" sets every
        detected note to its nearest semitone.
-    4. Each action is one undo step.
+    7. Each action is one undo step.
 
 ## Plan
 
@@ -41,7 +49,7 @@ Signalsmith play mode carries a list of notes. Each note is a span of the source
 4. Notes lane with create, delete and pitch drag.
 5. Detection and the "Detect notes" action.
 6. "Correct pitch".
-7. Move and resize.
+7. Resize, and move through warp markers.
 
 ## Acceptance test
 
@@ -54,7 +62,8 @@ Signalsmith play mode carries a list of notes. Each note is a span of the source
     1. Drop an audio file, open the region, choose the Signalsmith stretch mode.
     2. "Detect notes" on a monophonic melody shows one bar per note with its note name.
     3. "Correct pitch" gives out-of-tune notes a non-zero offset and leaves in-tune notes at 0.
-    4. Drag a note up, sideways and at its ends, undo each with one step.
+    4. Drag a note up, sideways and at its ends, undo each with one step. A sideways drag moves the
+       waveform under the note and adds warp markers, a vertical drag adds none.
     5. Play back and listen for the shifted notes.
 
 ## Known limits
@@ -63,5 +72,6 @@ Signalsmith play mode carries a list of notes. Each note is a span of the source
 2. Switching the play mode away from Signalsmith and back drops the notes.
 3. No formant correction, large shifts change the timbre.
 4. Detection is monophonic, can place a note start up to about 57 ms late and blocks the UI on long files.
-5. A moved note keeps the detected pitch of its old position.
+5. A resized note keeps the detected pitch of its old span.
 6. Notes have no selection, no Delete key, no grid snapping when moved and no resize cursor.
+7. A moved note leaves its warp markers behind, they are not removed when the note is deleted.
