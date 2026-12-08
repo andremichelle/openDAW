@@ -10,7 +10,7 @@ import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {HTMLSelection} from "@/ui/HTMLSelection"
 import {SampleSelection} from "@/ui/browse/SampleSelection"
 import {Button, NumberInput} from "@opendaw/plugin-ui"
-import {IconSymbol} from "@opendaw/studio-enums"
+import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {RecordingTake} from "@/ui/recording/RecordingTake"
@@ -96,7 +96,7 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
                         expandedKeys.add(LocalTree.path("", RecordingTake.FolderName))
                         location.setValue(AssetLocation.Local)
                     }), console.warn)}
-                    appearance={{framed: true, landscape: true, cursor: "pointer", tooltip: "Record a sample"}}>
+                    appearance={{color: Colors.red, cursor: "pointer", tooltip: "Record a sample"}}>
                 <Icon symbol={IconSymbol.Microphone}/>
             </Button>
         ),
