@@ -246,9 +246,9 @@ export namespace PluginEditorContext {
         sampleDropZone(pointer: Pointer, entries?: Provider<ReadonlyArray<MenuEntry>>): HTMLElement
         // a folder of the openDAW sample library (`path` of folder names) loading into an audio file pointer, stock plugins only
         libraryMenu(pointer: Pointer, path: ReadonlyArray<string>, options?: { readonly separatorBefore?: boolean }): MenuEntry
-        // the studio's sample drop on `drop`, its sample browser on a click on `browse`, its sample menu on `menu`
+        // the studio's sample drop on `drop`, its sample browser on a click on `browse`, its sample menu on `menu`, its recorder on a click on `record`
         sampleTarget(pointer: Pointer, elements: {
-            readonly drop: HTMLElement, readonly browse?: HTMLElement, readonly menu?: HTMLElement
+            readonly drop: HTMLElement, readonly browse?: HTMLElement, readonly menu?: HTMLElement, readonly record?: HTMLElement
         }): void
         // entries the host shows in the device's menu, first unless `last`
         deviceMenu(entries: Provider<ReadonlyArray<MenuEntry>>, options?: { readonly last?: boolean }): void

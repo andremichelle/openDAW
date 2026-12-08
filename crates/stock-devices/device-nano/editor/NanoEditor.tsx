@@ -30,9 +30,11 @@ export default (context: PluginEditorContext): HTMLElement => {
         </div>
     )
     const fileNameLabel: HTMLElement = <span className="file-name"/>
+    const browseButton: HTMLElement = <div>{factory.icon("AudioFile")}</div>
+    const recordButton: HTMLElement = <div>{factory.icon("Microphone")}</div>
     const dropHint: HTMLElement = (
         <div className="drop-hint">
-            {factory.icon("Waveform")}
+            <div className="buttons">{browseButton}{recordButton}</div>
             <span>drop audio here</span>
         </div>
     )
@@ -46,9 +48,11 @@ export default (context: PluginEditorContext): HTMLElement => {
             {fileNameLabel}
         </div>
     )
-    ui.sampleTarget(file, {drop: display, browse: dropHint, menu: display})
+    ui.sampleTarget(file, {drop: display, browse: browseButton, menu: display, record: recordButton})
     const playbackContext: CanvasRenderingContext2D = asDefined(playbackCanvas.getContext("2d"))
     lifecycle.ownAll(
+        ui.tooltip(browseButton, () => "Browse sample"),
+        ui.tooltip(recordButton, () => "Record sample"),
         project.subscribeAudioFile(file, state => {
             switch (state.type) {
                 case "none":

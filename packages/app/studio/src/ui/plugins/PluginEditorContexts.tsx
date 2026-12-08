@@ -1,5 +1,6 @@
 import {
     asInstanceOf,
+    EmptyExec,
     Exec,
     Func,
     isDefined,
@@ -197,12 +198,15 @@ export namespace PluginEditorContexts {
                     presetIndex instanceof Int32Field ? presetIndex : panic(`${box.name}: '${presetIndex.fieldName}' is no integer field`)),
                 neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
                     modelPointerOf(pointer)),
-                sampleTarget: (pointer, {drop, browse, menu: menuElement}) => {
+                sampleTarget: (pointer, {drop, browse, menu: menuElement, record}) => {
                     const file = audioFilePointerOf(pointer)
                     const selector = new SampleSelector(service, SampleSelectStrategy.forDeviceFile(file))
                     lifecycle.own(selector.configureDrop(drop))
                     if (isDefined(browse)) {lifecycle.own(selector.configureBrowseClick(browse))}
                     if (isDefined(menuElement)) {lifecycle.own(selector.configureContextMenu(menuElement))}
+                    if (isDefined(record)) {
+                        lifecycle.own(Events.subscribe(record, "click", () => selector.record().then(EmptyExec, console.warn)))
+                    }
                 },
                 sampleDropZone: (pointer, entries) => {
                     const file = audioFilePointerOf(pointer)

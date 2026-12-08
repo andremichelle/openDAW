@@ -105,7 +105,8 @@ export namespace FrameContext {
         const boxes = PluginBoxes.access(replica.graph, ownTypes)
         // drop, browse and record load into the audio file pointer, its menu records and removes before `entries`
         const sampleTarget = (pointer: PluginEditorContext.Pointer, drop: HTMLElement, browse: Optional<HTMLElement>,
-                              menu: Optional<HTMLElement>, entries: Provider<ReadonlyArray<PluginEditorContext.MenuEntry>>): void => {
+                              menu: Optional<HTMLElement>, record: Optional<HTMLElement>,
+                              entries: Provider<ReadonlyArray<PluginEditorContext.MenuEntry>>): void => {
             const field = pointerOf(pointer)
             const key = field.address.toString()
             const target = (action: "drop" | "browse" | "record" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
@@ -113,6 +114,7 @@ export namespace FrameContext {
             lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
                 ({event, files}) => target("drop", files, event.shiftKey)))
             if (isDefined(browse)) {lifecycle.own(Events.subscribe(browse, "click", () => target("browse", [], false)))}
+            if (isDefined(record)) {lifecycle.own(Events.subscribe(record, "click", () => target("record", [], false)))}
             if (isDefined(menu)) {
                 lifecycle.own(overlays.contextMenu(menu, () => ({
                     type: "entries", entries: [{
@@ -177,7 +179,7 @@ export namespace FrameContext {
                 sidechainEntries: (pointer, select) => project.sidechainEntries(pointer, select, procedure => edit(procedure)),
                 sampleDropZone: (pointer, entries) => {
                     const view = SampleDropZone.create()
-                    sampleTarget(pointer, view.element, view.element, view.element, () => entries?.() ?? [])
+                    sampleTarget(pointer, view.element, view.element, view.element, undefined, () => entries?.() ?? [])
                     lifecycle.own(project.subscribeAudioFile(pointer, state => {
                         switch (state.type) {
                             case "none":
@@ -196,7 +198,7 @@ export namespace FrameContext {
                     return view.element
                 },
                 libraryMenu: (pointer, path, options) => project.libraryMenu(pointer, path, options?.separatorBefore),
-                sampleTarget: (pointer, {drop, browse, menu}) => sampleTarget(pointer, drop, browse, menu, () => []),
+                sampleTarget: (pointer, {drop, browse, menu, record}) => sampleTarget(pointer, drop, browse, menu, record, () => []),
                 deviceMenu: (entries, options) => {if (root) {overlays.deviceMenu(entries, options?.last === true)}},
                 parameter: (element, parameter, options) => {
                     const key = keyOf(parameter)
