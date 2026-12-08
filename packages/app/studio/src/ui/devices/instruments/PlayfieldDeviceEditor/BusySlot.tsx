@@ -18,7 +18,7 @@ import {StudioService} from "@/service/StudioService.ts"
 import {
     AutomatableParameterFieldAdapter,
     InstrumentCompositeCellBoxAdapter,
-    NanoDeviceBoxAdapter,
+    NanoFields,
     NoteLifeCycle,
     PlayfieldDeviceBoxAdapter,
     PlayfieldPads
@@ -28,7 +28,7 @@ import {SampleSelector} from "@/ui/devices/SampleSelector"
 import {CanvasPainter, ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {SlotUtils} from "@/ui/devices/instruments/PlayfieldDeviceEditor/SlotUtils"
 import {Icon} from "@/ui/components/Icon"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {SlotDragAndDrop} from "@/ui/devices/instruments/PlayfieldDeviceEditor/SlotDragAndDrop"
 import {ChopTrigger} from "@/ui/devices/instruments/PlayfieldDeviceEditor/ChopTrigger"
@@ -54,7 +54,7 @@ export const BusySlot = ({
                              lifecycle, service, adapter, sampleSelector, pad, octave, semitone
                          }: Construct) => {
     const {editing, engine, userEditingManager, boxAdapters} = service.project
-    let nano: Option<NanoDeviceBoxAdapter> = Option.None
+    let nano: Option<NanoFields.View> = Option.None
     const scope = new Float32Array(PlayfieldPads.ScopePoints)
     let scopePeak = 0.0
     const labelName: HTMLElement = (<div className="label"/>)
@@ -140,7 +140,7 @@ export const BusySlot = ({
             }
         }
     })
-    const observeFile = (device: NanoDeviceBoxAdapter) => device.box.file.catchupAndSubscribe(pointer => {
+    const observeFile = (device: NanoFields.View) => device.fileField.catchupAndSubscribe(pointer => {
         fileHandlerSubscription.terminate()
         fileHandlerSubscription = Terminable.Empty
         waveformPainter.requestUpdate()

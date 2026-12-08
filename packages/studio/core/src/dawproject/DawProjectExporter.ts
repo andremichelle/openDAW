@@ -1,3 +1,4 @@
+import {RevampBands} from "../RevampBands"
 import {
     Arrays,
     asInstanceOf,
@@ -11,7 +12,16 @@ import {
 } from "@opendaw/lib-std"
 import {Xml} from "@opendaw/lib-xml"
 import {dbToGain, ppqn, PPQN, seconds, TimeBase, ValueEvent, WavFile} from "@opendaw/lib-dsp"
-import {Address, BooleanField, Box, Field, IndexedBox, Int32Field, StringField} from "@opendaw/lib-box"
+import {
+    Address,
+    BooleanField,
+    Box,
+    Field,
+    IndexedBox,
+    Int32Field,
+    StringField,
+    EffectDeviceSchemaBox
+} from "@opendaw/lib-box"
 import {
     ApplicationSchema,
     ArrangementSchema,
@@ -76,7 +86,6 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    RevampDeviceBox,
     SignatureEventBox,
     TimelineBox,
     TrackBox,
@@ -269,7 +278,7 @@ export namespace DawProjectExporter {
             }
             const state = resourcePacker.write(`devices/${uuid}.odd`, DeviceState.encode(box, anchors))
             const common = {id, deviceName, deviceRole, deviceID: box.name, deviceVendor: "openDAW", loaded: true, enabled, state}
-            if (isInstanceOf(box, RevampDeviceBox)) {
+            if (box instanceof EffectDeviceSchemaBox && box.name === RevampBands.BoxType) {
                 const bands = BuiltinDevices.revampBands(box, ids)
                 return Xml.element({...common, bands, parameters: automated.map(parameterOf).filter(isDefined)}, EqualizerSchema)
             }

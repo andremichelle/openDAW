@@ -1,0 +1,459 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "KorpusDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "exciter",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Exciter",
+                        "labels": [
+                            "Strike",
+                            "Breath",
+                            "Bow",
+                            "Pick",
+                            "Wind"
+                        ]
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "intensity",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Intensity"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "position",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.35,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Position"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "vibrato",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Vibrato"
+                    }
+                },
+                "14": {
+                    "type": "int32",
+                    "name": "object-a",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Object A",
+                        "labels": [
+                            "Marimba",
+                            "Vibraphone",
+                            "Bell",
+                            "Membrane",
+                            "Plate",
+                            "Piano Wire"
+                        ]
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "damping-a",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Damping A"
+                    }
+                },
+                "16": {
+                    "type": "int32",
+                    "name": "tune-a",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -24,
+                        "max": 24
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune A",
+                        "anchor": 0.5
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "width-a",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.6,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Width A"
+                    }
+                },
+                "18": {
+                    "type": "int32",
+                    "name": "object-b",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 6,
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Object B",
+                        "labels": [
+                            "Marimba",
+                            "Vibraphone",
+                            "Bell",
+                            "Membrane",
+                            "Plate",
+                            "Piano Wire",
+                            "Off"
+                        ]
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "damping-b",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Damping B"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "width-b",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.8,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Width B"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "level-b",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level B"
+                    }
+                },
+                "24": {
+                    "type": "int32",
+                    "name": "routing",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Routing",
+                        "labels": [
+                            "Parallel",
+                            "Serial"
+                        ]
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "couple",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Couple"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -9,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "air",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Air"
+                    }
+                },
+                "29": {
+                    "type": "float32",
+                    "name": "tune-b",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune B",
+                        "anchor": 0.5,
+                        "fractionDigits": 2
+                    }
+                },
+                "30": {
+                    "type": "float32",
+                    "name": "level-a",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level A"
+                    }
+                },
+                "31": {
+                    "type": "float32",
+                    "name": "stroke",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Stroke"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

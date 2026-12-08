@@ -10,8 +10,7 @@ import {RandomDisplay} from "@/ui/modulation/editors/RandomDisplay.tsx"
 import {ModulatorKnob} from "@/ui/modulation/ModulatorKnob.tsx"
 import {ModulatorLabel} from "@/ui/modulation/ModulatorLabel.tsx"
 import {ValueRange} from "@/ui/modulation/ValueRange.tsx"
-import {Button} from "@/ui/components/Button.tsx"
-import {NumberInput} from "@/ui/components/NumberInput.tsx"
+import {Button, NumberInput} from "@opendaw/plugin-ui"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 
 const className = Html.adoptStyleSheet(css, "RandomEditor")

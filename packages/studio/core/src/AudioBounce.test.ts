@@ -11,20 +11,13 @@ import {
     TrackType,
     UnionAdapterTypes
 } from "@opendaw/studio-adapters"
-import {
-    AudioFileBox,
-    AudioRegionBox,
-    AudioUnitBox,
-    DelayDeviceBox,
-    NoteRegionBox,
-    TapeDeviceBox,
-    TrackBox
-} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, AudioUnitBox, NoteRegionBox, TapeDeviceBox, TrackBox} from "@opendaw/studio-boxes"
 import {EffectFactories} from "./EffectFactories"
 import type {AudioBounce as Bounce} from "./AudioBounce"
 import {ResourceStructure} from "./StructureFile"
 import type {ProjectEnv} from "./project/ProjectEnv"
 import type {Project} from "./project/Project"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -77,12 +70,12 @@ const createNoteRegion = (project: Project, trackBox: TrackBox, position: ppqn, 
 
 const createAutomationRegion = (project: Project, audioUnitBox: AudioUnitBox) => project.editing.modify(() => {
     const delay = asInstanceOf(project.api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Delay),
-        DelayDeviceBox)
+        EffectDeviceSchemaBox)
     const track = TrackBox.create(project.boxGraph, UUID.generate(), box => {
         box.type.setValue(TrackType.Value)
         box.index.setValue(1)
         box.tracks.refer(audioUnitBox.tracks)
-        box.target.refer(delay.feedback)
+        box.target.refer(DeviceFields.typed(delay, "feedback", Float32Field))
     })
     return project.api.createTrackRegion(track, 0, Bar).unwrap("value region")
 }).unwrap("createAutomationRegion")

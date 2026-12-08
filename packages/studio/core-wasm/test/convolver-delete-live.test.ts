@@ -2,10 +2,12 @@
 // without its AudioFileBox: the engine keeps rendering finite audio.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, allFinite} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const RATE = 48000
 
@@ -23,7 +25,7 @@ const makeIr = (seconds: number): Float32Array => {
 type Scenario = {withIr: boolean, deliverIr: boolean, deleteFile: boolean, loadQuanta: number, seconds: number}
 
 const run = async ({withIr, deliverIr, deleteFile, loadQuanta, seconds}: Scenario): Promise<void> => {
-    let device: ConvolverDeviceBox | null = null
+    let device: EffectDeviceSchemaBox | null = null
     let fileBox: AudioFileBox | null = null
     const graph = buildEffectProject(0.3, (source, unit) => {
         if (withIr) {
@@ -33,10 +35,10 @@ const run = async ({withIr, deliverIr, deleteFile, loadQuanta, seconds}: Scenari
                 box.fileName.setValue("ir")
             })
         }
-        device = ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        device = PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            if (fileBox !== null) {box.file.refer(fileBox)}
+            if (fileBox !== null) {DeviceFields.typed(box, "file", PointerField).refer(fileBox)}
         })
         return device
     })

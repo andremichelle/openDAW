@@ -1,11 +1,11 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {PPQN} from "@opendaw/lib-dsp"
 import {readdirSync, readFileSync} from "node:fs"
 import {resolve} from "node:path"
 import {transformSync} from "esbuild"
 import {ScriptGlobals} from "../ScriptRunner"
 import {ApiImpl} from "../impl/ApiImpl"
-import {FakeHost} from "./Fixture"
+import {FakeHost, installStockScripts} from "./Fixture"
 
 // Runs the studio's example scripts exactly like the code editor: imports stripped, compiled to JS, globals injected
 const examplesDir = resolve(__dirname, "../../../../app/studio/src/ui/pages/code-editor/examples")
@@ -26,6 +26,7 @@ const runWith = async (host: FakeHost, name: string): Promise<FakeHost> => {
 const run = (name: string): Promise<FakeHost> => runWith(new FakeHost(), name)
 
 describe("Example scripts", () => {
+    beforeAll(installStockScripts)
     readdirSync(examplesDir).filter(name => name.endsWith(".ts")).forEach(name => {
         it(`runs ${name}`, async () => {
             const host = await run(name)

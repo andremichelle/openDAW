@@ -4,10 +4,11 @@
 // skipChannelStrip taps post-fx/pre-fader — proven against a -24 dB StereoTool and a -12 dB fader.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, StereoToolDeviceBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const QUANTUM = 128
 const SYNTH = `class Processor {
@@ -40,8 +41,8 @@ const build = () => {
         const apparat = ApparatDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.input); box.code.setValue("// @apparat js 1 1\n" + SYNTH)
         })
-        StereoToolDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(0); box.volume.setValue(-24)
+        PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "volume", Float32Field).setValue(-24)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0); box.target.refer(unit); box.tracks.refer(unit.tracks)

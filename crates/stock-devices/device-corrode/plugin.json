@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.corrode",
+    "key": "Corrode",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Corrode",
+    "icon": "Noise",
+    "brief": "Delay Modulation",
+    "description": "Erodes the signal by modulating a short delay with filtered noise or a sine",
+    "manual": "manuals/devices/audio/corrode",
+    "tags": [
+        "distortion",
+        "lo-fi",
+        "modulation"
+    ],
+    "boxType": "CorrodeDeviceBox",
+    "module": "device_corrode.wasm",
+    "editor": "editor.js"
+}

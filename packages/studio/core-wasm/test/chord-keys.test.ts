@@ -4,11 +4,18 @@ import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import {
-    ApparatDeviceBox, AudioUnitBox, ChordKeysDeviceBox, KeyEventBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    KeyEventBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {BooleanField, DeviceFields, Int32Field} from "@opendaw/lib-box"
 
 const INSTRUMENT = `class Processor {
     voices = new Map()
@@ -41,11 +48,11 @@ const createScene = async (notes: ReadonlyArray<Note>, settings: Settings) => {
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    ChordKeysDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "ChordKeysDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.root.setValue(settings.root ?? 0)
-        box.scale.setValue(settings.scale ?? 0)
-        box.follow.setValue(settings.follow ?? false)
+        DeviceFields.typed(box, "root", Int32Field).setValue(settings.root ?? 0)
+        DeviceFields.typed(box, "scale", Int32Field).setValue(settings.scale ?? 0)
+        DeviceFields.typed(box, "follow", BooleanField).setValue(settings.follow ?? false)
     })
     ;(settings.keys ?? []).forEach(({position, root, bits}) => KeyEventBox.create(source, UUID.generate(), box => {
         box.track.refer(timelineBox.keyTrack.events)

@@ -1,0 +1,225 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "GateDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "threshold",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -6,
+                    "constraints": {
+                        "min": -80,
+                        "max": 0,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Threshold",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Threshold in dB (-80 to 0, default -6)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "return",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Return",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Hysteresis in dB (0 to 24, default 0)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1000,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Attack",
+                        "description": "Attack in ms (0 to 1000, default 1)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "hold",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 50,
+                    "constraints": {
+                        "min": 0,
+                        "max": 500,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Hold",
+                        "description": "Hold in ms (0 to 500, default 50)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 100,
+                    "constraints": {
+                        "min": 1,
+                        "max": 2000,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Release",
+                        "description": "Release in ms (1 to 2000, default 100)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "floor",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -72,
+                    "constraints": {
+                        "min": -72,
+                        "mid": -12,
+                        "max": 0,
+                        "scaling": "decibel"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Floor",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Closed gain in dB (-72 to 0, default -72)"
+                    }
+                },
+                "16": {
+                    "type": "boolean",
+                    "name": "inverse",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Inverse",
+                        "description": "Invert (opens below threshold, default false)"
+                    }
+                },
+                "30": {
+                    "type": "pointer",
+                    "name": "side-chain",
+                    "pointerType": "SideChain",
+                    "mandatory": false,
+                    "description": "External detection source (null = the effect listens to its own input)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

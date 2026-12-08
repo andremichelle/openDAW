@@ -1,10 +1,17 @@
 // Surgeon in the FULL engine: it plays by itself while the transport runs, from the patterns stored in its box.
 import {describe, expect, it} from "vitest"
-import {int, Procedure, UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SurgeonDeviceBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {int, panic, Procedure, UUID} from "@opendaw/lib-std"
+import {AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginBoxes, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {InstrumentDeviceSchemaBox, DeviceFields, Float32Field, Int32Field, PointerTypes, PrimitiveField} from "@opendaw/lib-box"
+
+// a number field of Surgeon's live controls or patterns by its path
+const valueAt = (box: InstrumentDeviceSchemaBox, path: string): PrimitiveField<number, PointerTypes> => {
+    const field = PluginBoxes.fieldAt(box, path)
+    return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`no number at ${path}`)
+}
 
 const SAMPLES_PER_BAR = 3840 * 25 // 48k, 120 bpm, 960 per quarter
 
@@ -15,7 +22,7 @@ const Notes: ReadonlyArray<Note> = [
     {position: 1400, duration: 900, pitch: 45}, {position: 4000, duration: 2000, pitch: 52}
 ]
 
-const session = async (setup: Procedure<SurgeonDeviceBox>, notes: ReadonlyArray<Note> = []) => {
+const session = async (setup: Procedure<InstrumentDeviceSchemaBox>, notes: ReadonlyArray<Note> = []) => {
     const {boxGraph: source, mandatoryBoxes: {rootBox, primaryAudioBusBox, timelineBox}} =
         ProjectSkeleton.empty({createOutputMaximizer: false, createDefaultUser: false})
     source.beginTransaction()
@@ -25,7 +32,7 @@ const session = async (setup: Procedure<SurgeonDeviceBox>, notes: ReadonlyArray<
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    const device = SurgeonDeviceBox.create(source, UUID.generate(), box => {
+    const device = PluginDevices.createInstrument(source, "SurgeonDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
         setup(box)
     })
@@ -70,7 +77,7 @@ const session = async (setup: Procedure<SurgeonDeviceBox>, notes: ReadonlyArray<
             }
             return left
         },
-        edit: async (procedure: Procedure<SurgeonDeviceBox>): Promise<void> => {
+        edit: async (procedure: Procedure<InstrumentDeviceSchemaBox>): Promise<void> => {
             source.beginTransaction()
             procedure(device)
             source.endTransaction()
@@ -80,7 +87,7 @@ const session = async (setup: Procedure<SurgeonDeviceBox>, notes: ReadonlyArray<
     }
 }
 
-const render = async (bars: int, setup: Procedure<SurgeonDeviceBox>, notes: ReadonlyArray<Note> = []): Promise<Float32Array> => {
+const render = async (bars: int, setup: Procedure<InstrumentDeviceSchemaBox>, notes: ReadonlyArray<Note> = []): Promise<Float32Array> => {
     const {engine, render, close} = await session(setup, notes)
     engine.stop(); engine.play()
     const left = render(bars * SAMPLES_PER_BAR)
@@ -110,7 +117,7 @@ describe("Surgeon in the full engine", () => {
         expect(rms(output, SAMPLES_PER_BAR, 2 * SAMPLES_PER_BAR)).toBeGreaterThan(0.01)
     }, 300000)
     it("is silent when its slot is off", async () => {
-        const output = await render(1, box => box.slot.setValue(-1))
+        const output = await render(1, box => DeviceFields.typed(box, "slot", Int32Field).setValue(-1))
         expect(rms(output, 0, SAMPLES_PER_BAR)).toBe(0.0)
     }, 300000)
     it("plays the pattern its slot names, from the stored values", async () => {
@@ -118,8 +125,8 @@ describe("Surgeon in the full engine", () => {
         const again = await render(1, () => {})
         expect(again.every((value, index) => value === first[index])).toBe(true)
         const second = await render(1, box => {
-            box.slot.setValue(1)
-            box.patterns.fields()[1].seed.setValue(4711)
+            DeviceFields.typed(box, "slot", Int32Field).setValue(1)
+            valueAt(box, "patterns.1.seed").setValue(4711)
         })
         expect(rms(second, 0, SAMPLES_PER_BAR)).toBeGreaterThan(0.01)
         expect(second.some((value, index) => value !== first[index])).toBe(true)
@@ -127,27 +134,27 @@ describe("Surgeon in the full engine", () => {
     it("keeps its sound: the fingerprints were taken before the live controls became the selected pattern", async () => {
         expect(fingerprint(await render(2, () => {}))).toBe("6155579d367bcbb5")
         expect(fingerprint(await render(2, box => {
-            box.slot.setValue(1)
-            box.patterns.fields()[1].seed.setValue(4711)
+            DeviceFields.typed(box, "slot", Int32Field).setValue(1)
+            valueAt(box, "patterns.1.seed").setValue(4711)
         }))).toBe("f0af644e597563a3")
     }, 300000)
     it("plays the live controls for the selected pattern, not its stored values", async () => {
         const first = await render(1, () => {})
-        const live = await render(1, box => box.live.seed.setValue(4711))
+        const live = await render(1, box => valueAt(box, "live.seed").setValue(4711))
         expect(live.some((value, index) => value !== first[index])).toBe(true)
-        const stored = await render(1, box => box.patterns.fields()[0].seed.setValue(4711))
+        const stored = await render(1, box => valueAt(box, "patterns.0.seed").setValue(4711))
         expect(stored.every((value, index) => value === first[index])).toBe(true)
         const moved = await render(1, box => {
-            box.pattern.setValue(1)
-            box.patterns.fields()[0].seed.setValue(4711)
+            DeviceFields.typed(box, "pattern", Int32Field).setValue(1)
+            valueAt(box, "patterns.0.seed").setValue(4711)
         })
         expect(moved.every((value, index) => value === live[index])).toBe(true)
     }, 300000)
     it("plays the stored values of a pattern that is not selected", async () => {
-        const first = await render(1, box => box.slot.setValue(1))
+        const first = await render(1, box => DeviceFields.typed(box, "slot", Int32Field).setValue(1))
         const edited = await render(1, box => {
-            box.slot.setValue(1)
-            box.live.seed.setValue(4711)
+            DeviceFields.typed(box, "slot", Int32Field).setValue(1)
+            valueAt(box, "live.seed").setValue(4711)
         })
         expect(edited.every((value, index) => value === first[index])).toBe(true)
     }, 300000)
@@ -156,7 +163,7 @@ describe("Surgeon in the full engine", () => {
         const {engine, render: play, edit, close} = await session(() => {})
         engine.stop(); engine.play()
         const start = play(SAMPLES_PER_BAR / 2)
-        await edit(box => box.slot.setValue(-1))
+        await edit(box => DeviceFields.typed(box, "slot", Int32Field).setValue(-1))
         const rest = play(2 * SAMPLES_PER_BAR - start.length)
         close()
         const untilBar = SAMPLES_PER_BAR - start.length
@@ -168,7 +175,7 @@ describe("Surgeon in the full engine", () => {
         const {engine, half, render: play, edit, close} = await session(() => {})
         engine.stop(); engine.play()
         play(SAMPLES_PER_BAR / 4)
-        await edit(box => box.slot.setValue(-1))
+        await edit(box => DeviceFields.typed(box, "slot", Int32Field).setValue(-1))
         const waiting = play(half)
         expect(rms(waiting, 0, waiting.length)).toBeGreaterThan(0.0)
         engine.pause()
@@ -179,7 +186,7 @@ describe("Surgeon in the full engine", () => {
         expect(rms(output, 0, output.length)).toBe(0.0)
     }, 300000)
     it("plays the notes of its track while the slot is off", async () => {
-        const output = await render(2, box => box.slot.setValue(-1), Notes)
+        const output = await render(2, box => DeviceFields.typed(box, "slot", Int32Field).setValue(-1), Notes)
         expect(output.every(Number.isFinite)).toBe(true)
         expect(rms(output, 0, 6000)).toBe(0.0)
         expect(rms(output, 6000, SAMPLES_PER_BAR)).toBeGreaterThan(0.01)
@@ -190,7 +197,7 @@ describe("Surgeon in the full engine", () => {
     }, 300000)
     it("follows the volume", async () => {
         const full = await render(1, () => {})
-        const quiet = await render(1, box => box.volume.setValue(-15.0)) // 12 dB under the default of -3 dB
+        const quiet = await render(1, box => DeviceFields.typed(box, "volume", Float32Field).setValue(-15.0)) // 12 dB under the default of -3 dB
         const ratio = rms(quiet, 0, SAMPLES_PER_BAR) / rms(full, 0, SAMPLES_PER_BAR)
         expect(ratio).toBeGreaterThan(0.22)
         expect(ratio).toBeLessThan(0.28)

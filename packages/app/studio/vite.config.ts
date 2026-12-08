@@ -143,12 +143,41 @@ export default defineConfig(({command}) => {
                 }
             },
             {
+                // served under /plugins/, live from the package dist in dev, copied into the bundle at build
+                name: "stock-plugin-assets",
+                configureServer(server) {
+                    const sourceDir = resolve(__dirname, "../../studio/stock-plugins/dist/plugins")
+                    server.middlewares.use("/plugins", (req, res, next) => {
+                        const name = (req.url ?? "").split("?")[0].replace(/^\//, "")
+                        const file = resolve(sourceDir, name)
+                        if (!file.startsWith(sourceDir) || !existsSync(file) || !statSync(file).isFile()) {return next()}
+                        res.setHeader("Content-Type", name.endsWith(".js") ? "text/javascript"
+                            : name.endsWith(".json") ? "application/json" : "application/octet-stream")
+                        res.setHeader("Cache-Control", "no-store")
+                        res.end(readFileSync(file))
+                    })
+                },
+                generateBundle() {
+                    const sourceDir = resolve(__dirname, "../../studio/stock-plugins/dist/plugins")
+                    if (!existsSync(resolve(sourceDir, "catalogue.json"))) {
+                        this.error("stock-plugin-assets: the stock plugins are not built (npx turbo run build --filter=@opendaw/stock-plugins)")
+                    }
+                    const walk = (relative: string): ReadonlyArray<string> =>
+                        readdirSync(resolve(sourceDir, relative), {withFileTypes: true}).flatMap(entry =>
+                            entry.isDirectory() ? walk(`${relative}/${entry.name}`) : [`${relative}/${entry.name}`])
+                    walk(".").map(name => name.replace(/^\.\//, "")).forEach(name => this.emitFile({
+                        type: "asset", fileName: `plugins/${name}`, source: readFileSync(resolve(sourceDir, name))
+                    }))
+                }
+            },
+            {
                 // The generated scripting docs live in packages/studio/docs, deployed as their own folder
                 name: "scripting-docs",
                 configureServer(server) {
                     const docsDir = resolve(__dirname, "../../studio/docs")
                     const types: Record<string, string> = {
                         ".html": "text/html; charset=utf-8",
+                        ".md": "text/markdown; charset=utf-8",
                         ".js": "text/javascript",
                         ".css": "text/css",
                         ".json": "application/json",

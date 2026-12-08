@@ -5,10 +5,11 @@
 // smooth sine, many distinct values) differs.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, CrusherDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const SYNTH = `class Processor {
     voices = []
@@ -41,13 +42,13 @@ const build = (crush: number, bits: number, mix: number) => {
         box.code.setValue("// @apparat js 1 1\n" + SYNTH)
     })
     apparatUuid = UUID.toString(apparat.address.uuid)
-    CrusherDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "CrusherDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.crush.setValue(crush) // 0 = clean (near-nyquist S&H), 1 = maximally crushed
-        box.bits.setValue(bits)
-        box.boost.setValue(0.0)
-        box.mix.setValue(mix)
+        DeviceFields.typed(box, "crush", Float32Field).setValue(crush) // 0 = clean (near-nyquist S&H), 1 = maximally crushed
+        DeviceFields.typed(box, "bits", Int32Field).setValue(bits)
+        DeviceFields.typed(box, "boost", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(mix)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

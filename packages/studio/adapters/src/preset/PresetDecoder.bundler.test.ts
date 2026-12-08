@@ -1,22 +1,14 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
-import {
-    ArpeggioDeviceBox,
-    AudioFxBundlerBox,
-    AudioUnitBox,
-    CaptureAudioBox,
-    CaptureMidiBox,
-    CrusherDeviceBox,
-    MidiFxBundlerBox,
-    PitchDeviceBox,
-    StereoToolDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioFxBundlerBox, AudioUnitBox, CaptureAudioBox, CaptureMidiBox, MidiFxBundlerBox} from "@opendaw/studio-boxes"
+import {PluginDevices} from "../plugins/PluginDevices"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AudioUnitFactory} from "../factories/AudioUnitFactory"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PresetHeader} from "./PresetHeader"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 // Chain presets are replaced by the FX Bundler: an old chain preset loads as one bundler holding its chain,
 // a single device preset (a saved bundler included) loads as that device.
@@ -34,11 +26,11 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
     const encodeAudioChain = (): ArrayBuffer => {
         const {boxGraph, unit} = createUnit(false)
         boxGraph.beginTransaction()
-        const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
-        const stereoTool = StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const stereoTool = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(1)
         })
@@ -52,12 +44,12 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
         const field = midi ? unit.midiEffects : unit.audioEffects
         for (let index = 0; index < existing; index++) {
             if (midi) {
-                PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
+                PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                     box.host.refer(unit.midiEffects)
                     box.index.setValue(index)
                 })
             } else {
-                StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+                PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                     box.host.refer(unit.audioEffects)
                     box.index.setValue(index)
                 })
@@ -77,14 +69,16 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
         expect(bundler).toBeInstanceOf(AudioFxBundlerBox)
         if (!(bundler instanceof AudioFxBundlerBox)) {return}
         expect(bundler.index.getValue()).toBe(1)
-        expect(top.filter(box => box !== bundler).map(box => box instanceof StereoToolDeviceBox && box.index.getValue()).sort())
+        expect(top.filter(box => box !== bundler).map(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox") && box.index.getValue()).sort())
             .toStrictEqual([0, 2])
         const inner = bundler.audioEffects.pointerHub.incoming().map(({box}) => box)
-            .toSorted((left, right) => (left instanceof CrusherDeviceBox ? 0 : 1) - (right instanceof CrusherDeviceBox ? 0 : 1))
+            .toSorted((left, right) => ((left instanceof EffectDeviceSchemaBox && left.name === "CrusherDeviceBox") ? 0 : 1) - ((right instanceof EffectDeviceSchemaBox && right.name === "CrusherDeviceBox") ? 0 : 1))
         expect(inner.length).toBe(2)
-        expect(inner[0]).toBeInstanceOf(CrusherDeviceBox)
-        expect(inner[1]).toBeInstanceOf(StereoToolDeviceBox)
-        expect(inner.map(box => box instanceof CrusherDeviceBox || box instanceof StereoToolDeviceBox ? box.index.getValue() : -1))
+        expect(inner[0]).toBeInstanceOf(EffectDeviceSchemaBox)
+        expect(inner[0].name).toBe("CrusherDeviceBox")
+        expect(inner[1]).toBeInstanceOf(EffectDeviceSchemaBox)
+        expect(inner[1]?.name).toBe("StereoToolDeviceBox")
+        expect(inner.map(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox") || (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox") ? box.index.getValue() : -1))
             .toStrictEqual([0, 1])
         expect(boxGraph.boxes()
             .filter(box => box instanceof AudioUnitBox && box.type.getValue() !== AudioUnitType.Output).length).toBe(1)
@@ -93,11 +87,11 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
     it("a MIDI chain preset becomes one MIDI bundler", () => {
         const {boxGraph, unit} = createUnit(true)
         boxGraph.beginTransaction()
-        const arp = ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const arp = PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(0)
         })
-        const pitch = PitchDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const pitch = PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(1)
         })
@@ -114,7 +108,7 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
     it("a single device preset inserts that device, not a bundler", () => {
         const {boxGraph, unit} = createUnit(false)
         boxGraph.beginTransaction()
-        const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
@@ -123,7 +117,8 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
         const target = insert(bytes, false, 0)
         const top = target.unit.audioEffects.pointerHub.incoming().map(({box}) => box)
         expect(top.length).toBe(1)
-        expect(top[0]).toBeInstanceOf(CrusherDeviceBox)
+        expect(top[0]).toBeInstanceOf(EffectDeviceSchemaBox)
+        expect(top[0].name).toBe("CrusherDeviceBox")
     })
 
     it("a saved bundler round-trips with its chain", () => {
@@ -134,11 +129,11 @@ describe("PresetDecoder (chain presets load as an FX Bundler)", () => {
             box.index.setValue(0)
             box.dry.setValue(-6.0)
         })
-        CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.host.refer(bundler.audioEffects)
             box.index.setValue(0)
         })
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(bundler.audioEffects)
             box.index.setValue(1)
         })

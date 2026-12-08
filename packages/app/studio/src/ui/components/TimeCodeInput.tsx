@@ -8,9 +8,8 @@ import {
     MutableObservableValue,
     Optional
 } from "@opendaw/lib-std"
-import {ClipboardPayload} from "./ClipboardPayload"
+import {ClipboardPayload, DigitDragging} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
-import {DigitDragging} from "./DigitDragging"
 import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {Events, Html} from "@opendaw/lib-dom"
 import {StudioPreferences} from "@opendaw/studio-core"

@@ -1,0 +1,171 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "VelocityDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "MIDIEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "magnet-position",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Position",
+                        "description": "Velocity all notes are pulled towards (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "magnet-strength",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Strength",
+                        "description": "Pull strength (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "random-seed",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 2048,
+                    "constraints": "any",
+                    "unit": "",
+                    "parameter": {
+                        "name": "Seed",
+                        "range": {
+                            "min": 0,
+                            "max": 65535
+                        },
+                        "description": "Random seed (default 2048)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "random-amount",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Amount",
+                        "description": "Random amount (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "offset",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.0,
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Offset",
+                        "anchor": 0.5,
+                        "description": "Constant offset (-1.0 to 1.0, default 0.0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1.0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Mix",
+                        "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "midi-effect"
+        }
+    }
+]

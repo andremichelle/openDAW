@@ -3,7 +3,7 @@ import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
 import {createElement, Frag} from "@opendaw/lib-jsx"
 import {DefaultObservableValue, Errors, Terminator} from "@opendaw/lib-std"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 export namespace PresetDialogs {

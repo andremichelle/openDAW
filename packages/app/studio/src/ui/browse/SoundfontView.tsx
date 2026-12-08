@@ -12,7 +12,7 @@ import {ResourceMenus} from "@/ui/browse/ResourceMenus"
 import {LocalTree} from "@/ui/browse/LocalTree"
 import {FileIcon} from "@/ui/browse/FileIcon"
 import {SoundfontDialogs} from "@/ui/browse/SoundfontDialogs"
-import {SoundfontToSampler} from "@/ui/browse/SoundfontToSampler"
+import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {StudioService} from "@/service/StudioService"
 import {Promises} from "@opendaw/lib-runtime"
 
@@ -59,7 +59,7 @@ export const SoundfontView = ({lifecycle, service, soundfontSelection, soundfont
     )
     lifecycle.ownAll(
         DragAndDrop.installSource(element, () => ({type: "soundfont", soundfont})),
-        Events.subscribe(element, "dblclick", () => SoundfontToSampler.run(service, soundfont).catch(console.warn)),
+        Events.subscribe(element, "dblclick", () => SoundfontImport.run(service, soundfont).catch(console.warn)),
         ContextMenu.subscribe(element, collector => {
             const targets = contextTargets(element, soundfont, () => soundfontSelection.selected())
             collector.addItems(
@@ -69,7 +69,7 @@ export const SoundfontView = ({lifecycle, service, soundfontSelection, soundfont
                     color: Colors.blue
                 }),
                 MenuItem.default({label: "Create Sampler", selectable: targets.length === 1})
-                    .setTriggerProcedure(() => SoundfontToSampler.run(service, soundfont).catch(console.warn)),
+                    .setTriggerProcedure(() => SoundfontImport.run(service, soundfont).catch(console.warn)),
                 MenuItem.default({label: "Create Soundfont Device"})
                     .setTriggerProcedure(() => soundfontSelection.requestDevice(targets)),
                 MenuItem.default({

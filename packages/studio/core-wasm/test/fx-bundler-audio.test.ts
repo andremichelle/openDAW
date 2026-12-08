@@ -2,27 +2,29 @@
 // dry and wet must blend it with the input, and an edit after load must reach the bundled devices.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFxBundlerBox, ReverbDeviceBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFxBundlerBox} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph, Field} from "@opendaw/lib-box"
 import type {Pointers} from "@opendaw/studio-enums"
 import {allFinite, buildEffectProject, peakOf, renderEffect, renderEffectToggling} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
-const reverb = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, index: number): ReverbDeviceBox =>
-    ReverbDeviceBox.create(source, UUID.generate(), box => {
+const reverb = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, index: number): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(source, "ReverbDeviceBox", UUID.generate(), box => {
         box.host.refer(host)
         box.index.setValue(index)
-        box.decay.setValue(0.8)
-        box.dry.setValue(Number.NEGATIVE_INFINITY)
-        box.wet.setValue(0.0)
+        DeviceFields.typed(box, "decay", Float32Field).setValue(0.8)
+        DeviceFields.typed(box, "dry", Float32Field).setValue(Number.NEGATIVE_INFINITY)
+        DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
     })
 
-const stereoTool = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, index: number): StereoToolDeviceBox =>
-    StereoToolDeviceBox.create(source, UUID.generate(), box => {
+const stereoTool = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, index: number): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
         box.host.refer(host)
         box.index.setValue(index)
-        box.volume.setValue(-9.0)
-        box.panning.setValue(0.4)
+        DeviceFields.typed(box, "volume", Float32Field).setValue(-9.0)
+        DeviceFields.typed(box, "panning", Float32Field).setValue(0.4)
     })
 
 // dry -inf / wet 0 dB (the default) is the chain alone, dry 0 / wet -inf the input alone

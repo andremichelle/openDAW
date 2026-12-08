@@ -3,6 +3,7 @@ import {Communicator, Messenger} from "@opendaw/lib-runtime"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {StorageInspectorProtocol} from "./StorageInspectorProtocol"
 import {StorageScan} from "@opendaw/studio-core"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {SampleFormats} from "./SampleFormats"
 
 // the scan decodes projects with every box class, so it runs in its own worker that exists only while it runs
@@ -11,8 +12,8 @@ export namespace StorageInspector {
         const worker = new Worker(new URL("./storage-worker.ts", import.meta.url), {type: "module"})
         const protocol = Communicator.sender<StorageInspectorProtocol>(Messenger.for(worker).channel("storage"),
             router => new class implements StorageInspectorProtocol {
-                scan(walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
-                    return router.dispatchAndReturn(this.scan, walkProgress, scanProgress)
+                scan(catalogue: string, added: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
+                    return router.dispatchAndReturn(this.scan, catalogue, added, walkProgress, scanProgress)
                 }
                 scanSampleFormats(progress: Procedure<unitValue>): Promise<SampleFormats.Report> {
                     return router.dispatchAndReturn(this.scanSampleFormats, progress)
@@ -21,8 +22,11 @@ export namespace StorageInspector {
         return job(protocol).finally(() => worker.terminate())
     }
 
-    export const scan = (walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> =>
-        run(protocol => protocol.scan(walkProgress, scanProgress))
+    export const scan = (walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> => {
+        const catalogue = PluginCatalogue.json()
+        const added = PluginCatalogue.addedJson()
+        return run(protocol => protocol.scan(catalogue, added, walkProgress, scanProgress))
+    }
 
     export const scanSampleFormats = (progress: Procedure<unitValue>): Promise<SampleFormats.Report> =>
         run(protocol => protocol.scanSampleFormats(progress))

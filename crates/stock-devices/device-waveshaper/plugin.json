@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.waveshaper",
+    "key": "Waveshaper",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Waveshaper",
+    "icon": "Curve",
+    "brief": "Waveshaper",
+    "description": "Applies nonlinear waveshaping distortion",
+    "manual": "manuals/devices/audio/waveshaper",
+    "tags": [
+        "distortion",
+        "saturation"
+    ],
+    "boxType": "WaveshaperDeviceBox",
+    "module": "device_waveshaper.wasm",
+    "editor": "editor.js"
+}

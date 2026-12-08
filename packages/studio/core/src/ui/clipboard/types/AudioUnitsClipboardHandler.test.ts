@@ -1,11 +1,9 @@
 import {beforeEach, describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
-import {Box, BoxEditing, Vertex} from "@opendaw/lib-box"
+import {Box, BoxEditing, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {
     AudioUnitBox,
     AuxSendBox,
-    CompressorDeviceBox,
-    CrusherDeviceBox,
     MIDIOutputDeviceBox,
     MIDIOutputParameterBox,
     ModulationBox,
@@ -16,7 +14,7 @@ import {
     ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {ClipboardUtils} from "../ClipboardUtils"
 import {AudioUnitsClipboard} from "./AudioUnitsClipboardHandler"
 import {DevicesClipboard} from "./DevicesClipboardHandler"
@@ -181,7 +179,7 @@ describe("AudioUnitsClipboardHandler", () => {
         const sourceAU = createAudioUnit(source)
         const {boxGraph: sg, mandatoryBoxes: {primaryAudioBusBox: srcBus}} = source
         sg.beginTransaction()
-        const effect = CompressorDeviceBox.create(sg, UUID.generate(), box => {
+        const effect = PluginDevices.createEffect(sg, "CompressorDeviceBox", UUID.generate(), box => {
             box.label.setValue("Comp")
             box.host.refer(sourceAU.audioEffects)
             box.index.setValue(0)
@@ -189,7 +187,7 @@ describe("AudioUnitsClipboardHandler", () => {
         TrackBox.create(sg, UUID.generate(), box => { // local lane -> device parameter (must survive)
             box.type.setValue(TrackType.Value)
             box.tracks.refer(sourceAU.tracks)
-            box.target.refer(effect.threshold)
+            box.target.refer(DeviceFields.typed(effect, "threshold", Float32Field))
             box.index.setValue(0)
         })
         const auxSend = AuxSendBox.create(sg, UUID.generate(), box => {
@@ -213,7 +211,7 @@ describe("AudioUnitsClipboardHandler", () => {
         })
         const pastedTracks = boxGraph.boxes().filter((box): box is TrackBox => isInstanceOf(box, TrackBox))
         const pastedCompressor = boxGraph.boxes()
-            .find((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+            .find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
         expect(pastedCompressor).toBeDefined()
         expect(pastedTracks.length).toBe(1) // local lane kept, aux-send lane dropped
         expect(pastedTracks[0].target.targetVertex.unwrap().box).toBe(pastedCompressor) // target rewired
@@ -223,10 +221,10 @@ describe("AudioUnitsClipboardHandler", () => {
     // modulator. Pasting into another project (or even the same one, the mapper answered None) then panics
     // "Pointer {ModulationBox (source) …/1 requires an edge".
     describe("modulated parameters (#385)", () => {
-        const addCrusher = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox): CrusherDeviceBox => {
+        const addCrusher = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox): EffectDeviceSchemaBox => {
             const {boxGraph} = skeleton
             boxGraph.beginTransaction()
-            const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+            const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.label.setValue("Crusher")
                 box.host.refer(audioUnit.audioEffects)
                 box.index.setValue(0)
@@ -270,7 +268,7 @@ describe("AudioUnitsClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const crusher = addCrusher(source, audioUnit)
             const modulator = addModulator(source)
-            assign(source, modulator, crusher.crush)
+            assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
             const data = ClipboardUtils.serializeBoxes([audioUnit, ...collectAudioUnitDependencies(audioUnit)])
             return {audioUnit, modulator, data}
         }
@@ -279,7 +277,7 @@ describe("AudioUnitsClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const crusher = addCrusher(source, audioUnit)
             const modulator = addModulator(source)
-            const modulation = assign(source, modulator, crusher.crush)
+            const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
             const deps = collectAudioUnitDependencies(audioUnit)
             expect(deps).toContain(modulation)
             expect(deps).toContain(modulator)
@@ -294,8 +292,8 @@ describe("AudioUnitsClipboardHandler", () => {
             const [modulation] = modulationsOf(target)
             expect(modulation).toBeDefined()
             expect(modulation.source.targetVertex.unwrap().box).toBe(pastedModulators[0])
-            const pastedCrusher = target.boxGraph.boxes().find(box => isInstanceOf(box, CrusherDeviceBox)) as CrusherDeviceBox
-            expect(modulation.target.targetVertex.unwrap()).toBe(pastedCrusher.crush)
+            const pastedCrusher = target.boxGraph.boxes().find(box => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox")) as EffectDeviceSchemaBox
+            expect(modulation.target.targetVertex.unwrap()).toBe(DeviceFields.typed(pastedCrusher, "crush", Float32Field))
         })
 
         it("pasting the same bundle twice into another project shares one modulator", () => {
@@ -350,7 +348,7 @@ describe("AudioUnitsClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit)
                 const modulator = addModulator(source)
-                const modulation = assign(source, modulator, crusher.crush)
+                const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const lane = addDepthLane(source, modulator, modulation, 0)
                 const data = ClipboardUtils.serializeBoxes([audioUnit, ...collectAudioUnitDependencies(audioUnit)])
                 return {audioUnit, modulator, modulation, lane, data}

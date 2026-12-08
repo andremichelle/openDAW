@@ -6838,3 +6838,103 @@ fn a_macro_mapping_loop_from_raw_data_binds_without_recursing_forever() {
     assert!(knobs[0].resolve(0.0).2.is_finite(), "binding from the macro's own knob ends as well");
     assert!(engine.binding_macros.is_empty());
 }
+
+// Devices on demand (plans/opendaw-plugins.md, step 1): a unit whose device modules are not linked yet stays silent
+// and asks the host for each missing box type once. When the host links them, every unit rewires and plays.
+#[test]
+fn a_unit_waits_for_its_devices_and_rewires_when_they_are_linked() {
+    let mut engine = engine_with_devices();
+    let table = core::mem::take(&mut engine.device_box_types);
+    engine.graph = unit_graph();
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert!(unit.wired.is_none(), "an instrument without a linked device is silent");
+    assert_eq!(engine.take_device_request(), Some("TestInstrument".to_string()));
+    assert_eq!(engine.take_device_request(), None, "the effects are not visited without an instrument");
+    engine.reconcile_units();
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), None, "a box type is requested only once");
+    engine.device_box_types.push(table[0].clone());
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), Some("TestEffect".to_string()), "the effect is met once the instrument plays");
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 0, "the effect waits for its device");
+    engine.device_box_types.push(table[1].clone());
+    engine.devices_linked();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 1, "the linked effect joins the chain");
+    assert_eq!(engine.take_device_request(), None);
+}
+
+// Plugin box schemas (plans/opendaw-plugins.md, step 3): a box type the generated registry does not know is refused,
+// once its schema is registered the box is read and its value observed; another schema under that name is refused.
+#[test]
+fn a_registered_box_schema_lets_its_boxes_in() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [91u8; 16];
+    let mut engine = engine_with_devices();
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    let create = |engine: &mut Engine| {
+        let mut fields = Fields::new();
+        fields.insert(10u16, FieldValue::Float32(-6.0));
+        let mut writer = boxgraph::bytes::ByteWriter::new();
+        boxgraph::field::write_fields(&mut writer, &fields);
+        engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+            settings: writer.into_bytes()}], &engine.registry)
+    };
+    assert!(create(&mut engine).is_err(), "an unknown box type is refused");
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema), 0, "the same schema again is fine");
+    create(&mut engine).expect("a registered box type is read");
+    let gain = engine.graph.find_box(&GAIN).expect("the box is in the graph");
+    assert_eq!(gain.fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "other fields under a known name");
+}
+
+// A project opened while its plugin was missing registered the placeholder's fields, the plugin installed later replaces them.
+#[test]
+fn a_plugin_schema_replaces_its_placeholder() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [92u8; 16];
+    let mut engine = engine_with_devices();
+    let placeholder = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32)]);
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0, "the plugin's schema replaces the placeholder");
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder), 0, "a late placeholder keeps the schema");
+    let mut fields = Fields::new();
+    fields.insert(10u16, FieldValue::Float32(-6.0));
+    let mut writer = boxgraph::bytes::ByteWriter::new();
+    boxgraph::field::write_fields(&mut writer, &fields);
+    engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+        settings: writer.into_bytes()}], &engine.registry).expect("a box of the plugin's schema is read");
+    assert_eq!(engine.graph.find_box(&GAIN).expect("the box").fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "a replaced placeholder is no placeholder anymore");
+}
+
+// A device module asking for more than the limits is refused instead of aborting the engine.
+#[test]
+fn oversized_device_requests_are_refused() {
+    let mut engine = engine_with_devices();
+    assert_eq!(engine.device_alloc(usize::MAX), 0);
+    assert_ne!(engine.device_alloc(256 * 1024), 0);
+    let count = engine.devices.len();
+    assert_eq!(engine.device_register(0, u32::MAX, abi::DEVICE_KIND_AUDIO_EFFECT, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), u32::MAX);
+    assert_eq!(engine.devices.len(), count);
+}
+
+// A box type whose device failed to load is asked for again once the host forgot the request.
+#[test]
+fn a_forgotten_device_request_is_asked_again() {
+    let engine = engine_with_devices();
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+    assert_eq!(engine.take_device_request(), None, "asked for once");
+    engine.forget_device_request("MissingDeviceBox");
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+}

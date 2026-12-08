@@ -2,10 +2,11 @@
 // so the rendered level tells which key reached it (0 = nothing sounds).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteFilterDeviceBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {BooleanField, DeviceFields, Int32Field} from "@opendaw/lib-box"
 
 const INSTRUMENT = `class Processor {
     voices = new Map()
@@ -34,13 +35,13 @@ const createScene = async (pitch: number, duration: number, settings: Settings) 
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    const filter = NoteFilterDeviceBox.create(source, UUID.generate(), box => {
+    const filter = PluginDevices.createEffect(source, "NoteFilterDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.min.setValue(settings.min ?? 0)
-        box.max.setValue(settings.max ?? 127)
-        box.set.setValue(settings.set ?? false)
-        box.transpose.setValue(settings.transpose ?? 0)
-        box.key.setValue(settings.key ?? 60)
+        DeviceFields.typed(box, "min", Int32Field).setValue(settings.min ?? 0)
+        DeviceFields.typed(box, "max", Int32Field).setValue(settings.max ?? 127)
+        DeviceFields.typed(box, "set", BooleanField).setValue(settings.set ?? false)
+        DeviceFields.typed(box, "transpose", Int32Field).setValue(settings.transpose ?? 0)
+        DeviceFields.typed(box, "key", Int32Field).setValue(settings.key ?? 60)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
@@ -137,8 +138,8 @@ describe("Note Filter", () => {
         const scene = await createScene(60, 1920, {transpose: 12})
         expect(scene.level(20)).toBeCloseTo(0.072, 6)
         await scene.edit(() => {
-            scene.filter.transpose.setValue(0)
-            scene.filter.min.setValue(100)
+            DeviceFields.typed(scene.filter, "transpose", Int32Field).setValue(0)
+            DeviceFields.typed(scene.filter, "min", Int32Field).setValue(100)
         })
         expect(scene.level(20)).toBeCloseTo(0.072, 6)
         expect(scene.level(800)).toBe(0)

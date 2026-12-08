@@ -2,9 +2,10 @@
 // number of sounding voices as DC: a step note must end when the transport stops, not when the paused clock
 // later passes its song position.
 import {describe, expect, it} from "vitest"
+import {DeviceFields, Int32Field, BooleanField} from "@opendaw/lib-box"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, ChordEventBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, ChordEventBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -36,11 +37,11 @@ const run = async ({liveKeys}: Scenario) => {
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.followChords.setValue(true)
-        box.modeIndex.setValue(6)
-        box.numOctaves.setValue(3)
+        DeviceFields.typed(box, "followChords", BooleanField).setValue(true)
+        DeviceFields.typed(box, "modeIndex", Int32Field).setValue(6)
+        DeviceFields.typed(box, "numOctaves", Int32Field).setValue(3)
     })
     ChordEventBox.create(source, UUID.generate(), box => {
         box.track.refer(timelineBox.chordTrack.events)

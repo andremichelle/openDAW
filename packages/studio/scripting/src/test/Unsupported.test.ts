@@ -4,7 +4,6 @@ import {UUID} from "@opendaw/lib-std"
 import {Box, Field} from "@opendaw/lib-box"
 import {
     AudioUnitBox,
-    KorpusDeviceBox,
     ModularBox,
     ModularDeviceBox,
     NoopInstrumentBox,
@@ -18,6 +17,7 @@ import {
 import {createFixture, impl} from "./Fixture"
 import {Facade} from "../impl/Common"
 import {InstrumentAudioUnit, Project} from "../Api"
+import {PluginDevices} from "@opendaw/studio-adapters"
 
 // Scripts cannot create these devices, so the tests build them in the box graph like a loaded project would hold them
 const boxOf = (facade: unknown): Box => (facade as Facade).box
@@ -40,10 +40,10 @@ const wclapInstrument = (project: Project): InstrumentAudioUnit => instrumentUni
     }))
 
 describe("Unsupported devices", () => {
-    it("reaches units with a WebCLAP, Korpus or Noop instrument", () => {
+    it("reaches units with a WebCLAP, a plugin or a Noop instrument", () => {
         const {project} = createFixture()
         const wclap = wclapInstrument(project)
-        const korpus = instrumentUnit(project, host => KorpusDeviceBox.create(impl(project).context.boxGraph, UUID.generate(), box => {
+        const korpus = instrumentUnit(project, host => PluginDevices.createInstrument(impl(project).context.boxGraph, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(host)
             box.label.setValue("Body")
         }))

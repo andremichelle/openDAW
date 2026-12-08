@@ -13,7 +13,7 @@ import {
 import {deferNextFrame, Html} from "@opendaw/lib-dom"
 import {TimeCodeInput} from "@/ui/components/TimeCodeInput.tsx"
 import {PropertyParameters} from "@/ui/timeline/editors/notes/property/PropertyParameters.ts"
-import {NumberInput} from "@/ui/components/NumberInput.tsx"
+import {DigitDragging, NumberInput} from "@opendaw/plugin-ui"
 import {createElement, Inject} from "@opendaw/lib-jsx"
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {NoteEventBoxAdapter, NoteEventCollectionBoxAdapter} from "@opendaw/studio-adapters"
@@ -22,7 +22,6 @@ import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
 import {NoteModifier} from "@/ui/timeline/editors/notes/NoteModifier.ts"
 import {NoteModifyStrategies, NoteModifyStrategy} from "@/ui/timeline/editors/notes/NoteModifyStrategies.ts"
 import {Icon} from "@/ui/components/Icon.tsx"
-import {DigitDragging} from "@/ui/components/DigitDragging.ts"
 
 const className = Html.adoptStyleSheet(css, "PropertyTable")
 

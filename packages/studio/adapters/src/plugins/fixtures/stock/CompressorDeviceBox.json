@@ -1,0 +1,1819 @@
+{
+    "note": "CompressorDeviceBox as the generated class and its adapter wrote it before the device became a plugin (scripts/move-stock-device.ts)",
+    "kind": "audio-effect",
+    "device": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+    "automated": "10",
+    "checksum": "1073e29fb2f7f006f4f3352aa791c3ce32d31c90133c8cdbfad018de5a390505",
+    "defaults": {
+        "uuid": "4d5e6f7a-8b9c-4dae-9f1a-3b4c5d6e7f80",
+        "bytes": "464c445300120001000000010000020000000400000000000300000004000000000004000000010100050000000100000a0000000100000b0000000101000c0000000100000d0000000100000e0000000400000000000f00000004c120000000100000000440000000001100000004000000000012000000040000000000130000000441c80000001400000004000000000015000000043f800000001e0000000100",
+        "checksum": "53444c06d74000150415010a0006000e00140016000b0b38810400df211e0015"
+    },
+    "edited": {
+        "uuid": "5e6f7a8b-9cad-4ebf-8a2b-4c5d6e7f8091",
+        "bytes": "464c44530012000100000001000002000000040000000200030000001e0000000d006c006100620065006c002000660069007800740075007200650004000000010000050000000101000a0000000101000b0000000100000c0000000101000d0000000101000e00000004c0f00000000f00000004c2160000001000000004411a00000011000000044110000000120000000442160000001300000004440d6800001400000004c12000000015000000043ec00000001e0000000100",
+        "checksum": "45502553730a63c5454b7cd4d014660e623ab94262dc611d720b650000440029"
+    },
+    "parameters": [
+        {
+            "keys": "10",
+            "name": "Lookahead",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "11",
+            "name": "Auto Makeup",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "12",
+            "name": "Auto Attack",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "13",
+            "name": "Auto Release",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "14",
+            "name": "Input Gain",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": -30,
+                    "back": 0,
+                    "text": {
+                        "value": "-30.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -30
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": -27,
+                    "back": 0.05,
+                    "text": {
+                        "value": "-27.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -27
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": -24,
+                    "back": 0.1,
+                    "text": {
+                        "value": "-24.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -24
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": -15,
+                    "back": 0.25,
+                    "text": {
+                        "value": "-15.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -15
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": -10.02,
+                    "back": 0.333,
+                    "text": {
+                        "value": "-10.02",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -10.02
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 0,
+                    "back": 0.5,
+                    "text": {
+                        "value": "0.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 10.020000000000003,
+                    "back": 0.667,
+                    "text": {
+                        "value": "10.02",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10.02
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 15,
+                    "back": 0.75,
+                    "text": {
+                        "value": "15.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 15
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 24,
+                    "back": 0.9,
+                    "text": {
+                        "value": "24.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 24
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 27,
+                    "back": 0.95,
+                    "text": {
+                        "value": "27.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 27
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 30,
+                    "back": 1,
+                    "text": {
+                        "value": "30.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 30
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "15",
+            "name": "Threshold",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": -60,
+                    "back": 0,
+                    "text": {
+                        "value": "-60.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -60
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": -57,
+                    "back": 0.05,
+                    "text": {
+                        "value": "-57.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -57
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": -54,
+                    "back": 0.1,
+                    "text": {
+                        "value": "-54.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -54
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": -45,
+                    "back": 0.25,
+                    "text": {
+                        "value": "-45.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -45
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": -40.019999999999996,
+                    "back": 0.3330000000000001,
+                    "text": {
+                        "value": "-40.02",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -40.02
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": -30,
+                    "back": 0.5,
+                    "text": {
+                        "value": "-30.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -30
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": -19.979999999999997,
+                    "back": 0.667,
+                    "text": {
+                        "value": "-19.98",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -19.98
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": -15,
+                    "back": 0.75,
+                    "text": {
+                        "value": "-15.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -15
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": -6,
+                    "back": 0.9,
+                    "text": {
+                        "value": "-6.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -6
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": -3,
+                    "back": 0.95,
+                    "text": {
+                        "value": "-3.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -3
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 0,
+                    "back": 1,
+                    "text": {
+                        "value": "0.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "16",
+            "name": "Ratio",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 1,
+                    "back": 0,
+                    "text": {
+                        "value": "1.0",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 1.1722238738042479,
+                    "back": 0.05,
+                    "text": {
+                        "value": "1.2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1.2
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 1.3741088103166372,
+                    "back": 0.1,
+                    "text": {
+                        "value": "1.4",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1.4
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 2.2133638394006434,
+                    "back": 0.25000000000000006,
+                    "text": {
+                        "value": "2.2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 2.2
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 2.8814450607246576,
+                    "back": 0.333,
+                    "text": {
+                        "value": "2.9",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 2.9
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 4.898979485566357,
+                    "back": 0.5,
+                    "text": {
+                        "value": "4.9",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 4.9
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 8.32915412031636,
+                    "back": 0.667,
+                    "text": {
+                        "value": "8.3",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 8.3
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 10.843224043318141,
+                    "back": 0.75,
+                    "text": {
+                        "value": "10.8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10.8
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 17.46586574499123,
+                    "back": 0.9,
+                    "text": {
+                        "value": "17.5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 17.5
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 20.47390480293853,
+                    "back": 0.95,
+                    "text": {
+                        "value": "20.5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 20.5
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 24,
+                    "back": 1,
+                    "text": {
+                        "value": "24.0",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 24
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "17",
+            "name": "Knee",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "0.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 1.2000000000000002,
+                    "back": 0.05000000000000001,
+                    "text": {
+                        "value": "1.20",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1.2
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 2.4000000000000004,
+                    "back": 0.10000000000000002,
+                    "text": {
+                        "value": "2.40",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 2.4
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 6,
+                    "back": 0.25,
+                    "text": {
+                        "value": "6.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 6
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 7.992000000000001,
+                    "back": 0.333,
+                    "text": {
+                        "value": "7.99",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 7.99
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 12,
+                    "back": 0.5,
+                    "text": {
+                        "value": "12.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 12
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 16.008000000000003,
+                    "back": 0.6670000000000001,
+                    "text": {
+                        "value": "16.01",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 16.01
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 18,
+                    "back": 0.75,
+                    "text": {
+                        "value": "18.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 18
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 21.6,
+                    "back": 0.9,
+                    "text": {
+                        "value": "21.60",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 21.6
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 22.799999999999997,
+                    "back": 0.9499999999999998,
+                    "text": {
+                        "value": "22.80",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 22.8
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 24,
+                    "back": 1,
+                    "text": {
+                        "value": "24.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 24
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "18",
+            "name": "Attack Time",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "0.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 5,
+                    "back": 0.05,
+                    "text": {
+                        "value": "5.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 5
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 10,
+                    "back": 0.1,
+                    "text": {
+                        "value": "10.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 25,
+                    "back": 0.25,
+                    "text": {
+                        "value": "25.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 25
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 33.300000000000004,
+                    "back": 0.333,
+                    "text": {
+                        "value": "33.3",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 33.3
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 50,
+                    "back": 0.5,
+                    "text": {
+                        "value": "50.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 50
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 66.7,
+                    "back": 0.667,
+                    "text": {
+                        "value": "66.7",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 66.7
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 75,
+                    "back": 0.75,
+                    "text": {
+                        "value": "75.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 75
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 90,
+                    "back": 0.9,
+                    "text": {
+                        "value": "90.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 90
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 95,
+                    "back": 0.95,
+                    "text": {
+                        "value": "95.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 95
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 100,
+                    "back": 1,
+                    "text": {
+                        "value": "100.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 100
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "19",
+            "name": "Release Time",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 5,
+                    "back": 0,
+                    "text": {
+                        "value": "5.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 5
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 79.75,
+                    "back": 0.05,
+                    "text": {
+                        "value": "79.8",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 79.8
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 154.5,
+                    "back": 0.1,
+                    "text": {
+                        "value": "154.5",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 154.5
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 378.75,
+                    "back": 0.25,
+                    "text": {
+                        "value": "378.8",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 378.8
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 502.83500000000004,
+                    "back": 0.333,
+                    "text": {
+                        "value": "502.8",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 502.8
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 752.5,
+                    "back": 0.5,
+                    "text": {
+                        "value": "752.5",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 752.5
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 1002.1650000000001,
+                    "back": 0.667,
+                    "text": {
+                        "value": "1002.2",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1002.2
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 1126.25,
+                    "back": 0.75,
+                    "text": {
+                        "value": "1126.3",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1126.3
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 1350.5,
+                    "back": 0.9,
+                    "text": {
+                        "value": "1350.5",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1350.5
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 1425.25,
+                    "back": 0.95,
+                    "text": {
+                        "value": "1425.3",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1425.3
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 1500,
+                    "back": 1,
+                    "text": {
+                        "value": "1500.0",
+                        "unit": "ms"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1500
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "20",
+            "name": "Makeup Gain",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": -40,
+                    "back": 0,
+                    "text": {
+                        "value": "-40.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -40
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": -36,
+                    "back": 0.05,
+                    "text": {
+                        "value": "-36.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -36
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": -32,
+                    "back": 0.1,
+                    "text": {
+                        "value": "-32.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -32
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": -20,
+                    "back": 0.25,
+                    "text": {
+                        "value": "-20.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -20
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": -13.36,
+                    "back": 0.333,
+                    "text": {
+                        "value": "-13.36",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -13.36
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 0,
+                    "back": 0.5,
+                    "text": {
+                        "value": "0.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 13.36,
+                    "back": 0.667,
+                    "text": {
+                        "value": "13.36",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 13.36
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 20,
+                    "back": 0.75,
+                    "text": {
+                        "value": "20.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 20
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 32,
+                    "back": 0.9,
+                    "text": {
+                        "value": "32.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 32
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 36,
+                    "back": 0.95,
+                    "text": {
+                        "value": "36.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 36
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 40,
+                    "back": 1,
+                    "text": {
+                        "value": "40.00",
+                        "unit": "db"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 40
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "21",
+            "name": "Dry/Wet",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "0",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 0.05,
+                    "back": 0.05,
+                    "text": {
+                        "value": "5",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.05
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 0.1,
+                    "back": 0.1,
+                    "text": {
+                        "value": "10",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.1
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 0.25,
+                    "back": 0.25,
+                    "text": {
+                        "value": "25",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.25
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 0.333,
+                    "back": 0.333,
+                    "text": {
+                        "value": "33",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.33
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 0.5,
+                    "back": 0.5,
+                    "text": {
+                        "value": "50",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.5
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 0.667,
+                    "back": 0.667,
+                    "text": {
+                        "value": "67",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.67
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 0.75,
+                    "back": 0.75,
+                    "text": {
+                        "value": "75",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.75
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 0.9,
+                    "back": 0.9,
+                    "text": {
+                        "value": "90",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.9
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 0.95,
+                    "back": 0.95,
+                    "text": {
+                        "value": "95",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0.95
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 1,
+                    "back": 1,
+                    "text": {
+                        "value": "100",
+                        "unit": "%"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1
+                    }
+                }
+            ]
+        }
+    ]
+}

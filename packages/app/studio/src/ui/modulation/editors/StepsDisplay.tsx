@@ -7,7 +7,7 @@ import {Propagation} from "@opendaw/lib-box"
 import {CanvasPainter} from "@opendaw/studio-core"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
 import {StepsModulatorBoxAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint.ts"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Surface} from "@/ui/surface/Surface.tsx"
 

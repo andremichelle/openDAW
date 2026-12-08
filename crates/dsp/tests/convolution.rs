@@ -3,7 +3,7 @@
 // level boundary) keep the oracle O(taps * samples) so the suite stays fast in debug builds,
 // while exercising exactly the same partition arithmetic as a dense IR (convolution is linear).
 
-use dsp::convolution::{Convolver, BLOCK, MAX_IR_FRAMES};
+use dsp::convolution::{Convolver, BLOCK, IR_FLOATS, MAX_IR_FRAMES};
 use dsp::rfft::FftTables;
 
 struct Rng(u64);
@@ -671,5 +671,89 @@ fn a_sixteen_bit_impulse_response_loads_bit_identical() {
             let same = expected[channel].iter().zip(&actual[channel]).all(|(float, int)| float.to_bits() == int.to_bits());
             assert!(same, "stereo {stereo} normalize {normalize} reverse {reverse} ratio {ratio}: channel {channel} differs");
         }
+    }
+}
+
+// The worker path (plans/opendaw-plugins.md, step 6): a convolver in the worker loads the IR at once and exports it,
+// the device imports it whole. The result must play exactly as a load in the device would.
+fn worker_export(ir_l: &[f32], ir_r: &[f32], stereo: bool, normalize: bool, reverse: bool, ratio: f32) -> Vec<f32> {
+    let mut worker = boxed_convolver();
+    worker.load_now(ir_l, ir_r, stereo, normalize, reverse, ratio);
+    let mut data = vec![0.0f32; IR_FLOATS];
+    let length = worker.export_ir(&mut data);
+    data.truncate(length);
+    data
+}
+
+#[test]
+fn imported_ir_plays_bit_identical_to_a_full_load() {
+    for (frames, normalize, reverse, stereo) in [(60000, false, false, true), (MAX_IR_FRAMES, true, false, true),
+        (3000, true, true, false), (100, false, false, true)] {
+        let mut rng = Rng(frames as u64 + 7);
+        let (ir_l, ir_r, _) = sparse_ir(&mut rng, frames, 120);
+        let length = 128 * 300;
+        let input = noise(&mut rng, length);
+        let mut loaded = boxed_convolver();
+        full_load(&mut loaded, &ir_l, &ir_r, stereo, normalize, reverse);
+        let mut imported = boxed_convolver();
+        assert!(imported.import_ir(&worker_export(&ir_l, &ir_r, stereo, normalize, reverse, 1.0)));
+        let expected = run_convolver(&mut loaded, &input, length);
+        let actual = run_convolver(&mut imported, &input, length);
+        for channel in 0..2 {
+            assert!(expected[channel].iter().zip(&actual[channel]).all(|(a, b)| a.to_bits() == b.to_bits()),
+                "{frames} frames, normalize {normalize}: ch{channel} differs");
+        }
+    }
+}
+
+#[test]
+fn imported_ir_replaces_a_playing_one_and_settles_to_it() {
+    let mut rng = Rng(23);
+    let (old_l, old_r, _) = sparse_ir(&mut rng, 40000, 100);
+    let (new_l, new_r, taps) = sparse_ir(&mut rng, 20000, 100);
+    let length = 128 * 1200;
+    let input = noise(&mut rng, length);
+    let expected = reference(&taps, &input, length);
+    let mut convolver = boxed_convolver();
+    convolver.dry_gain = 0.0;
+    full_load(&mut convolver, &old_l, &old_r, true, false, false);
+    let warm = 128 * 200;
+    let warm_input = [input[0][..warm].to_vec(), input[1][..warm].to_vec()];
+    run_convolver(&mut convolver, &warm_input, warm);
+    let mut fresh = boxed_convolver();
+    fresh.dry_gain = 0.0;
+    assert!(convolver.import_ir(&worker_export(&new_l, &new_r, true, false, false, 1.0)));
+    let rest = [input[0][warm..].to_vec(), input[1][warm..].to_vec()];
+    let actual = run_convolver(&mut convolver, &rest, length - warm);
+    assert!(actual.iter().all(|channel| channel.iter().all(|value| value.is_finite())));
+    // once the old IR has left the pipeline (two L3 periods) the output is the new IR's
+    let settled = 128 * 300;
+    for channel in 0..2 {
+        let diff = max_abs_diff(&actual[channel][settled..], &expected[channel][warm + settled..]);
+        let peak = expected[channel].iter().fold(0.0f32, |a, &v| a.max(v.abs())).max(1e-6);
+        assert!(diff <= 2e-3 * peak, "ch{channel}: settled diff {diff} (peak {peak})");
+    }
+}
+
+#[test]
+fn import_refuses_foreign_data_and_keeps_the_playing_ir() {
+    let mut rng = Rng(29);
+    let (ir_l, ir_r, _) = sparse_ir(&mut rng, 30000, 80);
+    let length = 128 * 100;
+    let input = noise(&mut rng, length);
+    let mut untouched = boxed_convolver();
+    full_load(&mut untouched, &ir_l, &ir_r, true, false, false);
+    let mut refusing = boxed_convolver();
+    full_load(&mut refusing, &ir_l, &ir_r, true, false, false);
+    let mut data = worker_export(&ir_r, &ir_l, true, false, false, 1.0);
+    let length_ok = data.len();
+    assert!(!refusing.import_ir(&data[..length_ok - 1]));
+    data[0] = f32::from_bits(99);
+    assert!(!refusing.import_ir(&data));
+    assert!(!refusing.import_ir(&[]));
+    let expected = run_convolver(&mut untouched, &input, length);
+    let actual = run_convolver(&mut refusing, &input, length);
+    for channel in 0..2 {
+        assert!(expected[channel].iter().zip(&actual[channel]).all(|(a, b)| a.to_bits() == b.to_bits()));
     }
 }

@@ -3,7 +3,7 @@ import {Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement, Inject} from "@opendaw/lib-jsx"
 import {DropDown} from "@/ui/composite/DropDown.tsx"
 import {NotePropertyAccessors, PropertyAccessor} from "@/ui/timeline/editors/notes/property/PropertyAccessor.ts"
-import {FlexSpacer} from "@/ui/components/FlexSpacer.tsx"
+import {FlexSpacer} from "@opendaw/plugin-ui"
 import {Html} from "@opendaw/lib-dom"
 
 const className = Html.adoptStyleSheet(css, "PropertyHeader")

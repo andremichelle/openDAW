@@ -4,16 +4,17 @@
 // volume / panning params applied. Swap on a mono source is inaudible, so panning is the discriminator.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {StereoToolDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const stereoTool = (panning: number) =>
-    buildEffectProject(0.3, (source, unit) => StereoToolDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.3, (source, unit) => PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.volume.setValue(0.0) // 0 dB, unity
-        box.panning.setValue(panning)
-        box.stereo.setValue(0.0)
+        DeviceFields.typed(box, "volume", Float32Field).setValue(0.0) // 0 dB, unity
+        DeviceFields.typed(box, "panning", Float32Field).setValue(panning)
+        DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
     }))
 
 // Peak of the left / right planar half of each quantum (output is planar L|R per render quantum of length `len`).

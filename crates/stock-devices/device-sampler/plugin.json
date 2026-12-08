@@ -1,0 +1,40 @@
+{
+    "id": "opendaw.sampler",
+    "key": "Sampler",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Sampler",
+    "icon": "Waveform",
+    "brief": "Multi-Sample Instrument",
+    "description": "Plays many samples by key and velocity, with round robins, groups and modulation",
+    "manual": "manuals/devices/instruments/sampler",
+    "tags": [
+        "sampler"
+    ],
+    "boxType": "SamplerDeviceBox",
+    "module": "device_sampler.wasm",
+    "editor": "editor.js",
+    "script": "script.js",
+    "import": "import.js",
+    "accepts": [
+        "soundfont"
+    ],
+    "createBoxes": [
+        {
+            "box": "SamplerGroupBox",
+            "into": "groups",
+            "values": {
+                "label": "Group 1"
+            }
+        },
+        {
+            "box": "SamplerModulationBox",
+            "into": "modulations",
+            "values": {
+                "source": 4,
+                "target": 3,
+                "amount": 1.0
+            }
+        }
+    ]
+}

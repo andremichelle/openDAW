@@ -1,12 +1,18 @@
 import {describe, expect, it} from "vitest"
 import {ByteArrayOutput, UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {
-    AudioClipBox, AudioFileBox, AudioUnitBox, SoundfontDeviceBox, SoundfontFileBox, TrackBox, ValueEventCollectionBox, WclapDeviceBox
+    AudioClipBox,
+    AudioFileBox,
+    AudioUnitBox,
+    SoundfontFileBox,
+    TrackBox,
+    ValueEventCollectionBox,
+    WclapDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
-import {PresetHeader, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {PresetHeader, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {StorageScan} from "./StorageScan"
 
 const json = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
@@ -41,9 +47,9 @@ const graphOf = ({samples = [], soundfonts = [], wclaps = []}: Uses): BoxGraph =
             box.index.setValue(index + 1)
             box.type.setValue(AudioUnitType.Instrument)
         })
-        SoundfontDeviceBox.create(boxGraph, UUID.generate(), box => {
+        PluginDevices.createInstrument(boxGraph, "SoundfontDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
-            box.file.refer(fileBox)
+            DeviceFields.typed(box, "file", PointerField).refer(fileBox)
         })
     })
     wclaps.forEach(([url, clapId], index) => WclapDeviceBox.create(boxGraph, UUID.generate(), box => {

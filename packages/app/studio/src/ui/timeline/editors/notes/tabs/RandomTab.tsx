@@ -7,7 +7,7 @@ import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
 import {NoteModifier} from "@/ui/timeline/editors/notes/NoteModifier.ts"
 import {PropertyTable} from "@/ui/timeline/editors/notes/property/PropertyTable.tsx"
 import {NoteGrouping} from "@/ui/timeline/editors/notes/NoteGrouping.ts"
-import {NumberInput} from "@/ui/components/NumberInput.tsx"
+import {NumberInput} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "RandomTab")
 

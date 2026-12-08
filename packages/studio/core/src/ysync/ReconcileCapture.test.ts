@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import * as Y from "yjs"
 import {BoxGraph} from "@opendaw/lib-box"
 import {Option, UUID} from "@opendaw/lib-std"
-import {AudioUnitFactory, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {
     AudioUnitBox,
     BoxIO,
@@ -11,8 +11,7 @@ import {
     NoteEventCollectionBox,
     NoteRegionBox,
     TapeDeviceBox,
-    TrackBox,
-    VaporisateurDeviceBox
+    TrackBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {AudioUnitCapture} from "../project/AudioUnitCapture"
@@ -30,7 +29,7 @@ const createProject = (device: Device) => {
     const {boxGraph} = skeleton
     boxGraph.beginTransaction()
     const unit = AudioUnitFactory.create(skeleton, AudioUnitType.Instrument, Option.None)
-    if (device === "midi") {VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))}
+    if (device === "midi") {PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))}
     if (device === "tape") {TapeDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))}
     const track = TrackBox.create(boxGraph, UUID.generate(), box => {
         box.type.setValue(device === "tape" ? TrackType.Audio : TrackType.Notes)

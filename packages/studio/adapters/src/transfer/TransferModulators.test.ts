@@ -1,12 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
-import {Box, Vertex} from "@opendaw/lib-box"
+import {Box, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {
     AudioFileBox,
     AudioRegionBox,
     AudioUnitBox,
     CaptureAudioBox,
-    CrusherDeviceBox,
     ModulationBox,
     StepsModulatorBox,
     TapeDeviceBox,
@@ -18,6 +17,7 @@ import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {TrackType} from "../timeline/TrackType"
 import {TransferAudioUnits} from "./TransferAudioUnits"
 import {TransferUtils} from "./TransferUtils"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 // #385: a modulated device parameter drags its ModulationBox into the transfer (mandatory `target`), but the
 // ModulationBox's mandatory `source` points at a project-level modulator (rootBox.modulators) that is NOT part
@@ -27,7 +27,7 @@ describe("modulators travel with modulated parameters (#385)", () => {
     const empty = (): ProjectSkeleton => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
 
     const createModulatedUnit = (skeleton: ProjectSkeleton): {
-        audioUnit: AudioUnitBox, crusher: CrusherDeviceBox, modulator: StepsModulatorBox, modulation: ModulationBox
+        audioUnit: AudioUnitBox, crusher: EffectDeviceSchemaBox, modulator: StepsModulatorBox, modulation: ModulationBox
     } => {
         const {boxGraph, mandatoryBoxes: {rootBox, primaryAudioBusBox}} = skeleton
         boxGraph.beginTransaction()
@@ -42,7 +42,7 @@ describe("modulators travel with modulated parameters (#385)", () => {
             box.label.setValue("Tape")
             box.host.refer(audioUnit.input)
         })
-        const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.label.setValue("Crusher")
             box.host.refer(audioUnit.audioEffects)
             box.index.setValue(0)
@@ -52,7 +52,7 @@ describe("modulators travel with modulated parameters (#385)", () => {
             box.label.setValue("Steps")
             box.index.setValue(0)
         })
-        const modulation = assign(boxGraph, modulator, crusher.crush)
+        const modulation = assign(boxGraph, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
         boxGraph.endTransaction()
         return {audioUnit, crusher, modulator, modulation}
     }
@@ -92,8 +92,8 @@ describe("modulators travel with modulated parameters (#385)", () => {
         skeleton.mandatoryBoxes.rootBox.modulators.pointerHub.incoming().map(({box}) => box)
     const modulationsOf = (skeleton: ProjectSkeleton): ReadonlyArray<ModulationBox> =>
         skeleton.boxGraph.boxes().filter((box): box is ModulationBox => isInstanceOf(box, ModulationBox))
-    const crushersOf = (skeleton: ProjectSkeleton): ReadonlyArray<CrusherDeviceBox> =>
-        skeleton.boxGraph.boxes().filter((box): box is CrusherDeviceBox => isInstanceOf(box, CrusherDeviceBox))
+    const crushersOf = (skeleton: ProjectSkeleton): ReadonlyArray<EffectDeviceSchemaBox> =>
+        skeleton.boxGraph.boxes().filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox"))
     const expectWired = (skeleton: ProjectSkeleton, modulationCount: number): void => {
         const modulators = modulatorsOf(skeleton)
         expect(modulators.length).toBe(1)
@@ -102,7 +102,7 @@ describe("modulators travel with modulated parameters (#385)", () => {
         expect(modulations.length).toBe(modulationCount)
         modulations.forEach(modulation => {
             expect(modulation.source.targetVertex.unwrap().box).toBe(modulators[0])
-            expect(crushersOf(skeleton).map(crusher => crusher.crush)).toContain(modulation.target.targetVertex.unwrap())
+            expect(crushersOf(skeleton).map(crusher => DeviceFields.typed(crusher, "crush", Float32Field))).toContain(modulation.target.targetVertex.unwrap())
         })
     }
 

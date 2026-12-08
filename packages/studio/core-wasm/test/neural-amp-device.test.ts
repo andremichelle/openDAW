@@ -8,10 +8,11 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {isDefined, Nullable, UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, NeuralAmpDeviceBox, NeuralAmpModelBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NeuralAmpModelBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const SYNTH = `class Processor {
     voices = []
@@ -52,12 +53,12 @@ const build = (modelJson: Nullable<string>, mix: number, mono: boolean = true) =
             model.model.setValue(modelJson)
         })
         : null
-    NeuralAmpDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "NeuralAmpDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.mono.setValue(mono)
-        box.mix.setValue(mix)
-        if (isDefined(modelBox)) {box.model.refer(modelBox)}
+        DeviceFields.typed(box, "mono", BooleanField).setValue(mono)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(mix)
+        if (isDefined(modelBox)) {DeviceFields.typed(box, "model", PointerField).refer(modelBox)}
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

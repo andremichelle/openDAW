@@ -100,7 +100,8 @@ export namespace PreferencesPageLabels {
                 "footer-show-samples-memory": "Show samples in memory",
                 "footer-show-build-infos": "Show Build Information",
                 "enable-beta-features": "Enable Experimental Features",
-                "enable-debug-menu": "Enable Debug Menu"
+                "enable-debug-menu": "Enable Debug Menu",
+                "plugin-editors-in-frames": "Plugin editors in a frame"
             }
         }
     }

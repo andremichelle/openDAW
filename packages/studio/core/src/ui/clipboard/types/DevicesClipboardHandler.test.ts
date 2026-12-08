@@ -1,12 +1,12 @@
 import {describe, expect, it, beforeEach} from "vitest"
-import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {Address, Box, BoxEditing, BoxGraph, Field, PointerField, type Vertex} from "@opendaw/lib-box"
+import {asDefined, asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {
+    Address, Box, BoxEditing, BoxGraph, Field, PointerField, type Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field, Int32Field, InstrumentDeviceSchemaBox
+} from "@opendaw/lib-box"
 import {
     ApparatDeviceBox,
     AudioFileBox,
     AudioUnitBox,
-    CompressorDeviceBox,
-    CrusherDeviceBox,
     GrooveOffsetBox,
     MIDIOutputBox,
     MIDIOutputDeviceBox,
@@ -23,7 +23,6 @@ import {
     StepsModulatorBox,
     TapeDeviceBox,
     TrackBox,
-    VaporisateurDeviceBox,
     ValueEventCollectionBox,
     ValueRegionBox,
     ScriptBufferBox,
@@ -34,9 +33,18 @@ import {
     WerkstattSampleBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
-import {DeviceBoxUtils, Devices, InstrumentFactories, isModulatorBox, NoteEventFeatures, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {
+    DeviceBoxUtils,
+    Devices,
+    InstrumentFactories,
+    isModulatorBox,
+    NoteEventFeatures,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
-import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, StereoToolDeviceBox, UserInterfaceBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox, UserInterfaceBox} from "@opendaw/studio-boxes"
 import {ClipboardUtils} from "../ClipboardUtils"
 import {DevicesClipboard} from "./DevicesClipboardHandler"
 
@@ -87,11 +95,11 @@ describe("DevicesClipboardHandler", () => {
         return device
     }
 
-    const addVaporisateur = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, label: string): VaporisateurDeviceBox => {
+    const addVaporisateur = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, label: string): InstrumentDeviceSchemaBox => {
         const {boxGraph} = skeleton
-        let device!: VaporisateurDeviceBox
+        let device!: InstrumentDeviceSchemaBox
         boxGraph.beginTransaction()
-        device = VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => {
+        device = PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
             box.label.setValue(label)
             box.host.refer(audioUnit.input)
         })
@@ -195,11 +203,11 @@ describe("DevicesClipboardHandler", () => {
     }
 
     const addAudioEffect = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox,
-                            label: string, index: number): CompressorDeviceBox => {
+                            label: string, index: number): EffectDeviceSchemaBox => {
         const {boxGraph} = skeleton
-        let effect!: CompressorDeviceBox
+        let effect!: EffectDeviceSchemaBox
         boxGraph.beginTransaction()
-        effect = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {
+        effect = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
             box.label.setValue(label)
             box.host.refer(audioUnit.audioEffects)
             box.index.setValue(index)
@@ -209,12 +217,12 @@ describe("DevicesClipboardHandler", () => {
     }
 
     const addComposite = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox): {
-        composite: AudioEffectCompositeBox, entry: AudioEffectCompositeCellBox, nested: StereoToolDeviceBox
+        composite: AudioEffectCompositeBox, entry: AudioEffectCompositeCellBox, nested: EffectDeviceSchemaBox
     } => {
         const {boxGraph} = skeleton
         let composite!: AudioEffectCompositeBox
         let entry!: AudioEffectCompositeCellBox
-        let nested!: StereoToolDeviceBox
+        let nested!: EffectDeviceSchemaBox
         boxGraph.beginTransaction()
         composite = AudioEffectCompositeBox.create(boxGraph, UUID.generate(), box => {
             box.host.refer(audioUnit.audioEffects)
@@ -224,7 +232,7 @@ describe("DevicesClipboardHandler", () => {
             box.composite.refer(composite.entries)
             box.index.setValue(0)
         })
-        nested = StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+        nested = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(entry.audioEffects)
             box.index.setValue(0)
         })
@@ -355,7 +363,7 @@ describe("DevicesClipboardHandler", () => {
             })
             const pasted = targetAU.audioEffects.pointerHub.incoming()
             expect(pasted.length).toBe(1)
-            expect(isInstanceOf(pasted[0].box, CompressorDeviceBox)).toBe(true)
+            expect((pasted[0].box instanceof EffectDeviceSchemaBox && pasted[0].box.name === "CompressorDeviceBox")).toBe(true)
         })
         it("deserializes multiple audio effects", () => {
             const sourceAU = createAudioUnit(source)
@@ -384,7 +392,7 @@ describe("DevicesClipboardHandler", () => {
             expect(deps).toContain(entry)
             expect(deps).toContain(nested)
             expect(deps.filter(box => isInstanceOf(box, AudioEffectCompositeCellBox)).length).toBe(1)
-            expect(deps.filter(box => isInstanceOf(box, StereoToolDeviceBox)).length).toBe(1)
+            expect(deps.filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")).length).toBe(1)
         })
         it("round-trips: the pasted entry hosts the pasted effect, not the top host", () => {
             const sourceAU = createAudioUnit(source)
@@ -405,10 +413,10 @@ describe("DevicesClipboardHandler", () => {
                 .map(pointer => pointer.box as AudioEffectCompositeCellBox)
             expect(pastedEntries.length).toBe(1)
             expect(pastedEntries[0].audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, StereoToolDeviceBox)).length,
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "StereoToolDeviceBox")).length,
             "the nested effect came along, hosted by the entry").toBe(1)
             expect(targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, StereoToolDeviceBox)).length,
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "StereoToolDeviceBox")).length,
             "and was NOT flattened onto the top host").toBe(0)
         })
         it("re-indexes only the top-level composite on paste, so it lands before the following device", () => {
@@ -433,7 +441,7 @@ describe("DevicesClipboardHandler", () => {
             expect(pastedComposite.index.getValue(), "and sits before the following device")
                 .toBeLessThan(existing.index.getValue())
             const pastedNested = target.boxGraph.boxes()
-                .find(box => box instanceof StereoToolDeviceBox) as StereoToolDeviceBox
+                .find(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox")) as EffectDeviceSchemaBox
             expect(pastedNested.index.getValue(),
                 "the nested effect keeps its in-entry index, not a top-level slot").toBe(0)
         })
@@ -447,7 +455,7 @@ describe("DevicesClipboardHandler", () => {
         it("includes ValueEventCollectionBox when copying effect with automation events", () => {
             const audioUnit = createAudioUnit(source)
             const effect = addAudioEffect(source, audioUnit, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, audioUnit, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
@@ -457,8 +465,8 @@ describe("DevicesClipboardHandler", () => {
         it("includes mirror regions on different tracks of the same device", () => {
             const audioUnit = createAudioUnit(source)
             const effect = addAudioEffect(source, audioUnit, "Comp", 0)
-            const trackA = addAutomationTrack(source, audioUnit, effect.threshold, 0)
-            const trackB = addAutomationTrack(source, audioUnit, effect.ratio, 1)
+            const trackA = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "threshold", Float32Field), 0)
+            const trackB = addAutomationTrack(source, audioUnit, DeviceFields.typed(effect, "ratio", Float32Field), 1)
             const regionA = addValueRegion(source, trackA, 0, 960)
             const sharedEvents = regionA.events.targetVertex.unwrap().box as ValueEventCollectionBox
             let regionB!: ValueRegionBox
@@ -481,12 +489,12 @@ describe("DevicesClipboardHandler", () => {
         it("does not pull in regions from unrelated devices that mirror the same collection", () => {
             const audioUnitA = createAudioUnit(source, 1)
             const effectA = addAudioEffect(source, audioUnitA, "CompA", 0)
-            const trackA = addAutomationTrack(source, audioUnitA, effectA.threshold, 0)
+            const trackA = addAutomationTrack(source, audioUnitA, DeviceFields.typed(effectA, "threshold", Float32Field), 0)
             const regionA = addValueRegion(source, trackA, 0, 960)
             const sharedEvents = regionA.events.targetVertex.unwrap().box as ValueEventCollectionBox
             const audioUnitB = createAudioUnit(source, 2)
             const effectB = addAudioEffect(source, audioUnitB, "CompB", 0)
-            const trackB = addAutomationTrack(source, audioUnitB, effectB.threshold, 0)
+            const trackB = addAutomationTrack(source, audioUnitB, DeviceFields.typed(effectB, "threshold", Float32Field), 0)
             source.boxGraph.beginTransaction()
             const unrelatedRegion = ValueRegionBox.create(source.boxGraph, UUID.generate(), box => {
                 box.regions.refer(trackB.regions)
@@ -506,7 +514,7 @@ describe("DevicesClipboardHandler", () => {
         it("round-trip paste of effect with automation events does not throw", () => {
             const sourceAU = createAudioUnit(source)
             const effect = addAudioEffect(source, sourceAU, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, sourceAU, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, sourceAU, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             const data = ClipboardUtils.serializeBoxes([effect, ...deps])
@@ -519,7 +527,7 @@ describe("DevicesClipboardHandler", () => {
                 })
             }).not.toThrow()
             const pastedEffects = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
             expect(pastedEffects.length).toBe(1)
             const pastedTracks = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox))
@@ -528,7 +536,7 @@ describe("DevicesClipboardHandler", () => {
         it("pasted automation track targets the pasted device's parameter", () => {
             const sourceAU = createAudioUnit(source)
             const effect = addAudioEffect(source, sourceAU, "Comp", 0)
-            const autoTrack = addAutomationTrack(source, sourceAU, effect.threshold, 0)
+            const autoTrack = addAutomationTrack(source, sourceAU, DeviceFields.typed(effect, "threshold", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             const deps = collectDeviceDependencies(effect, source.boxGraph)
             const data = ClipboardUtils.serializeBoxes([effect, ...deps])
@@ -539,8 +547,8 @@ describe("DevicesClipboardHandler", () => {
                     makePasteMapper(targetAU, false, false))
             })
             const pastedEffect = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
-                .map(pointer => pointer.box as CompressorDeviceBox)[0]
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
+                .map(pointer => pointer.box as EffectDeviceSchemaBox)[0]
             const pastedTrack = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox))
                 .map(pointer => pointer.box as TrackBox)[0]
@@ -1039,15 +1047,15 @@ describe("DevicesClipboardHandler", () => {
         it("collects automation track targeting instrument as ownedChild", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
         })
         it("collects multiple automation tracks targeting different parameters", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
-            addAutomationTrack(source, audioUnit, vaporisateur.resonance, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "resonance", Float32Field), 1)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
         })
@@ -1073,7 +1081,7 @@ describe("DevicesClipboardHandler", () => {
         it("collects automation track with its value regions and event collections", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
-            const autoTrack = addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 0)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 0)
             addValueRegion(source, autoTrack, 0, 960)
             addValueRegion(source, autoTrack, 960, 960)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
@@ -1086,7 +1094,7 @@ describe("DevicesClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const vaporisateur = addVaporisateur(source, audioUnit, "Vapo")
             addTrack(source, audioUnit, TrackType.Notes, 0)
-            addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             expect(deps.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
         })
@@ -1113,12 +1121,12 @@ describe("DevicesClipboardHandler", () => {
             const noteTrack = addTrack(source, audioUnit, TrackType.Notes, 0)
             addNoteRegion(source, noteTrack, 0, 480)
             addNoteRegion(source, noteTrack, 480, 480)
-            const autoTrack = addAutomationTrack(source, audioUnit, vaporisateur.cutoff, 1)
+            const autoTrack = addAutomationTrack(source, audioUnit, DeviceFields.typed(vaporisateur, "cutoff", Float32Field), 1)
             addValueRegion(source, autoTrack, 0, 960)
             addValueRegion(source, autoTrack, 960, 960)
             const deps = collectDeviceDependencies(vaporisateur, source.boxGraph, audioUnit)
             const allBoxes: Box[] = [vaporisateur, ...deps]
-            expect(allBoxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox)).length).toBe(1)
+            expect(allBoxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox")).length).toBe(1)
             expect(allBoxes.filter(box => isInstanceOf(box, TrackBox)).length).toBe(2)
             expect(allBoxes.filter(box => isInstanceOf(box, NoteRegionBox)).length).toBe(2)
             expect(allBoxes.filter(box => isInstanceOf(box, NoteEventCollectionBox)).length).toBe(2)
@@ -1135,7 +1143,7 @@ describe("DevicesClipboardHandler", () => {
         it("paste-replace creates new automation track from clipboard", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const allSourceBoxes: Box[] = [sourceVapo, ...deps]
             const data = ClipboardUtils.serializeBoxes(allSourceBoxes)
@@ -1146,13 +1154,13 @@ describe("DevicesClipboardHandler", () => {
             target.boxGraph.endTransaction()
             const pastedTracks = boxes.filter(box => isInstanceOf(box, TrackBox))
             expect(pastedTracks.length).toBe(1)
-            const pastedInstruments = boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox))
+            const pastedInstruments = boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox"))
             expect(pastedInstruments.length).toBe(1)
         })
         it("excludes automation tracks when replaceInstrument is false", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const allSourceBoxes: Box[] = [sourceVapo, ...deps]
             const data = ClipboardUtils.serializeBoxes(allSourceBoxes)
@@ -1164,18 +1172,18 @@ describe("DevicesClipboardHandler", () => {
             target.boxGraph.endTransaction()
             const pastedTracks = boxes.filter(box => isInstanceOf(box, TrackBox))
             expect(pastedTracks.length).toBe(0)
-            const pastedInstruments = boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox))
+            const pastedInstruments = boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox"))
             expect(pastedInstruments.length).toBe(0)
         })
         it("parameter cannot have two automation tracks after paste-replace", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source Vapo")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target Vapo")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 0)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 0)
             const oldTrackCount = targetAU.tracks.pointerHub.filter(Pointers.TrackCollection)
                 .filter(pointer => isInstanceOf(pointer.box, TrackBox)).length
             expect(oldTrackCount).toBe(1)
@@ -1227,7 +1235,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 1)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
@@ -1246,7 +1254,7 @@ describe("DevicesClipboardHandler", () => {
             const noteTrack = addTrack(source, sourceAU, TrackType.Notes, 0)
             addNoteRegion(source, noteTrack, 0, 480)
             addNoteRegion(source, noteTrack, 480, 480)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 1)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(sourceVapo, source.boxGraph, sourceAU)
             const data = ClipboardUtils.serializeBoxes([sourceVapo, ...deps])
             const targetAU = createAudioUnit(target)
@@ -1289,7 +1297,7 @@ describe("DevicesClipboardHandler", () => {
                 excludeBox: () => false
             })
             target.boxGraph.endTransaction()
-            expect(boxes.filter(box => isInstanceOf(box, VaporisateurDeviceBox)).length).toBe(1)
+            expect(boxes.filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "VaporisateurDeviceBox")).length).toBe(1)
             expect(boxes.filter(box => isInstanceOf(box, TrackBox)).length).toBe(1)
         })
     })
@@ -1335,11 +1343,11 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 5)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 5)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 1)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 1)
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
             const indices = getTrackIndices(targetAU)
             expect(indices).toEqual([0, 1])
@@ -1348,13 +1356,13 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 10)
-            addAutomationTrack(source, sourceAU, sourceVapo.resonance, 20)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 10)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "resonance", Float32Field), 20)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             addTrack(target, targetAU, TrackType.Notes, 1)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
-            addAutomationTrack(target, targetAU, targetVapo.cutoff, 2)
+            addAutomationTrack(target, targetAU, DeviceFields.typed(targetVapo, "cutoff", Float32Field), 2)
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
             const indices = getTrackIndices(targetAU)
             expect(indices).toEqual([0, 1, 2])
@@ -1362,7 +1370,7 @@ describe("DevicesClipboardHandler", () => {
         it("paste-replace with no existing tracks produces contiguous from 0", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 7)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 7)
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
@@ -1373,7 +1381,7 @@ describe("DevicesClipboardHandler", () => {
             const audioUnit = createAudioUnit(source)
             const vapo = addVaporisateur(source, audioUnit, "Vapo")
             addTrack(source, audioUnit, TrackType.Notes, 0)
-            addAutomationTrack(source, audioUnit, vapo.cutoff, 1)
+            addAutomationTrack(source, audioUnit, DeviceFields.typed(vapo, "cutoff", Float32Field), 1)
             const deps = collectDeviceDependencies(vapo, source.boxGraph, audioUnit)
             const data = ClipboardUtils.serializeBoxes([vapo, ...deps])
             source.boxGraph.beginTransaction()
@@ -1403,7 +1411,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 99)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 99)
             const targetAU = createAudioUnit(target)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
             simulatePasteReplace(sourceVapo, sourceAU, source.boxGraph, targetAU, targetVapo, target.boxGraph)
@@ -1414,7 +1422,7 @@ describe("DevicesClipboardHandler", () => {
             const sourceAU = createAudioUnit(source)
             const sourceVapo = addVaporisateur(source, sourceAU, "Source")
             addTrack(source, sourceAU, TrackType.Notes, 0)
-            addAutomationTrack(source, sourceAU, sourceVapo.cutoff, 0)
+            addAutomationTrack(source, sourceAU, DeviceFields.typed(sourceVapo, "cutoff", Float32Field), 0)
             const targetAU = createAudioUnit(target)
             addTrack(target, targetAU, TrackType.Notes, 0)
             const targetVapo = addVaporisateur(target, targetAU, "Target")
@@ -1441,14 +1449,14 @@ describe("DevicesClipboardHandler", () => {
             const editing = new BoxEditing(target.boxGraph)
             editing.modify(() => {
                 for (const pointer of targetAU.audioEffects.pointerHub.incoming()) {
-                    if (isInstanceOf(pointer.box, CompressorDeviceBox)) {
+                    if ((pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox")) {
                         const idx = pointer.box.index.getValue()
                         if (idx >= 0) pointer.box.index.setValue(idx + 1)
                     }
                 }
                 const boxes = ClipboardUtils.deserializeBoxes(data, target.boxGraph,
                     makePasteMapper(targetAU, false))
-                boxes.filter((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+                boxes.filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
                     .forEach((box, idx) => box.index.setValue(idx))
             })
             expect(existingA.index.getValue()).toBe(1)
@@ -1467,22 +1475,22 @@ describe("DevicesClipboardHandler", () => {
             const editing = new BoxEditing(target.boxGraph)
             editing.modify(() => {
                 for (const pointer of targetAU.audioEffects.pointerHub.incoming()) {
-                    if (isInstanceOf(pointer.box, CompressorDeviceBox)) {
+                    if ((pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox")) {
                         const idx = pointer.box.index.getValue()
                         if (idx >= insertIndex) pointer.box.index.setValue(idx + 1)
                     }
                 }
                 const boxes = ClipboardUtils.deserializeBoxes(data, target.boxGraph,
                     makePasteMapper(targetAU, false))
-                boxes.filter((box): box is CompressorDeviceBox => isInstanceOf(box, CompressorDeviceBox))
+                boxes.filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CompressorDeviceBox"))
                     .forEach((box, idx) => box.index.setValue(insertIndex + idx))
             })
             expect(existingA.index.getValue()).toBe(0)
             expect(existingC.index.getValue()).toBe(3)
             expect(targetAU.audioEffects.pointerHub.incoming().length).toBe(4)
             const indices = targetAU.audioEffects.pointerHub.incoming()
-                .filter(pointer => isInstanceOf(pointer.box, CompressorDeviceBox))
-                .map(pointer => (pointer.box as CompressorDeviceBox).index.getValue())
+                .filter(pointer => (pointer.box instanceof EffectDeviceSchemaBox && pointer.box.name === "CompressorDeviceBox"))
+                .map(pointer => (pointer.box as EffectDeviceSchemaBox).index.getValue())
                 .sort()
             expect(indices).toEqual([0, 1, 2, 3])
         })
@@ -1694,7 +1702,7 @@ describe("DevicesClipboardHandler", () => {
             editing.modify(() => ui.editingDeviceChain.refer(cell), false) // UNMARKED UI-state, like UserEditing.edit
         }
         const pasteInto = (editing: BoxEditing, cell: AudioEffectCompositeCellBox): void => {
-            editing.modify(() => CompressorDeviceBox.create(target.boxGraph, UUID.generate(), box => {
+            editing.modify(() => PluginDevices.createEffect(target.boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(1)
             }))
@@ -1733,11 +1741,11 @@ describe("DevicesClipboardHandler", () => {
 
     describe("modulated devices", () => {
         const addCrusher = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox,
-                            label: string, index: number = 0): CrusherDeviceBox => {
+                            label: string, index: number = 0): EffectDeviceSchemaBox => {
             const {boxGraph} = skeleton
-            let effect!: CrusherDeviceBox
+            let effect!: EffectDeviceSchemaBox
             boxGraph.beginTransaction()
-            effect = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+            effect = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.label.setValue(label)
                 box.host.refer(audioUnit.audioEffects)
                 box.index.setValue(index)
@@ -1775,10 +1783,10 @@ describe("DevicesClipboardHandler", () => {
             skeleton.mandatoryBoxes.rootBox.modulators.pointerHub.incoming().map(({box}) => box)
         const modulationsOf = (skeleton: ProjectSkeleton): ReadonlyArray<ModulationBox> =>
             skeleton.boxGraph.boxes().filter(box => isInstanceOf(box, ModulationBox)) as ModulationBox[]
-        const pastedEffectsOf = (audioUnit: AudioUnitBox): ReadonlyArray<CrusherDeviceBox> =>
+        const pastedEffectsOf = (audioUnit: AudioUnitBox): ReadonlyArray<EffectDeviceSchemaBox> =>
             audioUnit.audioEffects.pointerHub.incoming()
                 .map(({box}) => box)
-                .filter(box => isInstanceOf(box, CrusherDeviceBox)) as CrusherDeviceBox[]
+                .filter((box): box is EffectDeviceSchemaBox => box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox")
         const bundleOf = (skeleton: ProjectSkeleton, device: Box): ArrayBufferLike =>
             ClipboardUtils.serializeBoxes([device, ...collectDeviceDependencies(device, skeleton.boxGraph)])
         const pasteInto = (skeleton: ProjectSkeleton, audioUnit: AudioUnitBox, data: ArrayBufferLike): void => {
@@ -1791,7 +1799,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, crusher.crush)
+                const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const deps = collectDeviceDependencies(crusher, source.boxGraph)
                 expect(deps).toContain(modulation)
             })
@@ -1799,7 +1807,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const deps = collectDeviceDependencies(crusher, source.boxGraph)
                 expect(deps).toContain(modulator)
             })
@@ -1808,8 +1816,8 @@ describe("DevicesClipboardHandler", () => {
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const first = addModulator(source, "Steps A", 0)
                 const second = addModulator(source, "Steps B", 1)
-                assign(source, first, crusher.crush)
-                assign(source, second, crusher.bits)
+                assign(source, first, DeviceFields.typed(crusher, "crush", Float32Field))
+                assign(source, second, DeviceFields.typed(crusher, "bits", Int32Field))
                 const deps = collectDeviceDependencies(crusher, source.boxGraph)
                 expect(deps).toContain(first)
                 expect(deps).toContain(second)
@@ -1818,8 +1826,8 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
-                assign(source, modulator, crusher.bits)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
+                assign(source, modulator, DeviceFields.typed(crusher, "bits", Int32Field))
                 const deps = collectDeviceDependencies(crusher, source.boxGraph)
                 expect(deps.filter(box => box === modulator).length).toBe(1)
             })
@@ -1827,7 +1835,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const deps = collectDeviceDependencies(crusher, source.boxGraph)
                 expect(deps.some(box => isInstanceOf(box, RootBox))).toBe(false)
             })
@@ -1844,7 +1852,7 @@ describe("DevicesClipboardHandler", () => {
                 const copied = addCrusher(source, audioUnit, "Copied", 0)
                 const other = addCrusher(source, audioUnit, "Other", 1)
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, other.crush)
+                assign(source, modulator, DeviceFields.typed(other, "crush", Float32Field))
                 const deps = collectDeviceDependencies(copied, source.boxGraph)
                 expect(deps).not.toContain(modulator)
             })
@@ -1853,8 +1861,8 @@ describe("DevicesClipboardHandler", () => {
                 const copied = addCrusher(source, audioUnit, "Copied", 0)
                 const other = addCrusher(source, audioUnit, "Other", 1)
                 const modulator = addModulator(source, "Steps")
-                const mine = assign(source, modulator, copied.crush)
-                const foreign = assign(source, modulator, other.crush)
+                const mine = assign(source, modulator, DeviceFields.typed(copied, "crush", Float32Field))
+                const foreign = assign(source, modulator, DeviceFields.typed(other, "crush", Float32Field))
                 const deps = collectDeviceDependencies(copied, source.boxGraph)
                 expect(deps).toContain(modulator)
                 expect(deps).toContain(mine)
@@ -1864,7 +1872,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const {composite, nested} = addComposite(source, audioUnit)
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, nested.volume)
+                const modulation = assign(source, modulator, DeviceFields.typed(nested, "volume", Float32Field))
                 const deps = collectDeviceDependencies(composite, source.boxGraph)
                 expect(deps).toContain(modulation)
                 expect(deps).toContain(modulator)
@@ -1876,7 +1884,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 expect(() => pasteInto(source, audioUnit, data)).not.toThrow()
             })
@@ -1884,7 +1892,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 pasteInto(source, audioUnit, data)
                 expect(modulatorsOf(source).length).toBe(1)
@@ -1894,7 +1902,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 pasteInto(source, audioUnit, data)
                 const modulations = modulationsOf(source)
@@ -1906,21 +1914,21 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 pasteInto(source, audioUnit, data)
                 const duplicate = pastedEffectsOf(audioUnit).find(box => box !== crusher)
                 expect(isDefined(duplicate)).toBe(true)
                 const targets = modulationsOf(source)
                     .map(modulation => modulation.target.targetVertex.unwrap("target"))
-                expect(targets.some(vertex => vertex === crusher.crush)).toBe(true)
-                expect(targets.some(vertex => vertex === duplicate!.crush)).toBe(true)
+                expect(targets.some(vertex => vertex === DeviceFields.typed(crusher, "crush", Float32Field))).toBe(true)
+                expect(targets.some(vertex => vertex === DeviceFields.typed(asDefined(duplicate, "duplicate"), "crush", Float32Field))).toBe(true)
             })
             it("keeps depth and enabled through the duplicate", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, crusher.crush, 0.75)
+                const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field), 0.75)
                 source.boxGraph.beginTransaction()
                 modulation.enabled.setValue(false)
                 source.boxGraph.endTransaction()
@@ -1935,23 +1943,23 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
-                assign(source, modulator, crusher.bits)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
+                assign(source, modulator, DeviceFields.typed(crusher, "bits", Int32Field))
                 const data = bundleOf(source, crusher)
                 pasteInto(source, audioUnit, data)
                 expect(modulationsOf(source).length).toBe(4)
                 expect(modulatorsOf(source).length).toBe(1)
                 const duplicate = pastedEffectsOf(audioUnit).find(box => box !== crusher)
-                expect(duplicate!.crush.pointerHub.incoming().length).toBe(1)
-                expect(duplicate!.bits.pointerHub.incoming().length).toBe(1)
+                expect(DeviceFields.typed(asDefined(duplicate, "duplicate"), "crush", Float32Field).pointerHub.incoming().length).toBe(1)
+                expect(DeviceFields.typed(asDefined(duplicate, "duplicate"), "bits", Int32Field).pointerHub.incoming().length).toBe(1)
             })
             it("keeps both assignments when two modulators drive one device", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const first = addModulator(source, "Steps A", 0)
                 const second = addModulator(source, "Steps B", 1)
-                assign(source, first, crusher.crush)
-                assign(source, second, crusher.bits)
+                assign(source, first, DeviceFields.typed(crusher, "crush", Float32Field))
+                assign(source, second, DeviceFields.typed(crusher, "bits", Int32Field))
                 const data = bundleOf(source, crusher)
                 pasteInto(source, audioUnit, data)
                 expect(modulatorsOf(source).length).toBe(2)
@@ -1971,7 +1979,7 @@ describe("DevicesClipboardHandler", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 expect(() => pasteInto(target, targetAU, data)).not.toThrow()
@@ -1980,7 +1988,7 @@ describe("DevicesClipboardHandler", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
@@ -1991,7 +1999,7 @@ describe("DevicesClipboardHandler", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
@@ -2004,7 +2012,7 @@ describe("DevicesClipboardHandler", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
@@ -2023,7 +2031,7 @@ describe("DevicesClipboardHandler", () => {
                 source.boxGraph.beginTransaction()
                 modulator.count.setValue(7)
                 source.boxGraph.endTransaction()
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
@@ -2035,19 +2043,19 @@ describe("DevicesClipboardHandler", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
                 const pastedDevice = pastedEffectsOf(targetAU)[0]
-                expect(modulationsOf(target)[0].target.targetVertex.unwrap("target")).toBe(pastedDevice.crush)
-                expect(crusher.crush.pointerHub.incoming().length).toBe(1)
+                expect(modulationsOf(target)[0].target.targetVertex.unwrap("target")).toBe(DeviceFields.typed(pastedDevice, "crush", Float32Field))
+                expect(DeviceFields.typed(crusher, "crush", Float32Field).pointerHub.incoming().length).toBe(1)
             })
             it("a second paste reuses the modulator the first one created", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, data)
@@ -2068,8 +2076,8 @@ describe("DevicesClipboardHandler", () => {
                 const copied = addCrusher(source, sourceAU, "Copied", 0)
                 const other = addCrusher(source, sourceAU, "Other", 1)
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, copied.crush)
-                assign(source, modulator, other.crush)
+                assign(source, modulator, DeviceFields.typed(copied, "crush", Float32Field))
+                assign(source, modulator, DeviceFields.typed(other, "crush", Float32Field))
                 const data = bundleOf(source, copied)
                 const targetAU = createAudioUnit(target)
                 expect(() => pasteInto(target, targetAU, data)).not.toThrow()
@@ -2082,8 +2090,8 @@ describe("DevicesClipboardHandler", () => {
                 const first = addCrusher(source, sourceAU, "First", 0)
                 const second = addCrusher(source, sourceAU, "Second", 1)
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, first.crush)
-                assign(source, modulator, second.crush)
+                assign(source, modulator, DeviceFields.typed(first, "crush", Float32Field))
+                assign(source, modulator, DeviceFields.typed(second, "crush", Float32Field))
                 const targetAU = createAudioUnit(target)
                 pasteInto(target, targetAU, bundleOf(source, first))
                 pasteInto(target, targetAU, bundleOf(source, second))
@@ -2097,7 +2105,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const editing = new BoxEditing(source.boxGraph)
                 editing.modify(() => ClipboardUtils.deserializeBoxes(data, source.boxGraph,
@@ -2107,13 +2115,13 @@ describe("DevicesClipboardHandler", () => {
                 expect(modulationsOf(source).length).toBe(1)
                 expect(modulatorsOf(source).length).toBe(1)
                 expect(modulatorsOf(source)[0]).toBe(modulator)
-                expect(crusher.crush.pointerHub.incoming().length).toBe(1)
+                expect(DeviceFields.typed(crusher, "crush", Float32Field).pointerHub.incoming().length).toBe(1)
             })
             it("undoing a cross-project paste removes the modulator copy too", () => {
                 const sourceAU = createAudioUnit(source)
                 const crusher = addCrusher(source, sourceAU, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                assign(source, modulator, crusher.crush)
+                assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const data = bundleOf(source, crusher)
                 const targetAU = createAudioUnit(target)
                 const editing = new BoxEditing(target.boxGraph)
@@ -2154,7 +2162,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, crusher.crush)
+                const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const mapped = DevicesClipboard.mapModulationPointer(
                     modulation.source, Option.wrap(modulator.assignments.address), source.boxGraph)
                 expect(mapped.unwrap("mapped").equals(modulator.assignments.address)).toBe(true)
@@ -2163,7 +2171,7 @@ describe("DevicesClipboardHandler", () => {
                 const audioUnit = createAudioUnit(source)
                 const crusher = addCrusher(source, audioUnit, "Crusher")
                 const modulator = addModulator(source, "Steps")
-                const modulation = assign(source, modulator, crusher.crush)
+                const modulation = assign(source, modulator, DeviceFields.typed(crusher, "crush", Float32Field))
                 const mapped = DevicesClipboard.mapModulationPointer(
                     modulation.source, Option.wrap(modulator.assignments.address), target.boxGraph)
                 expect(mapped.isEmpty()).toBe(true)

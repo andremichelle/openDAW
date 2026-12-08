@@ -1,0 +1,22 @@
+{
+  "extends": "@opendaw/typescript-config/base.json",
+  "compilerOptions": {
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react",
+    "jsxFactory": "createElement",
+    "jsxFragmentFactory": "Fragment",
+    "noEmit": true
+  },
+  "include": [
+    "src/**/*",
+    "scripts/**/*",
+    "../../../crates/stock-devices/*/editor/**/*",
+    "../../../crates/stock-devices/*/script/**/*",
+    "../../../crates/stock-devices/*/migrate/**/*",
+    "../../../crates/stock-devices/*/import/**/*"
+  ]
+}

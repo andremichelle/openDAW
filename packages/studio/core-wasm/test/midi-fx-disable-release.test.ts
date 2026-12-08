@@ -1,9 +1,10 @@
 // Disabling a MIDI effect must stop every note it started. The instrument is an Apparat script WITHOUT a reset(),
 // so only a note-off ends its voice: it outputs DC 0.3 while any voice is held. A long track note feeds the effect.
 import {describe, expect, it} from "vitest"
+import {DeviceFields, Int32Field, Float32Field} from "@opendaw/lib-box"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -43,10 +44,10 @@ const run = async (effect: Effect, reEnable: boolean): Promise<{before: number, 
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
     const fx = effect === "arpeggio"
-        ? ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+        ? PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
-            box.rateIndex.setValue(9)
-            box.gate.setValue(1.0)
+            DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+            DeviceFields.typed(box, "gate", Float32Field).setValue(1.0)
         })
         : SpielwerkDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.midiEffects)

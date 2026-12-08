@@ -9,30 +9,45 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Arrays, isDefined, Option, Optional, panic, Terminable, UUID} from "@opendaw/lib-std"
-import {Address, BooleanField, BoxGraph, Constraints, Float32Field, Int32Field, PrimitiveType} from "@opendaw/lib-box"
 import {
-    ArpeggioDeviceBox, AudioFileBox, AudioUnitBox, AutotuneDeviceBox, CompressorDeviceBox, ConvolverDeviceBox, CorrodeDeviceBox, CrusherDeviceBox, DattorroReverbDeviceBox,
-    DelayDeviceBox, FoldDeviceBox, GateDeviceBox, NeonDeviceBox, TubularDeviceBox, SurgeonDeviceBox, OpenDrumKickDeviceBox,
-    OpenDrumSnareDeviceBox, OpenDrumClapDeviceBox, OpenDrumTomDeviceBox, OpenDrumRimDeviceBox, OpenDrumHatDeviceBox, OpenDrumShakerDeviceBox, OpenDrumCymbalDeviceBox, OpenDrumBellDeviceBox, OpenDrumPercDeviceBox, MaximizerDeviceBox, NanoDeviceBox, SamplerDeviceBox, NeuralAmpDeviceBox,
-    NoteFilterDeviceBox, ScaleMatrixDeviceBox, ChordKeysDeviceBox, EuclidDeviceBox, PitchDeviceBox, PlayfieldDeviceBox, PlayfieldSampleBox, RevampDeviceBox, ReverbDeviceBox, StereoToolDeviceBox,
-    TidalDeviceBox, VaporisateurDeviceBox, VelocityDeviceBox, VocoderDeviceBox, WaveshaperDeviceBox,
-    ApparatDeviceBox, CubedDeviceBox, KorpusDeviceBox, GuitarDeviceBox, GrooveShuffleBox, SoundfontDeviceBox, SpielwerkDeviceBox, WerkstattDeviceBox, ZeitgeistDeviceBox,
-    LfoModulatorBox, MacroModulatorBox, RandomModulatorBox, StepsModulatorBox
+    Address,
+    BooleanField,
+    BoxGraph,
+    Constraints,
+    DeviceFields,
+    Float32Field,
+    Int32Field,
+    PrimitiveType,
+    PointerField
+} from "@opendaw/lib-box"
+import {createFold} from "./helpers/fold-box"
+import {createWaveshaper} from "./helpers/waveshaper-box"
+import {EuclidBox} from "./helpers/euclid-box"
+import {deviceModuleFile} from "./helpers/load-full-engine"
+import {
+    AudioFileBox,
+    AudioUnitBox,
+    PlayfieldDeviceBox,
+    PlayfieldSampleBox,
+    ApparatDeviceBox,
+    GrooveShuffleBox,
+    SpielwerkDeviceBox,
+    WerkstattDeviceBox,
+    LfoModulatorBox,
+    MacroModulatorBox,
+    RandomModulatorBox,
+    StepsModulatorBox
 } from "@opendaw/studio-boxes"
+import {createVelocity} from "./helpers/velocity-box"
 import {
-    ArpeggioDeviceBoxAdapter, AutotuneDeviceBoxAdapter, AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, CompressorDeviceBoxAdapter,
-    ConvolverDeviceBoxAdapter, CorrodeDeviceBoxAdapter, CrusherDeviceBoxAdapter, DattorroReverbDeviceBoxAdapter, DelayDeviceBoxAdapter, FoldDeviceBoxAdapter,
-    GateDeviceBoxAdapter, NeonDeviceBoxAdapter, TubularDeviceBoxAdapter, SurgeonDeviceBoxAdapter, OpenDrumKickDeviceBoxAdapter,
-    OpenDrumSnareDeviceBoxAdapter, OpenDrumClapDeviceBoxAdapter, OpenDrumTomDeviceBoxAdapter, OpenDrumRimDeviceBoxAdapter, OpenDrumHatDeviceBoxAdapter, OpenDrumShakerDeviceBoxAdapter, OpenDrumCymbalDeviceBoxAdapter, OpenDrumBellDeviceBoxAdapter, OpenDrumPercDeviceBoxAdapter, MaximizerDeviceBoxAdapter, NanoDeviceBoxAdapter, SamplerDeviceBoxAdapter, NeuralAmpDeviceBoxAdapter,
-    NoteFilterDeviceBoxAdapter, ScaleMatrixDeviceBoxAdapter, ChordKeysDeviceBoxAdapter, EuclidDeviceBoxAdapter, ParameterFieldAdapters, PitchDeviceBoxAdapter, PlayfieldSampleBoxAdapter, ProjectSkeleton,
-    RevampDeviceBoxAdapter, ReverbDeviceBoxAdapter, SampleLoader, SampleLoaderManager, StereoToolDeviceBoxAdapter,
-    TidalDeviceBoxAdapter, VaporisateurDeviceBoxAdapter, VelocityDeviceBoxAdapter, VocoderDeviceBoxAdapter,
-    WaveshaperDeviceBoxAdapter, LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
-    StepsModulatorBoxAdapter
-} from "@opendaw/studio-adapters"
+    AutomatableParameterFieldAdapter, BoxAdapters, BoxAdaptersContext, 
+    PluginAudioEffectAdapter, PluginInstrumentAdapter, PluginMidiEffectAdapter,
+    ParameterFieldAdapters, PlayfieldSampleBoxAdapter, ProjectSkeleton,
+    SampleLoader, SampleLoaderManager,
+    LfoModulatorBoxAdapter, MacroModulatorBoxAdapter, RandomModulatorBoxAdapter,
+    StepsModulatorBoxAdapter, PluginDevices, PluginBoxes} from "@opendaw/studio-adapters"
 import {DEVICE_STACK_SIZE, DeviceExports, parseDylink} from "../src/device-linker"
 
-const PLUGINS = path.resolve(__dirname, "../dist/wasm/plugins")
 const SAMPLE_RATE = 48000
 const GRID = [0.0, 0.25, 0.5, 0.75, 1.0]
 const PAGE = 65536
@@ -51,7 +66,7 @@ type WasmDevice = {
 // `map_parameter` is a test-only export the parity devices carry; the scriptable ones and the preset
 // samplers have no static mapping table, so the wire sweep loads them without it.
 const loadWasmDevice = (file: string, requireMapping: boolean = true): WasmDevice => {
-    const module = new WebAssembly.Module(readFileSync(path.join(PLUGINS, file)))
+    const module = new WebAssembly.Module(readFileSync(deviceModuleFile(file)))
     const {memorySize, tableSize} = parseDylink(module)
     const memory = new WebAssembly.Memory({initial: 256})
     const table = new WebAssembly.Table({initial: Math.max(tableSize, 1), element: "anyfunc"})
@@ -107,63 +122,64 @@ const buildBoxes = () => {
         box.index.setValue(index)
     })
     const effectUnit = createUnit(1)
-    const compressor = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(0)})
-    const corrode = CorrodeDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(17)})
-    const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(1)})
-    const dattorro = DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(2)})
-    const convolver = ConvolverDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(16)})
-    const delay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(3)})
-    const fold = FoldDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(4)})
-    const gate = GateDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(5)})
-    const maximizer = MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(6)})
-    const neuralAmp = NeuralAmpDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(7)})
-    const revamp = RevampDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(8)})
-    const reverb = ReverbDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(9)})
-    const stereoTool = StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(10)})
-    const tidal = TidalDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(11)})
-    const vocoder = VocoderDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(12)})
-    const waveshaper = WaveshaperDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(13)})
-    const autotune = AutotuneDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(14)})
-    const arpeggio = ArpeggioDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(0)})
-    const pitch = PitchDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(1)})
-    const velocity = VelocityDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(2)})
-    const noteFilter = NoteFilterDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(3)})
-    const scaleMatrix = ScaleMatrixDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(5)})
-    const chordKeys = ChordKeysDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(6)})
-    const euclid = EuclidDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(7)})
+    const compressor = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(0)})
+    const corrode = PluginDevices.createEffect(boxGraph, "CorrodeDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(17)})
+    const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(1)})
+    const dattorro = PluginDevices.createEffect(boxGraph, "DattorroReverbDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(2)})
+    const convolver = PluginDevices.createEffect(boxGraph, "ConvolverDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(16)})
+    const delay = PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(3)})
+    const fold = createFold(boxGraph, effectUnit.audioEffects, {drive: 0, overSampling: 0, volume: 0}, 4)
+    const gate = PluginDevices.createEffect(boxGraph, "GateDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(5)})
+    const maximizer = PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(6)})
+    const neuralAmp = PluginDevices.createEffect(boxGraph, "NeuralAmpDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(7)})
+    const revamp = PluginDevices.createEffect(boxGraph, "RevampDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(8)})
+    const reverb = PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(9)})
+    const stereoTool = PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(10)})
+    const tidal = PluginDevices.createEffect(boxGraph, "TidalDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(11)})
+    const vocoder = PluginDevices.createEffect(boxGraph, "VocoderDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(12)})
+    const waveshaper = createWaveshaper(boxGraph, effectUnit.audioEffects, {equation: "hardclip", inputGain: 0, outputGain: 0, mix: 1}, 13)
+    const autotune = PluginDevices.createEffect(boxGraph, "AutotuneDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(14)})
+    const arpeggio = PluginDevices.createEffect(boxGraph, "ArpeggioDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(0)})
+    const pitch = PluginDevices.createEffect(boxGraph, "PitchDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(1)})
+    const velocity = createVelocity(boxGraph, effectUnit.midiEffects, {}, 2)
+    const noteFilter = PluginDevices.createEffect(boxGraph, "NoteFilterDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(3)})
+    const scaleMatrix = PluginDevices.createEffect(boxGraph, "ScaleMatrixDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(5)})
+    const chordKeys = PluginDevices.createEffect(boxGraph, "ChordKeysDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(6)})
+    const euclid = EuclidBox.create(boxGraph, effectUnit.midiEffects)
+    euclid.index.setValue(7)
     const vaporisateurUnit = createUnit(2)
     const nanoUnit = createUnit(3)
     const playfieldUnit = createUnit(4)
-    const vaporisateur = VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(vaporisateurUnit.input))
+    const vaporisateur = PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(vaporisateurUnit.input))
     const neonUnit = createUnit(5)
-    const neon = NeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(neonUnit.input))
+    const neon = PluginDevices.createInstrument(boxGraph, "NeonDeviceBox", UUID.generate(), box => box.host.refer(neonUnit.input))
     const tubularUnit = createUnit(30)
-    const tubular = TubularDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(tubularUnit.input))
+    const tubular = PluginDevices.createInstrument(boxGraph, "TubularDeviceBox", UUID.generate(), box => box.host.refer(tubularUnit.input))
     const surgeonUnit = createUnit(41)
-    const surgeon = SurgeonDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(surgeonUnit.input))
+    const surgeon = PluginDevices.createInstrument(boxGraph, "SurgeonDeviceBox", UUID.generate(), box => box.host.refer(surgeonUnit.input))
     const kickUnit = createUnit(90)
-    const openDrumKick = OpenDrumKickDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(kickUnit.input))
+    const openDrumKick = PluginDevices.createInstrument(boxGraph, "OpenDrumKickDeviceBox", UUID.generate(), box => box.host.refer(kickUnit.input))
     const openDrumSnareUnit = createUnit(91)
-    const openDrumSnare = OpenDrumSnareDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumSnareUnit.input))
+    const openDrumSnare = PluginDevices.createInstrument(boxGraph, "OpenDrumSnareDeviceBox", UUID.generate(), box => box.host.refer(openDrumSnareUnit.input))
     const openDrumClapUnit = createUnit(92)
-    const openDrumClap = OpenDrumClapDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumClapUnit.input))
+    const openDrumClap = PluginDevices.createInstrument(boxGraph, "OpenDrumClapDeviceBox", UUID.generate(), box => box.host.refer(openDrumClapUnit.input))
     const openDrumTomUnit = createUnit(93)
-    const openDrumTom = OpenDrumTomDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumTomUnit.input))
+    const openDrumTom = PluginDevices.createInstrument(boxGraph, "OpenDrumTomDeviceBox", UUID.generate(), box => box.host.refer(openDrumTomUnit.input))
     const openDrumRimUnit = createUnit(94)
-    const openDrumRim = OpenDrumRimDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumRimUnit.input))
+    const openDrumRim = PluginDevices.createInstrument(boxGraph, "OpenDrumRimDeviceBox", UUID.generate(), box => box.host.refer(openDrumRimUnit.input))
     const openDrumHatUnit = createUnit(95)
-    const openDrumHat = OpenDrumHatDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumHatUnit.input))
+    const openDrumHat = PluginDevices.createInstrument(boxGraph, "OpenDrumHatDeviceBox", UUID.generate(), box => box.host.refer(openDrumHatUnit.input))
     const openDrumShakerUnit = createUnit(96)
-    const openDrumShaker = OpenDrumShakerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumShakerUnit.input))
+    const openDrumShaker = PluginDevices.createInstrument(boxGraph, "OpenDrumShakerDeviceBox", UUID.generate(), box => box.host.refer(openDrumShakerUnit.input))
     const openDrumCymbalUnit = createUnit(97)
-    const openDrumCymbal = OpenDrumCymbalDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumCymbalUnit.input))
+    const openDrumCymbal = PluginDevices.createInstrument(boxGraph, "OpenDrumCymbalDeviceBox", UUID.generate(), box => box.host.refer(openDrumCymbalUnit.input))
     const openDrumBellUnit = createUnit(98)
-    const openDrumBell = OpenDrumBellDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumBellUnit.input))
+    const openDrumBell = PluginDevices.createInstrument(boxGraph, "OpenDrumBellDeviceBox", UUID.generate(), box => box.host.refer(openDrumBellUnit.input))
     const openDrumPercUnit = createUnit(99)
-    const openDrumPerc = OpenDrumPercDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
-    const nano = NanoDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(nanoUnit.input))
+    const openDrumPerc = PluginDevices.createInstrument(boxGraph, "OpenDrumPercDeviceBox", UUID.generate(), box => box.host.refer(openDrumPercUnit.input))
+    const nano = PluginDevices.createInstrument(boxGraph, "NanoDeviceBox", UUID.generate(), box => box.host.refer(nanoUnit.input))
     const samplerUnit = createUnit(40)
-    const sampler = SamplerDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(samplerUnit.input))
+    const sampler = PluginDevices.createInstrument(boxGraph, "SamplerDeviceBox", UUID.generate(), box => box.host.refer(samplerUnit.input))
     const playfield = PlayfieldDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(playfieldUnit.input))
     const file = AudioFileBox.create(boxGraph, UUID.generate(), box => {
         box.startInSeconds.setValue(0.0)
@@ -176,19 +192,19 @@ const buildBoxes = () => {
         box.index.setValue(60)
     })
     const groove = GrooveShuffleBox.create(boxGraph, UUID.generate(), box => {box.label.setValue("Shuffle"); box.duration.setValue(480)})
-    const zeitgeist = ZeitgeistDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.groove.refer(groove); box.index.setValue(3)})
+    const zeitgeist = PluginDevices.createEffect(boxGraph, "ZeitgeistDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); DeviceFields.typed(box, "groove", PointerField).refer(groove); box.index.setValue(3)})
     const werkstatt = WerkstattDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(15)})
     const spielwerk = SpielwerkDeviceBox.create(boxGraph, UUID.generate(), box => {box.host.refer(effectUnit.midiEffects); box.index.setValue(4)})
     const apparatUnit = createUnit(6)
     const apparat = ApparatDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(apparatUnit.input))
     const cubedUnit = createUnit(7)
-    const cubed = CubedDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(cubedUnit.input))
+    const cubed = PluginDevices.createInstrument(boxGraph, "CubedDeviceBox", UUID.generate(), box => box.host.refer(cubedUnit.input))
     const korpusUnit = createUnit(11)
-    const korpus = KorpusDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(korpusUnit.input))
+    const korpus = PluginDevices.createInstrument(boxGraph, "KorpusDeviceBox", UUID.generate(), box => box.host.refer(korpusUnit.input))
     const guitarUnit = createUnit(12)
-    const guitar = GuitarDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(guitarUnit.input))
+    const guitar = PluginDevices.createInstrument(boxGraph, "GuitarDeviceBox", UUID.generate(), box => box.host.refer(guitarUnit.input))
     const soundfontUnit = createUnit(8)
-    const soundfont = SoundfontDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(soundfontUnit.input))
+    const soundfont = PluginDevices.createInstrument(boxGraph, "SoundfontDeviceBox", UUID.generate(), box => box.host.refer(soundfontUnit.input))
     const lfoModulator = LfoModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(0)})
     const stepsModulator = StepsModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(1)})
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})
@@ -268,69 +284,69 @@ type DeviceCase = {
 
 const CASES: ReadonlyArray<DeviceCase> = [
     {name: "arpeggio", file: "device_arpeggio.wasm",
-        createAdapter: context => new ArpeggioDeviceBoxAdapter(context, boxes.arpeggio), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.arpeggio), tsOnly: []},
     {name: "autotune", file: "device_autotune.wasm",
-        createAdapter: context => new AutotuneDeviceBoxAdapter(context, boxes.autotune), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.autotune), tsOnly: []},
     {name: "compressor", file: "device_compressor.wasm",
-        createAdapter: context => new CompressorDeviceBoxAdapter(context, boxes.compressor), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.compressor), tsOnly: []},
     {name: "convolver", file: "device_convolver.wasm",
-        createAdapter: context => new ConvolverDeviceBoxAdapter(context, boxes.convolver), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.convolver), tsOnly: []},
     {name: "corrode", file: "device_corrode.wasm",
-        createAdapter: context => new CorrodeDeviceBoxAdapter(context, boxes.corrode), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.corrode), tsOnly: []},
     {name: "crusher", file: "device_crusher.wasm",
-        createAdapter: context => new CrusherDeviceBoxAdapter(context, boxes.crusher), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.crusher), tsOnly: []},
     {name: "dattorro-reverb", file: "device_dattorro_reverb.wasm",
-        createAdapter: context => new DattorroReverbDeviceBoxAdapter(context, boxes.dattorro), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.dattorro), tsOnly: []},
     {name: "delay", file: "device_delay.wasm",
-        createAdapter: context => new DelayDeviceBoxAdapter(context, boxes.delay), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.delay), tsOnly: []},
     {name: "fold", file: "device_fold.wasm",
-        createAdapter: context => new FoldDeviceBoxAdapter(context, boxes.fold), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.fold), tsOnly: []},
     {name: "gate", file: "device_gate.wasm",
-        createAdapter: context => new GateDeviceBoxAdapter(context, boxes.gate), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.gate), tsOnly: []},
     {name: "neon", file: "device_neon.wasm",
-        createAdapter: context => new NeonDeviceBoxAdapter(context, boxes.neon), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.neon), tsOnly: []},
     {name: "tubular", file: "device_tubular.wasm",
-        createAdapter: context => new TubularDeviceBoxAdapter(context, boxes.tubular), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.tubular), tsOnly: []},
     {name: "surgeon", file: "device_surgeon.wasm",
-        createAdapter: context => new SurgeonDeviceBoxAdapter(context, boxes.surgeon), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.surgeon), tsOnly: []},
     {name: "opendrum-kick", file: "device_opendrum_kick.wasm",
-        createAdapter: context => new OpenDrumKickDeviceBoxAdapter(context, boxes.openDrumKick), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumKick), tsOnly: []},
     {name: "opendrum-snare", file: "device_opendrum_snare.wasm",
-        createAdapter: context => new OpenDrumSnareDeviceBoxAdapter(context, boxes.openDrumSnare), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumSnare), tsOnly: []},
     {name: "opendrum-clap", file: "device_opendrum_clap.wasm",
-        createAdapter: context => new OpenDrumClapDeviceBoxAdapter(context, boxes.openDrumClap), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumClap), tsOnly: []},
     {name: "opendrum-tom", file: "device_opendrum_tom.wasm",
-        createAdapter: context => new OpenDrumTomDeviceBoxAdapter(context, boxes.openDrumTom), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumTom), tsOnly: []},
     {name: "opendrum-rim", file: "device_opendrum_rim.wasm",
-        createAdapter: context => new OpenDrumRimDeviceBoxAdapter(context, boxes.openDrumRim), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumRim), tsOnly: []},
     {name: "opendrum-hat", file: "device_opendrum_hat.wasm",
-        createAdapter: context => new OpenDrumHatDeviceBoxAdapter(context, boxes.openDrumHat), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumHat), tsOnly: []},
     {name: "opendrum-shaker", file: "device_opendrum_shaker.wasm",
-        createAdapter: context => new OpenDrumShakerDeviceBoxAdapter(context, boxes.openDrumShaker), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumShaker), tsOnly: []},
     {name: "opendrum-cymbal", file: "device_opendrum_cymbal.wasm",
-        createAdapter: context => new OpenDrumCymbalDeviceBoxAdapter(context, boxes.openDrumCymbal), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumCymbal), tsOnly: []},
     {name: "opendrum-bell", file: "device_opendrum_bell.wasm",
-        createAdapter: context => new OpenDrumBellDeviceBoxAdapter(context, boxes.openDrumBell), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumBell), tsOnly: []},
     {name: "opendrum-perc", file: "device_opendrum_perc.wasm",
-        createAdapter: context => new OpenDrumPercDeviceBoxAdapter(context, boxes.openDrumPerc), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.openDrumPerc), tsOnly: []},
     {name: "maximizer", file: "device_maximizer.wasm",
-        createAdapter: context => new MaximizerDeviceBoxAdapter(context, boxes.maximizer), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.maximizer), tsOnly: []},
     {name: "nano", file: "device_nano.wasm",
-        createAdapter: context => new NanoDeviceBoxAdapter(context, boxes.nano), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.nano), tsOnly: []},
     {name: "sampler", file: "device_sampler.wasm",
-        createAdapter: context => new SamplerDeviceBoxAdapter(context, boxes.sampler), tsOnly: []},
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.sampler), tsOnly: []},
     {name: "neural-amp", file: "device_neural_amp.wasm",
-        createAdapter: context => new NeuralAmpDeviceBoxAdapter(context, boxes.neuralAmp), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.neuralAmp), tsOnly: []},
     {name: "note-filter", file: "device_note_filter.wasm",
-        createAdapter: context => new NoteFilterDeviceBoxAdapter(context, boxes.noteFilter), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.noteFilter), tsOnly: []},
     {name: "scale-matrix", file: "device_scale_matrix.wasm",
-        createAdapter: context => new ScaleMatrixDeviceBoxAdapter(context, boxes.scaleMatrix), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.scaleMatrix), tsOnly: []},
     {name: "chord-keys", file: "device_chord_keys.wasm",
-        createAdapter: context => new ChordKeysDeviceBoxAdapter(context, boxes.chordKeys), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.chordKeys), tsOnly: []},
     {name: "euclid", file: "device_euclid.wasm",
-        createAdapter: context => new EuclidDeviceBoxAdapter(context, boxes.euclid), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.euclid), tsOnly: []},
     {name: "pitch", file: "device_pitch.wasm",
-        createAdapter: context => new PitchDeviceBoxAdapter(context, boxes.pitch), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.pitch), tsOnly: []},
     {name: "playfield-sample", file: "device_playfield_sample.wasm",
         createAdapter: context => new PlayfieldSampleBoxAdapter(context, boxes.playfieldSample),
         // mute / solo / exclude are composite-child routing flags the engine reads via the Playfield
@@ -340,25 +356,25 @@ const CASES: ReadonlyArray<DeviceCase> = [
             // volume / panning are the slot's channel STRIP, applied by the composite engine-side, not the device.
             fieldPath(boxes.playfieldSample.volume.address), fieldPath(boxes.playfieldSample.panning.address)]},
     {name: "revamp", file: "device_revamp.wasm",
-        createAdapter: context => new RevampDeviceBoxAdapter(context, boxes.revamp), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.revamp), tsOnly: []},
     {name: "reverb", file: "device_reverb.wasm",
-        createAdapter: context => new ReverbDeviceBoxAdapter(context, boxes.reverb), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.reverb), tsOnly: []},
     {name: "stereo-tool", file: "device_stereo_tool.wasm",
-        createAdapter: context => new StereoToolDeviceBoxAdapter(context, boxes.stereoTool), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.stereoTool), tsOnly: []},
     {name: "tidal", file: "device_tidal.wasm",
-        createAdapter: context => new TidalDeviceBoxAdapter(context, boxes.tidal), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.tidal), tsOnly: []},
     {name: "vaporisateur", file: "device_vaporisateur.wasm",
-        createAdapter: context => new VaporisateurDeviceBoxAdapter(context, boxes.vaporisateur),
+        createAdapter: context => new PluginInstrumentAdapter(context, boxes.vaporisateur),
         // the schema's noise generator is unused by BOTH DSPs (see device-vaporisateur lib.rs header); the
         // TS adapter still wraps its parameters, the wasm device binds none.
-        tsOnly: [fieldPath(boxes.vaporisateur.noise.volume.address), fieldPath(boxes.vaporisateur.noise.attack.address),
-            fieldPath(boxes.vaporisateur.noise.hold.address), fieldPath(boxes.vaporisateur.noise.release.address)]},
+        tsOnly: [fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.volume").address), fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.attack").address),
+            fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.hold").address), fieldPath(PluginBoxes.fieldAt(boxes.vaporisateur, "noise.release").address)]},
     {name: "velocity", file: "device_velocity.wasm",
-        createAdapter: context => new VelocityDeviceBoxAdapter(context, boxes.velocity), tsOnly: []},
+        createAdapter: context => new PluginMidiEffectAdapter(context, boxes.velocity), tsOnly: []},
     {name: "vocoder", file: "device_vocoder.wasm",
-        createAdapter: context => new VocoderDeviceBoxAdapter(context, boxes.vocoder), tsOnly: []},
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.vocoder), tsOnly: []},
     {name: "waveshaper", file: "device_waveshaper.wasm",
-        createAdapter: context => new WaveshaperDeviceBoxAdapter(context, boxes.waveshaper), tsOnly: []}
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.waveshaper), tsOnly: []}
 ]
 
 const expectValue = (rust: number, tsValue: unknown, type: PrimitiveType, label: string): void => {
@@ -504,7 +520,7 @@ describe("box constraints vs TS BoxAdapter value mappings", () => {
 // so the schema must advertise that set instead of a plain range a headless writer would read as 8..16.
 describe("vocoder band-count", () => {
     it("advertises its discrete values", () => {
-        const {bandCount} = boxes.vocoder
+        const bandCount = DeviceFields.typed(boxes.vocoder, "bandCount", Int32Field)
         expect(bandCount.constraints).toEqual({values: [8, 12, 16]})
         expect(bandCount.initValue).toBe(16)
     })

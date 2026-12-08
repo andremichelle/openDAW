@@ -1,7 +1,7 @@
 import {Events, Html} from "@opendaw/lib-dom"
 import css from "./TextInput.sass?inline"
 import {int, isInstanceOf, Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
-import {ClipboardPayload} from "./ClipboardPayload"
+import {ClipboardPayload} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
 
 const defaultClassName = Html.adoptStyleSheet(css, "TextInput")

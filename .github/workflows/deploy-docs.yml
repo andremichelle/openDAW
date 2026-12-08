@@ -22,12 +22,13 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
-      - name: 🏗️ Build manual app and scripting docs
+      - name: 🏗️ Build manual app, scripting docs and plugin docs
         shell: bash
         env:
           CI: true
+          OPENDAW_ALLOW_UNOPTIMISED: 1
         run: |
-          npx turbo run build --filter=@opendaw/manual --filter=@opendaw/studio-scripting
+          npx turbo run build --filter=@opendaw/manual --filter=@opendaw/studio-scripting --filter=@opendaw/stock-plugins
 
       - name: 🚚 Run deploy script
         env:

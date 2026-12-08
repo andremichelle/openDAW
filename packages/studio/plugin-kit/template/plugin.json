@@ -1,0 +1,15 @@
+{
+    "id": "__ID__",
+    "key": "__KEY__",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "__NAME__",
+    "icon": "Waveform",
+    "brief": "Gain",
+    "description": "Changes the level of the signal",
+    "manual": "",
+    "tags": ["utility"],
+    "boxType": "__ID__:__KEY__DeviceBox",
+    "module": "__MODULE__.wasm",
+    "editor": "editor.js"
+}

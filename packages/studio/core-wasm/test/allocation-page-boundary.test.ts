@@ -4,7 +4,7 @@
 // read negative in JS ("Start offset -1834992 is outside the bounds of the buffer").
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {AudioData} from "@opendaw/lib-dsp"
 import type {EngineToClient} from "@opendaw/studio-adapters"
 import {buildEffectProject} from "./helpers/effect-harness"
@@ -12,6 +12,8 @@ import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {drainResourceRequests} from "../src/boot"
 import {EngineExports, withUnsignedPointers} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const PAGE = 65536
 
@@ -21,10 +23,10 @@ const project = () => buildEffectProject(0.3, (source, unit) => {
         fileBox.endInSeconds.setValue(4.0)
         fileBox.fileName.setValue("boundary.wav")
     })
-    return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+    return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.file.refer(file)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
 })
 

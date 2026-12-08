@@ -1,0 +1,21 @@
+[package]
+name = "__CRATE__"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+abi = {path = "node_modules/@opendaw/plugin-kit/crates/abi"}
+math = {path = "node_modules/@opendaw/plugin-kit/crates/math"}
+dsp = {path = "node_modules/@opendaw/plugin-kit/crates/dsp"}
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true

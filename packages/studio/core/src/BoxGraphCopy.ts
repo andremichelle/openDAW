@@ -1,3 +1,4 @@
+import {PluginResolver} from "@opendaw/studio-adapters"
 import {ByteArrayInput, ByteArrayOutput, Option, Predicate, Procedure, UUID} from "@opendaw/lib-std"
 import {Box, BoxGraph, PointerField, SpecialDecoder} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -46,6 +47,7 @@ export namespace BoxGraphCopy {
         const graphDataLength = input.readInt()
         const graphData = new Int8Array(graphDataLength)
         input.readBytes(graphData)
+        PluginResolver.resolveOffline(graphData.buffer)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         graph.fromArrayBuffer(graphData.buffer, false)
         return graph

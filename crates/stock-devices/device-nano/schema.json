@@ -1,0 +1,423 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "NanoDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -3,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Gain",
+                        "unit": "db",
+                        "description": "Volume in dB (default -3)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "octave",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -3,
+                        "max": 3
+                    },
+                    "unit": "oct",
+                    "parameter": {
+                        "name": "Octave",
+                        "anchor": 0.5,
+                        "description": "Octave shift (-3 to 3, default 0)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "tune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -1200,
+                        "max": 1200,
+                        "scaling": "linear"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "fractionDigits": 0,
+                        "description": "Fine tune in cents (-1200 to 1200, default 0)"
+                    }
+                },
+                "14": {
+                    "type": "int32",
+                    "name": "root-key",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 60,
+                    "constraints": {
+                        "min": 0,
+                        "max": 127
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Root",
+                        "anchor": 0.47244094488188976,
+                        "format": "note",
+                        "description": "The MIDI note that plays the sample at its native rate (0 to 127, default 60)"
+                    }
+                },
+                "15": {
+                    "type": "pointer",
+                    "name": "file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "sample",
+                    "description": "The sample (null = none)"
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.1,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 8,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Release",
+                        "fractionDigits": 3,
+                        "description": "Release in seconds (0.001 to 8, default 0.1)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.003,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 5,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Attack",
+                        "fractionDigits": 3,
+                        "description": "Attack in seconds (0.001 to 5, default 0.003)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "sample-start",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Start",
+                        "description": "Region start as a fraction of the sample (default 0). A start past the end plays backwards."
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "sample-end",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "End",
+                        "anchor": 1,
+                        "description": "Region end as a fraction of the sample (default 1)"
+                    }
+                },
+                "24": {
+                    "type": "boolean",
+                    "name": "loop",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Loop",
+                        "description": "Cycle the loop range while a note holds (default false)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "loop-fade",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.05,
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 1,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Fade",
+                        "fractionDigits": 3,
+                        "description": "Loop crossfade in seconds (0.001 to 1, default 0.05)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "loop-start",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Loop Start",
+                        "description": "Loop start as a fraction of the sample, clamped inside the region (default 0)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "loop-end",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Loop End",
+                        "anchor": 1,
+                        "description": "Loop end as a fraction of the sample, clamped inside the region (default 1)"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "panning",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "",
+                    "parameter": {
+                        "name": "Pan",
+                        "anchor": 0.5,
+                        "description": "Pan (-1.0 to 1.0, default 0.0)"
+                    }
+                },
+                "29": {
+                    "type": "boolean",
+                    "name": "polyphone",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Mono",
+                            "Poly"
+                        ],
+                        "description": "Several notes at once (default true). Mono fades the sounding note out in 5 ms on each new note."
+                    }
+                },
+                "30": {
+                    "type": "boolean",
+                    "name": "one-shot",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "One-Shot",
+                        "description": "Ignore the note-off and play to the region end (default false). A loop still ends on the note-off."
+                    }
+                },
+                "31": {
+                    "type": "boolean",
+                    "name": "fixed-pitch",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Fixed Pitch",
+                        "description": "Every note plays at the root key, ignoring the played key (default false)."
+                    }
+                },
+                "32": {
+                    "type": "boolean",
+                    "name": "tail",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Tail",
+                        "description": "The region end releases a one-shot, which plays on into the sample, and fades a held note out over 5 ms (default false)."
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

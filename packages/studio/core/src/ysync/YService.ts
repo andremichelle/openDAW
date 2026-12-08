@@ -5,6 +5,8 @@ import {BoxIO, UserInterfaceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {Project, ProjectEnv, ProjectMigration} from "../project"
 import {YSync} from "./YSync"
+import {PluginBoxTypes} from "./PluginBoxTypes"
+import {PluginLoader} from "../plugins/PluginLoader"
 import * as Y from "yjs"
 import {WebsocketProvider} from "y-websocket"
 
@@ -44,7 +46,7 @@ export namespace YService {
                 none: () => Project.new(env),
                 some: project => project.copy()
             })
-            const sync = await YSync.populateRoom({boxGraph: project.boxGraph, boxes})
+            const sync = await YSync.populateRoom({boxGraph: project.boxGraph, boxes, types: PluginBoxTypes})
             project.own(sync)
             project.attachLiveSync(sync)
             return {project, provider}
@@ -64,7 +66,8 @@ export namespace YService {
                 }
             }
             const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-            const sync = await YSync.joinRoom({boxGraph, boxes})
+            const sync = await YSync.joinRoom({boxGraph, boxes, types: PluginBoxTypes})
+            await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
             const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
             const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
             await ProjectMigration.migrate(env, skeleton)

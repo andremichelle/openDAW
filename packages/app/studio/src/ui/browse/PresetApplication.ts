@@ -1,12 +1,19 @@
 import {DefaultObservableValue, isDefined, RuntimeNotifier, UUID} from "@opendaw/lib-std"
-import {InstrumentFactories, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
+import {AudioUnitInsertion, PluginLoader, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {OpenPresetAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 
 export namespace PresetApplication {
+    // a preset's plugins load before it is decoded, a preset is its 8-byte header and the box graph
+    const withPlugins = async (bytes: ArrayBuffer): Promise<ArrayBuffer> => {
+        await PluginResolver.resolve(bytes.slice(8))
+        await PluginLoader.ensureForGraph(bytes.slice(8))
+        return bytes
+    }
+
     export const loadBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> => {
-        if (source === "user") {return PresetStorage.load(UUID.parse(uuid))}
+        if (source === "user") {return PresetStorage.load(UUID.parse(uuid)).then(withPlugins)}
         const progress = new DefaultObservableValue(0.0)
         const controller = new AbortController()
         const dialog = RuntimeNotifier.progress({
@@ -15,14 +22,15 @@ export namespace PresetApplication {
             cancel: () => controller.abort()
         })
         return OpenPresetAPI.get().load(UUID.parse(uuid), value => progress.setValue(value), controller.signal)
+            .then(withPlugins)
             .finally(() => dialog.terminate())
     }
 
     // without a progress dialog
     export const fetchBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> =>
-        source === "user"
+        (source === "user"
             ? PresetStorage.load(UUID.parse(uuid))
-            : OpenPresetAPI.get().load(UUID.parse(uuid))
+            : OpenPresetAPI.get().load(UUID.parse(uuid))).then(withPlugins)
 
     export const createNewAudioUnitFromRack = async (service: StudioService,
                                                      uuid: UUID.String,

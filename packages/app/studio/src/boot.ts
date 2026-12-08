@@ -6,10 +6,11 @@ if (localStorage.getItem("opendaw-suppress-unload-guard") !== null) {
     window.addEventListener("beforeunload", event => event.stopImmediatePropagation(), {capture: true})
 }
 import {App} from "@/ui/App.tsx"
-import {EmptyExec, isDefined, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {EmptyExec, Errors, isDefined, isInstanceOf, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
-import {SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
+import {PluginCatalogue, SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
+import {PluginEditorModules} from "@/ui/plugins/PluginEditorModules"
 import {installCursors} from "@/ui/Cursors.ts"
 import {BuildInfo} from "./BuildInfo"
 import {Surface} from "@/ui/surface/Surface.tsx"
@@ -41,13 +42,15 @@ import {ReportNames} from "@/errors/ReportNames"
 import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
-import {SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
+import {NamWasm, PluginLoader, PluginPackages, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
+import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {CustomServerDialogs} from "@/custom-server/CustomServerDialogs"
 import {StorageFull} from "@/storage/StorageFull"
 import {StorageUsage} from "@/storage/StorageUsage"
@@ -105,12 +108,33 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     if (audioWorklets.status === "rejected") {
         return panic(audioWorklets.error)
     }
+    NamWasm.install(new URL("@opendaw/nam-wasm/nam.wasm", import.meta.url).href)
     WasmEngine.install({
         processorUrl: wasmProcessorUrl,
         offlineWorkerUrl: wasmOfflineWorkerUrl,
         wasmUrl: `${import.meta.env.BASE_URL}wasm-engine`,
-        extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}]
+        extraDevices: [{url: MasteringDeviceUrl, boxType: MasteringDeviceBoxType}],
+        jobWorkerUrl: JobWorkerUrl
     })
+    const plugins = await Promises.tryCatch(PluginPackages.serve(new URL(`${import.meta.env.BASE_URL}plugins`, location.href).href))
+    if (plugins.status === "rejected") {
+        const unreachable = isInstanceOf(plugins.error, Errors.Warning)
+        console.error(plugins.error)
+        document.querySelector("#preloader")?.remove()
+        Dialogs.info({
+            headline: "Devices Unavailable",
+            message: unreachable
+                ? "openDAW could not load its devices. This is usually a temporary network issue, please reload the page."
+                : `openDAW could not read its devices (${Errors.toString(plugins.error)}). Please report this issue.`
+        }).finally()
+        return
+    }
+    await PluginInstalls.restore()
+    // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
+    PluginLoader.addStep(({manifest: {id, editor}, url}) => isDefined(editor)
+        && !StudioPreferences.settings.debug["plugin-editors-in-frames"] && PluginCatalogue.stock.some(stock => stock.id === id)
+        ? PluginEditorModules.load(url(editor)).then(EmptyExec, error => console.warn(`Editor ${editor} could not preload`, error))
+        : Promise.resolve())
     if (!await WasmEngine.ensureReady(context)) {
         document.querySelector("#preloader")?.remove()
         Dialogs.info({

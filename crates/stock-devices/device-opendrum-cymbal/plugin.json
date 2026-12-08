@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-cymbal",
+    "key": "OpenDrumCymbal",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Cymbal",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Cymbal",
+    "description": "Cymbals from six square oscillators in three bands that fade on their own",
+    "manual": "manuals/devices/instruments/opendrum-cymbal",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumCymbalDeviceBox",
+    "module": "device_opendrum_cymbal.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

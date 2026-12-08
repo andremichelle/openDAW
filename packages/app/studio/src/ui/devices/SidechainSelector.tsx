@@ -8,7 +8,7 @@ import {DeviceHost, RootBoxAdapter} from "@opendaw/studio-adapters"
 import {MenuItem} from "@opendaw/studio-core"
 import {MenuButton} from "@/ui/components/MenuButton"
 import {Icon} from "@/ui/components/Icon"
-import {Column} from "@/ui/devices/Column"
+import {Column} from "@opendaw/plugin-ui"
 import {LKR} from "@/ui/devices/constants"
 import {populateSidechainMenu, resolveSidechainLabel} from "@/ui/devices/SidechainButton"
 

@@ -5,17 +5,18 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
 import {RenderQuantum} from "@opendaw/lib-dsp"
-import {MaximizerDeviceBox} from "@opendaw/studio-boxes"
 import {allFinite, buildEffectProject, leftChannel, maxStep, renderEffectToggling} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
-const maximizerProject = (initialLookahead: boolean): { source: ReturnType<typeof buildEffectProject>, box: MaximizerDeviceBox } => {
-    let captured: Option<MaximizerDeviceBox> = Option.None
+const maximizerProject = (initialLookahead: boolean): { source: ReturnType<typeof buildEffectProject>, box: EffectDeviceSchemaBox } => {
+    let captured: Option<EffectDeviceSchemaBox> = Option.None
     const source = buildEffectProject(0.8, (src, unit) => {
-        const box = MaximizerDeviceBox.create(src, UUID.generate(), box => {
+        const box = PluginDevices.createEffect(src, "MaximizerDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.lookahead.setValue(initialLookahead)
-            box.threshold.setValue(-12.0) // well below the 0.8 sine, so the limiter is actively reducing
+            DeviceFields.typed(box, "lookahead", BooleanField).setValue(initialLookahead)
+            DeviceFields.typed(box, "threshold", Float32Field).setValue(-12.0) // well below the 0.8 sine, so the limiter is actively reducing
         })
         captured = Option.wrap(box)
         return box
@@ -35,11 +36,11 @@ describe("maximizer lookahead toggle", () => {
 
     it("does not click when lookahead is switched OFF during playback", async () => {
         const {source, box} = maximizerProject(true)
-        assertContinuous(await renderEffectToggling(source, () => box.lookahead.setValue(false), {quanta: 48, toggleAt}))
+        assertContinuous(await renderEffectToggling(source, () => DeviceFields.typed(box, "lookahead", BooleanField).setValue(false), {quanta: 48, toggleAt}))
     }, 30000)
 
     it("does not click when lookahead is switched ON during playback", async () => {
         const {source, box} = maximizerProject(false)
-        assertContinuous(await renderEffectToggling(source, () => box.lookahead.setValue(true), {quanta: 48, toggleAt}))
+        assertContinuous(await renderEffectToggling(source, () => DeviceFields.typed(box, "lookahead", BooleanField).setValue(true), {quanta: 48, toggleAt}))
     }, 30000)
 })

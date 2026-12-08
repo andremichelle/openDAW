@@ -5,10 +5,8 @@ import {createElement} from "@opendaw/lib-jsx"
 import {IconSymbol, TransientPlayMode} from "@opendaw/studio-enums"
 import {Project} from "@opendaw/studio-core"
 import {AudioEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
-import {RadioGroup} from "@/ui/components/RadioGroup"
+import {DigitDragging, NumberInput, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
-import {NumberInput} from "@/ui/components/NumberInput"
-import {DigitDragging} from "@/ui/components/DigitDragging"
 
 const className = Html.adoptStyleSheet(css, "TimeStretchEditor")
 

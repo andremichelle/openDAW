@@ -2,7 +2,7 @@ import {ByteArrayInput, Class, DefaultObservableValue, ObservableValue, Option, 
 import {Promises} from "@opendaw/lib-runtime"
 import {Box, BoxGraph} from "@opendaw/lib-box"
 import {AudioFileBox, BoxIO, SoundfontFileBox} from "@opendaw/studio-boxes"
-import {PresetHeader} from "@opendaw/studio-adapters"
+import {PluginResolver, PresetHeader} from "@opendaw/studio-adapters"
 import {Workers} from "../Workers"
 import {OpfsQuota} from "../OpfsQuota"
 import {TrashList} from "../TrashList"
@@ -123,9 +123,12 @@ export namespace PresetStorage {
             const header = new ByteArrayInput(headerBuffer)
             if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {continue}
             if (header.readInt() !== PresetHeader.FORMAT_VERSION) {continue}
+            const graphBytes = bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength)
             const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-            const decoded = tryCatch(() => graph.fromArrayBuffer(
-                bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength), false))
+            const decoded = tryCatch(() => {
+                PluginResolver.resolveOffline(graphBytes)
+                graph.fromArrayBuffer(graphBytes, false)
+            })
             if (decoded.status === "failure") {continue}
             for (const box of graph.boxes() as Iterable<Box>) {
                 if (!(box instanceof type)) {continue}

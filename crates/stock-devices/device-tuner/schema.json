@@ -1,0 +1,120 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "TunerDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "reference",
+                    "value": 440,
+                    "constraints": {
+                        "min": 410,
+                        "max": 480,
+                        "scaling": "linear"
+                    },
+                    "unit": "Hz",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Reference",
+                        "fractionDigits": 0
+                    }
+                },
+                "20": {
+                    "type": "int32",
+                    "name": "view",
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1
+                    },
+                    "unit": ""
+                },
+                "21": {
+                    "type": "boolean",
+                    "name": "showFrequency",
+                    "value": false
+                },
+                "23": {
+                    "type": "boolean",
+                    "name": "autoFollow",
+                    "value": true
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "historyCenter",
+                    "value": 69,
+                    "constraints": {
+                        "min": 12,
+                        "max": 120,
+                        "scaling": "linear"
+                    },
+                    "unit": "st"
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "historySpan",
+                    "value": 6,
+                    "constraints": {
+                        "min": 2,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st"
+                },
+                "26": {
+                    "type": "boolean",
+                    "name": "strobe",
+                    "value": false
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

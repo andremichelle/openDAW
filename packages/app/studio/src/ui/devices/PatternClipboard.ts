@@ -1,14 +1,15 @@
-import {int, isDefined, isRecord, Maybe, Lifecycle, Option, Optional, RuntimeNotifier, tryCatch, UUID} from "@opendaw/lib-std"
+import {int, isDefined, Maybe, Lifecycle, Option, Optional, RuntimeNotifier, tryCatch, UUID} from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
 import {Box, PointerField, PointerHub} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {ClipboardEntry, ClipboardManager} from "@opendaw/studio-core"
+import {ClipboardPayload} from "@opendaw/plugin-ui"
 
 /** A device pattern on the studio clipboard as JSON, its groove by uuid so it only returns into the same project. */
 export namespace PatternClipboard {
     export type Format<T> = { readonly type: string, readonly valid: (value: unknown) => value is T }
 
-    export const encode = <T>({type}: Format<T>, value: T): ClipboardEntry =>
+    export const encode = <T>({type}: Pick<Format<T>, "type">, value: T): ClipboardEntry =>
         ({type, data: new TextEncoder().encode(JSON.stringify(value)).buffer, count: 1})
 
     export const decode = <T>({type, valid}: Format<T>, entry: ClipboardEntry): Option<T> => {
@@ -37,20 +38,7 @@ export namespace PatternClipboard {
     export const isGroove = (value: unknown): value is Maybe<UUID.String> =>
         !isDefined(value) || (typeof value === "string" && UUID.validateString(value))
 
-    /** Whether `value` has the shape of `template`: the same keys and array lengths, the same type at every leaf. */
-    export const sameShape = (template: unknown, value: unknown): boolean => {
-        if (!isDefined(template)) {return !isDefined(value)}
-        if (typeof template === "number") {return typeof value === "number" && Number.isFinite(value)}
-        if (Array.isArray(template)) {
-            return Array.isArray(value) && value.length === template.length
-                && template.every((entry, index) => sameShape(entry, value[index]))
-        }
-        if (isRecord(template)) {
-            return isRecord(value) && !Array.isArray(value)
-                && Object.keys(template).every(key => sameShape(template[key], value[key]))
-        }
-        return typeof template === typeof value
-    }
+    export const sameShape = ClipboardPayload.sameShape
 
     export const grooveOf = (pointer: PointerField<Pointers.Groove>): Optional<UUID.String> =>
         pointer.targetVertex.mapOr(({box}) => UUID.toString(box.address.uuid), undefined)

@@ -1,3 +1,4 @@
+import {PluginResolver} from "../plugins/PluginResolver"
 import {
     asDefined,
     asInstanceOf,
@@ -56,6 +57,7 @@ export namespace PresetDecoder {
         }
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         try {
+            PluginResolver.resolveOffline(bytes.slice(8))
             sourceBoxGraph.fromArrayBuffer(bytes.slice(8), false)
         } catch (reason) {
             console.warn(reason)
@@ -124,7 +126,10 @@ export namespace PresetDecoder {
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {return false}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {return false}
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const decoded = tryCatch(() => sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false))
+        const decoded = tryCatch(() => {
+            PluginResolver.resolveOffline(arrayBuffer.slice(8))
+            sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false)
+        })
         if (decoded.status === "failure") {return false}
         for (const box of sourceBoxGraph.boxes()) {
             if (isInstanceOf(box, TrackBox)) {return true}
@@ -261,7 +266,10 @@ export namespace PresetDecoder {
                 `Unsupported preset version ${version} (this build supports ${PresetHeader.FORMAT_VERSION}).`)
         }
         const sourceGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const loaded = tryCatch(() => sourceGraph.fromArrayBuffer(bytes.slice(8), false))
+        const loaded = tryCatch(() => {
+            PluginResolver.resolveOffline(bytes.slice(8))
+            sourceGraph.fromArrayBuffer(bytes.slice(8), false)
+        })
         if (loaded.status === "failure") {
             return Attempts.err(`Failed to decode preset: ${String(loaded.error)}`)
         }

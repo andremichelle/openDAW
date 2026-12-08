@@ -69,6 +69,11 @@ export class MIDILearning implements Terminable {
         this.#terminator.own(this.mapMode.subscribe(owner => {
             if (!owner.getValue()) {this.mapTarget.clear()}
         }))
+        const targetLifecycle = this.#terminator.own(new Terminator())
+        this.#terminator.own(this.mapTarget.subscribe(target => {
+            targetLifecycle.terminate()
+            target.ifSome(field => targetLifecycle.own(field.box.subscribeDeletion(() => this.mapTarget.clear())))
+        }))
         this.#terminator.own(MidiDevices.subscribeMessageEvents((event: MIDIMessageEvent) => {
             if (!isDefined(event.data)) {return}
             this.receive(event.data, event.target instanceof MIDIInput ? event.target.id : "")
@@ -177,8 +182,10 @@ export class MIDILearning implements Terminable {
         })).unwrap("Could not create MIDIControllerBox")
     }
 
-    #bind(field: MIDIMappableField, deviceId: string, channel: int, controlId: int): MIDIControllerBox {
-        return this.createMapping(field, box => {
+    #bind(field: MIDIMappableField, deviceId: string, channel: int, controlId: int): void {
+        // the parameter's device may have been deleted while it was the target
+        if (!field.box.isAttached()) {return}
+        this.createMapping(field, box => {
             box.deviceId.setValue(deviceId)
             if (box.filterDeviceId.getValue() !== "") {box.filterDeviceId.setValue(deviceId)}
             box.deviceChannel.setValue(channel)

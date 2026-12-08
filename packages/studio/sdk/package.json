@@ -27,7 +27,22 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/node/vite.d.ts",
+      "default": "./dist/node/vite.js"
+    },
+    "./webpack": {
+      "types": "./dist/node/webpack.d.ts",
+      "default": "./dist/node/webpack.js"
+    },
+    "./next": {
+      "types": "./dist/node/next.d.ts",
+      "default": "./dist/node/next.js"
     }
+  },
+  "bin": {
+    "opendaw-sdk": "./dist/node/cli.js"
   },
   "files": [
     "dist/**/*",
@@ -39,7 +54,9 @@
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
-    "@opendaw/typescript-config": "^0.0.32"
+    "@opendaw/typescript-config": "^0.0.32",
+    "vite": "^7.3.8",
+    "@types/node": "^26.6.11"
   },
   "dependencies": {
     "@opendaw/lib-box": "^0.0.107",
@@ -52,11 +69,20 @@
     "@opendaw/lib-runtime": "^0.0.91",
     "@opendaw/lib-std": "^0.0.90",
     "@opendaw/lib-xml": "^0.0.76",
-    "@opendaw/studio-adapters": "^0.5.1",
+    "@opendaw/studio-adapters": "^0.6.0",
     "@opendaw/studio-boxes": "^0.0.126",
-    "@opendaw/studio-core": "^0.4.1",
-    "@opendaw/studio-core-wasm": "^0.2.1",
-    "@opendaw/studio-enums": "^0.1.16"
+    "@opendaw/studio-core": "^0.5.0",
+    "@opendaw/studio-core-wasm": "^0.3.0",
+    "@opendaw/studio-enums": "^0.1.16",
+    "@opendaw/stock-plugins": "^0.0.1"
   },
-  "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff"
+  "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff",
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
 }

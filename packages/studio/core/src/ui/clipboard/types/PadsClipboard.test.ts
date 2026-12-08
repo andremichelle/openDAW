@@ -1,10 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {InstrumentFactories, PlayfieldPads, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {DelayDeviceBox, PlayfieldDeviceBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, PlayfieldPads, ProjectSkeleton, PluginDevices} from "@opendaw/studio-adapters"
+import {PlayfieldDeviceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "../../../project/ProjectEnv"
 import type {Project} from "../../../project/Project"
 import {PadsClipboard} from "./PadsClipboard"
+import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -42,7 +43,7 @@ describe("PadsClipboard", () => {
             const {cellBox} = api.createPlayfieldPad(playfield, 38, InstrumentFactories.Vaporisateur).result()
             cellBox.gain.setValue(-6)
             cellBox.pan.setValue(0.25)
-            DelayDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(cellBox.audioEffects))
+            PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => box.host.refer(cellBox.audioEffects))
             api.createPlayfieldPad(playfield, 40, InstrumentFactories.Nano)
             return cellBox
         }).unwrap()
@@ -53,7 +54,7 @@ describe("PadsClipboard", () => {
         const pasted = editing.modify(() => api.pasteAudioUnitAsPad(playfield, 40, entry.data).result().cellBox).unwrap()
         expect(PlayfieldPads.padsOf(playfield)).toHaveLength(2)
         expect([pasted.index.getValue(), pasted.gain.getValue(), pasted.pan.getValue()]).toEqual([40, -6, 0.25])
-        expect(isInstanceOf(pasted.instrument.pointerHub.incoming()[0].box, VaporisateurDeviceBox)).toBe(true)
+        expect(isInstanceOf(pasted.instrument.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true)
         expect(pasted.audioEffects.pointerHub.incoming()).toHaveLength(1)
         expect(source.audioEffects.pointerHub.incoming()).toHaveLength(1)
     })

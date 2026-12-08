@@ -182,6 +182,11 @@ extern "C" {
     fn host_groove_unwarp(slot: u32, pulse: f64) -> f64;
     fn host_loop_area(out_ptr: u32) -> u32;
     fn host_set_latency(frames: u32);
+    // WORKER JOBS: the input slices (ptr, len pairs) are joined and copied at once, the result lands in `output`
+    // when a poll reports it done
+    fn host_job_submit(worker: u32, method_ptr: u32, method_len: u32, parts_ptr: u32, parts_count: u32,
+                       output_ptr: u32, output_capacity: u32) -> i32;
+    fn host_job_poll(job: u32) -> i32;
     // NAM BRIDGE (NeuralAmp only). JS closures the loader binds into `env` (script-bridge style): the DSP is
     // the `@opendaw/nam-wasm` Emscripten module (NeuralAmpModelerCore) instantiated NEXT TO the engine in the
     // worklet; the bridge copies each chunk between the two memories. See the `nam_*` wrappers below.
@@ -481,6 +486,109 @@ pub fn set_latency(frames: u32) {
 
 #[cfg(not(target_family = "wasm"))]
 static NATIVE_LATENCY: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
+
+/// A job handed to one of the plugin's workers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Job(pub u32);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum JobStatus {
+    Pending,
+    /// the result is in the output region, this many bytes
+    Done(u32),
+    Failed
+}
+
+/// The most input slices one job takes.
+pub const JOB_INPUT_PARTS: usize = 8;
+
+/// WASM CONTRACT: run `method` of the plugin's worker `worker` (its index in the manifest) with the `input` slices
+/// joined. The host copies them at once. The result is written into `output` when [`poll_job`] reports it done,
+/// never earlier, so `output` must stay reserved until then. `None` when the job could not be handed over.
+pub fn submit_job(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> Option<Job> {
+    if input.len() > JOB_INPUT_PARTS {
+        return None;
+    }
+    #[cfg(target_family = "wasm")]
+    {
+        let mut parts = [0u32; 2 * JOB_INPUT_PARTS];
+        input.iter().enumerate().for_each(|(index, part)| {
+            parts[2 * index] = part.as_ptr() as u32;
+            parts[2 * index + 1] = part.len() as u32;
+        });
+        let job = unsafe {
+            host_job_submit(worker, method.as_ptr() as u32, method.len() as u32, parts.as_ptr() as u32,
+                input.len() as u32, output.as_mut_ptr() as u32, output.len() as u32)
+        };
+        if job > 0 { Some(Job(job as u32)) } else { None }
+    }
+    #[cfg(not(target_family = "wasm"))]
+    { native_jobs::submit(worker, method, input, output) }
+}
+
+/// WASM CONTRACT: the state of `job`, polled once per block. Done and failed are reported once, the job is gone after.
+pub fn poll_job(job: Job) -> JobStatus {
+    #[cfg(target_family = "wasm")]
+    let status = unsafe { host_job_poll(job.0) };
+    #[cfg(not(target_family = "wasm"))]
+    let status = native_jobs::poll(job);
+    match status {
+        -1 => JobStatus::Pending,
+        status if status >= 0 => JobStatus::Done(status as u32),
+        _ => JobStatus::Failed
+    }
+}
+
+/// Native TEST SEAM: the function standing in for a plugin's workers. It runs when a job is submitted with the
+/// input slices, writes into the output and returns the bytes written, reported by the next poll. -1 keeps the job
+/// pending (a worker that has not answered), any other negative value fails it.
+#[cfg(not(target_family = "wasm"))]
+pub type NativeJobRunner = fn(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> i32;
+
+#[cfg(not(target_family = "wasm"))]
+pub fn set_native_job_runner(runner: NativeJobRunner) {
+    native_jobs::set_runner(runner)
+}
+
+/// Native jobs in flight (process-wide, `no_std`): a ring of result slots, a finished job keeps its slot until polled.
+#[cfg(not(target_family = "wasm"))]
+mod native_jobs {
+    use core::sync::atomic::{AtomicI32, AtomicU32, AtomicUsize, Ordering};
+    use super::{Job, NativeJobRunner};
+
+    const SLOTS: usize = 256;
+    const EMPTY: i32 = i32::MIN;
+    const STATUS: AtomicI32 = AtomicI32::new(EMPTY);
+    static RESULTS: [AtomicI32; SLOTS] = [STATUS; SLOTS];
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    static RUNNER: AtomicUsize = AtomicUsize::new(0);
+
+    pub fn set_runner(runner: NativeJobRunner) {
+        RUNNER.store(runner as usize, Ordering::SeqCst);
+    }
+
+    pub fn submit(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> Option<Job> {
+        let runner = RUNNER.load(Ordering::SeqCst);
+        if runner == 0 {
+            return None;
+        }
+        let runner: NativeJobRunner = unsafe { core::mem::transmute(runner) };
+        let job = NEXT.fetch_add(1, Ordering::SeqCst);
+        let written = runner(worker, method, input, output);
+        let status = if written == -1 || (written >= 0 && written as usize <= output.len()) { written } else { -2 };
+        RESULTS[job as usize % SLOTS].store(status, Ordering::SeqCst);
+        Some(Job(job))
+    }
+
+    pub fn poll(job: Job) -> i32 {
+        let slot = &RESULTS[job.0 as usize % SLOTS];
+        if slot.load(Ordering::SeqCst) == -1 {
+            return -1;
+        }
+        let status = slot.swap(EMPTY, Ordering::SeqCst);
+        if status == EMPTY { -2 } else { status }
+    }
+}
 
 /// Native TEST SEAM: the latency the last [`set_latency`] call reported.
 #[cfg(not(target_family = "wasm"))]
@@ -2534,5 +2642,43 @@ mod sample_view_tests {
         let ints = resolve_sample(25).unwrap();
         let floats = resolve_sample(26).unwrap();
         assert_eq!(crate::with_planes!(ints, |left, _right| first(left)), crate::with_planes!(floats, |left, _right| first(left)));
+    }
+}
+
+#[cfg(test)]
+mod job_tests {
+    // The native stand-in for a plugin's workers: a job runs at submit, its status is reported once by a poll.
+    extern crate std;
+    use super::{poll_job, set_native_job_runner, submit_job, JobStatus};
+
+    fn runner(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> i32 {
+        let input: std::vec::Vec<u8> = input.concat();
+        match method {
+            "reverse" if input.len() <= output.len() => {
+                input.iter().rev().enumerate().for_each(|(index, byte)| output[index] = byte.wrapping_add(worker as u8));
+                input.len() as i32
+            }
+            "overflow" => output.len() as i32 + 1,
+            "pending" => -1,
+            _ => -2
+        }
+    }
+
+    #[test]
+    fn jobs_report_once() {
+        set_native_job_runner(runner);
+        let mut output = [0u8; 4];
+        let job = submit_job(1, "reverse", &[&[1, 2], &[3]], &mut output).unwrap();
+        assert_eq!(poll_job(job), JobStatus::Done(3));
+        assert_eq!(&output[..3], &[4, 3, 2]);
+        assert_eq!(poll_job(job), JobStatus::Failed);
+        let failed = submit_job(0, "unknown", &[], &mut output).unwrap();
+        assert!(submit_job(0, "reverse", &[&[0u8][..]; 9], &mut output).is_none());
+        assert_eq!(poll_job(failed), JobStatus::Failed);
+        let overflow = submit_job(0, "overflow", &[], &mut output).unwrap();
+        assert_eq!(poll_job(overflow), JobStatus::Failed);
+        let pending = submit_job(0, "pending", &[], &mut output).unwrap();
+        assert_eq!(poll_job(pending), JobStatus::Pending);
+        assert_eq!(poll_job(pending), JobStatus::Pending);
     }
 }

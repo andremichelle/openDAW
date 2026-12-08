@@ -6,20 +6,50 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {
+    BoxGraph,
+    DeviceFields,
+    BooleanField,
+    Float32Field,
+    PointerField,
+    InstrumentDeviceSchemaBox
+} from "@opendaw/lib-box"
 import {AudioData, PcmData} from "@opendaw/lib-dsp"
 import {
-    ApparatDeviceBox, AudioFileBox, AudioRegionBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, CaptureMidiBox,
-    ConvolverDeviceBox, NanoDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox, SamplerGroupBox,
-    SamplerZoneBox, TapeDeviceBox, TrackBox, TransientMarkerBox, ValueEventCollectionBox, WarpMarkerBox, WclapDeviceBox,
-    WclapSampleBox, WerkstattSampleBox
+    ApparatDeviceBox,
+    AudioFileBox,
+    AudioRegionBox,
+    AudioSignalsmithBox,
+    AudioTimeStretchBox,
+    AudioUnitBox,
+    CaptureMidiBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TapeDeviceBox,
+    TrackBox,
+    TransientMarkerBox,
+    ValueEventCollectionBox,
+    WarpMarkerBox,
+    WclapDeviceBox,
+    WclapSampleBox,
+    WerkstattSampleBox
 } from "@opendaw/studio-boxes"
-import {EngineToClient, ProjectSkeleton, ScriptCompiler, TrackType, WclapBundle, WclapStatus} from "@opendaw/studio-adapters"
+import {
+    EngineToClient,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType,
+    WclapBundle,
+    WclapStatus,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {TransientPlayMode} from "@opendaw/studio-enums"
 import {drainResourceRequests} from "../src/boot"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {buildEffectProject} from "./helpers/effect-harness"
+import {SamplerTestBoxes} from "./helpers/sampler-boxes"
 
 type Format = "float32" | "int16"
 type Engine = Awaited<ReturnType<typeof loadFullEngine>>["engine"]
@@ -251,20 +281,14 @@ const instrumentProject = (create: (source: BoxGraph, unit: AudioUnitBox, file: 
 }
 
 const sampler = (zone: Zone) => instrumentProject((source, unit, file) => {
-    const device = SamplerDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.input)
-        box.volume.setValue(-6.0)
-        box.ampEnvelope.attack.setValue(0.002)
-        box.ampEnvelope.release.setValue(0.05)
+    const device = SamplerTestBoxes.device(source, unit.input, fields => {
+        fields.number("volume").setValue(-6.0)
+        fields.number("ampEnvelope.attack").setValue(0.002)
+        fields.number("ampEnvelope.release").setValue(0.05)
     })
-    const group = SamplerGroupBox.create(source, UUID.generate(), box => {
-        box.device.refer(device.groups)
-        box.index.setValue(0)
-    })
-    SamplerZoneBox.create(source, UUID.generate(), box => {
-        box.device.refer(device.zones)
-        box.group.refer(group.zones)
-        box.file.refer(file)
+    const group = SamplerTestBoxes.group(source, device, 0)
+    {
+        const box = SamplerTestBoxes.zone(source, device, group, file)
         box.rootKey.setValue(zone.root ?? 60)
         box.transpose.setValue(zone.transpose ?? 0)
         box.tune.setValue(zone.tune ?? 0.0)
@@ -277,27 +301,27 @@ const sampler = (zone: Zone) => instrumentProject((source, unit, file) => {
         box.loopEnd.setValue(zone.loopEnd ?? 0x7FFFFFFF)
         box.loopFade.setValue(zone.loopFade ?? 0.0)
         box.loopAlternate.setValue(zone.alternate ?? false)
-    })
+    }
 })
 
-const nano = (shape: (box: NanoDeviceBox) => void) => instrumentProject((source, unit, file) => {
-    NanoDeviceBox.create(source, UUID.generate(), box => {
+const nano = (shape: (box: InstrumentDeviceSchemaBox) => void) => instrumentProject((source, unit, file) => {
+    PluginDevices.createInstrument(source, "NanoDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.file.refer(file)
-        box.release.setValue(0.05)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
+        DeviceFields.typed(box, "release", Float32Field).setValue(0.05)
         shape(box)
     })
 })
 
 const convolver = (normalize: boolean) => (): BoxGraph => buildEffectProject(0.3, (source, unit) => {
     const file = createFile(source, SECONDS)
-    return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+    return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.wet.setValue(-6.0)
-        box.dry.setValue(-12.0)
-        box.normalize.setValue(normalize)
-        box.file.refer(file)
+        DeviceFields.typed(box, "wet", Float32Field).setValue(-6.0)
+        DeviceFields.typed(box, "dry", Float32Field).setValue(-12.0)
+        DeviceFields.typed(box, "normalize", BooleanField).setValue(normalize)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
 })
 
@@ -368,14 +392,14 @@ describe("16 bit samples render bit-identical: Nano", () => {
     it("plain", async () => both("plain", nano(() => {}), STEREO, 2, play(400)), 120_000)
     it("mono", async () => both("mono", nano(() => {}), MONO, 1, play(400)), 120_000)
     it("looped with a crossfade", async () => both("loop", nano(box => {
-        box.loop.setValue(true)
-        box.loopStart.setValue(0.2)
-        box.loopEnd.setValue(0.5)
-        box.loopFade.setValue(0.02)
+        DeviceFields.typed(box, "loop", BooleanField).setValue(true)
+        DeviceFields.typed(box, "loopStart", Float32Field).setValue(0.2)
+        DeviceFields.typed(box, "loopEnd", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "loopFade", Float32Field).setValue(0.02)
     }), STEREO, 2, play(400)), 120_000)
     it("backwards", async () => both("backwards", nano(box => {
-        box.sampleStart.setValue(0.9)
-        box.sampleEnd.setValue(0.1)
+        DeviceFields.typed(box, "sampleStart", Float32Field).setValue(0.9)
+        DeviceFields.typed(box, "sampleEnd", Float32Field).setValue(0.1)
     }), STEREO, 2, play(400)), 120_000)
 })
 

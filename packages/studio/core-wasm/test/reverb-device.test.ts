@@ -4,20 +4,21 @@
 // params applied. (The FreeVerb DSP is covered by dsp::freeverb; this proves the end-to-end chain.)
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ReverbDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 // wet / dry in dB (-100 ~ silence for that path)
 const reverb = (wet: number, dry: number) =>
-    buildEffectProject(0.3, (source, unit) => ReverbDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.3, (source, unit) => PluginDevices.createEffect(source, "ReverbDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.decay.setValue(0.7)
-        box.preDelay.setValue(0.02)
-        box.damp.setValue(0.3)
-        box.filter.setValue(0.0)
-        box.wet.setValue(wet)
-        box.dry.setValue(dry)
+        DeviceFields.typed(box, "decay", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "preDelay", Float32Field).setValue(0.02)
+        DeviceFields.typed(box, "damp", Float32Field).setValue(0.3)
+        DeviceFields.typed(box, "filter", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "wet", Float32Field).setValue(wet)
+        DeviceFields.typed(box, "dry", Float32Field).setValue(dry)
     }))
 
 const maxDiff = (a: Float32Array, b: Float32Array): number => {

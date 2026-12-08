@@ -1,10 +1,10 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, StringComparator, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {SamplerDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, InstrumentFactory, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
+import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, InstrumentFactory, PluginCatalogue, PluginEditorContext, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
-    WclapStorage} from "@opendaw/studio-core"
+    PluginFactories, PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -15,8 +15,8 @@ import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
-import type {SamplerImporter} from "@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
 export interface DeviceCandidate {
@@ -95,6 +95,7 @@ export namespace DeviceCatalog {
         readonly brief: string
         readonly description: string
         readonly kindLabel: string
+        readonly boxNames: ReadonlyArray<string> // the box types it creates, their plugins load first
         readonly apply: (project: Project, slot: DeviceSlot) => Option<Box>
     }
 
@@ -112,22 +113,39 @@ export namespace DeviceCatalog {
     const effectStock = (key: string, factory: EffectFactory, kindLabel: string): Stock => ({
         key, name: factory.defaultName, icon: factory.defaultIcon,
         iconUrl: factory.external ? Option.wrap("/images/tone3000.svg") : Option.None,
-        brief: factory.briefDescription, description: factory.description, kindLabel,
+        brief: factory.briefDescription, description: factory.description, kindLabel, boxNames: [factory.boxName],
         apply: (project, slot) => DeviceSlot.placeEffect(slot, (field, index) => project.api.insertEffect(field, factory, index))
     })
 
-    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
+    // the plugins installed from an .odplug, keyed apart from the stock keys
+    const addedFor = (slot: DeviceSlot): ReadonlyArray<Stock> => PluginCatalogue.added
+        .filter(({kind}) => kind === DeviceSlot.categoryOf(slot))
+        .flatMap((manifest): ReadonlyArray<Stock> => {
+            const key = PluginInstalls.deviceKeyOf(manifest.id)
+            if (manifest.kind !== "instrument") {return [effectStock(key, PluginFactories.effect(manifest), "Plugin")]}
+            const factory = PluginFactories.instrument(manifest)
+            return DeviceSlot.acceptsInstrument(slot, factory) ? [{
+                key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
+                brief: factory.briefDescription, description: factory.description, kindLabel: "Plugin",
+                boxNames: [manifest.boxType], apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
+            }] : []
+        })
+
+    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => [...stockDevicesFor(slot), ...addedFor(slot)]
+
+    const stockDevicesFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
         switch (DeviceSlot.categoryOf(slot)) {
             case "audio-effect":
                 return Object.entries(EffectFactories.AudioNamed).map(([key, factory]) => effectStock(key, factory, "Stock audio effect"))
             case "midi-effect":
                 return Object.entries(EffectFactories.MidiNamed).map(([key, factory]) => effectStock(key, factory, "Stock MIDI effect"))
             case "instrument":
-                return InstrumentFactories.Sorted
+                return InstrumentFactories.sorted()
                     .filter(([_key, factory]) => DeviceSlot.acceptsInstrument(slot, factory))
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
                         brief: factory.briefDescription, description: factory.description, kindLabel: "Stock instrument",
+                        boxNames: [],
                         apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
                     }))
         }
@@ -144,7 +162,8 @@ export namespace DeviceCatalog {
         caption: stock.kindLabel, description: stock.description, icon: stock.icon, iconUrl: stock.iconUrl,
         deviceKey: stock.key, facts: [], tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
         download: Option.None,
-        prepare: () => Promise.resolve(plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
+        prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
+            .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
     })
 
     type PresetLook = {
@@ -307,22 +326,24 @@ export namespace DeviceCatalog {
         download: stored ? Option.None : Option.wrap({size: soundfont.size, stored: () => Promise.resolve(false)}),
         // the preset is chosen and its samples stored once, every pick of the entry then only applies them
         prepare: async () => {
-            const created: { box: Option<SamplerDeviceBox> } = {box: Option.None}
-            let prepared: Option<Promise<Option<SamplerImporter.Prepared>>> = Option.None
+            const created: { box: Option<InstrumentDeviceSchemaBox> } = {box: Option.None}
+            const prepared: { value: Option<Promise<Option<Procedure<PluginEditorContext>>>> } = {value: Option.None}
             return {
                 offersTimeline: false,
                 apply: (project, slot) => {
-                    created.box = DeviceSlot.placeInstrument(project, slot, InstrumentFactories.Sampler)
-                        .map(box => asInstanceOf(box, SamplerDeviceBox))
+                    const factory: Optional<InstrumentFactory> = Object.entries(InstrumentFactories.Named)
+                        .find(([key]) => key === player.key)?.[1]
+                    created.box = isDefined(factory) ? DeviceSlot.placeInstrument(project, slot, factory)
+                        .map(box => asInstanceOf(box, InstrumentDeviceSchemaBox)) : Option.None
                     return created.box.nonEmpty()
                 },
                 settle: async service => {
-                    const {SamplerImporter} = await import("@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter")
-                    if (prepared.isEmpty()) {prepared = Option.wrap(SamplerImporter.prepareFromLibrary(service, soundfont))}
-                    const result = await prepared.unwrap()
+                    const {PluginImports} = await import("@/ui/plugins/PluginImports")
+                    if (prepared.value.isEmpty()) {prepared.value = Option.wrap(PluginImports.prepare(service, soundfont, false))}
+                    const result = await prepared.value.unwrap()
                     const {project} = service
-                    created.box.ifSome(box => result.ifSome(stored => {
-                        if (box.isAttached()) {project.editing.modify(() => SamplerImporter.applyPrepared(project, box, stored), false)}
+                    created.box.ifSome(box => result.ifSome(procedure => {
+                        if (box.isAttached()) {project.editing.modify(() => PluginImports.apply(service, box, procedure), false)}
                     }))
                 }
             }
@@ -358,7 +379,8 @@ export namespace DeviceCatalog {
                 ? scripts.filter(script => script.target === scriptTarget).map(script => scriptEntry(script, scriptTarget, scriptHost))
                 : []),
             ...soundfonts.flatMap(source => {
-                const player = stockByKey.get("Sampler")
+                const player = PluginPackages.accepting("soundfont").flatMap(({manifest: {key}}) => Option.wrap(stockByKey.get(key)))
+                    .unwrapOrUndefined()
                 return isDefined(player) ? [soundfontEntry(source, player)] : []
             }),
             ...(stockByKey.has(wclapStock)

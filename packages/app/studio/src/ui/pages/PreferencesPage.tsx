@@ -10,7 +10,7 @@ import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Notifier, Objects} from "@opendaw/lib-std"
 import {ShortcutManagerView} from "@/ui/components/ShortcutManagerView"
 import {ShortcutSheet} from "@/ui/components/ShortcutSheet"
-import {Button} from "@/ui/components/Button"
+import {Button} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 import {Promises} from "@opendaw/lib-runtime"
 import {PreferencesPageLabels} from "@/ui/pages/PreferencesPageLabels"
@@ -21,7 +21,7 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
     // this is for the shortcuts panel
     const updateNotifier = new Notifier<void>()
     const contexts: StudioShortcutManager.ShortcutsMap = {}
-    Objects.entries(StudioShortcutManager.Contexts).forEach(([key, shortcuts]) =>
+    Objects.entries(StudioShortcutManager.contexts()).forEach(([key, shortcuts]) =>
         contexts[key] = ShortcutDefinitions.copy(shortcuts.workingDefinition))
     const clearTracks = (types: ReadonlyArray<TrackType>) => service.optProject.ifSome(({editing, boxGraph}) =>
         editing.modify(() => types.forEach(type => RegionColorDefaults.clearTracks(boxGraph, type))))
@@ -70,17 +70,17 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
                         <h2>Shortcuts</h2>
                         <div className="buttons">
                             <Button lifecycle={lifecycle} onClick={() => {
-                                Objects.entries(StudioShortcutManager.Contexts).forEach(([key, {workingDefinition}]) =>
+                                Objects.entries(StudioShortcutManager.contexts()).forEach(([key, {workingDefinition}]) =>
                                     ShortcutDefinitions.copyInto(contexts[key], workingDefinition))
                                 StudioShortcutManager.store()
                             }} appearance={{cursor: "pointer", color: Colors.purple}}>APPLY</Button>
                             <Button lifecycle={lifecycle} onClick={() => {
-                                Objects.entries(StudioShortcutManager.Contexts).forEach(([key, {factory}]) =>
+                                Objects.entries(StudioShortcutManager.contexts()).forEach(([key, {factory}]) =>
                                     contexts[key] = ShortcutDefinitions.copy(factory))
                                 updateNotifier.notify()
                             }} appearance={{cursor: "pointer", color: Colors.cream}}>FACTORY</Button>
                             <Button lifecycle={lifecycle} onClick={() => {
-                                Objects.entries(StudioShortcutManager.Contexts).forEach(([key, {workingDefinition}]) =>
+                                Objects.entries(StudioShortcutManager.contexts()).forEach(([key, {workingDefinition}]) =>
                                     contexts[key] = ShortcutDefinitions.copy(workingDefinition))
                                 updateNotifier.notify()
                             }} appearance={{cursor: "pointer", color: Colors.cream}}>RESET</Button>

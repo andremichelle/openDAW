@@ -1,0 +1,23 @@
+{
+    "id": "opendaw.delay",
+    "key": "Delay",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Delay",
+    "icon": "Time",
+    "brief": "Echo FX",
+    "description": "Echoes the input signal with time-based repeats",
+    "manual": "manuals/devices/audio/delay",
+    "tags": [
+        "delay",
+        "echo",
+        "space"
+    ],
+    "boxType": "DelayDeviceBox",
+    "module": "device_delay.wasm",
+    "editor": "editor.js",
+    "migrate": "migrate.js",
+    "create": {
+        "version": 1
+    }
+}

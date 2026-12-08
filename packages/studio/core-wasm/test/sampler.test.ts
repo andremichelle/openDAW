@@ -2,15 +2,16 @@
 // only sees as observed tables, so this is the test that a project's boxes reach the voices, on load and on
 // every later edit. Each sample is a constant, so the output level says which zone played.
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {asInstanceOf, UUID} from "@opendaw/lib-std"
+import {BoxGraph, Field, PointerField, SchemaBox} from "@opendaw/lib-box"
 import {
-    AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SamplerDeviceBox,
-    SamplerGroupBox, SamplerModulationBox, SamplerZoneBox, TrackBox
+    AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox
 } from "@opendaw/studio-boxes"
 import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {SamplerTestBoxes} from "./helpers/sampler-boxes"
+import {SamplerBoxes} from "../../../../crates/stock-devices/device-sampler/editor/SamplerBoxes"
 
 const FRAMES = 48000
 const BEAT = 1920 // the notes are a second apart at 120 bpm, each half a second long
@@ -28,11 +29,10 @@ const build = (notes: ReadonlyArray<Note>) => {
         box.index.setValue(1)
     })
     unit.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
-    const sampler = SamplerDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.input)
-        box.volume.setValue(0.0)
-        box.ampEnvelope.attack.setValue(0.001)
-        box.ampEnvelope.release.setValue(0.005)
+    const sampler = SamplerTestBoxes.device(source, unit.input, fields => {
+        fields.number("volume").setValue(0.0)
+        fields.number("ampEnvelope.attack").setValue(0.001)
+        fields.number("ampEnvelope.release").setValue(0.005)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
@@ -67,21 +67,17 @@ const createFile = (source: BoxGraph, name: string): AudioFileBox => AudioFileBo
     box.fileName.setValue(name)
 })
 
-const createGroup = (source: BoxGraph, sampler: SamplerDeviceBox, index: number): SamplerGroupBox =>
-    SamplerGroupBox.create(source, UUID.generate(), box => {
-        box.device.refer(sampler.groups)
-        box.index.setValue(index)
-    })
+const createGroup = (source: BoxGraph, sampler: SchemaBox, index: number): SamplerBoxes.Group =>
+    SamplerTestBoxes.group(source, sampler, index)
 
-const createZone = (source: BoxGraph, sampler: SamplerDeviceBox, group: SamplerGroupBox, file: AudioFileBox,
-                    keyLow: number, keyHigh: number): SamplerZoneBox => SamplerZoneBox.create(source, UUID.generate(), box => {
-    box.device.refer(sampler.zones)
-    box.group.refer(group.zones)
-    box.file.refer(file)
-    box.keyLow.setValue(keyLow)
-    box.keyHigh.setValue(keyHigh)
-    box.keyTrack.setValue(0.0)
-})
+const createZone = (source: BoxGraph, sampler: SchemaBox, group: SamplerBoxes.Group, file: AudioFileBox,
+                    keyLow: number, keyHigh: number): SamplerBoxes.Zone => {
+    const zone = SamplerTestBoxes.zone(source, sampler, group, file)
+    zone.keyLow.setValue(keyLow)
+    zone.keyHigh.setValue(keyHigh)
+    zone.keyTrack.setValue(0.0)
+    return zone
+}
 
 const boot = async (source: BoxGraph, levels: Array<[AudioFileBox, number]>) => {
     const {engine, memory} = await loadFullEngine()
@@ -180,7 +176,7 @@ describe("sampler", () => {
         const levels: Array<[AudioFileBox, number]> = []
         const {beat, edit} = await boot(source, levels)
         expect(beat(), "no zone yet").toBeLessThan(0.001)
-        let zone: SamplerZoneBox = undefined as never
+        let zone: SamplerBoxes.Zone = undefined as never
         let quiet: AudioFileBox = undefined as never
         let loud: AudioFileBox = undefined as never
         await edit(() => {
@@ -193,12 +189,12 @@ describe("sampler", () => {
         await edit(() => {
             loud = createFile(source, "loud")
             levels.push([loud, 0.4])
-            zone.file.refer(loud)
+            asInstanceOf(zone.file, PointerField).refer(loud)
             quiet.delete()
         })
         expect(beat() / added, "the repointed zone plays the other sample").toBeCloseTo(2.0, 2)
         await edit(() => {
-            zone.delete()
+            zone.box.delete()
             loud.delete()
         })
         beat()
@@ -228,7 +224,7 @@ describe("sampler", () => {
         expect(beat() / one, "without round robin both zones sound").toBeCloseTo(3.0, 2)
         await edit(() => {
             cycling.roundRobin.setValue(1)
-            second.group.refer(layered.zones)
+            asInstanceOf(second.group, PointerField).refer(asInstanceOf(layered.zones, Field))
         })
         expect(beat() / one, "in different groups they are no round robins of each other").toBeCloseTo(3.0, 2)
     }, 60000)
@@ -243,17 +239,17 @@ describe("sampler", () => {
         const {beat, edit} = await boot(source, [[file, 0.4]])
         const plain = beat()
         expect(plain).toBeGreaterThan(0.05)
-        let slot: SamplerModulationBox = undefined as never
-        await edit(() => slot = SamplerModulationBox.create(source, UUID.generate(), box => {
-            box.device.refer(sampler.modulations)
-            box.source.setValue(4)
-            box.target.setValue(3)
-            box.amount.setValue(1.0)
-        }))
+        let slot: SamplerBoxes.Modulation = undefined as never
+        await edit(() => {
+            slot = SamplerTestBoxes.modulation(source, sampler)
+            slot.source.setValue(4)
+            slot.target.setValue(3)
+            slot.amount.setValue(1.0)
+        })
         expect(beat() / plain, "velocity 0.5 at full amount: a quarter of the level").toBeCloseTo(0.25, 2)
         await edit(() => slot.amount.setValue(0.5))
         expect(beat() / plain).toBeCloseTo(0.75 * 0.75, 2)
-        await edit(() => slot.delete())
+        await edit(() => slot.box.delete())
         expect(beat() / plain, "the slot is gone").toBeCloseTo(1.0, 2)
     }, 60000)
 

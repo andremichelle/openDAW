@@ -17,32 +17,42 @@
 * `@opendaw/studio-adapters`
 * `@opendaw/studio-core`
 * `@opendaw/studio-core-wasm`
+* `@opendaw/stock-plugins`
 
-## WASM engine
+## Runtime files
 
-`@opendaw/studio-core-wasm` ships the Rust audio engine as prebuilt artifacts: the realtime worklet module
-(`dist/wasm-processor.js`), the offline render worker (`dist/wasm-offline-worker.js`) and the binaries
-(`dist/wasm/engine.wasm`, `dist/wasm/plugins/*.wasm`). Serve the package's `dist/` from your host (the page
-must be cross-origin isolated — COOP/COEP — for the SharedArrayBuffer the engine memory needs) and install
-it before booting:
+The SDK runs code that cannot be bundled into your app: the worker of `@opendaw/studio-core`, the audio engine of
+`@opendaw/studio-core-wasm` (a worklet, an offline worker and wasm binaries) and the stock devices of
+`@opendaw/stock-plugins` (their DSP modules, editors, workers and `catalogue.json`) and the Neural Amp Modeler's
+`nam.wasm`. Your app serves them under one
+folder, `/opendaw` by default, and installs them with one call before it creates or loads a project:
 
 ```ts
-import {WasmEngine} from "@opendaw/studio-core-wasm"
+import {SdkAssets} from "@opendaw/studio-sdk"
 
-WasmEngine.install({
-    processorUrl: "/opendaw-wasm/wasm-processor.js",
-    offlineWorkerUrl: "/opendaw-wasm/wasm-offline-worker.js",
-    wasmUrl: "/opendaw-wasm"
-})
-if (WasmEngine.isEnabled() && !await WasmEngine.ensureReady(audioContext)) {
-    console.warn("WASM engine unavailable — TypeScript engine active")
-}
+await SdkAssets.install() // or SdkAssets.install("/my/folder")
 ```
 
-With a bundler that resolves package assets (e.g. vite), the two module URLs can come straight from the
-package: `import wasmProcessorUrl from "@opendaw/studio-core-wasm/wasm-processor.js?url"`. The engine is
-enabled by default; `WasmEngine.setEnabled(false)` persists an opt-out to the TypeScript engine. Offline
-renders (mixdown, stems, freeze) follow automatically via `OfflineEngineRenderer`.
+The page must be cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: require-corp`), the engine needs a SharedArrayBuffer.
+
+Your build tool puts the files in place, always from the installed SDK version:
+
+* **Vite**: `import {openDAW} from "@opendaw/studio-sdk/vite"`, add `openDAW()` to `plugins`. It serves the files and
+  sets the headers in `vite` and `vite preview`, and writes them into the build.
+* **webpack 5**: `import {OpenDAWWebpackPlugin} from "@opendaw/studio-sdk/webpack"`, add `new OpenDAWWebpackPlugin()`
+  to `plugins`. It emits the files and sets the headers of `webpack serve`.
+* **Next.js** (webpack and Turbopack): `import {withOpenDAW} from "@opendaw/studio-sdk/next"`, export
+  `withOpenDAW(nextConfig)`. It copies the files into `public/opendaw` and adds the headers to every page.
+* **Any other tool**: `npx opendaw-sdk copy <folder>` (for example `public/opendaw` or `dist/opendaw`) as a step before
+  the build. It copies only when the SDK changed and never overwrites a folder it did not create.
+  Parcel also needs `"@parcel/resolver-default": {"packageExports": true}` in `package.json`, and zod 4 aliased to a
+  file that re-exports `node_modules/zod/v4/classic/external.js` as `z`.
+
+Pass the same folder to the wrapper (`openDAW({base: "/my/folder"})`) and to `SdkAssets.install`. A worker of your own
+that decodes projects installs the plugin catalogue too: send it `PluginCatalogue.json()` and call
+`PluginCatalogue.install(JSON.parse(json))` there, and for plugins installed from a file `PluginCatalogue.addedJson()`
+with `PluginCatalogue.installAdded(json)`. Add the copied folder (`public/opendaw`) to `.gitignore`.
 
 ## Latency calibration
 

@@ -1,1 +1,3 @@
-export const LKR = [0.625, 2, 0.625]
+import {DefaultFactory} from "@opendaw/plugin-ui"
+
+export const LKR = DefaultFactory.KnobRows

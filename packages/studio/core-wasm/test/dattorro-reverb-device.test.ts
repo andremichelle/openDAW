@@ -4,25 +4,26 @@
 // is covered by dsp::dattorro; this proves the end-to-end chain.)
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {DattorroReverbDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const dattorro = (wet: number, dry: number) =>
-    buildEffectProject(0.3, (source, unit) => DattorroReverbDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.3, (source, unit) => PluginDevices.createEffect(source, "DattorroReverbDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.preDelay.setValue(10.0)
-        box.bandwidth.setValue(0.9)
-        box.inputDiffusion1.setValue(0.75)
-        box.inputDiffusion2.setValue(0.625)
-        box.decay.setValue(0.6)
-        box.decayDiffusion1.setValue(0.7)
-        box.decayDiffusion2.setValue(0.5)
-        box.damping.setValue(0.1)
-        box.excursionRate.setValue(0.5)
-        box.excursionDepth.setValue(0.7)
-        box.wet.setValue(wet)
-        box.dry.setValue(dry)
+        DeviceFields.typed(box, "preDelay", Float32Field).setValue(10.0)
+        DeviceFields.typed(box, "bandwidth", Float32Field).setValue(0.9)
+        DeviceFields.typed(box, "inputDiffusion1", Float32Field).setValue(0.75)
+        DeviceFields.typed(box, "inputDiffusion2", Float32Field).setValue(0.625)
+        DeviceFields.typed(box, "decay", Float32Field).setValue(0.6)
+        DeviceFields.typed(box, "decayDiffusion1", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "decayDiffusion2", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "damping", Float32Field).setValue(0.1)
+        DeviceFields.typed(box, "excursionRate", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "excursionDepth", Float32Field).setValue(0.7)
+        DeviceFields.typed(box, "wet", Float32Field).setValue(wet)
+        DeviceFields.typed(box, "dry", Float32Field).setValue(dry)
     }))
 
 const maxDiff = (a: Float32Array, b: Float32Array): number => {
