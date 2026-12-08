@@ -65,6 +65,7 @@ export class BoxEditing implements Editing {
     readonly #graph: BoxGraph
     readonly #pending: Array<Modification> = []
     readonly #marked: Array<ReadonlyArray<Modification>> = []
+    readonly #openCheckpoints: Array<{ value: boolean }> = [] // the settled flags of open checkpoints, oldest first
     readonly #notifier: Notifier<void>
     readonly #outsideHistory: Predicate<Box>
 
@@ -106,6 +107,7 @@ export class BoxEditing implements Editing {
         assert(!this.#modifying, "Already modifying")
         Arrays.clear(this.#pending)
         Arrays.clear(this.#marked)
+        Arrays.clear(this.#openCheckpoints)
         this.#historyIndex = 0
         this.#savedHistoryIndex = 0
         this.#epoch++
@@ -126,6 +128,7 @@ export class BoxEditing implements Editing {
         const base = this.#historyIndex
         const baseLength = base > 0 ? this.#marked[base - 1].length : 0
         const settled = {value: false}
+        this.#openCheckpoints.push(settled)
         const extract = (): ReadonlyArray<Modification> => {
             const since: Array<Modification> = []
             if (base > 0) {
@@ -144,7 +147,8 @@ export class BoxEditing implements Editing {
         const settle = (): boolean => {
             if (settled.value || epoch !== this.#epoch) {return false}
             assert(!this.#modifying && !this.#inProcess, "Cannot settle a checkpoint while modifying")
-            settled.value = true
+            // a checkpoint taken after this one lies inside it, its edits roll back or commit with this one
+            this.#openCheckpoints.splice(this.#openCheckpoints.indexOf(settled)).forEach(entry => entry.value = true)
             return true
         }
         return {
