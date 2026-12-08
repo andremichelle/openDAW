@@ -5,6 +5,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {AtemHelp} from "./AtemHelp"
 import {AtemNames} from "./AtemNames"
 import {BoreDisplay} from "./BoreDisplay"
 
@@ -22,18 +23,22 @@ export default (context: PluginEditorContext): HTMLElement => {
     const place = ({u: column, v: row}: Cell) => `row-${row + 1} column-${column + 1}`
     const namesOf = (parameter: PluginEditorContext.Parameter<number>, count: int): ReadonlyArray<string> =>
         Arrays.create(index => parameter.stringMapping.x(index).value, count)
-    const dragControl = (path: string, cell: Cell, title: HTMLElement = <h3>{number(path).name}</h3>): HTMLElement => (
+    const explained = (path: string, control: HTMLElement): HTMLElement => {
+        lifecycle.own(ui.tooltip(control, () => AtemHelp.of(path, mouthpiece.getControlledValue())))
+        return control
+    }
+    const dragControl = (path: string, cell: Cell, title: HTMLElement = <h3>{number(path).name}</h3>): HTMLElement => explained(path, (
         <div className={`control ${place(cell)}`}>
             {title}
             {factory.parameterLabel(number(path))}
         </div>
-    )
-    const menuControl = (path: string, count: int, cell: Cell): HTMLElement => (
+    ))
+    const menuControl = (path: string, count: int, cell: Cell): HTMLElement => explained(path, (
         <div className={`control ${place(cell)}`}>
             <h3>{number(path).name}</h3>
             {factory.parameterLabel(number(path), {menu: namesOf(number(path), count)})}
         </div>
-    )
+    ))
     const section = (name: string, color: string, rows: [int, int], edge: string) => [
         <section className={`${edge} rows-${rows[0]}-${rows[1]} color-${color}`}/>,
         <h3 className={`rotated ${edge} rows-${rows[0]}-${rows[1]} color-${color}`}>{name}</h3>
@@ -49,7 +54,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         update => Terminable.many(mouthpiece.subscribe(update), bore.subscribe(update))), bore, {change: false})
     const stiffnessTitle: HTMLElement = <h3/>
     const stiffnessControl = dragControl("stiffness", {u: 1, v: 0}, stiffnessTitle)
-    const boreControl: HTMLElement = <div className={`control ${place({u: 0, v: 0})}`}><h3>{bore.name}</h3>{boreMenu}</div>
+    const boreControl = explained("bore", <div className={`control ${place({u: 0, v: 0})}`}><h3>{bore.name}</h3>{boreMenu}</div>)
     const taperControl = dragControl("position", {u: 1, v: 0})
     const partialControl = dragControl("harmonic", {u: 1, v: 2})
     const diameterControl = dragControl("diameter", {u: 0, v: 2})
