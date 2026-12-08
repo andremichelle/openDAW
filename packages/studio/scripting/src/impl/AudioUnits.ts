@@ -95,13 +95,13 @@ export abstract class AudioUnitFacade extends Facade<AudioUnitBox> implements Au
     get audioEffects(): ReadonlyArray<AnyAudioEffect> {return this.#audioChain.list()}
 
     addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        DeviceBoxes.guardMIDIEffect(key)
         return this.#midiChain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
             props, index) as unknown as MIDIEffects[K]
     }
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#audioChain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }
@@ -189,11 +189,11 @@ export class InstrumentAudioUnitImpl extends SendableAudioUnitFacade implements 
     set label(value: string) {this.instrument.label = Guard.string(value, "label")}
 
     setInstrument<N extends keyof Instruments>(key: N, props?: DeepPartial<Instruments[N]>): Instruments[N] {
-        Guard.oneOf(key, Object.keys(InstrumentFactories.Named), "key")
+        DeviceBoxes.guardInstrument(key)
         return this.context.edit(() => {
             const previous = this.instrumentBox
             const label = this.label
-            const trackType = InstrumentFactories.Named[key].trackType
+            const trackType = DeviceBoxes.instrumentFacts(key).trackType
             const previousKey = InstrumentFactories.keyOfBox(previous)
             const previousTrackType = isDefined(previousKey) ? InstrumentFactories.Named[previousKey].trackType : TrackType.Notes
             previous.delete()
@@ -304,10 +304,10 @@ export namespace AudioUnitImpls {
     }
 
     export const createInstrumentUnit = (context: Context, key: keyof Instruments, label: Optional<string>): InstrumentAudioUnitImpl => {
-        Guard.oneOf(key, Object.keys(InstrumentFactories.Named), "key")
+        DeviceBoxes.guardInstrument(key)
         return context.edit(() => {
             const {boxGraph, mandatoryBoxes: {rootBox}} = context.skeleton
-            const factory = InstrumentFactories.Named[key]
+            const factory = DeviceBoxes.instrumentFacts(key)
             const existingNames = ProjectQueries.existingInstrumentNames(rootBox)
             const audioUnitBox = AudioUnitFactory.create(context.skeleton, AudioUnitType.Instrument,
                 AudioUnitFactory.trackTypeToCapture(boxGraph, factory.trackType))

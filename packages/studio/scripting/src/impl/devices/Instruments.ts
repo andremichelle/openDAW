@@ -163,13 +163,13 @@ export class PlayfieldSlotImpl extends Facade<InstrumentCompositeCellBox> implem
     get audioEffects(): ReadonlyArray<AnyAudioEffect> {return this.#audioChain.list()}
 
     addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        DeviceBoxes.guardMIDIEffect(key)
         return this.#midiChain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
             props, index) as unknown as MIDIEffects[K]
     }
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#audioChain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }
@@ -283,13 +283,13 @@ export class PlayfieldPadImpl extends Facade<InstrumentCompositeCellBox> impleme
     get audioEffects(): ReadonlyArray<AnyAudioEffect> {return this.#audioChain.list()}
 
     addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        DeviceBoxes.guardMIDIEffect(key)
         return this.#midiChain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
             props, index) as unknown as MIDIEffects[K]
     }
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#audioChain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }
@@ -349,13 +349,13 @@ export class InstrumentCompositeLayerImpl extends Facade<InstrumentCompositeCell
     }
 
     addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        DeviceBoxes.guardMIDIEffect(key)
         return this.#midiChain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
             props, index) as unknown as MIDIEffects[K]
     }
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#audioChain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }

@@ -189,4 +189,38 @@ describe("a plugin from a file", () => {
         expect(Reflect.get(effect, "loud")).toBe(true)
         PluginScripts.uninstall("acme.gain:GainDeviceBox")
     })
+    it("is added by its key, an effect to a chain and an instrument as a unit", () => {
+        const schema = JSON.parse(readFileSync(path.resolve(__dirname, "../../../plugin-kit/template/schema.json"), "utf8")
+            .replaceAll("__ID__", "acme.level").replaceAll("__KEY__", "Level"))[0]
+        const voice = {
+            type: "box", tags: {type: "device", "device-type": "instrument", content: "notes"}, class: {
+                name: "acme.voice:VoiceDeviceBox", fields: {
+                    1: {type: "pointer", name: "host", pointerType: "InstrumentHost", mandatory: true},
+                    2: {type: "string", name: "label"}, 3: {type: "string", name: "icon"},
+                    4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
+                    10: {type: "int32", name: "voices", value: 4, constraints: {min: 1, max: 16}, unit: ""}
+                }
+            }
+        }
+        const facts = {version: "1.0.0", icon: "Waveform", description: "", manual: "", tags: []}
+        PluginCatalogue.installAdded(JSON.stringify([
+            {...facts, id: "acme.level", key: "Level", kind: "audio-effect", name: "Level", brief: "Level",
+                boxType: "acme.level:LevelDeviceBox", module: "acme_level.wasm", schema},
+            {...facts, id: "acme.voice", key: "Voice", kind: "instrument", name: "Voice", brief: "Voice",
+                boxType: "acme.voice:VoiceDeviceBox", module: "acme_voice.wasm", schema: voice}
+        ]))
+        const {project} = createFixture()
+        const unit = Reflect.apply(project.addInstrumentUnit, project, ["Voice", {label: "Lead"}])
+        expect(unit.instrument.key).toBe("Voice")
+        expect(unit.instrument.label).toBe("Lead")
+        expect(Reflect.get(unit.instrument, "voices")).toBe(4)
+        expect(unit.noteTracks.length).toBe(1)
+        const effect = Reflect.apply(unit.addAudioEffect, unit, ["Level"])
+        expect(effect.key).toBe("Level")
+        expect(effect.label).toBe("Level")
+        expect(typeof Reflect.get(effect, "gain")).toBe("number")
+        expect(project.instrumentUnits[0].audioEffects[0].key).toBe("Level")
+        expect(() => Reflect.apply(unit.addMIDIEffect, unit, ["Level"])).toThrow(/key/)
+        expect(() => Reflect.apply(project.addInstrumentUnit, project, ["Level"])).toThrow(/Voice/)
+    })
 })

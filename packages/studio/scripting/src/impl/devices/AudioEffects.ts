@@ -48,7 +48,6 @@ import {Facades} from "../Facades"
 import {ScriptSupport} from "./ScriptDevices"
 import {AudioFiles} from "../AudioFiles"
 import {AudioEffectBox, DeviceBoxes} from "./DeviceBoxes"
-import {Guard} from "../Guard"
 import {AudioUnitImpls} from "../AudioUnits"
 import {Sends} from "../Sends"
 import {FxBundlerMacros} from "./FxBundlerMacros"
@@ -159,7 +158,7 @@ export class AudioEffectCompositeEntryImpl extends Facade<AudioEffectCompositeCe
     get audioEffects(): ReadonlyArray<AnyAudioEffect> {return this.#chain.list()}
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#chain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }
@@ -260,7 +259,7 @@ export class AudioFxBundlerImpl extends AudioEffectFacade<AudioFxBundlerBox> imp
     get macros(): ReadonlyArray<FxBundlerMacro> {return FxBundlerMacros.list(this.context, this.box)}
 
     addAudioEffect<K extends keyof AudioEffects>(key: K, props?: DeepPartial<AudioEffects[K]>, index?: int): AudioEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.AudioEffectLabels), "key")
+        DeviceBoxes.guardAudioEffect(key)
         return this.#chain.add(at => DeviceBoxes.createAudioEffect(this.context.boxGraph, key, this.box.audioEffects, at),
             props, index) as unknown as AudioEffects[K]
     }

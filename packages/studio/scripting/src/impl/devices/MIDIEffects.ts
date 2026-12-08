@@ -7,7 +7,6 @@ import {
 } from "@opendaw/studio-boxes"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {asInstanceOf, bipolar, float, int, Nullable, panic, unitValue} from "@opendaw/lib-std"
-import {Guard} from "../Guard"
 import {
     AnyAudioUnit,
     AnyGroove,
@@ -78,7 +77,7 @@ export class MIDIFxBundlerImpl extends MIDIEffectFacade<MidiFxBundlerBox> implem
     get macros(): ReadonlyArray<FxBundlerMacro> {return FxBundlerMacros.list(this.context, this.box)}
 
     addMIDIEffect<K extends keyof MIDIEffects>(key: K, props?: DeepPartial<MIDIEffects[K]>, index?: int): MIDIEffects[K] {
-        Guard.oneOf(key, Object.keys(DeviceBoxes.MIDIEffectLabels), "key")
+        DeviceBoxes.guardMIDIEffect(key)
         return this.#chain.add(at => DeviceBoxes.createMIDIEffect(this.context.boxGraph, key, this.box.midiEffects, at),
             props, index) as unknown as MIDIEffects[K]
     }

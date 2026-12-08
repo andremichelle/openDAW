@@ -1,5 +1,5 @@
 import {Box, BoxGraph, EffectDeviceSchemaBox, Field, DeviceFields, Int32Field} from "@opendaw/lib-box"
-import {Arrays, int, isInstanceOf, Optional, panic, Unhandled, UUID} from "@opendaw/lib-std"
+import {Arrays, int, isInstanceOf, Option, Optional, panic, UUID} from "@opendaw/lib-std"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {
     AudioEffectCompositeBox,
@@ -14,8 +14,9 @@ import {
     WerkstattDeviceBox,
     RootBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories, PluginDevices} from "@opendaw/studio-adapters"
+import {InstrumentFactories, PluginCatalogue, PluginDevices, PluginManifest, TrackType} from "@opendaw/studio-adapters"
 import {AudioEffects, Instruments, MIDIEffects} from "../../Api"
+import {Guard} from "../Guard"
 
 export type MIDIEffectBox =
     | EffectDeviceSchemaBox
@@ -151,12 +152,46 @@ export namespace DeviceBoxes {
             "InstrumentCompositeBox"]
             .includes(boxName)
 
+    // a plugin from a file by its key, scripts reach its devices untyped
+    const addedOf = (key: string, kind: PluginManifest["kind"]): Option<PluginManifest> =>
+        Option.wrap(PluginCatalogue.added.find(manifest => manifest.key === key && manifest.kind === kind))
+
+    const addedKeys = (kind: PluginManifest["kind"]): ReadonlyArray<string> =>
+        PluginCatalogue.added.filter(manifest => manifest.kind === kind).map(({key}) => key)
+
+    export const guardMIDIEffect = (key: string): void => {
+        Guard.oneOf(key, [...Object.keys(MIDIEffectLabels), ...addedKeys("midi-effect")], "key")
+    }
+
+    export const guardAudioEffect = (key: string): void => {
+        Guard.oneOf(key, [...Object.keys(AudioEffectLabels), ...addedKeys("audio-effect")], "key")
+    }
+
+    export const guardInstrument = (key: string): void => {
+        Guard.oneOf(key, [...Object.keys(InstrumentFactories.Named), ...addedKeys("instrument")], "key")
+    }
+
+    export type InstrumentFacts = { readonly trackType: TrackType, readonly defaultName: string }
+
+    export const instrumentFacts = (key: keyof Instruments): InstrumentFacts => {
+        if (Object.hasOwn(InstrumentFactories.Named, key)) {
+            const {trackType, defaultName} = InstrumentFactories.Named[key]
+            return {trackType, defaultName}
+        }
+        const {schema, name} = addedOf(key, "instrument").unwrap(`Unknown instrument '${key}'`)
+        return {trackType: schema?.tags?.content === "audio" ? TrackType.Audio : TrackType.Notes, defaultName: name}
+    }
+
     export const createInstrument = (boxGraph: BoxGraph,
                                      key: keyof Instruments,
                                      host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
                                      label: string) => {
-        const factory = InstrumentFactories.Named[key]
-        return factory.create(boxGraph, host, label, factory.defaultIcon)
+        if (Object.hasOwn(InstrumentFactories.Named, key)) {
+            const factory = InstrumentFactories.Named[key]
+            return factory.create(boxGraph, host, label, factory.defaultIcon)
+        }
+        const {boxType, icon} = addedOf(key, "instrument").unwrap(`Unknown instrument '${key}'`)
+        return PluginDevices.createStockInstrument(boxGraph, boxType, host, label, icon, PluginDevices.projectTargets(boxGraph))
     }
 
     export const createMIDIEffect = (boxGraph: BoxGraph,
@@ -194,7 +229,10 @@ export namespace DeviceBoxes {
                     box.host.refer(host)
                 })
             default:
-                return Unhandled(key)
+                return addedOf(key, "midi-effect").match({
+                    none: () => panic(`Unknown midi-effect '${key}'`),
+                    some: ({boxType, name}) => PluginDevices.createStockEffect(boxGraph, boxType, host, index, name, PluginDevices.projectTargets(boxGraph))
+                })
         }
     }
 
@@ -292,7 +330,10 @@ export namespace DeviceBoxes {
                 return composite
             }
             default:
-                return Unhandled(key)
+                return addedOf(key, "audio-effect").match({
+                    none: () => panic(`Unknown audio-effect '${key}'`),
+                    some: ({boxType, name}) => PluginDevices.createStockEffect(boxGraph, boxType, host, index, name, PluginDevices.projectTargets(boxGraph))
+                })
         }
     }
 

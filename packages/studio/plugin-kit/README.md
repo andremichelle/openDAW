@@ -62,7 +62,9 @@ npm run build
    every field by its schema name without it, a script module adds more (`export default (context: PluginScriptContext,
    facade) => ...`, `context.bind`, `context.collect`, getters on `facade`), it must not bind a field the schema
    already shows. A script that uses a plugin from a file runs in a sandbox: no network, no storage of the studio.
-   Scripts reach the device as `unit.instrument` (or an effect) with `key` from plugin.json.
+   Scripts reach the device as `unit.instrument` (or an effect) with `key` from plugin.json and add one with
+   `project.addInstrumentUnit(key)`, `unit.addAudioEffect(key)` or `unit.addMIDIEffect(key)`. openDAW's script types
+   do not list plugins from a file, put `// @ts-expect-error` above such a call.
 
 ## Install
 
