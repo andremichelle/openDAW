@@ -44,7 +44,7 @@ export class OpenDAWWebpackPlugin {
         const {Compilation, sources: {RawSource}} = compiler.webpack
         compiler.hooks.thisCompilation.tap(name, compilation =>
             compilation.hooks.processAssets.tap({name, stage: Compilation.PROCESS_ASSETS_STAGE_ADDITIONAL}, () =>
-                SdkAssetFiles.list(compiler.context).forEach(({source, path}) =>
+                SdkAssetFiles.list().forEach(({source, path}) =>
                     compilation.emitAsset(`${this.#folder}/${path}`, new RawSource(readFileSync(source))))))
     }
 }

@@ -109,6 +109,8 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     readonly #jobs: JobBridges
     readonly #pendingResources: Set<Promise<unknown>> = new Set()
     readonly #pendingDevices: Set<Promise<unknown>> = new Set()
+    // a device type that failed is asked for again, its notice shows once
+    readonly #unavailable: Set<string> = new Set()
     readonly #link: LinkDevice
     readonly #fetchDevice: FetchDevice
 
@@ -707,7 +709,11 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
             sampleRate, error => this.#fail(error), this.#fetchSample)
         drainDeviceRequests(this.#engine, this.#memory, this.#fetchDevice, this.#link, this.#pendingDevices,
             error => this.#fail(error), () => this.#drainRequests(), message => this.#engineToClient.log(message),
-            (boxType, reason) => this.#engineToClient.notice({type: "device-unavailable", boxType, reason}))
+            (boxType, reason) => {
+                if (this.#unavailable.has(boxType)) {return}
+                this.#unavailable.add(boxType)
+                this.#engineToClient.notice({type: "device-unavailable", boxType, reason})
+            })
     }
 
     // Mirror the engine's broadcast table onto the LiveStreamBroadcaster whenever its generation moved (a

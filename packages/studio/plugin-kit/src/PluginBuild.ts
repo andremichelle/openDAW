@@ -45,14 +45,23 @@ export namespace PluginBuild {
         return value
     }
 
+    // a file of the plugin: a plain name in dist/ and in the archive, never a path
+    const fileName = (key: string, value: string, extension: "wasm" | "js"): string => {
+        if (!new RegExp(`^[a-z][a-z0-9_]*\\.${extension}$`).test(value)) {
+            throw new Error(`plugin.json: '${key}' must name a file like "my_file.${extension}"`)
+        }
+        return value
+    }
+
     export const manifestOf = (folder: string): Manifest => {
         const record: unknown = readJson(path.join(folder, "plugin.json"))
         if (typeof record !== "object" || record === null || Array.isArray(record)) {throw new Error("plugin.json must be an object")}
         const entries = Object.fromEntries(Object.entries(record))
         const optional = (key: string): string | undefined => {
             const value = entries[key]
-            if (value !== undefined && typeof value !== "string") {throw new Error(`plugin.json: '${key}' must be a string`)}
-            return value
+            if (value === undefined) {return undefined}
+            if (typeof value !== "string") {throw new Error(`plugin.json: '${key}' must be a string`)}
+            return fileName(key, value, "js")
         }
         const files = (key: string): ReadonlyArray<string> => {
             const value = entries[key]
@@ -62,10 +71,14 @@ export namespace PluginBuild {
             }
             return value
         }
+        const id = text(entries, "id")
+        if (!/^[a-z][a-z0-9._-]{0,127}$/.test(id)) {throw new Error(`plugin.json: '${id}' is no plugin id (a letter, then lower case, digits, '.', '_', '-')`)}
+        const version = text(entries, "version")
+        if (!/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(version)) {throw new Error(`plugin.json: version '${version}' must be major.minor.patch`)}
         return {
             workers: [...files("workers"), ...files("editorWorkers")],
-            id: text(entries, "id"), version: text(entries, "version"), boxType: text(entries, "boxType"),
-            module: text(entries, "module"), editor: optional("editor"), migrate: optional("migrate"),
+            id, version, boxType: text(entries, "boxType"),
+            module: fileName("module", text(entries, "module"), "wasm"), editor: optional("editor"), migrate: optional("migrate"),
             import: optional("import"), script: optional("script")
         }
     }

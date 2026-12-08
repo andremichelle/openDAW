@@ -9,7 +9,8 @@ export namespace SdkAssetFiles {
     // written first and completed last, a copy that broke off is still recognised as the SDK's folder
     const STAMP = ".opendaw-sdk"
 
-    const resolveFrom = (from: string, specifier: string): string => createRequire(join(from, "package.json")).resolve(specifier)
+    // from the SDK's own dependencies, an app that only depends on the SDK finds them under pnpm and Yarn too
+    const resolve = (specifier: string): string => createRequire(import.meta.url).resolve(specifier)
 
     const walk = (folder: string): Array<string> => readdirSync(folder).flatMap(name => {
         const path = join(folder, name)
@@ -19,14 +20,14 @@ export namespace SdkAssetFiles {
     const under = (folder: string, prefix: string): Array<File> =>
         walk(folder).map(source => ({source, path: `${prefix}/${relative(folder, source).split("\\").join("/")}`}))
 
-    // every file the app serves, `root` is the app's folder, its node_modules hold the SDK
-    export const list = (root: string): ReadonlyArray<File> => {
-        const workers = resolveFrom(root, "@opendaw/studio-core/workers-main.js")
+    // every file the app serves
+    export const list = (): ReadonlyArray<File> => {
+        const workers = resolve("@opendaw/studio-core/workers-main.js")
         const nam = createRequire(workers).resolve("@opendaw/nam-wasm/nam.wasm")
-        const processor = resolveFrom(root, "@opendaw/studio-core-wasm/wasm-processor.js")
+        const processor = resolve("@opendaw/studio-core-wasm/wasm-processor.js")
         const engine = dirname(processor)
         const jobWorker = createRequire(processor).resolve("@opendaw/lib-wasm-worker/worker.js")
-        const plugins = join(dirname(resolveFrom(root, "@opendaw/stock-plugins/package.json")), "dist", "plugins")
+        const plugins = join(dirname(resolve("@opendaw/stock-plugins/package.json")), "dist", "plugins")
         if (!existsSync(join(plugins, "catalogue.json"))) {throw new Error(`No stock plugins at ${plugins}`)}
         return [
             {source: workers, path: "workers-main.js"},
@@ -50,17 +51,17 @@ export namespace SdkAssetFiles {
         existsSync(join(file, "package.json")) ? file : packageFolder(dirname(file))
 
     // the versions of the packages the files come from, changes whenever the SDK is updated
-    export const version = (root: string): string => Entries.map(([name, entry]) => {
-        const {version} = JSON.parse(readFileSync(join(packageFolder(dirname(resolveFrom(root, entry))), "package.json"), "utf-8"))
+    export const version = (): string => Entries.map(([name, entry]) => {
+        const {version} = JSON.parse(readFileSync(join(packageFolder(dirname(resolve(entry))), "package.json"), "utf-8"))
         return `${name}@${version}`
     }).join(" ")
 
     // copies the files into `target`, only when the SDK changed since the last copy, returns whether it copied
-    export const copy = (root: string, target: string): boolean => {
+    export const copy = (target: string): boolean => {
         const stamp = join(target, STAMP)
-        const files = list(root)
+        const files = list()
         const bytes = files.reduce((sum, {source}) => sum + statSync(source).size, 0)
-        const current = `${version(root)} ${files.length} ${bytes}`
+        const current = `${version()} ${files.length} ${bytes}`
         if (existsSync(stamp) && readFileSync(stamp, "utf-8") === current) {return false}
         if (!existsSync(stamp) && existsSync(target) && readdirSync(target).length > 0) {
             throw new Error(`${target} is not empty and was not written by the openDAW SDK, choose another folder`)

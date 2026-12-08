@@ -14,6 +14,7 @@ import {
     Procedure,
     SyncStream,
     Terminable,
+    Terminator,
     TimeSpan,
     tryCatch,
     UUID
@@ -225,7 +226,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // an offline render starts the plugin workers it needs itself, its own instances
             const jobWorkers = new JobWorkers(variant.jobWorkerUrl ?? null,
                 (boxType, index) => variant.pluginWorkers?.[boxType]?.[index] ?? null)
-            const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs),
+            const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs, new Terminator()),
                 message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
                 createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs)

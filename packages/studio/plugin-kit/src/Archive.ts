@@ -7,8 +7,9 @@ export namespace Archive {
     const BLOCK = 512
 
     const ascii = (header: Uint8Array, offset: number, length: number, text: string): void => {
-        if (text.length > length) {throw new Error(`'${text}' exceeds ${length} bytes in a tar header`)}
-        header.set(new TextEncoder().encode(text), offset)
+        const bytes = new TextEncoder().encode(text)
+        if (bytes.length > length) {throw new Error(`'${text}' exceeds ${length} bytes in a tar header`)}
+        header.set(bytes, offset)
     }
 
     const octal = (value: number, length: number): string => `${value.toString(8).padStart(length - 1, "0")}\0`

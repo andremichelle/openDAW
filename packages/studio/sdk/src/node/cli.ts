@@ -9,5 +9,5 @@ if (command !== "copy" || folder === undefined) {
     process.exit(1)
 }
 const target = resolve(process.cwd(), folder)
-const copied = SdkAssetFiles.copy(process.cwd(), target)
+const copied = SdkAssetFiles.copy(target)
 console.log(copied ? `openDAW SDK files copied to ${target}` : `openDAW SDK files in ${target} are up to date`)
