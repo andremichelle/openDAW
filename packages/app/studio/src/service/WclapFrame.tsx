@@ -36,6 +36,8 @@ type FrameMessage =
     | { type: "wclap-wheel", deltaX: number, deltaY: number, deltaMode: number }
     // the page puts a file into one of the plugin's sample slots (opendaw.samples/1), or empties it (no file)
     | { type: "wclap-sample", key: number, file?: File }
+    // the plugin's page has loaded, the device preview waits for it (data-ready)
+    | { type: "wclap-loaded" }
 
 const isFrameMessage = (data: unknown): data is FrameMessage =>
     typeof data === "object" && data !== null && typeof Object(data).type === "string" && String(Object(data).type).startsWith("wclap-")
@@ -141,6 +143,8 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
                 RuntimeNotifier.notify({message: `Could not load ${message.file?.name ?? "the sample"}: ${reason}`, icon: "Warning"}))
         } else if (message.type === "wclap-wheel") {
             scroll(message.deltaX, message.deltaY, message.deltaMode)
+        } else if (message.type === "wclap-loaded") {
+            iframe.dataset.ready = "true"
         }
     }
     // a moved iframe reloads: the page gets a fresh gui session
@@ -155,6 +159,7 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
     }
     const connect = (port: MessagePort): void => {
         connection.terminate()
+        delete iframe.dataset.ready
         link.port = Option.wrap(port)
         connection.ownAll(
             Events.subscribe(port, "message", (event: MessageEvent) => {if (isFrameMessage(event.data)) {onFrameMessage(event.data)}}),
