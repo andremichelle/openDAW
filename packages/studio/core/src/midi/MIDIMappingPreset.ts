@@ -1,5 +1,6 @@
 import {int, isDefined, Option, tryCatch, unitValue} from "@opendaw/lib-std"
 import {Address} from "@opendaw/lib-box"
+import {MidiData} from "@opendaw/lib-midi"
 import {AutomatableParameterFieldAdapter, ParameterOwner} from "@opendaw/studio-adapters"
 import type {Project} from "../project"
 import {MIDITakeover} from "./MIDITakeover"
@@ -33,7 +34,7 @@ export namespace MIDIMappingPreset {
     }
 
     const StringKeys = ["address", "unit", "owner", "parameter", "deviceId", "filterDeviceId"] as const
-    const IntegerRanges: ReadonlyArray<readonly ["channel" | "controlId", int, int]> = [["channel", -1, 15], ["controlId", 0, 127]]
+    const IntegerRanges: ReadonlyArray<readonly ["channel" | "controlId", int, int]> = [["channel", -1, 15], ["controlId", 0, MidiData.ChannelPressureControlId]]
     const UnitKeys = ["min", "max"] as const
 
     const isEnumValue = (values: ReadonlyArray<unknown>, value: unknown): boolean =>
