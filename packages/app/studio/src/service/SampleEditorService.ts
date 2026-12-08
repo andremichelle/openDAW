@@ -264,7 +264,7 @@ export class SampleEditorService {
         const numberOfFrames = decoded.frames[0]?.length ?? 0
         const audio = AudioData.create(decoded.sampleRate, numberOfFrames, decoded.frames.length)
         decoded.frames.forEach((channel, index) => audio.frames[index].set(channel))
-        return audio
+        return AudioData.zeroNonFinite(audio)
     }
 
     #open(document: SampleDocument, fileBox: Option<AudioFileBox>): void {

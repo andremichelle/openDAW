@@ -157,4 +157,42 @@ describe("editing checkpoint", () => {
         checkpoint.rollback()
         expect(scene.graph.boxes().length).toBe(1)
     })
+
+    // live error 1397: an agent task began during a device audition, the audition rolled back first
+    it("settling a checkpoint settles the ones taken after it", (scene: Scene) => {
+        const audition = scene.editing.checkpoint()
+        create(scene, false)
+        const agent = scene.editing.checkpoint()
+        create(scene)
+        audition.rollback()
+        expect(scene.graph.boxes().length).toBe(0)
+        expect(() => agent.commit()).not.toThrow()
+        expect(scene.graph.boxes().length).toBe(0)
+        expect(scene.editing.canUndo()).false
+        create(scene)
+        expect(scene.editing.canUndo()).true
+    })
+
+    it("a committed outer checkpoint takes the edits of an inner one taken after it", (scene: Scene) => {
+        const outer = scene.editing.checkpoint()
+        create(scene)
+        const inner = scene.editing.checkpoint()
+        create(scene)
+        outer.commit()
+        inner.rollback()
+        expect(scene.graph.boxes().length).toBe(2)
+        expect(scene.editing.undo()).true
+        expect(scene.graph.boxes().length).toBe(0)
+    })
+
+    it("an inner checkpoint settled first leaves the outer one intact", (scene: Scene) => {
+        const outer = scene.editing.checkpoint()
+        create(scene)
+        const inner = scene.editing.checkpoint()
+        create(scene)
+        inner.rollback()
+        expect(scene.graph.boxes().length).toBe(1)
+        outer.rollback()
+        expect(scene.graph.boxes().length).toBe(0)
+    })
 })

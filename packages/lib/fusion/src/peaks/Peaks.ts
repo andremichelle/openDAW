@@ -59,6 +59,7 @@ export class SamplePeaks implements Peaks {
         }
         const numFrames = input.readInt()
         const numChannels = input.readInt()
+        assert(data.length === numChannels, `${numChannels} channels with data for ${data.length}`)
         return new SamplePeaks(stages, data, numFrames, numChannels)
     }
 

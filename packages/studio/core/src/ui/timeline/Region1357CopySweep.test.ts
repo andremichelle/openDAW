@@ -244,6 +244,9 @@ describe("an invalid track after a clip edit logs the layout before and after (1
         expect(attempt.status).toBe("failure")
         const labels = debug.mock.calls.map(([label]) => label)
         expect(labels).toContain("regions-duration")
+        const tempo = debug.mock.calls.find(([label]) => label === "regions-duration-tempo")?.[1]
+        expect(tempo).toMatchObject({bpm: project.timelineBox.bpm.getValue(), tempoEvents: 0})
+        expect(tempo?.secondsOfBar).toBeGreaterThan(0)
         expect(labels).toContain("regions-before")
         expect(labels).toContain("regions-before-track")
         project.terminate()
