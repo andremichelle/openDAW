@@ -10,6 +10,7 @@ export namespace SdkAssets {
         readonly workers: string
         readonly processor: string
         readonly offlineWorker: string
+        readonly jobWorker: string
         readonly wasm: string
         readonly plugins: string
         readonly nam: string
@@ -21,6 +22,7 @@ export namespace SdkAssets {
             workers: `${folder}/workers-main.js`,
             processor: `${folder}/engine/wasm-processor.js`,
             offlineWorker: `${folder}/engine/wasm-offline-worker.js`,
+            jobWorker: `${folder}/engine/wasm-job-worker.js`,
             wasm: `${folder}/engine`,
             plugins: `${folder}/plugins`,
             nam: `${folder}/nam.wasm`
@@ -32,10 +34,10 @@ export namespace SdkAssets {
     // installs everything served under `base` once, a second call with the same folder waits for the first
     export const install = (base: string = DefaultBase): Promise<void> => installed.current.match({
         none: () => {
-            const {workers, processor, offlineWorker, wasm, plugins, nam} = urls(base)
+            const {workers, processor, offlineWorker, jobWorker, wasm, plugins, nam} = urls(base)
             const promise = Workers.install(workers).then(() => {
                 NamWasm.install(nam)
-                WasmEngine.install({processorUrl: processor, offlineWorkerUrl: offlineWorker, wasmUrl: wasm})
+                WasmEngine.install({processorUrl: processor, offlineWorkerUrl: offlineWorker, wasmUrl: wasm, jobWorkerUrl: jobWorker})
                 return PluginPackages.serve(plugins)
             })
             installed.current = Option.wrap([urls(base).workers, promise])

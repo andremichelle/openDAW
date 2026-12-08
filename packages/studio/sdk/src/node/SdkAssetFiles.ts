@@ -23,7 +23,9 @@ export namespace SdkAssetFiles {
     export const list = (root: string): ReadonlyArray<File> => {
         const workers = resolveFrom(root, "@opendaw/studio-core/workers-main.js")
         const nam = createRequire(workers).resolve("@opendaw/nam-wasm/nam.wasm")
-        const engine = dirname(resolveFrom(root, "@opendaw/studio-core-wasm/wasm-processor.js"))
+        const processor = resolveFrom(root, "@opendaw/studio-core-wasm/wasm-processor.js")
+        const engine = dirname(processor)
+        const jobWorker = createRequire(processor).resolve("@opendaw/lib-wasm-worker/worker.js")
         const plugins = join(dirname(resolveFrom(root, "@opendaw/stock-plugins/package.json")), "dist", "plugins")
         if (!existsSync(join(plugins, "catalogue.json"))) {throw new Error(`No stock plugins at ${plugins}`)}
         return [
@@ -31,6 +33,7 @@ export namespace SdkAssetFiles {
             {source: nam, path: "nam.wasm"},
             {source: join(engine, "wasm-processor.js"), path: "engine/wasm-processor.js"},
             {source: join(engine, "wasm-offline-worker.js"), path: "engine/wasm-offline-worker.js"},
+            {source: jobWorker, path: "engine/wasm-job-worker.js"},
             ...under(join(engine, "wasm"), "engine/wasm"),
             ...under(plugins, "plugins")
         ]
