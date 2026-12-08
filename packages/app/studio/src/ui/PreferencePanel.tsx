@@ -91,7 +91,6 @@ export const PreferencePanel = <ROOT_SETTINGS, SETTINGS = ROOT_SETTINGS>(
                                 <Checkbox lifecycle={lifecycle}
                                           model={createModel()}
                                           appearance={{
-                                              color: Colors.black,
                                               activeColor: Colors.bright,
                                               cursor: "pointer"
                                           }}>

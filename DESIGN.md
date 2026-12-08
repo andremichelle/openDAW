@@ -36,6 +36,9 @@ first draft to a design ready for production. Every rule below came from a concr
 5. Controls that make no sense in the current state are disabled. When Chord Keys follows the project key, Root and
    Scale are disabled and show the followed key.
 6. A radio group with text options has no frame. The active option is coloured, the others stay plain text (Tuner).
+7. An unchecked checkbox without a frame shows its tick at 0.3 opacity, so it reads as off but still shows where to
+   click. A framed checkbox keeps its tick, the frame shows the state. The shared `ButtonCheckboxRadio` style does it
+   for every `Checkbox` with `IconSymbol.Checkbox`, never restyle it per dialog.
 
 ## 4. Displays
 
