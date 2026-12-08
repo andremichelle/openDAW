@@ -203,15 +203,15 @@ export namespace SamplerSoundfontExport {
             for (let index = 0; index < length; index++) {
                 view.setUint8(writer.position + index, index < text.length ? text.charCodeAt(index) & 0x7F : 0)
             }
-            writer.position +=length
+            writer.position += length
         }
         const u16 = (value: int): void => {
             view.setUint16(writer.position, value, true)
-            writer.position +=2
+            writer.position += 2
         }
         const u32 = (value: int): void => {
             view.setUint32(writer.position, value, true)
-            writer.position +=4
+            writer.position += 4
         }
         const chunk = (id: string, size: int): void => {
             ascii(id, 4)
@@ -235,24 +235,24 @@ export namespace SamplerSoundfontExport {
         chunk("smpl", sampleBytes)
         data.forEach(channel => {
             new Int16Array(buffer, writer.position, channel.length).set(channel)
-            writer.position +=(channel.length + Padding) * 2
+            writer.position += (channel.length + Padding) * 2
         })
         chunk("LIST", pdta)
         ascii("pdta", 4)
         chunk("phdr", 76)
         label(name)
-        writer.position +=18
+        writer.position += 18
         label("EOP")
         u16(0)
         u16(0)
         u16(1)
-        writer.position +=12
+        writer.position += 12
         chunk("pbag", 8)
         u32(0)
         u16(1)
         u16(0)
         chunk("pmod", 10)
-        writer.position +=10
+        writer.position += 10
         chunk("pgen", 8)
         u16(Instrument)
         u16(0)
@@ -268,7 +268,7 @@ export namespace SamplerSoundfontExport {
             u16(0)
         })
         chunk("imod", 10)
-        writer.position +=10
+        writer.position += 10
         chunk("igen", (generators.length + 1) * 4)
         generators.forEach(([type, amount]) => {
             u16(type)

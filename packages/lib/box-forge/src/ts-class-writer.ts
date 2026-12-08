@@ -20,7 +20,6 @@ import type {BoxForge} from "./forge"
 export const STD_LIBRARY = "@opendaw/lib-std" as const
 export const BOX_LIBRARY = "@opendaw/lib-box" as const
 
-
 export type ClassOptions = Readonly<{
     import_std_lib: string[]
     import_box_lib: string[]

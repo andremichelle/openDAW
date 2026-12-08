@@ -3,6 +3,7 @@ import {DefaultObservableValue, Lifecycle, StringComparator, Terminator} from "@
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
+import {PluginManifest} from "@opendaw/studio-adapters"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {Icon} from "@/ui/components/Icon"
@@ -15,7 +16,7 @@ type Construct = {
     lifecycle: Lifecycle
 }
 
-const KindLabels: Readonly<Record<string, string>> = {"instrument": "Instrument", "audio-effect": "Audio Effect", "midi-effect": "MIDI Effect"}
+const KindLabels: Readonly<Record<PluginManifest["kind"], string>> = {"instrument": "Instrument", "audio-effect": "Audio Effect", "midi-effect": "MIDI Effect"}
 
 // the openDAW plugins installed from a file, removed from their context menu
 export const PluginBrowser = ({lifecycle}: Construct) => {
@@ -32,7 +33,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
                 <span className="name">
                     <Icon symbol={icon}/>{name}
                 </span>
-                <span>{manifest.mapOr(({kind}) => KindLabels[kind] ?? kind, "-")}</span>
+                <span>{manifest.mapOr(({kind}) => KindLabels[kind], "-")}</span>
                 <span>{id}</span>
                 <span className="right">{manifest.mapOr(({version}) => version, "-")}</span>
             </div>
@@ -56,7 +57,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
         }
         replaceChildren(entries, ...kept
             .filter(({id, manifest}) => `${manifest.mapOr(({name}) => name, "")} ${id}`.toLowerCase().includes(query))
-            .toSorted((a, b) => StringComparator(a.id, b.id))
+            .toSorted((left, right) => StringComparator(left.id, right.id))
             .map(renderRow), install)
     }
     lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(render))
