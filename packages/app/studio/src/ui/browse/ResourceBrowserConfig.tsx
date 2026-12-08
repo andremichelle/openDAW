@@ -33,6 +33,7 @@ export type ResourceBrowserConfig<T> = {
     importGroups: Func<ReadonlyArray<ReadonlyArray<File>>, Promise<ReadonlyArray<ReadonlyArray<T>>>>
     estimateImport: Func<ReadonlyArray<File>, Promise<AssetService.ImportEstimate>>
     headers: ReadonlyArray<ResourceHeader>
+    filterAction?: Func<{ lifecycle: Lifecycle, service: StudioService }, HTMLElement>
     footer?: (props: { lifecycle: Lifecycle, service: StudioService }) => HTMLElement | null
     onReload?: Exec
     onTerminate?: Exec

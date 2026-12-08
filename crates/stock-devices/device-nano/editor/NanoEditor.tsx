@@ -46,7 +46,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             {fileNameLabel}
         </div>
     )
-    ui.sampleTarget(file, {drop: display, browse: dropHint, menu: waveform.element})
+    ui.sampleTarget(file, {drop: display, browse: dropHint, menu: display})
     const playbackContext: CanvasRenderingContext2D = asDefined(playbackCanvas.getContext("2d"))
     lifecycle.ownAll(
         project.subscribeAudioFile(file, state => {

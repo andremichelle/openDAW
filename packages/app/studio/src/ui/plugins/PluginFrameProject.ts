@@ -456,6 +456,8 @@ export class PluginFrameProject implements Terminable {
             switch (action) {
                 case "browse":
                     return void selector.browse()
+                case "record":
+                    return void selector.record().then(EmptyExec, console.warn)
                 case "remove":
                     return selector.replaceSample(Option.None)
                 case "drop":

@@ -103,12 +103,12 @@ export namespace FrameContext {
         const isBooleanParameter = (parameter: PluginEditorContext.Parameter<number> | PluginEditorContext.Parameter<boolean>)
             : parameter is PluginEditorContext.Parameter<boolean> => typeof parameter.getValue() === "boolean"
         const boxes = PluginBoxes.access(replica.graph, ownTypes)
-        // drop and browse load into the audio file pointer, its menu removes the sample before `entries`
+        // drop, browse and record load into the audio file pointer, its menu records and removes before `entries`
         const sampleTarget = (pointer: PluginEditorContext.Pointer, drop: HTMLElement, browse: Optional<HTMLElement>,
                               menu: Optional<HTMLElement>, entries: Provider<ReadonlyArray<PluginEditorContext.MenuEntry>>): void => {
             const field = pointerOf(pointer)
             const key = field.address.toString()
-            const target = (action: "drop" | "browse" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
+            const target = (action: "drop" | "browse" | "record" | "remove", files: ReadonlyArray<File>, shift: boolean): void =>
                 send({type: "sample-target", key, action, files, shift})
             lifecycle.own(drops.target(drop, drop, kind => kind === "sample" || kind === "file",
                 ({event, files}) => target("drop", files, event.shiftKey)))
@@ -116,6 +116,8 @@ export namespace FrameContext {
             if (isDefined(menu)) {
                 lifecycle.own(overlays.contextMenu(menu, () => ({
                     type: "entries", entries: [{
+                        label: "Record Sample...", action: () => target("record", [], false)
+                    }, {
                         label: "Remove Sample", selectable: field.nonEmpty(), action: () => target("remove", [], false)
                     }, ...entries()]
                 })))

@@ -412,6 +412,7 @@ export namespace PluginFrames {
         const admits = (message: FrameProtocol.FrameMessage): boolean => {
             if (isDefined(view) && (message.type === "dialog" || message.type === "window")) {return false}
             if (GESTURE_TYPES.has(message.type) && !gesture()) {return false}
+            if (message.type === "sample-target" && message.action === "record" && (view?.kind === "import" || !gesture())) {return false}
             if (MODAL_TYPES.has(message.type) && modals() > 0) {return false}
             return message.type !== "text-input" || state.inputs === 0
         }

@@ -9,7 +9,11 @@ import {SampleView} from "@/ui/browse/SampleView"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {HTMLSelection} from "@/ui/HTMLSelection"
 import {SampleSelection} from "@/ui/browse/SampleSelection"
-import {NumberInput} from "@opendaw/plugin-ui"
+import {Button, NumberInput} from "@opendaw/plugin-ui"
+import {IconSymbol} from "@opendaw/studio-enums"
+import {Icon} from "@/ui/components/Icon"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
+import {RecordingTake} from "@/ui/recording/RecordingTake"
 import {ResourceBrowser} from "@/ui/browse/ResourceBrowser"
 import {Sample} from "@opendaw/studio-adapters"
 import {SampleIndex, SampleIndexFolder} from "@/opendaw-api/SampleIndex"
@@ -86,6 +90,16 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         importSignal: "import-sample",
         importGroups: groups => service.sampleService.importGroups(groups),
         estimateImport: files => service.sampleService.estimateImport(files),
+        filterAction: ({lifecycle: actionLifecycle}) => (
+            <Button lifecycle={actionLifecycle}
+                    onClick={() => RecordSampleDialog.open(service).then(recorded => recorded.ifSome(() => {
+                        expandedKeys.add(LocalTree.path("", RecordingTake.FolderName))
+                        location.setValue(AssetLocation.Local)
+                    }), console.warn)}
+                    appearance={{framed: true, landscape: true, cursor: "pointer", tooltip: "Record a sample"}}>
+                <Icon symbol={IconSymbol.Microphone}/>
+            </Button>
+        ),
         footer: ({lifecycle: footerLifecycle}) => (
             <div className="footer">
                 <span className="license" title={LicenseNote}

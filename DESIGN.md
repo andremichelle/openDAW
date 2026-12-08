@@ -39,6 +39,18 @@ first draft to a design ready for production. Every rule below came from a concr
 7. An unchecked checkbox without a frame shows its tick at 0.3 opacity, so it reads as off but still shows where to
    click. A framed checkbox keeps its tick, the frame shows the state. The shared `ButtonCheckboxRadio` style does it
    for every `Checkbox` with `IconSymbol.Checkbox`, never restyle it per dialog.
+8. `DropDown` shrinks its text to 0.75em, which is too small anywhere outside a device body. In a dialog or a panel,
+   set its label to the font-size of the surrounding text (`font-size: 1em`), so the menu reads like the labels next
+   to it. Check this in the first draft, it is always missed.
+9. A frameless `Button` or `Checkbox` keeps the horizontal padding of its label (`0 0.25em`), so an icon at the start
+   of a row sits a few pixels right of the edge everything else lines up with. Remove the left padding of the first
+   control in a row (`padding-left: 0` on its label) and measure that its icon starts at the row edge. Two more
+   offsets hide there: a short text glyph (`−`) is centred in the label's minimum width, and an icon symbol can have
+   empty space inside its own drawing (the Record circle leaves 1.5 of 16 units, cancel it with a negative margin).
+   Measure the drawn shape, not the element box.
+   A row of small frameless buttons (−, +, Fit) drops the minimum width and padding of every button and is spaced
+   by the row's gap alone. Fixing only the first button makes its gap to the second one wider than the others.
+   Look at the whole row in the screenshot after every alignment change.
 
 ## 4. Displays
 

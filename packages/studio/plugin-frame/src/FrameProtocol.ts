@@ -298,7 +298,7 @@ export namespace FrameProtocol {
         | { readonly type: "sample-drop", readonly id: int, readonly files: ReadonlyArray<File> }
         // the studio's sample selection of the audio file pointer `key`
         | {
-        readonly type: "sample-target", readonly key: string, readonly action: "drop" | "browse" | "remove",
+        readonly type: "sample-target", readonly key: string, readonly action: "drop" | "browse" | "record" | "remove",
         readonly files: ReadonlyArray<File>, readonly shift: boolean
     }
         // a drag of the sample the pointer `key` refers to started in the frame

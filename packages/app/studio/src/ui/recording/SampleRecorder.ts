@@ -65,6 +65,8 @@ export class SampleRecorder implements Terminable {
     }
 
     get numberOfFrames(): int {return this.#chunks.length * RenderQuantum}
+    get output(): AudioNode {return this.#mixer}
+    get tracks(): ReadonlyArray<MediaStreamTrack> {return this.#stream.getAudioTracks()}
 
     record(): void {
         this.#chunks.length = 0
@@ -91,5 +93,6 @@ export class SampleRecorder implements Terminable {
             this.#worklet.disconnect()
         })
         this.#stream.getAudioTracks().forEach(track => track.stop())
+        AudioDevices.notifyStreamsChanged()
     }
 }

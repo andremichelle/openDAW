@@ -118,6 +118,7 @@ export const ResourceBrowser = <T, >({
                     }
                 ]} appearance={{framed: true, landscape: true}}/>
                 {searchInput}
+                {config.filterAction?.({lifecycle, service})}
             </div>
             <header>
                 {config.headers.map(header => (
