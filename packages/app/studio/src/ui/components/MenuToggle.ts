@@ -35,7 +35,7 @@ export namespace MenuToggle {
                 state.touchDown = event.pointerType === "touch"
                 // iOS focuses on the compat mousedown after release, blurring the menu away
                 if (state.touchDown) {return}
-                if (event.ctrlKey || !root.hasChildren) {return}
+                if (event.ctrlKey || !Events.isPrimaryButton(event) || !root.hasChildren) {return}
                 event.stopPropagation()
                 toggle()
             }),

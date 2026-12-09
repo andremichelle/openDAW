@@ -59,8 +59,9 @@ string open, a click above the nut switches the string between open and muted. T
 mouse wheel, move the five frets shown up to fret 24. The menu copies the chord track's current voicing into the
 shape or clears it. An empty shape strums the chord track.
 
-Automate the chord source on the Guitar's track to play your own progression: Shape 1 for two bars, Shape 2 for
-one, back to the chord track after that. Every change takes over at once.
+To play your own progression, right-click the chord source and choose Create Automation. A lane named Chord opens
+under the Guitar's track, its values are Chord Track and Shape 1 to 16. Draw the progression into it: Shape 1 for two
+bars, Shape 2 for one, back to Chord Track after that. Every change takes over at once.
 
 ---
 

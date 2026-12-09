@@ -94,6 +94,12 @@ describe("MenuButton closes its menu when the button leaves the document (live e
         expect(openMenus()).toBe(0)
         expect(frames.size).toBe(0)
     })
+    // a right-click belongs to the context menu of the control around it (Create Automation)
+    it("does not open on the secondary button", () => {
+        button.dispatchEvent(new MouseEvent("pointerdown", {bubbles: true, button: 2}))
+        expect(openMenus()).toBe(0)
+        expect(button.classList.contains("active")).toBe(false)
+    })
     it("can open again after the menu was closed by removal", () => {
         press()
         button.remove()
