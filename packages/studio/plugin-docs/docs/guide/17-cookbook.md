@@ -67,7 +67,8 @@ The DSP reads it with `abi::int_value` and the field's mapping.
 ```
 
 ```tsx
-factory.toggle(context.parameters.boolean("bypassLow"))
+factory.checkbox(context.parameters.boolean("bypassLow"), {icon: "Checkbox"},
+    {framed: false, color: "cream", title: "Bypass Low", rows: [0.625]})
 ```
 
 ### A plain text field the user edits
@@ -84,6 +85,29 @@ context.ui.floatingInput(element, label.getValue())
 
 The DSP broadcasts it, the editor draws it on a canvas. See [Host Services in the DSP](./08-host-services.md) for
 the DSP side and [The Editor](./10-editor.md) for `context.project.floats` and `factory.canvas`.
+
+### A tempo-synced LFO
+
+A phase taken from the song position, not counted up per sample, follows tempo changes and loop jumps by itself. The
+pulses of one cycle come from a stepped choice (960 pulses are a quarter note):
+
+```rust
+const CYCLE_PULSES: [f64; 5] = [1920.0, 960.0, 480.0, 240.0, 120.0]; // 1/2 to 1/32
+
+fn process_audio(state: &mut State, output: [&mut [f32]; 2], block: &Block) {
+    let cycle = CYCLE_PULSES[state.rate];
+    let step = dsp::ppqn::samples_to_pulses(1.0, block.bpm, state.sample_rate) / cycle;
+    let start = block.p0 / cycle;
+    for index in block.s0 as usize..block.s1 as usize {
+        let position = start + (index - block.s0 as usize) as f64 * step;
+        let phase = (position - math::floor(position)) as f32;
+        let level = 0.5 + 0.5 * math::cos(phase * math::TAU);
+        // ...
+    }
+}
+```
+
+The pulses keep advancing while the transport is stopped, so the LFO keeps moving then too.
 
 ## A third-party plugin from start to end
 

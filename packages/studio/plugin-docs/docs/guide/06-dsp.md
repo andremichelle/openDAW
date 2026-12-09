@@ -46,7 +46,9 @@ strip = true
 
 1. `abi` is the host API: the traits, the render templates and every function that asks the engine for something.
 2. `math` holds the value mappings (`math::value_mapping`), the harmony helpers (`math::harmony`) and small float
-   functions that work without `std` (`math::floor`, `math::sin`, `math::db_to_gain`).
+   functions that work without `std`, at the crate root: `floor`, `round`, `sqrt`, `pow`, `exp`, `tan` and
+   `mod_euclid` take `f64`, `sin`, `cos`, `fabs`, `lerp`, `db_to_gain` and `gain_to_db` take `f32`, and `PI` and
+   `TAU` are `f32`.
 3. `dsp` holds tested building blocks: filters (`dsp::svf`, `dsp::biquad`), envelopes (`dsp::adsr`), oscillators,
    ramps (`dsp::ramp`), reverbs, the pulse conversions (`dsp::ppqn`), `dsp::midi_to_hz_base` and more.
 

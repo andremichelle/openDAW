@@ -1,4 +1,4 @@
-import {cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs"
 import {execFileSync} from "node:child_process"
 import {tmpdir} from "node:os"
 import * as path from "node:path"
@@ -8,6 +8,7 @@ import {block, REPOSITORY, renderFormats, source} from "./formats"
 const SITE = path.resolve(REPOSITORY, "packages/studio/docs/plugins")
 const GUIDE = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide")
 const CRATES = ["abi", "dsp", "math"]
+const SKILL = path.resolve(REPOSITORY, "packages/studio/plugin-docs/skill/SKILL.md")
 const API_FILES = [
     "packages/studio/adapters/src/plugins/PluginEditorContext.ts",
     "packages/studio/plugin-ui/src/DefaultFactory.tsx",
@@ -98,7 +99,8 @@ const renderLlms = (): string => [
     "rustdoc at https://opendaw.studio/docs/plugins/rust/abi/index.html.",
     "",
     "## crate abi", "", block("rust", publicItems("crates/abi/src/lib.rs")), "",
-    ...["dsp", "math"].flatMap(crate => [`## crate ${crate}`, "", modules(crate), ""])
+    ...["dsp", "math"].flatMap(crate => [`## crate ${crate}`, "", block("rust", publicItems(`crates/${crate}/src/lib.rs`)), "",
+        modules(crate), ""])
 ].join("\n\n")
     .replace(/\]\(\.\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
     .replace(/\]\(\.\/guide\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
@@ -120,7 +122,31 @@ const nameColors = (): void => {
     })
 }
 
+const fail = (message: string): never => {throw new Error(message)}
+
+// the agent skill at .well-known/agent-skills/, where `npx skills add https://opendaw.studio/docs/plugins` looks
+const writeSkill = (llms: string): void => {
+    const folder = path.join(SITE, ".well-known", "agent-skills")
+    const cookbook = readdirSync(GUIDE).find(name => name.startsWith("17-")) ?? fail("no cookbook page")
+    const files: ReadonlyArray<[string, string]> = [
+        ["SKILL.md", readFileSync(SKILL, "utf8")],
+        ["references/plugins.md", llms],
+        ["references/cookbook.md", withoutFrontMatter(readFileSync(path.join(GUIDE, cookbook), "utf8"))]
+    ]
+    rmSync(folder, {recursive: true, force: true})
+    files.forEach(([name, text]) => {
+        mkdirSync(path.dirname(path.join(folder, "opendaw-plugin", name)), {recursive: true})
+        writeFileSync(path.join(folder, "opendaw-plugin", name), text)
+    })
+    const description = /^description: (.*)$/m.exec(files[0][1])?.[1] ?? fail("SKILL.md has no description")
+    writeFileSync(path.join(folder, "index.json"), JSON.stringify({
+        skills: [{name: "opendaw-plugin", description, files: files.map(([name]) => name)}]
+    }, null, 2))
+}
+
 nameColors()
 buildRustdoc()
-writeFileSync(path.join(SITE, "llms.txt"), renderLlms())
+const llms = renderLlms()
+writeFileSync(path.join(SITE, "llms.txt"), llms)
+writeSkill(llms)
 console.log(`plugin docs: ${SITE}`)

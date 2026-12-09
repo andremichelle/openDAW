@@ -9,11 +9,12 @@ order: 3
 ## Requirements
 
 1. Node 20 or newer.
-2. Rust nightly with the WebAssembly target and the standard library sources:
+2. Rust nightly with the standard library sources. The kit builds `core` for WebAssembly from them, so the DSP needs
+   no installed target:
    ```
    rustup toolchain install nightly --component rust-src
-   rustup target add wasm32-unknown-unknown --toolchain nightly
    ```
+   A plugin with [workers](./09-workers.md) also needs `rustup target add wasm32-unknown-unknown`.
 3. Optional: `wasm-opt` from binaryen (`brew install binaryen` on a Mac). It makes the DSP module smaller and faster.
    Without it the build warns and packs the module unoptimised.
 

@@ -39,6 +39,7 @@ component
   display: grid
   grid-template: repeat(3, 56px) / repeat(2, 56px)
   row-gap: 4px
+  align-items: start
 ```
 
 1. One knob takes one cell. A wider control spans columns (`grid-column: 1 / -1` spans all of them).
@@ -51,6 +52,13 @@ component
    enough for the longest choice.
 5. Every row has a fixed height. Nothing that changes while the device runs (a value, a note name, a highlighted
    step) moves the layout. Reserve the space instead of showing and hiding elements.
+6. A knob, a drop-down and a single switch take one cell. A radio group or a row of switches takes a whole row, all
+   columns. A control never spans rows, only a display does.
+7. Every cell aligns its content to its top (`align-items: start`), so the titles of a row sit on one line. A control
+   in a cell has its title above it: the knob titles itself, other controls go into `factory.column(title, ...)`.
+8. Leave no empty space at the bottom. A device that needs fewer rows than three has only those rows
+   (`repeat(2, 56px)`) and spreads the spare height as equal gaps above, between and below them
+   (`height: 100%` and `align-content: space-evenly`).
 
 ## Controls
 
@@ -58,7 +66,7 @@ component
 |---|---|---|
 | a continuous parameter | `factory.knob(parameter)`, titled with the parameter's name | Reverb |
 | a few named choices | `factory.radioGroup(target, choices, {framed: false})` in `factory.column(title, ...)` | Tuner |
-| many named choices | `factory.parameterDropDown(parameter, names)` | Chord Keys |
+| many named choices | `factory.parameterDropDown(parameter, names)` in `factory.column(title, ...)` | Chord Keys |
 | a switch | `factory.checkbox(parameter, {icon: "Checkbox"}, {framed: false, color: "cream", title, rows: [0.625]})` | Stereo Tool |
 | a parameter heavy device | `factory.parameterLabel(parameter)` under a 9 pixel title, in rows | Delay, Gate |
 
@@ -67,8 +75,30 @@ component
 2. An unchecked switch without a frame shows its tick at 0.3 opacity, so it reads as off and still shows where to
    click. The checkbox does that by itself, do not restyle it.
 3. A value with a few named choices is picked from a radio group or a menu. It is not a knob.
-4. Controls that make no sense in the current state are disabled, not hidden.
-5. Every control keeps the default cursor. No custom cursors, hover effects or transitions.
+4. A radio group puts its choices in one row. It never wraps or stacks, so it needs the width of all its labels side
+   by side. Two or three short names fit in a column of two cells (112 pixels). More choices, or longer names, go into
+   `parameterDropDown`.
+5. Two named alternatives (Sine and Square) are a radio group, of a `boolean` or `int32` field with `labels`, like Mono
+   and Poly of Nano. A switch is for on and off only.
+6. A drop-down has the size of the one in Chord Keys: its `button` gets `font-size: 12px`, so the frame is 18 pixels
+   high with 9 pixel text, and `width: 100%` of its cell. Scale the whole button, never only its text. In a column the
+   button stretches to the 32 pixel row of a knob, so give it `align-self: center`, which centres it on the knob next
+   to it.
+7. A single switch in a cell of a knob row has the Nano size, an 18 pixel box with a 13 pixel check, centred on the
+   knob like the drop-down. Give its checkbox `rows: [0.625, 2]` and style it:
+   ```sass
+   > div.swap [data-class="checkbox"]
+     align-self: center
+
+     > label
+       width: 18px
+       height: 18px
+       min-width: 0
+       font-size: 13px
+   ```
+   A row of switches below the knobs keeps `rows: [0.625]`, like Stereo Tool and Ping Pong.
+8. Controls that make no sense in the current state are disabled, not hidden.
+9. Every control keeps the default cursor. No custom cursors, hover effects or transitions.
 
 ## Displays
 
@@ -131,6 +161,7 @@ component
   display: grid
   grid-template: repeat(3, 56px) / repeat(2, 56px)
   row-gap: 4px
+  align-items: start
 
   > div.time
     grid-column: 1 / -1
@@ -145,8 +176,52 @@ component
     padding: 8px 12px
 ```
 
+A smaller device needs fewer rows. Tremolo has a depth, a rate of five note lengths and a shape of two names. Depth
+is a knob and Rate a drop-down, each in one cell of the first row. Shape is a radio group, so it takes the whole
+second row. The two rows spread evenly over the height of the body:
+
+```tsx
+export default (context: PluginEditorContext): HTMLElement => {
+    const factory = DefaultFactory.of(context)
+    const {parameters} = context
+    return (
+        <div className={className}>
+            <div className="depth">{factory.knob(parameters.number("depth"))}</div>
+            <div className="rate">
+                {factory.column("Rate", factory.parameterDropDown(parameters.number("rate"), ["1/2", "1/4", "1/8", "1/16", "1/32"]))}
+            </div>
+            <div className="shape">
+                {factory.column("Shape", factory.radioGroup(parameters.number("shape"),
+                    [{value: 0, label: "Sine"}, {value: 1, label: "Square"}], {framed: false, className: "choices"}))}
+            </div>
+        </div>
+    )
+}
+```
+
+```sass
+component
+  display: grid
+  grid-template: repeat(2, 56px) / repeat(2, 56px)
+  height: 100%
+  align-content: space-evenly
+  align-items: start
+
+  > div.shape
+    grid-column: 1 / -1
+
+  .choices
+    font-size: 10px
+
+  > div.rate button
+    align-self: center
+    width: 100%
+    font-size: 12px
+```
+
 ## Before you publish
 
 1. Put the device next to a stock device of the same kind and compare: title sizes, colours, spacing.
 2. Check every state: each choice selected, the switch on and off, the display idle and busy. Nothing moves.
-3. Look for empty space. A blank cell or a gap at the bottom means the grid has the wrong number of columns or rows.
+3. Look for empty space. A blank cell between controls means the grid has the wrong number of columns. A gap at the
+   bottom means the rows are not spread over the height.

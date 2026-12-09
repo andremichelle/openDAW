@@ -28,3 +28,10 @@ The [Rust reference](/rust/abi/index.html) lists every function the host offers 
 `abi`, `dsp` and `math`.
 
 For AI agents the whole guide and the formats are one file: [llms.txt](/llms.txt).
+
+An AI agent that supports skills (Claude Code, Codex, Cursor and others) installs the openDAW plugin skill with one
+line, then builds a plugin from a description:
+
+```
+npx skills add https://opendaw.studio/docs/plugins -g
+```
