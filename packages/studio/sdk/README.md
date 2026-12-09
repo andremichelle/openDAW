@@ -2,7 +2,7 @@
 
 `npm install @opendaw/studio-sdk`
 
-Coming from 0.0.192 or earlier: the stock devices are plugins now, [MIGRATION.md](./MIGRATION.md) lists what changed.
+Coming from 0.0.192 or earlier: since 0.1.0 the stock devices are plugins, [MIGRATION.md](./MIGRATION.md) lists what changed.
 
 * `@opendaw/lib-std`
 * `@opendaw/lib-dom`
