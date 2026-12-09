@@ -66,6 +66,6 @@ export type PresetMeta =
     | AudioEffectChainPresetMeta
     | MidiEffectChainPresetMeta
 
-export type PresetSource = "stock" | "user"
+export type PresetSource = "stock" | "user" | "community"
 
 export type PresetEntry = PresetMeta & { source: PresetSource }

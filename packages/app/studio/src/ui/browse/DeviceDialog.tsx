@@ -34,6 +34,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
 import {Runtime} from "@opendaw/lib-runtime"
 
@@ -65,8 +66,13 @@ const filter = {
     showPresets: new DefaultObservableValue(true),
     showScripts: new DefaultObservableValue(true),
     showWclaps: new DefaultObservableValue(true),
-    showSoundfonts: new DefaultObservableValue(true)
+    showSoundfonts: new DefaultObservableValue(true),
+    // the community's presets: offered and on while the studio is connected, hidden and off otherwise (as the sample
+    // browser's Community location)
+    showCommunity: new DefaultObservableValue(CommunityConnection.current.nonEmpty())
 }
+// whether the studio was connected when the community filter was last set: a new connection turns it on once
+let communityConnected = CommunityConnection.current.nonEmpty()
 
 const colorOf: Record<PresetCategoryKey, Color> = {
     "instrument": Colors.green, "audio-effect": Colors.blue, "midi-effect": Colors.orange
@@ -106,7 +112,7 @@ const bundleOf: Record<DeviceBundle, { icon: IconSymbol, text: string }> = {
 
 const badgeOf: Record<DeviceEntryKind, Nullable<IconSymbol>> = {
     "device": IconSymbol.OpenDAW, "user-preset": IconSymbol.UserFolder, "stock-preset": IconSymbol.CloudFolder,
-    "script": IconSymbol.Code, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
+    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
 }
 
 const isVisible = (entry: DeviceEntry): boolean => {
@@ -117,6 +123,8 @@ const isVisible = (entry: DeviceEntry): boolean => {
             return filter.showPresets.getValue() && filter.showUser.getValue()
         case "stock-preset":
             return filter.showPresets.getValue() && filter.showStock.getValue()
+        case "community-preset":
+            return filter.showPresets.getValue() && filter.showCommunity.getValue() && CommunityConnection.current.nonEmpty()
         case "script":
             return filter.showScripts.getValue() && filter.showStock.getValue()
         case "wclap":
@@ -273,7 +281,10 @@ export namespace DeviceDialog {
                 {label: "Duplicate", run: () => presets.duplicatePreset(preset)},
                 {label: "Delete", run: () => presets.deletePreset(preset)},
                 {label: "Save to Disk…", run: () => presets.savePresetToDisk(preset)},
-                {label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)}
+                // connected: the community takes presets straight from the studio; else the commons route via GitHub
+                ...(CommunityConnection.current.nonEmpty()
+                    ? [{label: "Share on the community…", run: () => presets.sharePresetOnCommunity(preset)}]
+                    : [{label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)}])
             ]
         }
         const presetActions = (preset: PresetEntry): HTMLElement => {
@@ -451,11 +462,19 @@ export namespace DeviceDialog {
             event.preventDefault()
             event.stopPropagation()
         }
+        // shown only while connected (display: contents keeps it one of the toggles' row)
+        const communityToggle: HTMLElement = (
+            <span style={{display: "none"}}>
+                {toggle(filter.showCommunity, "Show presets shared on the openDAW community", IconSymbol.CommunityFolder)}
+            </span>
+        )
         const content: HTMLElement = (
             <div className={className} style={{"--color": color.toString()}}>
                 <div className="filter-bar">
                     <div className="toggles">
                         {toggle(filter.showStock, "Show what comes from the openDAW cloud", IconSymbol.CloudFolder)}
+                        {/* the sample browser's order: cloud, community, this device */}
+                        {communityToggle}
                         {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
                         <div className="separator"/>
                         {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
@@ -513,10 +532,23 @@ export namespace DeviceDialog {
             filter.showScripts.subscribe(render),
             filter.showWclaps.subscribe(render),
             filter.showSoundfonts.subscribe(render),
+            filter.showCommunity.subscribe(render),
+            CommunityConnection.current.catchupAndSubscribe(connection => {
+                const connected = connection.nonEmpty()
+                if (connected !== communityConnected) {
+                    communityConnected = connected
+                    filter.showCommunity.setValue(connected)
+                }
+                if (!connected && filter.showCommunity.getValue()) {filter.showCommunity.setValue(false)}
+                communityToggle.style.display = connected ? "contents" : "none"
+                render()
+                renderCard()
+            }),
             ...Object.values(filter).map(model => model.subscribe(renderTags)),
             sources.subscribe(render),
             service.presets.userIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.cloudIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
+            service.presets.communityIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             selected.subscribe(() => {
                 markSelection()
                 renderCard()
@@ -539,6 +571,8 @@ export namespace DeviceDialog {
         render()
         renderTags()
         renderCard()
+        // the community's newest presets while connected (asked again at most once a minute)
+        service.presets.refreshCommunity()
         Promise.all([
             service.presets.cloudReady,
             CommunityAPI.get().scripts().then(index => index.scripts, (reason: unknown) => {

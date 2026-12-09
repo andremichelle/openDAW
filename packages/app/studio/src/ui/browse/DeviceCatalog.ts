@@ -25,7 +25,7 @@ export interface DeviceCandidate {
     settle(service: StudioService): Promise<void>
 }
 
-export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "script" | "wclap" | "soundfont"
+export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "wclap" | "soundfont"
 
 export type DeviceFact = { readonly label: string, readonly value: string }
 
@@ -100,7 +100,7 @@ export namespace DeviceCatalog {
     }
 
     export const rankOf: Readonly<Record<DeviceEntryKind, int>> = {
-        "device": 0, "user-preset": 1, "stock-preset": 2, "script": 3, "wclap": 4, "soundfont": 5
+        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "script": 4, "wclap": 5, "soundfont": 6
     }
 
     export const compare = (left: DeviceEntry, right: DeviceEntry): int => {
@@ -177,11 +177,13 @@ export namespace DeviceCatalog {
         readonly apply: (project: Project, slot: DeviceSlot, bytes: ArrayBuffer, keepTimeline: boolean) => boolean
     }
 
+    const SourceCaption: Record<PresetEntry["source"], string> = {user: "User", stock: "Stock", community: "Community"}
+
     const presetEntryWith = (slot: DeviceSlot, entry: PresetEntry, look: PresetLook): DeviceEntry => {
         const user = entry.source === "user"
         return {
-            key: `preset:${entry.source}:${entry.uuid}`, kind: user ? "user-preset" : "stock-preset", local: user,
-            name: entry.name, brief: entry.description, caption: `${user ? "User" : "Stock"} ${look.caption}`,
+            key: `preset:${entry.source}:${entry.uuid}`, kind: `${entry.source}-preset`, local: user,
+            name: entry.name, brief: entry.description, caption: `${SourceCaption[entry.source]} ${look.caption}`,
             description: entry.description, icon: look.icon, iconUrl: look.iconUrl, deviceKey: look.deviceKey,
             facts: [...downloadFacts(entry), ...creditFacts(entry), ...look.facts, ...folderFacts(entry)], tags: [...(entry.tags ?? []), ...look.tags],
             preset: Option.wrap(entry), bundle: look.bundle, download: presetDownload(entry),

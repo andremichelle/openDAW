@@ -38,7 +38,7 @@ export namespace SpotlightCreateEntries {
         })
         const presets = service.presets.presets().flatMap((entry: PresetEntry): ReadonlyArray<Owned> => {
             const group = entry.source === "user" ? Group.UserPreset : Group.StockPreset
-            const source = entry.source === "user" ? "User" : "Stock"
+            const source = entry.source === "user" ? "User" : entry.source === "community" ? "Community" : "Stock"
             switch (entry.category) {
                 case "instrument":
                 case "audio-unit": {
