@@ -8,7 +8,7 @@ if (localStorage.getItem("opendaw-suppress-unload-guard") !== null) {
 import {App} from "@/ui/App.tsx"
 import {EmptyExec, Errors, isDefined, isInstanceOf, panic, Progress, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
-import {PluginCatalogue, SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginResolver, SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {PluginEditorModules} from "@/ui/plugins/PluginEditorModules"
 import {installCursors} from "@/ui/Cursors.ts"
@@ -43,7 +43,9 @@ import {ReportNames} from "@/errors/ReportNames"
 import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
-import {NamWasm, PluginLoader, PluginPackages, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage} from "@opendaw/studio-core"
+import {
+    NamWasm, PluginLoader, PluginPackages, PluginTravel, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage
+} from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
@@ -131,6 +133,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         return
     }
     await PluginInstalls.restore()
+    PluginResolver.install(PluginTravel.load)
     // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
     PluginLoader.addStep(({manifest: {id, editor}, url}) => isDefined(editor)
         && !StudioPreferences.settings.debug["plugin-editors-in-frames"] && PluginCatalogue.stock.some(stock => stock.id === id)

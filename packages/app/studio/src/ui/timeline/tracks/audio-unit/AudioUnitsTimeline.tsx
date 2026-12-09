@@ -1,5 +1,7 @@
 import css from "./AudioUnitsTimeline.sass?inline"
-import {asInstanceOf, DefaultObservableValue, int, isInstanceOf, isNotNull, Lifecycle, Option, UUID} from "@opendaw/lib-std"
+import {
+    asInstanceOf, DefaultObservableValue, Errors, int, isInstanceOf, isNotNull, Lifecycle, Option, RuntimeNotifier, UUID
+} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Scroller} from "@/ui/components/Scroller.tsx"
@@ -39,6 +41,12 @@ const className = Html.adoptStyleSheet(css, "AudioUnitsTimeline")
 type Construct = {
     lifecycle: Lifecycle
     service: StudioService
+}
+
+const presetFailed = (reason: unknown): void => {
+    if (Errors.isAbort(reason)) {return}
+    console.warn(reason)
+    RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
 }
 
 export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
@@ -152,10 +160,10 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
                 } else if (dragData.type === "preset") {
                     if (dragData.category === "audio-unit") {
                         PresetApplication.createNewAudioUnitFromRack(service, dragData.uuid, dragData.source, api.insertionBefore(anchor))
-                            .catch(console.warn)
+                            .catch(presetFailed)
                     } else if (isNotNull(dragData.device)) {
                         PresetApplication.createNewAudioUnitFromInstrument(
-                            service, dragData.uuid, dragData.device, dragData.source, api.insertionBefore(anchor)).catch(console.warn)
+                            service, dragData.uuid, dragData.device, dragData.source, api.insertionBefore(anchor)).catch(presetFailed)
                     }
                 } else if (dragData.type === "soundfont") {
                     SoundfontImport.run(service, dragData.soundfont, Option.None, (project, factory) => asInstanceOf(project.api

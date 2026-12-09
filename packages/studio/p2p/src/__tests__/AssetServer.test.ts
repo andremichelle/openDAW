@@ -331,3 +331,61 @@ describe("AssetServer WebCLAP bundles", () => {
         server.terminate()
     })
 })
+
+describe("AssetServer plugins (plans/project-plugins-travel.md)", () => {
+    beforeEach(() => {lastIncomingChannel = null})
+    afterEach(() => {vi.restoreAllMocks()})
+
+    const plugin = new Uint8Array(65_536 + 5).map((_, index) => index * 3)
+
+    const inventoryAfter = async (reader: AssetReader, uuid: string): Promise<unknown> => {
+        const socket = createMockSocket()
+        const server = new AssetServer(new AssetSignaling(socket, "assets:room"), "peer-local", reader)
+        socket.simulateMessage(publishEnvelope("assets:room", {
+            type: "asset-request", peerId: "peer-remote", assets: [{uuid, assetType: "plugin"}]
+        }))
+        for (let tick = 0; tick < 20; tick++) {await Promise.resolve()}
+        server.terminate()
+        return socket.sent.map(text => JSON.parse(text).data).find(message => message?.type === "asset-inventory")
+    }
+
+    it("answers an asset-request for a plugin it holds", async () => {
+        const uuid = UUID.toString(UUID.generate())
+        const reader: AssetReader = {
+            ...createMockAssetReader(0), hasSoundfont: async () => false,
+            hasPlugin: async (asked: UUID.Bytes) => UUID.toString(asked) === uuid, readPlugin: async () => plugin.slice().buffer
+        }
+        expect(await inventoryAfter(reader, uuid)).toEqual({type: "asset-inventory", peerId: "peer-local", targetPeerId: "peer-remote", have: [uuid]})
+    })
+
+    it("holds no plugin when its reader serves none", async () => {
+        const reader: AssetReader = {...createMockAssetReader(0), hasSoundfont: async () => false}
+        expect(await inventoryAfter(reader, UUID.toString(UUID.generate()))).toBeUndefined()
+    })
+
+    it("transfers the plugin file as raw bytes", async () => {
+        const uuid = UUID.generate()
+        const sent: Array<ArrayBuffer> = []
+        const {promise: completed, resolve: complete} = Promise.withResolvers<void>()
+        vi.spyOn(AssetPeerConnection.prototype, "sendWithBackpressure")
+            .mockImplementation(async (_channel, buffer: ArrayBuffer) => {
+                sent.push(buffer)
+                if (ChunkProtocol.decode(buffer).msgType === ChunkProtocol.MsgType.TransferComplete) {complete()}
+                return true
+            })
+        const socket = createMockSocket()
+        const reader: AssetReader = {
+            ...createMockAssetReader(0), hasSoundfont: async () => false,
+            hasPlugin: async () => true, readPlugin: async () => plugin.slice().buffer
+        }
+        const server = new AssetServer(new AssetSignaling(socket, "assets:room"), "peer-local", reader)
+        const channel = await openConnection(socket, "peer-remote", "peer-local")
+        channel.onmessage!({data: JSON.stringify({type: "transfer-request", uuid: UUID.toString(uuid), assetType: "plugin"})})
+        await completed
+        const chunks = sent.map(buffer => ChunkProtocol.decode(buffer))
+            .filter(frame => frame.msgType === ChunkProtocol.MsgType.ChunkData)
+            .map(frame => frame.payload)
+        expect(new Uint8Array(ChunkProtocol.reassemble(chunks))).toStrictEqual(plugin)
+        server.terminate()
+    })
+})

@@ -19,6 +19,7 @@ import {CloudBackupProjects} from "./CloudBackupProjects"
 import {CloudBackupTemplates} from "./CloudBackupTemplates"
 import {CloudBackupSoundfonts} from "./CloudBackupSoundfonts"
 import {CloudBackupWclaps} from "./CloudBackupWclaps"
+import {CloudBackupPlugins} from "./CloudBackupPlugins"
 import {CloudBackupPresets} from "./CloudBackupPresets"
 import {CloudBackupScripts} from "./CloudBackupScripts"
 import {ProjectSignals} from "../project"
@@ -98,8 +99,8 @@ export namespace CloudBackup {
             if (signal.aborted) {throw Errors.AbortError}
             notification.message = text
         }
-        const [progressSamples, progressProjects, progressTemplates, progressSoundfonts, progressPresets, progressScripts, progressWclaps] =
-            Progress.split(progress => progressValue.setValue(progress), 7)
+        const [progressSamples, progressProjects, progressTemplates, progressSoundfonts, progressPresets, progressScripts, progressWclaps, progressPlugins] =
+            Progress.split(progress => progressValue.setValue(progress), 8)
         const lockPath = "lock.json"
         type Lock = { id: string, created: string }
         let canReleaseLock = false
@@ -140,6 +141,7 @@ export namespace CloudBackup {
             await untilAborted(CloudBackupPresets.start(cloudHandler, progressPresets, log))
             await untilAborted(CloudBackupScripts.start(cloudHandler, progressScripts, log))
             await untilAborted(CloudBackupWclaps.start(cloudHandler, progressWclaps, log))
+            await untilAborted(CloudBackupPlugins.start(cloudHandler, progressPlugins, log))
         } finally {
             if (canReleaseLock) {
                 await cloudHandler.delete(lockPath)

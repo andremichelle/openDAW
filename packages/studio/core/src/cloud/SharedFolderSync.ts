@@ -7,6 +7,8 @@ import {Project, ProjectEnv, ProjectMeta, ProjectPaths, ProjectProfile} from "..
 import {Workers} from "../Workers"
 import {SampleStorage} from "../samples"
 import {SoundfontStorage} from "../soundfont"
+import {PluginTravel} from "../plugins/PluginTravel"
+import {WclapBoxes, WclapStorage} from "../wclap"
 
 // Reads/writes projects to a shared folder with deduplicated assets. Everything lives under a single
 // `openDAW/` root, so the rest of the user's Nextcloud account stays clean for other apps. Layout:
@@ -14,6 +16,8 @@ import {SoundfontStorage} from "../soundfont"
 //   openDAW/projects/<uuid>/{project.od,meta.json, image.bin}
 //   openDAW/assets/samples/<uuid>/{audio.wav,peaks.bin, meta.json} shared, uploaded once
 //   openDAW/assets/soundfonts/<uuid>/{soundfont.sf2,meta.json} shared, uploaded once
+//   openDAW/assets/plugins/<id>/plugin.odplug the .odplug plugins a project uses, written with every save
+//   openDAW/assets/wclaps/<sha256>/bundle.tar.gz locally imported WebCLAP bundles, uploaded once
 export namespace SharedFolderSync {
     export type CatalogMeta = Pick<ProjectMeta, "name" | "modified" | "created" | "tags" | "description">
     // A project entry carries its metadata plus the UUIDs of every asset it references. The reference
@@ -22,6 +26,9 @@ export namespace SharedFolderSync {
         meta: CatalogMeta
         samples: ReadonlyArray<UUID.String>
         soundfonts: ReadonlyArray<UUID.String>
+        // absent in catalogs written before plugins and WebCLAPs travelled
+        plugins?: ReadonlyArray<string>
+        wclaps?: ReadonlyArray<string>
     }
     export type Catalog = { version: number, projects: Record<UUID.String, CatalogEntry> }
     export type Listing = { uuid: UUID.Bytes, entry: CatalogEntry }
@@ -36,6 +43,9 @@ export namespace SharedFolderSync {
     const IndexPath = `${Root}/${IndexName}`
     const SamplesFolder = `${Root}/assets/samples`
     const SoundfontsFolder = `${Root}/assets/soundfonts`
+    const PluginsFolder = `${Root}/assets/plugins`
+    const WclapsFolder = `${Root}/assets/wclaps`
+    const PluginFileName = "plugin.odplug"
     const ReadmeName = "README.txt"
     const ReadmePath = `${Root}/${ReadmeName}`
     const ReadmeText =
@@ -49,6 +59,8 @@ export namespace SharedFolderSync {
     const projectFolder = (uuid: UUID.Bytes): string => `${Root}/projects/${UUID.toString(uuid)}`
     const sampleFolder = (uuid: UUID.Bytes): string => `${SamplesFolder}/${UUID.toString(uuid)}`
     const soundfontFolder = (uuid: UUID.Bytes): string => `${SoundfontsFolder}/${UUID.toString(uuid)}`
+    const pluginFile = (id: string): string => `${PluginsFolder}/${id}/${PluginFileName}`
+    const wclapFile = (id: string): string => `${WclapsFolder}/${id}/${WclapStorage.FileName}`
 
     export const readCatalog = async (cloudHandler: CloudHandler): Promise<Catalog> => {
         if (!(await cloudHandler.list(Root)).includes(IndexName)) {return emptyCatalog()}
@@ -95,14 +107,18 @@ export namespace SharedFolderSync {
         const orphanSamples = await existingOrphans(cloudHandler, SamplesFolder, removed.samples, live.samples)
         const orphanSoundfonts = await existingOrphans(cloudHandler, SoundfontsFolder, removed.soundfonts,
             live.soundfonts)
+        const orphanPlugins = await existingOrphans(cloudHandler, PluginsFolder, removed.plugins ?? [], live.plugins)
+        const orphanWclaps = await existingOrphans(cloudHandler, WclapsFolder, removed.wclaps ?? [], live.wclaps)
         // project folder + catalog upload + one step per orphan asset folder.
-        const total = 2 + orphanSamples.length + orphanSoundfonts.length
+        const total = 2 + orphanSamples.length + orphanSoundfonts.length + orphanPlugins.length + orphanWclaps.length
         let done = 0
         const advance = () => progress?.(++done / total)
         await cloudHandler.delete(projectFolder(uuid))
         advance()
         for (const id of orphanSamples) {await cloudHandler.delete(`${SamplesFolder}/${id}`); advance()}
         for (const id of orphanSoundfonts) {await cloudHandler.delete(`${SoundfontsFolder}/${id}`); advance()}
+        for (const id of orphanPlugins) {await cloudHandler.delete(`${PluginsFolder}/${id}`); advance()}
+        for (const id of orphanWclaps) {await cloudHandler.delete(`${WclapsFolder}/${id}`); advance()}
         await cloudHandler.upload(IndexPath, encodeJSON(catalog))
         advance()
     }
@@ -175,6 +191,32 @@ export namespace SharedFolderSync {
             }
             unit++
         }
+        const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
+        const pluginArchives = await PluginTravel.archivesOf(pluginIds)
+        for (const [index, id] of pluginIds.entries()) {
+            checkAbort()
+            onProgress({value: 1.0, label: `Uploading plugin ${id}`})
+            await cloudHandler.upload(pluginFile(id), pluginArchives[index])
+        }
+        const presentWclaps = new Set<string>()
+        const wclapIds = new Set(project.boxGraph.boxes().filter(WclapBoxes.is)
+            .map(box => box.url.getValue()).filter(WclapStorage.isLocal).map(WclapStorage.idOf))
+        for (const id of wclapIds) {
+            checkAbort()
+            if (known.wclaps.has(id)) {
+                presentWclaps.add(id)
+                continue
+            }
+            onProgress({value: 1.0, label: `Uploading WebCLAP bundle ${id.substring(0, 8)}`})
+            const uploaded = await Promises.tryCatch(WclapStorage.load(WclapStorage.urlOf(id))
+                .then(archive => cloudHandler.upload(wclapFile(id), archive)))
+            if (uploaded.status === "resolved") {
+                presentWclaps.add(id)
+            } else {
+                failed++
+                console.warn(`[SharedFolderSync] could not upload WebCLAP bundle (${id})`, uploaded.error)
+            }
+        }
         onProgress({value: 1.0, label: "Updating catalog"})
         catalog.projects[key] = {
             meta: {
@@ -185,7 +227,9 @@ export namespace SharedFolderSync {
                 description: meta.description
             },
             samples: [...presentSamples],
-            soundfonts: [...presentSoundfonts]
+            soundfonts: [...presentSoundfonts],
+            plugins: pluginIds,
+            wclaps: [...presentWclaps]
         }
         // Re-saving may drop an asset the project used to reference; GC it if no project keeps it alive.
         if (isDefined(previous)) {await deleteOrphans(cloudHandler, previous, collectLiveAssets(catalog))}
@@ -200,6 +244,18 @@ export namespace SharedFolderSync {
                                       signal?: AbortSignal): Promise<ProjectProfile> => {
         const checkAbort = () => {if (isDefined(signal) && signal.aborted) {throw Errors.AbortError}}
         const base = projectFolder(uuid)
+        const entry = Option.wrap((await readCatalog(cloudHandler)).projects[UUID.toString(uuid)])
+        const pluginIds = entry.mapOr(({plugins}) => plugins ?? [], [])
+        await PluginTravel.install(await Promise.all(pluginIds.map(id => cloudHandler.download(pluginFile(id)))), true)
+        for (const id of entry.mapOr(({wclaps}) => wclaps ?? [], [])) {
+            checkAbort()
+            if (await WclapStorage.exists(id)) {continue}
+            const archive = await cloudHandler.download(wclapFile(id))
+            if (await WclapStorage.urlFor(archive) !== WclapStorage.urlOf(id)) {
+                return panic(`The WebCLAP bundle ${id.substring(0, 8)} in the shared folder does not match its id`)
+            }
+            await WclapStorage.save(id, archive)
+        }
         const projectData = await cloudHandler.download(`${base}/${ProjectPaths.ProjectFile}`)
         const project = await Project.loadAnyVersion(env, projectData)
         const meta = ProjectMeta.fromJSON(JSON.parse(new TextDecoder()
@@ -311,33 +367,43 @@ export namespace SharedFolderSync {
 
     // The "live set": every asset UUID still referenced by any project. GC keeps these and deletes
     // the rest. Recomputed from the project list each time so it self-heals under last-write-wins.
-    const collectLiveAssets = (catalog: Catalog): { samples: Set<UUID.String>, soundfonts: Set<UUID.String> } => {
-        const samples = new Set<UUID.String>()
-        const soundfonts = new Set<UUID.String>()
+    type LiveAssets = {
+        samples: Set<UUID.String>, soundfonts: Set<UUID.String>, plugins: Set<string>, wclaps: Set<string>
+    }
+
+    const collectLiveAssets = (catalog: Catalog): LiveAssets => {
+        const live: LiveAssets = {samples: new Set(), soundfonts: new Set(), plugins: new Set(), wclaps: new Set()}
         for (const entry of Object.values(catalog.projects)) {
-            entry.samples.forEach(id => samples.add(id))
-            entry.soundfonts.forEach(id => soundfonts.add(id))
+            entry.samples.forEach(id => live.samples.add(id))
+            entry.soundfonts.forEach(id => live.soundfonts.add(id))
+            entry.plugins?.forEach(id => live.plugins.add(id))
+            entry.wclaps?.forEach(id => live.wclaps.add(id))
         }
-        return {samples, soundfonts}
+        return live
     }
 
     // Deletes the asset folders referenced by `entry` that are absent from the live set (used by the
     // re-save GC, where no progress is reported).
-    const deleteOrphans = async (cloudHandler: CloudHandler, entry: CatalogEntry,
-                                 live: { samples: Set<UUID.String>, soundfonts: Set<UUID.String> }): Promise<void> => {
+    const deleteOrphans = async (cloudHandler: CloudHandler, entry: CatalogEntry, live: LiveAssets): Promise<void> => {
         for (const id of await existingOrphans(cloudHandler, SamplesFolder, entry.samples, live.samples)) {
             await cloudHandler.delete(`${SamplesFolder}/${id}`)
         }
         for (const id of await existingOrphans(cloudHandler, SoundfontsFolder, entry.soundfonts, live.soundfonts)) {
             await cloudHandler.delete(`${SoundfontsFolder}/${id}`)
         }
+        for (const id of await existingOrphans(cloudHandler, PluginsFolder, entry.plugins ?? [], live.plugins)) {
+            await cloudHandler.delete(`${PluginsFolder}/${id}`)
+        }
+        for (const id of await existingOrphans(cloudHandler, WclapsFolder, entry.wclaps ?? [], live.wclaps)) {
+            await cloudHandler.delete(`${WclapsFolder}/${id}`)
+        }
     }
 
     // The orphan ids under `folder` that actually exist on the server (looked up via one listing), so a
     // stale catalog reference never triggers a 404 DELETE in the console.
     const existingOrphans = async (cloudHandler: CloudHandler, folder: string,
-                                   referenced: ReadonlyArray<UUID.String>,
-                                   live: Set<UUID.String>): Promise<ReadonlyArray<UUID.String>> => {
+                                   referenced: ReadonlyArray<string>,
+                                   live: Set<string>): Promise<ReadonlyArray<string>> => {
         const orphans = referenced.filter(id => !live.has(id))
         if (orphans.length === 0) {return []}
         const existing = await listShared(cloudHandler, folder)

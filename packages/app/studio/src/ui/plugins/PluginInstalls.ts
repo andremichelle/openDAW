@@ -63,6 +63,7 @@ export namespace PluginInstalls {
     export const restore = async (): Promise<void> => {
         const failures = await PluginStorage.restore()
         await refresh()
+        PluginStorage.subscribe(() => refresh())
         if (failures.length === 0) {return}
         failures.forEach(({file, reason}) => console.warn(`The plugin ${file} could not be installed`, reason))
         Dialogs.info({

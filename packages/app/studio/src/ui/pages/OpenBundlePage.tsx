@@ -3,7 +3,7 @@ import {createElement, PageContext, PageFactory} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Html} from "@opendaw/lib-dom"
 import {network, Promises} from "@opendaw/lib-runtime"
-import {isNotNull, Option, Optional, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
+import {Errors, isNotNull, Option, Optional, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {ProjectBundle} from "@opendaw/studio-core"
 
 const className = Html.adoptStyleSheet(css, "OpenBundlePage")
@@ -55,6 +55,7 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
                     error
                 } = await Promises.tryCatch(ProjectBundle.decode(service, arrayBuffer, undefined, remixOf))
                 if (status === "rejected") {
+                    if (Errors.isAbort(error)) {return}
                     return RuntimeNotifier.info({headline: "Could not decode bundle file", message: String(error)})
                 }
                 service.projectProfileService.setValue(Option.wrap(profile))

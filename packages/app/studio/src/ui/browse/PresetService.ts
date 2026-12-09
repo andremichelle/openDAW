@@ -763,6 +763,7 @@ export class PresetService {
             const result = await Promises.tryCatch(
                 PresetApplication.createNewAudioUnitFromRack(this.service, entry.uuid, entry.source))
             if (result.status === "rejected") {
+                if (Errors.isAbort(result.error)) {return}
                 console.warn(result.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
             }
@@ -773,6 +774,7 @@ export class PresetService {
                 PresetApplication.createNewAudioUnitFromInstrument(
                     this.service, entry.uuid, entry.device, entry.source))
             if (result.status === "rejected") {
+                if (Errors.isAbort(result.error)) {return}
                 console.warn(result.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
             }
@@ -782,6 +784,7 @@ export class PresetService {
             || entry.category === "audio-effect-chain" || entry.category === "midi-effect-chain") {
             const loaded = await Promises.tryCatch(PresetApplication.loadBytes(entry.uuid, entry.source))
             if (loaded.status === "rejected") {
+                if (Errors.isAbort(loaded.error)) {return}
                 console.warn(loaded.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
                 return

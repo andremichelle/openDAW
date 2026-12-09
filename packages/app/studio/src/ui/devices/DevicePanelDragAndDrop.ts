@@ -1,4 +1,4 @@
-import {asDefined, isAbsent, isDefined, Option, Optional, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
+import {asDefined, Errors, isAbsent, isDefined, Option, Optional, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
@@ -241,6 +241,7 @@ export namespace DevicePanelDragAndDrop {
         const targetAudioUnit = host.audioUnitBoxAdapter().box
         const load = await Promises.tryCatch(PresetApplication.loadBytes(dragData.uuid, dragData.source))
         if (load.status === "rejected") {
+            if (Errors.isAbort(load.error)) {return}
             console.warn(load.error)
             RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
             return

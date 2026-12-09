@@ -1,6 +1,6 @@
 import css from "./DemoProjectsList.sass?inline"
 import {Html} from "@opendaw/lib-dom"
-import {Bytes, Lifecycle, Option, RuntimeNotifier} from "@opendaw/lib-std"
+import {Bytes, Errors, Lifecycle, Option, RuntimeNotifier} from "@opendaw/lib-std"
 import {Await, createElement} from "@opendaw/lib-jsx"
 import {Colors} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
@@ -63,6 +63,7 @@ const loadDemoProject = async (service: StudioService, json: DemoProjectJson) =>
     const {status: decodeStatus, value: profile, error: decodeError} =
         await Promises.tryCatch(ProjectBundle.decode(service, arrayBuffer))
     if (decodeStatus === "rejected") {
+        if (Errors.isAbort(decodeError)) {return}
         return RuntimeNotifier.info({headline: "Could not decode bundle file", message: String(decodeError)})
     }
     const {status: saveStatus, error: saveError} = await Promises.tryCatch(profile.saveAs(profile.meta))

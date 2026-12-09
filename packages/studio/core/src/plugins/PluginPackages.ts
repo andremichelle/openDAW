@@ -93,9 +93,8 @@ export namespace PluginPackages {
         return isDefined(file) ? JSON.parse(new TextDecoder().decode(file.bytes)) : panic(`The plugin has no ${name}`)
     }
 
-    // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
-    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
-        const files = await TarArchives.unpack(archive)
+    // the parsed manifest and the plugin.json record it came from
+    const manifestFrom = (files: ReadonlyArray<ArchiveFile>): { manifest: PluginManifest, source: object } => {
         const record = json(files, "plugin.json")
         const list: unknown = json(files, "schema.json")
         if (!Array.isArray(list) || list.length === 0) {return panic("schema.json must be a list of box schemas")}
@@ -104,7 +103,17 @@ export namespace PluginPackages {
         const schema: unknown = list.find(entry => Reflect.get(Object(Reflect.get(Object(entry), "class")), "name") === boxType)
         if (!isDefined(schema)) {return panic(`schema.json declares no '${boxType}', the box type plugin.json names`)}
         const source = {...Object(record), schema, boxes: list.filter(entry => entry !== schema)}
-        const manifest = PluginManifests.parse(source)
+        return {manifest: PluginManifests.parse(source), source}
+    }
+
+    // the manifest of an .odplug, nothing is installed
+    export const manifestOf = async (archive: ArrayBuffer): Promise<PluginManifest> =>
+        manifestFrom(await TarArchives.unpack(archive)).manifest
+
+    // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
+    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
+        const files = await TarArchives.unpack(archive)
+        const {manifest, source} = manifestFrom(files)
         const schemas = [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined)
         if (!/^[a-z0-9][a-z0-9._-]{0,127}$/i.test(manifest.id)) {return panic(`'${manifest.id}' is no plugin id`)}
         const stock = isStock(manifest.id)

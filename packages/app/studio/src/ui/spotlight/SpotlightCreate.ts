@@ -31,6 +31,7 @@ export namespace SpotlightCreate {
         const run = () => service.hasProfile ? action(service.project) : Promise.resolve()
         const start = service.hasProfile ? Promise.resolve() : service.newProject()
         start.then(run).catch((reason: unknown) => {
+            if (Errors.isAbort(reason)) {return}
             console.warn(reason)
             RuntimeNotifier.notify({message: "Could not create it.", icon: "Warning"})
         })

@@ -1,13 +1,29 @@
-import {DefaultObservableValue, isDefined, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, PluginLoader, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {AudioUnitInsertion, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 
 export namespace PresetApplication {
+    // a preset carries no plugin file, a plugin it uses that is not installed is installed from its .odplug or nothing loads
+    const installMissing: PluginResolver.Load = async ({pluginId}) => {
+        if (pluginId === "" || PluginPackages.isStock(pluginId)) {return Option.None}
+        const approved = await RuntimeNotifier.approve({
+            headline: "Plugin Not Installed",
+            message: `This preset uses the plugin ${pluginId}, which is not installed. Install it from its .odplug file?`,
+            approveText: "Install", cancelText: "Cancel"
+        })
+        if (!approved) {throw Errors.AbortError}
+        await PluginInstalls.install()
+        const {manifest: {schema, boxes}} = PluginPackages.byId(pluginId)
+            .unwrapOrElse(() => Errors.warn(`The preset needs the plugin ${pluginId}.`))
+        return Option.wrap([schema, ...(boxes ?? [])].filter(isDefined))
+    }
+
     // a preset's plugins load before it is decoded, a preset is its 8-byte header and the box graph
     const withPlugins = async (bytes: ArrayBuffer): Promise<ArrayBuffer> => {
-        await PluginResolver.resolve(bytes.slice(8))
+        await PluginResolver.resolve(bytes.slice(8), installMissing)
         await PluginLoader.ensureForGraph(bytes.slice(8))
         return bytes
     }

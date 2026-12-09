@@ -15,6 +15,7 @@ import {SamplePeaks} from "@opendaw/lib-fusion"
 import {WavFile} from "@opendaw/lib-dsp"
 import {ExternalLib} from "../ExternalLib"
 import {WclapBoxes, WclapStorage} from "../wclap"
+import {PluginStorage, PluginTravel} from "../plugins"
 
 export namespace ProjectBundle {
     export const encode = async ({uuid, project, meta, cover}: ProjectProfile,
@@ -45,6 +46,10 @@ export namespace ProjectBundle {
             .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
             .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
         const missingWclaps: Array<string> = []
+        const plugins = asDefined(zip.folder(PluginStorage.Folder), "Could not create folder plugins")
+        const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
+        const pluginArchives = await PluginTravel.archivesOf(pluginIds)
+        pluginIds.forEach((id, index) => plugins.file(`${id}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
                 const archive = await Promises.tryCatch(WclapStorage.load(WclapStorage.urlOf(id)))
@@ -114,6 +119,11 @@ export namespace ProjectBundle {
                 if (present) {return}
                 await Workers.Opfs.write(`${root}/${path}`, new Uint8Array(await file.async("arraybuffer")))
             })
+        const pluginArchives: Array<Promise<ArrayBuffer>> = []
+        zip.folder(PluginStorage.Folder)?.forEach((path, file) => {
+            if (!file.dir && path.endsWith(PluginStorage.Extension)) {pluginArchives.push(file.async("arraybuffer"))}
+        })
+        await PluginTravel.install(await Promise.all(pluginArchives), true)
         const samples = zip.folder("samples")
         if (isDefined(samples)) {
             samples.forEach((path, file) => {
