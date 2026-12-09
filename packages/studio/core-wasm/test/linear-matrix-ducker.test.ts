@@ -1,16 +1,9 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
+import {DeviceFields, EffectDeviceSchemaBox, Float32Field, PointerField} from "@opendaw/lib-box"
 import type {BoxGraph, Field} from "@opendaw/lib-box"
-import {
-    ApparatDeviceBox,
-    AudioUnitBox,
-    LinearMatrixDuckerDeviceBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    TrackBox
-} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {PluginDevices, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {Pointers} from "@opendaw/studio-enums"
 import {build, impulseUnit, peaks, start} from "./helpers/compensation-harness"
 import {readSignalGraph} from "../src/engine-exports"
@@ -72,11 +65,11 @@ const sineUnit = (skeleton: Skeleton, index: number, code: string, scripts: Arra
     return unit
 }
 
-const ducker = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, thresholdDb: number): LinearMatrixDuckerDeviceBox =>
-    LinearMatrixDuckerDeviceBox.create(source, UUID.generate(), box => {
+const ducker = (source: BoxGraph, host: Field<Pointers.AudioEffectHost>, thresholdDb: number): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(source, "LinearMatrixDuckerDeviceBox", UUID.generate(), box => {
         box.host.refer(host)
         box.index.setValue(0)
-        box.threshold.setValue(thresholdDb)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(thresholdDb)
     })
 
 const buildSines = (populate: (skeleton: Skeleton, scripts: Array<[string, string]>) => void): BoxGraph => {
@@ -125,7 +118,7 @@ describe("Linear Matrix Ducker", () => {
                 const side = sineUnit(skeleton, 2, sine(0.4, 331), scripts)
                 if (withDucker) {
                     const box = ducker(skeleton.boxGraph, carrier.audioEffects, 0.0)
-                    box.sideChain.refer(side)
+                    DeviceFields.typed(box, "sideChain", PointerField).refer(side)
                 }
             })
             const {play} = await start(source)
@@ -143,8 +136,8 @@ describe("Linear Matrix Ducker", () => {
                 const carrier = sineUnit(skeleton, 1, sine(0.2, 220), scripts)
                 const side = sineUnit(skeleton, 2, sine(0.5, 331), scripts)
                 const box = ducker(skeleton.boxGraph, carrier.audioEffects, 0.0)
-                box.range.setValue(range)
-                box.sideChain.refer(side)
+                DeviceFields.typed(box, "range", Float32Field).setValue(range)
+                DeviceFields.typed(box, "sideChain", PointerField).refer(side)
             })
             const {play} = await start(source)
             return play(200).subarray(LATENCY * 2 + 512)

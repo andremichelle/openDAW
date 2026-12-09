@@ -67,8 +67,17 @@ to 0.027) and ISP on white noise (up to 0.017).
 The screen keeps the Compactor layout: the scrolling display (-60 to +6 dB) with the draggable threshold line and arrow
 handle (double-click types a value), Attack, Hold and Release as draggable values, and the PEAK/ISP/RMS radio group.
 Range, Stereo and Mix sit beside the screen as knobs in a 2x2 grid, with the Gate's Sidechain button as the fourth
-cell. The device is shown as "Compact Gate" (box, adapter and crate keep the Linear Matrix Ducker name), and it carries
+cell. The device is shown as "Compact Gate" (key, box and crate keep the Linear Matrix Ducker name), and it carries
 a "compactor" tag that the device browser and Spotlight search.
+
+## Stock plugin
+
+The device is a stock plugin (`packages/studio/stock-plugins/docs/moving-a-stock-device.md`). The crate holds
+`plugin.json`, `schema.json` and the editor in `editor/`, written against `PluginEditorContext` alone. The schema and
+the fixtures in `adapters/src/plugins/fixtures/stock` were written by `scripts/move-stock-device.ts` from the forge
+schema and the adapter before both were removed, and every parameter shows as the adapter did (the Release curve is
+`{"type": "center", "center": 90.5}`). `@opendaw/stock-plugins` builds the DSP module and the editor, the script API
+is generated from the schema.
 
 ## Verification
 
@@ -77,6 +86,7 @@ a "compactor" tag that the device browser and Spotlight search.
   and stereo link, stereo blend, mix, ISP), the ceilings, latency per sample rate, the display.
 - `test/linear-matrix-ducker.test.ts` (full engine): delay compensation aligns a parallel dry track by 489 frames, the
   clipper, the master sum of carrier and sidechain stays at or below 0 dBFS, a quiet carrier is ducked by the
-  sidechain. The parameter mapping parity test covers the device.
+  sidechain. The parameter mapping parity test covers the device through the generic plugin adapter.
+- `stock-plugins/src/test/DuckerHistory.test.ts`: the display history and scale.
 - Browser: the device is listed under Dynamics and in Spotlight, the screen animates with and without a sidechain,
   dragging and typing the threshold work, PEAK/ISP/RMS switch, the status bar shows the PDC.

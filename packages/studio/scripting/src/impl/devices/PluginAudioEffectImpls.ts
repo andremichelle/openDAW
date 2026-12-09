@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Func, Option} from "@opendaw/lib-std"
 import {Box, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyAudioUnit, Sample, SideChainSource} from "../../Api"
-import type {AutotuneEffect, CompressorEffect, ConvolverEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, DelayEffect, FoldEffect, GateEffect, MaximizerEffect, NeuralAmpEffect, RevampEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, VocoderEffect, WaveshaperEffect} from "../../PluginApi"
+import type {AutotuneEffect, CompressorEffect, ConvolverEffect, CorrodeEffect, CrusherEffect, DattorroReverbEffect, DelayEffect, FoldEffect, GateEffect, LinearMatrixDuckerEffect, MaximizerEffect, NeuralAmpEffect, RevampEffect, ReverbEffect, StereoToolEffect, TidalEffect, TunerEffect, VocoderEffect, WaveshaperEffect} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginAudioEffectImpl} from "./PluginAudioEffectImpl"
 
@@ -114,6 +114,19 @@ export class GateEffectImpl extends PluginAudioEffectImpl implements GateEffect 
     declare sideChain: Nullable<SideChainSource>
 }
 
+export class LinearMatrixDuckerEffectImpl extends PluginAudioEffectImpl implements LinearMatrixDuckerEffect {
+    declare readonly key: "LinearMatrixDucker"
+    declare threshold: float
+    declare attack: float
+    declare hold: float
+    declare release: float
+    declare mode: int
+    declare range: float
+    declare stereo: unitValue
+    declare mix: unitValue
+    declare sideChain: Nullable<SideChainSource>
+}
+
 export class MaximizerEffectImpl extends PluginAudioEffectImpl implements MaximizerEffect {
     declare readonly key: "Maximizer"
     declare lookahead: boolean
@@ -197,7 +210,7 @@ export class WaveshaperEffectImpl extends PluginAudioEffectImpl implements Waves
     declare mix: unitValue
 }
 
-export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | DelayEffectImpl | FoldEffectImpl | GateEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
+export type AnyPluginAudioEffectImpl = AutotuneEffectImpl | CompressorEffectImpl | ConvolverEffectImpl | CorrodeEffectImpl | CrusherEffectImpl | DattorroReverbEffectImpl | DelayEffectImpl | FoldEffectImpl | GateEffectImpl | LinearMatrixDuckerEffectImpl | MaximizerEffectImpl | NeuralAmpEffectImpl | RevampEffectImpl | ReverbEffectImpl | StereoToolEffectImpl | TidalEffectImpl | TunerEffectImpl | VocoderEffectImpl | WaveshaperEffectImpl
 
 export namespace PluginAudioEffectImpls {
     // the facade of a stock plugin's audio effect box
@@ -213,6 +226,7 @@ export namespace PluginAudioEffectImpls {
             case "DelayDeviceBox": return Option.wrap(new DelayEffectImpl(context, box, "Delay", audioUnitOf))
             case "FoldDeviceBox": return Option.wrap(new FoldEffectImpl(context, box, "Fold", audioUnitOf))
             case "GateDeviceBox": return Option.wrap(new GateEffectImpl(context, box, "Gate", audioUnitOf))
+            case "LinearMatrixDuckerDeviceBox": return Option.wrap(new LinearMatrixDuckerEffectImpl(context, box, "LinearMatrixDucker", audioUnitOf))
             case "MaximizerDeviceBox": return Option.wrap(new MaximizerEffectImpl(context, box, "Maximizer", audioUnitOf))
             case "NeuralAmpDeviceBox": return Option.wrap(new NeuralAmpEffectImpl(context, box, "NeuralAmp", audioUnitOf))
             case "RevampDeviceBox": return Option.wrap(new RevampEffectImpl(context, box, "Revamp", audioUnitOf))

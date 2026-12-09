@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {DuckerHistory, DuckerScale} from "./DuckerHistory"
+import {DuckerHistory, DuckerScale} from "../../../../../crates/stock-devices/device-linear-matrix-ducker/editor/DuckerHistory"
 
 const broadcast = (counter: number, entries: ReadonlyArray<[number, ReadonlyArray<number>]>): Float32Array => {
     const values = new Float32Array(1 + DuckerHistory.Entries * DuckerHistory.Values)

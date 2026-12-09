@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.linear-matrix-ducker",
+    "key": "LinearMatrixDucker",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Compact Gate",
+    "icon": "Compressor",
+    "brief": "Sidechain Limiter",
+    "description": "Ducks a signal by its sidechain so both fit under the threshold, a soft clipper without one",
+    "manual": "manuals/devices/audio/linear-matrix-ducker",
+    "tags": [
+        "dynamics",
+        "limiter",
+        "sidechain",
+        "mixing",
+        "compactor"
+    ],
+    "boxType": "LinearMatrixDuckerDeviceBox",
+    "module": "device_linear_matrix_ducker.wasm",
+    "editor": "editor.js"
+}
