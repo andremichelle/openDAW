@@ -46,10 +46,10 @@ export namespace ProjectBundle {
             .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
             .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
         const missingWclaps: Array<string> = []
-        const plugins = asDefined(zip.folder(PluginStorage.Folder), "Could not create folder plugins")
         const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
         const pluginArchives = await PluginTravel.archivesOf(pluginIds)
-        pluginIds.forEach((id, index) => plugins.file(`${id}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
+        // a bundle without plugins has no plugins folder, as before plugins travelled
+        pluginIds.forEach((id, index) => zip.file(`${PluginStorage.Folder}/${id}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
                 const archive = await Promises.tryCatch(WclapStorage.load(WclapStorage.urlOf(id)))

@@ -115,6 +115,14 @@ describe("ProjectBundle with plugins", () => {
         expect(PluginPackages.byId("acme.kept").unwrap("acme.kept")).toBe(installed)
     })
 
+    it("writes no plugins folder for a project of stock devices, the community accepts only known entries", async () => {
+        const {Project} = await import("./Project")
+        const project = Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
+        const encoded = await ProjectBundle.encode(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(), Option.None), () => {})
+        const names = Object.keys((await JSZip.loadAsync(encoded)).files)
+        expect(names.filter(name => name.startsWith(PluginStorage.Folder))).toEqual([])
+    })
+
     it("carries the file of a used plugin in the bundle", async () => {
         const plugin = effectPlugin("acme.carried")
         await PluginStorage.install(plugin)
