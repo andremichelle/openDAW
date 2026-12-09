@@ -42,6 +42,7 @@ import {FolderImport} from "@/ui/browse/FolderImport"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData, DragFile} from "@/ui/AnyDragData"
 import {Surface} from "@/ui/surface/Surface"
+import {CommunityConnection} from "@/community/CommunityConnection"
 
 const TrashRejectsFiles = "Files cannot be dropped into the Trash"
 
@@ -348,26 +349,33 @@ export const ResourceBrowser = <T, >({
         )
     }
     const reload = (): void => replaceChildren(content, render())
+    const locationsLifeSpan = lifecycle.own(new Terminator())
+    const locations: HTMLDivElement = <div className="locations"/>
+    const renderLocations = (showCommunity: boolean): void => {
+        locationsLifeSpan.terminate()
+        replaceChildren(locations,
+            <RadioGroup lifecycle={locationsLifeSpan} model={location} elements={[
+                {
+                    value: AssetLocation.OpenDAW,
+                    element: <Icon symbol={IconSymbol.CloudFolder}/>,
+                    tooltip: `Online ${config.name.toLowerCase()}`
+                },
+                ...(showCommunity ? [{
+                    value: AssetLocation.Community,
+                    element: <Icon symbol={IconSymbol.CommunityFolder}/>,
+                    tooltip: `${config.name.charAt(0).toUpperCase()}${config.name.slice(1)} shared on the openDAW community`
+                }] : []),
+                {
+                    value: AssetLocation.Local,
+                    element: <Icon symbol={IconSymbol.UserFolder}/>,
+                    tooltip: `Locally stored ${config.name.toLowerCase()}`
+                }
+            ]} appearance={{framed: true, landscape: true}}/>)
+    }
     const element: Element = (
         <div className={Html.buildClassList(className, background && "background")} tabIndex={-1} style={{fontSize}}>
             <div className="filter">
-                <RadioGroup lifecycle={lifecycle} model={location} elements={[
-                    {
-                        value: AssetLocation.OpenDAW,
-                        element: <Icon symbol={IconSymbol.CloudFolder}/>,
-                        tooltip: `Online ${config.name.toLowerCase()}`
-                    },
-                    ...(isDefined(config.fetchCommunity) ? [{
-                        value: AssetLocation.Community,
-                        element: <Icon symbol={IconSymbol.CommunityFolder}/>,
-                        tooltip: `${config.name.charAt(0).toUpperCase()}${config.name.slice(1)} shared on the openDAW community`
-                    }] : []),
-                    {
-                        value: AssetLocation.Local,
-                        element: <Icon symbol={IconSymbol.UserFolder}/>,
-                        tooltip: `Locally stored ${config.name.toLowerCase()}`
-                    }
-                ]} appearance={{framed: true, landscape: true}}/>
+                {locations}
                 {searchInput}
                 {config.filterAction?.({lifecycle, service})}
             </div>
@@ -382,6 +390,11 @@ export const ResourceBrowser = <T, >({
             {config.footer?.({lifecycle, service})}
         </div>
     )
+    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection => {
+        const showCommunity = isDefined(config.fetchCommunity) && connection.nonEmpty()
+        if (!showCommunity && location.getValue() === AssetLocation.Community) {location.setValue(AssetLocation.OpenDAW)}
+        renderLocations(showCommunity)
+    }))
     reload()
     lifecycle.ownAll(
         location.subscribe(() => reload()),
