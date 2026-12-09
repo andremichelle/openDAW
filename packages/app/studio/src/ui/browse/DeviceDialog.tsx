@@ -34,6 +34,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
 import {Runtime} from "@opendaw/lib-runtime"
 
@@ -106,7 +107,7 @@ const bundleOf: Record<DeviceBundle, { icon: IconSymbol, text: string }> = {
 
 const badgeOf: Record<DeviceEntryKind, Nullable<IconSymbol>> = {
     "device": IconSymbol.OpenDAW, "user-preset": IconSymbol.UserFolder, "stock-preset": IconSymbol.CloudFolder,
-    "script": IconSymbol.Code, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
+    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
 }
 
 const isVisible = (entry: DeviceEntry): boolean => {
@@ -116,6 +117,7 @@ const isVisible = (entry: DeviceEntry): boolean => {
         case "user-preset":
             return filter.showPresets.getValue() && filter.showUser.getValue()
         case "stock-preset":
+        case "community-preset":
             return filter.showPresets.getValue() && filter.showStock.getValue()
         case "script":
             return filter.showScripts.getValue() && filter.showStock.getValue()
@@ -273,7 +275,9 @@ export namespace DeviceDialog {
                 {label: "Duplicate", run: () => presets.duplicatePreset(preset)},
                 {label: "Delete", run: () => presets.deletePreset(preset)},
                 {label: "Save to Disk…", run: () => presets.savePresetToDisk(preset)},
-                {label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)}
+                {label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)},
+                ...(CommunityConnection.current.nonEmpty()
+                    ? [{label: "Share on the community…", run: () => presets.sharePresetOnCommunity(preset)}] : [])
             ]
         }
         const presetActions = (preset: PresetEntry): HTMLElement => {
@@ -517,6 +521,7 @@ export namespace DeviceDialog {
             sources.subscribe(render),
             service.presets.userIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.cloudIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
+            service.presets.communityIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             selected.subscribe(() => {
                 markSelection()
                 renderCard()
@@ -539,6 +544,8 @@ export namespace DeviceDialog {
         render()
         renderTags()
         renderCard()
+        // the community's newest presets while connected (asked again at most once a minute)
+        service.presets.refreshCommunity()
         Promise.all([
             service.presets.cloudReady,
             CommunityAPI.get().scripts().then(index => index.scripts, (reason: unknown) => {

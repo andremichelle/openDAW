@@ -13,6 +13,9 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
+import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 import {Files} from "@opendaw/lib-dom"
 import {Box, IndexedBox} from "@opendaw/lib-box"
 import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader} from "@opendaw/studio-adapters"
@@ -81,8 +84,13 @@ const cursorKeyFor = (adapter: DeviceBoxAdapter): string => {
 type PresetIdentity = string
 const identityOf = (entry: PresetEntry): PresetIdentity => `${entry.source}:${entry.uuid}`
 
+// the order of the sources in a device's preset pager
+const SourceOrder: Record<PresetEntry["source"], number> = {user: 0, stock: 1, community: 2}
+
 export class PresetService {
     readonly #cloudIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
+    // the presets members shared on the openDAW Community, while this studio is connected to it
+    readonly #communityIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
     readonly #cloudReady: Promise<void>
     readonly #cursors = new Map<string, PresetIdentity>()
 
@@ -91,7 +99,24 @@ export class PresetService {
         this.#cloudReady = OpenPresetAPI.get().list().then(
             value => {this.#cloudIndex.setValue(value)},
             reason => {console.warn("OpenPresetAPI.list failed", reason)})
+        CommunityConnection.current.catchupAndSubscribe(() => this.refreshCommunity())
     }
+
+    // asks the community again (connected, the list is a minute old at most), or empties the list (disconnected)
+    refreshCommunity(): void {
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (connection === null) {
+            CommunityPresetAPI.get().forget()
+            this.#communityIndex.setValue([])
+            return
+        }
+        CommunityPresetAPI.get().list(connection).then(presets => {
+            if (CommunityConnection.current.unwrapOrNull()?.token === connection.token) {this.#communityIndex.setValue(presets)}
+        })
+    }
+
+    // Live observable of the community's presets (empty while the studio is not connected).
+    get communityIndex(): ObservableValue<ReadonlyArray<PresetMeta>> {return this.#communityIndex}
 
     get project(): Project {return this.service.project}
 
@@ -108,7 +133,8 @@ export class PresetService {
     presets(): ReadonlyArray<PresetEntry> {
         const user = this.userIndex.getValue().map(meta => ({...meta, source: "user"} as PresetEntry))
         const cloud = this.#cloudIndex.getValue().map(meta => ({...meta, source: "stock"} as PresetEntry))
-        return [...user, ...cloud]
+        const community = this.#communityIndex.getValue().map(meta => ({...meta, source: "community"} as PresetEntry))
+        return [...user, ...cloud, ...community]
     }
 
     // Presets matching a single device (category + device key), ordered for a stable pager.
@@ -121,7 +147,7 @@ export class PresetService {
         return this.presets()
             .filter(entry => entry.category === category && deviceKeyOf(entry) === deviceKey)
             .toSorted((a, b) => {
-                if (a.source !== b.source) {return a.source === "user" ? -1 : 1}
+                if (a.source !== b.source) {return SourceOrder[a.source] - SourceOrder[b.source]}
                 return a.name.localeCompare(b.name)
             })
     }
@@ -140,7 +166,8 @@ export class PresetService {
         const update = () => signal.setValue(this.hasPresetsFor(category, deviceKey))
         lifecycle.ownAll(
             this.userIndex.subscribe(update),
-            this.#cloudIndex.subscribe(update)
+            this.#cloudIndex.subscribe(update),
+            this.#communityIndex.subscribe(update)
         )
         return signal
     }
@@ -620,6 +647,21 @@ export class PresetService {
             types: [FilePickerAcceptTypes.PresetFileType]
         }))
         if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
+    }
+
+    // to the openDAW Community this studio is connected to: checked here, a draft there (plans/21-presets.md)
+    async sharePresetOnCommunity(entry: PresetEntry): Promise<void> {
+        if (entry.source !== "user") {return}
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (connection === null) {return}
+        const loaded = await Promises.tryCatch(PresetStorage.load(UUID.parse(entry.uuid)))
+        if (loaded.status === "rejected") {
+            console.warn(loaded.error)
+            RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
+            return
+        }
+        const {source: _source, ...meta} = entry
+        await CommunityPresetShare.share(meta, loaded.value, connection)
     }
 
     async duplicatePreset(entry: PresetEntry): Promise<void> {
