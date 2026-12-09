@@ -37,7 +37,7 @@ export const StudioSettingsSchema = z.object({
         "chords": z.boolean().catch(false),
         "clips": z.boolean(),
         "follow-cursor": z.boolean(),
-        "region-style": z.enum(RegionStyleOptions).catch("classic")
+        "region-style": z.enum(RegionStyleOptions).catch("modern")
     }).default({
         "markers": true,
         "tempo": false,
@@ -46,7 +46,7 @@ export const StudioSettingsSchema = z.object({
         "chords": false,
         "clips": true,
         "follow-cursor": false,
-        "region-style": "classic"
+        "region-style": "modern"
     }),
     "region-colors": z.object({
         "audio": regionHue(TrackType.Audio),
