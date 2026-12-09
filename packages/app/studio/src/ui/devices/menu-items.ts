@@ -27,6 +27,7 @@ import {PresetEffectKind} from "@/ui/browse/PresetService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {CommunityConnection} from "@/community/CommunityConnection"
 
 export namespace MenuItems {
     export const movePadToUnit = (service: StudioService, pad: InstrumentCompositeCellBoxAdapter): MenuItem =>
@@ -292,6 +293,14 @@ export namespace MenuItems {
                     adapter.type === "audio-effect" || adapter.type === "midi-effect")
                 .toSorted((a, b) => a.indexField.getValue() - b.indexField.getValue()), [])
 
+    // while the studio is connected to the openDAW Community: save as usual, then share what was saved (founder,
+    // 2026-12-09: finding the new preset in the Device Browser first was cumbersome)
+    const shareItem = (service: StudioService, submenu: MenuItem, label: string, save: () => Promise<void>): void => {
+        if (CommunityConnection.current.isEmpty()) {return}
+        submenu.addMenuItem(MenuItem.default({label})
+            .setTriggerProcedure(() => service.presets.saveAndShareOnCommunity(save).catch(console.warn)))
+    }
+
     const populatePresetSubmenu = (parent: MenuItem,
                                    service: StudioService,
                                    host: DeviceHost,
@@ -304,10 +313,11 @@ export namespace MenuItems {
                     if (context.kind === "instrument-context" && isDefined(instrumentTarget)) {
                         const labeled = host.inputAdapter.mapOr(input => input.labelField.getValue(), "")
                         const deviceName = labeled.length > 0 ? labeled : instrumentTarget.key
+                        const save = () => presets.saveAsInstrumentPreset(
+                            instrumentTarget.key, instrumentTarget.uuid, {excludeEffects: true})
                         submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
-                            .setTriggerProcedure(() => presets.saveAsInstrumentPreset(
-                                instrumentTarget.key, instrumentTarget.uuid, {excludeEffects: true})
-                                .catch(console.warn)))
+                            .setTriggerProcedure(() => save().catch(console.warn)))
+                        shareItem(service, submenu, `Share '${deviceName}' on the Community…`, save)
                     } else if (context.kind === "effect-context") {
                         const effectKind: PresetEffectKind = context.device.type === "audio-effect"
                             ? "audio-effect" : "midi-effect"
@@ -316,15 +326,17 @@ export namespace MenuItems {
                         if (isDefined(deviceKey)) {
                             const labeled = context.device.labelField.getValue()
                             const deviceName = labeled.length > 0 ? labeled : deviceKey
+                            const save = () => presets.saveAsSingleEffectPreset(effectKind, deviceKey, effectBox)
                             submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
-                                .setTriggerProcedure(() => presets.saveAsSingleEffectPreset(
-                                    effectKind, deviceKey, effectBox).catch(console.warn)))
+                                .setTriggerProcedure(() => save().catch(console.warn)))
+                            shareItem(service, submenu, `Share '${deviceName}' on the Community…`, save)
                         }
                     }
                     if (isDefined(instrumentTarget) && !(host instanceof InstrumentCompositeCellBoxAdapter)) {
+                        const save = () => presets.saveAsRackPreset(instrumentTarget.uuid, [])
                         submenu.addMenuItem(MenuItem.default({label: "Save Entire Audio-Unit Chain"})
-                            .setTriggerProcedure(() => presets.saveAsRackPreset(instrumentTarget.uuid, [])
-                                .catch(console.warn)))
+                            .setTriggerProcedure(() => save().catch(console.warn)))
+                        shareItem(service, submenu, "Share Entire Audio-Unit Chain on the Community…", save)
                     }
                     const overwrites = overwriteItems(service, host, context, instrumentTarget)
                     submenu.addMenuItem(MenuItem.default({
