@@ -96,15 +96,15 @@ const renderLlms = (): string => [
     "# The Rust API",
     "",
     "The public items of the crates a plugin's DSP depends on, bodies left out. Methods of types are in the rustdoc,",
-    "rustdoc at https://opendaw.studio/docs/plugins/rust/abi/index.html.",
+    "rustdoc at https://dev.opendaw.studio/docs/plugins/rust/abi/index.html.",
     "",
     "## crate abi", "", block("rust", publicItems("crates/abi/src/lib.rs")), "",
     ...["dsp", "math"].flatMap(crate => [`## crate ${crate}`, "", block("rust", publicItems(`crates/${crate}/src/lib.rs`)), "",
         modules(crate), ""])
 ].join("\n\n")
-    .replace(/\]\(\.\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
-    .replace(/\]\(\.\/guide\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
-    .replace(/\]\(\//g, "](https://opendaw.studio/docs/plugins/")
+    .replace(/\]\(\.\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://dev.opendaw.studio/docs/plugins/guide/$1/$2)")
+    .replace(/\]\(\.\/guide\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://dev.opendaw.studio/docs/plugins/guide/$1/$2)")
+    .replace(/\]\(\//g, "](https://dev.opendaw.studio/docs/plugins/")
 
 // TypeScript spells ColorName out as the union of all colour names, the pages name it again
 const nameColors = (): void => {
@@ -124,7 +124,7 @@ const nameColors = (): void => {
 
 const fail = (message: string): never => {throw new Error(message)}
 
-// the agent skill at .well-known/agent-skills/, where `npx skills add https://opendaw.studio/docs/plugins` looks
+// the agent skill at .well-known/agent-skills/, where `npx skills add https://dev.opendaw.studio/docs/plugins` looks
 const writeSkill = (llms: string): void => {
     const folder = path.join(SITE, ".well-known", "agent-skills")
     const cookbook = readdirSync(GUIDE).find(name => name.startsWith("17-")) ?? fail("no cookbook page")

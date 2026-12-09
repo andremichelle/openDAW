@@ -1,7 +1,7 @@
 # Migrating to 0.1.0, the plugin system
 
 Every stock device of openDAW is now a plugin: a module with a `plugin.json`, a `schema.json`, a DSP module and an
-editor, the same format as a third-party plugin (see the [plugin docs](https://opendaw.studio/docs/plugins/)). The
+editor, the same format as a third-party plugin (see the [plugin docs](https://dev.opendaw.studio/docs/plugins/)). The
 devices sound the same and projects, presets and automation load unchanged. What changed is how code reaches them:
 a stock device has no generated box class and no adapter class of its own any more. Its box is a schema box and its
 fields are addressed by name.

@@ -3,9 +3,9 @@
 Build openDAW plugins: devices that appear in openDAW's device browser next to the stock devices, with their DSP
 in Rust (compiled to WebAssembly) and an optional editor in TypeScript. A plugin ships as one `.odplug` file.
 
-The full guide and reference are the [plugin docs](https://opendaw.studio/docs/plugins/), also as
-[llms.txt](https://opendaw.studio/docs/plugins/llms.txt) for AI agents. An agent that supports skills installs the
-openDAW plugin skill with `npx skills add https://opendaw.studio/docs/plugins -g`.
+The full guide and reference are the [plugin docs](https://dev.opendaw.studio/docs/plugins/), also as
+[llms.txt](https://dev.opendaw.studio/docs/plugins/llms.txt) for AI agents. An agent that supports skills installs the
+openDAW plugin skill with `npx skills add https://dev.opendaw.studio/docs/plugins -g`.
 
 ## Requirements
 

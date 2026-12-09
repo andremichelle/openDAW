@@ -33,5 +33,5 @@ An AI agent that supports skills (Claude Code, Codex, Cursor and others) install
 line, then builds a plugin from a description:
 
 ```
-npx skills add https://opendaw.studio/docs/plugins -g
+npx skills add https://dev.opendaw.studio/docs/plugins -g
 ```

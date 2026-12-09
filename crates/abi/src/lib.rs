@@ -5,7 +5,7 @@
 //!
 //! Most plugins implement [`AudioEffect`], [`Instrument`] or [`MidiEffect`] and export them with
 //! [`render_effect`], [`render_instrument`] or [`render_midi_effect`]. The guide at
-//! <https://opendaw.studio/docs/plugins/> explains every part with examples.
+//! <https://dev.opendaw.studio/docs/plugins/> explains every part with examples.
 //!
 //! A plugin that writes its own `process` export reads the descriptor the engine passes. It is a list of
 //! `u32` words, every pointer a byte address in the module's memory:

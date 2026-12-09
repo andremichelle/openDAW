@@ -40,5 +40,5 @@ Plugins are built with openDAW's plugin kit: the sound in Rust, the panel in Typ
 description after one line in the terminal:
 
 ```
-npx skills add https://opendaw.studio/docs/plugins -g
+npx skills add https://dev.opendaw.studio/docs/plugins -g
 ```
