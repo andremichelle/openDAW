@@ -15,7 +15,7 @@ import {Files} from "@opendaw/lib-dom"
 import {RouteLocation} from "@opendaw/lib-jsx"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioData, AudioSplice, SampleEffect, WavFile} from "@opendaw/lib-dsp"
-import {AudioFileBoxAdapter, Sample, SampleMetaData} from "@opendaw/studio-adapters"
+import {AudioFileBoxAdapter, Sample, SampleMetaData, SampleOrigin} from "@opendaw/studio-adapters"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {AudioMonoConversion, FilePickerAcceptTypes, Workers} from "@opendaw/studio-core"
 import {SampleDocument, SampleSource} from "@/ui/pages/sample-editor/SampleDocument"
@@ -53,7 +53,7 @@ export class SampleEditorService {
     get hasUnsavedChanges(): boolean {return this.document.mapOr(document => document.hasUnsavedChanges, false)}
 
     canSave(document: SampleDocument): boolean {
-        return document.source.mapOr(({meta}) => meta.origin !== "openDAW", false) && document.audio.numberOfFrames > 0
+        return document.source.mapOr(({meta}) => !SampleOrigin.isOnline(meta.origin), false) && document.audio.numberOfFrames > 0
     }
 
     navigate(): void {RouteLocation.get().navigateTo(SampleEditorRoute)}
@@ -96,7 +96,7 @@ export class SampleEditorService {
     async openPicker(): Promise<void> {
         const {status, value: sample} = await Promises.tryCatch(
             SampleEditorDialogs.pickSample((await this.#service.sampleService.list())
-                .filter(({origin}) => origin !== "openDAW")))
+                .filter(({origin}) => !SampleOrigin.isOnline(origin))))
         if (status === "rejected") {return}
         return this.openSample(sample)
     }

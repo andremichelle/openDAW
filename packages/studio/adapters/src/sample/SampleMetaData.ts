@@ -5,7 +5,7 @@ export const SampleMetaData = z.object({
     bpm: z.number(),
     duration: z.number(),
     sample_rate: z.number(),
-    origin: z.enum(["openDAW", "recording", "import"]),
+    origin: z.enum(["openDAW", "community", "recording", "import"]),
     custom: z.string().optional()
 })
 

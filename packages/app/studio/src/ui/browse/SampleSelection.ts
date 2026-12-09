@@ -9,6 +9,7 @@ import {
     TemplateStorage
 } from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
+import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
 import {HTMLSelection} from "@/ui/HTMLSelection"
 import {StudioService} from "@/service/StudioService"
 import {Dialogs} from "../components/dialogs"
@@ -73,7 +74,8 @@ export class SampleSelection implements ResourceSelection<Sample> {
             ProjectStorage.listUsedAssets(AudioFileBox),
             TemplateStorage.listUsedAssets(AudioFileBox),
             PresetStorage.listUsedAssets(AudioFileBox),
-            OpenSampleAPI.get().all()
+            Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
+                .then(([openDAW, community]) => [...openDAW, ...community])
         ])
         this.#service.projectProfileService.getValue().ifSome(profile => {
             const projectName = profile.meta.name

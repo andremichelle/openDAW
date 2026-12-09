@@ -13,6 +13,7 @@ import {AssetService} from "@opendaw/studio-core"
 export type ResourceBrowserConfig<T> = {
     name: string
     fetchOnline: () => Promise<ResourceFolder<T>>
+    fetchCommunity?: () => Promise<ResourceFolder<T>>
     fetchLocal: () => Promise<ReadonlyArray<T>>
     fetchLocalTree?: () => Promise<LocalTree<T>>
     expandedKeys?: Set<string>

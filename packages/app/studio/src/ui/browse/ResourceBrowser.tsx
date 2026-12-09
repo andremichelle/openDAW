@@ -110,6 +110,10 @@ export const ResourceBrowser = <T, >({
             <Await
                 factory={async (): Promise<Loaded<T>> => {
                     loaded.clear()
+                    const fetchCommunity = config.fetchCommunity
+                    if (location.getValue() === AssetLocation.Community && isDefined(fetchCommunity)) {
+                        return {root: await fetchCommunity(), tree: Option.None}
+                    }
                     if (location.getValue() !== AssetLocation.Local) {
                         return {root: await config.fetchOnline(), tree: Option.None}
                     }
@@ -353,6 +357,11 @@ export const ResourceBrowser = <T, >({
                         element: <Icon symbol={IconSymbol.CloudFolder}/>,
                         tooltip: `Online ${config.name.toLowerCase()}`
                     },
+                    ...(isDefined(config.fetchCommunity) ? [{
+                        value: AssetLocation.Community,
+                        element: <Icon symbol={IconSymbol.Share}/>,
+                        tooltip: `${config.name.charAt(0).toUpperCase()}${config.name.slice(1)} shared on the openDAW community`
+                    }] : []),
                     {
                         value: AssetLocation.Local,
                         element: <Icon symbol={IconSymbol.UserFolder}/>,

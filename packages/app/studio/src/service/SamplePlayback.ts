@@ -12,6 +12,7 @@ import {
 } from "@opendaw/lib-std"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
+import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
 import {dbToGain, WavFile} from "@opendaw/lib-dsp"
 
 export type PlaybackEvent = {
@@ -74,9 +75,12 @@ export class SamplePlayback {
                         numberOfFrames: audio.numberOfFrames,
                         numberOfChannels: audio.numberOfChannels
                     })], {type: "audio/wav"}))
-                }, () => {
-                    this.#audio.src = `${OpenSampleAPI.FileRoot}/${uuidAsString}`
-                })
+                }, () => CommunitySampleAPI.get().find(uuidAsString).then(community => {
+                    this.#audio.crossOrigin = community.isEmpty() ? "use-credentials" : "anonymous"
+                    this.#audio.src = community.isEmpty()
+                        ? `${OpenSampleAPI.FileRoot}/${uuidAsString}`
+                        : CommunitySampleAPI.fileOf(uuidAsString)
+                }))
                 .finally(() => this.#audio.play().catch(EmptyExec))
 
             this.#current.ifSome(uuid => this.#notify(uuid, {type: "idle"}))
