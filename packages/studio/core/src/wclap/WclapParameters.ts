@@ -19,7 +19,7 @@ export namespace WclapParameters {
 
     // the parameters the plugin's own UI touched per device, newest first, for this session only
     const recent = new Map<string, Array<number>>()
-    const RECENT_LIMIT = 8
+    const RECENT_LIMIT = 5
 
     const touch = (uuid: string, paramId: number): void => {
         const previous = recent.get(uuid) ?? []

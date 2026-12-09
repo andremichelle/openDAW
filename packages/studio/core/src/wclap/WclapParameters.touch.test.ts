@@ -62,10 +62,10 @@ describe("WebCLAP last touched parameters", () => {
         expect(WclapParameters.recentOf(uuid)).toStrictEqual([1, 2])
     })
 
-    it("keeps the eight newest", async () => {
+    it("keeps the five newest", async () => {
         const {project, uuid} = await setup(10)
         for (let id = 1; id <= 10; id++) {WclapParameters.apply(project, uuid, id, 0.1 + id * 0.01, 0)}
-        expect(WclapParameters.recentOf(uuid)).toStrictEqual([10, 9, 8, 7, 6, 5, 4, 3])
+        expect(WclapParameters.recentOf(uuid)).toStrictEqual([10, 9, 8, 7, 6])
     })
 
     it("forgets what the plugin no longer reports", async () => {
