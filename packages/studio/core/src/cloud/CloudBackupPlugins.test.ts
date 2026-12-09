@@ -118,6 +118,21 @@ describe("CloudBackupPlugins", () => {
         expect(files.has(keptFile("acme.backup.gone"))).toBe(false)
     })
 
+    it("keeps a plugin installed again after its removal, on every device", async () => {
+        const cloud = new FakeCloud()
+        await PluginStorage.install(effectPlugin("acme.backup.again"), 1000)
+        await sync(cloud)
+        await PluginStorage.remove("acme.backup.again")
+        await sync(cloud)
+        await PluginStorage.keep("acme.backup.again", effectPlugin("acme.backup.again"), Date.now() + 1000)
+        await sync(cloud)
+        expect(files.has(keptFile("acme.backup.again"))).toBe(true)
+        expect(Object.keys(cloud.catalog())).toEqual(["acme.backup.again"])
+        otherDevice()
+        await sync(cloud)
+        expect(files.has(keptFile("acme.backup.again"))).toBe(true)
+    })
+
     it("a newer install of the same id replaces the older file on the other device", async () => {
         const cloud = new FakeCloud()
         await PluginStorage.install(effectPlugin("acme.backup.update", "1.0.0"), 1000)
