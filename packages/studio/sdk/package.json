@@ -46,7 +46,8 @@
   },
   "files": [
     "dist/**/*",
-    "README.md"
+    "README.md",
+    "MIGRATION.md"
   ],
   "scripts": {
     "sync-version": "node scripts/sync-version.js",
