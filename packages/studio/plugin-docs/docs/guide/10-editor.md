@@ -300,8 +300,8 @@ ui.deviceMenu(() => [{
 }], {last: true})
 ```
 
-`ui.header(element)` places an element in the device's header beside its name, such as a button that opens the
-plugin's window. Call `deviceMenu` and `header` on the editor's own context, not on a scope's or a window's.
+`ui.header(element)` places an element in the device's header beside its name. It is reserved for the button that
+opens the plugin's bigger editor window: parameters and mode switches like Mono and Poly go into the body. Call `deviceMenu` and `header` on the editor's own context, not on a scope's or a window's.
 
 `ui.notify(message, icon, origin)` shows the studio's notification, placed at `origin` when given.
 

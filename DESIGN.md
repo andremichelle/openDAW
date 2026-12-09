@@ -140,7 +140,8 @@ first draft to a design ready for production. Every rule below came from a concr
 5. With nothing selected the value fields stay in place and show a dash.
 6. Every value that can be dragged can also be typed after a double-click, in the unit it shows.
 7. Dragging moves a value in steps that fit its range. A pitch amount moves by cents, not by half semitones.
-8. The button that opens a device's window sits in the device header, in green, with a pointer cursor.
+8. The button that opens a device's window sits in the device header, in green, with a pointer cursor. The device
+   header holds nothing else: a mode switch like Mono and Poly is a control in the body.
 9. A name the user gave (a group) is renamed by double-click.
 10. A value with a few named choices opens a menu. It is not dragged.
 11. Where a drop lands decides what it does: on an item it replaces or joins that item, on empty space it creates

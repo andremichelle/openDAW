@@ -41,6 +41,8 @@ output. The editor fills the controls area only.
 2. No output meter. openDAW meters every device. Draw a meter only for a value openDAW does not show, like gain
    reduction.
 3. No preset selector. The header has one.
+4. The header is reserved for the button that opens a bigger editor window (`ui.header`). Parameters and mode
+   switches like Mono and Poly stay in the body.
 
 ## The body
 
