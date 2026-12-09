@@ -49,14 +49,22 @@ an opened project need, with nothing changed in sound or behaviour.
    5. DAWproject import and export behind their menu entries.
    Check: every feature still works on first use from a cold start, and after a deploy while an older release is
    still open (its chunk names carry the release uuid).
-3. **The font.** `OpenSans-Regular.ttf` (128 KB, not compressed) becomes woff2, like Rubik.
-4. **`zod`.** It is needed at boot, so it cannot be deferred. Measure `zod/mini`, which has the same schemas with
+3. ~~**The font.** `OpenSans-Regular.ttf` (128 KB, not compressed) becomes woff2, like Rubik.~~
+   Removed instead: only the hidden tap button named it, and the VU meter imports its own Open Sans. Boot 1171.9 KB.
+4. ~~**`zod`.** It is needed at boot, so it cannot be deferred. Measure `zod/mini`, which has the same schemas with
    functions instead of methods. The adapters export zod schemas to SDK consumers, so their exported types must stay
-   identical, or this phase stops at the studio's own uses.
-5. **Engine code size.** Move the per-sample code (render, region players, voice and parameter loops) out of the parts
+   identical, or this phase stops at the studio's own uses.~~
+   Found first: 164 KB of the 349 were zod's error message locales. `import {z} from "zod"` and `UUID.zType(z)` use
+   the namespace as a value, so Rollup kept all of it. With `import * as z from "zod"` and `UUID.zType({string:
+   z.string})` zod is 86.8 KB in `main.js`, the types stay identical. `main.js` 711.3 KB transferred, boot 1120.2 KB.
+5. ~~**Engine code size.** Move the per-sample code (render, region players, voice and parameter loops) out of the parts
    that only run when the project changes, and compile the latter for size (`opt-level = "s"` or `"z"`) while the hot
    crates keep `3`. Check with the core-wasm render tests: bit-identical output, and render CPU time measured before
-   and after on the same projects.
+   and after on the same projects.~~
+   Measured first with the whole `engine` crate at `"s"`: the 12 fixture projects render bit-identical, CPU time of
+   20000 quanta each, interleaved runs, median of three, on a quiet machine: total -1.0%, every project within 4%.
+   `"z"` was 21 KB smaller transferred, but `tape-tempo` took 6.8% longer. So `engine` is `"s"` and no code moves.
+   `engine.wasm` 1017.5 KB (was 1553.9), 276.9 KB transferred (was 340.1). Boot 1056.9 KB.
 6. **Catalogue.** `catalogue.json` carries the 49 `schema.json` files (240 KB unpacked, 23 KB transferred). Leave it
    unless phase 1 shows its parse time matters.
 

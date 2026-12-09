@@ -17,8 +17,9 @@ strip = true
 
 [profile.release.package.signalsmith]
 opt-level = 3
+# renders as fast at "s" as at 3 (plans/boot-size.md phase 5) and is a third smaller
 [profile.release.package.engine]
-opt-level = 3
+opt-level = "s"
 [profile.release.package.dsp]
 opt-level = 3
 [profile.release.package.opendrum]
@@ -33,7 +34,7 @@ opt-level = 3
 opt-level = 3
 # The Cubed voice is a per-sample DSP loop (ladder + tanh + table reads); at the workspace default
 # of opt-level="z" it is compiled for SIZE, which costs real CPU on the audio thread. Same reason
-# engine/dsp/math are already pinned to 3.
+# dsp/math are already pinned to 3.
 [profile.release.package.device-tuner]
 opt-level = 3
 [profile.release.package.device-autotune]
