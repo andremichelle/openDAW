@@ -3,7 +3,6 @@ import {
     AutomatableParameterFieldAdapter,
     DeviceHost,
     InstrumentFactories,
-    TrackType,
     WclapAudioPort,
     WclapPluginInfo
 } from "@opendaw/studio-adapters"
@@ -48,6 +47,7 @@ import {WclapNames} from "@/service/WclapNames"
 import {WclapCatalog, WclapIndexFolder} from "@/opendaw-api"
 import {ParameterTree, WclapParameterTree} from "@/ui/devices/audio-effects/WclapParameterTree"
 import {populateSidechainMenu} from "@/ui/devices/SidechainButton"
+import {PluginProjectQueries} from "@/ui/plugins/PluginProjectQueries"
 
 const className = Html.adoptStyleSheet(css, "WclapDeviceEditor")
 
@@ -163,7 +163,6 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
         showUpdate(url, clapId)
         showCatalog(url, clapId)
         showStrategy()
-        showLastTouched()
         if (clapId.length === 0) {return}
         describe(url).then(plugins => {
             if (adapter.clapIdField.getValue() !== clapId) {return}
@@ -251,33 +250,6 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
     // The hub notifies per child, so an earlier child's notification sees later children without an adapter yet
     const parameterOf = (paramBox: WclapParameterBox): Optional<AutomatableParameterFieldAdapter> =>
         adapter.parameters.parameters().find(parameter => parameter.address.equals(paramBox.value.address))
-    const tracks = () => adapter.deviceHost().audioUnitBoxAdapter().tracks
-    const isHidden = (paramBox: WclapParameterBox): boolean => (paramBox.flags.getValue() & 4) !== 0 // CLAP_PARAM_IS_HIDDEN
-    const paramBoxOf = (clapId: number): Optional<WclapParameterBox> => parametersField.pointerHub.incoming()
-        .map(({box}) => asInstanceOf(box, WclapParameterBox))
-        .find(paramBox => (paramBox.clapId.getValue() >>> 0) === clapId)
-    type ParameterEntry = { paramBox: WclapParameterBox, parameter: AutomatableParameterFieldAdapter }
-    const parameterEntryOf = (paramBox: WclapParameterBox): Optional<ParameterEntry> => {
-        const parameter = parameterOf(paramBox)
-        return isDefined(parameter) ? {paramBox, parameter} : undefined
-    }
-    // The label comes from the box, not the adapter: the adapter seals its name when the box is created (OPEN-8).
-    const lastTouched = (): Optional<ParameterEntry> => {
-        const [clapId] = WclapParameters.recentOf(uuidString)
-        if (!isDefined(clapId)) {return undefined}
-        const paramBox = paramBoxOf(clapId)
-        return isDefined(paramBox) && !isHidden(paramBox) ? parameterEntryOf(paramBox) : undefined
-    }
-    const toggleAutomation = (parameter: AutomatableParameterFieldAdapter): void => {
-        const controls = tracks().controls(parameter.field)
-        editing.modify(() => {
-            if (controls.isEmpty()) {
-                if (parameter.track.isEmpty()) {tracks().create(TrackType.Value, parameter.field)}
-            } else {
-                controls.ifSome(track => tracks().delete(track))
-            }
-        })
-    }
     // the input waits for the closing menu, which restores focus and would swallow the typed text
     const pointer = {x: 0, y: 0}
     const enterPercentage = (parameter: AutomatableParameterFieldAdapter): void => {
@@ -308,38 +280,35 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
     }
     const parameterItems = (parameter: AutomatableParameterFieldAdapter): ReadonlyArray<MenuItem> => [
         MenuItem.default({label: "Enter Percentage..."}).setTriggerProcedure(() => enterPercentage(parameter)),
-        ...parameterContextItems(editing, midiLearning, tracks(), parameter)
+        ...parameterContextItems(editing, midiLearning, adapter.deviceHost().audioUnitBoxAdapter().tracks, parameter)
     ]
     const populateParameters = (parent: MenuItem): void => {
-        const entries = parametersField.pointerHub.incoming().flatMap(({box}) => {
+        const visible = parametersField.pointerHub.incoming().flatMap(({box}) => {
             const paramBox = asInstanceOf(box, WclapParameterBox)
             const parameter = parameterOf(paramBox)
-            return isDefined(parameter) && !isHidden(paramBox)
-                ? [{module: paramBox.module.getValue(), name: paramBox.label.getValue(), value: parameter}] : []
+            const hidden = (paramBox.flags.getValue() & 4) !== 0 // CLAP_PARAM_IS_HIDDEN
+            return isDefined(parameter) && !hidden ? [{paramBox, parameter}] : []
         })
-        const recents = WclapParameters.recentOf(uuidString).flatMap(clapId => {
-            const paramBox = paramBoxOf(clapId)
-            if (!isDefined(paramBox) || isHidden(paramBox)) {return []}
-            const entry = parameterEntryOf(paramBox)
-            return isDefined(entry) ? [entry] : []
-        })
+        const recents = WclapParameters.recentOf(uuidString).flatMap(clapId =>
+            visible.filter(({paramBox}) => (paramBox.clapId.getValue() >>> 0) === clapId))
         if (recents.length > 0) {
+            const unit = adapter.deviceHost().audioUnitBoxAdapter()
             parent.addMenuItem(MenuItem.header({label: "Last touched", icon: IconSymbol.WebClap, color: Colors.green}))
-            // A menu row cannot be both a trigger and a submenu (a hover opens the submenu and swallows the click).
-            // The row creates or removes the lane in one click; the full parameter menu stays on its tree entry.
-            parent.addMenuItem(...recents.map(({paramBox, parameter}) =>
-                MenuItem.default({
-                    label: paramBox.label.getValue(),
-                    checked: tracks().controls(parameter.field).nonEmpty()
-                }).setTriggerProcedure(() => toggleAutomation(parameter))))
+            parent.addMenuItem(...recents.map(({paramBox, parameter}) => {
+                const automated = PluginProjectQueries.isAutomated(unit, parameter)
+                return MenuItem.default({label: paramBox.label.getValue(), checked: automated})
+                    .setTriggerProcedure(() => PluginProjectQueries.automate(project, unit, parameter, !automated))
+            }))
         }
-        const populate = (parent: MenuItem, tree: ParameterTree<AutomatableParameterFieldAdapter>, separator: boolean): void => {
+        const entries = visible.map(({paramBox, parameter}) =>
+            ({module: paramBox.module.getValue(), name: paramBox.label.getValue(), value: parameter}))
+        const populate = (parent: MenuItem, tree: ParameterTree<AutomatableParameterFieldAdapter>, separated: boolean): void => {
             const groups = tree.groups.map(({label, tree: child}) =>
                 MenuItem.default({label}).setRuntimeChildrenProcedure(sub => populate(sub, child, false)))
             const items = tree.items.map(({label, value}) => MenuItem.default({label})
                 .setRuntimeChildrenProcedure(leaf => leaf.addMenuItem(...parameterItems(value))))
             const first = groups.at(0) ?? items.at(0)
-            if (separator && isDefined(first)) {first.addSeparatorBefore()}
+            if (separated && isDefined(first)) {first.addSeparatorBefore()}
             parent.addMenuItem(...groups, ...items)
         }
         populate(parent, WclapParameterTree.build(entries), recents.length > 0)
@@ -502,13 +471,11 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
     if (adapter.type === "instrument") {
         lifecycle.ownAll(...adapter.audioInputs.map(field => field.subscribe(showAudioIn)))
     }
-    let panelActive = false
     const showStatus = (): void => {
         // a plugin without a window of its own is played through the Parameters menu
         openLabel.textContent = WclapWindows.isOpen(uuidString) ? "Close UI" : state.ready && !state.editor ? "No UI" : "Open UI"
         openButton.classList.toggle("disabled", !state.ready || !state.editor)
         parametersButton.classList.toggle("disabled", !state.ready)
-        showLastTouched()
     }
     const title = (): string => state.info?.name ?? adapter.labelField.getValue()
     const minimized = adapter.minimizedField.getValue()
@@ -536,39 +503,8 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
             .wclap.tar.gz or a bare .wasm from disk.
         </p>
     )
-    const recentName: HTMLElement = <span className="button-label">None</span>
-    const recentMenu = MenuItem.root().setRuntimeChildrenProcedure(parent => {
-        const entry = lastTouched()
-        if (!isDefined(entry)) {return}
-        parent.addMenuItem(
-            MenuItem.header({label: entry.paramBox.label.getValue(), icon: IconSymbol.WebClap, color: Colors.green}),
-            ...parameterContextItems(editing, midiLearning, tracks(), entry.parameter))
-    })
-    const recentButton: HTMLElement = (
-        <MenuButton root={recentMenu}
-                    appearance={{
-                        framed: true, color: Colors.shadow, activeColor: Colors.white,
-                        tooltip: "Automate, modulate or MIDI learn the last touched parameter"
-                    }}>
-            {recentName}
-        </MenuButton>
-    )
-    const recentRow: HTMLElement = (
-        <div className="recent hidden">
-            <span className="recent-label">Recent parameter:</span>
-            {recentButton}
-        </div>
-    )
-    function showLastTouched(): void {
-        const entry = lastTouched()
-        const loaded = adapter.clapIdField.getValue().length > 0
-        aboutText.classList.toggle("hidden", loaded || panelActive)
-        recentRow.classList.toggle("hidden", !loaded || panelActive)
-        recentName.textContent = isDefined(entry) ? entry.paramBox.label.getValue() : "None"
-        recentButton.classList.toggle("disabled", !isDefined(entry))
-    }
     const panelArea: HTMLElement = <div className="panel hidden" style={{width: `${PANEL_HEIGHT}px`}}/>
-    const controls: HTMLElement = <div className={className}>{pluginBox}{buttonsRow}{aboutText}{recentRow}{panelArea}</div>
+    const controls: HTMLElement = <div className={className}>{pluginBox}{buttonsRow}{aboutText}{panelArea}</div>
     // panel strategy: the plugin's own page fills the device body, the device controls move into the menu
     const panel = {active: false, framed: false, generation: 0}
     const panelSession = lifecycle.own(new Terminator())
@@ -626,11 +562,9 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
         const active = wantsPanel() && !state.failed && (!state.ready || state.panel)
         if (active !== panel.active) {
             panel.active = active
-            panelActive = active
             controls.classList.toggle("panel-view", active)
-            for (const element of [pluginBox, buttonsRow, aboutText, recentRow]) {element.classList.toggle("hidden", active)}
+            for (const element of [pluginBox, buttonsRow, aboutText]) {element.classList.toggle("hidden", active)}
             panelArea.classList.toggle("hidden", !active)
-            showLastTouched()
         }
         if (!panel.framed) {panelArea.style.width = `${declaredWidth()}px`}
         const framed = active && state.ready && !minimized
@@ -691,11 +625,9 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
             showStrategy()
         }),
         WclapWindows.subscribe(uuidString, showStatus),
-        WclapGuis.subscribeShow(uuidString, visible => {if (visible) {WclapWindows.show(service, adapter, title(), state.panel)}}),
-        WclapParameters.subscribeTouched(uuidString, showLastTouched)
+        WclapGuis.subscribeShow(uuidString, visible => {if (visible) {WclapWindows.show(service, adapter, title(), state.panel)}})
     )
     showStatus()
-    showLastTouched()
     refreshStored()
     return (
         <DeviceEditor lifecycle={lifecycle}

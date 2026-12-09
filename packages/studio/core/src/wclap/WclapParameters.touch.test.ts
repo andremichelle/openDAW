@@ -6,8 +6,8 @@ import type {ProjectEnv} from "../project/ProjectEnv"
 import {EffectFactories} from "../EffectFactories"
 import {WclapParameters} from "./WclapParameters"
 
-// Which parameter the plugin's own UI touched most recently is session UI state (not a box): the device header
-// chip and the Parameters menu read it, and reconcile drops ids the plugin no longer reports.
+// The parameters the plugin's own UI touched are session UI state (not a box): the Parameters menu lists them,
+// and reconcile drops ids the plugin no longer reports.
 
 const createEnv = (): ProjectEnv => ({
     audioContext: undefined, audioWorklets: undefined,
@@ -76,25 +76,10 @@ describe("WebCLAP last touched parameters", () => {
         expect(WclapParameters.recentOf(uuid)).toStrictEqual([3, 1])
     })
 
-    it("notifies only when the newest parameter changes", async () => {
-        const {project, uuid} = await setup()
-        const seen: Array<number> = []
-        const subscription = WclapParameters.subscribeTouched(uuid, paramId => seen.push(paramId))
-        WclapParameters.apply(project, uuid, 1, 0.1, 0)
-        WclapParameters.apply(project, uuid, 1, 0.2, 0)
-        WclapParameters.apply(project, uuid, 2, 0.2, 0)
-        subscription.terminate()
-        WclapParameters.apply(project, uuid, 3, 0.3, 0)
-        expect(seen).toStrictEqual([1, 2])
-    })
-
-    it("tells the editor when reconcile removes the last touched parameter", async () => {
+    it("forgets a device whose parameters are all gone", async () => {
         const {project, uuid} = await setup(2)
         WclapParameters.apply(project, uuid, 1, 0.1, 0)
-        const seen: Array<number> = []
-        const subscription = WclapParameters.subscribeTouched(uuid, paramId => seen.push(paramId))
         WclapParameters.reconcile(project, uuid, [info(2)])
-        subscription.terminate()
-        expect(seen).toStrictEqual([-1])
+        expect(WclapParameters.recentOf(uuid)).toStrictEqual([])
     })
 })

@@ -1,4 +1,4 @@
-import {asInstanceOf, isDefined, Notifier, Optional, Procedure, Subscription, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Optional, UUID} from "@opendaw/lib-std"
 import {Field} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {WclapParameterBox} from "@opendaw/studio-boxes"
@@ -17,24 +17,16 @@ export namespace WclapParameters {
         return false
     }
 
-    // The parameters a plugin's own UI touched, newest first, per device. Session UI state like `dragging`: it is
-    // not in the box graph, so it neither reaches the undo history nor a live room.
+    // the parameters the plugin's own UI touched per device, newest first, for this session only
     const recent = new Map<string, Array<number>>()
-    const touched = new Notifier<{ uuid: string, paramId: number }>()
     const RECENT_LIMIT = 8
 
-    // Notified when the newest entry changes; paramId -1 means the device has no recent parameter left (reconcile).
     const touch = (uuid: string, paramId: number): void => {
         const previous = recent.get(uuid) ?? []
-        const next = [paramId, ...previous.filter(id => id !== paramId)].slice(0, RECENT_LIMIT)
-        recent.set(uuid, next)
-        if (next[0] !== previous[0]) {touched.notify({uuid, paramId})}
+        recent.set(uuid, [paramId, ...previous.filter(id => id !== paramId)].slice(0, RECENT_LIMIT))
     }
 
     export const recentOf = (uuid: string): ReadonlyArray<number> => (recent.get(uuid) ?? []).slice()
-
-    export const subscribeTouched = (uuid: string, procedure: Procedure<number>): Subscription =>
-        touched.subscribe(event => {if (event.uuid === uuid) {procedure(event.paramId)}})
 
     export const reconcile = (project: Project, uuid: string, params: ReadonlyArray<WclapParamInfo>): void => {
         const hub = parametersOf(project, uuid)
@@ -49,7 +41,6 @@ export namespace WclapParameters {
             } else {
                 recent.set(uuid, kept)
             }
-            if (kept.length !== recents.length) {touched.notify({uuid, paramId: kept[0] ?? -1})}
         }
         outsideHistory(project, () => {
             const existing = new Map<number, WclapParameterBox>()
