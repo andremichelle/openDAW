@@ -1,0 +1,39 @@
+{
+  "name": "@opendaw/plugin-ui",
+  "version": "0.0.3",
+  "type": "module",
+  "license": "LGPL-3.0-or-later",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sass/*": "./dist/sass/*.sass"
+  },
+  "files": [
+    "dist/**/*"
+  ],
+  "scripts": {
+    "build": "tsc --noEmit && tsc -p tsconfig.build.json && tsx scripts/build.ts",
+    "lint": "eslint \"src/**/*.ts\" \"src/**/*.tsx\"",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opendaw/lib-dom": "^0.0.98",
+    "@opendaw/lib-dsp": "^0.0.104",
+    "@opendaw/lib-jsx": "^0.0.100",
+    "@opendaw/lib-runtime": "^0.0.92",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/studio-adapters": "^0.7.0",
+    "@opendaw/studio-enums": "^0.2.0"
+  },
+  "devDependencies": {
+    "@opendaw/eslint-config": "^0.0.28",
+    "@opendaw/studio-icons": "^0.1.0",
+    "@opendaw/studio-scrollbars": "^0.0.11",
+    "@opendaw/typescript-config": "^0.0.32"
+  }
+}

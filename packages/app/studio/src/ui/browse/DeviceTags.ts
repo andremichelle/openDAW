@@ -1,70 +1,27 @@
 import {Arrays, isDefined} from "@opendaw/lib-std"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 export namespace DeviceTags {
-    const Stock: Readonly<Record<string, ReadonlyArray<string>>> = {
-        Apparat: ["synth", "script"],
-        Cubed: ["synth", "fm"],
-        Guitar: ["guitar", "strum", "physical-modeling"],
+    // the tags of the utilities, a plugin's tags are in its manifest
+    const Utilities: Readonly<Record<string, ReadonlyArray<string>>> = {
         InstrumentComposite: ["layer", "utility"],
-        Neon: ["synth", "phase-distortion"],
-        Tubular: ["synth", "subtractive"],
-        Surgeon: ["synth", "fm"],
-        OpenDrumKick: ["drums", "synth"],
-        OpenDrumPerc: ["drums", "synth", "fm"],
-        OpenDrumBell: ["drums", "synth"],
-        OpenDrumCymbal: ["drums", "synth"],
-        OpenDrumShaker: ["drums", "synth"],
-        OpenDrumHat: ["drums", "synth"],
-        OpenDrumRim: ["drums", "synth"],
-        OpenDrumTom: ["drums", "synth"],
-        OpenDrumClap: ["drums", "synth"],
-        OpenDrumSnare: ["drums", "synth"],
         MIDIOutput: ["midi", "hardware", "utility"],
-        Nano: ["sampler"],
-        Sampler: ["sampler"],
         Playfield: ["drums", "sampler"],
-        Soundfont: ["sampler", "general-midi"],
         Tape: ["audio", "playback"],
-        Vaporisateur: ["synth", "subtractive"],
         Wclap: ["plugin"],
-        Arpeggio: ["arpeggiator", "pattern"],
-        Euclid: ["generative", "rhythm"],
-        Pitch: ["pitch", "transpose"],
-        Spielwerk: ["script", "utility"],
-        NoteFilter: ["key-range", "utility"],
-        ScaleMatrix: ["scale", "utility"],
-        ChordKeys: ["utility"],
-        Velocity: ["velocity", "dynamics"],
-        Zeitgeist: ["groove", "shuffle", "timing"],
         AudioEffectComposite: ["parallel", "routing"],
         StereoComposite: ["stereo", "routing"],
         MidSideComposite: ["stereo", "routing"],
         FrequencySplit: ["multiband", "routing"],
-        Autotune: ["pitch", "vocal"],
-        Compressor: ["dynamics", "mixing"],
-        Convolver: ["reverb", "space"],
-        Corrode: ["distortion", "lo-fi", "modulation"],
-        Crusher: ["distortion", "lo-fi"],
-        DattorroReverb: ["reverb", "space"],
-        Delay: ["delay", "echo", "space"],
-        Fold: ["distortion", "wavefolder"],
-        Reverb: ["reverb", "space"],
-        Gate: ["dynamics", "gate"],
-        LinearMatrixDucker: ["dynamics", "limiter", "sidechain", "mixing", "compactor"],
-        Maximizer: ["dynamics", "limiter", "mastering"],
-        Revamp: ["eq", "filter", "mixing"],
-        StereoTool: ["stereo", "panning", "mixing"],
-        Tidal: ["modulation", "tremolo", "panning"],
-        NeuralAmp: ["distortion", "amp", "guitar"],
-        Vocoder: ["vocal", "modulation"],
-        Waveshaper: ["distortion", "saturation"],
-        Werkstatt: ["script"],
         Sink: ["routing", "utility"],
         Modular: ["modular"]
     }
 
-    export const of = (deviceKey: string): ReadonlyArray<string> => Stock[deviceKey] ?? Arrays.empty()
+    export const of = (deviceKey: string): ReadonlyArray<string> =>
+        PluginCatalogue.byKey(deviceKey).mapOr(({tags}) => tags, PluginCatalogue.added.find(({id}) => PluginInstalls.deviceKeyOf(id) === deviceKey)?.tags
+            ?? Utilities[deviceKey] ?? Arrays.empty())
 
     export type Tag = { readonly name: string, readonly variants: ReadonlyArray<string> }
 

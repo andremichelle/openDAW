@@ -1,7 +1,7 @@
 import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {Button} from "@/ui/components/Button"
+import {Button} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {ScreenRecorder} from "@/service/ScreenRecorder"
 import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"

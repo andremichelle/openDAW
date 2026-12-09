@@ -1,3 +1,4 @@
+import {GraphBytes} from "./graph-bytes"
 import {
     Arrays,
     asDefined,
@@ -109,7 +110,8 @@ export class BoxGraph<BoxMap = any> {
         this.#finalizeTransaction()
     }
 
-    endTransaction(): void {
+    // resolvedPointers = true rejects a mandatory pointer naming a box that is gone, a merge may leave those (see unresolvablePointers)
+    endTransaction(resolvedPointers: boolean = false): void {
         assert(this.#inTransaction, "No transaction in progress")
         if (this.#deferredPointerUpdates.length > 0) {
             this.#deferredPointerUpdates.forEach(({pointerField, update}) => {
@@ -119,7 +121,7 @@ export class BoxGraph<BoxMap = any> {
             this.#deferredPointerUpdates.length = 0
         }
         if (!this.#rollingBack && this.#boxFactory.nonEmpty()) {
-            this.#edges.tryValidateAffected().ifSome(error => {
+            this.#edges.tryValidateAffected(resolvedPointers).ifSome(error => {
                 this.#rollback()
                 this.#finalizeTransaction()
                 throw error
@@ -218,10 +220,11 @@ export class BoxGraph<BoxMap = any> {
     boxes(): ReadonlyArray<Box> {return this.#boxes.values()}
 
     // Edges naming a box the graph does not hold. Deserialization and a merged document are the only ways in,
-    // since refer() demands a live vertex.
+    // since refer() demands a live vertex. Edges into a placeholder are kept for the plugin's return.
     unresolvablePointers(): ReadonlyArray<PointerField> {
         return this.#boxes.values().flatMap(box => box.outgoingEdges()
-            .filter(([, targetAddress]) => this.findVertex(targetAddress).isEmpty())
+            .filter(([, targetAddress]) => this.findVertex(targetAddress).isEmpty()
+                && !this.findBox(targetAddress.uuid).mapOr(target => target.isPlaceholder(), false))
             .map(([pointer]) => pointer))
     }
 
@@ -364,7 +367,7 @@ export class BoxGraph<BoxMap = any> {
             }))
         this.#pointerTransactionState.clear()
         this.#inTransaction = false
-        if (notified.status === "failure") {throw notified.error}
+        // the changes are in the graph even when a pointer listener threw, so the transaction listeners must see the end (1367)
         while (this.#finalizeTransactionObservers.length > 0) {
             this.#finalizeTransactionObservers.splice(0).forEach(observer => observer())
             if (this.#finalizeTransactionObservers.length > 0) {
@@ -373,6 +376,7 @@ export class BoxGraph<BoxMap = any> {
         }
         this.#transactionListeners.proxy.onEndTransaction(this.#rollingBack)
         this.#rollingBack = false
+        if (notified.status === "failure") {throw notified.error}
     }
 
     #rollback(): void {
@@ -598,28 +602,10 @@ export class BoxGraph<BoxMap = any> {
 
     fromArrayBuffer(arrayBuffer: ArrayBufferLike, validate: boolean = true): void {
         assert(this.#boxes.isEmpty(), "Cannot call fromArrayBuffer if boxes is not empty")
-        const input = new ByteArrayInput(arrayBuffer)
-        const numBoxes = input.readInt()
         this.beginTransaction()
-        const boxes: Array<{
-            creationIndex: int,
-            name: keyof BoxMap,
-            uuid: UUID.Bytes,
-            boxStream: ByteArrayInput
-        }> = []
-        for (let i = 0; i < numBoxes; i++) {
-            const length = input.readInt()
-            const int8Array = new Int8Array(length)
-            input.readBytes(int8Array)
-            const boxStream = new ByteArrayInput(int8Array.buffer)
-            const creationIndex = boxStream.readInt()
-            const name = boxStream.readString() as keyof BoxMap
-            const uuid = UUID.fromDataInput(boxStream)
-            boxes.push({creationIndex, name, uuid, boxStream})
-        }
-        boxes
+        GraphBytes.entries(arrayBuffer)
             .sort((a, b) => a.creationIndex - b.creationIndex)
-            .forEach(({name, uuid, boxStream}) => this.createBox(name, uuid, box => box.read(boxStream)))
+            .forEach(({name, uuid, fields}) => this.createBox(name as keyof BoxMap, uuid, box => box.read(fields)))
         if (validate) {
             this.endTransaction()
         } else {

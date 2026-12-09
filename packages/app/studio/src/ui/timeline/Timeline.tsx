@@ -1,6 +1,6 @@
 import css from "./Timeline.sass?inline"
 import {Lifecycle} from "@opendaw/lib-std"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
 import {TracksFooter} from "@/ui/timeline/tracks/footer/TracksFooter.tsx"
 import {TimelineHeader} from "@/ui/timeline/TimelineHeader.tsx"
@@ -21,9 +21,7 @@ type Construct = {
 export const Timeline = ({lifecycle, service}: Construct) => {
     const {project, timeline} = service
     const {engine} = project
-    const {snapping, clips, followCursor, primaryVisibility: {markers, tempo, signature, key, chords}} = timeline
-    const snappingName = Inject.value(snapping.unit.name)
-    lifecycle.own(snapping.subscribe(snapping => {snappingName.value = snapping.unit.name}))
+    const {clips, followCursor, primaryVisibility: {markers, tempo, signature, key, chords}} = timeline
     const timelineHeader = <TimelineHeader lifecycle={lifecycle} service={service}/>
     const tracksFooter = <TracksFooter lifecycle={lifecycle} service={service}/>
     const element: HTMLElement = (

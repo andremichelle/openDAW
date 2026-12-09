@@ -4,10 +4,11 @@
 // signal — proof the input passes the effect chain, not a bypass.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, CaptureMidiBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const SILENT = `class Processor { process(output, block) {} }`
 const QUANTUM = 128
@@ -24,8 +25,8 @@ const build = (fxVolumeDb: number | null) => {
         box.host.refer(unit.input); box.code.setValue("// @apparat js 1 1\n" + SILENT)
     })
     if (fxVolumeDb !== null) {
-        StereoToolDeviceBox.create(source, UUID.generate(), box => {
-            box.host.refer(unit.audioEffects); box.index.setValue(0); box.volume.setValue(fxVolumeDb)
+        PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
+            box.host.refer(unit.audioEffects); box.index.setValue(0); DeviceFields.typed(box, "volume", Float32Field).setValue(fxVolumeDb)
         })
     }
     source.endTransaction()

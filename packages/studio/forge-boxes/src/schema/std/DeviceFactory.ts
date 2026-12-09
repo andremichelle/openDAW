@@ -35,13 +35,14 @@ const AudioEffectDeviceAttributes = {
 export namespace DeviceFactory {
     export const createMidiEffect = <FIELDS extends FieldRecord<Pointers>>(
         name: string,
-        fields: Objects.Disjoint<typeof MidiEffectDeviceAttributes, FIELDS> & FieldRecord<Pointers>
+        fields: Objects.Disjoint<typeof MidiEffectDeviceAttributes, FIELDS> & FieldRecord<Pointers>,
+        ...pointers: Array<Pointers>
     ): BoxSchema<Pointers> => {
         type DisjointFields = Objects.Disjoint<typeof MidiEffectDeviceAttributes, FIELDS>
         return {
             type: "box",
             class: {name, fields: mergeFields(MidiEffectDeviceAttributes, fields as DisjointFields)},
-            pointerRules: {accepts: DefaultPointers, mandatory: false},
+            pointerRules: {accepts: DefaultPointers.concat(pointers), mandatory: false},
             tags: {type: "device", "device-type": "midi-effect"}
         }
     }
@@ -63,13 +64,14 @@ export namespace DeviceFactory {
 
     export const createAudioEffect = <FIELDS extends FieldRecord<Pointers>>(
         name: string,
-        fields: Objects.Disjoint<typeof AudioEffectDeviceAttributes, FIELDS> & FieldRecord<Pointers>
+        fields: Objects.Disjoint<typeof AudioEffectDeviceAttributes, FIELDS> & FieldRecord<Pointers>,
+        ...pointers: Array<Pointers>
     ): BoxSchema<Pointers> => {
         type DisjointFields = Objects.Disjoint<typeof AudioEffectDeviceAttributes, FIELDS>
         return {
             type: "box",
             class: {name, fields: mergeFields(AudioEffectDeviceAttributes, fields as DisjointFields)},
-            pointerRules: {accepts: DefaultAudioPointers, mandatory: false},
+            pointerRules: {accepts: DefaultAudioPointers.concat(pointers), mandatory: false},
             tags: {type: "device", "device-type": "audio-effect"}
         }
     }

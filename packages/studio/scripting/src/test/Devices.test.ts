@@ -1,6 +1,6 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {Mixing} from "@opendaw/lib-dsp"
-import {createFixture, sample} from "./Fixture"
+import {createFixture, installStockScripts, sample} from "./Fixture"
 import {AudioEffects, GuitarStroke, MIDIEffects} from "../Api"
 
 describe("Devices", () => {
@@ -190,6 +190,19 @@ describe("Devices", () => {
         expect(reverb.preDelay).toBeCloseTo(0.001)
         const tidal = unit.addAudioEffect("Tidal")
         expect(tidal.depth).toBeCloseTo(0.75)
+    })
+
+    it("takes a Tidal rate only as one of its steps", () => {
+        const {project} = createFixture()
+        const tidal = project.addAuxUnit().addAudioEffect("Tidal")
+        expect(tidal.rate).toBe(3)
+        tidal.rate = 9
+        expect(tidal.rate).toBe(9)
+        // error 1374: an agent wrote 0.5 (half a cycle), the editor could not open the device
+        expect(() => tidal.rate = 0.5).toThrow(RangeError)
+        expect(() => tidal.rate = 17).toThrow(RangeError)
+        expect(tidal.rate).toBe(9)
+        expect(() => project.addAuxUnit().addAudioEffect("Tidal", {rate: 2.5})).toThrow(RangeError)
     })
 
     it("connects sidechains", () => {
@@ -444,6 +457,9 @@ describe("Devices", () => {
         expect(convolver.impulse?.name).toBe("Hall")
     })
 
+    // the script APIs of Euclid and Scale Matrix are their plugins' script modules
+    beforeAll(installStockScripts)
+
     it("builds Euclid lanes with their rhythm in every pattern", () => {
         const {project} = createFixture()
         const unit = project.addInstrumentUnit("Playfield")
@@ -666,5 +682,81 @@ describe("Devices", () => {
         expect(tape.flutter).toBeCloseTo(0.2)
         tape.saturation = 1.5
         expect(tape.saturation).toBe(1)
+    })
+})
+
+describe("FX Bundler", () => {
+    it("holds a chain, a mix and macros mapped onto the devices inside", () => {
+        const {project} = createFixture()
+        const unit = project.addInstrumentUnit("Vaporisateur")
+        const bundler = unit.addAudioEffect("FxBundler", {dry: -6})
+        expect(bundler.key).toBe("FxBundler")
+        expect([bundler.dry, bundler.wet]).toEqual([-6, 0])
+        const delay = bundler.addAudioEffect("Delay")
+        const reverb = bundler.addAudioEffect("Reverb")
+        expect(bundler.audioEffects.map(effect => effect.key)).toEqual(["Delay", "Reverb"])
+        expect(delay.audioUnit).toBe(unit)
+        const macro = bundler.addMacro({label: "Space", value: 0.25})
+        expect([macro.label, macro.value]).toEqual(["Space", 0.25])
+        const mapping = macro.map(delay, "feedback", {min: 0.1, max: -0.3})
+        macro.map(reverb, "decay")
+        expect(macro.mappings.map(({min, max}) => [Math.round(min * 10) / 10, Math.round(max * 10) / 10])).toEqual([[0.1, -0.3], [0, 0.5]])
+        expect(bundler.macros).toEqual([macro])
+        mapping.remove()
+        expect(macro.mappings.length).toBe(1)
+        macro.remove()
+        expect(bundler.macros.length).toBe(0)
+    })
+
+    it("maps a toggle with a full step and finds an existing mapping instead of doubling it", () => {
+        const {project} = createFixture()
+        const bundler = project.addInstrumentUnit("Vaporisateur").addAudioEffect("FxBundler")
+        const stereoTool = bundler.addAudioEffect("StereoTool")
+        const macro = bundler.addMacro()
+        const toggle = macro.map(stereoTool, "invertL")
+        expect([toggle.min, toggle.max]).toEqual([0, 1])
+        const again = macro.map(stereoTool, "invertL", {max: 0.6})
+        expect(macro.mappings.length).toBe(1)
+        expect(Math.round(again.max * 10) / 10).toBe(0.6)
+    })
+
+    it("maps an inner bundler's controls but refuses the devices inside it", () => {
+        const {project} = createFixture()
+        const bundler = project.addInstrumentUnit("Vaporisateur").addAudioEffect("FxBundler")
+        const inner = bundler.addAudioEffect("FxBundler")
+        const deep = inner.addAudioEffect("Delay")
+        const macro = bundler.addMacro()
+        expect(macro.map(inner, "dry").min).toBe(0)
+        expect(() => macro.map(deep, "feedback")).toThrow(RangeError)
+        const innerMacro = inner.addMacro()
+        expect(innerMacro.map(deep, "feedback").max).toBeCloseTo(0.5)
+        expect(macro.map(innerMacro, "value").max).toBeCloseTo(0.5)
+        expect(() => innerMacro.map(macro, "value")).toThrow(RangeError)
+        expect(() => macro.map(macro, "value")).toThrow(RangeError)
+        const deepest = inner.addAudioEffect("FxBundler").addMacro()
+        expect(() => macro.map(deepest, "value")).toThrow(RangeError)
+        const unit = bundler.audioUnit
+        const lane = unit.addValueTrack(innerMacro, "value")
+        expect(lane.target).toBe(innerMacro)
+        expect(lane.parameter).toBe("value")
+    })
+
+    it("refuses a parameter outside the bundler", () => {
+        const {project} = createFixture()
+        const unit = project.addInstrumentUnit("Vaporisateur")
+        const outside = unit.addAudioEffect("Delay")
+        const macro = unit.addAudioEffect("FxBundler").addMacro()
+        expect(() => macro.map(outside, "feedback")).toThrow(RangeError)
+    })
+
+    it("holds a MIDI chain", () => {
+        const {project} = createFixture()
+        const bundler = project.addInstrumentUnit("Vaporisateur").addMIDIEffect("FxBundler")
+        bundler.addMIDIEffect("Arpeggio")
+        bundler.addMIDIEffect("Pitch")
+        expect(bundler.midiEffects.map(effect => effect.key)).toEqual(["Arpeggio", "Pitch"])
+        const macro = bundler.addMacro()
+        macro.map(bundler.midiEffects[1], "octaves")
+        expect(macro.mappings.length).toBe(1)
     })
 })

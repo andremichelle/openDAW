@@ -90,4 +90,4 @@ The power switch in the panel header switches the mastering off for good (stored
 
 - Mastering adds a delay of about 60 ms. Playback is compensated, but monitoring while recording is delayed, as the warning in the panel says. Switch the mastering off while you record.
 - Projects opened with the openDAW SDK play without mastering.
-- Mastering is licensed under the GPL-3.0 like Matchering and is not part of the commercial license.
+- Mastering is licensed under the GPL-3.0 like Matchering.

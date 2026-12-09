@@ -92,8 +92,8 @@ Not covered, decided:
 The catalogue is the folder tree in `assets.opendaw.studio/samples/index.json`. Its folders under `openDAW` are
 `Loops`, `One Shots` and `Impulse Responses`: title case, words separated by a space.
 
-1. The samples of an instrument get their own folder next to those: `Multi Samples`, written like its siblings.
-2. Below it one sub-folder per instrument (`Multi Samples/Upright Piano`). The samples appear there in the sample
+1. The samples of a sample library get a root folder named after their source, like Loopmasters and ModeAudio.
+2. Below it one sub-folder per instrument (`VCSL/Upright Piano`). The samples appear there in the sample
    browser as single files, like any other sample.
 3. A preset references its samples from the catalogue, the way projects do.
 

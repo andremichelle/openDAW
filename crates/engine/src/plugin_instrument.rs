@@ -59,6 +59,7 @@ pub(crate) struct PluginInstrument {
     device_output: [Box<[f32]>; 2], // the device's stereo output buffers ([left, right])
     uuid: Uuid,
     type_name: String,
+    webclap: bool,
     reported_non_finite: bool,
     in_feedback: bool,
     // `device_events` (the event scratch the device pulls into), `device_state`, and `out_offsets` are
@@ -118,6 +119,7 @@ impl PluginInstrument {
             output: shared_audio_buffer(),
             meter: engine_env::meter::Meter::new(sample_rate),
             uuid,
+            webclap: crate::is_webclap(&type_name),
             type_name,
             reported_non_finite: false,
             in_feedback: false,
@@ -141,7 +143,26 @@ impl PluginInstrument {
         if changed { self.reset(); }
     }
 
+    // the midi effects in the pull chain, from the note source up
+    #[cfg(test)]
+    pub(crate) fn pulled_midi_effects(&self) -> alloc::vec::Vec<[u8; 16]> {
+        let mut uuids = alloc::vec::Vec::new();
+        let mut link = self.pull_chain.clone();
+        while let Some(current) = link {
+            link = match current {
+                PullLink::MidiFx {effect, upstream} => {
+                    uuids.push(effect.box_uuid());
+                    Some((*upstream).clone())
+                }
+                PullLink::PadRoute {upstream, ..} => Some((*upstream).clone()),
+                _ => None
+            };
+        }
+        uuids.reverse();
+        uuids
+    }
     /// The peak/RMS broadcast slot of this instrument's output.
+
     pub(crate) fn meter_slot(&self) -> engine_env::telemetry::BroadcastSlot {
         self.meter.slot()
     }
@@ -261,12 +282,13 @@ impl Processor for PluginInstrument {
             core::mem::swap(&mut self.input_ports, unsafe { INPUTS.get() });
         }
         if let Some((channel, frame)) = crate::first_non_finite(&self.device_output[0], &self.device_output[1]) {
-            if self.in_feedback {
+            if self.in_feedback || self.webclap {
                 self.device_output.iter_mut().for_each(|samples| samples.fill(0.0));
                 call_device_reset(self.reset_index, self.device_state.as_ptr() as u32);
                 if !self.reported_non_finite {
                     self.reported_non_finite = true;
-                    crate::notice(format_args!("non-finite\t{}", boxgraph::address::uuid_to_string(&self.uuid)));
+                    let kind = if self.in_feedback {"non-finite"} else {"plugin-non-finite"};
+                    crate::notice(format_args!("{}\t{}", kind, boxgraph::address::uuid_to_string(&self.uuid)));
                 }
             } else if !self.reported_non_finite {
                 self.reported_non_finite = true;

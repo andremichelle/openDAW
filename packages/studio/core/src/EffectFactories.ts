@@ -1,55 +1,29 @@
-import {Arrays, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
-import {Box, Field} from "@opendaw/lib-box"
+import {Arrays, asInstanceOf, int, isInstanceOf, Optional, UUID} from "@opendaw/lib-std"
+import {Box, EffectDeviceSchemaBox, Field, Int32Field, PointerField, SchemaBox, SchemaRegistry, DeviceFields} from "@opendaw/lib-box"
 import {
-    ArpeggioDeviceBox,
     AudioUnitBox,
-    EuclidDeviceBox,
     PlayfieldDeviceBox,
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
-    AutotuneDeviceBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    CrusherDeviceBox,
-    CorrodeDeviceBox,
-    DattorroReverbDeviceBox,
-    DelayDeviceBox,
-    FoldDeviceBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    GateDeviceBox,
-    MaximizerDeviceBox,
     ModularAudioInputBox,
     ModularAudioOutputBox,
     ModularBox,
     ModularDeviceBox,
     ModuleConnectionBox,
-    NeuralAmpDeviceBox,
-    NoteFilterDeviceBox,
-    ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
-    PitchDeviceBox,
-    RevampDeviceBox,
-    ReverbDeviceBox,
     StereoCompositeBox,
-    StereoToolDeviceBox,
     AudioSinkDeviceBox,
-    TidalDeviceBox,
     SpielwerkDeviceBox,
-    TunerDeviceBox,
-    LinearMatrixDuckerDeviceBox,
-    VelocityDeviceBox,
-    VocoderDeviceBox,
-    WaveshaperDeviceBox,
-    WerkstattDeviceBox,
-    ZeitgeistDeviceBox
+    WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {DeviceManualUrls, Euclid as EuclidLanes, PlayfieldPads} from "@opendaw/studio-adapters"
+import {DeviceFactory, DeviceManualUrls, PlayfieldPads, PluginCatalogue, PluginDevices} from "@opendaw/studio-adapters"
 import {EffectFactory} from "./EffectFactory"
-import {EffectParameterDefaults} from "./EffectParameterDefaults"
 
 export namespace EffectFactories {
     // the engine's distributor maps the fixed entries by index
@@ -57,78 +31,44 @@ export namespace EffectFactories {
     const MID_SIDE_ENTRY_COUNT = 2
     const FREQUENCY_SPLIT_ENTRY_COUNT = 4
 
-    export const Arpeggio: EffectFactory = {
-        defaultName: "Arpeggio",
-        defaultIcon: IconSymbol.Stack,
-        briefDescription: "Arpeggiator",
-        description: "Generates rhythmic note sequences from chords",
-        manualPage: DeviceManualUrls.Arpeggio,
+    const stockEffect = (key: string, rest: Omit<EffectFactory, keyof DeviceFactory>): EffectFactory =>
+        PluginCatalogue.stockFactory(key, rest)
+
+    export const Arpeggio: EffectFactory = stockEffect("Arpeggio", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ArpeggioDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            ArpeggioDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Arpeggio")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-                box.version.setValue(1)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ArpeggioDeviceBox", hostField, index, "Arpeggio", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const NoteFilter: EffectFactory = {
-        defaultName: "Filter",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Filter",
-        description: "Passes a key range and transposes or sets the keys",
-        manualPage: DeviceManualUrls.NoteFilter,
+    export const NoteFilter: EffectFactory = stockEffect("NoteFilter", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "NoteFilterDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            NoteFilterDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Filter")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "NoteFilterDeviceBox", hostField, index, "Filter", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const ScaleMatrix: EffectFactory = {
-        defaultName: "Scale Matrix",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Scale Quantiser",
-        description: "Moves every note onto the nearest key of a scale",
-        manualPage: DeviceManualUrls.ScaleMatrix,
+    export const ScaleMatrix: EffectFactory = stockEffect("ScaleMatrix", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ScaleMatrixDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            ScaleMatrixDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Scale Matrix")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ScaleMatrixDeviceBox", hostField, index, "Scale Matrix", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const ChordKeys: EffectFactory = {
-        defaultName: "Chord Keys",
-        defaultIcon: IconSymbol.Piano,
-        briefDescription: "Chord Player",
-        description: "Plays the chords of a key from single keys",
-        manualPage: DeviceManualUrls.ChordKeys,
+    export const ChordKeys: EffectFactory = stockEffect("ChordKeys", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ChordKeysDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            ChordKeysDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Chord Keys")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ChordKeysDeviceBox", hostField, index, "Chord Keys", {groove: rootBoxAdapter.groove.box})
+    })
 
     // the lowest pad of the Playfield the effect plays into, key 60 into any other instrument
     const firstNote = (host: Field): int => {
@@ -140,99 +80,51 @@ export namespace EffectFactories {
         return keys.length > 0 ? Math.min(...keys) : 60
     }
 
-    export const Euclid: EffectFactory = {
-        defaultName: "Euclid",
-        defaultIcon: IconSymbol.Random,
-        briefDescription: "Euclidean Sequencer",
-        description: "Plays notes on Euclidean rhythms, one lane per note, made for the Playfield",
-        manualPage: DeviceManualUrls.Euclid,
+    export const Euclid: EffectFactory = stockEffect("Euclid", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "EuclidDeviceBox",
-        create: ({boxGraph}, hostField, index) => {
-            const device = EuclidDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Euclid")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-                box.seed.setValue(Math.floor(Math.random() * 0x7FFF0000))
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox => {
+            const device = PluginDevices.createStockEffect(boxGraph, "EuclidDeviceBox", hostField, index, "Euclid", {groove: rootBoxAdapter.groove.box})
+            // a new Euclid starts with one lane playing the unit's first pad
+            SchemaRegistry.create(boxGraph, "EuclidLaneBox", UUID.generate(), box => {
+                const lane = asInstanceOf(box, SchemaBox)
+                asInstanceOf(lane.field("device").unwrap("device"), PointerField).refer(device.field("lanes").unwrap("lanes"))
+                asInstanceOf(lane.field("note").unwrap("note"), Int32Field).setValue(firstNote(hostField))
             })
-            EuclidLanes.createLane(boxGraph, device, firstNote(hostField))
             return device
         }
-    }
+    })
 
-    export const Pitch: EffectFactory = {
-        defaultName: "Pitch",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Transformer",
-        description: "Shifts the pitch of incoming notes",
-        manualPage: DeviceManualUrls.Pitch,
+    export const Pitch: EffectFactory = stockEffect("Pitch", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "PitchDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            PitchDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Pitch")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "PitchDeviceBox", hostField, index, "Pitch", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Velocity: EffectFactory = {
-        defaultName: "Velocity",
-        defaultIcon: IconSymbol.Velocity,
-        briefDescription: "Velocity Transformer",
-        description: "Manipulates the velocity of incoming notes",
-        manualPage: DeviceManualUrls.Velocity,
+    export const Velocity: EffectFactory = stockEffect("Velocity", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "VelocityDeviceBox",
-        create: ({boxGraph}, hostField, index) =>
-            VelocityDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Velocity")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "VelocityDeviceBox", hostField, index, "Velocity", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Zeitgeist: EffectFactory = {
-        defaultName: "Zeitgeist",
-        defaultIcon: IconSymbol.Zeitgeist,
-        briefDescription: "Shuffle",
-        description: "Distorts space and time",
-        manualPage: DeviceManualUrls.Zeitgeist,
+    export const Zeitgeist: EffectFactory = stockEffect("Zeitgeist", {
         separatorBefore: false,
         external: false,
         type: "midi",
         boxName: "ZeitgeistDeviceBox",
-        create: (
-            {boxGraph, rootBoxAdapter},
-            hostField,
-            index
-        ): ZeitgeistDeviceBox => {
-            const shuffleBox = rootBoxAdapter.groove.box
-            return ZeitgeistDeviceBox.create(
-                boxGraph,
-                UUID.generate(),
-                (box) => {
-                    box.label.setValue("Zeitgeist")
-                    box.groove.refer(shuffleBox)
-                    box.index.setValue(index)
-                    box.host.refer(hostField)
-                }
-            )
-        }
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ZeitgeistDeviceBox", hostField, index, "Zeitgeist", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Spielwerk: EffectFactory = {
-        defaultName: "Spielwerk",
-        defaultIcon: IconSymbol.Code,
-        briefDescription: "Scriptable FX",
-        description: "User-scripted MIDI effect processor",
-        manualPage: DeviceManualUrls.Spielwerk,
+    export const Spielwerk: EffectFactory = stockEffect("Spielwerk", {
         separatorBefore: false,
         external: false,
         type: "midi",
@@ -243,334 +135,161 @@ export namespace EffectFactories {
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })
-    }
+    })
 
-    export const StereoTool: EffectFactory = {
-        defaultName: "Stereo Tool",
-        defaultIcon: IconSymbol.Stereo,
-        briefDescription: "Stereo Imaging",
-        description: "Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width.",
-        manualPage: DeviceManualUrls.StereoTool,
+    export const StereoTool: EffectFactory = stockEffect("StereoTool", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "StereoToolDeviceBox",
-        create: ({boxGraph}, hostField, index): StereoToolDeviceBox =>
-            StereoToolDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Stereo Tool")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "StereoToolDeviceBox", hostField, index, "Stereo Tool", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Delay: EffectFactory = {
-        defaultName: "Delay",
-        defaultIcon: IconSymbol.Time,
-        briefDescription: "Echo FX",
-        description: "Echoes the input signal with time-based repeats",
-        manualPage: DeviceManualUrls.Delay,
+    export const Delay: EffectFactory = stockEffect("Delay", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "DelayDeviceBox",
-        create: ({boxGraph}, hostField, index): DelayDeviceBox =>
-            DelayDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Delay")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-                box.version.setValue(1)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "DelayDeviceBox", hostField, index, "Delay", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Convolver: EffectFactory = {
-        defaultName: "Convolver",
-        defaultIcon: IconSymbol.Convolver,
-        briefDescription: "Convolution Reverb",
-        description: "Convolution effect: convolves the signal with an impulse-response sample (spaces, springs, cabinets)",
-        manualPage: DeviceManualUrls.Convolver,
+    export const Convolver: EffectFactory = stockEffect("Convolver", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "ConvolverDeviceBox",
-        create: ({boxGraph}, hostField, index): ConvolverDeviceBox =>
-            ConvolverDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Convolver")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ConvolverDeviceBox", hostField, index, "Convolver", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const DattorroReverb: EffectFactory = {
-        defaultName: "Dattorro Reverb",
-        defaultIcon: IconSymbol.Dattorro,
-        briefDescription: "Reverb",
-        description: "Dense algorithmic reverb based on Dattorro's design, capable of infinite decay",
-        manualPage: DeviceManualUrls.DattorroReverb,
+    export const DattorroReverb: EffectFactory = stockEffect("DattorroReverb", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "DattorroReverbDeviceBox",
-        create: ({boxGraph}, hostField, index): DattorroReverbDeviceBox =>
-            DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Dattorro Reverb")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "DattorroReverbDeviceBox", hostField, index, "Dattorro Reverb", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Maximizer: EffectFactory = {
-        defaultName: "Maximizer",
-        defaultIcon: IconSymbol.Volume,
-        briefDescription: "Brickwall Limiter",
-        description: "Brickwall limiter with automatic makeup gain",
-        manualPage: DeviceManualUrls.Maximizer,
+    export const Maximizer: EffectFactory = stockEffect("Maximizer", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "MaximizerDeviceBox",
-        create: ({boxGraph}, hostField, index): MaximizerDeviceBox =>
-            MaximizerDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Maximizer")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", hostField, index, "Maximizer", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Compressor: EffectFactory = {
-        defaultName: "Compressor",
-        defaultIcon: IconSymbol.Compressor,
-        briefDescription: "Compressor",
-        description: "Reduces the dynamic range by attenuating signals above a threshold",
-        manualPage: DeviceManualUrls.Compressor,
+    export const Compressor: EffectFactory = stockEffect("Compressor", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CompressorDeviceBox",
-        create: ({boxGraph}, hostField, index): CompressorDeviceBox =>
-            CompressorDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Compressor")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "CompressorDeviceBox", hostField, index, "Compressor", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Gate: EffectFactory = {
-        defaultName: "Gate",
-        defaultIcon: IconSymbol.Gate,
-        briefDescription: "Noise Gate",
-        description: "Attenuates signals below a threshold to reduce noise",
-        manualPage: DeviceManualUrls.Gate,
+    export const Gate: EffectFactory = stockEffect("Gate", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "GateDeviceBox",
-        create: ({boxGraph}, hostField, index): GateDeviceBox =>
-            GateDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Gate")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", hostField, index, "Gate", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const LinearMatrixDucker: EffectFactory = {
-        defaultName: "Compact Gate",
-        defaultIcon: IconSymbol.Compressor,
-        briefDescription: "Sidechain Limiter",
-        description: "Ducks a signal by its sidechain so both fit under the threshold, a soft clipper without one",
-        manualPage: DeviceManualUrls.LinearMatrixDucker,
-        separatorBefore: false,
-        external: false,
-        type: "audio",
-        boxName: "LinearMatrixDuckerDeviceBox",
-        create: ({boxGraph}, hostField, index): LinearMatrixDuckerDeviceBox =>
-            LinearMatrixDuckerDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue("Compact Gate")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
-
-    export const Reverb: EffectFactory = {
-        defaultName: "Free Reverb",
-        defaultIcon: IconSymbol.Cube,
-        briefDescription: "Reverb",
-        description: "Simulates space and depth with reflections",
-        manualPage: DeviceManualUrls.Reverb,
+    export const Reverb: EffectFactory = stockEffect("Reverb", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "ReverbDeviceBox",
-        create: ({boxGraph}, hostField, index): ReverbDeviceBox =>
-            ReverbDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Reverb")
-                box.preDelay.setInitValue(0.001)
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "ReverbDeviceBox", hostField, index, "Reverb", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Tuner: EffectFactory = {
-        defaultName: "Tuner",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Measurement",
-        description: "Tune monophonic instruments with target, strobe and pitch-history views",
-        manualPage: DeviceManualUrls.Tuner,
+    export const Tuner: EffectFactory = stockEffect("Tuner", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "TunerDeviceBox",
-        create: ({boxGraph}, hostField, index): TunerDeviceBox =>
-            TunerDeviceBox.create(boxGraph, UUID.generate(), box => {
-                box.label.setValue("Tuner")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "TunerDeviceBox", hostField, index, "Tuner", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Autotune: EffectFactory = {
-        defaultName: "Autotune",
-        defaultIcon: IconSymbol.Note,
-        briefDescription: "Pitch Correction",
-        description: "Shifts the signal towards the nearest note of a key and scale",
-        manualPage: DeviceManualUrls.Autotune,
+    export const Autotune: EffectFactory = stockEffect("Autotune", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "AutotuneDeviceBox",
-        create: ({boxGraph}, hostField, index): AutotuneDeviceBox =>
-            AutotuneDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Autotune")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "AutotuneDeviceBox", hostField, index, "Autotune", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Crusher: EffectFactory = {
-        defaultName: "Crusher",
-        defaultIcon: IconSymbol.Bug,
-        briefDescription: "Bit Crusher",
-        description: "Degrates the audio signal",
-        manualPage: DeviceManualUrls.Crusher,
+    export const Crusher: EffectFactory = stockEffect("Crusher", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CrusherDeviceBox",
-        create: ({boxGraph}, hostField, index): CrusherDeviceBox =>
-            CrusherDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Crusher")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "CrusherDeviceBox", hostField, index, "Crusher", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Corrode: EffectFactory = {
-        defaultName: "Corrode",
-        defaultIcon: IconSymbol.Noise,
-        briefDescription: "Delay Modulation",
-        description: "Erodes the signal by modulating a short delay with filtered noise or a sine",
-        manualPage: DeviceManualUrls.Corrode,
+    export const Corrode: EffectFactory = stockEffect("Corrode", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "CorrodeDeviceBox",
-        create: ({boxGraph}, hostField, index): CorrodeDeviceBox =>
-            CorrodeDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Corrode")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "CorrodeDeviceBox", hostField, index, "Corrode", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Fold: EffectFactory = {
-        defaultName: "Fold",
-        defaultIcon: IconSymbol.Fold,
-        briefDescription: "Wavefolder",
-        description: "Folds the signal back into audio-range",
-        manualPage: DeviceManualUrls.Fold,
+    export const Fold: EffectFactory = stockEffect("Fold", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "FoldDeviceBox",
-        create: ({boxGraph}, hostField, index): FoldDeviceBox =>
-            FoldDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Fold")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", hostField, index, "Fold", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Waveshaper: EffectFactory = {
-        defaultName: "Waveshaper",
-        defaultIcon: IconSymbol.Curve,
-        briefDescription: "Waveshaper",
-        description: "Applies nonlinear waveshaping distortion",
-        manualPage: DeviceManualUrls.Waveshaper,
+    export const Waveshaper: EffectFactory = stockEffect("Waveshaper", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "WaveshaperDeviceBox",
-        create: ({boxGraph}, hostField, index): WaveshaperDeviceBox =>
-            WaveshaperDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Waveshaper")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "WaveshaperDeviceBox", hostField, index, "Waveshaper", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Tidal: EffectFactory = {
-        defaultName: "Tidal",
-        defaultIcon: IconSymbol.Tidal,
-        briefDescription: "Tremolo & Autopan",
-        description: "Shape rhythm and space through volume and pan.",
-        manualPage: DeviceManualUrls.Tidal,
+    export const Tidal: EffectFactory = stockEffect("Tidal", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "TidalDeviceBox",
-        create: ({boxGraph}, hostField, index): TidalDeviceBox =>
-            TidalDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Tidal")
-                box.index.setValue(index)
-                box.depth.setValue(0.75)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "TidalDeviceBox", hostField, index, "Tidal", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Revamp: EffectFactory = {
-        defaultName: "Revamp",
-        defaultIcon: IconSymbol.EQ,
-        briefDescription: "Graphical EQ",
-        description: "Shapes the frequency balance of the sound",
-        manualPage: DeviceManualUrls.Revamp,
+    export const Revamp: EffectFactory = stockEffect("Revamp", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "RevampDeviceBox",
-        create: ({boxGraph}, hostField, index): RevampDeviceBox =>
-            RevampDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                EffectParameterDefaults.defaultRevampDeviceBox(box)
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "RevampDeviceBox", hostField, index, "Revamp", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const NeuralAmp: EffectFactory = {
-        defaultName: "Tone3000",
-        defaultIcon: IconSymbol.Tone3000,
-        briefDescription: "Amp Modeler",
-        description: "Access thousands of amps, pedals, and cabs captured with Neural Amp Modeler.",
-        manualPage: DeviceManualUrls.NeuralAmp,
+    export const NeuralAmp: EffectFactory = stockEffect("NeuralAmp", {
         separatorBefore: false,
         external: true,
         type: "audio",
         boxName: "NeuralAmpDeviceBox",
-        create: ({boxGraph}, hostField, index): NeuralAmpDeviceBox =>
-            NeuralAmpDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Tone3000")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "NeuralAmpDeviceBox", hostField, index, "Tone3000", {groove: rootBoxAdapter.groove.box})
+    })
+
     export const Wclap: EffectFactory = {
         defaultName: "WebCLAP",
         defaultIcon: IconSymbol.WebClap,
@@ -607,30 +326,16 @@ export namespace EffectFactories {
             })
     }
 
-    export const Vocoder: EffectFactory = {
-        defaultName: "Vocoder",
-        defaultIcon: IconSymbol.Vocoder,
-        briefDescription: "Vocoder",
-        description: "Classic analysis/synthesis vocoder with independent carrier and modulator ranges.",
-        manualPage: DeviceManualUrls.Vocoder,
+    export const Vocoder: EffectFactory = stockEffect("Vocoder", {
         separatorBefore: false,
         external: false,
         type: "audio",
         boxName: "VocoderDeviceBox",
-        create: ({boxGraph}, hostField, index): VocoderDeviceBox =>
-            VocoderDeviceBox.create(boxGraph, UUID.generate(), (box) => {
-                box.label.setValue("Vocoder")
-                box.index.setValue(index)
-                box.host.refer(hostField)
-            })
-    }
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "VocoderDeviceBox", hostField, index, "Vocoder", {groove: rootBoxAdapter.groove.box})
+    })
 
-    export const Werkstatt: EffectFactory = {
-        defaultName: "Werkstatt",
-        defaultIcon: IconSymbol.Code,
-        briefDescription: "Scriptable FX",
-        description: "User-scripted DSP processor",
-        manualPage: DeviceManualUrls.Werkstatt,
+    export const Werkstatt: EffectFactory = stockEffect("Werkstatt", {
         separatorBefore: false,
         external: false,
         type: "audio",
@@ -641,7 +346,7 @@ export namespace EffectFactories {
                 box.index.setValue(index)
                 box.host.refer(hostField)
             })
-    }
+    })
 
     export const Sink: EffectFactory = {
         defaultName: "Sink",
@@ -735,6 +440,42 @@ export namespace EffectFactories {
             })
     }
 
+    export const AudioFxBundler: EffectFactory = {
+        defaultName: "FX Bundler",
+        defaultIcon: IconSymbol.Chain,
+        briefDescription: "Bundles effects",
+        description: "Holds a chain of audio effects as one device, with a dry/wet mix and macros",
+        manualPage: DeviceManualUrls.FxBundler,
+        separatorBefore: false,
+        external: false,
+        type: "audio",
+        boxName: "AudioFxBundlerBox",
+        create: ({boxGraph}, hostField, index) =>
+            AudioFxBundlerBox.create(boxGraph, UUID.generate(), box => {
+                box.label.setValue("FX Bundler")
+                box.index.setValue(index)
+                box.host.refer(hostField)
+            })
+    }
+
+    export const MidiFxBundler: EffectFactory = {
+        defaultName: "FX Bundler",
+        defaultIcon: IconSymbol.Chain,
+        briefDescription: "Bundles effects",
+        description: "Holds a chain of MIDI effects as one device, with macros",
+        manualPage: DeviceManualUrls.FxBundler,
+        separatorBefore: false,
+        external: false,
+        type: "midi",
+        boxName: "MidiFxBundlerBox",
+        create: ({boxGraph}, hostField, index) =>
+            MidiFxBundlerBox.create(boxGraph, UUID.generate(), box => {
+                box.label.setValue("FX Bundler")
+                box.index.setValue(index)
+                box.host.refer(hostField)
+            })
+    }
+
     // The stereo SPLIT: unlike the plain stack its entries are FIXED — the engine feeds entry 0 the left
     // channel and entry 1 the right, so the two are created here and the UI offers no add / remove.
     export const StereoComposite: EffectFactory = {
@@ -812,6 +553,7 @@ export namespace EffectFactories {
     }
 
     export const MidiNamed = {
+        MidiFxBundler,   // FX Bundler
         Arpeggio,
         ChordKeys,
         Euclid,
@@ -829,6 +571,7 @@ export namespace EffectFactories {
         StereoComposite,      // Stereo Split
         MidSideComposite,     // Mid/Side Split
         FrequencySplit,       // Frequency Split
+        AudioFxBundler,       // FX Bundler
         Autotune,
         Compressor,
         Convolver,
@@ -839,7 +582,6 @@ export namespace EffectFactories {
         Fold,
         Reverb,          // Free Reverb
         Gate,
-        LinearMatrixDucker, // Compact Gate
         Maximizer,
         Revamp,
         StereoTool,      // Stereo Tool

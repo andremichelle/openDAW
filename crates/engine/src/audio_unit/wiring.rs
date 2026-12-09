@@ -146,6 +146,7 @@ impl Engine {
                 ProcHandle::Audio(node) => node.borrow_mut().set_audio_source(source.clone()),
                 // An effect composite takes its input at its DISTRIBUTOR and hands the chain on from its MIX.
                 ProcHandle::EffectComposite(binding) => binding.set_audio_source(source.clone()),
+                ProcHandle::FxBundler(binding) => binding.set_audio_source(source.clone()),
                 ProcHandle::Sink(binding) => binding.proc.borrow_mut().set_audio_source(source.clone()),
                 _ => {}
             }
@@ -306,6 +307,7 @@ impl Engine {
                 ProcHandle::Audio(node) => node.borrow_mut().set_audio_source(output.clone()),
                 // An effect composite takes its input at its DISTRIBUTOR and hands the chain on from its MIX.
                 ProcHandle::EffectComposite(binding) => binding.set_audio_source(output.clone()),
+                ProcHandle::FxBundler(binding) => binding.set_audio_source(output.clone()),
                 ProcHandle::Sink(binding) => binding.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => {}
             }
@@ -389,10 +391,8 @@ impl Engine {
         // The unit's midi-fx members (reusing survivors, like a leaf) folded into the node's pull chain.
         let mut midi_members: Vec<Member> = Vec::new();
         for uuid in unit.midi.sorted() {
-            if let Some(device) = self.graph.find_box(&uuid).and_then(|device_box| self.device_for_type(&device_box.name)) {
-                if device.kind == DEVICE_KIND_MIDI_EFFECT {
-                    midi_members.push(self.take_or_build_midi(&mut pool, uuid, device, invalidate, rewire));
-                }
+            if let Some(member) = self.take_or_build_midi_member(&mut pool, uuid, invalidate, rewire) {
+                midi_members.push(member);
             }
         }
         let sequencer: SharedNoteEventSource = match sequencer_keep {
@@ -405,13 +405,12 @@ impl Engine {
             }
         };
         let mut pull = PullLink::Source(sequencer.clone());
+        let mut effects: Vec<Rc<PluginMidiEffect>> = Vec::new();
         for member in &midi_members {
-            if !self.device_enabled(member.uuid) {
-                continue; // a disabled midi-fx is bypassed (left out of the pull chain), like `wire_cluster`
-            }
-            if let ProcHandle::Midi(effect) = &member.proc {
-                pull = PullLink::MidiFx {effect: effect.clone(), upstream: Rc::new(pull)};
-            }
+            self.enabled_midi_effects(member, &mut effects); // a disabled midi-fx is bypassed, like `wire_cluster`
+        }
+        for effect in effects {
+            pull = PullLink::MidiFx {effect, upstream: Rc::new(pull)};
         }
         node.borrow_mut().set_pull_chain(pull);
         if let Some(previous) = previous_node {previous.borrow().hand_over(&node.borrow())}
@@ -452,6 +451,7 @@ impl Engine {
                 ProcHandle::Audio(fx_node) => fx_node.borrow_mut().set_audio_source(output.clone()),
                 // An effect composite takes its input at its DISTRIBUTOR and hands the chain on from its MIX.
                 ProcHandle::EffectComposite(binding) => binding.set_audio_source(output.clone()),
+                ProcHandle::FxBundler(binding) => binding.set_audio_source(output.clone()),
                 ProcHandle::Sink(binding) => binding.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => {}
             }
@@ -667,19 +667,14 @@ impl Engine {
         let mut unit_midi_pool: BTreeMap<Uuid, Member> = BTreeMap::new();
         let mut unit_midi_members: Vec<Member> = Vec::new();
         for uuid in unit.midi.sorted() {
-            if let Some(device) = self.graph.find_box(&uuid).and_then(|device_box| self.device_for_type(&device_box.name)) {
-                if device.kind == DEVICE_KIND_MIDI_EFFECT {
-                    unit_midi_members.push(self.take_or_build_midi(&mut unit_midi_pool, uuid, device, invalidate, rewire));
-                }
+            if let Some(member) = self.take_or_build_midi_member(&mut unit_midi_pool, uuid, invalidate, rewire) {
+                unit_midi_members.push(member);
             }
         }
-        let unit_midi: Vec<Rc<PluginMidiEffect>> = unit_midi_members.iter()
-            .filter(|member| self.device_enabled(member.uuid))
-            .filter_map(|member| match &member.proc {
-                ProcHandle::Midi(effect) => Some(effect.clone()),
-                _ => None
-            })
-            .collect();
+        let mut unit_midi: Vec<Rc<PluginMidiEffect>> = Vec::new();
+        for member in &unit_midi_members {
+            self.enabled_midi_effects(member, &mut unit_midi);
+        }
         self.clip_read = if spec.cell_instrument_field != 0 { ClipRead::Shared } else { ClipRead::Advance };
         let binding = self.build_composite(&track_sets, instrument_uuid, &spec, signal, invalidate, unit_midi_members, unit_midi);
         self.clip_read = ClipRead::Advance;
@@ -723,6 +718,7 @@ impl Engine {
                 ProcHandle::Audio(node) => node.borrow_mut().set_audio_source(output.clone()),
                 // An effect composite takes its input at its DISTRIBUTOR and hands the chain on from its MIX.
                 ProcHandle::EffectComposite(binding) => binding.set_audio_source(output.clone()),
+                ProcHandle::FxBundler(binding) => binding.set_audio_source(output.clone()),
                 ProcHandle::Sink(binding) => binding.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => {}
             }
@@ -793,10 +789,8 @@ impl Engine {
         let instrument = self.take_or_build_instrument(&mut pool, instrument_uuid, instrument_device, signal, invalidate, rewire);
         let mut midi_members: Vec<Member> = Vec::new();
         for uuid in unit.midi.sorted() {
-            if let Some(device) = self.graph.find_box(&uuid).and_then(|device_box| self.device_for_type(&device_box.name)) {
-                if device.kind == DEVICE_KIND_MIDI_EFFECT {
-                    midi_members.push(self.take_or_build_midi(&mut pool, uuid, device, invalidate, rewire));
-                }
+            if let Some(member) = self.take_or_build_midi_member(&mut pool, uuid, invalidate, rewire) {
+                midi_members.push(member);
             }
         }
         let mut audio_members: Vec<Member> = Vec::new();
@@ -1063,13 +1057,14 @@ impl Engine {
         if let Some(route) = pad {
             pull = PullLink::PadRoute {route: route.clone(), upstream: Rc::new(pull)};
         }
+        // A disabled midi-fx is bypassed (left out of the pull chain), its state untouched. A bundler folds its
+        // enabled members in at its own position.
+        let mut effects: Vec<Rc<PluginMidiEffect>> = Vec::new();
         for member in midi {
-            if !self.device_enabled(member.uuid) {
-                continue; // a disabled midi-fx is bypassed (left out of the pull chain); its state is untouched
-            }
-            if let ProcHandle::Midi(effect) = &member.proc {
-                pull = PullLink::MidiFx {effect: effect.clone(), upstream: Rc::new(pull)};
-            }
+            self.enabled_midi_effects(member, &mut effects);
+        }
+        for effect in effects {
+            pull = PullLink::MidiFx {effect, upstream: Rc::new(pull)};
         }
         match &instrument.proc {
             ProcHandle::Instrument(processor) => {
@@ -1106,6 +1101,7 @@ impl Engine {
                 // An EFFECT COMPOSITE takes its input at its DISTRIBUTOR (which owns the copy its entries and
                 // its dry path read) and hands the chain on from its MIX.
                 ProcHandle::EffectComposite(binding) => binding.set_audio_source(output.clone()),
+                ProcHandle::FxBundler(binding) => binding.set_audio_source(output.clone()),
                 ProcHandle::Sink(binding) => binding.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => {}
             }
@@ -1159,10 +1155,8 @@ impl Engine {
         }).collect();
         let mut midi_members: Vec<Member> = Vec::new();
         for uuid in midi_uuids.iter().copied() {
-            if let Some(device) = self.graph.find_box(&uuid).and_then(|device_box| self.device_for_type(&device_box.name)) {
-                if device.kind == DEVICE_KIND_MIDI_EFFECT {
-                    midi_members.push(self.take_or_build_midi(&mut pool, uuid, device, invalidate, rewire));
-                }
+            if let Some(member) = self.take_or_build_midi_member(&mut pool, uuid, invalidate, rewire) {
+                midi_members.push(member);
             }
         }
         let mut audio_members: Vec<Member> = Vec::new();

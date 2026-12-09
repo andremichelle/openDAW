@@ -11,11 +11,14 @@ import {
     PPQN,
     WavFile
 } from "@opendaw/lib-dsp"
+import {isDefined} from "@opendaw/lib-std"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 import {AudioSendRouting, TransientPlayMode, VoicingMode} from "@opendaw/studio-enums"
 import {ScriptHostProtocol} from "./ScriptHostProtocol"
 import {ScriptExecutionContext} from "./ScriptExecutionProtocol"
 import {Api} from "./Api"
 import {ApiImpl} from "./impl/ApiImpl"
+import {PluginScriptLoader} from "./PluginScriptLoader"
 
 export namespace ScriptGlobals {
     export const create = (api: Api, context: ScriptExecutionContext): Record<string, unknown> => ({
@@ -38,6 +41,9 @@ export class ScriptRunner {
     }
 
     async evaluate(jsCode: string, context: ScriptExecutionContext): Promise<unknown> {
+        if (isDefined(context.catalogue)) {PluginCatalogue.install(JSON.parse(context.catalogue))}
+        if (isDefined(context.added)) {PluginCatalogue.installAdded(context.added)}
+        await PluginScriptLoader.install(context.plugins ?? [])
         Object.assign(globalThis, ScriptGlobals.create(this.#api, context))
         // Runs as a function body, not a module, so a script may `return` early
         const AsyncFunction = (async () => {}).constructor as new (body: string) => () => Promise<unknown>

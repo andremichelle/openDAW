@@ -1,10 +1,10 @@
-import {BoxGraph} from "@opendaw/lib-box"
+import {PluginResolver} from "../plugins/PluginResolver"
+import {BoxGraph, DeviceFields, BooleanField} from "@opendaw/lib-box"
 import {
     AudioBusBox,
     AudioUnitBox,
     BoxIO,
     BoxVisitor,
-    MaximizerDeviceBox,
     GrooveShuffleBox,
     RootBox,
     TimelineBox,
@@ -24,6 +24,7 @@ import {
 } from "@opendaw/lib-std"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectMandatoryBoxes} from "./ProjectMandatoryBoxes"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 export type ProjectSkeleton = {
     boxGraph: BoxGraph<BoxIO.TypeMap>,
@@ -65,11 +66,11 @@ export namespace ProjectSkeleton {
             box.index.setValue(0)
         })
         if (options.createOutputMaximizer) {
-            MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {
                 box.label.setValue("Master Maximizer")
                 box.index.setValue(0)
                 box.host.refer(primaryAudioOutputUnit.audioEffects)
-                box.lookahead.setValue(false)
+                DeviceFields.typed(box, "lookahead", BooleanField).setValue(false)
             })
         }
         const timelineBox = TimelineBox.create(boxGraph, UUID.generate())
@@ -106,7 +107,8 @@ export namespace ProjectSkeleton {
         return output.toArrayBuffer()
     }
 
-    export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
+    // the serialized box graph inside a project file
+    export const graphChunk = (arrayBuffer: ArrayBufferLike): ArrayBufferLike => {
         const input = new ByteArrayInput(arrayBuffer)
         assert(input.readInt() === MAGIC_HEADER_OPEN,
             "Corrupt header. Probably not an openDAW project file.")
@@ -115,8 +117,14 @@ export namespace ProjectSkeleton {
         const boxGraphChunkLength = input.readInt()
         const boxGraphChunk = new Int8Array(boxGraphChunkLength)
         input.readBytes(boxGraphChunk)
+        return boxGraphChunk.buffer
+    }
+
+    export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
+        const chunk = graphChunk(arrayBuffer)
+        PluginResolver.resolveOffline(chunk)
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        boxGraph.fromArrayBuffer(boxGraphChunk.buffer, false)
+        boxGraph.fromArrayBuffer(chunk, false)
         return {boxGraph, mandatoryBoxes: findMandatoryBoxes(boxGraph)}
     }
 

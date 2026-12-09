@@ -1,9 +1,7 @@
 import css from "./AudioUnitChannelControls.sass?inline"
 import {Arrays, isDefined, isInstanceOf, Lifecycle, Nullable, Terminable, Terminator, tryCatch} from "@opendaw/lib-std"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging.tsx"
+import {Button, Checkbox, Knob, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {SnapCenter, SnapCommonDecibel} from "@/ui/configs.ts"
-import {Knob} from "@/ui/components/Knob.tsx"
-import {Checkbox} from "@/ui/components/Checkbox.tsx"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {createElement} from "@opendaw/lib-jsx"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
@@ -17,7 +15,6 @@ import {HorizontalPeakMeter} from "@/ui/components/HorizontalPeakMeter"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {StudioService} from "@/service/StudioService"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
-import {Button} from "@/ui/components/Button"
 
 const className = Html.adoptStyleSheet(css, "AudioUnitChannelControls")
 

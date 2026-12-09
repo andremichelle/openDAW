@@ -1,0 +1,14 @@
+@use "@/mixins"
+
+component
+  display: contents
+
+  > *
+    @include mixins.Control
+
+  > div.generic
+    display: grid
+    grid-template-columns: repeat(4, auto)
+    gap: 0.5em
+    align-content: start
+    padding: 0.5em

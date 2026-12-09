@@ -43,9 +43,14 @@ export const renderMarkdown = (element: HTMLElement, text: string, options?: Mar
             return
         }
         if (isManualsPath(url.pathname)) {
+            // the manuals app routes inside itself, the studio opens the manuals in their own window
             anchor.onclick = (event: Event) => {
                 event.preventDefault()
-                RouteLocation.get().navigateTo(url.pathname)
+                if (isManualsPath(location.pathname)) {
+                    RouteLocation.get().navigateTo(url.pathname)
+                } else {
+                    window.open(url.pathname, "manuals")
+                }
             }
         }
     })

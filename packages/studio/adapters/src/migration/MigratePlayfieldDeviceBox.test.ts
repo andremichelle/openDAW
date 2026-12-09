@@ -1,25 +1,32 @@
 import {describe, expect, it} from "vitest"
-import {BoxGraph, Field} from "@opendaw/lib-box"
+import {
+    BoxGraph,
+    Field,
+    DeviceFields,
+    PointerField,
+    InstrumentDeviceSchemaBox,
+    BooleanField,
+    Float32Field,
+    Int32Field
+} from "@opendaw/lib-box"
 import {asInstanceOf, isInstanceOf, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     AudioFileBox,
     AudioUnitBox,
     BoxIO,
-    CompressorDeviceBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox,
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
-    ValueRegionBox,
-    ZeitgeistDeviceBox
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {DeviceMigration} from "./DeviceMigration"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {migrateSlotReleaseUnit} from "./MigratePlayfieldDeviceBox"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 type Graph = BoxGraph<BoxIO.TypeMap>
 
@@ -80,8 +87,8 @@ const pads = (playfield: PlayfieldDeviceBox): ReadonlyArray<InstrumentCompositeC
     playfield.pads.pointerHub.incoming().map(pointer => asInstanceOf(pointer.box, InstrumentCompositeCellBox))
         .sort((left, right) => left.index.getValue() - right.index.getValue())
 
-const nanoOf = (cell: InstrumentCompositeCellBox): NanoDeviceBox =>
-    asInstanceOf(cell.instrument.pointerHub.incoming()[0].box, NanoDeviceBox)
+const nanoOf = (cell: InstrumentCompositeCellBox): InstrumentDeviceSchemaBox =>
+    asInstanceOf(cell.instrument.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)
 
 describe("migratePlayfieldDeviceBox", () => {
     it("turns every slot into a pad cell hosting a Nano that plays like the slot", () => {
@@ -119,21 +126,21 @@ describe("migratePlayfieldDeviceBox", () => {
         expect([kick.mute.getValue(), kick.solo.getValue(), kick.exclude.getValue()]).toEqual([true, false, true])
         expect(loop.solo.getValue()).toBe(true)
         const nano = nanoOf(kick)
-        expect(nano.file.targetVertex.unwrap().box).toBe(file)
+        expect(DeviceFields.typed(nano, "file", PointerField).targetVertex.unwrap().box).toBe(file)
         expect(nano.label.getValue()).toBe("kick.wav")
         expect(nano.icon.getValue()).toBe("Drum")
         expect(nano.enabled.getValue()).toBe(false)
-        expect([nano.volume.getValue(), nano.tune.getValue(), nano.rootKey.getValue()]).toEqual([0, -300, 60])
-        expect([nano.sampleStart.getValue(), nano.sampleEnd.getValue()]).toEqual([0.25, 0.5])
-        expect([nano.loopStart.getValue(), nano.loopEnd.getValue()]).toEqual([0, 1])
-        expect(nano.attack.getValue()).toBeCloseTo(0.01)
-        expect(nano.release.getValue()).toBeCloseTo(0.2)
-        expect([nano.oneShot.getValue(), nano.loop.getValue(), nano.polyphone.getValue()]).toEqual([true, false, true])
-        expect([nano.fixedPitch.getValue(), nano.tail.getValue()]).toEqual([true, true])
+        expect([DeviceFields.typed(nano, "volume", Float32Field).getValue(), DeviceFields.typed(nano, "tune", Float32Field).getValue(), DeviceFields.typed(nano, "rootKey", Int32Field).getValue()]).toEqual([0, -300, 60])
+        expect([DeviceFields.typed(nano, "sampleStart", Float32Field).getValue(), DeviceFields.typed(nano, "sampleEnd", Float32Field).getValue()]).toEqual([0.25, 0.5])
+        expect([DeviceFields.typed(nano, "loopStart", Float32Field).getValue(), DeviceFields.typed(nano, "loopEnd", Float32Field).getValue()]).toEqual([0, 1])
+        expect(DeviceFields.typed(nano, "attack", Float32Field).getValue()).toBeCloseTo(0.01)
+        expect(DeviceFields.typed(nano, "release", Float32Field).getValue()).toBeCloseTo(0.2)
+        expect([DeviceFields.typed(nano, "oneShot", BooleanField).getValue(), DeviceFields.typed(nano, "loop", BooleanField).getValue(), DeviceFields.typed(nano, "polyphone", BooleanField).getValue()]).toEqual([true, false, true])
+        expect([DeviceFields.typed(nano, "fixedPitch", BooleanField).getValue(), DeviceFields.typed(nano, "tail", BooleanField).getValue()]).toEqual([true, true])
         const looped = nanoOf(loop)
-        expect([looped.oneShot.getValue(), looped.loop.getValue(), looped.loopFade.getValue()]).toEqual([false, true, expect.closeTo(0.001, 6)])
-        expect([looped.loopStart.getValue(), looped.loopEnd.getValue(), looped.polyphone.getValue()]).toEqual([0, 1, false])
-        expect([nanoOf(gated).oneShot.getValue(), nanoOf(gated).loop.getValue()]).toEqual([true, false])
+        expect([DeviceFields.typed(looped, "oneShot", BooleanField).getValue(), DeviceFields.typed(looped, "loop", BooleanField).getValue(), DeviceFields.typed(looped, "loopFade", Float32Field).getValue()]).toEqual([false, true, expect.closeTo(0.001, 6)])
+        expect([DeviceFields.typed(looped, "loopStart", Float32Field).getValue(), DeviceFields.typed(looped, "loopEnd", Float32Field).getValue(), DeviceFields.typed(looped, "polyphone", BooleanField).getValue()]).toEqual([0, 1, false])
+        expect([DeviceFields.typed(nanoOf(gated), "oneShot", BooleanField).getValue(), DeviceFields.typed(nanoOf(gated), "loop", BooleanField).getValue()]).toEqual([true, false])
     })
 
     it("moves the slot's effect chains to the cell", () => {
@@ -141,8 +148,8 @@ describe("migratePlayfieldDeviceBox", () => {
         const playfield = createPlayfield(graph)
         const slot = createSlot(graph, playfield, box => box.index.setValue(36))
         const {midi, audio} = transact(graph, () => ({
-            midi: ZeitgeistDeviceBox.create(graph, UUID.generate(), box => box.host.refer(slot.midiEffects)),
-            audio: CompressorDeviceBox.create(graph, UUID.generate(), box => box.host.refer(slot.audioEffects))
+            midi: PluginDevices.createEffect(graph, "ZeitgeistDeviceBox", UUID.generate(), box => box.host.refer(slot.midiEffects)),
+            audio: PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => box.host.refer(slot.audioEffects))
         }))
         DeviceMigration.migrate(graph)
         const [cell] = pads(playfield)
@@ -162,7 +169,7 @@ describe("migratePlayfieldDeviceBox", () => {
         const [cell] = pads(playfield)
         const nano = nanoOf(cell)
         expect(volume.track.target.targetVertex.unwrap().address.toString()).toBe(cell.gain.address.toString())
-        expect(release.track.target.targetVertex.unwrap().address.toString()).toBe(nano.release.address.toString())
+        expect(release.track.target.targetVertex.unwrap().address.toString()).toBe(DeviceFields.typed(nano, "release", Float32Field).address.toString())
         const slotMapping = ValueMapping.exponential(0.001, 5.0)
         const nanoMapping = ValueMapping.exponential(0.001, 8.0)
         const values = release.collection.events.pointerHub.incoming()
@@ -178,14 +185,14 @@ describe("migratePlayfieldDeviceBox", () => {
         const slot = createSlot(graph, playfield, box => box.index.setValue(36))
         const compressor = transact(graph, () => {
             const unit = createUnit(graph)
-            return CompressorDeviceBox.create(graph, UUID.generate(), box => {
+            return PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
-                box.sideChain.refer(slot)
+                DeviceFields.typed(box, "sideChain", PointerField).refer(slot)
             })
         })
         DeviceMigration.migrate(graph)
         const [cell] = pads(playfield)
-        expect(compressor.sideChain.targetVertex.unwrap().box).toBe(cell)
+        expect(DeviceFields.typed(compressor, "sideChain", PointerField).targetVertex.unwrap().box).toBe(cell)
     })
 
     it("keeps a migrated Playfield as it is", () => {

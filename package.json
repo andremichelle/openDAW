@@ -18,17 +18,21 @@
     "test": "turbo run test test:rust --concurrency=1",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "publish-sdk": "lerna publish",
-    "publish-sdk-beta": "lerna publish prerelease --preid beta --dist-tag next"
+    "boot-size": "node ./scripts/boot-size.mjs",
+    "build-sdk":"node ./scripts/clean-sdk-dist.mjs && turbo run build --force --filter=@opendaw/studio-sdk... --filter=@opendaw/plugin-kit...",
+    "publish-sdk": "npm run build-sdk && lerna publish",
+    "publish-sdk-beta": "npm run build-sdk && lerna publish prerelease --preid beta --dist-tag next"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
     "@types/ssh2-sftp-client": "^9.0.5",
     "@typescript-eslint/eslint-plugin": "^7.1.0",
     "@typescript-eslint/parser": "^7.1.0",
+    "@vitest/coverage-v8": "^3.2.7",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^9.1.0",
     "lerna": "^8.2.3",
+    "preact": "^10.29.8",
     "prettier": "^3.6.2",
     "ssh2-sftp-client": "^12.0.1",
     "ts-node": "^10.1.0",

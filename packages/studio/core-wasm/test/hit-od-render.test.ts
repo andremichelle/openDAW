@@ -2,10 +2,12 @@
 // to diff the studio path against the offline harness render of the same patch.
 import {readFileSync, writeFileSync} from "node:fs"
 import {describe, expect, it} from "vitest"
-import {NeonDeviceBox, TimelineBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {TimelineBox} from "@opendaw/studio-boxes"
+import {PluginBoxes, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {InstrumentDeviceSchemaBox, PrimitiveField} from "@opendaw/lib-box"
+import {panic} from "@opendaw/lib-std"
 
 const SR = 48000
 
@@ -19,19 +21,19 @@ describe("hit.od studio render", () => {
                 box.loopArea.enabled.setValue(false)
                 boxGraph.endTransaction()
             }
-            if (box instanceof NeonDeviceBox) {
-                const envelope = box.envelopes.fields()[2]
+            if ((box instanceof InstrumentDeviceSchemaBox && box.name === "NeonDeviceBox")) {
+                const value = (path: string) => {
+                    const field = PluginBoxes.fieldAt(box, path)
+                    return field instanceof PrimitiveField ? field.getValue() : panic(`'${path}' is no value`)
+                }
                 console.log("NEON:", JSON.stringify({
-                    lineSelect: box.lineSelect.getValue(), modulation: box.modulation.getValue(),
-                    octave: box.octave.getValue(), detune: box.detune.getValue(),
-                    glide: box.glideTime.getValue(), voicing: box.voicingMode.getValue(),
-                    vibrato: [box.vibrato.wave.getValue(), box.vibrato.delay.getValue(),
-                        box.vibrato.rate.getValue(), box.vibrato.depth.getValue()],
-                    lines: box.lines.fields().map(line => [line.wave1.getValue(), line.wave2.getValue(),
-                        line.dcwKeyFollow.getValue(), line.dcaKeyFollow.getValue()]),
-                    dcaL1: {rates: [envelope.rate1.getValue(), envelope.rate2.getValue(), envelope.rate3.getValue()],
-                        levels: [envelope.level1.getValue(), envelope.level2.getValue(), envelope.level3.getValue()],
-                        sustain: envelope.sustain.getValue(), end: envelope.end.getValue()}
+                    lineSelect: value("lineSelect"), modulation: value("modulation"), octave: value("octave"),
+                    detune: value("detune"), glide: value("glideTime"), voicing: value("voicingMode"),
+                    vibrato: ["wave", "delay", "rate", "depth"].map(name => value(`vibrato.${name}`)),
+                    lines: [0, 1].map(line => ["wave1", "wave2", "dcwKeyFollow", "dcaKeyFollow"].map(name => value(`lines.${line}.${name}`))),
+                    dcaL1: {rates: [1, 2, 3].map(stage => value(`envelopes.2.rate${stage}`)),
+                        levels: [1, 2, 3].map(stage => value(`envelopes.2.level${stage}`)),
+                        sustain: value("envelopes.2.sustain"), end: value("envelopes.2.end")}
                 }))
             }
         }

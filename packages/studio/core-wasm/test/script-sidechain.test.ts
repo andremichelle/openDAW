@@ -10,12 +10,11 @@ import {
     ApparatDeviceBox,
     AudioUnitBox,
     RootBox,
-    VaporisateurDeviceBox,
     WerkstattDeviceBox,
     WerkstattParameterBox,
     WerkstattSidechainBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, ScriptDeclaration} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, ScriptDeclaration, PluginDevices} from "@opendaw/studio-adapters"
 import {BoxGraph} from "@opendaw/lib-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine, EngineSync} from "./helpers/connect-sync"
@@ -62,7 +61,7 @@ const createSourceUnit = (source: BoxGraph, rootBox: RootBox, index: number, cod
         box.index.setValue(index)
         box.mute.setValue(true)
     })
-    VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const generatorBox = WerkstattDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
@@ -112,7 +111,7 @@ const createRig = async <T>(populate: (source: BoxGraph, routedUnit: AudioUnitBo
 }
 
 const createWerkstatt = (source: BoxGraph, unit: AudioUnitBox, code: string): WerkstattDeviceBox => {
-    VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const werkstatt = WerkstattDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)

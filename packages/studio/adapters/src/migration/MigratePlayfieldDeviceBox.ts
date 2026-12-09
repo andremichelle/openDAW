@@ -4,11 +4,12 @@ import {
     AudioFileBox,
     BoxIO,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
     PlayfieldSampleBox
 } from "@opendaw/studio-boxes"
 import {migrateAutomation} from "./MigrateAutomation"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {NanoFields} from "../devices/instruments/Playfield/NanoFields"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
 
 const GateOff = 0
@@ -23,7 +24,7 @@ export const migrateSlotReleaseUnit = (unit: number): number => {
 }
 
 const retarget = (pointer: PointerField, slot: PlayfieldSampleBox, cell: InstrumentCompositeCellBox,
-                  nano: NanoDeviceBox): Option<Vertex> => {
+                  nano: NanoFields.Fields): Option<Vertex> => {
     const keys = pointer.targetAddress.unwrap("pointer target").fieldKeys
     if (keys.length === 0) {return Option.wrap(cell)}
     const fields: ReadonlyArray<[Field, Vertex]> = [
@@ -51,23 +52,24 @@ const migrateSlot = (boxGraph: BoxGraph<BoxIO.TypeMap>, playfield: PlayfieldDevi
         box.solo.setValue(slot.solo.getValue())
         box.exclude.setValue(slot.exclude.getValue())
     })
-    const nano = NanoDeviceBox.create(boxGraph, UUID.generate(), box => {
+    const nanoBox = PluginDevices.createInstrument(boxGraph, NanoFields.BoxType, UUID.generate(), box => {
         box.host.refer(cell.instrument)
+        const nano = NanoFields.of(box)
         file.ifSome(fileBox => {
-            box.file.refer(fileBox)
+            nano.file.refer(fileBox)
             box.label.setValue(fileBox.fileName.getValue())
         })
         box.icon.setValue(slot.icon.getValue())
         box.enabled.setValue(slot.enabled.getValue())
         PlayfieldPads.applyPadMode(box)
-        box.tune.setValue(slot.pitch.getValue())
-        box.attack.setValue(slot.attack.getValue())
-        box.release.setValue(slot.release.getValue())
-        box.sampleStart.setValue(sampleStart)
-        box.sampleEnd.setValue(sampleEnd)
-        box.loop.setValue(gate === GateLoop)
-        box.polyphone.setValue(slot.polyphone.getValue())
-        box.oneShot.setValue(gate === GateOff)
+        nano.tune.setValue(slot.pitch.getValue())
+        nano.attack.setValue(slot.attack.getValue())
+        nano.release.setValue(slot.release.getValue())
+        nano.sampleStart.setValue(sampleStart)
+        nano.sampleEnd.setValue(sampleEnd)
+        nano.loop.setValue(gate === GateLoop)
+        nano.polyphone.setValue(slot.polyphone.getValue())
+        nano.oneShot.setValue(gate === GateOff)
     })
     slot.midiEffects.pointerHub.incoming().forEach(pointer => pointer.refer(cell.midiEffects))
     slot.audioEffects.pointerHub.incoming().forEach(pointer => pointer.refer(cell.audioEffects))
@@ -76,7 +78,7 @@ const migrateSlot = (boxGraph: BoxGraph<BoxIO.TypeMap>, playfield: PlayfieldDevi
         console.warn(`Migrate 'PlayfieldSampleBox' gate automation on key ${slot.index.getValue()} is dropped, a pad plays one mode`)
     }
     slot.incomingEdges().forEach(pointer => {
-        retarget(pointer, slot, cell, nano).ifSome(target => pointer.refer(target))
+        retarget(pointer, slot, cell, NanoFields.of(nanoBox)).ifSome(target => pointer.refer(target))
     })
     slot.delete()
 }

@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {PPQN} from "@opendaw/lib-dsp"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
 import {
@@ -7,12 +7,12 @@ import {
     GrooveRandomBox,
     GrooveStackBox,
     GrooveStackEntryBox,
-    RootBox,
-    ZeitgeistDeviceBox
+    RootBox
 } from "@opendaw/studio-boxes"
-import {createFixture} from "./Fixture"
-import {ZeitgeistEffectImpl} from "../impl/devices/MIDIEffects"
+import {createFixture, installStockScripts} from "./Fixture"
+import {ZeitgeistEffectImpl} from "../impl/devices/PluginMIDIEffectImpls"
 import {GrooveOffset, GrooveRandom, GrooveStack} from "../Api"
+import {DeviceFields, EffectDeviceSchemaBox, PointerField} from "@opendaw/lib-box"
 
 // Scripts cannot create grooves yet, the fixture builds them on the box graph like the studio does
 const setup = () => {
@@ -57,13 +57,15 @@ const setup = () => {
         return {power, curve, random, stack}
     })
     const point = (box: GrooveFunctionBox | GrooveRandomBox | GrooveStackBox | null) => context.edit(() => {
-        const device = zeitgeist.box as ZeitgeistDeviceBox
-        if (box === null) {device.groove.defer()} else {device.groove.refer(box)}
+        const device = zeitgeist.box as EffectDeviceSchemaBox
+        const groove = DeviceFields.typed(device, "groove", PointerField)
+        if (box === null) {groove.defer()} else {groove.refer(box)}
     })
     return {project, zeitgeist, boxes, point}
 }
 
 describe("grooves", () => {
+    beforeAll(installStockScripts)
     it("a new Zeitgeist uses the global shuffle", () => {
         const {project, zeitgeist} = setup()
         expect(zeitgeist.groove).toBe(project.groove)
@@ -89,6 +91,9 @@ describe("grooves", () => {
         expect(groove.amount).toBe(1)
         expect(boxes.curve.amount.getValue()).toBe(1)
         groove.duration = PPQN.SemiQuaver
+        expect(boxes.curve.duration.getValue()).toBe(PPQN.SemiQuaver)
+        // the editor shows only the listed durations, a duration between them failed to open it
+        expect(() => groove.duration = 500).toThrow(RangeError)
         expect(boxes.curve.duration.getValue()).toBe(PPQN.SemiQuaver)
     })
 

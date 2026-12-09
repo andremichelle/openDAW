@@ -3,11 +3,12 @@
 // rewind. Guards the dropped-delete-name bug: the wire delete task carries only the uuid, so the engine
 // must resolve the box name from its own graph for the AudioFileBox free observer to fire.
 
+import {registerBoxSchema} from "../src/device-linker"
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
-import {SyncSource, Synchronization, UpdateTask} from "@opendaw/lib-box"
+import {SyncSource, Synchronization, UpdateTask, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {serializeUpdateTasks} from "../src/sync/serialize-update-tasks"
@@ -17,6 +18,7 @@ const ODSL = path.resolve(__dirname, "./fixtures/odsl/test.odsl")
 const WASM = path.resolve(__dirname, "../dist/wasm/engine.wasm")
 
 type EngineExports = {
+    input_reserve(len: number): number; box_schema_register(len: number): number; box_placeholder_register(len: number): number
     input_ptr(): number; input_reserve(len: number): number; checksum_ptr(): number
     init(sampleRate: number): void; bind(): number; apply_updates(len: number): number
     heap_used(): number
@@ -32,10 +34,10 @@ const loadEngine = async () => {
     const engine = new WebAssembly.Instance(module, {env: {memory, __indirect_function_table: table, host_perf_now: () => performance.now() * 1000.0}})
         .exports as unknown as EngineExports
     engine.init(48000)
+    // as the studio: the schemas of the plugin boxes reach the engine before the first box
+    SchemaRegistry.engineSchemas().forEach(schema => registerBoxSchema(engine, memory, schema))
     return {engine, memory}
 }
-
-const tick = () => new Promise(resolve => setTimeout(resolve))
 
 describe("sample disposal", () => {
     it("frees sample PCM when the AudioFileBoxes are deleted on rewind", async () => {
@@ -55,8 +57,9 @@ describe("sample disposal", () => {
         const a = new BroadcastChannel("disposal"); const b = new BroadcastChannel("disposal")
         Communicator.executor<Synchronization<BoxIO.TypeMap>>(Messenger.for(b), target)
         const sync = new SyncSource(source, Messenger.for(a), true)
-        await tick()
-        engine.bind()
+        const settle = () => sync.checksum(source.checksum()) // arrives after every queued update (FIFO)
+        await settle()
+        expect(engine.bind()).toBe(0)
         // Replicate the worklet handshake, allocating real PCM (256 KiB per sample) synchronously.
         const BYTES = 256 * 1024
         const drain = (): number => {
@@ -76,7 +79,7 @@ describe("sample disposal", () => {
         let loadedTotal = 0
         for (let at = 0; at < steps.length; at++) {
             applied[at] = stepForward(source, steps[at])
-            await tick()
+            await settle()
             loadedTotal += drain()
         }
         expect(loadedTotal).toBeGreaterThan(0) // the log really does load samples (the 808 set)
@@ -84,7 +87,7 @@ describe("sample disposal", () => {
         expect(peak - baseline).toBeGreaterThan(loadedTotal * BYTES * 0.9) // the PCM is resident
         for (let at = steps.length; at > 0; at--) {
             stepBackward(source, applied[at - 1])
-            await tick()
+            await settle()
         }
         const rewound = engine.heap_used()
         // After a full rewind every AudioFileBox is gone, so its PCM must be freed: heap returns to ~baseline,

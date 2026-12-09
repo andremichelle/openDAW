@@ -1,0 +1,34 @@
+{
+  "name": "@opendaw/plugin-frame",
+  "private": true,
+  "version": "0.0.3",
+  "type": "module",
+  "license": "LGPL-3.0-or-later",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./runtime": "./dist/frame-runtime.js"
+  },
+  "scripts": {
+    "build": "tsc --noEmit && tsx scripts/build.ts",
+    "lint": "eslint \"src/**/*.ts\" \"src/**/*.tsx\"",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@opendaw/lib-box": "^0.0.108",
+    "@opendaw/lib-dom": "^0.0.98",
+    "@opendaw/lib-dsp": "^0.0.104",
+    "@opendaw/lib-fusion": "^0.0.118",
+    "@opendaw/lib-jsx": "^0.0.100",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/plugin-ui": "^0.0.3",
+    "@opendaw/studio-adapters": "^0.7.0",
+    "@opendaw/studio-enums": "^0.2.0"
+  },
+  "devDependencies": {
+    "@opendaw/eslint-config": "^0.0.28",
+    "@opendaw/typescript-config": "^0.0.32"
+  }
+}

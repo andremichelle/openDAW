@@ -6,10 +6,11 @@
 // engine, so registering it here too would collide on that single address.
 import {describe, expect, it} from "vitest"
 import {asDefined, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, CaptureMidiBox, NanoDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioFileBox, AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const FRAMES = 48000
 const PACKAGE_FLOAT = 0
@@ -32,10 +33,10 @@ const build = () => {
         box.endInSeconds.setValue(1.0)
         box.fileName.setValue("const")
     })
-    const nano = NanoDeviceBox.create(source, UUID.generate(), box => {
+    const nano = PluginDevices.createInstrument(source, "NanoDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.file.refer(file)
-        box.release.setValue(1.0)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
+        DeviceFields.typed(box, "release", Float32Field).setValue(1.0)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

@@ -21,6 +21,8 @@ type TabCaptureOptions = DisplayMediaStreamOptions & {
 
 const FrameRate = 60
 
+type Session = { stop: Exec }
+
 export class ScreenRecorder {
     static isSupported(): boolean {
         return Browser.isWeb() && isDefined(navigator.mediaDevices?.getDisplayMedia) && isDefined(window.VideoEncoder)
@@ -32,7 +34,7 @@ export class ScreenRecorder {
     readonly #engine: EngineFacade
     readonly #recording: DefaultObservableValue<boolean>
 
-    #stop: Option<Exec> = Option.None
+    #session: Option<Session> = Option.None
 
     constructor(audioContext: AudioContext, engine: EngineFacade) {
         this.#audioContext = audioContext
@@ -56,6 +58,10 @@ export class ScreenRecorder {
             return
         }
         const terminator = new Terminator()
+        const session: Session = {stop: () => terminator.terminate()}
+        // a start that was stopped meanwhile only cleans up its own capture, a newer start owns the recorder (#587)
+        const cancelled = () => this.#session.mapOr(active => active !== session, true)
+        const stopSession = () => cancelled() ? terminator.terminate() : this.stop()
         const destination = this.#audioContext.createMediaStreamDestination()
         let source: Option<AudioNode> = Option.None
         const disconnect = () => source.ifSome(node => tryCatch(() => node.disconnect(destination)))
@@ -74,14 +80,18 @@ export class ScreenRecorder {
         const [videoTrack] = display.getVideoTracks()
         const [audioTrack] = destination.stream.getAudioTracks()
         const abortController = new AbortController()
-        terminator.ownAll(Events.subscribe(videoTrack, "ended", () => this.stop()),
+        terminator.ownAll(Events.subscribe(videoTrack, "ended", () => stopSession()),
             {terminate: () => abortController.abort()})
-        this.#stop = Option.wrap(() => terminator.terminate())
+        this.#session = Option.wrap(session)
         this.#recording.setValue(true)
         videoTrack.contentHint = "detail"
         const {width = 0, height = 0} = videoTrack.getSettings()
         const codecs = await ScreenRecording.selectCodecs(
             width & ~1, height & ~1, FrameRate, this.#audioContext.sampleRate)
+        if (cancelled() || videoTrack.readyState === "ended") {
+            stopSession()
+            return
+        }
         if (codecs.isEmpty()) {
             this.stop()
             await RuntimeNotifier.info({
@@ -92,7 +102,7 @@ export class ScreenRecorder {
         }
         const recording = new ScreenRecording(videoTrack, audioTrack, codecs.unwrap(), error => {
             console.warn(error)
-            this.stop()
+            stopSession()
         })
         terminator.own(recording)
         const approval = await Promises.tryCatch(RuntimeNotifier.approve({
@@ -102,7 +112,7 @@ export class ScreenRecorder {
             abortSignal: abortController.signal
         }))
         if (approval.status === "rejected" || !approval.value || abortController.signal.aborted) {
-            this.stop()
+            stopSession()
             return
         }
         const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
@@ -110,14 +120,14 @@ export class ScreenRecorder {
             suggestedName: `opendaw-recording-${stamp}.mp4`,
             types: [{description: "MP4 Video", accept: {"video/mp4": [".mp4"]}}]
         }))
-        if (!this.#recording.getValue()) {return}
+        if (cancelled()) {return}
         if (picked.status === "rejected") {
             this.stop()
             return
         }
         const writable = await picked.value.createWritable()
         const started = await Promises.tryCatch(recording.record(writable))
-        if (!this.#recording.getValue()) {return}
+        if (cancelled()) {return}
         if (started.status === "rejected") {
             this.stop()
             await RuntimeNotifier.info({headline: "Could not record the studio", message: String(started.error)})
@@ -133,13 +143,13 @@ export class ScreenRecorder {
                 RuntimeNotifier.notify({message: `Studio recording saved to '${picked.value.name}'.`})
             }
         }
-        this.#stop = Option.wrap(() => {finish().then()})
+        session.stop = () => {finish().then()}
     }
 
     stop(): void {
-        const stop = this.#stop
-        this.#stop = Option.None
+        const session = this.#session
+        this.#session = Option.None
         this.#recording.setValue(false)
-        stop.ifSome(exec => exec())
+        session.ifSome(({stop}) => stop())
     }
 }

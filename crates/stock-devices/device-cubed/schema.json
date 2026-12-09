@@ -1,0 +1,298 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "CubedDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "tuning",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -1200,
+                        "max": 1200,
+                        "scaling": "linear"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Tuning",
+                        "anchor": 0.5,
+                        "fractionDigits": 0,
+                        "description": "Tuning in cents (-1200 to 1200, default 0)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "cutoff",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Cutoff",
+                        "description": "Cutoff (0.0 to 1.0, default 0.0)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "resonance",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Resonance",
+                        "description": "Resonance (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "env-mod",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Env Mod",
+                        "description": "Envelope modulation (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "decay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "Decay (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "accent",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Accent",
+                        "description": "Accent (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -12,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (default -12)"
+                    }
+                },
+                "17": {
+                    "type": "int32",
+                    "name": "waveform",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Waveform",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Sawtooth",
+                            "Square"
+                        ],
+                        "description": "Waveform: 0 = saw, 1 = square"
+                    }
+                },
+                "20": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Pattern",
+                        "offset": 1,
+                        "description": "Active pattern (0 to 15)"
+                    }
+                },
+                "30": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 16,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "CubedPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "int32",
+                                    "name": "length",
+                                    "value": 16,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 64
+                                    },
+                                    "unit": ""
+                                },
+                                "2": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 64,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 36,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "16 patterns"
+                },
+                "40": {
+                    "type": "pointer",
+                    "name": "groove",
+                    "pointerType": "Groove",
+                    "mandatory": false,
+                    "fallback": false,
+                    "description": "The groove its pattern plays through, null for none. Set a groove of the project or null."
+                },
+                "99": {
+                    "type": "int32",
+                    "name": "version",
+                    "constraints": "any",
+                    "unit": "",
+                    "script": false
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

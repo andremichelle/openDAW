@@ -21,6 +21,8 @@ import {
     AuxSendBox,
     BoxIO,
     BoxVisitor,
+    FxBundlerMacroBox,
+    FxBundlerMappingBox,
     GrooveStackBox,
     GrooveStackEntryBox,
     ModulationBox,
@@ -28,6 +30,7 @@ import {
     TrackBox
 } from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
+import {BoxAncestors} from "../BoxAncestors"
 import {Address, Box, BoxGraph, IndexedBox, PointerField} from "@opendaw/lib-box"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {AnyRegionBox, UnionBoxTypes} from "../unions"
@@ -46,6 +49,21 @@ export namespace TransferUtils {
     export const shouldExclude = (box: Box): boolean => box.ephemeral || box.name === AuxSendBox.ClassName
     export const keepsIdentity = (box: Box): boolean =>
         box.resource === "preserved" || isModulatorBox(box) || isGrooveBox(box)
+
+    // A bundler's macros and mappings travel only with their bundler. Copying one device inside a bundler leaves
+    // them behind: following a mapping's macro would drag the whole bundler into the copy.
+    export const excludeStrayMacros = (roots: ReadonlyArray<Box>): Predicate<Box> => {
+        const copied = (box: Box): boolean => roots.some(root => BoxAncestors.isWithin(box, root))
+        const bundlerOfMacro = (macro: Box): Option<Box> => isInstanceOf(macro, FxBundlerMacroBox)
+            ? macro.bundler.targetVertex.map(vertex => vertex.box) : Option.None
+        return box => {
+            if (isInstanceOf(box, FxBundlerMacroBox)) {return !bundlerOfMacro(box).mapOr(copied, false)}
+            if (isInstanceOf(box, FxBundlerMappingBox)) {
+                return !box.macro.targetVertex.flatMap(vertex => bundlerOfMacro(vertex.box)).mapOr(copied, false)
+            }
+            return false
+        }
+    }
 
     // modulators live in rootBox.modulators, outside every unit; carried alone, never walked (their other assignments)
     export const withModulators = (boxes: ReadonlyArray<Box>): ReadonlyArray<Box> => {
@@ -146,12 +164,15 @@ export namespace TransferUtils {
         return box => pasted.has(box)
     }
 
-    export const deviceDependencies = (root: Box, exclude: Predicate<Box> = () => false): ReadonlyArray<Box> =>
-        withModulators([root, ...root.graph.dependenciesOf([root], {
+    export const deviceDependencies = (root: Box, exclude: Predicate<Box> = () => false): ReadonlyArray<Box> => {
+        const strayMacro = excludeStrayMacros([root])
+        return withModulators([root, ...root.graph.dependenciesOf([root], {
             alwaysFollowMandatory: true,
             stopAtResources: true,
-            excludeBox: box => exclude(box) || shouldExclude(box) || excludeTimelinePredicate(box) || box instanceof AudioUnitBox
+            excludeBox: box => exclude(box) || shouldExclude(box) || excludeTimelinePredicate(box)
+                || box instanceof AudioUnitBox || strayMacro(box)
         }).boxes]).filter(box => box !== root)
+    }
 
     export const mapUuids = (boxes: ReadonlyArray<Box>): SortedSet<UUID.Bytes, UUIDMapper> => {
         const uuidMap = UUID.newSet<UUIDMapper>(({source}) => source)
@@ -164,12 +185,13 @@ export namespace TransferUtils {
 
     export const cloneBoxes = (sources: ReadonlyArray<Box>,
                                uuidMap: SortedSet<UUID.Bytes, UUIDMapper>,
-                               targetGraph: BoxGraph): void =>
+                               targetGraph: BoxGraph): void => {
         sources.forEach(source => {
             const input = new ByteArrayInput(source.toArrayBuffer())
             const uuid = uuidMap.get(source.address.uuid, "uuid mapping").target
             targetGraph.createBox(source.name as keyof BoxIO.TypeMap, uuid, box => box.read(input))
         })
+    }
 
     // A pointer to what the copy did not carry joins the target root, a left-behind groove becomes its global one
     export const mapRootPointer = (pointer: PointerField, targetGraph: BoxGraph): Option<Address> => {

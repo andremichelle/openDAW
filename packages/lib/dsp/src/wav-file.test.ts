@@ -60,4 +60,18 @@ describe("WavFile", () => {
         const decoded = WavFile.decodeFloats(WavFile.encodeFloats(createAudio(2, samples)))
         samples.forEach((sample, index) => expect(decoded.frames[0][index]).toBe(Math.fround(sample)))
     })
+    // live errors 1380 to 1388: a float file with NaN in its right channel made the Nano write NaN
+    it("decodes non-finite float samples as silence", () => {
+        const audio = createAudio(2, [0.5, 0.25, -0.25])
+        audio.frames[1].set([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])
+        const decoded = WavFile.decodeFloats(WavFile.encodeFloats(audio))
+        expect(Array.from(decoded.frames[0])).toEqual([0.5, 0.25, -0.25])
+        expect(Array.from(decoded.frames[1])).toEqual([0.0, 0.0, 0.0])
+        expect(WavFile.decodePcm(WavFile.encodeFloats(audio)).frames[1].every(value => value === 0.0)).toBe(true)
+    })
+    it("zeroes non-finite samples of decoded audio", () => {
+        const audio = createAudio(1, [0.5, 0.0, 0.25])
+        audio.frames[0][1] = Number.NaN
+        expect(Array.from(AudioData.zeroNonFinite(audio).frames[0])).toEqual([0.5, 0.0, 0.25])
+    })
 })

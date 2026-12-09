@@ -2,7 +2,7 @@ import {Arrays, int, Option} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {
-    BoxAdapters, DeviceBoxAdapter, DeviceHost, Devices, InstrumentCompositeCellBoxAdapter, PlayfieldSampleBoxAdapter,
+    BoxAdapters, DeviceBoxAdapter, DeviceHost, Devices, FxBundler, InstrumentCompositeCellBoxAdapter, PlayfieldSampleBoxAdapter,
     TrackBoxAdapter, TrackType
 } from "@opendaw/studio-adapters"
 
@@ -24,7 +24,7 @@ export namespace TrackOrder {
             some: cell => Option.wrap({parent: cell.compositeDevice(), index: cell.indexField.getValue()}),
             none: () => host instanceof PlayfieldSampleBoxAdapter
                 ? Option.wrap({parent: host.device(), index: host.indexField.getValue()})
-                : Option.None
+                : FxBundler.isBundler(host) ? Option.wrap({parent: host, index: 0}) : Option.None
         })
 
     const kindRank = (adapter: DeviceBoxAdapter): int =>

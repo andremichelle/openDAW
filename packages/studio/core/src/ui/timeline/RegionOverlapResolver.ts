@@ -1,6 +1,6 @@
-import {Editing, Exec, int, tryCatch} from "@opendaw/lib-std"
-import {ppqn} from "@opendaw/lib-dsp"
-import {AnyRegionBoxAdapter, BoxAdapters, TrackBoxAdapter} from "@opendaw/studio-adapters"
+import {EmptyExec, Editing, Exec, int, tryCatch, UUID} from "@opendaw/lib-std"
+import {PPQN, ppqn} from "@opendaw/lib-dsp"
+import {AnyRegionBoxAdapter, BoxAdapters, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {RegionModifyStrategies} from "./RegionModifyStrategies"
 import {RegionClipResolver} from "./RegionClipResolver"
 import {RegionKeepExistingResolver} from "./RegionKeepExistingResolver"
@@ -27,12 +27,18 @@ export class RegionOverlapResolver {
           changes: (trackResolver: TrackResolver) => void): void {
         const behaviour = StudioPreferences.settings.editing["overlapping-regions-behaviour"]
         if (behaviour === "clip") {
-            const before = tracks.map(RegionClipResolver.describeTrack)
-            const selection = adapters.map((adapter, index) => ({
-                ...RegionClipResolver.describeRegion(adapter, index),
-                track: adapter.trackBoxAdapter.mapOr(track => track.listIndex, -1),
-                targetPosition: strategy.selectedModifyStrategy().readPosition(adapter),
-                targetComplete: strategy.selectedModifyStrategy().readComplete(adapter)
+            const selected = strategy.selectedModifyStrategy()
+            const selection = adapters.map((adapter, index) =>
+                `${RegionClipResolver.summarizeRegion(adapter, index)} track ${adapter.trackBoxAdapter.mapOr(track => track.listIndex, -1)} to ${selected.readPosition(adapter)}..${selected.readComplete(adapter)}`)
+            const from = adapters.reduce((min, adapter) => Math.min(min, adapter.position, selected.readPosition(adapter)), Infinity) - PPQN.Bar
+            const to = adapters.reduce((max, adapter) => Math.max(max, adapter.complete, selected.readComplete(adapter)), -Infinity) + PPQN.Bar
+            // diagnostic only: regions near the edit and every invalid one, as short lines (the log buffer cuts objects at 4000 characters)
+            const before = tracks.map(track => ({
+                track: UUID.toString(track.uuid), listIndex: track.listIndex, count: track.regions.collection.asArray().length,
+                regions: track.regions.collection.asArray()
+                    .map((region, index) => ({region, index}))
+                    .filter(({region}) => region.duration <= 0 || (region.complete >= from && region.position <= to))
+                    .map(({region, index}) => RegionClipResolver.summarizeRegion(region, index))
             }))
             const {postProcess, trackResolver} = RegionClipResolver.fromSelection(tracks, adapters, strategy, deltaIndex)
             this.#editing.modify(() => {
@@ -41,7 +47,8 @@ export class RegionOverlapResolver {
             })
             const {status, error} = tryCatch(() => RegionClipResolver.validateTracks(tracks))
             if (status === "failure") {
-                console.debug("regions-before", {deltaIndex, showOrigin: strategy.showOrigin(), selection, tracks: before})
+                console.debug("regions-before", {deltaIndex, showOrigin: strategy.showOrigin(), selection})
+                before.forEach(track => console.debug("regions-before-track", track))
                 throw error
             }
         } else if (behaviour === "push-existing") {
@@ -52,13 +59,21 @@ export class RegionOverlapResolver {
                 postProcess()
             })
         } else {
-            // keep-existing
+            // an automation lane belongs to one parameter, there is no lane to move a region to, so it clips
+            const lanes = tracks.filter(track => track.type === TrackType.Value)
+            const onLane = (adapter: AnyRegionBoxAdapter): boolean => lanes.some(lane => lane.listIndex
+                === adapter.trackBoxAdapter.unwrap("trackBoxAdapter").listIndex + deltaIndex)
             const {postProcess, trackResolver} = RegionKeepExistingResolver.fromSelection(
-                tracks, adapters, strategy, deltaIndex, this.#projectApi, this.#boxAdapters)
+                tracks.filter(track => track.type !== TrackType.Value), adapters.filter(adapter => !onLane(adapter)),
+                strategy, deltaIndex, this.#projectApi, this.#boxAdapters)
+            const clip = lanes.length === 0 ? EmptyExec
+                : RegionClipResolver.fromSelection(lanes, adapters.filter(onLane), strategy, deltaIndex).postProcess
             this.#editing.modify(() => {
                 changes(trackResolver)
                 postProcess()
+                clip()
             })
+            RegionClipResolver.validateTracks(lanes)
         }
     }
 
@@ -82,7 +97,7 @@ export class RegionOverlapResolver {
      */
     fromRange(track: TrackBoxAdapter, position: ppqn, complete: ppqn): Exec {
         const behaviour = StudioPreferences.settings.editing["overlapping-regions-behaviour"]
-        if (behaviour === "clip") {
+        if (behaviour === "clip" || (behaviour === "keep-existing" && track.type === TrackType.Value)) {
             const solver = RegionClipResolver.fromRange(track, position, complete)
             return () => {
                 solver()

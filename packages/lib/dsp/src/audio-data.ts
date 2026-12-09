@@ -32,4 +32,14 @@ export namespace AudioData {
         samples.add(buffer)
         return {sampleRate, numberOfFrames, numberOfChannels, frames}
     }
+
+    // decoded float audio can carry NaN or Infinity, which no device may read
+    export const zeroNonFinite = (audio: AudioData): AudioData => {
+        audio.frames.forEach(channel => {
+            for (let index = 0; index < channel.length; index++) {
+                if (!Number.isFinite(channel[index])) {channel[index] = 0.0}
+            }
+        })
+        return audio
+    }
 }

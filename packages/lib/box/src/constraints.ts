@@ -15,6 +15,42 @@ export namespace Constraints {
         | { min: float, mid: float, max: float, scaling: "decibel" }
         | "unipolar" | "bipolar" | "decibel" | "non-negative" | "positive" | "any"
 
+    // the integer constraint as a discriminated union: the declared one has no discriminant to narrow by
+    export type Int32Kind =
+        | { readonly type: "range", readonly min: int, readonly max: int }
+        | { readonly type: "length", readonly length: int }
+        | { readonly type: "values", readonly values: ReadonlyArray<int> }
+        | { readonly type: "open" }
+
+    export const int32Kind = (constraint: Int32): Int32Kind => {
+        if (typeof constraint === "string") {return {type: "open"}}
+        if ("length" in constraint) {return {type: "length", length: constraint.length}}
+        if ("values" in constraint) {return {type: "values", values: constraint.values}}
+        return {type: "range", min: constraint.min, max: constraint.max}
+    }
+
+    // the integer lies inside the constraint (a check for untrusted values, `clampInt32` changes nothing yet)
+    export const allowsInt32 = (constraint: Int32, value: int): boolean => {
+        if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {return false}
+        if (constraint === "non-negative" || constraint === "index") {return value >= 0}
+        if (constraint === "positive") {return value > 0}
+        const kind = int32Kind(constraint)
+        switch (kind.type) {
+            case "range":
+                return kind.min <= value && value <= kind.max
+            case "length":
+                return value >= 0 && value < kind.length
+            case "values":
+                return kind.values.includes(value)
+            case "open":
+                return true
+        }
+    }
+
+    // a float the constraint can hold: any finite number (declared ranges are not kept by every default), minus infinity in decibel
+    export const holdsFloat32 = (constraint: Float32, value: float): boolean => Number.isFinite(value)
+        || (value === Number.NEGATIVE_INFINITY && (constraint === "decibel" || (typeof constraint === "object" && constraint.scaling === "decibel")))
+
     // TODO There are many challenges to be solved. One is project-migration:
     //  Old values might be out of range now!
 

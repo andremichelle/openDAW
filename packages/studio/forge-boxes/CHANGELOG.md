@@ -3,6 +3,28 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.3](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-forge-boxes@0.3.2...@opendaw/studio-forge-boxes@0.3.3) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-forge-boxes
+
+## [0.3.2](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-forge-boxes@0.3.1...@opendaw/studio-forge-boxes@0.3.2) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-forge-boxes
+
+## [0.3.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-forge-boxes@0.3.0...@opendaw/studio-forge-boxes@0.3.1) (2026-11-30)
+
+**Note:** Version bump only for package @opendaw/studio-forge-boxes
+
+# [0.3.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-forge-boxes@0.2.2...@opendaw/studio-forge-boxes@0.3.0) (2026-11-30)
+
+### Bug Fixes
+
+- address tuner review and share bounded pitch analysis ([c186891](https://github.com/andremichelle/openDAW/commit/c18689164eaa1dac3fcb64603ab57b261d340dc1))
+
+### Features
+
+- add standalone chromatic tuner device ([db3fc31](https://github.com/andremichelle/openDAW/commit/db3fc318673f2d0749e7d5c511d19f6d906b3eb5))
+
 ## [0.2.2](/compare/@opendaw/studio-forge-boxes@0.2.1...@opendaw/studio-forge-boxes@0.2.2) (2026-11-20)
 
 **Note:** Version bump only for package @opendaw/studio-forge-boxes

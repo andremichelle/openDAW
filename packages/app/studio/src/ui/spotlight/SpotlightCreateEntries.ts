@@ -95,7 +95,7 @@ export namespace SpotlightCreateEntries {
         const owned = [...presets, ...scriptEntries]
         const childrenOf = (factory: DeviceFactory): ReadonlyArray<SpotlightEntry> =>
             owned.filter(({owner}) => owner.contains(factory)).map(({entry}) => entry)
-        const instruments = InstrumentFactories.Sorted.map(([key, factory]) => create(`Create ${factory.defaultName}`,
+        const instruments = InstrumentFactories.sorted().map(([key, factory]) => create(`Create ${factory.defaultName}`,
             [factory.defaultName, factory.briefDescription, ...DeviceTags.of(key)], [], factory.defaultIcon, "Instrument",
             Group.Device, Option.None, () => SpotlightCreate.instrument(service, factory), childrenOf(factory)))
         const effectEntries = [...Object.entries(EffectFactories.AudioNamed), ...Object.entries(EffectFactories.MidiNamed)]

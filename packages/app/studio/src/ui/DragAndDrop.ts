@@ -106,6 +106,24 @@ export namespace DragAndDrop {
 
     export const current = (): Option<AnyDragData> => dragging
 
+    // a drag that started in a plugin editor's frame: the studio's targets see `data` until the drag ends here
+    export const begin = (data: AnyDragData): void => {
+        dragging = Option.wrap(data)
+        session.terminate()
+        const end = () => {
+            dragging = Option.None
+            session.terminate()
+        }
+        let begun = false
+        session.ownAll(
+            Events.subscribe(document, "dragover", () => begun = true, {capture: true}),
+            Events.subscribe(document, "dragend", end, {capture: true}),
+            Events.subscribe(document, "drop", () => setTimeout(end)),
+            Events.subscribe(document, "pointermove", () => {if (begun) {end()}}, {capture: true}),
+            Events.subscribe(document, "pointerdown", end, {capture: true})
+        )
+    }
+
     export const isCopy = (event: DragEvent, data: AnyDragData): boolean => event.altKey || data.copy === true
 
     export interface Process {
@@ -199,13 +217,14 @@ export namespace DragAndDrop {
     )
 
     export const findInsertLocation = ({clientX}: Client, parent: Element, limit?: [int, int]): [int, Nullable<Element>] => {
-        const elements = Array.from(parent.querySelectorAll("[data-drag]"))
+        const elements = Array.from(parent.querySelectorAll(":scope > [data-drag]"))
         const [minIndex, maxIndex] = limit ?? [0, elements.length]
         let index: int = minIndex
         while (true) {
             const child = elements[index] ?? null
             if (index >= maxIndex) {return [index, child]}
-            const rect = child.getBoundingClientRect()
+            // an editor loaded on demand sits in a wrapper without a box of its own (display: contents)
+            const rect = (child.querySelector("[data-drag]") ?? child).getBoundingClientRect()
             const center = (rect.left + rect.right) / 2
             if (clientX < center) {return [index, child]}
             index++

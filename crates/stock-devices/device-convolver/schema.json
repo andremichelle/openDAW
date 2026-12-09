@@ -1,0 +1,142 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "ConvolverDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "pointer",
+                    "name": "file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "impulse",
+                    "description": "Impulse response sample (null = none)"
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "wet",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -3,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Wet",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Wet level in dB (default -3)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "dry",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "decibel",
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Dry",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Dry level in dB (default 0)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "pre-delay",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.5,
+                        "scaling": "linear"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "curve": {
+                            "type": "center",
+                            "center": 0.05
+                        },
+                        "name": "Pre-Delay",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Pre-delay in seconds (0.0 to 0.5, default 0.0)"
+                    }
+                },
+                "14": {
+                    "type": "boolean",
+                    "name": "normalize",
+                    "value": true,
+                    "description": "Normalize the impulse response (default true)"
+                },
+                "15": {
+                    "type": "boolean",
+                    "name": "reverse",
+                    "description": "Play the impulse response reversed (default false)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

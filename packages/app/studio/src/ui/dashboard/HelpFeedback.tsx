@@ -17,6 +17,9 @@ export const HelpFeedback = () => (
         <a className="link" href="/docs/scripting/" target="_blank" rel="noopener noreferrer">
             <Icon symbol={IconSymbol.Code}/><span>Scripting Docs</span>
         </a>
+        <a className="link" href="/docs/plugins/" target="_blank" rel="noopener noreferrer">
+            <Icon symbol={IconSymbol.Cube}/><span>Plugin Docs</span>
+        </a>
         <a className="link" href={BUG} target="_blank" rel="noopener noreferrer">
             <Icon symbol={IconSymbol.Bug}/><span>Report a bug</span>
         </a>

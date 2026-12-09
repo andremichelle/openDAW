@@ -4,12 +4,11 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {AudioEffectCompositeBoxAdapter, AudioEffectCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
-import {EffectFactories} from "@opendaw/studio-core"
 import {Icon} from "@/ui/components/Icon"
 import {AudioCompositeEntryDnD} from "@/ui/devices/AudioCompositeEntryDnD"
 import {EntryPeakMeter} from "@/ui/devices/EntryPeakMeter"
 import {CompositeCellStrip} from "@/ui/devices/CompositeCellStrip"
-import {CompositeRows} from "@/ui/devices/CompositeRows"
+import {DeviceLine} from "@/ui/devices/DeviceLine"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {StudioService} from "@/service/StudioService"
 
@@ -25,22 +24,16 @@ type Construct = {
 
 export const AudioCompositeEntry = ({lifecycle, service, entry, fixed}: Construct) => {
     const {project} = service
-    const {editing, userEditingManager} = project
+    const {editing} = project
     const composite = entry.compositeDevice()
     const getIndex = () => entry.indexField.getValue()
     const remove: HTMLElement = fixed ? <div/> : <Icon symbol={IconSymbol.Close} className="remove"/>
-    const iconsElement: HTMLElement = <div className="icons"/>
-    const rebuildIcons = () => {
-        Html.empty(iconsElement)
-        entry.audioEffects.ifSome(collection => collection.adapters()
-            .forEach(effect => iconsElement.appendChild(<Icon symbol={CompositeRows.effectIcon(effect.box, EffectFactories.AudioNamed)}/>)))
-    }
-    rebuildIcons()
     const indexLabel: HTMLElement = <div className="index"/>
+    const line: HTMLElement = <DeviceLine lifecycle={lifecycle} project={project} host={entry} opens={entry.box} layout="line"/>
     const element: HTMLElement = (
         <div className={Html.buildClassList(className, fixed && "fixed")} data-composite-row="">
             {indexLabel}
-            {iconsElement}
+            {line}
             <EntryPeakMeter lifecycle={lifecycle} receiver={project.liveStreamReceiver} address={entry.address}/>
             <CompositeCellStrip lifecycle={lifecycle} project={project} cell={entry} noun="layer"
                                 send={composite instanceof AudioEffectCompositeBoxAdapter ? entry.namedParameter.send : undefined}/>
@@ -50,11 +43,7 @@ export const AudioCompositeEntry = ({lifecycle, service, entry, fixed}: Construc
     lifecycle.ownAll(
         entry.indexField.catchupAndSubscribe(field =>
             indexLabel.textContent = fixed ? entry.label : String(field.getValue() + 1)),
-        entry.audioEffects.mapOr(collection => collection.subscribe({
-            onAdd: rebuildIcons, onRemove: rebuildIcons, onReorder: rebuildIcons
-        }), Terminable.Empty),
-        Events.subscribe(iconsElement, "click", () => userEditingManager.audioUnit.edit(entry.box)),
-        AudioCompositeEntryDnD.installTarget({element, project, composite, entry, getIndex, branchable: !fixed})
+        fixed ? AudioCompositeEntryDnD.installFixedTarget({element, project, composite, entry, line}) : Terminable.Empty
     )
     if (!fixed) {
         lifecycle.ownAll(
@@ -67,7 +56,7 @@ export const AudioCompositeEntry = ({lifecycle, service, entry, fixed}: Construc
                 })
             }),
             AudioCompositeEntryDnD.installHandle({
-                handle: iconsElement, classReceiver: element, composite, uuid: entry.uuid, getIndex
+                handle: indexLabel, classReceiver: element, composite, uuid: entry.uuid, getIndex
             })
         )
     }

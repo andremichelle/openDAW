@@ -9,8 +9,7 @@ on. Not part of the SDK.
 ## License
 
 1. Matchering is GPL-3.0. GPLv3 §13 permits combining it with openDAW's AGPL-3.0, the ported code stays GPL-3.0.
-2. The port cannot be relicensed, so it is excluded from the commercial licence. README gets it under
-   "Ported Plugins (Excluded in commercial license)", `manual/public/open-source.md` credits it.
+2. README lists it under "Ported Plugins", `manual/public/open-source.md` credits it.
 3. Every ported file keeps the original copyright notice plus "Ported to Rust for openDAW".
 
 ## Layout

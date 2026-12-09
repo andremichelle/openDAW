@@ -1,4 +1,4 @@
-# {icon:Share} Stage Website
+# Stage Website
 
 ## What is a Stage Website?
 

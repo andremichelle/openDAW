@@ -34,6 +34,26 @@
         "dist/**"
       ]
     },
+    "@opendaw/plugin-docs#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false
+    },
+    "@opendaw/stock-plugins#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        ".env*",
+        "$TURBO_ROOT$/crates/**",
+        "!$TURBO_ROOT$/crates/target/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
     "@opendaw/studio-matchering#build": {
       "dependsOn": [
         "^build"
@@ -153,7 +173,8 @@
     },
     "@opendaw/studio-core-wasm#test": {
       "dependsOn": [
-        "build"
+        "build",
+        "@opendaw/stock-plugins#build"
       ],
       "cache": false
     },

@@ -40,6 +40,7 @@ import {
     MonitoringMapEntry,
     NoteSignal,
     PERF_BUFFER_SIZE,
+    PluginCatalogue,
     PreferencesHost,
     ProcessorOptions,
     SampleLoader,
@@ -66,6 +67,7 @@ import {Project} from "./project"
 import {MIDIReceiver} from "./midi"
 import {HRClockWorker} from "./HRClockWorker"
 import {WclapBundles, WclapFailures, WclapGuis, WclapParameters, WclapStates} from "./wclap"
+import {NamWasm} from "./NamWasm"
 
 export class EngineWorklet extends AudioWorkletNode implements Engine {
     static ID: int = 0 | 0
@@ -281,11 +283,7 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                         })
                     })
                 },
-                fetchNamWasm: async (): Promise<ArrayBuffer> => {
-                    const url = new URL("@opendaw/nam-wasm/nam.wasm", import.meta.url)
-                    const response = await fetch(url)
-                    return response.arrayBuffer()
-                },
+                fetchNamWasm: (): Promise<ArrayBuffer> => NamWasm.fetchBytes(),
                 fetchWclapBundle: (url: string): Promise<WclapBundle> => WclapBundles.fetch(url),
                 wclapSend: (uuid: string, bytes: ArrayBuffer): void => WclapGuis.deliver(uuid, bytes),
                 wclapState: (uuid: string, bytes: ArrayBuffer, url: string, clapId: string, cause: WclapSaveCause): void =>
@@ -403,12 +401,15 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
     get project(): Project {return this.#project}
 
     #describeNotice(notice: EngineNotice): string {
-        const device = this.#labelOf(notice.device)
         switch (notice.type) {
             case "sidechain-loop":
-                return `${device} listens to ${this.#labelOf(notice.source)}, which it feeds. This sidechain is a feedback loop.`
+                return `${this.#labelOf(notice.device)} listens to ${this.#labelOf(notice.source)}, which it feeds. This sidechain is a feedback loop.`
             case "non-finite":
-                return `${device} was reset because its output overflowed in a feedback loop.`
+                return `${this.#labelOf(notice.device)} was reset because its output overflowed in a feedback loop.`
+            case "plugin-non-finite":
+                return `${this.#labelOf(notice.device)} produced invalid output and was reset.`
+            case "device-unavailable":
+                return `${PluginCatalogue.byBoxType(notice.boxType).mapOr(({name}) => name, notice.boxType)} could not be loaded and stays silent (${notice.reason}).`
         }
     }
 

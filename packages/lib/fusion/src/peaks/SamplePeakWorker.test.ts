@@ -33,6 +33,18 @@ describe("SamplePeaks.findBestFit", () => {
     })
 })
 
+// live errors 1392 to 1396: stored peaks claimed more channels than they carried data for, painting threw
+describe("SamplePeaks.from", () => {
+    const peaks = (numChannels: int, numData: int): ArrayBufferLike =>
+        new SamplePeaks([new Peaks.Stage(3, 1, 0)], Arrays.create(() => new Int32Array(1), numData), 8, numChannels).toArrayBuffer()
+    it("reads peaks whose data matches their channels", () => {
+        expect(SamplePeaks.from(new ByteArrayInput(peaks(2, 2))).data.length).toBe(2)
+    })
+    it("refuses peaks with data for fewer channels than they claim", () => {
+        expect(() => SamplePeaks.from(new ByteArrayInput(peaks(2, 1)))).toThrow()
+    })
+})
+
 describe("SamplePeakWorker", () => {
     beforeEach<TestingContext>(context => {
         const name = `peaks-${Math.random()}`

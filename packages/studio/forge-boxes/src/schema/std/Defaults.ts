@@ -17,8 +17,14 @@ export const ModulatorParameterPointerRules = {
     mandatory: false
 } satisfies PointerRules<Pointers>
 
-export const ParameterPointerRules = {
+// a macro mapping onto an assignment depth could close a loop through the macro's own modulation
+export const AssignmentDepthPointerRules = {
     accepts: [Pointers.Modulation, Pointers.Automation, Pointers.MIDIControl],
+    mandatory: false
+} satisfies PointerRules<Pointers>
+
+export const ParameterPointerRules = {
+    accepts: [Pointers.Modulation, Pointers.Automation, Pointers.MIDIControl, Pointers.MacroMapping],
     mandatory: false
 } satisfies PointerRules<Pointers>
 

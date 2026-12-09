@@ -2,13 +2,16 @@ import {ContextMenu, MenuItem, MIDILearning} from "@opendaw/studio-core"
 import {
     AudioUnitTracks,
     AutomatableParameterFieldAdapter,
+    FxBundler,
+    FxBundlerBox,
     ModulatorBoxAdapter,
     Modulators,
     TrackType
 } from "@opendaw/studio-adapters"
 import {PrimitiveValues} from "@opendaw/lib-box"
 import {ModulatorReveal} from "@/ui/modulation/ModulatorReveal.ts"
-import {Editing, isDefined, Terminable, UUID} from "@opendaw/lib-std"
+import {Editing, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {FxBundlerMacroBox} from "@opendaw/studio-boxes"
 import {MapTarget} from "@/ui/midi-mapping/MapTarget.ts"
 
 export const attachParameterContextMenu = <T extends PrimitiveValues>(editing: Editing,
@@ -40,6 +43,7 @@ export const parameterContextItems = <T extends PrimitiveValues>(editing: Editin
                 .setTriggerProcedure(() => editing.modify(() =>
                     parameter.track.ifSome(track => tracks.delete(track)))),
         modulationMenu(editing, parameter, disableAutomation),
+        macroMenu(editing, parameter),
         MenuItem.default({
             label: midiDevices.hasMidiConnection(field.address)
                 ? "Forget Midi"
@@ -138,3 +142,27 @@ const modulationMenu = <T extends PrimitiveValues>(editing: Editing,
                 : Modulators.assign(context, modulator.box, target))))
         })
     })
+
+// a parameter maps onto the macros of the bundler that owns it, see FxBundler.ownerOf
+const macroMenu = <T extends PrimitiveValues>(editing: Editing, parameter: AutomatableParameterFieldAdapter<T>) => {
+    const field = parameter.field
+    const bundler: Option<FxBundlerBox> = FxBundler.isMappable(parameter)
+        ? FxBundler.ownerOf(field.box) : Option.None
+    return MenuItem.default({label: "Map to Macro", hidden: bundler.isEmpty()}).setRuntimeChildrenProcedure(parent => {
+        if (bundler.isEmpty()) {return}
+        const box = bundler.unwrap("bundler")
+        const macros = box.macros.pointerHub.incoming().map(({box: macro}) => macro)
+            .filter((macro): macro is FxBundlerMacroBox => isInstanceOf(macro, FxBundlerMacroBox))
+            .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+        parent.addMenuItem(MenuItem.default({label: "New Macro"})
+            .setTriggerProcedure(() => editing.modify(() => FxBundler.map(FxBundler.createMacro(box), field))))
+        macros.forEach((macro, index) => parent.addMenuItem(MenuItem.default({
+            label: macro.label.getValue(),
+            checked: FxBundler.isMapped(macro, field),
+            separatorBefore: index === 0
+        }).setTriggerProcedure(() => editing.modify(() => FxBundler.mappingOf(macro, field).match({
+            none: () => {FxBundler.map(macro, field)},
+            some: mapping => mapping.delete()
+        })))))
+    })
+}

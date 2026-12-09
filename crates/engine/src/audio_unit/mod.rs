@@ -25,7 +25,7 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
-use abi::{DEVICE_KIND_INSTRUMENT, DEVICE_KIND_MIDI_EFFECT, FIELD_KIND_BOOL, FIELD_KIND_FLOAT, FIELD_KIND_INT, FIELD_KIND_BYTES, FIELD_KIND_INT_ARRAY, FIELD_KIND_STRING, PARAM_KIND_BOOL, PARAM_KIND_FLOAT, PARAM_KIND_INT};
+use abi::{DEVICE_KIND_INSTRUMENT, FIELD_KIND_BOOL, FIELD_KIND_FLOAT, FIELD_KIND_INT, FIELD_KIND_BYTES, FIELD_KIND_INT_ARRAY, FIELD_KIND_STRING, PARAM_KIND_BOOL, PARAM_KIND_FLOAT, PARAM_KIND_INT};
 use bindings::indexed_collection::IndexedCollection;
 use bindings::note_collection::NoteCollection;
 use bindings::value_collection::ValueCollection;
@@ -342,6 +342,10 @@ pub(crate) enum ProcHandle {
     // dry/wet mix) the engine owns itself. It sits in an audio chain like any other member — see `Member`'s
     // `input_node` for how the chain wires through it.
     EffectComposite(Box<EffectCompositeBinding>),
+    // An FX-BUNDLER: one serial chain on the device box, blended with the dry input (see `fx_bundler.rs`).
+    FxBundler(Box<crate::fx_bundler::FxBundlerBinding>),
+    // A MIDI FX-BUNDLER: no node of its own, its enabled members fold into the pull chain at its position.
+    MidiFxBundler(Box<crate::fx_bundler::MidiFxBundlerBinding>),
     // An AUDIO SINK: a chain member whose tap the engine sums into a target bus (`resolve_sinks`), while the
     // chain continues from its own output (the input at the `pass` level, -inf dB = silence).
     Sink(Box<SinkBinding>)
@@ -410,8 +414,11 @@ pub(crate) struct LeafChain {
 /// not a plugin (a composite) contributes none of its own.
 pub(crate) fn visit_member_params(member: &mut Member, visit: &mut dyn FnMut(&mut DeviceParams)) {
     if let Some(params) = &mut member.params { visit(params); }
-    if let ProcHandle::EffectComposite(binding) = &mut member.proc {
-        binding.for_each_params(visit);
+    match &mut member.proc {
+        ProcHandle::EffectComposite(binding) => binding.for_each_params(visit),
+        ProcHandle::FxBundler(binding) => binding.for_each_params(visit),
+        ProcHandle::MidiFxBundler(binding) => binding.for_each_params(visit),
+        _ => {}
     }
 }
 
@@ -419,8 +426,10 @@ pub(crate) fn visit_member_params(member: &mut Member, visit: &mut dyn FnMut(&mu
 /// sidechain re-resolve reaches a device nested inside a composite.
 pub(crate) fn visit_member_sidechains(member: &mut Member, visit: &mut dyn FnMut(&mut SidechainBinding)) {
     if let Some(binding) = &mut member.sidechain { visit(binding); }
-    if let ProcHandle::EffectComposite(composite) = &mut member.proc {
-        composite.for_each_sidechain(visit);
+    match &mut member.proc {
+        ProcHandle::EffectComposite(composite) => composite.for_each_sidechain(visit),
+        ProcHandle::FxBundler(bundler) => bundler.for_each_sidechain(visit),
+        _ => {}
     }
 }
 
@@ -429,6 +438,7 @@ pub(crate) fn visit_member_sinks(member: &mut Member, visit: &mut dyn FnMut(&mut
     match &mut member.proc {
         ProcHandle::Sink(binding) => visit(binding),
         ProcHandle::EffectComposite(composite) => composite.for_each_sink(visit),
+        ProcHandle::FxBundler(bundler) => bundler.for_each_sink(visit),
         _ => {}
     }
 }
@@ -488,12 +498,17 @@ impl SlotCluster {
         for member in &mut self.audio { visit_member_params(member, visit); }
     }
 
+    pub(crate) fn for_each_member(&mut self, visit: &mut dyn FnMut(&mut Member)) {
+        visit(&mut self.instrument);
+        for member in &mut self.unit_replicas { visit(member); }
+        for member in &mut self.midi { visit(member); }
+        for member in &mut self.audio { visit(member); }
+    }
+
     /// Visit every audio member's sidechain binding, for the unit's sidechain re-resolve.
     pub(crate) fn for_each_sidechain(&mut self, visit: &mut dyn FnMut(&mut SidechainBinding)) {
         if let Some(binding) = &mut self.instrument.sidechain { visit(binding); }
-        for member in &mut self.audio {
-            if let Some(binding) = &mut member.sidechain { visit(binding); }
-        }
+        for member in &mut self.audio { visit_member_sidechains(member, visit); }
     }
 
     /// Visit every audio sink in this slot's chain, for the unit's sink re-resolve.
@@ -1232,6 +1247,16 @@ impl Engine {
         if let ProcHandle::EffectComposite(binding) = member.proc {
             self.graph.unsubscribe(member.enabled_sub);
             self.teardown_effect_composite(*binding);
+            return;
+        }
+        if let ProcHandle::FxBundler(binding) = member.proc {
+            self.graph.unsubscribe(member.enabled_sub);
+            self.teardown_fx_bundler(*binding);
+            return;
+        }
+        if let ProcHandle::MidiFxBundler(binding) = member.proc {
+            self.graph.unsubscribe(member.enabled_sub);
+            self.teardown_midi_fx_bundler(*binding);
             return;
         }
         if let ProcHandle::Sink(binding) = member.proc {

@@ -1,7 +1,7 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {ArrayField, Box, Field, ObjectField, PointerField, PrimitiveField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
-import {createFixture} from "./Fixture"
+import {createFixture, installStockScripts} from "./Fixture"
 import {Fields} from "../impl/Fields"
 import {Facade} from "../impl/Common"
 import {AudioEffects, Instruments, MIDIEffects} from "../Api"
@@ -39,6 +39,7 @@ const assertMirrored = (facade: object, unused: ReadonlyArray<string> = []) => {
 }
 
 describe("Schema parity", () => {
+    beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
         const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Guitar", "Apparat", "InstrumentComposite",
@@ -86,7 +87,7 @@ describe("Schema parity", () => {
     it("mirrors every automatable midi effect parameter", () => {
         const {project} = createFixture()
         const unit = project.addInstrumentUnit("Vaporisateur")
-        const keys: ReadonlyArray<keyof MIDIEffects> = ["Arpeggio", "Pitch", "NoteFilter", "ScaleMatrix", "ChordKeys", "Velocity", "Zeitgeist", "Spielwerk"]
+        const keys: ReadonlyArray<keyof MIDIEffects> = ["Arpeggio", "Pitch", "NoteFilter", "ScaleMatrix", "ChordKeys", "Velocity", "Zeitgeist", "Spielwerk", "FxBundler"]
         keys.forEach(key => expect(assertMirrored(unit.addMIDIEffect(key)), key).toEqual([]))
     })
 
@@ -96,7 +97,7 @@ describe("Schema parity", () => {
         const keys: ReadonlyArray<keyof AudioEffects> = [
             "Autotune", "Compressor", "Convolver", "Corrode", "Crusher", "DattorroReverb", "Delay", "Fold", "Gate", "Maximizer",
             "NeuralAmp", "Revamp", "Reverb", "StereoTool", "Tidal", "Vocoder", "Waveshaper", "Werkstatt",
-            "Composite", "StereoSplit", "MidSideSplit", "FrequencySplit", "Sink"
+            "Composite", "StereoSplit", "MidSideSplit", "FrequencySplit", "Sink", "FxBundler"
         ]
         const plain: Record<string, ReadonlyArray<string>> = {}
         keys.forEach(key => {plain[key] = assertMirrored(unit.addAudioEffect(key))})
@@ -104,7 +105,7 @@ describe("Schema parity", () => {
             Autotune: [], Compressor: [], Convolver: [], Corrode: [], Crusher: [], DattorroReverb: [], Delay: [], Fold: [],
             Gate: [], Maximizer: [], NeuralAmp: [], Revamp: [], Reverb: [], StereoTool: [], Tidal: [],
             Vocoder: ["modulatorSource"], Waveshaper: ["equation"], Werkstatt: [], Composite: [], StereoSplit: [], MidSideSplit: [], FrequencySplit: [],
-            Sink: []
+            Sink: [], FxBundler: []
         })
     })
 
@@ -120,6 +121,10 @@ describe("Schema parity", () => {
         expect(assertMirrored(sampler.modulations[0])).toEqual([])
         const entry = unit.addAudioEffect("Composite").addEntry()
         expect(assertMirrored(entry)).toEqual([])
+        const bundler = unit.addAudioEffect("FxBundler")
+        const macro = bundler.addMacro()
+        expect(assertMirrored(macro)).toEqual([])
+        expect(assertMirrored(macro.map(bundler.addAudioEffect("Delay"), "feedback"))).toEqual([])
         const layer = project.addInstrumentUnit("InstrumentComposite").instrument.addLayer("Nano")
         expect(assertMirrored(layer, ["exclude"])).toEqual(["exclude", "key"]) // Playfield pad fields
         const send = unit.addSend(project.addAuxUnit())
@@ -137,7 +142,7 @@ describe("Schema parity", () => {
         expect(assertMirrored(project.addMarker())).toEqual([])
         expect(assertMirrored(project.groove)).toEqual([])
         const value = unit.addValueTrack(unit, "volume")
-        expect(assertMirrored(value)).toEqual(["type"])
+        expect(assertMirrored(value)).toEqual(["type", "regionHue"]) // the track colour is not scripted
         const valueRegion = value.addRegion()
         expect(assertMirrored(valueRegion)).toEqual([])
         expect(assertMirrored(valueRegion.addEvent())).toEqual(["interpolation"])

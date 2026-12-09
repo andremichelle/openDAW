@@ -2,8 +2,8 @@ import css from "./ChangelogPage.sass?inline"
 import {Html} from "@opendaw/lib-dom"
 import {isDefined} from "@opendaw/lib-std"
 import {createElement, PageContext, PageFactory} from "@opendaw/lib-jsx"
-import {Markdown} from "@opendaw/studio-markdown"
 import {StudioService} from "@/service/StudioService.ts"
+import {MarkdownLoader} from "@/ui/MarkdownLoader"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 import {BackButton} from "@/ui/pages/BackButton"
 
@@ -41,7 +41,7 @@ export const ChangelogPage: PageFactory<StudioService> = ({lifecycle, service}: 
         }
         loading = true
         nextIndex++
-        release.load().then(text => {
+        Promise.all([release.load(), MarkdownLoader.load()]).then(([text, {Markdown}]) => {
             if (!alive) {return}
             const dated = /^_Released \d{4}-\d{2}-\d{2}_$/m.test(text)
             const shown = dated ? text : text.replace(/^(# .*)$/m, "$1\n\n_Upcoming_")

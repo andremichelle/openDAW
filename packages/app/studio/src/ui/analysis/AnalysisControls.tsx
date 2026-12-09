@@ -2,8 +2,7 @@ import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {DefaultObservableValue, Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {Colors} from "@opendaw/studio-enums"
-import {Checkbox} from "@/ui/components/Checkbox"
-import {RadioGroup} from "@/ui/components/RadioGroup"
+import {Checkbox, RadioGroup} from "@opendaw/plugin-ui"
 import {DropDown} from "@/ui/composite/DropDown"
 
 export const owned = <T, >(lifecycle: Lifecycle, initial: T): DefaultObservableValue<T> =>

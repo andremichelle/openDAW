@@ -241,3 +241,9 @@ the modulation list.
 A soundfont cannot hold everything a Sampler does. Left out on export: further round robins (the first of each is
 kept), zones of groups triggered on release, key and velocity fades, One Shot, the second envelope, the
 LFOs and the modulation list.
+
+## 3. Presets
+
+The Sampler presets in the device browser are built from the
+[Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, CC0: mallets, harps,
+pianos, organs, an ocarina, drum kits and percussion.

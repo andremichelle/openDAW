@@ -1,14 +1,21 @@
 // Scale Matrix in the full engine. The instrument is an Apparat script that outputs DC pitch / 1000 per held voice,
 // so the rendered level tells which keys reached it (0 = nothing sounds).
 import {describe, expect, it} from "vitest"
-import {isDefined, UUID} from "@opendaw/lib-std"
+import {isDefined, UUID, asInstanceOf} from "@opendaw/lib-std"
 import {Harmony, MidiKeys} from "@opendaw/lib-dsp"
 import {
-    ApparatDeviceBox, AudioUnitBox, KeyEventBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, ScaleMatrixDeviceBox, TrackBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    KeyEventBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {ArrayField, BooleanField, DeviceFields, Int32Field} from "@opendaw/lib-box"
 
 const INSTRUMENT = `class Processor {
     voices = new Map()
@@ -41,12 +48,13 @@ const createScene = async (notes: ReadonlyArray<Note>, settings: Settings) => {
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    const matrix = ScaleMatrixDeviceBox.create(source, UUID.generate(), box => {
+    const matrix = PluginDevices.createEffect(source, "ScaleMatrixDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.root.setValue(settings.root ?? 0)
-        box.scale.setValue(settings.scale ?? 0)
-        box.follow.setValue(settings.follow ?? false)
-        settings.custom?.forEach((offset, index) => box.custom.getField(index).setValue(offset))
+        DeviceFields.typed(box, "root", Int32Field).setValue(settings.root ?? 0)
+        DeviceFields.typed(box, "scale", Int32Field).setValue(settings.scale ?? 0)
+        DeviceFields.typed(box, "follow", BooleanField).setValue(settings.follow ?? false)
+        const custom = DeviceFields.typed(box, "custom", ArrayField)
+        settings.custom?.forEach((offset, index) => asInstanceOf(custom.getField(index), Int32Field).setValue(offset))
     })
     if (isDefined(settings.storage)) {
         timelineBox.keyTrack.root.setValue(settings.storage.root)
@@ -181,7 +189,7 @@ describe("Scale Matrix", () => {
     it("ends a held note on its release after the settings changed", async () => {
         const scene = await createScene([{pitch: 61, duration: 1920}], {})
         expect(scene.level(20)).toBeCloseTo(0.060, 6)
-        await scene.edit(() => scene.matrix.root.setValue(1))
+        await scene.edit(() => DeviceFields.typed(scene.matrix, "root", Int32Field).setValue(1))
         expect(scene.level(20)).toBeCloseTo(0.060, 6)
         expect(scene.level(800)).toBe(0)
         scene.close()

@@ -13,7 +13,7 @@ import {
 } from "@/perf/benchmarks"
 import {isDefined} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {Button} from "@/ui/components/Button"
+import {Button} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 
 const className = Html.adoptStyleSheet(css, "PerformancePage")

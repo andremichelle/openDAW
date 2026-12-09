@@ -7,7 +7,7 @@ import {AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder.tsx"
-import {RadioGroup} from "@/ui/components/RadioGroup"
+import {RadioGroup} from "@opendaw/plugin-ui"
 import {SnapCommonDecibel} from "@/ui/configs.ts"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter.tsx"
 import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
@@ -88,7 +88,8 @@ export const FrequencySplitDeviceEditor = ({lifecycle, service, adapter, deviceH
                                                       watch={update => adapter.entries.subscribe({
                                                           onAdd: update, onRemove: update, onReorder: update
                                                       })}
-                                                      footer={Option.None}/>
+                                                      footer={Option.None}
+                                                      gaps={Option.None}/>
                               </div>
                               <div className="mix">
                                   {ControlBuilder.createKnob({

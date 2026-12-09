@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.maximizer",
+    "key": "Maximizer",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Maximizer",
+    "icon": "Volume",
+    "brief": "Brickwall Limiter",
+    "description": "Brickwall limiter with automatic makeup gain",
+    "manual": "manuals/devices/audio/maximizer",
+    "tags": [
+        "dynamics",
+        "limiter",
+        "mastering"
+    ],
+    "boxType": "MaximizerDeviceBox",
+    "module": "device_maximizer.wasm",
+    "editor": "editor.js"
+}

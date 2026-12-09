@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 
 // The folder tree published to assets.opendaw.studio/wclaps/index.json, same contract as SoundfontIndex
 export type WclapIndexPlugin = {

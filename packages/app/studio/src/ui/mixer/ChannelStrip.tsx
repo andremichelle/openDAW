@@ -2,13 +2,10 @@ import css from "./ChannelStrip.sass?inline"
 import {EmptyExec, Lifecycle, MutableObservableValue, Terminable, UUID} from "@opendaw/lib-std"
 import {AudioUnitBoxAdapter, AudioUnitGroups, ColorCodes} from "@opendaw/studio-adapters"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
-import {createElement, DomElement, Frag, Inject} from "@opendaw/lib-jsx"
-import {VolumeSlider} from "@/ui/components/VolumeSlider.tsx"
+import {createElement, DomElement, Frag} from "@opendaw/lib-jsx"
+import {Checkbox, Knob, RelativeUnitValueDragging, VolumeSlider} from "@opendaw/plugin-ui"
 import {PeakMeter} from "@/ui/components/PeakMeter.tsx"
-import {Checkbox} from "@/ui/components/Checkbox.tsx"
 import {Icon, IconCartridge} from "@/ui/components/Icon.tsx"
-import {Knob} from "@/ui/components/Knob.tsx"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging.tsx"
 import {SnapCenter} from "@/ui/configs"
 import {StudioService} from "@/service/StudioService"
 import {AutoEqAction} from "@/ui/mixer/AutoEqAction.tsx"
@@ -50,8 +47,7 @@ export const ChannelStrip = ({lifecycle, service, adapter, compact, mastering}: 
     const isBus = adapter.type === AudioUnitType.Bus
     const isAux = adapter.type === AudioUnitType.Aux
     const isOutput = adapter.type === AudioUnitType.Output
-    const inputLabel = lifecycle.own(Inject.value("No Input"))
-    const inputElement: HTMLElement = <h5 className="input">{inputLabel}</h5>
+    const inputElement: HTMLElement = <h5 className="input">No Input</h5>
     const peaks = new Float32Array(2)
     const volumeLabel: HTMLDivElement = <div className="value-display"/>
     const maxPeakLabel: HTMLDivElement = <div className="value-display peak valid">-∞</div>
@@ -256,7 +252,7 @@ export const ChannelStrip = ({lifecycle, service, adapter, compact, mastering}: 
                 DebugMenus.debugBox(adapter.box, false)
             )
         }),
-        adapter.input.catchupAndSubscribeLabelChange(option => inputLabel.value = option.unwrapOrElse("No Input")),
+        adapter.input.catchupAndSubscribeLabelChange(option => inputElement.textContent = option.unwrapOrElse("No Input")),
         Events.subscribe(inputElement, "click", () =>
             adapter.input.adapter().ifSome(input => DeviceNavigation.reveal(service, adapter, input))),
         service.subscribeSignal(() => permanentPeak = Number.NEGATIVE_INFINITY, "reset-peaks"),

@@ -5,9 +5,9 @@ import {DefaultObservableValue, Lifecycle, Predicates} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {Checkbox} from "@/ui/components/Checkbox"
-import {renderMarkdown} from "@opendaw/studio-markdown"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {Surface} from "@/ui/surface/Surface"
+import {MarkdownLoader} from "@/ui/MarkdownLoader"
 import {Events, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {installScrollbars} from "@/ui/components/Scrollbars"
@@ -29,16 +29,25 @@ export const NotePadPanel = ({lifecycle, service}: Construct) => {
         markdownText.setValue(innerText)
         service.profile.updateMetaData("notepad", innerText)
     }
+    const updates = {count: 0}
     const update = () => {
         Html.empty(notepad)
         const text = markdownText.getValue()
+        const count = ++updates.count
         if (editMode.getValue()) {
             notepad.textContent = text
             notepad.setAttribute("contentEditable", "true")
             notepad.focus()
         } else {
             notepad.removeAttribute("contentEditable")
-            renderMarkdown(notepad, text, {onCopied: () => Surface.get(notepad).toast("Copied to clipboard", IconSymbol.Copy)})
+            MarkdownLoader.load().then(({renderMarkdown}) => {
+                if (count !== updates.count) {return}
+                renderMarkdown(notepad, text, {onCopied: () => Surface.get(notepad).toast("Copied to clipboard", IconSymbol.Copy)})
+            }, reason => {
+                if (count !== updates.count) {return}
+                console.warn("The note pad could not render markdown", reason)
+                notepad.textContent = text
+            })
         }
     }
     if ((service.profile.meta.notepad?.length ?? 0) > 0) {

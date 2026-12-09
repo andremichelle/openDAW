@@ -21,17 +21,16 @@ Cloud assets have no DEV or PROD scope. Two facts make that unnecessary here.
    to `get.php`). The samples can be uploaded now and stay invisible in the sample browser.
 2. Presets in opendaw-commons are read only by DEV builds until the next release (`plans/presets-commons.md`).
 
-The sample index entries (`Multi Samples`) are the only part that must wait for the PROD release.
+The sample index entries (the `VCSL` folder) are the only part that must wait for the PROD release.
 
 ## Sample paths and names
 
 ```
-openDAW/Multi Samples/
-  VCSL/        Vibraphone/Hard Mallets · Vibraphone/Soft Mallets · Marimba · Glockenspiel · ...
-  Mridangam/   the 131 strokes of the mrid set
+VCSL/          Vibraphone/Hard Mallets · Vibraphone/Soft Mallets · Upright Piano · Concert Harp · ...
 ```
 
-1. One folder per source. VCSL instruments sit directly under `VCSL` with their VCSL names.
+1. One root folder per source, next to Loopmasters and ModeAudio. VCSL instruments sit directly under `VCSL`, one
+   folder per Sampler preset. Published 2026-11-30, 694 samples in 27 folders. No mridangam preset was made.
 2. A playing style (Staccato, SusVib, Hit, Soft Mallets) becomes a sub-folder only when an instrument has several.
 3. A sample keeps its file name without `.wav` (`AltRecorder_Stac_A#3_rr1_Main`). Map by Name reads note, layer,
    dynamic and round robin from it, so a dropped cloud folder plays too.
@@ -149,9 +148,9 @@ Own plan, `plans/presets-commons.md`. Done: commons presets, the Studio reads th
 
 ### 4. With the PROD release
 
-1. `Multi Samples` entries in `samples/index.json` from the results file.
-2. Credits for VCSL and the mridangam set in the manual.
-3. Release notes.
+1. ~~`VCSL` entries in `samples/index.json`, built from the Sampler presets in commons (2026-11-30).~~
+2. ~~Credits for VCSL in the manual.~~
+3. ~~Release notes.~~
 
 ## Open questions
 

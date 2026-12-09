@@ -125,6 +125,6 @@ export class SampleService extends AssetService<Sample, AudioData> {
         for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
             audioData.frames[channel].set(audioBuffer.getChannelData(channel))
         }
-        return audioData
+        return AudioData.zeroNonFinite(audioData)
     }
 }

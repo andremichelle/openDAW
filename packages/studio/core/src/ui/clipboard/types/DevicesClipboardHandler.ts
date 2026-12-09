@@ -108,12 +108,13 @@ export namespace DevicesClipboard {
     // bundled separately (only alongside an instrument).
     export const collectDeviceDependencies = (deviceBoxes: ReadonlyArray<Box>,
                                               boxGraph: BoxGraph): ReadonlyArray<Box> => {
+        const strayMacro = TransferUtils.excludeStrayMacros(deviceBoxes)
         const collectOwned = (root: Box): ReadonlyArray<Box> => {
             const owned: Array<Box> = []
             const seen = new Set<Box>()
             const visit = (box: Box): void => box.incomingEdges().forEach(pointer => {
                 if (!pointer.mandatory || pointer.box.ephemeral || isDefined(pointer.box.resource)
-                    || seen.has(pointer.box)) {return}
+                    || seen.has(pointer.box) || strayMacro(pointer.box)) {return}
                 seen.add(pointer.box)
                 owned.push(pointer.box)
                 visit(pointer.box)
@@ -134,7 +135,7 @@ export namespace DevicesClipboard {
                 alwaysFollowMandatory: true,
                 stopAtResources: true,
                 excludeBox: (dep: Box) => dep.ephemeral || DeviceBoxUtils.isDeviceBox(dep)
-                    || dep.name === RootBox.ClassName
+                    || dep.name === RootBox.ClassName || strayMacro(dep)
             }).boxes).filter(dep => dep.resource !== "preserved"))
             const preserved = roots.flatMap(root => Array.from(boxGraph.dependenciesOf(root, {
                 alwaysFollowMandatory: true,

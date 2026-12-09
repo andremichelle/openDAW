@@ -216,6 +216,7 @@
             releaseLostButtons(inner)
             captureLeavingDrags(inner)
             forwardPointer()
+            post({type: "wclap-loaded"})
         })
         inner.src = `./wclap/${uuid}/${page}`
         state.inner = inner

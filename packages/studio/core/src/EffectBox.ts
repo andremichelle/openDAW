@@ -1,49 +1,27 @@
+import {EffectDevicePlaceholderBox, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {
-    ArpeggioDeviceBox,
     AudioEffectCompositeBox,
     AudioSinkDeviceBox,
-    AutotuneDeviceBox,
-    MaximizerDeviceBox,
     StereoCompositeBox,
     MidSideCompositeBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    CrusherDeviceBox,
-    CorrodeDeviceBox,
-    DattorroReverbDeviceBox,
-    DelayDeviceBox,
-    FoldDeviceBox,
-    GateDeviceBox,
     ModularDeviceBox,
-    NeuralAmpDeviceBox,
-    NoteFilterDeviceBox,
-    ScaleMatrixDeviceBox,
-    ChordKeysDeviceBox,
-    EuclidDeviceBox,
     WclapDeviceBox,
     WclapMidiEffectBox,
-    PitchDeviceBox,
-    RevampDeviceBox,
-    ReverbDeviceBox,
-    StereoToolDeviceBox,
-    TidalDeviceBox,
-    TunerDeviceBox,
-    LinearMatrixDuckerDeviceBox,
     UnknownAudioEffectDeviceBox,
     UnknownMidiEffectDeviceBox,
-    VelocityDeviceBox,
-    VocoderDeviceBox,
-    WaveshaperDeviceBox,
     SpielwerkDeviceBox,
     WerkstattDeviceBox,
-    ZeitgeistDeviceBox
+    FrequencySplitBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox
 } from "@opendaw/studio-boxes"
 
 export type EffectBox =
-    | ArpeggioDeviceBox | PitchDeviceBox | VelocityDeviceBox | ZeitgeistDeviceBox | UnknownMidiEffectDeviceBox
-    | SpielwerkDeviceBox | WclapMidiEffectBox | NoteFilterDeviceBox | ScaleMatrixDeviceBox | ChordKeysDeviceBox | EuclidDeviceBox
-    | MaximizerDeviceBox | DelayDeviceBox | ReverbDeviceBox | RevampDeviceBox | StereoToolDeviceBox | TidalDeviceBox
-    | ModularDeviceBox | UnknownAudioEffectDeviceBox | CompressorDeviceBox | GateDeviceBox
-    | TunerDeviceBox | LinearMatrixDuckerDeviceBox | AutotuneDeviceBox | ConvolverDeviceBox | CrusherDeviceBox | CorrodeDeviceBox | FoldDeviceBox | DattorroReverbDeviceBox | NeuralAmpDeviceBox | WclapDeviceBox | VocoderDeviceBox
+    | UnknownMidiEffectDeviceBox
+    | SpielwerkDeviceBox | WclapMidiEffectBox
+    | ModularDeviceBox | UnknownAudioEffectDeviceBox
+    | WclapDeviceBox
     | AudioSinkDeviceBox
-    | WaveshaperDeviceBox | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
+    | WerkstattDeviceBox | AudioEffectCompositeBox | StereoCompositeBox | MidSideCompositeBox
+    | FrequencySplitBox | AudioFxBundlerBox | MidiFxBundlerBox
+    | EffectDeviceSchemaBox | EffectDevicePlaceholderBox

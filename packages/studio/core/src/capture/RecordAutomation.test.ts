@@ -605,6 +605,43 @@ describe("RecordAutomation", () => {
             expect(layout[2][0] + layout[2][1]).toBe(PPQN.Bar)
         })
 
+        // live error 1368: an edit trimmed the take's start while recording, the take then grew past the region
+        // after it because its growth and its clip were measured from where the take had started
+        it("grows a take whose start an edit trimmed without overlapping the next region", async () => {
+            const {project, parameter, record, seek, write, track, regions} = await setup({createTrackUpfront: true})
+            const {RegionClipResolver} = await import("../ui/timeline/RegionClipResolver")
+            const lane = track().unwrap("no track")
+            record(true)
+            seek(720)
+            write(0.3)
+            seek(1400)
+            project.editing.modify(() => RegionClipResolver.fromRange(lane, 720, 1200)())
+            project.editing.modify(() => {project.api.createTrackRegion(parameter.track.unwrap("no track").box, 1680, 480)})
+            seek(1900)
+            write(0.6)
+            RegionClipResolver.validateTrack(lane)
+            const [take, next] = regions()
+            expect([take.position, take.complete, take.loopOffset, take.loopDuration]).toEqual([1200, 1920, 480, 1200])
+            expect([next.position, next.complete]).toEqual([1920, 2160])
+            expect(take.events.unwrap("no events").asArray().at(-1)?.position).toBe(1180)
+        })
+
+        // the closing take deleted a region the next take then tried to split, the track listed it until the
+        // transaction ended
+        it("opens the next take at the loop start over a region the closing take deleted", async () => {
+            const {project, parameter, record, seek, write, track, regions, loop} = await setup({createTrackUpfront: true})
+            const {RegionClipResolver} = await import("../ui/timeline/RegionClipResolver")
+            loop(960, 1920)
+            record(true)
+            seek(240)
+            write(0.3)
+            seek(700)
+            project.editing.modify(() => {project.api.createTrackRegion(parameter.track.unwrap("no track").box, 840, 600)})
+            seek(100)
+            RegionClipResolver.validateTrack(track().unwrap("no track"))
+            expect(regions().map(region => [region.position, region.complete])).toEqual([[240, 960], [960, 1200], [1200, 1920]])
+        })
+
         it("records two parameters at once onto their own lanes", async () => {
             const {project, audioUnit, record, play, seek, write, suspensions, regions, regionsOf} = await setup()
             const {panning} = audioUnit.namedParameter
@@ -741,6 +778,53 @@ describe("RecordAutomation", () => {
             expect(() => stop()).not.toThrow()
             expect(regions().length).toBe(1)
             expect(regions()[0].box.isAttached()).toBe(true)
+        })
+
+        it("opens a new take when the parameter is written again after its region and lane were deleted", async () => {
+            const {project, record, seek, write, stop, track, regions, events} = await setup()
+            record(true)
+            write(0.25)
+            seek(PPQN.Quarter)
+            write(0.5)
+            const lane = track().unwrap("no lane").box
+            project.editing.modify(() => {
+                regions().forEach(region => region.box.delete())
+                lane.delete()
+            })
+            expect(track().isEmpty()).toBe(true)
+            seek(PPQN.Bar)
+            expect(() => write(0.75)).not.toThrow()
+            seek(PPQN.Bar + PPQN.Quarter)
+            expect(() => write(0.8)).not.toThrow()
+            expect(regions().length).toBe(1)
+            const recorded = project.boxGraph.boxes().filter(box => box.name === "ValueEventBox").length
+            expect(recorded).toBe(events().length)
+            expect(regions()[0].box.isAttached()).toBe(true)
+            expect(regions()[0].position).toBe(PPQN.Bar)
+            expect(() => stop()).not.toThrow()
+        })
+
+        it("writes into the restored take after the deleted take was restored by undo", async () => {
+            const {project, record, seek, write, stop, regions, events} = await setup()
+            record(true)
+            write(0.25)
+            seek(PPQN.Quarter)
+            write(0.5)
+            const box = regions()[0].box
+            project.editing.mark()
+            project.editing.modify(() => box.delete())
+            project.editing.undo()
+            expect(regions()[0].box).not.toBe(box)
+            seek(PPQN.Bar)
+            write(0.75)
+            expect(regions().length).toBe(1)
+            expect(regions()[0].position).toBe(0)
+            const recorded = project.boxGraph.boxes().filter(box => box.name === "ValueEventBox").length
+            expect(recorded).toBe(events().length)
+            expect(events().map(({position, value}) => [position, value]).at(-1)).toEqual([PPQN.Bar, 0.75])
+            expect(() => stop()).not.toThrow()
+            expect(regions().length).toBe(1)
+            expect(regions()[0].duration).toBe(PPQN.Bar)
         })
     })
 })

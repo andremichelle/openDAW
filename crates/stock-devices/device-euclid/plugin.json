@@ -1,0 +1,33 @@
+{
+    "id": "opendaw.euclid",
+    "key": "Euclid",
+    "version": "1.0.0",
+    "kind": "midi-effect",
+    "name": "Euclid",
+    "icon": "Random",
+    "brief": "Euclidean Sequencer",
+    "description": "Plays notes on Euclidean rhythms, one lane per note, made for the Playfield",
+    "manual": "manuals/devices/midi/euclid",
+    "tags": [
+        "generative",
+        "rhythm"
+    ],
+    "boxType": "EuclidDeviceBox",
+    "module": "device_euclid.wasm",
+    "editor": "editor.js",
+    "script": "script.js",
+    "migrate": "migrate.js",
+    "shortcuts": {
+        "delete-lane": {
+            "code": "DeleteAction",
+            "description": "Delete the focused Euclid lane"
+        }
+    },
+    "create": {
+        "seed": {
+            "type": "random",
+            "min": 0,
+            "max": 2147418112
+        }
+    }
+}

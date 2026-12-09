@@ -2,6 +2,8 @@
 
 `npm install @opendaw/studio-sdk`
 
+Coming from 0.0.192 or earlier: since 0.1.0 the stock devices are plugins, [MIGRATION.md](./MIGRATION.md) lists what changed.
+
 * `@opendaw/lib-std`
 * `@opendaw/lib-dom`
 * `@opendaw/lib-jsx`
@@ -17,32 +19,42 @@
 * `@opendaw/studio-adapters`
 * `@opendaw/studio-core`
 * `@opendaw/studio-core-wasm`
+* `@opendaw/stock-plugins`
 
-## WASM engine
+## Runtime files
 
-`@opendaw/studio-core-wasm` ships the Rust audio engine as prebuilt artifacts: the realtime worklet module
-(`dist/wasm-processor.js`), the offline render worker (`dist/wasm-offline-worker.js`) and the binaries
-(`dist/wasm/engine.wasm`, `dist/wasm/plugins/*.wasm`). Serve the package's `dist/` from your host (the page
-must be cross-origin isolated — COOP/COEP — for the SharedArrayBuffer the engine memory needs) and install
-it before booting:
+The SDK runs code that cannot be bundled into your app: the worker of `@opendaw/studio-core`, the audio engine of
+`@opendaw/studio-core-wasm` (a worklet, an offline worker and wasm binaries) and the stock devices of
+`@opendaw/stock-plugins` (their DSP modules, editors, workers and `catalogue.json`) and the Neural Amp Modeler's
+`nam.wasm`. Your app serves them under one
+folder, `/opendaw` by default, and installs them with one call before it creates or loads a project:
 
 ```ts
-import {WasmEngine} from "@opendaw/studio-core-wasm"
+import {SdkAssets} from "@opendaw/studio-sdk"
 
-WasmEngine.install({
-    processorUrl: "/opendaw-wasm/wasm-processor.js",
-    offlineWorkerUrl: "/opendaw-wasm/wasm-offline-worker.js",
-    wasmUrl: "/opendaw-wasm"
-})
-if (WasmEngine.isEnabled() && !await WasmEngine.ensureReady(audioContext)) {
-    console.warn("WASM engine unavailable — TypeScript engine active")
-}
+await SdkAssets.install() // or SdkAssets.install("/my/folder")
 ```
 
-With a bundler that resolves package assets (e.g. vite), the two module URLs can come straight from the
-package: `import wasmProcessorUrl from "@opendaw/studio-core-wasm/wasm-processor.js?url"`. The engine is
-enabled by default; `WasmEngine.setEnabled(false)` persists an opt-out to the TypeScript engine. Offline
-renders (mixdown, stems, freeze) follow automatically via `OfflineEngineRenderer`.
+The page must be cross-origin isolated (`Cross-Origin-Opener-Policy: same-origin`,
+`Cross-Origin-Embedder-Policy: require-corp`), the engine needs a SharedArrayBuffer.
+
+Your build tool puts the files in place, always from the installed SDK version:
+
+* **Vite**: `import {openDAW} from "@opendaw/studio-sdk/vite"`, add `openDAW()` to `plugins`. It serves the files and
+  sets the headers in `vite` and `vite preview`, and writes them into the build.
+* **webpack 5**: `import {OpenDAWWebpackPlugin} from "@opendaw/studio-sdk/webpack"`, add `new OpenDAWWebpackPlugin()`
+  to `plugins`. It emits the files and sets the headers of `webpack serve`.
+* **Next.js** (webpack and Turbopack): `import {withOpenDAW} from "@opendaw/studio-sdk/next"`, export
+  `withOpenDAW(nextConfig)`. It copies the files into `public/opendaw` and adds the headers to every page.
+* **Any other tool**: `npx opendaw-sdk copy <folder>` (for example `public/opendaw` or `dist/opendaw`) as a step before
+  the build. It copies only when the SDK changed and never overwrites a folder it did not create.
+  Parcel also needs `"@parcel/resolver-default": {"packageExports": true}` in `package.json`, and zod 4 aliased to a
+  file that re-exports `node_modules/zod/v4/classic/external.js` as `z`.
+
+Pass the same folder to the wrapper (`openDAW({base: "/my/folder"})`) and to `SdkAssets.install`. A worker of your own
+that decodes projects installs the plugin catalogue too: send it `PluginCatalogue.json()` and call
+`PluginCatalogue.install(JSON.parse(json))` there, and for plugins installed from a file `PluginCatalogue.addedJson()`
+with `PluginCatalogue.installAdded(json)`. Add the copied folder (`public/opendaw`) to `.gitignore`.
 
 ## Latency calibration
 
@@ -119,37 +131,6 @@ RuntimeNotifier.install({
 Without one nobody is asked: `approve` answers yes, `info` and `notify` do nothing, and an offer to retry (download
 an unsaved recording, retry an upload) makes one attempt and then gives up. `RuntimeNotifier.installed` tells
 whether a notifier is installed.
-
-## Dual-Licensing Model
-
-openDAW is available **under two alternative license terms**:
-
-| Option                    | When to choose it                                                                                                    | Obligations                                                                                                                                                                                                                                                       |
-|---------------------------|----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **A. AGPL v3 (or later)** | You are happy for the entire work that includes openDAW to be released under AGPL-compatible open-source terms.      | – Must distribute complete corresponding source code under AGPL.<br>– Must keep copyright & licence notices.<br>– Applies both to distribution **and** to public use via network/SaaS (§13).<br>– May run openDAW privately in any software, open or closed (§0). |
-| **B. Commercial Licence** | You wish to incorporate openDAW into **closed-source** or otherwise licence-incompatible software or SaaS offerings. | – Pay the agreed fee.<br>– No copyleft requirement for your own source code.<br>– Other terms as per the signed agreement.                                                                                                                                        |
-
-> **How to obtain the Commercial License**  
-> Email `andre.michelle@opendaw.org` with your company name, product description, and expected distribution volume.
-
-If you redistribute or run modified versions of openDAW for public use **without** a commercial license, the AGPL v3
-terms apply automatically.
-
-## Components excluded from the Commercial License
-
-The components below ship with openDAW but are **not** covered by Option B (Commercial License). Their upstream
-licenses are copyleft, or they depend on a third-party service whose terms cannot be sublicensed by openDAW. A
-commercial-license build must omit or replace each of them.
-
-| Component                       | Location                                                                                              | Upstream                                                                              | Why excluded                                                                                                              |
-|---------------------------------|-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| **Compressor**                  | `lib/dsp/src/ctagdrc/`<br>`studio/core-processors/.../CompressorDeviceProcessor.ts`                   | CTAGDRC (Phillip Lamp, 2020) + LookAhead by Daniel Rudrich, 2019 — **GPL v3.0**       | Upstream GPL cannot be sublicensed under non-copyleft terms. Replace with a permissively-licensed compressor for option B. |
-| **Neural Amp / Tone3000**       | `app/studio/.../NeuralAmp/NamTone3000.*`<br>`Tone3000Dialog.tsx`<br>icons + manual references         | tone3000.com — third-party service and per-model licensing                            | Integration calls the Tone3000 API and loads models whose individual licenses are set by their authors on tone3000.com.    |
-| **AI Tempo Detection**          | `lib/inference/src/tasks/TempoDetectionTask.ts`<br>`assets.opendaw.studio/models/tempo-cnn/`          | TempoCNN (Schreiber & Müller, hendriks73/tempo-cnn) — **AGPL v3.0**                   | Upstream AGPL cannot be sublicensed. The `lib-inference` package itself is not part of the SDK either.                     |
-
-`lib-inference` (the rest of it — stem separation, audio-to-MIDI) and the assets it pulls from
-`assets.opendaw.studio` are runtime-only and **not** part of the SDK distribution; they are listed here only because
-they ship inside the open-source studio.
 
 ## License
 

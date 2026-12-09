@@ -100,6 +100,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "convolver-worker"
+version = "0.0.0"
+dependencies = [
+ "dsp",
+]
+
+[[package]]
 name = "dasp"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -266,6 +273,7 @@ name = "device-convolver"
 version = "0.0.0"
 dependencies = [
  "abi",
+ "convolver-worker",
  "dsp",
  "libm",
  "math",
@@ -1065,6 +1073,15 @@ checksum = "40a5888b3189a89207eea4190e74387b5db3150d213f84186cac637dcd55259d"
 dependencies = [
  "allocator-api2",
  "lock_api",
+]
+
+[[package]]
+name = "test-gain"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "math",
 ]
 
 [[package]]

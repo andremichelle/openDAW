@@ -3,6 +3,29 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.2](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.5.1...@opendaw/studio-core@0.5.2) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-core
+
+## [0.5.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.4.1...@opendaw/studio-core@0.5.1) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-core
+
+## [0.4.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.4.0...@opendaw/studio-core@0.4.1) (2026-11-30)
+
+**Note:** Version bump only for package @opendaw/studio-core
+
+# [0.4.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.3.5...@opendaw/studio-core@0.4.0) (2026-11-30)
+
+### Bug Fixes
+
+- address tuner review and share bounded pitch analysis ([c186891](https://github.com/andremichelle/openDAW/commit/c18689164eaa1dac3fcb64603ab57b261d340dc1))
+
+### Features
+
+- add standalone chromatic tuner device ([db3fc31](https://github.com/andremichelle/openDAW/commit/db3fc318673f2d0749e7d5c511d19f6d906b3eb5))
+- **studio-core:** importGroups imports files in groups under one progress dialog and one issue report, importFiles delegates to it ([670ecae](https://github.com/andremichelle/openDAW/commit/670ecaeaea3e607c04b68e730d633421bc159489))
+
 ## [0.3.5](/compare/@opendaw/studio-core@0.3.4...@opendaw/studio-core@0.3.5) (2026-11-20)
 
 **Note:** Version bump only for package @opendaw/studio-core

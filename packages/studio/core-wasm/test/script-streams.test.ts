@@ -4,8 +4,8 @@
 // hot-swap re-registers (the old packages are terminated).
 import {describe, expect, it} from "vitest"
 import {Terminable, UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioUnitBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import type {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import {Address} from "@opendaw/lib-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
@@ -49,7 +49,7 @@ const setup = async (code: string) => {
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const device = WerkstattDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)

@@ -1,5 +1,5 @@
 import {asDefined, Exec, int, isDefined, mod, panic, UUID} from "@opendaw/lib-std"
-import {Event, EventCollection, ppqn} from "@opendaw/lib-dsp"
+import {Event, EventCollection, PPQN, ppqn, TimeBase} from "@opendaw/lib-dsp"
 import {
     AnyRegionBoxAdapter,
     RegionEditing,
@@ -99,6 +99,10 @@ export class RegionClipResolver {
             uuid: UUID.toString(region.uuid),
             type: region.isAudioRegion() ? "audio" : region.isNoteRegion() ? "note" : "value",
             timeBase: region.isAudioRegion() ? region.box.timeBase.getValue() : undefined,
+            // the report scrubber blanks the time base name, so it is repeated as a flag (live errors 1390, 1391)
+            seconds: region.isAudioRegion() ? region.box.timeBase.getValue() === TimeBase.Seconds : undefined,
+            rawDuration: region.isAudioRegion() ? region.box.duration.getValue() : undefined,
+            rawLoopDuration: region.isAudioRegion() ? region.box.loopDuration.getValue() : undefined,
             position: region.position,
             duration: region.duration,
             complete: region.complete,
@@ -121,13 +125,36 @@ export class RegionClipResolver {
         }
     }
 
-    // Diagnostic only: dump the full track layout into the shipped log buffer immediately before the panic.
+    // Diagnostic only: one short line per region, the log buffer cuts every logged object at 4000 characters.
+    static summarizeRegion(region: AnyRegionBoxAdapter, index: int): string {
+        const kind = region.isAudioRegion()
+            ? `audio/${region.box.timeBase.getValue() === TimeBase.Seconds ? "s" : "m"} raw ${region.box.duration.getValue()}/${region.box.loopDuration.getValue()}`
+            : region.isNoteRegion() ? "note" : "value"
+        const flags = `${region.isSelected ? " selected" : ""}${region.mute ? " mute" : ""}${region.isMirrowed ? " mirrored" : ""}`
+        return `${index} ${UUID.toString(region.uuid).slice(0, 8)} ${kind} ${region.position}+${region.duration} loop ${region.loopOffset}/${region.loopDuration}${flags}`
+    }
+
+    // Diagnostic only: the track around the failing region, so the culprit survives the 4000 characters cut.
     static #reportInvalid(label: string, track: TrackBoxAdapter, regions: ReadonlyArray<AnyRegionBoxAdapter>, index: int): void {
         console.debug(label, {
-            ...RegionClipResolver.describeTrack(track),
+            track: UUID.toString(track.uuid), trackType: track.type, listIndex: track.listIndex, count: regions.length, index,
             prev: index > 0 ? RegionClipResolver.describeRegion(regions[index - 1], index - 1) : undefined,
-            next: RegionClipResolver.describeRegion(regions[index], index)
+            next: RegionClipResolver.describeRegion(regions[index], index),
+            regions: regions.slice(Math.max(0, index - 8), index + 9)
+                .map((region, offset) => RegionClipResolver.summarizeRegion(region, Math.max(0, index - 8) + offset))
         })
+        console.debug(`${label}-tempo`, RegionClipResolver.describeTempo(track, regions[index].position))
+    }
+
+    // Diagnostic only (live errors 1390, 1391): the tempo a seconds region converts its duration with.
+    static describeTempo(track: TrackBoxAdapter, position: ppqn) {
+        const {timelineBoxAdapter, tempoMap} = track.context
+        return {
+            bpm: timelineBoxAdapter.box.bpm.getValue(),
+            tempoEvents: timelineBoxAdapter.tempoTrackEvents.mapOr(collection => collection.events.asArray().length, 0),
+            secondsOfBar: tempoMap.intervalToSeconds(position, position + PPQN.Bar),
+            ppqnOfSecond: tempoMap.intervalToPPQN(tempoMap.ppqnToSeconds(position), tempoMap.ppqnToSeconds(position) + 1.0)
+        }
     }
 
     static createTasksFromMasks(regionIterator: Iterable<AnyRegionBoxAdapter>,

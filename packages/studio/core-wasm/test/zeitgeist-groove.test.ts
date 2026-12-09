@@ -9,15 +9,25 @@ import {readFileSync} from "node:fs"
 import {clamp, isDefined, moebiusEase, squashUnit, UUID} from "@opendaw/lib-std"
 import {Groove, GrooveChain, GrooveCurves, GroovePattern, ppqn} from "@opendaw/lib-dsp"
 import {
-    ApparatDeviceBox, AudioUnitBox, GrooveFunctionBox, GrooveShuffleBox, GrooveStackBox, GrooveStackEntryBox,
-    NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ZeitgeistDeviceBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    GrooveFunctionBox,
+    GrooveShuffleBox,
+    GrooveStackBox,
+    GrooveStackEntryBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {DEVICE_STACK_SIZE, DeviceExports, parseDylink} from "../src/device-linker"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
-const PLUGINS = path.resolve(__dirname, "../dist/wasm/plugins")
+// Zeitgeist is a plugin, built by @opendaw/stock-plugins
+const PLUGINS = path.resolve(__dirname, "../../stock-plugins/dist/plugins/opendaw.zeitgeist")
 const SAMPLE_RATE = 48000
 const PAGE = 65536
 const RECORD_SIZE = 40 // abi::EventRecord (position f64, offset/kind/id/pitch u32, velocity/cent f32, duration f64)
@@ -187,9 +197,9 @@ describe("zeitgeist groove (wasm device vs TS grooves)", () => {
             box.groove.refer(power)
             box.index.setValue(1)
         })
-        const zeitgeist = ZeitgeistDeviceBox.create(source, UUID.generate(), box => {
+        const zeitgeist = PluginDevices.createEffect(source, "ZeitgeistDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
-            box.groove.refer(globalShuffle)
+            DeviceFields.typed(box, "groove", PointerField).refer(globalShuffle)
             box.index.setValue(0)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
@@ -253,13 +263,13 @@ describe("zeitgeist groove (wasm device vs TS grooves)", () => {
         const straight = expectOnset(240, "global shuffle at 50%")
         expect(swung - straight, "the live edit moved the onset earlier").toBeGreaterThan(600)
         await edit(() => globalShuffle.amount.setValue(0.6))
-        await edit(() => zeitgeist.groove.refer(power))
+        await edit(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(power))
         expectOnset(powerGroove(0.9, 960).warp(240), "power")
         await edit(() => power.amount.setValue(0.7))
         expectOnset(powerGroove(0.7, 960).warp(240), "power edited")
-        await edit(() => zeitgeist.groove.refer(stack))
+        await edit(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(stack))
         expectOnset(new GrooveChain([shuffleGroove(0.6, 480), powerGroove(0.7, 960)]).warp(240), "stack")
-        await edit(() => zeitgeist.groove.defer())
+        await edit(() => DeviceFields.typed(zeitgeist, "groove", PointerField).defer())
         expectOnset(240, "no groove")
         sync.close()
     }, 60000)

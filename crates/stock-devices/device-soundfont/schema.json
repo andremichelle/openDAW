@@ -1,0 +1,65 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "SoundfontDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "pointer",
+                    "name": "file",
+                    "pointerType": "SoundfontFile",
+                    "mandatory": false,
+                    "description": "The soundfont file (null = none)"
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "preset-index",
+                    "constraints": {
+                        "min": 0,
+                        "max": 65535
+                    },
+                    "unit": "",
+                    "description": "Preset index within the soundfont (0 to 65535)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

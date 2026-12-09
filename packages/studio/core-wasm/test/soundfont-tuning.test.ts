@@ -3,11 +3,13 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import type {SoundfontBank} from "@opendaw/studio-adapters"
-import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontDeviceBox, SoundfontFileBox, TrackBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontFileBox, TrackBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {encodeSoundfont, simplifySoundfont, SimpleRegion} from "../src/soundfont-simplify"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 type Generators = Record<number, { value: number }>
 const CoarseTune = 51, FineTune = 52, RootKey = 58
@@ -52,9 +54,9 @@ const render = async (overrides: Partial<SimpleRegion>): Promise<Float32Array> =
     })
     unit.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
     const file = SoundfontFileBox.create(source, UUID.generate(), box => box.fileName.setValue("test.sf2"))
-    SoundfontDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createInstrument(source, "SoundfontDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.file.refer(file)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

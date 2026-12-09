@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-bell",
+    "key": "OpenDrumBell",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Bell",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Bell",
+    "description": "Cowbells, agogos and tuned bells from two pulse tones through a band-pass",
+    "manual": "manuals/devices/instruments/opendrum-bell",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumBellDeviceBox",
+    "module": "device_opendrum_bell.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

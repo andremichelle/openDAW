@@ -60,7 +60,8 @@ export namespace WavFile {
             const interleaved = new Float32Array(buffer, dataOffset, numberOfFrames * numberOfChannels)
             for (let i = 0, w = 0; i < numberOfFrames; i++) {
                 for (let c = 0; c < numberOfChannels; c++) {
-                    audioData.frames[c][i] = interleaved[w++]
+                    const value = interleaved[w++]
+                    audioData.frames[c][i] = Number.isFinite(value) ? value : 0.0 // a float file can carry NaN or Infinity
                 }
             }
         } else if (audioFormat === 1 && bitsPerSample === 16) {

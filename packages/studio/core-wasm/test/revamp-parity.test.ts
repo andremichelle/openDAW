@@ -8,34 +8,36 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {BiquadCoeff, BiquadMono} from "@opendaw/lib-dsp"
-import {RevampDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {RevampBands} from "../../core/src/RevampBands"
 
 const SR = 48_000
 const QUANTA = 32
 const HALF = 128 // one channel per render quantum
 
 // The sunset REVAMP 1f89 config: low-bell, high-bell, high-shelf enabled; HP / low-shelf / mid-bell / low-pass off.
-const configure = (box: RevampDeviceBox, enabled: boolean) => {
-    box.highPass.enabled.setValue(false)
-    box.lowShelf.enabled.setValue(false)
-    box.midBell.enabled.setValue(false)
-    box.lowPass.enabled.setValue(false)
-    box.lowBell.enabled.setValue(enabled)
-    box.lowBell.frequency.setValue(78.0)
-    box.lowBell.gain.setValue(6.0)
-    box.lowBell.q.setValue(0.71)
-    box.highBell.enabled.setValue(enabled)
-    box.highBell.frequency.setValue(1363.0)
-    box.highBell.gain.setValue(4.5)
-    box.highBell.q.setValue(0.93)
-    box.highShelf.enabled.setValue(enabled)
-    box.highShelf.frequency.setValue(3220.0)
-    box.highShelf.gain.setValue(4.5)
+const configure = (box: EffectDeviceSchemaBox, enabled: boolean) => {
+    RevampBands.of(box).highPass.enabled.setValue(false)
+    RevampBands.of(box).lowShelf.enabled.setValue(false)
+    RevampBands.of(box).midBell.enabled.setValue(false)
+    RevampBands.of(box).lowPass.enabled.setValue(false)
+    RevampBands.of(box).lowBell.enabled.setValue(enabled)
+    RevampBands.of(box).lowBell.frequency.setValue(78.0)
+    RevampBands.of(box).lowBell.gain.setValue(6.0)
+    RevampBands.of(box).lowBell.q.setValue(0.71)
+    RevampBands.of(box).highBell.enabled.setValue(enabled)
+    RevampBands.of(box).highBell.frequency.setValue(1363.0)
+    RevampBands.of(box).highBell.gain.setValue(4.5)
+    RevampBands.of(box).highBell.q.setValue(0.93)
+    RevampBands.of(box).highShelf.enabled.setValue(enabled)
+    RevampBands.of(box).highShelf.frequency.setValue(3220.0)
+    RevampBands.of(box).highShelf.gain.setValue(4.5)
 }
 
 const revampProject = (enabled: boolean) =>
-    buildEffectProject(0.3, (source, unit) => RevampDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.3, (source, unit) => PluginDevices.createEffect(source, "RevampDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
         configure(box, enabled)

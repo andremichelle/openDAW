@@ -2,7 +2,7 @@
 # crate compiling to a focused .wasm (one entry point per feature). Add a member per feature.
 [workspace]
 resolver = "2"
-members = ["math", "dsp", "abi", "boxgraph", "studio-boxes", "transport", "value", "bindings", "processors", "engine-env", "voicing", "wclap-common", "stock-devices/*", "engine", "sine", "stretch", "stretch-wasm", "signalsmith", "matchering", "device-mastering", "opendrum", "opendrum-device", "opendrum-lab", "opendrum-wasm"]
+members = ["math", "dsp", "abi", "boxgraph", "studio-boxes", "transport", "value", "bindings", "processors", "engine-env", "voicing", "wclap-common", "stock-devices/device-*", "stock-devices/convolver-worker", "stock-devices/opendrum/*", "test-plugins/*", "engine", "sine", "stretch", "stretch-wasm", "signalsmith", "matchering", "device-mastering"]
 # stretch-lab is a LOCAL research harness: it path-depends on a sibling checkout (../../../audio-analyzer-rs)
 # that does not exist in CI, and cargo loads every member's manifest for any workspace command. Excluding it
 # keeps the engine/wasm build (and CI) self-contained; build it directly from crates/stretch-lab when the
@@ -17,8 +17,9 @@ strip = true
 
 [profile.release.package.signalsmith]
 opt-level = 3
+# renders as fast at "s" as at 3 (plans/boot-size.md phase 5) and is a third smaller
 [profile.release.package.engine]
-opt-level = 3
+opt-level = "s"
 [profile.release.package.dsp]
 opt-level = 3
 [profile.release.package.opendrum]
@@ -33,7 +34,7 @@ opt-level = 3
 opt-level = 3
 # The Cubed voice is a per-sample DSP loop (ladder + tanh + table reads); at the workspace default
 # of opt-level="z" it is compiled for SIZE, which costs real CPU on the audio thread. Same reason
-# engine/dsp/math are already pinned to 3.
+# dsp/math are already pinned to 3.
 [profile.release.package.device-tuner]
 opt-level = 3
 [profile.release.package.device-linear-matrix-ducker]

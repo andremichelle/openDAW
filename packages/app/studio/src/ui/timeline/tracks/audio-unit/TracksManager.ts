@@ -21,7 +21,7 @@ import {
 import {TimeSelection} from "@/ui/timeline/TimeSelection"
 import {Dragging} from "@opendaw/lib-dom"
 import {
-    AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter, AudioRegionBoxAdapter, AudioUnitBoxAdapter,
+    AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter, FxBundler, AudioRegionBoxAdapter, AudioUnitBoxAdapter,
     AudioUnitInputAdapter, ColorCodes, IndexComparator, IndexedBoxAdapter, IndexedBoxAdapterCollection,
     InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, ModulatorBoxAdapter, PlayfieldDeviceBoxAdapter,
     TrackBoxAdapter, TrackType
@@ -460,8 +460,9 @@ export class TracksManager implements Terminable {
                 watchers.add({uuid: adapter.uuid, lifecycle: deviceLifecycle})
                 if (adapter instanceof AudioCompositeAdapter) {
                     this.#watchDeviceChain(deviceLifecycle, adapter.entries)
-                } else if (adapter instanceof AudioEffectCompositeCellBoxAdapter) {
+                } else if (adapter instanceof AudioEffectCompositeCellBoxAdapter || FxBundler.isBundler(adapter)) {
                     adapter.audioEffects.ifSome(chain => this.#watchDeviceChain(deviceLifecycle, chain))
+                    adapter.midiEffects.ifSome(chain => this.#watchDeviceChain(deviceLifecycle, chain))
                 } else if (adapter instanceof InstrumentCompositeCellBoxAdapter) {
                     adapter.midiEffects.ifSome(chain => this.#watchDeviceChain(deviceLifecycle, chain))
                     adapter.audioEffects.ifSome(chain => this.#watchDeviceChain(deviceLifecycle, chain))

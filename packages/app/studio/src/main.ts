@@ -6,12 +6,14 @@ import wasmProcessorUrl from "@opendaw/studio-core-wasm/wasm-processor.js?url"
 import wasmOfflineWorkerUrl from "@opendaw/studio-core-wasm/wasm-offline-worker.js?worker&url"
 import {boot} from "@/boot"
 import {initializeColors} from "@opendaw/studio-enums"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 import {Browser, Html} from "@opendaw/lib-dom"
 import {mountMobileContestPage} from "@/ui/pages/contest/MobileContestPage"
+import {StudioUiHost} from "@/ui/StudioUiHost"
 
 initializeColors(document.documentElement)
 DisplayPaint.initialize(document.documentElement)
+StudioUiHost.install()
 const mobileContest = /^\/contests\/([^/]+)\/?$/.exec(location.pathname)
 if (Browser.isMobile() && mobileContest !== null) {
     mountMobileContestPage(document.body, mobileContest[1])

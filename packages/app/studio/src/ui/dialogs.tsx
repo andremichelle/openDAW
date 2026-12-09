@@ -2,7 +2,7 @@ import {DefaultObservableValue, Procedure, Terminator} from "@opendaw/lib-std"
 import {Dialog} from "@/ui/components/Dialog.tsx"
 import {createElement} from "@opendaw/lib-jsx"
 import {Icon} from "@/ui/components/Icon.tsx"
-import {RadioGroup} from "@/ui/components/RadioGroup.tsx"
+import {RadioGroup} from "@opendaw/plugin-ui"
 import {IconSymbol} from "@opendaw/studio-enums"
 
 const Icons = [

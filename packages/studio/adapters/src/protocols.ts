@@ -95,10 +95,12 @@ export type TransportAnchor = {
     readonly recording: boolean
 }
 
-// a non-fatal engine event for the user: a sidechain closed a feedback loop, or a device in one overflowed and was reset
+// a non-fatal engine event for the user: a sidechain closed a feedback loop, a device in one overflowed, or a WebCLAP wrote a non-finite sample
 export type EngineNotice =
     | { readonly type: "sidechain-loop", readonly device: string, readonly source: string }
     | { readonly type: "non-finite", readonly device: string }
+    | { readonly type: "plugin-non-finite", readonly device: string }
+    | { readonly type: "device-unavailable", readonly boxType: string, readonly reason: string }
 
 export interface EngineToClient {
     log(message: string): void

@@ -21,8 +21,7 @@ import {AudioDevices, CanvasPainter, MenuItem, Workers} from "@opendaw/studio-co
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {Surface} from "@/ui/surface/Surface"
-import {Button} from "@/ui/components/Button"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Button, Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {BackButton} from "@/ui/pages/BackButton"
 import {MenuButton} from "@/ui/components/MenuButton"
@@ -30,7 +29,7 @@ import {SampleDocument} from "@/ui/pages/sample-editor/SampleDocument"
 import {SampleEdits} from "@/ui/pages/sample-editor/SampleEdits"
 import {SamplePainter} from "@/ui/pages/sample-editor/SamplePainter"
 import {SamplePlayer} from "@/ui/pages/sample-editor/SamplePlayer"
-import {SampleRecorder} from "@/ui/pages/sample-editor/SampleRecorder"
+import {SampleRecorder} from "@/ui/recording/SampleRecorder"
 import {SampleViewport} from "@/ui/pages/sample-editor/SampleViewport"
 
 const className = Html.adoptStyleSheet(css, "SampleEditorPage")

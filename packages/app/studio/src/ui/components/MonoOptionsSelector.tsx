@@ -4,8 +4,7 @@ import {Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {AudioMonoConversion} from "@opendaw/studio-core"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {RadioGroup} from "@/ui/components/RadioGroup"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 const className = Html.adoptStyleSheet(css, "MonoOptionsSelector")

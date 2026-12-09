@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-sdk",
-  "version": "0.0.189",
+  "version": "0.1.1",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "publishConfig": {
@@ -27,11 +27,27 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./vite": {
+      "types": "./dist/node/vite.d.ts",
+      "default": "./dist/node/vite.js"
+    },
+    "./webpack": {
+      "types": "./dist/node/webpack.d.ts",
+      "default": "./dist/node/webpack.js"
+    },
+    "./next": {
+      "types": "./dist/node/next.d.ts",
+      "default": "./dist/node/next.js"
     }
+  },
+  "bin": {
+    "opendaw-sdk": "./dist/node/cli.js"
   },
   "files": [
     "dist/**/*",
-    "README.md"
+    "README.md",
+    "MIGRATION.md"
   ],
   "scripts": {
     "sync-version": "node scripts/sync-version.js",
@@ -39,24 +55,35 @@
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
-    "@opendaw/typescript-config": "^0.0.32"
+    "@opendaw/typescript-config": "^0.0.32",
+    "@types/node": "^26.6.11",
+    "vite": "^7.3.8"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.105",
-    "@opendaw/lib-dawproject": "^0.0.88-beta.0",
-    "@opendaw/lib-dom": "^0.0.97-beta.0",
-    "@opendaw/lib-dsp": "^0.0.103-beta.0",
-    "@opendaw/lib-fusion": "^0.0.115",
-    "@opendaw/lib-jsx": "^0.0.99-beta.0",
-    "@opendaw/lib-midi": "^0.0.84-beta.0",
-    "@opendaw/lib-runtime": "^0.0.91-beta.0",
-    "@opendaw/lib-std": "^0.0.90-beta.0",
-    "@opendaw/lib-xml": "^0.0.76-beta.0",
-    "@opendaw/studio-adapters": "^0.4.3",
-    "@opendaw/studio-boxes": "^0.0.124",
-    "@opendaw/studio-core": "^0.3.5",
-    "@opendaw/studio-core-wasm": "^0.1.5",
-    "@opendaw/studio-enums": "^0.1.14"
+    "@opendaw/lib-box": "^0.0.108",
+    "@opendaw/lib-dawproject": "^0.0.89",
+    "@opendaw/lib-dom": "^0.0.98",
+    "@opendaw/lib-dsp": "^0.0.104",
+    "@opendaw/lib-fusion": "^0.0.118",
+    "@opendaw/lib-jsx": "^0.0.100",
+    "@opendaw/lib-midi": "^0.0.85",
+    "@opendaw/lib-runtime": "^0.0.92",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/lib-xml": "^0.0.77",
+    "@opendaw/stock-plugins": "^0.0.3",
+    "@opendaw/studio-adapters": "^0.7.0",
+    "@opendaw/studio-boxes": "^0.0.128",
+    "@opendaw/studio-core": "^0.5.2",
+    "@opendaw/studio-core-wasm": "^0.3.2",
+    "@opendaw/studio-enums": "^0.2.0"
   },
-  "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff"
+  "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff",
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  }
 }

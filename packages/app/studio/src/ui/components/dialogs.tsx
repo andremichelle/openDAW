@@ -113,12 +113,13 @@ export namespace Dialogs {
         message: string
         origin?: Element
         maxWidth?: string
+        abortSignal?: AbortSignal
     }
 
     // Never rejects
     export const approve =
         ({
-             headline, message, approveText, cancelText, reverse, origin, maxWidth
+             headline, message, approveText, cancelText, reverse, origin, maxWidth, abortSignal
          }: ApproveCreation): Promise<boolean> => {
             reverse ??= false
             const {resolve, promise} = Promise.withResolvers<boolean>()
@@ -155,6 +156,10 @@ export namespace Dialogs {
             )
             Surface.get(origin).body.appendChild(dialog)
             dialog.showModal()
+            abortSignal?.addEventListener("abort", () => {
+                dialog.close()
+                resolve(false)
+            }, {once: true})
             return promise
         }
 

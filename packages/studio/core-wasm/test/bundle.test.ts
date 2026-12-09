@@ -7,9 +7,10 @@ import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
 import {WavFile} from "@opendaw/lib-dsp"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
-import {AudioFileBox, RevampDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import JSZip from "jszip"
 import {decodeBundle} from "./helpers/bundle"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 describe("bundle decode", () => {
     it("extracts the project box graph and the sample assets from an .odb", async () => {
@@ -36,7 +37,7 @@ describe("bundle decode", () => {
         expect(bundle.version).toBe("1")
         expect(bundle.uuid).not.toBeNull()
         // The project box graph decoded (it is the multi-Revamp sunset project).
-        expect(bundle.boxGraph.boxes().some(box => box instanceof RevampDeviceBox)).toBe(true)
+        expect(bundle.boxGraph.boxes().some(box => (box instanceof EffectDeviceSchemaBox && box.name === "RevampDeviceBox"))).toBe(true)
         // The one sample was extracted, keyed by the AudioFileBox uuid, and its bytes round-trip.
         expect(bundle.samples.length).toBe(1)
         expect(UUID.toString(bundle.samples[0].uuid)).toBe(UUID.toString(sampleUuid))
