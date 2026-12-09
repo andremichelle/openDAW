@@ -3,6 +3,9 @@
   "version": "0.0.2",
   "type": "module",
   "license": "LGPL-3.0-or-later",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
