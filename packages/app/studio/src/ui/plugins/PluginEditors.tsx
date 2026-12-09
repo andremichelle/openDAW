@@ -1,4 +1,4 @@
-import {Func, isDefined, Lifecycle, Option} from "@opendaw/lib-std"
+import {Func, isDefined, Lifecycle, Option, Terminator} from "@opendaw/lib-std"
 import {createElement, JsxValue} from "@opendaw/lib-jsx"
 import {DeviceSchemaBox, SchemaBox} from "@opendaw/lib-box"
 import {DeviceHost, PluginAdapters, PluginCatalogue, PluginEditorContext} from "@opendaw/studio-adapters"
@@ -16,7 +16,7 @@ type Construct = {
     deviceHost: DeviceHost
 }
 
-// a failed editor load is reported and the generic controls stand in
+// a failed editor load is reported and the device offers to load it again
 export namespace PluginEditors {
     type Controls = Func<PluginEditorContext, HTMLElement>
 
@@ -45,16 +45,30 @@ export namespace PluginEditors {
     export const of = (construct: Construct): JsxValue => {
         const {lifecycle, service, box, deviceHost} = construct
         return PluginPackages.byBoxType(box.name).match({
-            none: () => (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}/>),
-            some: ({manifest: {id}}) => LazyEditor.of(lifecycle,
-                () => controlsOf(construct, id).catch((reason: unknown) => {
-                    console.warn(`The editor of ${box.name} did not load, the generic controls stand in`, reason)
-                    return Option.None
-                }),
-                (controls: Option<Controls>) => (
-                    <PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}
-                                        controls={controls.unwrapOrUndefined()}/>
-                ))
+            none: () => (<PluginDeviceEditor lifecycle={lifecycle} service={service} box={box} deviceHost={deviceHost}
+                                             face={{type: "generic"}}/>),
+            some: ({manifest: {id}}) => {
+                const attempt = lifecycle.own(new Terminator())
+                const show = (): HTMLElement => {
+                    const element: HTMLElement = LazyEditor.of(attempt, () => controlsOf(construct, id),
+                        (controls: Option<Controls>) => (
+                            <PluginDeviceEditor lifecycle={attempt} service={service} box={box} deviceHost={deviceHost}
+                                                face={controls.nonEmpty()
+                                                    ? {type: "editor", controls: controls.unwrap()} : {type: "generic"}}/>
+                        ),
+                        () => (
+                            <PluginDeviceEditor lifecycle={attempt} service={service} box={box} deviceHost={deviceHost}
+                                                face={{
+                                                    type: "failed", retry: () => {
+                                                        attempt.terminate()
+                                                        element.replaceWith(show())
+                                                    }
+                                                }}/>
+                        ))
+                    return element
+                }
+                return show()
+            }
         })
     }
 }
