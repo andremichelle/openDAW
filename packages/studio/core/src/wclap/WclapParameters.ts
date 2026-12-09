@@ -17,11 +17,31 @@ export namespace WclapParameters {
         return false
     }
 
+    // the parameters the plugin's own UI touched per device, newest first, for this session only
+    const recent = new Map<string, Array<number>>()
+    const RECENT_LIMIT = 8
+
+    const touch = (uuid: string, paramId: number): void => {
+        const previous = recent.get(uuid) ?? []
+        recent.set(uuid, [paramId, ...previous.filter(id => id !== paramId)].slice(0, RECENT_LIMIT))
+    }
+
+    export const recentOf = (uuid: string): ReadonlyArray<number> => (recent.get(uuid) ?? []).slice()
+
     export const reconcile = (project: Project, uuid: string, params: ReadonlyArray<WclapParamInfo>): void => {
         const hub = parametersOf(project, uuid)
         if (!isDefined(hub)) {return}
         const wanted = new Map(params.filter(isAutomatable).map(param => [param.id, param]))
         dragging.forEach(key => {if (key.startsWith(`${uuid}:`)) {dragging.delete(key)}}) // a drag the reload ended
+        const recents = recent.get(uuid)
+        if (isDefined(recents)) {
+            const kept = recents.filter(id => wanted.has(id))
+            if (kept.length === 0) {
+                recent.delete(uuid)
+            } else {
+                recent.set(uuid, kept)
+            }
+        }
         outsideHistory(project, () => {
             const existing = new Map<number, WclapParameterBox>()
             for (const {box} of hub.pointerHub.incoming()) {
@@ -86,9 +106,7 @@ export namespace WclapParameters {
         const key = `${uuid}:${paramId}`
         if (gesture === 1) {
             dragging.add(key)
-            return
-        }
-        if (gesture === 2) {
+        } else if (gesture === 2) {
             if (dragging.delete(key)) {project.editing.mark()}
             return
         }
@@ -97,7 +115,13 @@ export namespace WclapParameters {
         const paramBox = hub.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, WclapParameterBox))
             .find(paramBox => (paramBox.clapId.getValue() >>> 0) === paramId)
-        if (!isDefined(paramBox) || paramBox.value.getValue() === Math.fround(value)) {return}
+        if (!isDefined(paramBox)) {return}
+        if (gesture === 1) {
+            touch(uuid, paramId) // a grab counts even when no value follows
+            return
+        }
+        if (paramBox.value.getValue() === Math.fround(value)) {return}
+        touch(uuid, paramId)
         // through the adapter like a knob or MIDI learn, so automation recording and suspension see the write
         const adapter = project.parameterFieldAdapters.opt(paramBox.value.address)
         project.editing.modify(() => adapter.match({

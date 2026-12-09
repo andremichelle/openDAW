@@ -50,6 +50,8 @@ Lists every parameter the plugin publishes, grouped the way the plugin groups th
 - **Modulate** to connect a modulator
 - **Reset Value**
 
+Moving a control in the plugin's own window puts it at the top of the menu under **Last touched**, newest first (up to eight). Clicking one creates its automation lane, clicking an automated one removes the lane again.
+
 ---
 
 ## 2. The Plugin Window
