@@ -12,7 +12,7 @@ import {
     EffectBox, EffectFactories, EffectFactory, PluginFactories, PluginPackages, PresetInspector, Project, WclapBoxes,
     WclapBundles, WclapStates, WclapStorage
 } from "@opendaw/studio-core"
-import {AudioFileBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, SoundfontFileBox} from "@opendaw/studio-boxes"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {StudioService} from "@/service/StudioService.ts"
 import {WclapDescriber} from "@/service/WclapDescriber"
@@ -29,8 +29,26 @@ export type DevicePreviewTarget = "apparat" | "werkstatt" | "spielwerk"
 export type DevicePreviewPluginFormat = "wclap" | "odplug"
 
 export type DevicePreviewResult =
-    | { readonly status: "ready", readonly selector: string }
+    // `clip` (page pixels): the part to photograph, when it is less than the element (a preset's devices without
+    // the empty rest of their row)
+    | { readonly status: "ready", readonly selector: string, readonly clip?: DevicePreviewClip }
     | { readonly status: "error", readonly message: string }
+
+export type DevicePreviewClip = { readonly x: number, readonly y: number, readonly width: number, readonly height: number }
+
+// the rectangle around every device panel inside `area` (a panel is a div with its own header): the devices from
+// the first one's left edge to the last one's right edge, without the empty slots and the row's free width
+const panelsClipOf = (area: HTMLElement): Option<DevicePreviewClip> => {
+    const rects = Array.from(area.querySelectorAll<HTMLElement>("div:has(> header)"))
+        .map(panel => panel.getBoundingClientRect())
+        .filter(rect => rect.width > 0 && rect.height > 0)
+    if (rects.length === 0) {return Option.None}
+    const left = Math.floor(Math.min(...rects.map(rect => rect.left)))
+    const top = Math.floor(Math.min(...rects.map(rect => rect.top)))
+    const right = Math.ceil(Math.max(...rects.map(rect => rect.right)))
+    const bottom = Math.ceil(Math.max(...rects.map(rect => rect.bottom)))
+    return Option.wrap({x: left + window.scrollX, y: top + window.scrollY, width: right - left, height: bottom - top})
+}
 
 declare global {
     interface Window {
@@ -180,17 +198,23 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         const result = await Promises.tryCatch(format === "wclap" ? previewWclap(archive) : previewPackage(archive))
         return result.status === "resolved" ? result.value : {status: "error", message: Errors.toString(result.error)}
     }
-    // its samples loaded (or failed) before the picture, so their waveforms are drawn
+    // its samples and soundfonts loaded (or failed) before the picture, so their waveforms and names are drawn
     const samplesSettled = async (): Promise<void> => {
         const {project} = service
         const deadline = performance.now() + LoadTimeout.millis()
-        const loaders = project.boxGraph.boxes()
-            .filter((box): box is AudioFileBox => box instanceof AudioFileBox)
-            .map(box => project.sampleManager.getOrCreate(box.address.uuid))
+        const boxes = project.boxGraph.boxes()
+        const loaders: ReadonlyArray<{ readonly state: { readonly type: string } }> = [
+            ...boxes.filter((box): box is AudioFileBox => box instanceof AudioFileBox)
+                .map(box => project.sampleManager.getOrCreate(box.address.uuid)),
+            ...boxes.filter((box): box is SoundfontFileBox => box instanceof SoundfontFileBox)
+                .map(box => project.soundfontManager.getOrCreate(box.address.uuid))
+        ]
         while (performance.now() < deadline
         && loaders.some(({state}) => state.type !== "loaded" && state.type !== "error")) {
             await Wait.timeSpan(TimeSpan.millis(50))
         }
+        // the panels show what has loaded once they have drawn again
+        await Wait.frames(2)
     }
     // a rack or a single instrument replaces the audio unit of a new instrument; effects and chains go onto the chain
     // of a host, as the browser places them (DeviceSlot)
@@ -227,7 +251,11 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         const selector = `.${className} div.${preset.category === "audio-unit" ? "containers" : midi ? "midi-container" : "audio-container"}`
         return (await settle(`${selector}:has(header)`)).match<DevicePreviewResult>({
             none: () => ({status: "error", message: "The devices did not finish drawing"}),
-            some: () => ({status: "ready", selector})
+            // the picture: the devices alone, cropped to their panels (founder, 2026-12-09)
+            some: area => panelsClipOf(area).match<DevicePreviewResult>({
+                none: () => ({status: "ready", selector}),
+                some: clip => ({status: "ready", selector, clip})
+            })
         })
     }
     window.openDAWDevicePreviewPreset = async (base64: string): Promise<DevicePreviewResult> => {
