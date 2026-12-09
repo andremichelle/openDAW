@@ -39,13 +39,21 @@ export namespace CommunityPresetIndex {
             return entry.success ? [entry.data] : []
         })
 
+    // /@handle on the community the preset's page is on; nothing for a page that is no web address
+    const profileOf = (page: string, handle: string): string | undefined => {
+        const url = URL.parse(page)
+        if (url === null || (url.protocol !== "https:" && url.protocol !== "http:")) {return undefined}
+        return `${url.origin}/@${encodeURIComponent(handle)}`
+    }
+
     export const toPresetMeta = (entry: Entry, {isInstrument, isAudioEffect, isMidiEffect}: PresetDevices): Option<PresetMeta> => {
-        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts} = entry
+        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts, page} = entry
         if (!UUID.validateString(uuid)) {return Option.None}
         if (!samples.every(UUID.validateString) || !soundfonts.every(UUID.validateString)) {return Option.None}
         const common = {
             uuid, name, description, created, modified, hasTimeline, tags,
-            author: `@${author.handle}`, license: Licences[licence], credits: `${author.displayName} (@${author.handle})`,
+            // the member's name, linking to their profile on the community (founder, 2026-12-09)
+            author: author.displayName, authorUrl: profileOf(page, author.handle), license: Licences[licence],
             download: samples.length + soundfonts.length > 0 ? {samples, soundfonts, size: 0} : undefined
         }
         const device = entry.device ?? ""

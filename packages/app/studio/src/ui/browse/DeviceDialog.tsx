@@ -261,7 +261,9 @@ export namespace DeviceDialog {
                 entry.description.length > 0 ? <p className="description">{entry.description}</p> : null,
                 entry.facts.length > 0 ? (
                     <div className="facts">
-                        {entry.facts.map(({label, value}) => [<span>{label}</span>, <span>{value}</span>])}
+                        {entry.facts.map(({label, value, href}) => [<span>{label}</span>, isDefined(href)
+                            ? <a href={href} target="_blank" rel="noopener">{value}</a>
+                            : <span>{value}</span>])}
                     </div>
                 ) : null,
                 entry.tags.length > 0 ? (

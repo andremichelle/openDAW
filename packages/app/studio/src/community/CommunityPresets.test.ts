@@ -43,7 +43,8 @@ describe("CommunityPresetIndex", () => {
     it("reads the community's index and credits the member", () => {
         const [first] = CommunityPresetIndex.parse({version: 1, presets: [entry()]})
         const meta = CommunityPresetIndex.toPresetMeta(first, Devices).unwrap()
-        expect(meta).toMatchObject({category: "instrument", device: "Vaporisateur", author: "@ana", license: "openDAW Community Licence"})
+        expect(meta).toMatchObject({category: "instrument", device: "Vaporisateur", author: "Ana", license: "openDAW Community Licence"})
+        expect(meta).toMatchObject({authorUrl: "https://opendaw.community/@ana"})
     })
     it("skips an entry it does not understand, never the whole index", () => {
         const entries = CommunityPresetIndex.parse({

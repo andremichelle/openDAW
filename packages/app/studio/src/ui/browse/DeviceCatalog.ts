@@ -27,7 +27,7 @@ export interface DeviceCandidate {
 
 export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "wclap" | "soundfont"
 
-export type DeviceFact = { readonly label: string, readonly value: string }
+export type DeviceFact = { readonly label: string, readonly value: string, readonly href?: string }
 
 export type DeviceBundle = "rack" | "chain"
 
@@ -198,8 +198,8 @@ export namespace DeviceCatalog {
         }
     }
 
-    const creditFacts = ({author, license, credits}: PresetEntry): ReadonlyArray<DeviceFact> => [
-        ...(isDefined(author) ? [{label: "Author", value: author}] : []),
+    const creditFacts = ({author, authorUrl, license, credits}: PresetEntry): ReadonlyArray<DeviceFact> => [
+        ...(isDefined(author) ? [{label: "Author", value: author, href: authorUrl}] : []),
         ...(isDefined(license) ? [{label: "License", value: license}] : []),
         ...(isDefined(credits) ? [{label: "Credits", value: credits}] : [])
     ]

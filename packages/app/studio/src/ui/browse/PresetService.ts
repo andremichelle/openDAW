@@ -386,7 +386,7 @@ export class PresetService {
                 created: now,
                 modified: now
             } satisfies MidiEffectPresetMeta
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async saveAsChainPreset(kind: PresetHeader.ChainKind, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -425,7 +425,7 @@ export class PresetService {
                 created: now,
                 modified: now
             } satisfies MidiEffectChainPresetMeta
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async saveAsInstrumentPreset(deviceKey: InstrumentFactories.Keys,
@@ -468,7 +468,7 @@ export class PresetService {
                     excludeEffect: (box: Box) => DeviceBoxUtils.isChainEffectOf(box, audioUnitBox)
                 }
                 : {includeTimeline: dialog.value.includeTimeline}
-        await PresetStorage.save(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
+        await this.#saveNew(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
     }
 
     async saveAsRackPreset(instrumentUuid: UUID.String,
@@ -512,7 +512,7 @@ export class PresetService {
                 excludeEffect: (box: Box) =>
                     DeviceBoxUtils.isChainEffectOf(box, audioUnitBox) && !keep.has(UUID.toString(box.address.uuid))
             })
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async overwriteEffectPreset(entry: PresetEntry, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -649,6 +649,31 @@ export class PresetService {
         if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
     }
 
+    // a preset made by one of the save-as methods: stored, and told to Share on the Community… when it waits for one
+    #onSaved: Nullable<(meta: PresetMeta, bytes: ArrayBufferLike) => void> = null
+
+    async #saveNew(meta: PresetMeta, bytes: ArrayBufferLike): Promise<void> {
+        await PresetStorage.save(meta, bytes)
+        this.#onSaved?.(meta, bytes)
+    }
+
+    // Share '…' on the Community… in a device's Preset menu (founder, 2026-12-09): the usual save dialog, then the
+    // new preset straight to the community, without looking for it in the Device Browser
+    async saveAndShareOnCommunity(save: () => Promise<void>): Promise<void> {
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (connection === null) {return}
+        const saved: Array<{ meta: PresetMeta, bytes: ArrayBufferLike }> = []
+        this.#onSaved = (meta, bytes) => saved.push({meta, bytes})
+        try {
+            await save()
+        } finally {
+            this.#onSaved = null
+        }
+        const shared = saved.at(0)
+        if (shared === undefined) {return}
+        await CommunityPresetShare.share(shared.meta, shared.bytes as ArrayBuffer, connection)
+    }
+
     // to the openDAW Community this studio is connected to: checked here, a draft there (plans/21-presets.md)
     async sharePresetOnCommunity(entry: PresetEntry): Promise<void> {
         if (entry.source !== "user") {return}
@@ -783,7 +808,7 @@ export class PresetService {
             modified: now,
             hasTimeline: false
         }
-        await PresetStorage.save(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
+        await this.#saveNew(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
     }
 
     #audioUnitBoxForInstrumentUuid(uuid: UUID.String): Nullable<AudioUnitBox> {
