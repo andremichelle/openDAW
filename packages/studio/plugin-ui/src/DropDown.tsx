@@ -1,6 +1,6 @@
 import css from "./DropDown.sass?inline"
 import {Func, isDefined, Lifecycle, MutableObservableValue, Procedure} from "@opendaw/lib-std"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@opendaw/studio-icons"
 import {Html} from "@opendaw/lib-dom"
@@ -20,11 +20,11 @@ type Construct<T> = {
 }
 
 export const DropDown = <T, >({lifecycle, owner, mapping, menu, appearance, width}: Construct<T>) => {
-    const injectLabel = Inject.value(mapping(owner.getValue()))
-    lifecycle.own(owner.subscribe(owner => {injectLabel.value = mapping(owner.getValue())}))
+    const text: HTMLSpanElement = <span className="text">{mapping(owner.getValue())}</span>
+    lifecycle.own(owner.subscribe(owner => {text.textContent = mapping(owner.getValue())}))
     const label: HTMLLabelElement = (
         <label>
-            <span className="text">{injectLabel}</span>
+            {text}
             <Icon symbol={IconSymbol.Dropdown}/>
         </label>
     )

@@ -1,6 +1,6 @@
 import css from "./RandomTab.sass?inline"
 import {Editing, Lifecycle, MutableObservableValue, Selection} from "@opendaw/lib-std"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Html} from "@opendaw/lib-dom"
 import {NoteEventBoxAdapter} from "@opendaw/studio-adapters"
 import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
@@ -20,14 +20,14 @@ type Construct = {
 }
 
 export const RandomTab = ({lifecycle, editing, modifyContext, selection, seed}: Construct) => {
-    const status = Inject.value(NoteGrouping.status(selection))
-    const update = lifecycle.own(deferNextFrame(() => status.value = NoteGrouping.status(selection)))
+    const status: HTMLDivElement = <div className="status">{NoteGrouping.status(selection)}</div>
+    const update = lifecycle.own(deferNextFrame(() => status.textContent = NoteGrouping.status(selection)))
     lifecycle.ownAll(
         selection.subscribe({onSelected: update.request, onDeselected: update.request}),
         editing.subscribe(update.request))
     return (
         <div className={className}>
-            <div className="status">{status}</div>
+            {status}
             <div className="row">
                 <PropertyTable lifecycle={lifecycle} selection={selection} editing={editing} modifyContext={modifyContext}
                                rows={[["chance"]]}/>
