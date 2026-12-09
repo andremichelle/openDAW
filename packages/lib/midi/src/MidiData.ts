@@ -4,12 +4,9 @@ import {ppqn} from "@opendaw/lib-dsp"
 
 export namespace MidiData {
     export enum Command {
-        NoteOn = 0x90, NoteOff = 0x80, PitchBend = 0xE0, Controller = 0xB0, ChannelPressure = 0xD0,
+        NoteOn = 0x90, NoteOff = 0x80, PitchBend = 0xE0, Controller = 0xB0,
         Start = 0xFA, Continue = 0xFB, Stop = 0xFC, Clock = 0xF8, Position = 0xF2
     }
-
-    // channel pressure maps like a controller one past the 128 CC numbers
-    export const ChannelPressureControlId = 128
 
     export const readCommand = (data: Uint8Array) => data[0] & 0xF0
     export const readChannel = (data: Uint8Array) => data[0] & 0x0F
@@ -22,7 +19,6 @@ export namespace MidiData {
     export const isNoteOff = (d: Uint8Array) => readCommand(d) === Command.NoteOff || (readCommand(d) === Command.NoteOn && readVelocity(d) === 0)
     export const isPitchWheel = (d: Uint8Array) => readCommand(d) === Command.PitchBend
     export const isController = (d: Uint8Array) => readCommand(d) === Command.Controller
-    export const isChannelPressure = (d: Uint8Array) => readCommand(d) === Command.ChannelPressure
     export const isClock = (d: Uint8Array) => d[0] === Command.Clock
     export const isStart = (d: Uint8Array) => d[0] === Command.Start
     export const isContinue = (d: Uint8Array) => d[0] === Command.Continue
@@ -46,7 +42,6 @@ export namespace MidiData {
     export const noteOn = (ch: byte, note: byte, vel: byte) => new Uint8Array([Command.NoteOn | ch, note, vel])
     export const noteOff = (ch: byte, note: byte) => new Uint8Array([Command.NoteOff | ch, note, 0])
     export const control = (ch: byte, ctrl: byte, val: byte) => new Uint8Array([Command.Controller | ch, ctrl & 0x7F, val & 0x7F])
-    export const channelPressure = (ch: byte, val: byte) => new Uint8Array([Command.ChannelPressure | ch, val & 0x7F])
     export const position = (lsb: byte, msb: byte) => new Uint8Array([Command.Position, lsb & 0x7F, msb & 0x7F])
     export const positionInPPQN = (pulses: ppqn) => {
         // MIDI Song Position Pointer unit = 6 MIDI clocks = 1/16 note
@@ -75,7 +70,6 @@ export namespace MidiData {
         if (isNoteOff(data)) return `NoteOff #${readChannel(data)} ${readPitch(data)}`
         if (isPitchWheel(data)) return `PitchWheel #${readChannel(data)} ${asPitchBend(data)}`
         if (isController(data)) return `Control #${readChannel(data)} ${asValue(data)}`
-        if (isChannelPressure(data)) return `ChannelPressure #${readChannel(data)} ${readParam1(data)}`
         if (isClock(data)) return "Clock"
         if (isStart(data)) return "Start"
         if (isContinue(data)) return "Continue"
