@@ -17,7 +17,7 @@ import {Icon} from "@/ui/components/Icon"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {RecordingTake} from "@/ui/recording/RecordingTake"
 import {ResourceBrowser} from "@/ui/browse/ResourceBrowser"
-import {Sample} from "@opendaw/studio-adapters"
+import {Sample, SampleOrigin} from "@opendaw/studio-adapters"
 import {SampleIndex, SampleIndexFolder} from "@/opendaw-api/SampleIndex"
 import {ResourceBrowserConfig} from "@/ui/browse/ResourceBrowserConfig"
 import {ResourceFolder} from "@/ui/browse/ResourceFolder"
@@ -73,7 +73,9 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
             const [openDAW, community, local] = await Promise.all([OpenSampleAPI.get().all(),
                 CommunityConnection.current.nonEmpty() ? CommunitySampleAPI.get().all() : Arrays.empty<Sample>(),
                 SampleStorage.get().list()])
-            return Arrays.subtract(local, [...openDAW, ...community], ({uuid: a}, {uuid: b}) => a === b)
+            // a downloaded community sample lists under Community, an own import uploaded there stays here to be deleted
+            return Arrays.subtract(local, openDAW, ({uuid: a}, {uuid: b}) => a === b).filter(sample =>
+                !SampleOrigin.isOnline(sample.origin) || !community.some(({uuid}) => uuid === sample.uuid))
         },
         fetchLocalTree: () => LocalTree.load(SampleStorage.get().structure, (sample: Sample) => sample.uuid),
         expandedKeys,
