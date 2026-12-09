@@ -47,6 +47,10 @@ export abstract class AbstractTooltip<DATA extends ClientPosition> {
     }
 
     hide(): void {
+        if (!this.#element.isConnected) {
+            this.#stop()
+            return
+        }
         if (this.#stopDelay.isEmpty()) {
             const start = performance.now()
             this.#stopDelay = Option.wrap(AnimationFrame.add(() => {
@@ -69,11 +73,11 @@ export abstract class AbstractTooltip<DATA extends ClientPosition> {
 
     #startDeplayed(provider: Provider<DATA>): Terminable {
         const start = performance.now()
-        let shown = false
+        const state = {shown: false}
         return AnimationFrame.add(() => {
-            if (!shown) {
+            if (!state.shown) {
                 if (performance.now() - start < this.showDelayInMs()) {return}
-                shown = true
+                state.shown = true
                 if (this.#layers.hasFlyout) {
                     this.#stop()
                     return
