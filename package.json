@@ -18,7 +18,7 @@
     "test": "turbo run test test:rust --concurrency=1",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "build-sdk": "bash ./scripts/clean-dist.sh && turbo run build --force --filter=@opendaw/studio-sdk... --filter=@opendaw/plugin-kit...",
+    "build-sdk": "node ./scripts/clean-sdk-dist.mjs && turbo run build --force --filter=@opendaw/studio-sdk... --filter=@opendaw/plugin-kit...",
     "publish-sdk": "npm run build-sdk && lerna publish",
     "publish-sdk-beta": "npm run build-sdk && lerna publish prerelease --preid beta --dist-tag next"
   },
