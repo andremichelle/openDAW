@@ -5,6 +5,7 @@ import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 export const FpsOptions = [24, 25, 29.97, 30] as const
 export const OverlappingRegionsBehaviourOptions = ["clip", "push-existing", "keep-existing"] as const
 export const WclapZoomOptions = [50, 75, 100, 125] as const
+export const RegionStyleOptions = ["classic", "modern"] as const
 
 const regionHue = (type: TrackType) => z.number().int().min(0).max(360).catch(ColorCodes.forTrackType(type))
 
@@ -35,7 +36,8 @@ export const StudioSettingsSchema = z.object({
         "key": z.boolean().catch(false),
         "chords": z.boolean().catch(false),
         "clips": z.boolean(),
-        "follow-cursor": z.boolean()
+        "follow-cursor": z.boolean(),
+        "region-style": z.enum(RegionStyleOptions).catch("classic")
     }).default({
         "markers": true,
         "tempo": false,
@@ -43,7 +45,8 @@ export const StudioSettingsSchema = z.object({
         "key": false,
         "chords": false,
         "clips": true,
-        "follow-cursor": false
+        "follow-cursor": false,
+        "region-style": "classic"
     }),
     "region-colors": z.object({
         "audio": regionHue(TrackType.Audio),

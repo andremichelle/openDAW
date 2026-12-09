@@ -1,5 +1,7 @@
 import {NestedLabels} from "@/ui/PreferencePanel"
-import {FpsOptions, OverlappingRegionsBehaviourOptions, StudioSettings, WclapZoomOptions} from "@opendaw/studio-core"
+import {
+    FpsOptions, OverlappingRegionsBehaviourOptions, RegionStyleOptions, StudioSettings, WclapZoomOptions
+} from "@opendaw/studio-core"
 import {EngineSettings} from "@opendaw/studio-adapters"
 import {ColorSchemes} from "@opendaw/studio-enums"
 import {ColorMenu} from "@/ui/timeline/ColorMenu"
@@ -28,7 +30,8 @@ export namespace PreferencesPageLabels {
                 "key": "Show key track",
                 "chords": "Show chords track",
                 "clips": "Show clips",
-                "follow-cursor": "Follow cursor"
+                "follow-cursor": "Follow cursor",
+                "region-style": "Region style"
             }
         },
         "region-colors": {
@@ -114,6 +117,9 @@ export namespace PreferencesPageLabels {
         },
         "time-display": {
             fps: FpsOptions.map(value => ({value, label: `${value}`}))
+        },
+        "timeline": {
+            "region-style": RegionStyleOptions.map(value => ({value, label: value === "classic" ? "Classic" : "Modern"}))
         },
         "editing": {
             "overlapping-regions-behaviour": OverlappingRegionsBehaviourOptions.map(value => ({

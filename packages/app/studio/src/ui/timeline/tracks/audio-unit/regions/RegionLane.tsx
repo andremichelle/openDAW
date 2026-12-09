@@ -4,7 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {RegionRenderer} from "@/ui/timeline/tracks/audio-unit/regions/RegionRenderer.ts"
 import {AudioRegionBoxAdapter, TrackBoxAdapter} from "@opendaw/studio-adapters"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
-import {CanvasPainter, TimelineRange} from "@opendaw/studio-core"
+import {CanvasPainter, StudioPreferences, TimelineRange} from "@opendaw/studio-core"
 import {RegionLaneClassName} from "@/ui/timeline/tracks/audio-unit/TrackStyles.ts"
 
 const className = RegionLaneClassName
@@ -52,6 +52,7 @@ export const RegionLane = ({lifecycle, trackManager, range, adapter}: Construct)
         range.subscribe(requestUpdate),
         adapter.regions.subscribeChanges(requestUpdate),
         adapter.enabled.subscribe(requestUpdate),
+        StudioPreferences.subscribe(requestUpdate, "timeline", "region-style"),
         trackManager.service.project.timelineBoxAdapter.signatureTrack.subscribe(requestUpdate),
         trackFocus.track.catchupAndSubscribe(owner =>
             element.classList.toggle("focused", owner.contains(adapter))),

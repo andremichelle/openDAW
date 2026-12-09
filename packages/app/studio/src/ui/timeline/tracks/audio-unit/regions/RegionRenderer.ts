@@ -8,6 +8,7 @@ import {
     RegionBound,
     RegionModifyStrategies,
     RegionModifyStrategy,
+    StudioPreferences,
     TimeGrid,
     TimelineRange,
     ValueStreamRenderer
@@ -43,6 +44,9 @@ export namespace RegionRenderer {
         const fontSize = RegionLabel.fontSize() * dpr
         const labelHeight = cssLabelHeight * dpr
         const bound: RegionBound = {top: cssLabelHeight + 1, bottom: canvas.clientHeight}
+        const style = StudioPreferences.settings.timeline["region-style"]
+        // the modern label ends one pixel above the content, the tools above and below the edge stay apart
+        const labelFill = style === "modern" ? labelHeight - dpr : labelHeight
 
         context.clearRect(0, 0, width, height)
         context.textBaseline = "middle"
@@ -82,11 +86,13 @@ export namespace RegionRenderer {
                 const x0Int = x1Int - x0Raw < 2 * dpr ? x0Raw : x0Raw + dpr
                 const xnInt = x1Int - x0Int
                 const selected = region.isSelected && !filterSelected
-                const {labelColor, labelBackground, contentColor, contentBackground, loopStrokeColor, handleColor} =
-                    RegionPaintBucket.create(region, selected, trackDisabled)
+                const {
+                    labelColor, labelBackground, contentColor, contentBackground, loopStrokeColor, handleColor, fadeColor,
+                    outlineColor
+                } = RegionPaintBucket.create(region, selected, trackDisabled, style)
                 context.clearRect(x0Int, 0, xnInt, height)
                 context.fillStyle = labelBackground
-                context.fillRect(x0Int, 0, xnInt, labelHeight)
+                context.fillRect(x0Int, 0, xnInt, labelFill)
                 context.fillStyle = contentBackground
                 context.fillRect(x0Int, labelHeight, xnInt, height - labelHeight)
                 const maxTextWidth = xnInt - 3 * dpr // subtract text-padding
@@ -134,7 +140,7 @@ export namespace RegionRenderer {
                                 contentLoops.forEach(pass => AudioRenderer.render(context, range, file, tempoMap,
                                     region.observableOptPlayMode, region.waveformOffset.getValue(),
                                     region.gain.getValue(), bound, contentColor, pass, true, audioRenderStrategy))
-                                AudioFadingRenderer.render(context, range, region.fading, bound, position, complete, labelBackground)
+                                AudioFadingRenderer.render(context, range, region.fading, bound, position, complete, fadeColor)
                             }),
                         visitValueRegionBoxAdapter: (region: ValueRegionBoxAdapter): void => {
                             const top = bound.top * dpr
@@ -161,10 +167,12 @@ export namespace RegionRenderer {
                     context.restore()
                 }
                 if (selected) {
-                    context.fillStyle = labelBackground
-                    context.fillRect(x0Int, labelHeight, dpr, height - labelHeight)
-                    context.fillRect(x1Int - dpr, labelHeight, dpr, height - labelHeight)
+                    const top = style === "modern" ? 0 : labelHeight
+                    context.fillStyle = outlineColor
+                    context.fillRect(x0Int, top, dpr, height - top)
+                    context.fillRect(x1Int - dpr, top, dpr, height - top)
                     context.fillRect(x0Int, height - dpr, xnInt, dpr)
+                    if (style === "modern") {context.fillRect(x0Int, 0, xnInt, dpr)}
                 }
             }
         }
