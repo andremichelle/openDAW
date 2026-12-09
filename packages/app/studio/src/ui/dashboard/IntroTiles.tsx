@@ -4,7 +4,7 @@ import {createElement, RouteLocation} from "@opendaw/lib-jsx"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon"
 import {openManual} from "@/ui/manuals"
-import {isManualsPath} from "@opendaw/studio-markdown"
+import {isManualsPath} from "@opendaw/studio-markdown/links"
 const className = Html.adoptStyleSheet(css, "IntroTiles")
 
 type Target = { type: "route", path: string } | { type: "external", href: string }

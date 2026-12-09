@@ -45,6 +45,8 @@ export default defineConfig(({command}) => {
                     main: resolve(__dirname, "index.html"),
                     "overlay-preview": resolve(__dirname, "overlay-preview.html")
                 },
+                // studio-core re-exports live rooms and DAWproject for the SDK, their modules run nothing at load
+                treeshake: {moduleSideEffects: (id: string) => !/studio\/core\/dist\/(ysync|dawproject)\//.test(id)},
                 output: {
                     format: "es",
                     entryFileNames: `[name].${uuid}.js`,

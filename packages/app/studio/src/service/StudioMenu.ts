@@ -8,7 +8,7 @@ import {StudioService} from "@/service/StudioService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {VideoRenderer} from "@/video/VideoRenderer"
 import {createDebugMenu} from "@/service/DebugMenu"
-import {connectRoom} from "@/service/StudioLiveRoomConnect"
+import {LiveRooms} from "@/service/LiveRooms"
 import {AgentConnectDialog} from "@/script/AgentConnectDialog"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
 import {NextcloudDialogs} from "@/project/NextcloudDialogs"
@@ -111,7 +111,7 @@ export const populateStudioMenu = (service: StudioService) => {
                         label: "Join Live Room...",
                         icon: IconSymbol.Connected,
                         separatorBefore: true
-                    }).setTriggerProcedure(() => connectRoom(service)),
+                    }).setTriggerProcedure(() => LiveRooms.connect(service)),
                     service.agentConnection.state.getValue() === "off"
                         ? MenuItem.default({label: "Connect Agent...", icon: IconSymbol.Robot})
                             .setTriggerProcedure(() => AgentConnectDialog.show(service.agentConnection))

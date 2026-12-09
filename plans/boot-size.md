@@ -36,8 +36,11 @@ an opened project need, with nothing changed in sound or behaviour.
 
 ## Phases
 
-1. **Measure in the repo.** A script that builds the studio and prints the table above per release (sourcemap per
-   package, engine per crate from `engine.symbols`), so every phase shows its effect. Record the numbers here.
+1. ~~**Measure in the repo.** A script that builds the studio and prints the table above per release (sourcemap per
+   package, engine per crate from `engine.symbols`), so every phase shows its effect. Record the numbers here.~~
+   `npm run boot-size` (`-- --build` builds the studio first) prints the files at boot (the entry with its static
+   imports, the fonts `FontLoader` loads, `engine.wasm` and `catalogue.json`), transferred as `public/.htaccess` sends
+   them, `main.js` by package from its sourcemap and `engine.wasm` by crate from `engine.symbols`. Baseline below.
 2. **Lazy features in `main.js`.** Each moves into its own chunk, loaded on first use, like `ExternalLib.JSZip`:
    1. the plugin frame runtime, fetched as a file when the first plugin editor opens (the dashboard no longer loads it);
    2. `jszip` in `p2p/AssetZip.ts`;
@@ -62,3 +65,55 @@ an opened project need, with nothing changed in sound or behaviour.
 1. The dashboard and an opened demo project transfer less, with the numbers from phase 1 before and after each phase.
 2. Every lazy feature works on first use, also with an older release still open after a deploy.
 3. Engine output is bit-identical, render CPU time is not higher.
+
+## Baseline (`npm run boot-size`, next-release 677872c96, 2026-12-09)
+
+| File | Transferred KB | Unpacked KB |
+|---|---|---|
+| `main.js` | 915.5 | 4278.5 |
+| `engine.wasm` | 340.1 | 1553.9 |
+| `fonts/OpenSans-Regular.ttf` | 127.8 | 127.8 |
+| `plugins/catalogue.json` | 22.5 | 267.9 |
+| `fonts/rubik-400.woff2` | 18.5 | 18.5 |
+| `fonts/rubik-300.woff2` | 17.1 | 17.1 |
+| `VideoOverlay.js` | 9.9 | 29.0 |
+| `main.css` | 0.9 | 2.8 |
+| **sum** | **1452.3** | **6295.5** |
+
+1. `VideoOverlay.js` is the chunk of `lib-std`, `lib-dom` and `lib-jsx` that `main.js` shares with
+   `overlay-preview.html`. Rollup names it after one of its modules, it is needed at boot.
+2. The server sends a `.br` file only for js, css, html, json, svg, xml and wasm. `OpenSans-Regular.ttf` goes out
+   uncompressed.
+
+`main.js` by package, the largest (minified KB): `studio/core` 484.1, `studio/adapters` 404.8, `zod` 349.9, the timeline
+348.5, `studio/plugin-frame` 280.0, the pages 189.9, the device editors 189.2, `studio/boxes` 165.1, `studio/icons`
+123.0, `jszip` 95.9, `studio/scripting` 88.9, `markdown-it` 71.1, `yjs` 58.9.
+
+`engine.wasm` by crate (code KB, 1513.2 in all): `engine` 671.1, `core` 316.5, `alloc` 250.8, unmangled exports and
+`memcpy` 122.4, `engine_env` 42.7, `boxgraph` 40.8, `signalsmith` 26.7, `bindings` 19.2, `libm` 11.9. The largest
+function is `reconcile_units` with 116.9.
+
+## Phase 2 (checked in the browser, deployed to DEV)
+
+`main.js` 762.8 KB transferred (was 915.5), 3581.5 KB unpacked (was 4278.5). Boot 1299.5 KB (was 1452.3).
+
+| Feature | Chunk | How |
+|---|---|---|
+| plugin frame runtime | `frame-runtime.js`, 76 KB transferred | `PluginFrames` imports the source with the first editor, the frame enters the page with its srcdoc |
+| `jszip` | its own chunk | `AssetZip` imports it in each function, they were async already |
+| `markdown-it` | its own chunk | `MarkdownLoader` for the note pad, changelog and manifesto, `isManualsPath` from `@opendaw/studio-markdown/links` |
+| live rooms, `yjs` | `StudioLiveRoomConnect.js`, 36 KB | `LiveRooms.connect` from the menu, the dashboard, the spotlight and `/join` |
+| DAWproject | `DawProjects.js`, 21 KB | `StudioService` imports it in its import and export |
+
+`studio-core` re-exports `ysync` and `dawproject` for the SDK, so Rollup kept their modules. The studio's
+`vite.config.ts` marks these modules as free of side effects at load (they only declare namespaces), Rollup then
+keeps them where they are used. Every SDK export stays.
+
+Check in the browser, from a cold start and after a deploy with an older release open: a plugin editor, a peer
+sample transfer in a live room, the note pad, the changelog, the manifesto, a live room from each entry, DAWproject
+import and export.
+
+Checked on the preview build, 2026-12-09: nothing of the above loads at boot. A plugin editor loads
+`frame-runtime.js` with the first editor and works, the note pad, changelog and manifesto render Markdown, a DAWproject
+export loads `DawProjects.js` and `jszip` and saves a zip, `StudioLiveRoomConnect.js` loads. Open on DEV: a live room
+from each entry and a peer sample transfer.
