@@ -473,8 +473,9 @@ export namespace DeviceDialog {
                 <div className="filter-bar">
                     <div className="toggles">
                         {toggle(filter.showStock, "Show what comes from the openDAW cloud", IconSymbol.CloudFolder)}
-                        {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
+                        {/* the sample browser's order: cloud, community, this device */}
                         {communityToggle}
+                        {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
                         <div className="separator"/>
                         {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
                         {toggle(filter.showScripts, "Show community scripts", IconSymbol.Code)}
