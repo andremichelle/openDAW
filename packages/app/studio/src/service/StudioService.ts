@@ -590,7 +590,14 @@ export class StudioService implements ProjectEnv {
                         this.engine.releaseWorklet()
                         Dialogs.show({
                             headline: "Audio-Engine Error",
-                            content: "This machine cannot run the audio engine.",
+                            content: "This machine cannot run the audio engine. Please file an issue on GitHub or report it on Discord.",
+                            buttons: [{
+                                text: "GitHub",
+                                onClick: () => window.open("https://github.com/andremichelle/openDAW/issues/new?template=bug_report.yml", "github")
+                            }, {
+                                text: "Discord",
+                                onClick: () => window.open("https://discord.opendaw.studio/", "discord")
+                            }],
                             excludeOk: true,
                             cancelable: false
                         }).catch(EmptyExec)
