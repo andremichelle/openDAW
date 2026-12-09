@@ -5,6 +5,7 @@ import {Html} from "@opendaw/lib-dom"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
 import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {StudioService} from "@/service/StudioService.ts"
 import {SampleView} from "@/ui/browse/SampleView"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
@@ -69,8 +70,9 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
             items: []
         }),
         fetchLocal: async () => {
-            const [openDAW, community, local] = await Promise.all([
-                OpenSampleAPI.get().all(), CommunitySampleAPI.get().all(), SampleStorage.get().list()])
+            const [openDAW, community, local] = await Promise.all([OpenSampleAPI.get().all(),
+                CommunityConnection.current.nonEmpty() ? CommunitySampleAPI.get().all() : Arrays.empty<Sample>(),
+                SampleStorage.get().list()])
             return Arrays.subtract(local, [...openDAW, ...community], ({uuid: a}, {uuid: b}) => a === b)
         },
         fetchLocalTree: () => LocalTree.load(SampleStorage.get().structure, (sample: Sample) => sample.uuid),

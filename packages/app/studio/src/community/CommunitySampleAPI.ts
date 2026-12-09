@@ -17,13 +17,22 @@ export class CommunitySampleAPI implements SampleAPI {
     static get(): CommunitySampleAPI {return new CommunitySampleAPI()}
 
     readonly #memoized: () => Promise<SampleIndex>
+    readonly #known: Set<string>
 
     private constructor() {
+        this.#known = new Set()
         this.#memoized = Promises.memoizeAsync(() => network
             .limitFetch(CommunitySampleAPI.IndexFile, {signal: AbortSignal.timeout(CommunitySampleAPI.Timeout.millis())})
             .then(response => response.ok ? response.json() : panic(`${response.status} ${response.statusText}`))
-            .then(json => SampleIndex.schema.parse(json)), TimeSpan.minutes(1))
+            .then(json => {
+                const index = SampleIndex.schema.parse(json)
+                this.#known.clear()
+                SampleIndex.flatten(index, "community").forEach(({uuid}) => this.#known.add(uuid))
+                return index
+            }), TimeSpan.minutes(1))
     }
+
+    isKnown(uuid: string): boolean {return this.#known.has(uuid)}
 
     async tree(): Promise<SampleIndex> {return this.#memoized()}
 
