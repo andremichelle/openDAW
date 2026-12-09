@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-boxes",
-  "version": "0.0.126",
+  "version": "0.0.127",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -22,13 +22,13 @@
     "test": "echo \"No tests to run\""
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.107",
-    "@opendaw/lib-std": "^0.0.90",
-    "@opendaw/studio-enums": "^0.1.16"
+    "@opendaw/lib-box": "^0.0.108",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/studio-enums": "^0.1.17"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-forge-boxes": "^0.3.1",
+    "@opendaw/studio-forge-boxes": "^0.3.2",
     "@opendaw/typescript-config": "^0.0.32"
   },
   "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff"

@@ -1,7 +1,7 @@
 {
   "name": "@opendaw/manual",
   "private": true,
-  "version": "0.1.2",
+  "version": "0.1.3",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "scripts": {
@@ -12,14 +12,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dom": "^0.0.97",
-    "@opendaw/lib-jsx": "^0.0.99",
-    "@opendaw/lib-runtime": "^0.0.91",
-    "@opendaw/lib-std": "^0.0.90",
-    "@opendaw/studio-enums": "^0.1.16",
-    "@opendaw/studio-icons": "^0.0.15",
-    "@opendaw/studio-markdown": "^0.0.15",
-    "@opendaw/studio-scrollbars": "^0.0.10"
+    "@opendaw/lib-dom": "^0.0.98",
+    "@opendaw/lib-jsx": "^0.0.100",
+    "@opendaw/lib-runtime": "^0.0.92",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/studio-enums": "^0.1.17",
+    "@opendaw/studio-icons": "^0.0.16",
+    "@opendaw/studio-markdown": "^0.0.16",
+    "@opendaw/studio-scrollbars": "^0.0.11"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
