@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {Sample} from "@opendaw/studio-adapters"
 
 // The folder tree published to assets.opendaw.studio/samples/index.json. It is the only source of structure:

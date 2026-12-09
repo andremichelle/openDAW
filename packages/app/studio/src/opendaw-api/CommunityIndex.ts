@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {Option, UUID} from "@opendaw/lib-std"
 import type {InstrumentFactories} from "@opendaw/studio-adapters"
 import type {EffectFactories, PresetMeta} from "@opendaw/studio-core"

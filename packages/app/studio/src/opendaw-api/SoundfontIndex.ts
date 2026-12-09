@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {Soundfont} from "@opendaw/studio-adapters"
 
 // The folder tree published to assets.opendaw.studio/soundfonts/index.json. Same contract as SampleIndex:
