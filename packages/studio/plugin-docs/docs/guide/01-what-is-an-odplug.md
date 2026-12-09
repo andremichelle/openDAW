@@ -9,6 +9,40 @@ order: 1
 An odPlug is one device for openDAW: an instrument, an audio effect or a MIDI effect. Containers like the FX Bundler,
 the composites or Playfield are part of openDAW itself and are no plugins.
 
+## Why odPlug exists
+
+openDAW started in 2025 with an audio engine written in TypeScript. In 2026 the engine moved to Rust, compiled to
+WebAssembly, and every stock device became a module of its own: a Rust crate with a `plugin.json`, a `schema.json`
+and an editor, loaded into the engine at runtime. Reverb, Delay, the Sampler and every other stock device are built
+this way. odPlug is that format, opened to everyone. A plugin you write is built, loaded and drawn exactly like the
+devices that ship with openDAW.
+
+This is what makes an odPlug feel native:
+
+1. **One engine, one memory.** The DSP module is linked into the audio engine and shares its memory. openDAW calls it
+   directly, with no bridge, no copies of the audio and no extra latency. It renders in the same pass as the stock
+   devices, in real time and when a project is exported.
+2. **The project owns the state.** Every value of the device is a field of a box in the project. Saving, loading,
+   undo, copy and paste and presets work without a line of plugin code, and a project opens with every
+   later version of the plugin.
+3. **Every parameter is a first class parameter.** Automation, modulation, MIDI learn and FX Bundler macros reach every
+   parameter, sample accurate, and the plugin only receives the result.
+4. **The device panel.** The editor sits in the device chain like a stock device, with the same knobs, switches and
+   displays from the same factory, the same header, menu and meters. A plugin without an editor still gets controls.
+   A bigger window can open from the device when the panel is too small.
+5. **openDAW's musical context.** The DSP reads the tempo, the position in pulses, the loop, the bar and the key and
+   chord from the harmony tracks. It can listen to a sidechain, play samples and soundfonts from the user's library,
+   and hand heavy work to workers off the audio thread.
+6. **Scripts and AI agents.** Every field is reachable from openDAW's scripting by its name, and these docs come as
+   [llms.txt](/llms.txt) so an AI agent can build a plugin from a description.
+7. **Safe to share.** A plugin installed from a file runs its editor and its scripts sandboxed, with no access to
+   the internet or to other projects. The DSP is WebAssembly, so it runs on every system openDAW runs on, with
+   nothing to install.
+
+openDAW also hosts WebCLAP plugins, a format meant to run in many hosts. Choose WebCLAP when one plugin should run
+everywhere. Choose odPlug when it should be part of openDAW: stored in the project, drawn in the device panel and
+connected to everything above.
+
 ## The parts
 
 | Part | File | Written in | Required |
