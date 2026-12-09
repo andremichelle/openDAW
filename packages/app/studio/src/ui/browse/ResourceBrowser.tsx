@@ -359,7 +359,7 @@ export const ResourceBrowser = <T, >({
                     },
                     ...(isDefined(config.fetchCommunity) ? [{
                         value: AssetLocation.Community,
-                        element: <Icon symbol={IconSymbol.Share}/>,
+                        element: <Icon symbol={IconSymbol.CommunityFolder}/>,
                         tooltip: `${config.name.charAt(0).toUpperCase()}${config.name.slice(1)} shared on the openDAW community`
                     }] : []),
                     {
