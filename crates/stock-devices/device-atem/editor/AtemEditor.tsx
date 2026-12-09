@@ -1,5 +1,4 @@
 import css from "./AtemEditor.sass?inline"
-import headerCss from "./AtemHeaderButton.sass?inline"
 import {Arrays, int, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
@@ -10,7 +9,6 @@ import {AtemNames} from "./AtemNames"
 import {BoreDisplay} from "./BoreDisplay"
 
 const className = Html.adoptStyleSheet(css, "AtemEditor")
-const headerClassName = Html.adoptStyleSheet(headerCss, "AtemHeaderButton")
 
 type Cell = { u: int, v: int }
 
@@ -53,7 +51,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const boreMenu: HTMLElement = ui.parameter(factory.valueMenu(boreText, boreEntries,
         update => Terminable.many(mouthpiece.subscribe(update), bore.subscribe(update))), bore, {change: false})
     const stiffnessTitle: HTMLElement = <h3/>
-    const stiffnessControl = dragControl("stiffness", {u: 1, v: 0}, stiffnessTitle)
+    const stiffnessControl = dragControl("stiffness", {u: 0, v: 0}, stiffnessTitle)
     const boreControl = explained("bore", <div className={`control ${place({u: 0, v: 0})}`}><h3>{bore.name}</h3>{boreMenu}</div>)
     const taperControl = dragControl("position", {u: 1, v: 0})
     const partialControl = dragControl("harmonic", {u: 1, v: 2})
@@ -69,10 +67,6 @@ export default (context: PluginEditorContext): HTMLElement => {
     const formantControl = dragControl("formant", {u: 1, v: 6})
     const droneNoteControl = dragControl("droneNote", {u: 1, v: 4})
     const dronePipesControl = menuControl("droneInterval", 3, {u: 0, v: 6})
-    const voicingText: HTMLElement = <span className={headerClassName}/>
-    lifecycle.own(voicing.catchupAndSubscribe(owner => voicingText.textContent = owner.getPrintValue().value))
-    ui.header(ui.parameter(factory.button(voicingText, () => context.edit(() => voicing.setValue(1 - voicing.getValue())),
-        {framed: false, color: "orange", pointer: true, tooltip: "Mono with legato glide, or Poly"}), voicing, {change: false}))
     const refresh = () => {
         const kind = mouthpiece.getControlledValue()
         const lips = AtemNames.isLips(kind)
@@ -99,17 +93,17 @@ export default (context: PluginEditorContext): HTMLElement => {
         <div className={className}>
             <BoreDisplay context={context}/>
             <div className="labels">
-                {section("SOURCE", "blue", [1, 7], "first")}
-                {section("BLOW", "purple", [7, 9], "middle")}
-                {section("PLAY", "orange", [9, 11], "last")}
-                {menuControl("mouthpiece", AtemNames.Mouthpieces.length, {u: 0, v: 0})}
+                {section("SOURCE", "blue", [1, 5], "first")}
+                {section("BLOW", "purple", [5, 7], "middle")}
+                {section("PLAY", "orange", [7, 11], "last")}
                 {stiffnessControl}
-                {dragControl("breath", {u: 0, v: 2})}
-                {dragControl("overblow", {u: 1, v: 2})}
-                {dragControl("noise", {u: 0, v: 4})}
-                {dragControl("velocity", {u: 1, v: 4})}
-                {dragControl("attack", {u: 0, v: 6})}
-                {dragControl("release", {u: 1, v: 6})}
+                {dragControl("breath", {u: 1, v: 0})}
+                {dragControl("overblow", {u: 0, v: 2})}
+                {dragControl("noise", {u: 1, v: 2})}
+                {dragControl("attack", {u: 0, v: 4})}
+                {dragControl("release", {u: 1, v: 4})}
+                {dragControl("velocity", {u: 0, v: 6})}
+                {menuControl("voicing", 2, {u: 1, v: 6})}
                 {glideControl}
                 {dragControl("detune", {u: 1, v: 8})}
             </div>

@@ -1,7 +1,6 @@
 import {int} from "@opendaw/lib-std"
 import {AtemNames} from "./AtemNames"
 
-// what each control does, shown when hovering it
 export namespace AtemHelp {
     const Stiffness: ReadonlyArray<string> = [
         "Jet Length: how far the air jet travels to the edge. Short jets sound bright and jump up easily, long jets sound soft",
@@ -22,6 +21,7 @@ export namespace AtemHelp {
         velocity: "How much key velocity changes breath and accent",
         attack: "How fast the breath starts",
         release: "How fast the breath stops after the key is released",
+        voicing: "Mono plays one note at a time like a real player, a new note while one is held glides to it without a new attack. Poly plays up to six notes",
         glide: "Legato glide time in Mono, from one held note to the next",
         detune: "Gives every note its own small offset and a slow drift, the way a real player is never exactly in tune",
         bore: "The shape of the tube. Cylindrical is a clarinet or trumpet, Conical a saxophone, oboe or horn, Hybrid opens into a cone near the end, Flared widens all along. Jets choose Open or Stopped",

@@ -3,6 +3,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {AtemHelp} from "./AtemHelp"
 import {AtemNames} from "./AtemNames"
 
 const className = Html.adoptStyleSheet(css, "AtemBoreDisplay")
@@ -14,13 +15,18 @@ type Construct = {
     context: PluginEditorContext
 }
 
-// the tube: its bore, holes, bell and mouthpiece, lit by the live breath
 export const BoreDisplay = ({context}: Construct) => {
-    const {lifecycle, parameters, project, theme} = context
+    const {lifecycle, parameters, project, theme, ui} = context
     const factory = DefaultFactory.of(context)
     const [mouthpiece, bore, position, harmonic, holes, bell, breath, bugle, diameter] =
         ["mouthpiece", "bore", "position", "harmonic", "holes", "bell", "breath", "bugle", "diameter"].map(name => parameters.number(name))
-    const name: HTMLElement = <div className="name"/>
+    const name: HTMLElement = <span/>
+    const mouthpieceEntries = (): ReadonlyArray<PluginEditorContext.MenuEntry> => AtemNames.Mouthpieces.map((label, index) => ({
+        label, checked: index === mouthpiece.getValue(), action: () => context.edit(() => mouthpiece.setValue(index))
+    }))
+    const chooser: HTMLElement = ui.parameter(factory.menuButton(name, mouthpieceEntries,
+        {tinyTriangle: true, colored: false, pointer: true}), mouthpiece, {change: false})
+    lifecycle.own(ui.tooltip(chooser, () => AtemHelp.of("mouthpiece", mouthpiece.getControlledValue())))
     const footer: HTMLElement = <div className="footer"/>
     const live = {breath: 0.0, level: 0.0}
     const display = factory.canvas(({devicePixelRatio, context: graphics, width, height}) => {
@@ -157,7 +163,7 @@ export const BoreDisplay = ({context}: Construct) => {
     return (
         <div className={className}>
             <header>
-                {name}
+                <div className="name">{chooser}</div>
                 {display.element}
                 {footer}
             </header>

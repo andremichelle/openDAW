@@ -9,8 +9,8 @@ between.
 
 ## 0. Overview
 
-_Atem_ reads left to right: the **display** draws the instrument you are building, the **Source** column sets the
-mouthpiece and how hard it is blown, **Blow** and **Play** shape the notes, **Bore** builds the tube, **Vibrato**
+_Atem_ reads left to right: the **display** draws the instrument you are building and chooses its mouthpiece
+(click its name), the **Source** column sets how hard it is blown, **Blow** and **Play** shape the notes, **Bore** builds the tube, **Vibrato**
 gives the player's pitch life, **Phrase** and **Color** shape how each note is played, **Tune** sets the tuning
 system, **Drone** adds held drone pipes, **Out** sets width and level.
 
@@ -19,7 +19,7 @@ Example uses:
 - Flute, recorder or pan pipe lines with breathy attacks
 - Clarinet and saxophone solos, played mono with legato glides
 - Trumpet stabs and horn pads, played poly
-- Breath controller performances: map CC 2 or aftertouch to Breath
+- Breath controller performances: map CC 2 to Breath
 - World flutes and reeds: bansuri, shakuhachi, Turkish ney, duduk, bagpipe, in their own tunings
 - Instruments that do not exist: a conical lip-blown pipe, a reed on an almost closed tube
 
@@ -28,6 +28,9 @@ Example uses:
 ## 1. Source
 
 ### Mouthpiece
+
+Click the name above the display to choose the mouthpiece.
+
 
 - **Jet** blows air across an edge, like a flute or a recorder. A jet plays an open or a stopped tube, so Bore shows
   Open or Stopped and Taper is off. A stopped jet is a pan pipe.
@@ -50,8 +53,7 @@ needs more breath. **Stiffness** works the same on the double reed. **Tension** 
 ### Breath
 
 How hard the player blows. Below a threshold the instrument only whispers air, above it the tone speaks and gets
-louder and brighter. Automate Breath for swells, or map a breath controller (CC 2) or aftertouch to it with MIDI
-learn. Breath stays live while a note sounds.
+louder and brighter. Automate Breath for swells, or map a breath controller (CC 2) to it with MIDI learn. Breath stays live while a note sounds.
 
 ### Overblow
 
@@ -72,7 +74,7 @@ How much the key velocity changes the breath and the accent of the attack. At 0 
 ## 2. Blow and Play
 
 - **Attack** and **Release** set how fast the breath starts and stops.
-- **Mono** / **Poly** in the device header is the voicing. **Mono** plays one note at a time like a real wind player. A new note while one is held glides to
+- **Voicing** **Mono** plays one note at a time like a real wind player. A new note while one is held glides to
   it without a new attack, releasing a note falls back to the one still held. **Poly** plays up to six notes.
 - **Glide** is the legato glide time in Mono.
 - **Detune** gives every note its own small offset and a slow drift, up to about 18 cents, the way a real player is

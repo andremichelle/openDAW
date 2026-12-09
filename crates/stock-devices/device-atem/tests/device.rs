@@ -412,3 +412,43 @@ fn vibrato_type_moves_the_wobble_from_pitch_to_breath() {
     assert!(breath_pitch < jaw_pitch * 0.5, "breath {} jaw {}", breath_pitch, jaw_pitch);
     assert!(breath_level > jaw_level * 1.5, "breath level {} jaw level {}", breath_level, jaw_level);
 }
+
+fn level_across(state: &mut device::State, change: impl Fn(&mut device::State)) -> (f32, f32) {
+    let (left, right) = render(state, (0.6 * RATE) as usize);
+    let before = rms(tail(&mono(&left, &right), 0.02));
+    change(state);
+    let (left, right) = render(state, (0.005 * RATE) as usize);
+    (before, rms(&mono(&left, &right)))
+}
+
+#[test]
+fn back_to_back_mono_notes_keep_sounding() {
+    let mut state = state();
+    apply(&mut state, &PATCH);
+    set_int(&mut state, param::VOICING, 0);
+    note_on(&mut state, 1, 62, 0.8);
+    let (before, after) = level_across(&mut state, |state| {
+        note_off(state, 1);
+        note_on(state, 2, 64, 0.8);
+    });
+    assert!(before > 0.01, "before {}", before);
+    assert!(after > before * 0.5, "before {} after {}", before, after);
+}
+
+#[test]
+fn a_stolen_poly_voice_keeps_sounding() {
+    let mut state = state();
+    apply(&mut state, &PATCH);
+    for (index, key) in [60, 62, 64, 65, 67, 69].iter().enumerate() {
+        note_on(&mut state, index as u32 + 1, *key, 0.8);
+    }
+    let (left, right) = render(&mut state, (0.6 * RATE) as usize);
+    let before = mono(&left, &right);
+    note_on(&mut state, 7, 71, 0.8);
+    let (left, right) = render(&mut state, 128);
+    let after = mono(&left, &right);
+    let steepest = |signal: &[f32]| signal.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0f32, f32::max);
+    let inside = steepest(tail(&before, 0.05));
+    let across = steepest(&[&before[before.len() - 1..], &after[..]].concat());
+    assert!(across < inside * 2.0, "inside {} across {}", inside, across);
+}

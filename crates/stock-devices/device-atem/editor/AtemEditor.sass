@@ -87,7 +87,7 @@ component
       > .column-#{$column}
         grid-column: #{$column} / #{$column + 1}
 
-    @each $from, $to in (1, 7), (7, 9), (9, 11), (7, 11), (1, 5), (5, 9)
+    @each $from, $to in (1, 7), (7, 9), (9, 11), (7, 11), (1, 5), (5, 9), (5, 7)
       > section.rows-#{$from}-#{$to}
         grid-row: #{$from} / #{$to}
 

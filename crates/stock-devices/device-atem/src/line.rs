@@ -1,5 +1,3 @@
-//! A fixed-size delay line with a linearly interpolated read and in-place taps for the register vent.
-
 pub const LINE: usize = 4096;
 const MASK: usize = LINE - 1;
 

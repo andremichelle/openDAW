@@ -10,7 +10,7 @@ crates/stock-devices/device-atem with a heap-free Rust device crate, a plugin.js
 - Bore length and shape (cylindrical, conical), breath pressure and noise, vibrato, reed or lip stiffness,
   tone-hole and bell filtering, overblow.
 - Starting points for flute, clarinet, saxophone, trumpet and horn.
-- Breath from velocity, aftertouch and automation.
+- Breath from velocity, a breath controller and automation.
 - Vibrato settings, noise amount, detune.
 
 ## Model
@@ -32,13 +32,13 @@ crates/stock-devices/device-atem with a heap-free Rust device crate, a plugin.js
 
 ## Aftertouch
 
-The device ABI has no aftertouch, and Breath is a normal parameter, so aftertouch reaches it through MIDI learn.
-MIDI learn only accepted control changes; channel pressure now learns as controller 128 (`MidiData.ChannelPressureControlId`),
-shown as AT in the MIDI mapping panel. CC 2 (breath controller) already worked.
+The device ABI has no aftertouch, and Breath is a normal parameter, so aftertouch would reach it through MIDI learn.
+MIDI learn only accepts control changes; learning channel pressure is a separate pull request. CC 2 (breath
+controller) already works.
 
 ## Scripting
 
-Atem is a typed instrument in the scripting API (`project.addInstrumentUnit("Atem")`, every knob settable and
+Atem's script API is generated from its schema (`project.addInstrumentUnit("Atem")`, every knob settable and
 automatable), so agents can build and play wind parts.
 
 ## Presets
@@ -62,16 +62,16 @@ alto sax, growl tenor, Harmon trumpet, bugle, trembita, didgeridoo) go to openda
   dynamics and automation, release frees the voice, silence after reset, mono legato, poly chord, vibrato,
   detune, noise, holes and bell brightness, lip overblow steps a partial, the reed vent jumps a twelfth, random
   extreme settings stay bounded; every new mouthpiece in tune, tunings, shading, drones, scoop and fall, growl and
-  flutter, double tonguing, mutes, bugle, clicks, the velocity curve; every community preset in tune
+  flutter, double tonguing, mutes, bugle, clicks, the velocity curve, vibrato type, back to back mono notes and
+  a stolen poly voice without a click; every community preset in tune
   (`tests/catalog.rs`).
 - `param-mapping-parity.test.ts` drives every Atem parameter through the real wasm module.
-- `MIDILearning.test.ts`: aftertouch binds in map mode and drives a mapping.
-- `Devices.test.ts` (scripting): an Atem is created, its knobs set and read back, Breath takes a value track.
+- `PluginApi.test.ts` (scripting): an Atem is created, its knobs set and read back, Breath takes a value track.
 - Manual check in the studio: add Atem, play each starting point, turn every knob while a note sounds.
 
 ## AI-assisted process
 
 Claude (Opus) designed the model from the STK clarinet, flute and brass algorithms and Saxofony's conical bore,
 wrote the crate, tuned it against native tests (YIN pitch, RMS, spectral centroid), and wired the schema,
-editor, manual and MIDI learn change following the Guitar device. The human contributor set the scope and the
+editor and manual following the Guitar device. The human contributor set the scope and the
 architecture and reviews every line before submitting.

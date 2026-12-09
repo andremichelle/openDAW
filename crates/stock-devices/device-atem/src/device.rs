@@ -1,5 +1,3 @@
-//! The Atem device: parameter binding, the voice pool (mono with legato glide, or poly) and the output stage.
-
 use abi::{float_value, int_value, Block, EventRecord, Instrument, ParamValue, EVENT_CHOKE, EVENT_NOTE_ON};
 use dsp::midi_to_hz_base;
 use dsp::simple_limiter::SimpleLimiter;

@@ -1,5 +1,3 @@
-//! One blown voice: a jet, reed, lip, free reed or vessel mouthpiece on a two-rail bore waveguide with tone holes and a bell.
-
 use libm::{cosf, expf, fabsf, powf, sinf};
 
 use crate::device::Settings;
@@ -185,6 +183,10 @@ impl Voice {
     pub fn frequency(&self) -> f32 {self.target}
 
     pub fn start(&mut self, key: u32, frequency: f32, velocity: f32, pan: f32, started: u64, settings: &Settings) {
+        if self.active {
+            self.retongue(key, frequency, velocity, pan, started, settings);
+            return;
+        }
         self.down.clear();
         self.up.clear();
         self.top.clear();
@@ -234,6 +236,27 @@ impl Voice {
         self.formant = (0.0, 0.0);
     }
 
+    fn retongue(&mut self, key: u32, frequency: f32, velocity: f32, pan: f32, started: u64, settings: &Settings) {
+        self.key = key;
+        self.gate = true;
+        self.started = started;
+        self.frequency = frequency;
+        self.target = frequency;
+        self.velocity = velocity;
+        self.breath_live = settings.breath;
+        self.accent = settings.velocity * velocity;
+        self.vib_ramp = 0.0;
+        self.age = 0.0;
+        self.detune = self.noise() * settings.detune * 18.0;
+        self.pan = pan;
+        self.silent = 0;
+        self.scoop = -200.0 * settings.scoop;
+        self.fall = 0.0;
+        self.tongue = 0;
+        self.click = 1.0;
+        self.thump = 1.0;
+    }
+
     pub fn glide_to(&mut self, key: u32, frequency: f32, velocity: f32) {
         self.key = key;
         self.target = frequency;
@@ -252,7 +275,6 @@ impl Voice {
         self.gate = false;
     }
 
-    /// Renders additively, returns false once the voice has gone silent.
     pub fn render(&mut self, left: &mut [f32], right: &mut [f32], settings: &Settings) -> bool {
         if !self.active {
             return false;

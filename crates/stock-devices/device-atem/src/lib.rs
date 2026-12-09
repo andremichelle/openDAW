@@ -1,5 +1,3 @@
-//! Atem, a blown physical model: a jet, reed or lip mouthpiece on a cylindrical or conical waveguide bore, heap-free.
-
 #![cfg_attr(target_family = "wasm", no_std)]
 
 pub mod device;
