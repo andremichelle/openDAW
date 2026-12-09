@@ -31,17 +31,20 @@ This is what makes an odPlug feel native:
    displays from the same factory, the same header, menu and meters. A plugin without an editor still gets controls.
    A bigger window can open from the device when the panel is too small.
 5. **openDAW's musical context.** The DSP reads the tempo, the position in pulses, the loop, the bar and the key and
-   chord from the harmony tracks. It can listen to a sidechain, play samples and soundfonts from the user's library,
-   and hand heavy work to workers off the audio thread.
+   chord from the harmony tracks. It follows any groove of the project, so its timing swings with the rest of the
+   song, and the groove is chosen in its editor like in the stock devices. It can listen to a sidechain, play samples
+   and soundfonts from the user's library, and hand heavy work to workers off the audio thread.
 6. **Scripts and AI agents.** Every field is reachable from openDAW's scripting by its name, and these docs come as
    [llms.txt](/llms.txt) so an AI agent can build a plugin from a description.
 7. **Safe to share.** A plugin installed from a file runs its editor and its scripts sandboxed, with no access to
    the internet or to other projects. The DSP is WebAssembly, so it runs on every system openDAW runs on, with
    nothing to install.
 
-openDAW also hosts WebCLAP plugins, a format meant to run in many hosts. Choose WebCLAP when one plugin should run
-everywhere. Choose odPlug when it should be part of openDAW: stored in the project, drawn in the device panel and
-connected to everything above.
+openDAW also hosts WebCLAP plugins, a format meant to run in many hosts. A WebCLAP runs in a WebAssembly instance of
+its own, so its audio is copied in and out of its memory every block. CLAP knows nothing of the project key, the
+chord track or grooves, so a WebCLAP cannot follow them. It keeps its state as one block of data of its own, which
+scripts cannot read by name. Choose WebCLAP when one plugin should run everywhere. Choose odPlug when it should be
+part of openDAW: stored in the project, drawn in the device panel and connected to everything above.
 
 ## The parts
 
