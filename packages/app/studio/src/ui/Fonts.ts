@@ -12,11 +12,5 @@ export const Fonts = {
         "font-weight": 400,
         "font-style": "normal",
         "src": "/fonts/rubik-400.woff2"
-    },
-    OpenSans: <FontFaceProperties>{
-        "font-family": "Open Sans",
-        "font-weight": "normal",
-        "font-style": "normal",
-        "src": "/fonts/OpenSans-Regular.ttf"
     }
 }
