@@ -28,7 +28,7 @@ jobs:
           CI: true
           OPENDAW_ALLOW_UNOPTIMISED: 1
         run: |
-          npx turbo run build --filter=@opendaw/manual --filter=@opendaw/studio-scripting --filter=@opendaw/stock-plugins
+          npx turbo run build --filter=@opendaw/manual --filter=@opendaw/studio-scripting --filter=@opendaw/plugin-docs
 
       - name: 🚚 Run deploy script
         env:

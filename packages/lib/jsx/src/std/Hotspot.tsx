@@ -6,6 +6,7 @@ import {Inject} from "../inject"
 export type HotspotUpdater = { update: Exec }
 export type HotSpotProps = { render: Provider<JsxValue>, ref: Inject.Ref<HotspotUpdater> }
 
+/** @deprecated Keep the container as a const and call replaceChildren on it. */
 export const Hotspot = ({render, ref}: HotSpotProps) => {
     const contents: DomElement = <div style={{display: "contents"}}/>
     replaceChildren(contents, render())

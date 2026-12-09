@@ -1,39 +1,40 @@
-//! The device boundary shim — the ONE place that holds `unsafe` in the device path. It turns the
-//! host-assigned shared-memory descriptor (raw byte offsets) into safe Rust slices and typed state,
-//! so device DSP code is written entirely in safe Rust.
+//! The host API of an openDAW plugin's DSP. A plugin module links against this crate to talk to the
+//! audio engine: it binds parameters and fields, reads events, samples, soundfonts and tables, sends
+//! values to its editor and submits jobs to workers. It holds the module's only `unsafe` code, so the
+//! plugin's own DSP is written in safe Rust.
 //!
-//! Canonical descriptor (u32 words); every offset is a byte address into the shared linear memory:
-//!   [0]  frames
-//!   [1]  in_count       [2]  in_offsets_ptr   (-> u32[in_count],  each -> f32[frames])
-//!   [3]  out_count      [4]  out_offsets_ptr  (-> u32[out_count], each -> f32[frames])
-//!   [5]  param_count    [6]  params_ptr       (-> f32[param_count])
-//!   [7]  state_ptr      (-> device instance state)
-//!   [8]  in_event_cap   [9]  in_events_ptr    (-> EventRecord[in_event_cap]; a device-owned SCRATCH the
-//!                                              device's `host_pull_events` pull WRITES into, NOT pre-filled)
-//!   [10] out_event_cap  [11] out_events_ptr   (-> EventRecord[out_event_cap]; a MIDI-fx pull RESPONSE
-//!                                              buffer, event-output devices only; 0 for instruments/effects)
-//!   [12] block_count    [13] blocks_ptr       (-> Block[block_count]; the quantum's ProcessInfo)
-//!   [14] sample_rate (f32 bits)               (the engine's render sample rate; passed in, never a global)
+//! Most plugins implement [`AudioEffect`], [`Instrument`] or [`MidiEffect`] and export them with
+//! [`render_effect`], [`render_instrument`] or [`render_midi_effect`]. The guide at
+//! <https://dev.opendaw.studio/docs/plugins/> explains every part with examples.
 //!
-//! An effect's audio inputs are NOT in the descriptor: they are resolved by PORT id through the
-//! `host_resolve_input` import (Route B/C), the through-signal at `MAIN_INPUT` and each `bind_sidechain`
-//! port at `2, 3, ...`, exactly as a sampler resolves a sample handle.
+//! A plugin that writes its own `process` export reads the descriptor the engine passes. It is a list of
+//! `u32` words, every pointer a byte address in the module's memory:
 //!
-//! The engine no longer PUSHES a resolved event array. A device PULLS its own input event stream for a
-//! pulse range through the `host_pull_events` host import (bound to the engine's export by the loader),
-//! into its `[8]/[9]` scratch, and times its own sub-blocks over the `[12]/[13]` blocks.
+//! ```text
+//! [0]  frames
+//! [1]  in_count       [2]  in_offsets_ptr   u32[in_count], each pointing to f32[frames]
+//! [3]  out_count      [4]  out_offsets_ptr  u32[out_count], each pointing to f32[frames]
+//! [5]  param_count    [6]  params_ptr       f32[param_count]
+//! [7]  state_ptr                            the device's state
+//! [8]  in_event_cap   [9]  in_events_ptr    EventRecord[in_event_cap], filled by pull_events
+//! [10] out_event_cap  [11] out_events_ptr   EventRecord[out_event_cap], MIDI effects only, else 0
+//! [12] block_count    [13] blocks_ptr       Block[block_count]
+//! [14] sample_rate                          f32 bits
+//! ```
+//!
+//! An effect's audio inputs are not in the descriptor. It resolves them by port with [`resolve_input`],
+//! the main signal at [`MAIN_INPUT`] and each [`bind_sidechain`] port after it. Note events are not
+//! pushed either: a device pulls its input events for a pulse range into the `[8]`/`[9]` buffer and
+//! splits its work over the `[12]`/`[13]` blocks.
 
 #![cfg_attr(not(test), no_std)]
 
 use core::ptr::NonNull;
 use core::slice;
 
-/// One timed note event. CLAP-shaped: a flat, `#[repr(C)]` record read straight from shared memory (no
-/// heap). `kind` is `EVENT_NOTE_ON` / `EVENT_NOTE_OFF`. It carries TWO time fields: `position` is the
-/// pulse position, the currency the MIDI-fx pull chain works in (a groove device warps it, the host
-/// resolves the chain in pulses); `offset` is the sample offset within `[0, frames)`, which the CONSUMER
-/// (an instrument's `render_instrument`) fills from `position` for its DSP. MIDI fx read/write `position`
-/// and leave `offset` to the consumer. `position` first so the `f64` is 8-aligned with no padding.
+/// One note event. `kind` is one of the `EVENT_*` constants. `position` is the event's time in pulses, the
+/// time MIDI effects read and write. `offset` is its sample offset in the current block, filled in before an
+/// instrument's `handle_event` sees it. MIDI effects leave `offset` alone.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EventRecord {
@@ -53,30 +54,22 @@ pub struct EventRecord {
 
 pub const EVENT_NOTE_ON: u32 = 0;
 pub const EVENT_NOTE_OFF: u32 = 1;
-/// A parameter-automation update (Route D): clock-driven, merged into the pulled stream. `pitch` carries
-/// the parameter index, `velocity` the new value. At an equal position the device-SDK applies it between
-/// note-off and note-on (see the engine's event ordering), so a note starting there sees the new value.
+/// A parameter change inside the event stream: `pitch` holds the parameter index, `velocity` the new value. At
+/// an equal position it comes after note offs and before note ons, so a note starting there hears the new value.
 pub const EVENT_PARAM: u32 = 2;
-/// A choke: force-release all of the receiving instrument's voices fast (the 5 ms ramp), click-free. The
-/// composite tags a note-on as a choke for the sibling slots in a note-on's choke group (event-tagging, not
-/// inter-slot firing); the slot's `handle_event` treats it as a forced release. Carried in the event stream
-/// like a note event, so it is sample-accurate via the same sub-block split.
+/// A choke: the instrument releases all of its voices fast (a 5 ms fade, no click). Sent to the other
+/// instruments of a choke group when one of them starts a note.
 pub const EVENT_CHOKE: u32 = 3;
 
-/// What a device IS, so the host knows how to wire it into the graph (it reads this from the device's
-/// `kind` export at load). An instrument voices notes into audio; an effect transforms an input buffer; a
-/// MIDI effect is a pull source that transforms an upstream event stream (no audio, exports
-/// `process_events` instead of `process`).
+/// What a device is, answered by its `kind` export. An instrument turns notes into audio, an audio effect
+/// transforms audio, a MIDI effect transforms note events and has no audio.
 pub const DEVICE_KIND_INSTRUMENT: u32 = 0;
 pub const DEVICE_KIND_AUDIO_EFFECT: u32 = 1;
 pub const DEVICE_KIND_MIDI_EFFECT: u32 = 2;
 
-/// Per-block transport flags (`BlockFlag` in TS, core-processors `processing.ts`), shared by the host and
-/// devices. State flags (`TRANSPORTING`, `PLAYING`) persist across a block's sub-chunks; event flags
-/// (`DISCONTINUOUS`, `BPM_CHANGED`) are one-shot, cleared after the first chunk via `EVENT_MASK`.
-/// `#[repr(transparent)]` so it is layout-identical to a `u32`: it is the `Block.flags` wire field AND
-/// carries the host's flag helpers. `DISCONTINUOUS` marks a transport jump (loop wrap / seek), the cue for
-/// a stateful device to release what it holds.
+/// The transport flags of a block. `TRANSPORTING` and `PLAYING` hold for the whole block. `DISCONTINUOUS`
+/// (the playhead jumped, a loop wrap or a seek) and `BPM_CHANGED` are only set on the first chunk of a block. A
+/// device that holds notes or follows time releases or restarts on `DISCONTINUOUS`.
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BlockFlags(pub u32);
@@ -88,7 +81,7 @@ impl BlockFlags {
     pub const BPM_CHANGED: u32 = 1 << 3;
     pub const EVENT_MASK: u32 = Self::DISCONTINUOUS | Self::BPM_CHANGED;
 
-    /// Mirror of TS `BlockFlags.create`.
+    /// Flags from their four states.
     pub fn create(transporting: bool, discontinuous: bool, playing: bool, bpm_changed: bool) -> Self {
         let mut bits = 0;
         if transporting { bits |= Self::TRANSPORTING; }
@@ -98,7 +91,7 @@ impl BlockFlags {
         Self(bits)
     }
 
-    /// True when every bit of `mask` is set (TS `Bits.every`).
+    /// True when every bit of `mask` is set.
     pub fn has(self, mask: u32) -> bool {
         self.0 & mask == mask
     }
@@ -119,20 +112,15 @@ impl BlockFlags {
         self.has(Self::BPM_CHANGED)
     }
 
-    /// Clear the one-shot event flags after the first chunk (TS `flags &= ~eventMask`).
+    /// Clears the one-time flags, done after the first chunk of a block.
     pub fn clear_event_flags(&mut self) {
         self.0 &= !Self::EVENT_MASK;
     }
 }
 
-/// One render block of the quantum's `ProcessInfo`: a pulse range `[p0, p1)` mapped to the sample range
-/// `[s0, s1)` at `bpm`, with transport `flags`. The ONE block type shared by the host (engine processors)
-/// and devices, read straight from shared memory. `#[repr(C)]` with the two leading `u32`s before the
-/// `f64`s so `p0`/`p1` stay 8-aligned (no implicit padding mid-struct); `s0`/`s1` are sample indices as
-/// `u32` (the host casts to `usize` to slice). A device pulls each block's events with
-/// `pull_events(p0, p1, flags, ...)` and may honour `[s0, s1)` for sub-block timing or ignore it.
-/// `anchor` is the pulse the transport counts this block's frames from and `anchor_frame` its frame in the
-/// same coordinates as `s0`, so `dsp::ppqn::frame_at` places a pulse exactly (#536).
+/// One block of audio to render: the pulse range `[p0, p1)` at `bpm`, played over the samples `[s0, s1)`, with
+/// the transport `flags`. `anchor` is the pulse the transport counts this block's samples from and
+/// `anchor_frame` the sample it starts at, so `dsp::ppqn::frame_at` places any pulse exactly.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Block {
@@ -241,9 +229,8 @@ extern "C" {
     fn host_panic(msg_ptr: u32, msg_len: u32);
 }
 
-/// The shared device panic-handler body: format the panic (message + location) into a stack buffer, deposit
-/// it in the engine's panic buffer via `host_panic`, then TRAP — an observable RuntimeError the worklet can
-/// report, never `loop {}` (a silent audio-thread hang). Each device's `#[panic_handler]` delegates here.
+/// The body of a plugin's panic handler. It reports the panic message and location to openDAW, which
+/// shows the error, then stops the module. The kit's template wires it up.
 #[cfg(target_family = "wasm")]
 pub fn panic_to_host(info: &core::panic::PanicInfo) -> ! {
     struct StackWriter {
@@ -266,9 +253,9 @@ pub fn panic_to_host(info: &core::panic::PanicInfo) -> ! {
     core::arch::wasm32::unreachable()
 }
 
-/// Pull this device's resolved input events for the pulse range `[from, to)` into `out`, returning the
-/// number written (offsets are absolute within the quantum, lifecycle-sorted). On native builds there is
-/// no host, so the stub returns 0 (native device tests drive `render` directly, never `process`).
+/// Pulls this device's input events for the pulse range `[from, to)` into `out` and returns how many it
+/// wrote. The `render_*` templates call it, a plugin that writes its own `process` calls it per block. Native
+/// builds return 0.
 #[inline]
 pub fn pull_events(from: f64, to: f64, flags: u32, out: &mut [EventRecord]) -> usize {
     #[cfg(target_family = "wasm")]
@@ -277,8 +264,9 @@ pub fn pull_events(from: f64, to: f64, flags: u32, out: &mut [EventRecord]) -> u
     { let _ = (from, to, flags, out.len()); 0 }
 }
 
-/// The block of the current quantum holding `pulse`, with the quantum's serial (never 0), so a device pulled
-/// more than once per block tells a repeat from a new quantum. Native stub returns `None`.
+/// The block of the current render call that holds `pulse`, with a serial number of that call (never 0). A
+/// MIDI effect pulled twice for the same range tells a repeat from new work by the serial. Native builds return
+/// `None`.
 #[inline]
 pub fn block_at(pulse: f64) -> Option<(Block, u32)> {
     #[cfg(target_family = "wasm")]
@@ -291,9 +279,8 @@ pub fn block_at(pulse: f64) -> Option<(Block, u32)> {
     { let _ = pulse; None }
 }
 
-/// Map a pulse position to its sample offset within the current quantum (the host resolves it against the
-/// block containing `pulse`). A generative device (e.g. an arpeggiator placing notes on a rate grid) uses
-/// this to time the events it emits. Native stub returns 0.
+/// The sample offset of `pulse` in the current render call. A device that creates its own notes uses it to
+/// place them. Native builds return 0.
 #[inline]
 pub fn pulse_to_offset(pulse: f64) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -308,10 +295,8 @@ pub fn pulse_to_offset(pulse: f64) -> u32 {
 static NATIVE_BASE_FREQUENCY: core::sync::atomic::AtomicU32 =
     core::sync::atomic::AtomicU32::new(0x43DC_0000); // 440.0f32
 
-/// The project's TUNING REFERENCE in Hz (TS `EngineContext.baseFrequency`, `RootBox.baseFrequency`), pulled
-/// from the host. A device reads it exactly where its TS counterpart reads `context.baseFrequency` — the
-/// Vaporisateur per note-on (`computeFrequency`), never mid-voice. Native builds serve the test-settable
-/// default (440).
+/// The project's tuning reference in Hz (440 by default). Read it when a note starts, not inside a sounding
+/// voice. Native builds return the value of [`set_native_base_frequency`].
 #[inline]
 pub fn base_frequency() -> f32 {
     #[cfg(target_family = "wasm")]
@@ -343,8 +328,8 @@ pub fn bar_at(pulse: f64) -> Bar {
     }
 }
 
-/// The project's harmony at a pulse: the key (root pitch class + 12-bit scale mask) and, when the chord
-/// track has a chord there, its root pitch class and voicing (a mask of semitones 0..31 above that root).
+/// The project's harmony at a pulse: the key (a root pitch class and a 12 bit scale mask) and, when the chord
+/// track has a chord there, its root pitch class and voicing (a mask of semitones 0 to 31 above the root).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Harmony {
     pub root: i32,
@@ -358,7 +343,7 @@ static NATIVE_HARMONY: [core::sync::atomic::AtomicI32; 4] = [
     core::sync::atomic::AtomicI32::new(0), core::sync::atomic::AtomicI32::new(math::harmony::MAJOR_BITS),
     core::sync::atomic::AtomicI32::new(-1), core::sync::atomic::AtomicI32::new(0)];
 
-/// Native TEST SEAM: set what [`harmony_at`] returns (C major without a chord by default).
+/// Native tests: sets what [`harmony_at`] returns (C major without a chord by default).
 #[cfg(not(target_family = "wasm"))]
 pub fn set_native_harmony(harmony: Harmony) {
     let (chord_root, chord_bits) = harmony.chord.unwrap_or((-1, 0));
@@ -367,7 +352,8 @@ pub fn set_native_harmony(harmony: Harmony) {
     }
 }
 
-/// The harmony at `pulse` on the project's key and chord tracks. Native builds return `set_native_harmony` (C major).
+/// The harmony at `pulse` from the project's key and chord tracks. Native builds return what
+/// [`set_native_harmony`] set.
 #[inline]
 pub fn harmony_at(pulse: f64) -> Harmony {
     #[cfg(target_family = "wasm")]
@@ -384,9 +370,9 @@ pub fn harmony_at(pulse: f64) -> Harmony {
     }
 }
 
-/// Follow the groove THIS device's pointer field at PATH targets (e.g. `[10]` for Zeitgeist's `groove`),
-/// returning a slot for [`groove_warp`] / [`groove_unwarp`]. The host keeps the slot on the pointer's current
-/// target, an unbound pointer passes positions through. A device calls this from `init`. Native stub returns 0.
+/// Follows the groove that this device's pointer field at `path` targets, for example `[10]`. Returns a slot
+/// for [`groove_warp`] and [`groove_unwarp`]. While the pointer has no target, positions pass through unchanged.
+/// Call it from `init`. Native builds return 0. [`GrooveFollower`] wraps this for most uses.
 #[inline]
 pub fn observe_groove(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -395,7 +381,7 @@ pub fn observe_groove(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// The grooved position of a straight `pulse` through the slot's groove. Native builds pass it through.
+/// Where the straight `pulse` sounds with the slot's groove. Native builds return it unchanged.
 #[inline]
 pub fn groove_warp(slot: u32, pulse: f64) -> f64 {
     #[cfg(target_family = "wasm")]
@@ -404,7 +390,7 @@ pub fn groove_warp(slot: u32, pulse: f64) -> f64 {
     { let _ = slot; pulse }
 }
 
-/// The straight position of a grooved `pulse` through the slot's groove. Native builds pass it through.
+/// The straight position that the groove moves to `pulse`. Native builds return it unchanged.
 #[inline]
 pub fn groove_unwarp(slot: u32, pulse: f64) -> f64 {
     #[cfg(target_family = "wasm")]
@@ -413,7 +399,8 @@ pub fn groove_unwarp(slot: u32, pulse: f64) -> f64 {
     { let _ = slot; pulse }
 }
 
-/// The loop area `(from, to)` the transport wraps at, or `None` when playback does not wrap. Native stub: `None`.
+/// The loop area `(from, to)` the transport wraps at, or `None` when playback does not loop. Native builds
+/// return `None`.
 #[inline]
 pub fn loop_area() -> Option<(f64, f64)> {
     #[cfg(target_family = "wasm")]
@@ -428,8 +415,9 @@ pub fn loop_area() -> Option<(f64, f64)> {
 // block ends drift from the loop end by accumulated float error (1e-10 after a bar)
 const GROOVE_WRAP_TOLERANCE: f64 = 1e-3;
 
-/// A device's groove pointer, followed block by block: which straight range sounds in a block, kept inside the
-/// loop, and where a straight position sounds. An unbound pointer passes every position through.
+/// A device's groove pointer, followed block by block: which straight range sounds in a block, kept inside
+/// the loop, and where a straight position sounds. While the pointer has no target, every position passes
+/// through.
 #[derive(Clone, Copy)]
 pub struct GrooveFollower {
     slot: u32,
@@ -438,7 +426,7 @@ pub struct GrooveFollower {
 }
 
 impl GrooveFollower {
-    /// Call from `init`, PATH is the device's groove pointer field.
+    /// Starts following the groove pointer field at `path`. Call it from `init`.
     pub fn observe(path: &[u16]) -> Self {
         Self {slot: observe_groove(path), last_to: f64::NAN, wrapped: false}
     }
@@ -459,13 +447,12 @@ impl GrooveFollower {
     pub fn warp(&self, pulse: f64) -> f64 {groove_warp(self.slot, pulse)}
 }
 
-/// A wrap holds while the block lies inside the loop, a loop moved away from the playhead ends it.
+/// Used by [`GrooveFollower`]: whether a loop wrap still holds for a block starting at `from`.
 pub fn groove_still_wrapped(wrapped: bool, area: Option<(f64, f64)>, from: f64) -> bool {
     wrapped && area.is_some_and(|(loop_from, loop_to)| from >= loop_from && from < loop_to)
 }
 
-/// Limits the straight range `[u0, u1]` to the loop `area`: never past its end while the block lies before it,
-/// never before its start after a wrap.
+/// Used by [`GrooveFollower`]: limits the straight range `[u0, u1]` to the loop `area`.
 pub fn groove_clip(u0: f64, u1: f64, area: Option<(f64, f64)>, from: f64, wrapped: bool) -> (f64, f64) {
     let Some((loop_from, loop_to)) = area else {return (u0, u1)};
     let limit = |position: f64| {
@@ -475,7 +462,8 @@ pub fn groove_clip(u0: f64, u1: f64, area: Option<(f64, f64)>, from: f64, wrappe
     (limit(u0), limit(u1))
 }
 
-/// WASM CONTRACT: report the frames this device delays its output by, from `init`, `parameter_changed` or `process`.
+/// Reports how many samples this device delays its output by, so openDAW delays the other tracks to match.
+/// Call it from `init`, `parameter_changed` or `process` whenever the delay changes.
 #[inline]
 pub fn set_latency(frames: u32) {
     #[cfg(target_family = "wasm")]
@@ -487,14 +475,14 @@ pub fn set_latency(frames: u32) {
 #[cfg(not(target_family = "wasm"))]
 static NATIVE_LATENCY: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-/// A job handed to one of the plugin's workers.
+/// A job handed to one of the plugin's workers by [`submit_job`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Job(pub u32);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum JobStatus {
     Pending,
-    /// the result is in the output region, this many bytes
+    /// the result is in the output, this many bytes
     Done(u32),
     Failed
 }
@@ -502,9 +490,9 @@ pub enum JobStatus {
 /// The most input slices one job takes.
 pub const JOB_INPUT_PARTS: usize = 8;
 
-/// WASM CONTRACT: run `method` of the plugin's worker `worker` (its index in the manifest) with the `input` slices
-/// joined. The host copies them at once. The result is written into `output` when [`poll_job`] reports it done,
-/// never earlier, so `output` must stay reserved until then. `None` when the job could not be handed over.
+/// Runs `method` of the plugin's worker number `worker` (its index in plugin.json) with the `input` slices
+/// joined. The input is copied at once. The result is written into `output` when [`poll_job`] reports it done,
+/// not earlier, so keep `output` reserved until then. `None` when the job could not be handed over.
 pub fn submit_job(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> Option<Job> {
     if input.len() > JOB_INPUT_PARTS {
         return None;
@@ -526,7 +514,7 @@ pub fn submit_job(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8])
     { native_jobs::submit(worker, method, input, output) }
 }
 
-/// WASM CONTRACT: the state of `job`, polled once per block. Done and failed are reported once, the job is gone after.
+/// The state of `job`. Poll it once per block. Done and failed are reported once, the job is gone after.
 pub fn poll_job(job: Job) -> JobStatus {
     #[cfg(target_family = "wasm")]
     let status = unsafe { host_job_poll(job.0) };
@@ -539,9 +527,9 @@ pub fn poll_job(job: Job) -> JobStatus {
     }
 }
 
-/// Native TEST SEAM: the function standing in for a plugin's workers. It runs when a job is submitted with the
-/// input slices, writes into the output and returns the bytes written, reported by the next poll. -1 keeps the job
-/// pending (a worker that has not answered), any other negative value fails it.
+/// Native tests: a function that stands in for the plugin's workers. It gets the input slices, writes into the
+/// output and returns the bytes written, reported by the next poll. -1 keeps the job pending, any other
+/// negative value fails it.
 #[cfg(not(target_family = "wasm"))]
 pub type NativeJobRunner = fn(worker: u32, method: &str, input: &[&[u8]], output: &mut [u8]) -> i32;
 
@@ -550,7 +538,7 @@ pub fn set_native_job_runner(runner: NativeJobRunner) {
     native_jobs::set_runner(runner)
 }
 
-/// Native jobs in flight (process-wide, `no_std`): a ring of result slots, a finished job keeps its slot until polled.
+/// Jobs in flight on native builds: a ring of result slots, a finished job keeps its slot until polled.
 #[cfg(not(target_family = "wasm"))]
 mod native_jobs {
     use core::sync::atomic::{AtomicI32, AtomicU32, AtomicUsize, Ordering};
@@ -590,31 +578,27 @@ mod native_jobs {
     }
 }
 
-/// Native TEST SEAM: the latency the last [`set_latency`] call reported.
+/// Native tests: the latency the last [`set_latency`] call reported.
 #[cfg(not(target_family = "wasm"))]
 pub fn native_latency() -> u32 {
     NATIVE_LATENCY.load(core::sync::atomic::Ordering::Relaxed)
 }
 
-/// Native TEST SEAM: set what [`base_frequency`] returns (a device test detunes, then restores 440).
+/// Native tests: sets what [`base_frequency`] returns.
 #[cfg(not(target_family = "wasm"))]
 pub fn set_native_base_frequency(hz: f32) {
     NATIVE_BASE_FREQUENCY.store(hz.to_bits(), core::sync::atomic::Ordering::Relaxed);
 }
 
-/// The kind tag carried beside a [`ParamChange`]'s `value`, telling the SDK how to read that one f32: `UNIT`
-/// is the uniform `0..1` automation value to MAP; `INT`/`FLOAT`/`BOOL` are a box field's already-real value of
-/// that primitive type (a UI edit / un-automated default), the f32 carrying it losslessly for any realistic
-/// parameter. The SDK turns `(kind, value)` into a typed [`ParamValue`], so devices never inspect the tag.
+/// How the value of a [`ParamChange`] is read. [`ParamValue::from_wire`] decodes it, a device never reads
+/// these.
 pub const PARAM_KIND_UNIT: u32 = 0;
 pub const PARAM_KIND_INT: u32 = 1;
 pub const PARAM_KIND_FLOAT: u32 = 2;
 pub const PARAM_KIND_BOOL: u32 = 3;
 
-/// One resolved parameter change the host hands back from [`update_parameters`]: the parameter's `id` (the
-/// value [`bind_parameter`] returned), a `kind` tag (`PARAM_KIND_*`), the new `value` as a single f32, and the
-/// summed `modulation` in NORMALIZED space (NaN = none). `#[repr(C)]` so the host writes it straight into the
-/// scratch; the two `u32`s precede the f32s and everything is 4-aligned with no padding.
+/// One parameter change as openDAW hands it over: the parameter's `id`, how to read `value`, and the
+/// modulation sum (NaN for none). The templates turn it into a [`ParamValue`].
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParamChange {
@@ -624,26 +608,22 @@ pub struct ParamChange {
     pub modulation: f32
 }
 
-/// A parameter value handed to a device's `parameter_changed`, ALREADY TYPED so device code never casts or
-/// reads a raw tag. The analog of lib-std's typed `ValueMapping<Y>` outputs: `Unit` is the uniform `0..1`
-/// automation value the device maps with its OWN mapping; `Int` / `Float` / `Bool` are a box field's
-/// already-real value (a UI edit / un-automated default) to use directly. The SDK builds this from a
-/// [`ParamChange`]'s wire `(kind, value, modulation)` via [`ParamValue::from_wire`].
+/// A parameter value handed to `parameter_changed`. `Unit` is a 0 to 1 automation value that the device maps
+/// to the parameter's range. `Int`, `Float` and `Bool` are the field's value to use as it is. `Modulated` adds
+/// modulation. Read every variant with [`float_value`], [`int_value`], [`bool_value`] or [`unit_value`].
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ParamValue {
     Unit(f32),
     Int(i32),
     Float(f32),
     Bool(bool),
-    /// The `base` (`kind` says how to read it) plus the modulation in NORMALIZED space. Only the device knows
-    /// the mapping, so the resolvers below fold them; device code goes through those, never this variant.
+    /// A base value with a modulation sum, both in the 0 to 1 range of the parameter. Only the device knows the
+    /// mapping, so read it with the resolver functions, never directly.
     Modulated {base: f32, kind: u32, sum: f32}
 }
 
 impl ParamValue {
-    /// Decode the wire `(kind, value, modulation)` into a typed value. The ONE numeric conversion of an
-    /// f32-carried real value to its primitive type lives here, once, so device code stays cast-free. Panics
-    /// on an unknown kind: the engine and SDK are the only writers, so that can only be a contract drift.
+    /// Builds a value from the wire format. Panics on an unknown kind.
     #[inline]
     pub fn from_wire(kind: u32, value: f32, modulation: f32) -> Self {
         if !modulation.is_nan() {
@@ -660,9 +640,8 @@ impl ParamValue {
 }
 
 
-/// Resolve a FLOAT parameter: a uniform automation value mapped through `mapping`, a real `Float` used
-/// directly, or a `Modulated` base + sum folded in NORMALIZED space and mapped back. PANICS on an `Int` /
-/// `Bool` wire — a float parameter never carries those, so it can only be a contract drift.
+/// The value of a float parameter, mapped with `mapping`: automation and modulation are mapped from 0 to 1,
+/// a plain value is used as it is. Panics on an int or bool value.
 #[inline]
 pub fn float_value<M: math::value_mapping::ValueMapping<f32>>(value: ParamValue, mapping: &M) -> f32 {
     match value {
@@ -676,8 +655,8 @@ pub fn float_value<M: math::value_mapping::ValueMapping<f32>>(value: ParamValue,
     }
 }
 
-/// Resolve an INT parameter: a uniform automation value mapped through `mapping`, a real `Int` value, or a
-/// `Modulated` base + sum folded in NORMALIZED space. PANICS on a `Float` / `Bool` wire.
+/// The value of an int parameter, mapped with `mapping` the same way as [`float_value`]. Panics on a float or
+/// bool value.
 #[inline]
 pub fn int_value<M: math::value_mapping::ValueMapping<i32>>(value: ParamValue, mapping: &M) -> i32 {
     match value {
@@ -691,7 +670,7 @@ pub fn int_value<M: math::value_mapping::ValueMapping<i32>>(value: ParamValue, m
     }
 }
 
-/// The UNIT value (`0..1`) rather than the real one, for a device that maps it itself later (TS `getUnitValue`).
+/// The value of a parameter in the 0 to 1 range, for a device that maps it later itself.
 #[inline]
 pub fn unit_value<M: math::value_mapping::ValueMapping<f32>>(value: ParamValue, mapping: &M) -> f32 {
     match value {
@@ -706,9 +685,8 @@ pub fn unit_value<M: math::value_mapping::ValueMapping<f32>>(value: ParamValue, 
     }
 }
 
-/// Resolve a BOOL parameter: a uniform automation value (true at / above the halfway point), a real `Bool`,
-/// or a `Modulated` base + sum folded in NORMALIZED space and thresholded the same way. PANICS on an `Int` /
-/// `Float` wire.
+/// The value of a bool parameter: automation and modulation are true from 0.5 up. Panics on an int or float
+/// value.
 #[inline]
 pub fn bool_value(value: ParamValue) -> bool {
     match value {
@@ -729,12 +707,8 @@ pub const FIELD_KIND_STRING: u32 = 3;
 pub const FIELD_KIND_INT_ARRAY: u32 = 4;
 pub const FIELD_KIND_BYTES: u32 = 5;
 
-/// A PLAIN box-field value handed to a device's [`Instrument::field_changed`], ALREADY TYPED (the analog of
-/// [`ParamValue`] for observed fields, not parameters). Mirrors the box graph's field primitives one-to-one:
-/// `Int` / `Float` / `Bool`, and `String` as a `&str` borrowed from the shared linear memory for the duration
-/// of the call (the device must copy it if it keeps it; it is NOT valid after `field_changed` returns). The
-/// SDK builds this from the wire `(kind, bits, len)` via [`FieldValue::from_wire`]. A device matches the
-/// variant it expects and PANICS on any other, never coercing.
+/// The new value of a plain field, handed to `field_changed`. `String`, `Ints` and `Bytes` borrow openDAW's
+/// memory for the call only, copy what you keep. Match the variant the field has, the value is never converted.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum FieldValue<'a> {
     Int(i32),
@@ -746,13 +720,11 @@ pub enum FieldValue<'a> {
 }
 
 impl<'a> FieldValue<'a> {
-    /// Decode the wire `(kind, bits, len)`: `bits` carries the numeric value's raw bits, or (for a string) the
-    /// pointer to its UTF-8 bytes in the shared memory with `len` their length. Panics on an unknown kind or
-    /// invalid UTF-8 (the engine is the only writer, so either is a contract drift, never live input).
+    /// Builds a value from the wire format. Panics on an unknown kind or invalid UTF-8.
     ///
     /// # Safety
-    /// For a string, `bits`/`len` must point at `len` valid, initialized UTF-8 bytes that stay alive and
-    /// unmoved for the whole call. The engine guarantees this (it passes a live box-field string).
+    /// For a string, `bits` and `len` must point at `len` valid UTF-8 bytes that stay alive for the call. openDAW
+    /// guarantees this.
     #[inline]
     pub unsafe fn from_wire(kind: u32, bits: u32, len: u32) -> Self {
         match kind {
@@ -770,11 +742,8 @@ impl<'a> FieldValue<'a> {
     }
 }
 
-/// A resolved sample (Route F): decoded PLANAR f32 frames resident in the shared linear memory. `frames_ptr`
-/// points at channel 0's frames; channel `c` is at `frames_ptr + c * frame_count * 4` (each plane is
-/// `frame_count` consecutive f32). The host fills this from a sample handle via [`resolve_sample`]; a handle
-/// that is not yet resident resolves to `None`. `#[repr(C)]` so the engine writes it straight into the
-/// device's out pointer.
+/// A sample loaded in openDAW's memory, from [`resolve_sample`]. Read its frames with [`with_planes!`] or
+/// [`SampleRef::view`].
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SampleRef {
@@ -788,7 +757,7 @@ pub struct SampleRef {
 pub const SAMPLE_FORMAT_F32: u32 = 0;
 pub const SAMPLE_FORMAT_I16: u32 = 1;
 
-/// Runs `$body` with the sample's two planes bound, expanded once per resident format.
+/// Runs `$body` with the sample's two planes bound as slices, once per format the sample can be stored in.
 #[macro_export]
 macro_rules! with_planes {
     ($sample:expr, |$left:ident, $right:ident| $body:expr) => {
@@ -799,7 +768,7 @@ macro_rules! with_planes {
     };
 }
 
-/// The two planes a reader plays, in the format they are resident in. A mono sample answers right with left.
+/// The two planes of a sample, in the format it is stored in. A mono sample gives its left plane as right too.
 #[derive(Clone, Copy)]
 pub enum SampleView<'a> {
     F32 {left: &'a [f32], right: &'a [f32]},
@@ -828,9 +797,7 @@ impl SampleRef {
         { native_samples::plane_i16(self.frames_ptr, channel, self.frame_count) }
     }
 
-    /// The PLANAR frames of `channel` (0-based) as a safe slice (`frame_count` f32 at
-    /// `frames_ptr + channel * frame_count * 4`). The one `unsafe` stays here in the shim; device DSP reads
-    /// frames as a slice. The slice borrows the resident sample memory, valid while the sample stays resident.
+    /// The frames of `channel` as a slice, valid while the sample stays loaded.
     #[inline]
     fn plane(&self, channel: u32) -> &[f32] {
         #[cfg(target_family = "wasm")]
@@ -843,10 +810,8 @@ impl SampleRef {
     }
 }
 
-/// Resolve a sample `handle` (Route F) to its resident PLANAR frames, or `None` when not yet resident (the
-/// device skips that sample for the block). The host writes a [`SampleRef`] into an on-stack scratch and
-/// returns 1 when resident. Native builds serve the test registry ([`set_native_sample`]), `None` for an
-/// unregistered handle.
+/// The sample behind `handle`, or `None` while it is not loaded yet. Skip the sample for this block then.
+/// Native builds serve what [`set_native_sample`] registered.
 #[inline]
 pub fn resolve_sample(handle: u32) -> Option<SampleRef> {
     #[cfg(target_family = "wasm")]
@@ -862,22 +827,21 @@ pub fn resolve_sample(handle: u32) -> Option<SampleRef> {
     { native_samples::resolve(handle) }
 }
 
-/// Native TEST SEAM: make `handle` (1-based, at most [`NATIVE_SAMPLE_SLOTS`]) resolve to `planar`, `channel_count`
-/// consecutive planes of `planar.len() / channel_count` frames at `sample_rate`, so a device test can drive
-/// the real sample path (`observe_sample` -> `sample_changed` -> `resolve_sample` -> `plane`). The registry is
-/// process-wide: parallel tests take distinct handles.
+/// Native tests: makes `handle` (1 to [`NATIVE_SAMPLE_SLOTS`]) resolve to `planar`, which holds
+/// `channel_count` planes one after the other, at `sample_rate`. The registry is shared by all tests, so tests
+/// running in parallel use different handles.
 #[cfg(not(target_family = "wasm"))]
 pub fn set_native_sample(handle: u32, planar: &'static [f32], channel_count: u32, sample_rate: f32) {
     native_samples::set(handle, planar, channel_count, sample_rate)
 }
 
-/// Native TEST SEAM: as [`set_native_sample`], the planes resident as 16 bit PCM.
+/// Native tests: as [`set_native_sample`], the planes stored as 16 bit integers.
 #[cfg(not(target_family = "wasm"))]
 pub fn set_native_sample_i16(handle: u32, planar: &'static [i16], channel_count: u32, sample_rate: f32) {
     native_samples::set_i16(handle, planar, channel_count, sample_rate)
 }
 
-/// Native TEST SEAM: forget `handle`, so it resolves to `None` again (a sample removed while notes hold).
+/// Native tests: makes `handle` resolve to `None` again, like a sample removed while notes still play.
 #[cfg(not(target_family = "wasm"))]
 pub fn clear_native_sample(handle: u32) {
     native_samples::clear(handle)
@@ -887,9 +851,7 @@ pub fn clear_native_sample(handle: u32) {
 #[cfg(not(target_family = "wasm"))]
 pub const NATIVE_SAMPLE_SLOTS: u32 = native_samples::SLOTS as u32;
 
-/// The native sample registry behind [`resolve_sample`] / [`SampleRef::plane`]: on wasm `frames_ptr` is the
-/// resident plane pointer, natively it carries the registered HANDLE and the planes live in `'static` slices
-/// the test leaked. Atomics only, so it stays `no_std`.
+/// The registry behind [`resolve_sample`] on native builds.
 #[cfg(not(target_family = "wasm"))]
 mod native_samples {
     use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
@@ -971,10 +933,8 @@ mod native_samples {
     }
 }
 
-/// A resolved SOUNDFONT: a pointer + byte length of the simplified soundfont BLOB resident in the engine's
-/// shared linear memory (built on the main thread from the parsed SF2 — sample table + region table + preset
-/// table + PLANAR-normalized f32 PCM). `#[repr(C)]` so the engine writes it straight into the device's out
-/// pointer, exactly like [`SampleRef`]. The device reads the blob IN PLACE (offset arithmetic, no allocation).
+/// A soundfont loaded in openDAW's memory, from [`resolve_soundfont`]. The device reads the soundfont blob
+/// in place. The guide page Host Services in the DSP describes its layout.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct SoundfontRef {
@@ -983,17 +943,14 @@ pub struct SoundfontRef {
 }
 
 impl SoundfontRef {
-    /// The blob as a safe byte slice. The one `unsafe` stays here in the shim; the device reads scalars out of
-    /// it by fixed offset. Borrows the resident soundfont memory, valid while the soundfont stays resident.
+    /// The blob as bytes, valid while the soundfont stays loaded.
     #[inline]
     pub fn bytes(&self) -> &[u8] {
         unsafe { slice::from_raw_parts(self.ptr as *const u8, self.len as usize) }
     }
 }
 
-/// Resolve a soundfont `handle` to its resident BLOB (ptr + len), or `None` when not yet resident (the device
-/// stays silent for the note). Mirrors [`resolve_sample`]: the host writes a [`SoundfontRef`] into an on-stack
-/// scratch and returns 1 when resident. Native stub returns `None`.
+/// The soundfont behind `handle`, or `None` while it is not loaded yet. Native builds return `None`.
 #[inline]
 pub fn resolve_soundfont(handle: u32) -> Option<SoundfontRef> {
     #[cfg(target_family = "wasm")]
@@ -1012,11 +969,9 @@ pub fn resolve_soundfont(handle: u32) -> Option<SoundfontRef> {
     }
 }
 
-/// Observe this device's SOUNDFONT reference by its box pointer-field PATH (e.g. `[10]` for the Soundfont
-/// device's `file`), returning an id the device matches in [`Instrument::soundfont_changed`]. The host tracks
-/// that pointer reactively: on catch-up and whenever it is set / repointed / cleared it resolves the target
-/// `SoundfontFileBox`, requests its simplified blob, and delivers the handle through `soundfont_changed` (a
-/// resident handle, or "unbound"). Mirrors [`observe_sample`]. A device calls this from `init`. Native stub 0.
+/// Follows the soundfont that this device's pointer field at `path` targets, for example `[10]`. Returns an id
+/// that `soundfont_changed` gets with the soundfont's handle whenever the pointer changes. Call it from `init`.
+/// Native builds return 0.
 #[inline]
 pub fn observe_soundfont(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1025,12 +980,9 @@ pub fn observe_soundfont(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// Observe this device's sample reference by its box pointer-field PATH (e.g. `[11]` for a Playfield slot's
-/// `file`), returning an id the device matches in [`Instrument::sample_changed`]. The host REACTIVELY tracks
-/// that pointer: on catch-up and whenever it is set / repointed / cleared (inside a transaction, never during
-/// render) it resolves the target to the AudioFileBox, requests its frames (Route F), and delivers the handle
-/// through `sample_changed` (a resident handle, or "unbound" when the pointer has no target). NOT a parameter.
-/// A device calls this from `init`. Native stub returns 0.
+/// Follows the audio file that this device's pointer field at `path` targets, for example `[11]`. Returns an id
+/// that `sample_changed` gets with the sample's handle, at the start and whenever the pointer changes. Call it
+/// from `init`. Native builds return 0.
 #[inline]
 pub fn observe_sample(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1039,12 +991,9 @@ pub fn observe_sample(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// Observe one of THIS device's PLAIN box fields by its field-key PATH (e.g. `[15]` for a Playfield slot's
-/// `index`), returning an id the device matches in [`Instrument::field_changed`]. The host `catchup`s the
-/// current value immediately and `subscribe`s for later edits, delivering each through `field_changed` (NEVER
-/// during render, only inside a transaction). This is NOT a parameter: no automation, no mapping, no clock
-/// pull, the device just reads its own field and keeps a copy. A device calls this from `init`. Native stub
-/// returns 0.
+/// Follows one of this device's plain fields (no parameter) at `path`, for example `[15]`. Returns an id that
+/// `field_changed` gets with the current value at the start and with every edit, never during rendering. Call
+/// it from `init`. Native builds return 0.
 #[inline]
 pub fn observe_field(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1053,14 +1002,9 @@ pub fn observe_field(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// Observe a POINTER field of THIS device by its field-key PATH, delivering the TARGET box's STRING field
-/// `field_key` through [`Instrument::field_changed`] / the effect's `field_changed` as a
-/// [`FieldValue::String`] (an EMPTY string when the pointer is unbound or the target lacks the field).
-/// Returns an id in the SAME id space as [`observe_field`]. The host tracks the pointer reactively: catch-up
-/// and every set / repoint / clear re-resolves the target and re-delivers, only inside a transaction, never
-/// during render. Built for resources that live as a string on a referenced box (the NeuralAmp's model JSON
-/// on its `NeuralAmpModelBox`), but generic: no box name or field key is hardcoded host-side. A device calls
-/// this from `init`. Native stub returns 0.
+/// Follows a pointer field of this device at `path` and delivers the string field `field_key` of the box it
+/// targets through `field_changed`, an empty string while the pointer has no target. Returns an id like
+/// [`observe_field`]. Call it from `init`. Native builds return 0.
 #[inline]
 pub fn observe_target_string(path: &[u16], field_key: u16) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1069,16 +1013,16 @@ pub fn observe_target_string(path: &[u16], field_key: u16) -> u32 {
     { let _ = (path, field_key); 0 }
 }
 
-/// The child's own field as one 32-bit word: an int, the bits of a float, or a bool as 0 / 1.
+/// A column with the child's own field as one 32 bit word: an int, the bits of a float, or a bool as 0 or 1.
 pub const TABLE_VALUE: u16 = 0;
-/// A pointer to an audio file: the sample handle to [`resolve_sample`], [`TABLE_NONE`] while unbound.
+/// A column with a pointer to an audio file: the sample handle for [`resolve_sample`], [`TABLE_NONE`] while it has no target.
 pub const TABLE_SAMPLE: u16 = 1;
-/// A pointer to another box: that box's int field `target_key`, [`TABLE_NONE`] while unbound.
+/// A column with a pointer to another box: that box's int field `target_key`, [`TABLE_NONE`] while it has no target.
 pub const TABLE_TARGET: u16 = 2;
 /// The word of a pointer column with no target, and of a value column whose field does not exist.
 pub const TABLE_NONE: u32 = u32::MAX;
 
-/// One column of an observed table (WASM CONTRACT: three `u16`, read by the host as written).
+/// One column of an observed table: the child's field key, its kind (`TABLE_*`) and, for `TABLE_TARGET`, the key of the target's field.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TableColumn {
@@ -1093,13 +1037,11 @@ impl TableColumn {
     pub const fn target(key: u16, target_key: u16) -> Self {Self {key, kind: TABLE_TARGET, target_key}}
 }
 
-/// Observe the CHILD boxes under one of this device's hub fields (`hub_path`, e.g. `[10]` for the Sampler's
-/// `zones`) as a table: one row per child, one 32-bit word per entry of `columns`. Returns an id the device
-/// matches in [`Instrument::table_changed`]. The host watches the hub and every observed field, and delivers
-/// ONE snapshot per transaction (never during render): on catch-up, when a child joins or leaves, and when an
-/// observed field or pointer changes. Rows are ordered by the children's uuid, which is stable but carries no
-/// meaning, so a device that needs an order observes the field that holds it. A device calls this from
-/// `init`. Native stub returns 0.
+/// Follows the child boxes under one of this device's hub fields at `hub_path`, for example `[10]`, as a table:
+/// one row per child, one 32 bit word per column. Returns an id that `table_changed` gets with a new table at
+/// the start and whenever a child joins, leaves or changes, once per edit and never during rendering. Rows are
+/// sorted by the children's uuid, so a device that needs an order reads it from a column. Call it from `init`.
+/// Native builds return 0.
 #[inline]
 pub fn observe_table(hub_path: &[u16], columns: &[TableColumn]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1108,10 +1050,9 @@ pub fn observe_table(hub_path: &[u16], columns: &[TableColumn]) -> u32 {
     { let _ = (hub_path, columns); 0 }
 }
 
-/// A table delivered through [`Instrument::table_changed`]. The words live in ENGINE memory and stay valid
-/// and unchanged until the next delivery for the same id, so a device keeps the `Table` in its state and
-/// reads it during render without copying. Rows may move between deliveries: anything that outlives one (a
-/// sounding voice) copies what it needs instead of keeping a row number.
+/// A table from `table_changed`. Its words stay valid until the next table for the same id, so keep it in the
+/// state and read it while rendering. Rows can move between tables, so a sounding voice copies what it needs
+/// instead of keeping a row number.
 #[derive(Clone, Copy)]
 pub struct Table {
     words: *const u32,
@@ -1153,7 +1094,7 @@ impl Table {
     #[inline]
     pub fn bool(&self, row: usize, column: usize) -> bool {self.word(row, column) != 0}
 
-    /// A [`TABLE_SAMPLE`] or [`TABLE_TARGET`] cell, `None` while its pointer is unbound.
+    /// A [`TABLE_SAMPLE`] or [`TABLE_TARGET`] cell, `None` while its pointer has no target.
     #[inline]
     pub fn link(&self, row: usize, column: usize) -> Option<u32> {
         let word = self.word(row, column);
@@ -1161,12 +1102,10 @@ impl Table {
     }
 }
 
-/// Register one of THIS device's parameters with the host by its stable FIELD-KEY PATH on the device box
-/// (`path`) — e.g. `[16, 10]` for `lowPass.frequency`, the same keys the box schema uses (no encoding).
-/// Returns an opaque `id` the device keeps and matches in `parameter_changed`. A device calls this from its
-/// `init` hook, once per parameter; the host then observes that field's value and any automation track. The
-/// host stays mapping-agnostic — the device maps the uniform automation value itself. Native builds return
-/// [`native_parameter_id`] of the path, so a device test can push each parameter by its field key.
+/// Binds one of this device's parameters by its field key path, for example `[10]`, or `[16, 10]` for a field
+/// inside an object. Returns an id that `parameter_changed` gets with every new value, from the field, from
+/// automation or from modulation. Call it from `init`, once per parameter. Native builds return
+/// [`native_parameter_id`] of the path.
 #[inline]
 pub fn bind_parameter(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1175,18 +1114,15 @@ pub fn bind_parameter(path: &[u16]) -> u32 {
     { native_parameter_id(path) }
 }
 
-/// Native TEST SEAM: the id [`bind_parameter`] hands back for `path` on native builds, distinct per field-key
-/// path and never 0, so a test addresses a parameter by the same key the box schema uses.
+/// Native tests: the id [`bind_parameter`] returns for `path`, so a test addresses a parameter by its field keys.
 #[cfg(not(target_family = "wasm"))]
 pub fn native_parameter_id(path: &[u16]) -> u32 {
     path.iter().fold(1u32, |id, key| id.wrapping_mul(0x1_0001).wrapping_add(*key as u32))
 }
 
-/// Register a LIVE-DATA broadcast slot for THIS device (call from `init`): `len` floats published to the UI
-/// at the device address + `path` (the TS `context.broadcaster.broadcastFloats(adapter.address.append(...))`
-/// mirror — e.g. the Compressor's editor values at `[0]`, Revamp's spectrum at `[0xFFF]`). Returns the slot
-/// id. The slot memory is engine-owned; fetch its pointer with [`broadcast_ptr`] (0 until the engine drains
-/// the bind after `init`) and write the current values each `process`.
+/// Creates a slot of `len` floats that the editor reads at the device's address plus `path` with
+/// `context.project.floats`. Returns the slot's id. Call it from `init`, then write the values in every
+/// `process` through [`broadcast_ptr`].
 pub fn bind_broadcast(path: &[u16], len: u32) -> u32 {
     // Package type 1 = FLOAT_ARRAY (the `broadcastFloats` mirror): the UI reads it with `subscribeFloats`,
     // so even a `len` of 1 stays a one-element ARRAY (the Maximizer's reduction). A SCALAR broadcast the UI
@@ -1197,9 +1133,8 @@ pub fn bind_broadcast(path: &[u16], len: u32) -> u32 {
     { let _ = (path, len); 0 }
 }
 
-/// Register a SCALAR live-data broadcast slot (one f32, the TS `broadcaster.broadcastFloat(...)` mirror): the
-/// UI reads it with `subscribeFloat`, NOT `subscribeFloats` (e.g. the Tidal editor's live LFO phase). Use
-/// [`bind_broadcast`] for anything the UI reads as a Float32Array, including a one-element array.
+/// Creates a slot of one float that the editor reads with `context.project.float`. Use [`bind_broadcast`] for
+/// anything the editor reads as an array, even of one value.
 pub fn bind_broadcast_float(path: &[u16]) -> u32 {
     // Package type 0 = FLOAT (scalar).
     #[cfg(target_family = "wasm")]
@@ -1208,9 +1143,8 @@ pub fn bind_broadcast_float(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// Register an INT-ARRAY broadcast slot (TS `broadcastIntegers` read as a plain array, e.g. the Cubed
-/// editor's playing-step row): `len` i32s the UI reads with `subscribeIntegers`, overwritten in place each
-/// block. Use [`bind_broadcast_ints`] instead for the consume-on-read RING.
+/// Creates a slot of `len` integers that the editor reads with `context.project.integers`, overwritten in
+/// every block. Use [`bind_broadcast_ints`] for a ring of values the editor consumes.
 pub fn bind_broadcast_int_array(path: &[u16], len: u32) -> u32 {
     #[cfg(target_family = "wasm")]
     { unsafe { host_bind_broadcast(path.as_ptr() as u32, path.len() as u32, len, 3) } }
@@ -1218,10 +1152,9 @@ pub fn bind_broadcast_int_array(path: &[u16], len: u32) -> u32 {
     { let _ = (path, len); 0 }
 }
 
-/// Register an INT-RING broadcast slot (TS `broadcastIntegers` consume-on-read, e.g. the Velocity device's
-/// note ring): the slot is `1 + ring_len` i32s — `[0]` the device's write index, `[1..]` the ring. The
-/// consumer resets the index per UI tick after writing a 0 sentinel at it; the device appends at
-/// `ring[index]` and bumps `[0]` (both via [`broadcast_ptr`], cast to `*mut i32`).
+/// Creates a ring of integers the editor consumes. The slot holds `1 + ring_len` integers: `[0]` is the write
+/// index, the ring follows. The device writes at `ring[index]` and increases `[0]`, the editor reads up to the
+/// index and resets it.
 pub fn bind_broadcast_ints(path: &[u16], ring_len: u32) -> u32 {
     #[cfg(target_family = "wasm")]
     { unsafe { host_bind_broadcast(path.as_ptr() as u32, path.len() as u32, ring_len + 1, 2) } }
@@ -1229,8 +1162,8 @@ pub fn bind_broadcast_ints(path: &[u16], ring_len: u32) -> u32 {
     { let _ = (path, ring_len); 0 }
 }
 
-/// The write pointer of a [`bind_broadcast`] slot (`len` f32s), or 0 while unbound. Stable for the device's
-/// life once non-zero; cache it in state.
+/// The address of a broadcast slot's values, 0 until openDAW has created it after `init`. It does not change
+/// after, keep it in the state.
 pub fn broadcast_ptr(id: u32) -> u32 {
     #[cfg(target_family = "wasm")]
     { unsafe { host_broadcast_ptr(id) } }
@@ -1238,8 +1171,8 @@ pub fn broadcast_ptr(id: u32) -> u32 {
     { let _ = id; 0 }
 }
 
-/// Whether the UI currently SUBSCRIBES to a [`bind_broadcast`] slot (the LiveStream round-trip). Producers
-/// may skip cold work (e.g. the spectrum FFT) while inactive; cheap values are simply written every block.
+/// Whether the editor currently reads a broadcast slot. Skip costly work like an FFT while it does not,
+/// cheap values can be written every block.
 pub fn broadcast_active(id: u32) -> bool {
     #[cfg(target_family = "wasm")]
     { unsafe { host_broadcast_active(id) != 0 } }
@@ -1247,12 +1180,10 @@ pub fn broadcast_active(id: u32) -> bool {
     { let _ = id; false }
 }
 
-/// Declare one of THIS effect's SIDECHAIN input PORTS by its pointer FIELD-KEY PATH on the device box (e.g.
-/// `[30]` for the Gate's `side-chain`). Returns the PORT id (`2, 3, ...`, after the reserved [`MAIN_INPUT`]),
-/// which the device passes to [`resolve_input`] during its DSP. The host resolves the pointer to the targeted
-/// box's audio output and orders that producer before this effect. An effect may declare ANY number of
-/// sidechains; an unconnected one simply resolves to `None`. A device calls this from `init`. Native stub
-/// returns 0.
+/// Declares a sidechain input of this effect by its pointer field at `path`, for example `[30]`. Returns the
+/// input's port id (2, 3 and so on) for [`resolve_input`]. openDAW renders the source first. An effect can have
+/// any number of sidechains, one without a source resolves to `None`. Call it from `init`. Native builds
+/// return 0.
 #[inline]
 pub fn bind_sidechain(path: &[u16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1261,12 +1192,9 @@ pub fn bind_sidechain(path: &[u16]) -> u32 {
     { let _ = path; 0 }
 }
 
-/// Resolve an audio input PORT by id to its stereo buffer for the current quantum (Route B/C): [`MAIN_INPUT`]
-/// for the through-signal, or a `bind_sidechain` port id. `Some` when the port is wired, `None` when it is not
-/// (an unconnected sidechain, or no upstream). The device reads the returned channels in absolute quantum
-/// coordinates. Like [`resolve_sample`], it reads an engine cell the host swaps in for this `process`, so it
-/// is O(1) and safe to call from the DSP. Native stub returns `None` (effect DSP is unit-tested via the pure
-/// per-sample path, not through the host).
+/// The audio of an input port in the current render call: [`MAIN_INPUT`] for the effect's input or a port
+/// from [`bind_sidechain`]. `None` when nothing is connected. Its channels are indexed like the output, from
+/// `block.s0` to `block.s1`. Safe to call while rendering. Native builds serve what [`set_native_input`] set.
 #[inline]
 pub fn resolve_input(id: u32) -> Option<AudioInputRef> {
     #[cfg(target_family = "wasm")]
@@ -1279,9 +1207,60 @@ pub fn resolve_input(id: u32) -> Option<AudioInputRef> {
         }
     }
     #[cfg(not(target_family = "wasm"))]
-    {
-        let _ = id;
-        None
+    { native_inputs::resolve(id) }
+}
+
+/// Native tests: makes [`resolve_input`]`(port)` return `left` and `right`, copied, on the calling thread. Every
+/// test runs on its own thread, so tests running in parallel do not share inputs. Both channels have the same
+/// length, at least the `s1` of the blocks the test renders.
+#[cfg(not(target_family = "wasm"))]
+pub fn set_native_input(port: u32, left: &[f32], right: &[f32]) {
+    native_inputs::set(port, left, right)
+}
+
+/// Native tests: makes [`resolve_input`]`(port)` return `None` again, like a disconnected input.
+#[cfg(not(target_family = "wasm"))]
+pub fn clear_native_input(port: u32) {
+    native_inputs::clear(port)
+}
+
+/// The inputs behind [`resolve_input`] on native builds, one list per thread.
+#[cfg(not(target_family = "wasm"))]
+mod native_inputs {
+    extern crate std;
+    use core::cell::RefCell;
+    use std::vec::Vec;
+    use super::AudioInputRef;
+
+    std::thread_local! {
+        static INPUTS: RefCell<Vec<(u32, Vec<f32>, Vec<f32>)>> = const {RefCell::new(Vec::new())};
+    }
+
+    pub fn set(port: u32, left: &[f32], right: &[f32]) {
+        assert_eq!(left.len(), right.len(), "both channels of an input have the same length");
+        clear(port);
+        INPUTS.with(|inputs| inputs.borrow_mut().push((port, left.to_vec(), right.to_vec())));
+    }
+
+    pub fn clear(port: u32) {
+        INPUTS.with(|inputs| inputs.borrow_mut().retain(|(entry, _, _)| *entry != port));
+    }
+
+    // the port goes into `left` and `right`, the channels resolve it again
+    pub fn resolve(port: u32) -> Option<AudioInputRef> {
+        INPUTS.with(|inputs| inputs.borrow().iter().find(|(entry, _, _)| *entry == port)
+            .map(|(_, left, _)| AudioInputRef {left: port, right: port, frames: left.len() as u32}))
+    }
+
+    pub fn channel(port: u32, channel: usize) -> &'static [f32] {
+        INPUTS.with(|inputs| {
+            let inputs = inputs.borrow();
+            let (_, left, right) = inputs.iter().find(|(entry, _, _)| *entry == port)
+                .unwrap_or_else(|| panic!("native input {port} is not set"));
+            let plane = if channel == 0 {left} else {right};
+            // valid until the test sets or clears this port again
+            unsafe { core::slice::from_raw_parts(plane.as_ptr(), plane.len()) }
+        })
     }
 }
 
@@ -1293,8 +1272,7 @@ pub fn resolve_input(id: u32) -> Option<AudioInputRef> {
 // relaxation of the zero-JS-in-render guarantee is contained to these three devices. Native stubs are no-ops so
 // the crates still build + unit-test off-target.
 
-/// THIS device's 16-byte box uuid (an engine export — the engine knows it at bind). Used once from `init` to
-/// key the JS-side script bridge to the matching user `Processor`. Native stub returns zeroes.
+/// The 16 byte uuid of this device's box. Native builds return zeroes.
 #[inline]
 pub fn self_uuid() -> [u8; 16] {
     #[cfg(target_family = "wasm")]
@@ -1307,8 +1285,7 @@ pub fn self_uuid() -> [u8; 16] {
     { [0u8; 16] }
 }
 
-/// Create the JS-side script bridge for this device (from `init`): `uuid` + `kind` (`DEVICE_KIND_*`) identify
-/// it; returns a handle the device passes to every later `script_*` call. Native stub returns 0.
+/// Used by openDAW's scriptable devices, not by plugins: creates the bridge to the user's script.
 #[inline]
 pub fn script_create(uuid: &[u8; 16], kind: u32, state_ptr: u32) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1317,9 +1294,7 @@ pub fn script_create(uuid: &[u8; 16], kind: u32, state_ptr: u32) -> u32 {
     { let _ = (uuid, kind, state_ptr); 0 }
 }
 
-/// Run the user `process` for one `block` over the shared audio buffers (Werkstatt / Apparat). `src_l`/`src_r`
-/// are the input channels' byte offsets (0 for an instrument with no input), `out_l`/`out_r` the output
-/// channels'. Returns 0 ok, nonzero when the bridge silenced the device (already reported). Native stub = 0.
+/// Used by openDAW's scriptable devices: runs the user script's `process` for one block.
 #[inline]
 pub fn script_audio(handle: u32, src_l: u32, src_r: u32, out_l: u32, out_r: u32, block: &Block) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1328,7 +1303,7 @@ pub fn script_audio(handle: u32, src_l: u32, src_r: u32, out_l: u32, out_r: u32,
     { let _ = (handle, src_l, src_r, out_l, out_r, block); 0 }
 }
 
-/// Deliver a note-on to the user `Processor` (Apparat) at the current sub-block boundary. Native stub no-op.
+/// Used by openDAW's scriptable devices: sends a note on to the user script.
 #[inline]
 pub fn script_note_on(handle: u32, pitch: u32, velocity: f32, cent: f32, id: u32) {
     #[cfg(target_family = "wasm")]
@@ -1337,7 +1312,7 @@ pub fn script_note_on(handle: u32, pitch: u32, velocity: f32, cent: f32, id: u32
     { let _ = (handle, pitch, velocity, cent, id); }
 }
 
-/// Deliver a note-off to the user `Processor` (Apparat). Native stub no-op.
+/// Used by openDAW's scriptable devices: sends a note off to the user script.
 #[inline]
 pub fn script_note_off(handle: u32, id: u32) {
     #[cfg(target_family = "wasm")]
@@ -1346,7 +1321,7 @@ pub fn script_note_off(handle: u32, id: u32) {
     { let _ = (handle, id); }
 }
 
-/// The frames the user `Processor` declares through `this.latency` (0 when unset). Native stub 0.
+/// Used by openDAW's scriptable devices: the latency the user script declares.
 #[inline]
 pub fn script_latency(handle: u32) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1355,7 +1330,7 @@ pub fn script_latency(handle: u32) -> u32 {
     { let _ = handle; 0 }
 }
 
-/// Tell the user `Processor` to reset (transport stop). Native stub no-op.
+/// Used by openDAW's scriptable devices: resets the user script on transport stop.
 #[inline]
 pub fn script_reset(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1364,8 +1339,7 @@ pub fn script_reset(handle: u32) {
     { let _ = handle; }
 }
 
-/// Release the bridge (this device's INSTANCE is dying — a genuine removal, never a chain-edit survivor):
-/// drops the user `Processor` + its limiter/runtime JS-side. Native stub no-op.
+/// Used by openDAW's scriptable devices: releases the bridge when the device is removed.
 #[inline]
 pub fn script_release(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1374,9 +1348,7 @@ pub fn script_release(handle: u32) {
     { let _ = handle; }
 }
 
-/// Forward a parameter change to the user `Processor` by declaration `index` + the raw `(kind, value)` plus
-/// the normalized `modulation` (NaN = none). A scriptable device's mapping lives in its `@param` declaration,
-/// on the JS side, so the bridge folds the sum there. Native stub no-op.
+/// Used by openDAW's scriptable devices: sends a parameter change to the user script.
 #[inline]
 pub fn script_param(handle: u32, index: u32, value: ParamValue) {
     let (kind, bits, modulation) = match value {
@@ -1392,8 +1364,7 @@ pub fn script_param(handle: u32, index: u32, value: ParamValue) {
     { let _ = (handle, index, kind, bits, modulation); }
 }
 
-/// Deliver a sample slot's resolved handle (or unbind) to the user `Processor` by declaration `index` (Apparat).
-/// `present` is 0 to clear. The bridge resolves the handle's frames into `proc.samples[label]`. Native stub no-op.
+/// Used by openDAW's scriptable devices: sends a sample to the user script.
 #[inline]
 pub fn script_sample(handle: u32, index: u32, sample_handle: u32, present: bool) {
     #[cfg(target_family = "wasm")]
@@ -1402,7 +1373,7 @@ pub fn script_sample(handle: u32, index: u32, sample_handle: u32, present: bool)
     { let _ = (handle, index, sample_handle, present); }
 }
 
-/// Hand one `@collection` snapshot to the JS bridge (`data_changed` forwards it), see `host_script_data`.
+/// Used by openDAW's scriptable devices: sends a collection to the user script.
 #[inline]
 pub fn script_data(handle: u32, collection: u32, ptr: u32, records: u32, fields: u32) {
     #[cfg(target_family = "wasm")]
@@ -1411,8 +1382,7 @@ pub fn script_data(handle: u32, collection: u32, ptr: u32, records: u32, fields:
     { let _ = (handle, collection, ptr, records, fields); }
 }
 
-/// Run the user note-transform generator + all stateful tracking (Spielwerk) over the pulled input events,
-/// writing output `EventRecord`s into `out` and returning the count. Native stub returns 0.
+/// Used by openDAW's scriptable devices: runs the user script's note transform.
 #[inline]
 #[allow(clippy::too_many_arguments)]
 pub fn script_notes(handle: u32, input: &[EventRecord], out: &mut [EventRecord], from: f64, to: f64, bpm: f32, flags: u32, s0: u32, s1: u32) -> usize {
@@ -1422,7 +1392,7 @@ pub fn script_notes(handle: u32, input: &[EventRecord], out: &mut [EventRecord],
     { let _ = (handle, input, out.len(), from, to, bpm, flags, s0, s1); 0 }
 }
 
-/// End every note the Spielwerk script started at `position` and forget its held and scheduled notes. Native stub returns 0.
+/// Used by openDAW's scriptable devices: ends every note the user script started.
 #[inline]
 pub fn script_release_notes(handle: u32, out: &mut [EventRecord], position: f64) -> usize {
     #[cfg(target_family = "wasm")]
@@ -1438,9 +1408,7 @@ pub fn script_release_notes(handle: u32, out: &mut [EventRecord], position: f64)
 // zero-JS-in-render relaxation stays contained to the scriptable devices plus this one. Native stubs are
 // no-ops / "not loaded" so the crate builds + unit-tests off-target (the device then passes through).
 
-/// Create (or on a rebind REUSE, keyed by the device box `uuid`) this device's JS-side NAM bridge, returning
-/// a handle every later `nam_*` call passes. Reuse keeps the loaded model + its prewarmed state across
-/// rebinds. Native stub returns 0 (the bridge treats 0 as "no bridge" and `nam_process` reports not-loaded).
+/// Used by openDAW's Neural Amp device, not by plugins: creates the bridge to the model player.
 #[inline]
 pub fn nam_create(uuid: &[u8; 16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1449,10 +1417,7 @@ pub fn nam_create(uuid: &[u8; 16]) -> u32 {
     { let _ = uuid; 0 }
 }
 
-/// Load the `.nam` model JSON into the bridge's instances (the bridge copies the UTF-8 bytes out of the
-/// engine memory synchronously; byte-identical JSON is skipped). An EMPTY string unloads. The nam module
-/// itself loads lazily off-thread on the first call; until it is ready `nam_process` reports not-loaded and
-/// the device passes through, mirroring the TS processor while its wasm fetch is in flight. Native stub no-op.
+/// Used by openDAW's Neural Amp device: loads a model, an empty string unloads.
 #[inline]
 pub fn nam_load(handle: u32, json: &str) {
     #[cfg(target_family = "wasm")]
@@ -1461,8 +1426,7 @@ pub fn nam_load(handle: u32, json: &str) {
     { let _ = (handle, json); }
 }
 
-/// Mirror the TS `#onMonoChanged`: `true` drops the second instance, `false` creates it and loads the cached
-/// model into it. Native stub no-op.
+/// Used by openDAW's Neural Amp device: switches between mono and stereo.
 #[inline]
 pub fn nam_set_mono(handle: u32, mono: bool) {
     #[cfg(target_family = "wasm")]
@@ -1471,10 +1435,7 @@ pub fn nam_set_mono(handle: u32, mono: bool) {
     { let _ = (handle, mono); }
 }
 
-/// Run `frames` samples of `channels` (1 = mono, 2 = stereo) scratch buffers through the bridge's instances.
-/// Returns `true` when the model is loaded and the wet signal was written into the out buffers; `false` means
-/// not ready (module still loading / no model) and the device must pass its input through, the TS not-ready
-/// path. Native stub returns `false`.
+/// Used by openDAW's Neural Amp device: runs audio through the model, false while no model is ready.
 #[inline]
 pub fn nam_process(handle: u32, inputs: [&[f32]; 2], outputs: [&mut [f32]; 2], frames: usize, channels: u32) -> bool {
     #[cfg(target_family = "wasm")]
@@ -1490,7 +1451,7 @@ pub fn nam_process(handle: u32, inputs: [&[f32]; 2], outputs: [&mut [f32]; 2], f
     { let _ = (handle, inputs, outputs, frames, channels); false }
 }
 
-/// Reset the bridge's instances' internal DSP state (transport stop). Native stub no-op.
+/// Used by openDAW's Neural Amp device: resets the model's state on transport stop.
 #[inline]
 pub fn nam_reset(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1499,9 +1460,7 @@ pub fn nam_reset(handle: u32) {
     { let _ = handle; }
 }
 
-/// Release the bridge's nam instance(s) (this device's INSTANCE is dying — a genuine removal, never a
-/// chain-edit survivor). Without this every rebind/removal kept the native nam instance(s) resident forever
-/// (only the mono/stereo toggle ever freed one). Native stub no-op.
+/// Used by openDAW's Neural Amp device: releases the bridge when the device is removed.
 #[inline]
 pub fn nam_release(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1514,7 +1473,7 @@ pub fn nam_release(handle: u32) {
 // The Wclap device hosts a CLAP plugin (wasm32, own memory) in a JS bridge next to the engine, the NAM pattern.
 // Native stubs are no-ops / "not loaded" so the crate builds + unit-tests off-target (the device passes through).
 
-/// Create (or on a rebind REUSE, keyed by the device box `uuid`) this device's JS-side plugin slot.
+/// Used by openDAW's WebCLAP host device, not by plugins: creates the bridge to the hosted plugin.
 #[inline]
 pub fn wclap_create(uuid: &[u8; 16]) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1523,8 +1482,7 @@ pub fn wclap_create(uuid: &[u8; 16]) -> u32 {
     { let _ = uuid; 0 }
 }
 
-/// Name the bundle url and the plugin id; the bridge fetches, instantiates and activates asynchronously and
-/// ignores a call that changes neither. Empty strings unload.
+/// Used by openDAW's WebCLAP host device: loads a bundle and plugin id, empty strings unload.
 #[inline]
 pub fn wclap_load(handle: u32, url: &str, clap_id: &str) {
     #[cfg(target_family = "wasm")]
@@ -1533,8 +1491,7 @@ pub fn wclap_load(handle: u32, url: &str, clap_id: &str) {
     { let _ = (handle, url, clap_id); }
 }
 
-/// Feed the plugin's audio input port `index` (1+) for the next [`wclap_process`]; port 0 is its `inputs`.
-/// An unfed port plays silence. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: feeds an extra audio input port.
 #[inline]
 pub fn wclap_input(handle: u32, index: u32, input: [&[f32]; 2]) {
     #[cfg(target_family = "wasm")]
@@ -1546,8 +1503,7 @@ pub fn wclap_input(handle: u32, index: u32, input: [&[f32]; 2]) {
     { let _ = (handle, index, input); }
 }
 
-/// Run `frames` stereo samples through the plugin with the block's transport (tempo, pulse position, playing).
-/// `false` = no plugin output, the device must pass its input through.
+/// Used by openDAW's WebCLAP host device: runs audio through the plugin, false while none is ready.
 #[inline]
 pub fn wclap_process(handle: u32, inputs: [&[f32]; 2], outputs: [&mut [f32]; 2], frames: usize, block: &Block) -> bool {
     #[cfg(target_family = "wasm")]
@@ -1564,8 +1520,7 @@ pub fn wclap_process(handle: u32, inputs: [&[f32]; 2], outputs: [&mut [f32]; 2],
     { let _ = (handle, inputs, outputs, frames, block); false }
 }
 
-/// Queue a note on/off for the plugin's next process call (the engine dispatches events at sub-chunk
-/// boundaries, so the note lands at offset 0 of the chunk that follows). Native stub no-op.
+/// Used by openDAW's WebCLAP host device: queues a note for the next process call.
 #[inline]
 pub fn wclap_note(handle: u32, on: bool, key: u32, velocity: f32) {
     #[cfg(target_family = "wasm")]
@@ -1574,11 +1529,7 @@ pub fn wclap_note(handle: u32, on: bool, key: u32, velocity: f32) {
     { let _ = (handle, on, key, velocity); }
 }
 
-/// Run a note effect over `frames` samples from pulse `position`: the `input` notes carry their sample
-/// `offset` within the span, the plugin's notes come back into `output` the same way (kind, pitch,
-/// velocity, offset). A repeat of the same `serial` and `position` (a composite cell's replica of a unit
-/// effect) gets the same notes without processing again. `None` = no plugin, the device passes its input
-/// on. Native stub returns `None`.
+/// Used by openDAW's WebCLAP host device: runs a note effect plugin.
 #[inline]
 pub fn wclap_process_notes(handle: u32, serial: u32, input: &[EventRecord], output: &mut [EventRecord], frames: usize,
                            bpm: f32, position: f64, flags: BlockFlags) -> Option<usize> {
@@ -1594,9 +1545,7 @@ pub fn wclap_process_notes(handle: u32, serial: u32, input: &[EventRecord], outp
     { let _ = (handle, serial, input, output, frames, bpm, position, flags); None }
 }
 
-/// Queue a resolved parameter change for the plugin's next process call, the last one per id wins within a
-/// chunk. The bridge maps it with the plugin's own `clap_param_info` range: a `Unit` value to `min..max`, a
-/// real value as is, the normalized modulation sum to a `clap_event_param_mod` amount. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: queues a parameter change.
 #[inline]
 pub fn wclap_param(handle: u32, clap_param_id: u32, value: ParamValue) {
     let (kind, bits, modulation) = match value {
@@ -1612,8 +1561,7 @@ pub fn wclap_param(handle: u32, clap_param_id: u32, value: ParamValue) {
     { let _ = (handle, clap_param_id, kind, bits, modulation); }
 }
 
-/// Hand the saved `clap_plugin_state` blob (base64, empty = none) to the bridge, which loads it into the
-/// plugin once it is up and skips a blob it saved itself. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: hands over the saved plugin state as base64.
 #[inline]
 pub fn wclap_state(handle: u32, base64: &str) {
     #[cfg(target_family = "wasm")]
@@ -1622,8 +1570,7 @@ pub fn wclap_state(handle: u32, base64: &str) {
     { let _ = (handle, base64); }
 }
 
-/// Hand the saved `clap_plugin_state` blob as raw bytes (empty = none) to the bridge, same contract as
-/// [`wclap_state`] without the base64. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: hands over the saved plugin state as bytes.
 #[inline]
 pub fn wclap_state_bytes(handle: u32, bytes: &[u8]) {
     #[cfg(target_family = "wasm")]
@@ -1632,7 +1579,7 @@ pub fn wclap_state_bytes(handle: u32, bytes: &[u8]) {
     { let _ = (handle, bytes); }
 }
 
-/// The frames the loaded plugin reports through `clap.latency` (0 until it is ready). Native stub 0.
+/// Used by openDAW's WebCLAP host device: the latency the plugin reports.
 #[inline]
 pub fn wclap_latency(handle: u32) -> u32 {
     #[cfg(target_family = "wasm")]
@@ -1641,8 +1588,7 @@ pub fn wclap_latency(handle: u32) -> u32 {
     { let _ = handle; 0 }
 }
 
-/// Deliver a sample slot's resolved handle (or unbind, `present` false) to the plugin by its key
-/// (`opendaw.samples/1`): the bridge copies the frames into the plugin once they are resident. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: hands a sample to the plugin.
 #[inline]
 pub fn wclap_sample(handle: u32, key: u32, sample_handle: u32, present: bool) {
     #[cfg(target_family = "wasm")]
@@ -1651,7 +1597,7 @@ pub fn wclap_sample(handle: u32, key: u32, sample_handle: u32, present: bool) {
     { let _ = (handle, key, sample_handle, present); }
 }
 
-/// Transport stop: `clap_plugin.reset`. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: resets the plugin on transport stop.
 #[inline]
 pub fn wclap_reset(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1660,7 +1606,7 @@ pub fn wclap_reset(handle: u32) {
     { let _ = handle; }
 }
 
-/// This device's instance is dying: destroy the plugin instance and drop the bridge slot. Native stub no-op.
+/// Used by openDAW's WebCLAP host device: releases the plugin when the device is removed.
 #[inline]
 pub fn wclap_release(handle: u32) {
     #[cfg(target_family = "wasm")]
@@ -1669,10 +1615,8 @@ pub fn wclap_release(handle: u32) {
     { let _ = handle; }
 }
 
-/// Pull THIS device's parameters that CHANGED at pulse `position` into `out` (the host resolves each — its
-/// automation curve, else its field value — and diffs against the last value it handed out), returning the
-/// number written. The device applies each via its `parameter_changed`. Called by the SDK on a clock event.
-/// Native stub returns 0.
+/// Pulls the parameters of this device that changed at `position` into `out` and returns how many it wrote.
+/// [`apply_param_changes`] calls it. Native builds return 0.
 #[inline]
 pub fn update_parameters(position: f64, out: &mut [ParamChange]) -> usize {
     #[cfg(target_family = "wasm")]
@@ -1681,9 +1625,9 @@ pub fn update_parameters(position: f64, out: &mut [ParamChange]) -> usize {
     { let _ = (position, out.len()); 0 }
 }
 
-/// The automated value of THIS device's parameter `id` at a straight grid `position` the update clock has not
-/// reached, for a generating device whose groove moves a step away from its grid. `None` when only the clock
-/// resolves it, the device then keeps the value `parameter_changed` gave it. Native stub returns `None`.
+/// The automated value of parameter `id` at a `position` the templates have not reached yet, for a device
+/// whose groove moves a step ahead of the grid. `None` when the value is only known when the position is
+/// reached, keep the last value then. Native builds return `None`.
 #[inline]
 pub fn parameter_at(id: u32, position: f64) -> Option<ParamValue> {
     #[cfg(target_family = "wasm")]
@@ -1696,10 +1640,9 @@ pub fn parameter_at(id: u32, position: f64) -> Option<ParamValue> {
     { let _ = (id, position); None }
 }
 
-/// The FIRST update position at or AFTER `at` (INCLUSIVE) — the seed for a fragment loop, mirroring TS
-/// `Fragmentor`'s `ceil(p0 / rate)` so a grid point exactly on a block's start fires (otherwise the first
-/// update is dropped). The loop then ADVANCES with the strict [`next_update_position`]. Returns `INFINITY`
-/// when THIS device has no automated parameter (the loop never splits). Native stub returns `INFINITY`.
+/// The first parameter update position at or after `at`. A plugin that writes its own `process` splits its
+/// work at these positions, continuing with [`next_update_position`]. `INFINITY` when no parameter of this
+/// device is automated. Native builds return `INFINITY`.
 #[inline]
 pub fn first_update_position(at: f64) -> f64 {
     #[cfg(target_family = "wasm")]
@@ -1708,12 +1651,8 @@ pub fn first_update_position(at: f64) -> f64 {
     { let _ = at; f64::INFINITY }
 }
 
-/// The next parameter-update position STRICTLY after `after`, per the engine's update-clock policy (a fixed
-/// grid today, tempo-aware later) — the single place that owns the rate. Strict so a fragment loop advancing
-/// `position = next_update_position(position)` always moves forward (the seed comes from the inclusive
-/// [`first_update_position`]). Returns `INFINITY` when THIS device has no automated parameter, so the loop
-/// stops. A device's render template walks these to fragment its work; it never computes a grid itself.
-/// Native stub returns `INFINITY` (no fragmentation off-engine).
+/// The next parameter update position after `after`, `INFINITY` when no parameter of this device is
+/// automated. See [`first_update_position`]. Native builds return `INFINITY`.
 #[inline]
 pub fn next_update_position(after: f64) -> f64 {
     #[cfg(target_family = "wasm")]
@@ -1722,14 +1661,11 @@ pub fn next_update_position(after: f64) -> f64 {
     { let _ = after; f64::INFINITY }
 }
 
-/// The most parameter changes [`update_parameters`] returns per call (a device's whole param set, comfortably).
+/// The most parameter changes [`update_parameters`] returns per call.
 const MAX_PARAM_CHANGES: usize = 32;
 
-/// Pull the parameters changed at `position` and apply each through `apply` (the device's `parameter_changed`),
-/// passing whether the value is the uniform automation value (to map) or an already-real value (to use).
-/// The scratch is on the stack, so no device-global buffer. Public so the SCRIPTABLE devices (which write
-/// `process` directly instead of via the `render_*` templates) can refresh their automated parameters at each
-/// update position exactly as the templates do.
+/// Pulls the parameters changed at `position` and passes each to `apply`, the device's `parameter_changed`.
+/// The templates do this, a plugin that writes its own `process` calls it at every update position.
 #[inline]
 pub fn apply_param_changes<S>(state: &mut S, position: f64, apply: fn(&mut S, u32, ParamValue)) {
     let mut changes = [ParamChange {id: 0, kind: 0, value: 0.0, modulation: f32::NAN}; MAX_PARAM_CHANGES];
@@ -1739,18 +1675,17 @@ pub fn apply_param_changes<S>(state: &mut S, position: f64, apply: fn(&mut S, u3
     }
 }
 
-/// Run `body` with the device's typed state, parsed from the raw `state_ptr` the host passes to the `init`
-/// and `parameter_changed` exports. The one `unsafe` deref, kept here in the ABI shim.
+/// Runs `body` with the device's state behind `state_ptr`, for a plugin that writes its own exports.
 ///
 /// # Safety
-/// `state_ptr` must point at a live, uniquely-borrowed `S` (the engine's per-instance state block); nothing
-/// else may alias it for the call. The engine guarantees this (it calls these exports outside `process`).
+/// `state_ptr` must point at a live `S` that nothing else borrows during the call. openDAW guarantees this for
+/// the `state_ptr` it passes to an export.
 #[inline]
 pub unsafe fn with_state<S>(state_ptr: u32, body: impl FnOnce(&mut S)) {
     body(&mut *(state_ptr as *mut S))
 }
 
-/// Read-only view over a device's input ports.
+/// The input buffers of the descriptor.
 #[derive(Clone, Copy)]
 pub struct Inputs<'a> {
     offsets: &'a [u32],
@@ -1764,28 +1699,25 @@ impl<'a> Inputs<'a> {
     #[inline]
     pub fn is_empty(&self) -> bool { self.offsets.is_empty() }
 
-    /// The `index`-th input buffer as a safe slice (`frames` samples).
+    /// The input buffer `index`, `frames` samples.
     #[inline]
     pub fn get(&self, index: usize) -> &'a [f32] {
         let offset = self.offsets[index];
         unsafe { slice::from_raw_parts(offset as *const f32, self.frames) }
     }
 
-    /// The two input channels `[left, right]`, mirroring TS `StereoMatrix.Channels`. Requires a stereo input.
+    /// The two input channels `[left, right]`. Requires a stereo input.
     #[inline]
     pub fn channels(&self) -> [&'a [f32]; 2] {
         [self.get(0), self.get(1)]
     }
 }
 
-/// The well-known PORT id of an effect's main input, the through-signal the engine always wires from the
-/// upstream node. Resolve it with [`resolve_input`] exactly like a sidechain port; `bind_sidechain` ports are
-/// numbered from `2`.
+/// The port id of an effect's main input. Read it with [`resolve_input`], sidechain ports count from 2.
 pub const MAIN_INPUT: u32 = 1;
 
-/// A resolved audio input port (Route B/C): the source's stereo buffer for the WHOLE quantum, addressed by
-/// pointers. The device indexes it in absolute quantum coordinates (the same `block.s0..s1` it writes to
-/// `output`). Mirrors [`SampleRef`]: a thin handle whose accessors hand back safe slices.
+/// The stereo audio of an input port for the whole render call, from [`resolve_input`]. Index it like the
+/// output, from `block.s0` to `block.s1`.
 #[derive(Clone, Copy)]
 pub struct AudioInputRef {
     pub left: u32,
@@ -1795,48 +1727,48 @@ pub struct AudioInputRef {
 
 impl AudioInputRef {
     #[inline]
-    pub fn left(&self) -> &[f32] { unsafe { slice::from_raw_parts(self.left as *const f32, self.frames as usize) } }
+    pub fn left(&self) -> &[f32] {
+        #[cfg(target_family = "wasm")]
+        { unsafe { slice::from_raw_parts(self.left as *const f32, self.frames as usize) } }
+        #[cfg(not(target_family = "wasm"))]
+        { native_inputs::channel(self.left, 0) }
+    }
 
     #[inline]
-    pub fn right(&self) -> &[f32] { unsafe { slice::from_raw_parts(self.right as *const f32, self.frames as usize) } }
+    pub fn right(&self) -> &[f32] {
+        #[cfg(target_family = "wasm")]
+        { unsafe { slice::from_raw_parts(self.right as *const f32, self.frames as usize) } }
+        #[cfg(not(target_family = "wasm"))]
+        { native_inputs::channel(self.right, 1) }
+    }
 
-    /// Both channels `[left, right]`, mirroring TS `StereoMatrix.Channels`.
+    /// Both channels `[left, right]`.
     #[inline]
     pub fn channels(&self) -> [&[f32]; 2] { [self.left(), self.right()] }
 }
 
-/// Everything a device needs for one `process` call, as safe references. Built once by
-/// [`Ports::from_descriptor`]; device code touches only these fields and never writes `unsafe`.
+/// Everything a device gets for one `process` call, as safe references. The kit's template builds it with
+/// [`Ports::from_descriptor`].
 pub struct Ports<'a, S> {
     pub frames: usize,
     pub inputs: Inputs<'a>,
-    /// The output channels, mirroring TS `StereoMatrix.Channels`: `output[0]` = left, `output[1]` = right,
-    /// pointing at distinct `f32[frames]` buffers so the two `&mut` slices never alias. A mono device writes
-    /// the same samples to both.
+    /// The output channels, `[left, right]`. A mono device writes the same samples to both.
     pub output: [&'a mut [f32]; 2],
     pub params: &'a [f32],
     pub state: &'a mut S,
-    /// The quantum's render blocks (the `ProcessInfo`). The device pulls each block's events and may
-    /// fragment `[s0, s1)` at the offsets, or process the whole quantum and ignore the blocks.
+    /// The blocks of this render call.
     pub blocks: &'a [Block],
-    /// A device-owned scratch the device PULLS its input events into (via [`pull_events`]); not
-    /// pre-filled by the host. `len()` is the capacity. Empty when the descriptor declares no scratch.
+    /// A buffer the device pulls its input events into with [`pull_events`]. Its length is the capacity.
     pub event_scratch: &'a mut [EventRecord],
-    /// The engine's render sample rate. Passed in via the descriptor, so devices never hold it as a
-    /// global; the host sets it from the audio context.
+    /// The sample rate.
     pub sample_rate: f32,
 }
 
 impl<'a, S> Ports<'a, S> {
-    /// Parse a canonical descriptor into safe views. `event_scratch` is the device-owned pull buffer
-    /// (empty when the descriptor declares `in_event_cap == 0`); `blocks` is the quantum's block array.
+    /// Reads the descriptor that openDAW passes to `process`.
     ///
     /// # Safety
-    /// `desc_ptr` must reference a valid descriptor whose offsets describe live, mutually
-    /// non-aliasing f32 buffers of `frames` samples, a state block of at least `size_of::<S>()`,
-    /// `in_event_cap` writable `EventRecord` slots, and `block_count` valid `Block`s — all in this
-    /// module's shared linear memory. The engine guarantees this when it assembles the descriptor;
-    /// nothing else may call it.
+    /// `desc_ptr` must point at a descriptor openDAW passed to this call. Nothing else may call it.
     #[inline]
     pub unsafe fn from_descriptor(desc_ptr: u32) -> Self {
         let desc = desc_ptr as *const u32;
@@ -1903,100 +1835,95 @@ impl<'a, S> Ports<'a, S> {
     }
 }
 
-/// The device-SDK template for an AUDIO instrument (the TS `AudioProcessor` / `NoteEventInstrument`
-/// analog). A device implements this and calls [`render_instrument`] from its `process` export; the SDK
-/// owns the event pull, the fragment-at-offsets timing, and the dispatch, so a device author writes only
-/// the DSP: render active state into a sub-chunk (`process_audio`), apply one note event at its offset
-/// (`handle_event`), and an optional once-per-quantum post-pass (`finish`, e.g. reclaim idle voices or
-/// run a delay). `State` is the device's instance state, interpreted from the engine-allocated block.
+/// An instrument. Implement it and call [`render_instrument`] from the `process` export. The template pulls
+/// the note events, splits each block at them and at parameter updates, and calls `handle_event` at each event
+/// and `process_audio` for the audio between. `State` is the device's state.
 pub trait Instrument {
     type State;
-    /// Render the active state additively into the stereo `output` (`[left, right]`) for one inter-event
-    /// sub-chunk; a mono instrument writes the same samples to both. `block` is THIS chunk's block (like the
-    /// audio effect's): `bpm` for tempo (a voice's glide), `p0`/`p1` the chunk's pulse range, `flags` carried
-    /// (one-shot flags cleared after the first chunk), and `s0`/`s1` rebased to `0`/`len` to match the slice.
-    /// The sample rate is the device's own (it stashed `Ports::sample_rate` in `state`), never a per-call argument.
+    /// The bytes of one instance's state, `size_of::<State>()` by default. Override it for a state that ends
+    /// with buffers sized by the sample rate.
+    fn state_size(sample_rate: f32) -> u32 {
+        let _ = sample_rate;
+        core::mem::size_of::<Self::State>() as u32
+    }
+    /// Adds the sound of the active voices into `output`, `[left, right]`, for one part of a block. A mono
+    /// instrument writes the same samples to both. `block` describes this part: `s0` and `s1` count from 0 to the
+    /// part's length, `p0` and `p1` are its pulse range, `bpm` and `flags` those of the block.
     fn process_audio(state: &mut Self::State, output: [&mut [f32]; 2], block: &Block);
-    /// Apply one note event (on / off) at its sample offset.
+    /// Applies one note event at its sample offset.
     fn handle_event(state: &mut Self::State, event: &EventRecord);
-    /// Emit the device's OWN note events for the block's pulse range into `out`, returning how many were
-    /// written; an instrument with an internal sequencer (a step pattern, an arpeggio) writes its notes here.
-    /// They join the pulled input events, so they are offset-resolved, ordered and dispatched to
-    /// `handle_event` down the identical path - the device never places notes itself. Positions must lie in
-    /// `[from, to)`. Default: nothing (no internal source).
+    /// Writes the device's own notes for the pulse range `[from, to)` into `out` and returns how many, for an
+    /// instrument with a built in sequencer. They join the input events and reach `handle_event` the same way.
+    /// Positions must lie in `[from, to)`. Set [`Instrument::GENERATES`] to true with it. By default writes nothing.
     fn generate_events(state: &mut Self::State, from: f64, to: f64, flags: BlockFlags,
                        out: &mut [EventRecord]) -> usize {
         let _ = (state, from, to, flags, out);
         0
     }
-    /// True for a device with `generate_events`: its blocks split at the update positions so it generates with the automation in charge.
+    /// True when the device writes notes in `generate_events`, so its blocks split at parameter updates.
     const GENERATES: bool = false;
-    /// Reset the device's RUNTIME state to silence on a transport STOP: drop every active voice, clear
-    /// envelopes / read heads / filter history, so the next playback starts clean. Keep the bindings (the param
-    /// / sample / field ids and the resolved parameter values, the sample rate) — only the sounding state is
-    /// cleared. Called outside render, never during `process`. Default: nothing.
+    /// Stops all sound on transport stop: drops the voices and clears envelopes, read heads and filter history.
+    /// Keeps the bound ids, parameter values and the sample rate. Never called while rendering. By default does
+    /// nothing.
     fn reset(state: &mut Self::State) {
         let _ = state;
     }
-    /// Register this device's automatable parameters with the host via [`bind_parameter`], stashing the
-    /// returned ids in `state`. Called once when the device is wired, also receiving the engine's `sample_rate` (stable for the device's life; stash it if the DSP needs it). Default: nothing (no params).
+    /// Binds the parameters with [`bind_parameter`] and everything else the device observes, keeping the ids in
+    /// `state`. Called once, with the sample rate, which does not change. By default does nothing.
     fn init(state: &mut Self::State, sample_rate: f32) {
         let _ = (state, sample_rate);
     }
-    /// Apply a parameter's new typed `value` for `id` (the value `bind_parameter` returned), storing it in
-    /// `state`. `value` is a [`ParamValue`]: `Unit` is the uniform `0..1` automation value to MAP to the
-    /// parameter's range; `Int` / `Float` / `Bool` are a box field's already-real value to use directly. Called
-    /// for the initial value, on edits, and on automation. Default: nothing (no params).
+    /// Takes a parameter's new value. `id` is what [`bind_parameter`] returned. Read the value with
+    /// [`float_value`], [`int_value`], [`bool_value`] or [`unit_value`]. Called with the first value, on edits and
+    /// with automation. By default does nothing.
     fn parameter_changed(state: &mut Self::State, id: u32, value: ParamValue) {
         let _ = (state, id, value);
     }
-    /// Apply a PLAIN box field's new typed `value` for `id` (the value [`observe_field`] returned), storing it
-    /// in `state`. Distinct from `parameter_changed`: this is a raw field copy ([`FieldValue`], the device
-    /// matches the variant it expects and panics on any other), never a parameter, so the device owns knowing
-    /// things like its own routing note. Delivered on catch-up and on edits, only inside a transaction (never
-    /// during render). Default: nothing.
+    /// Takes a plain field's new value. `id` is what [`observe_field`] or [`observe_target_string`] returned.
+    /// Called with the first value and on edits, never while rendering. By default does nothing.
     fn field_changed(state: &mut Self::State, id: u32, value: FieldValue) {
         let _ = (state, id, value);
     }
-    /// Apply this device's observed SAMPLE reference for `id` (the value [`observe_sample`] returned), storing
-    /// it in `state`. `sample` is `Some(handle)` to later [`resolve_sample`] when the pointer targets a sample,
-    /// or `None` when it is unbound (cleared) and the device should stop playing it. Delivered on catch-up and
-    /// on add / remove / repoint, only inside a transaction. Default: nothing (no samples).
+    /// Takes the sample a sample pointer now targets. `id` is what [`observe_sample`] returned, `sample` the
+    /// handle for [`resolve_sample`] or `None` when the pointer has no target. Called at the start and on changes,
+    /// never while rendering. By default does nothing.
     fn sample_changed(state: &mut Self::State, id: u32, sample: Option<u32>) {
         let _ = (state, id, sample);
     }
-    /// Take the new snapshot of an observed table for `id` (the value [`observe_table`] returned). Delivered
-    /// on catch-up and on every change, only inside a transaction. Default: nothing (no tables).
+    /// Takes a new table. `id` is what [`observe_table`] returned. Called at the start and on changes, never while
+    /// rendering. By default does nothing.
     fn table_changed(state: &mut Self::State, id: u32, table: Table) {
         let _ = (state, id, table);
     }
-    /// Apply this device's observed SOUNDFONT reference for `id` (the value [`observe_soundfont`] returned),
-    /// storing the handle in `state`. `soundfont` is `Some(handle)` to later [`resolve_soundfont`] when the
-    /// `file` pointer targets a `SoundfontFileBox`, or `None` when unbound. Delivered on catch-up and on
-    /// add / remove / repoint, only inside a transaction. Default: nothing (no soundfont).
+    /// Takes the soundfont a soundfont pointer now targets. `id` is what [`observe_soundfont`] returned,
+    /// `soundfont` the handle for [`resolve_soundfont`] or `None`. Called at the start and on changes, never while
+    /// rendering. By default does nothing.
     fn soundfont_changed(state: &mut Self::State, id: u32, soundfont: Option<u32>) {
         let _ = (state, id, soundfont);
     }
-    /// Once per quantum, after all blocks (e.g. a feedback delay over the whole stereo `output`). Default: nothing.
+    /// Called once per render call after all blocks, with the whole `output`, for example for a delay over the
+    /// mix. By default does nothing.
     fn finish(state: &mut Self::State, output: [&mut [f32]; 2]) {
         let _ = (state, output);
+    }
+    /// Called once when the device is removed for good, after its last render. By default does nothing.
+    fn terminate(state: &mut Self::State) {
+        let _ = state;
     }
 }
 
 static CHUNK_START: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(0);
 
-/// The quantum frame where the current instrument `process_audio` chunk starts (its slices are rebased to 0),
-/// for reading a [`resolve_input`] buffer, which is in absolute quantum coordinates.
+/// The sample where the current `process_audio` part starts in the render call, to read a
+/// [`resolve_input`] buffer, which counts from the start of the call.
 #[inline]
 pub fn chunk_start() -> usize {
     CHUNK_START.load(core::sync::atomic::Ordering::Relaxed) as usize
 }
 
-/// Dispatch ONE block's `events` (offset-sorted, within `[block.s0, block.s1)`) over the stereo `output`:
-/// `process_audio` for each chunk between events, `handle_event` (or a Route-D param pull) at each offset.
-/// Each chunk gets a cloned `block` with `s0`/`s1` rebased to `0`/`len`, `p0`/`p1` the chunk's pulse range,
-/// and `flags` cleared after the first chunk. Host-independent (events are supplied), so a device's DSP is
-/// unit-testable without the engine. Does not clear `output` or run `finish`.
+/// Dispatches the `events` of one block over `output`: `process_audio` between events, `handle_event` at
+/// each. Works without openDAW, so a test renders an instrument with it. It neither clears `output` nor calls
+/// `finish`.
 #[inline]
 pub fn dispatch_range<I: Instrument>(state: &mut I::State, output: [&mut [f32]; 2], events: &[EventRecord], block: &Block) {
     let [out_left, out_right] = output;
@@ -2032,7 +1959,7 @@ pub fn dispatch_range<I: Instrument>(state: &mut I::State, output: [&mut [f32]; 
     }
 }
 
-/// Order resolved records for `dispatch_range`: by sample offset, then by `record_rank`.
+/// Sorts events for `dispatch_range`: by sample offset, then by `record_rank`.
 fn resolve_and_sort(records: &mut [EventRecord]) {
     for record in records.iter_mut() {
         record.offset = pulse_to_offset(record.position);
@@ -2040,7 +1967,7 @@ fn resolve_and_sort(records: &mut [EventRecord]) {
     records.sort_unstable_by(|first, second| first.offset.cmp(&second.offset).then(record_rank(first.kind).cmp(&record_rank(second.kind))));
 }
 
-/// At an equal offset note-off -> param-update -> note-on, so a note starting at an update position sees the refreshed parameter.
+/// At an equal offset: note offs, then parameter changes, then note ons.
 fn record_rank(kind: u32) -> u8 {
     match kind {
         EVENT_NOTE_OFF | EVENT_CHOKE => 0, // releases first, so a choke at a position precedes any note-on there
@@ -2049,7 +1976,7 @@ fn record_rank(kind: u32) -> u8 {
     }
 }
 
-/// The per-quantum instrument path: blocks split at the update positions, every part pulls, generates and dispatches.
+/// Renders an [`Instrument`] for one `process` call.
 pub fn render_instrument<I: Instrument>(ports: Ports<I::State>) {
     let Ports {output, state, blocks, event_scratch, ..} = ports;
     let [out_left, out_right] = output;
@@ -2127,53 +2054,64 @@ fn render_generating<I: Instrument>(state: &mut I::State, output: [&mut [f32]; 2
     }
 }
 
-/// The device-SDK template for an AUDIO EFFECT (the TS `AudioEffectDeviceProcessor` analog). It reads one
-/// input buffer and writes one output buffer, going block to block AND breaking each block at its clock
-/// events: render up to the event, pull the parameters changed there (`parameter_changed`), then continue
-/// (the TS `AudioProcessor` split loop). `State` is the effect's instance state (e.g. a filter's history).
+/// An audio effect. Implement it and call [`render_effect`] from the `process` export. The template splits
+/// each block at parameter updates and calls `process_audio` for the parts between. `State` is the device's
+/// state.
 pub trait AudioEffect {
     type State;
-    /// Transform the stereo `input` (`[left, right]`) into `output` (`[left, right]`, same length) for one
-    /// inter-event sub-chunk. `block` is THIS chunk's block: its `p0`/`p1` are the chunk's pulse range,
-    /// `bpm`/`flags` carry over (one-shot flags cleared after the first chunk), and `s0`/`s1` are rebased to
-    /// `0`/`len` to match the sliced buffers. An effect locks to tempo via `block`; one driven purely by
-    /// automated parameters ignores it and reads what `parameter_changed` set. The sample rate is the device's
-    /// own (it stashed `Ports::sample_rate`).
-    /// Transform this sub-chunk's audio into `output` (`[left, right]`, the WHOLE quantum buffers). The device
-    /// resolves its inputs by PORT id with [`resolve_input`] ([`MAIN_INPUT`] for the through-signal, any
-    /// `bind_sidechain` port for analysis), and reads / writes in ABSOLUTE quantum coordinates: the range to
-    /// process is `block.s0..block.s1`, and a resolved input's channels are indexed by the same `i`. `block`'s
-    /// `p0`/`p1` are the chunk's pulse range, `bpm`/`flags` carry over. The sample rate is the device's own.
+    /// The bytes of one instance's state, `size_of::<State>()` by default. Override it for a state that ends
+    /// with buffers sized by the sample rate.
+    fn state_size(sample_rate: f32) -> u32 {
+        let _ = sample_rate;
+        core::mem::size_of::<Self::State>() as u32
+    }
+    /// Writes this part of the block into `output`, `[left, right]`. Read the input with [`resolve_input`]:
+    /// [`MAIN_INPUT`] for the effect's input, a [`bind_sidechain`] port for a sidechain. Input and output are
+    /// indexed from `block.s0` to `block.s1`. `p0` and `p1` are the part's pulse range, `bpm` and `flags` those of
+    /// the block.
     fn process_audio(state: &mut Self::State, output: [&mut [f32]; 2], block: &Block);
-    /// Register this device's automatable parameters with the host via [`bind_parameter`] (and any sidechain
-    /// input ports via [`bind_sidechain`]), stashing the returned ids in `state`. Called once when the device
-    /// is wired, also receiving the engine's `sample_rate` (stable for the device's life; stash it if the DSP
-    /// needs it). Default: nothing (no params).
+    /// Binds the parameters with [`bind_parameter`], the sidechains with [`bind_sidechain`] and everything else
+    /// the device observes, keeping the ids in `state`. Called once, with the sample rate, which does not change.
+    /// By default does nothing.
     fn init(state: &mut Self::State, sample_rate: f32) {
         let _ = (state, sample_rate);
     }
-    /// Apply a parameter's new typed `value` for `id` (the value `bind_parameter` returned), storing it in
-    /// `state`. `value` is a [`ParamValue`]: `Unit` is the uniform `0..1` automation value to MAP to the
-    /// parameter's range; `Int` / `Float` / `Bool` are a box field's already-real value to use directly. Called
-    /// for the initial value, on edits, and on automation. Default: nothing (no params).
+    /// Takes a parameter's new value. `id` is what [`bind_parameter`] returned. Read the value with
+    /// [`float_value`], [`int_value`], [`bool_value`] or [`unit_value`]. Called with the first value, on edits and
+    /// with automation. By default does nothing.
     fn parameter_changed(state: &mut Self::State, id: u32, value: ParamValue) {
         let _ = (state, id, value);
     }
-    /// Reset the effect's RUNTIME state to silence on a transport STOP: clear delay lines / reverb tails /
-    /// filter history / detector + envelope state, so the next playback starts clean. Keep the bindings (param
-    /// ids, resolved values, sample rate). Called outside render, never during `process`. Default: nothing.
+    /// Stops all sound on transport stop: clears delay lines, reverb tails, filter history and envelopes. Keeps
+    /// the bound ids, parameter values and the sample rate. Never called while rendering. By default does nothing.
     fn reset(state: &mut Self::State) {
+        let _ = state;
+    }
+    /// Takes a plain field's new value, see [`Instrument::field_changed`]. By default does nothing.
+    fn field_changed(state: &mut Self::State, id: u32, value: FieldValue) {
+        let _ = (state, id, value);
+    }
+    /// Takes the sample a sample pointer now targets, see [`Instrument::sample_changed`]. By default does nothing.
+    fn sample_changed(state: &mut Self::State, id: u32, sample: Option<u32>) {
+        let _ = (state, id, sample);
+    }
+    /// Takes a new table, see [`Instrument::table_changed`]. By default does nothing.
+    fn table_changed(state: &mut Self::State, id: u32, table: Table) {
+        let _ = (state, id, table);
+    }
+    /// Takes the soundfont a soundfont pointer now targets, see [`Instrument::soundfont_changed`]. By default does
+    /// nothing.
+    fn soundfont_changed(state: &mut Self::State, id: u32, soundfont: Option<u32>) {
+        let _ = (state, id, soundfont);
+    }
+    /// Called once when the device is removed for good, after its last render. By default does nothing.
+    fn terminate(state: &mut Self::State) {
         let _ = state;
     }
 }
 
-/// The per-quantum effect path a device calls from `process`: run the effect PER BLOCK, and within each block
-/// split the sample range at the engine's update positions (Route D) — `process_audio` for the chunk before
-/// each, refresh the parameters there — the TS `AudioProcessor` loop, with the split points from
-/// `next_update_position` rather than injected events. The device resolves its OWN inputs by port id; this
-/// template only resolves [`MAIN_INPUT`] to handle the degenerate cases (no upstream -> silence; not playing,
-/// i.e. no transport blocks -> pass the input through). The sub-blocks carry ABSOLUTE `s0`/`s1`, so the device
-/// reads / writes the whole-quantum buffers by absolute index and a resolved input lines up sample-for-sample.
+/// Renders an [`AudioEffect`] for one `process` call. While nothing is connected to the input it writes
+/// silence. While the transport is stopped openDAW still sends one block without `PLAYING`, so tails ring out.
 pub fn render_effect<E: AudioEffect>(ports: Ports<E::State>) {
     let Ports {output, state, blocks, ..} = ports;
     let [out_left, out_right] = output;
@@ -2217,31 +2155,61 @@ pub fn render_effect<E: AudioEffect>(ports: Ports<E::State>) {
     }
 }
 
-/// The device-SDK template for a MIDI EFFECT (the TS `MidiEffectProcessor` / `NoteEventSource` analog). A
-/// MIDI fx is a PULL SOURCE: the host invokes its `process_events` for a range only when something
-/// downstream pulls it, and the device pulls its OWN upstream (over a range it chooses) and returns the
-/// transformed events for the range. It produces no audio. A device implements `transform` and calls
-/// [`render_midi_effect`] from its `process_events` export.
+/// A MIDI effect. Implement it and call [`render_midi_effect`] from the `process_events` export. openDAW
+/// asks it for the events of a pulse range when a device after it needs them. The template pulls the events
+/// before it for that range and hands them to `transform`.
 pub trait MidiEffect {
-    /// Per-instance state, interpreted from the engine-allocated (zeroed) block, persisting across pulls
-    /// (e.g. an arpeggiator's stack of held notes). `()` for a stateless fx.
+    /// The device's state, zeroed at the start, for example the notes an arpeggiator holds. `()` for none.
     type State;
-    /// Transform the pulled upstream `input` events into `output`, returning the count written (bounded by
-    /// `output.len()`). The relationship is NOT one-to-one: an fx may DROP events (a transpose silently
-    /// ignores notes that fall out of MIDI range, never clamps them) or PRODUCE more than it consumed (an
-    /// arpeggiator emits a stream from a held chord). Offsets are absolute within the quantum; preserve
-    /// them unless the fx warps time.
+    /// The bytes of one instance's state, `size_of::<State>()` by default. Override it for a state that ends
+    /// with buffers sized by the sample rate.
+    fn state_size(sample_rate: f32) -> u32 {
+        let _ = sample_rate;
+        core::mem::size_of::<Self::State>() as u32
+    }
+    /// Transforms the `input` events into `output` and returns how many it wrote, at most `output.len()`. It can
+    /// drop events or write more than it got. Keep the positions unless the effect moves notes in time.
     fn transform(state: &mut Self::State, input: &[EventRecord], output: &mut [EventRecord]) -> usize;
-    /// Register this device's automatable parameters with the host via [`bind_parameter`], stashing the
-    /// returned ids in `state`. Called once when the device is wired, also receiving the engine's `sample_rate` (stable for the device's life; stash it if the DSP needs it). Default: nothing (no params).
+    /// Binds the parameters with [`bind_parameter`] and everything else the device observes, keeping the ids in
+    /// `state`. Called once, with the sample rate, which does not change. By default does nothing.
     fn init(state: &mut Self::State, sample_rate: f32) {
         let _ = (state, sample_rate);
     }
-    /// Apply a parameter's new typed `value` for `id`. `value` is a [`ParamValue`]: `Unit` is the uniform
-    /// `0..1` automation value (the device maps it), `Int` / `Float` / `Bool` a box field's already-real value.
-    /// A midi-fx with automated params is pulled per update sub-range, so this is called at each. Default: nothing.
+    /// Takes a parameter's new value, see [`Instrument::parameter_changed`]. With automation it is called between
+    /// the parts of a range. By default does nothing.
     fn parameter_changed(state: &mut Self::State, id: u32, value: ParamValue) {
         let _ = (state, id, value);
+    }
+    /// Takes a plain field's new value, see [`Instrument::field_changed`]. By default does nothing.
+    fn field_changed(state: &mut Self::State, id: u32, value: FieldValue) {
+        let _ = (state, id, value);
+    }
+    /// Takes the sample a sample pointer now targets, see [`Instrument::sample_changed`]. By default does nothing.
+    fn sample_changed(state: &mut Self::State, id: u32, sample: Option<u32>) {
+        let _ = (state, id, sample);
+    }
+    /// Takes a new table, see [`Instrument::table_changed`]. By default does nothing.
+    fn table_changed(state: &mut Self::State, id: u32, table: Table) {
+        let _ = (state, id, table);
+    }
+    /// Takes the soundfont a soundfont pointer now targets, see [`Instrument::soundfont_changed`]. By default does
+    /// nothing.
+    fn soundfont_changed(state: &mut Self::State, id: u32, soundfont: Option<u32>) {
+        let _ = (state, id, soundfont);
+    }
+    /// Forgets held notes on transport stop. Never called while rendering. By default does nothing.
+    fn reset(state: &mut Self::State) {
+        let _ = state;
+    }
+    /// Ends every note the effect started, at `position`, writing the note offs into `output` and returning how
+    /// many. Called when the effect is bypassed or removed while notes sound. By default writes nothing.
+    fn release_all(state: &mut Self::State, position: f64, output: &mut [EventRecord]) -> usize {
+        let _ = (state, position, output);
+        0
+    }
+    /// Called once when the device is removed for good, after its last render. By default does nothing.
+    fn terminate(state: &mut Self::State) {
+        let _ = state;
     }
 }
 
@@ -2249,12 +2217,8 @@ pub trait MidiEffect {
 // gets a 256 KiB stack), so no device-global buffer; sized for a generous per-range event count.
 const MIDI_PULL_SCRATCH: usize = 256;
 
-/// The pull-response path a MIDI-fx device calls from `process_events(from, to, flags, state_ptr, out_ptr,
-/// max)`: split `[from, to)` at the engine's update positions (Route D) and, per sub-range, PULL the upstream
-/// into an on-stack scratch and `transform` it into the host-provided output, refreshing the device's
-/// parameters at each boundary. A device with no automation gets no update positions (INFINITY), so this is
-/// ONE pull over `[from, to)` — the previous behaviour. The upstream range equals each sub-range, which suits
-/// pitch / velocity / arp transforms that do not move events in time.
+/// Answers one `process_events` call for an [`MidiEffect`]: splits `[from, to)` at parameter updates, pulls
+/// the events before the device for each part and transforms them into the output.
 pub fn render_midi_effect<M: MidiEffect>(from: f64, to: f64, flags: u32, state_ptr: u32, out_ptr: u32, max: u32) -> u32 {
     let state = unsafe { &mut *(state_ptr as *mut M::State) };
     let out = unsafe { slice::from_raw_parts_mut(out_ptr as *mut EventRecord, max as usize) };
@@ -2267,8 +2231,9 @@ pub fn render_midi_effect<M: MidiEffect>(from: f64, to: f64, flags: u32, state_p
         &mut |state, _sub_from, _sub_to, _flags, input, output| M::transform(state, input, output)) as u32
 }
 
-/// Split `[from, to)` at the update boundaries (the first is INCLUSIVE, `advance` applies the parameter changes and
-/// returns the next), pull each sub-range and `transform` it. The one-shot flags reach only the first sub-range.
+/// Splits `[from, to)` at parameter updates, pulls each part and transforms it, for a MIDI effect that
+/// generates notes. `advance` applies the parameter changes at a position and returns the next one. The
+/// one-time flags reach only the first part.
 pub fn render_sub_ranges<S>(state: &mut S, from: f64, to: f64, flags: u32, out: &mut [EventRecord], first_boundary: f64,
                             pull: &mut dyn FnMut(f64, f64, u32, &mut [EventRecord]) -> usize,
                             advance: &mut dyn FnMut(&mut S, f64) -> f64,
@@ -2291,6 +2256,112 @@ pub fn render_sub_ranges<S>(state: &mut S, from: f64, to: f64, flags: u32, out: 
         sub_from = sub_to;
     }
     count
+}
+
+/// Exports an [`AudioEffect`] as the plugin's DSP module: the panic handler and every export the engine reads.
+/// One line registers the effect, like a factory entry of other plugin formats: `abi::export_audio_effect!(Gain);`
+#[macro_export]
+macro_rules! export_audio_effect {
+    ($effect:ty) => {
+        $crate::__export_common!($effect, AudioEffect, $crate::DEVICE_KIND_AUDIO_EFFECT);
+        #[no_mangle]
+        pub extern "C" fn process(desc_ptr: u32) {
+            let ports = unsafe { $crate::Ports::<<$effect as $crate::AudioEffect>::State>::from_descriptor(desc_ptr) };
+            $crate::render_effect::<$effect>(ports);
+        }
+    };
+}
+
+/// Exports an [`Instrument`] as the plugin's DSP module: the panic handler and every export the engine reads.
+/// One line registers the instrument: `abi::export_instrument!(Synth);`
+#[macro_export]
+macro_rules! export_instrument {
+    ($instrument:ty) => {
+        $crate::__export_common!($instrument, Instrument, $crate::DEVICE_KIND_INSTRUMENT);
+        #[no_mangle]
+        pub extern "C" fn process(desc_ptr: u32) {
+            let ports = unsafe { $crate::Ports::<<$instrument as $crate::Instrument>::State>::from_descriptor(desc_ptr) };
+            $crate::render_instrument::<$instrument>(ports);
+        }
+    };
+}
+
+/// Exports a [`MidiEffect`] as the plugin's DSP module: the panic handler and every export the engine reads.
+/// One line registers the effect: `abi::export_midi_effect!(Transpose);`
+#[macro_export]
+macro_rules! export_midi_effect {
+    ($effect:ty) => {
+        $crate::__export_common!($effect, MidiEffect, $crate::DEVICE_KIND_MIDI_EFFECT);
+        #[no_mangle]
+        pub extern "C" fn process_events(from: f64, to: f64, flags: u32, state_ptr: u32, out_ptr: u32, max: u32) -> u32 {
+            $crate::render_midi_effect::<$effect>(from, to, flags, state_ptr, out_ptr, max)
+        }
+        #[no_mangle]
+        pub extern "C" fn release_all(state_ptr: u32, position: f64, out_ptr: u32, max: u32) -> u32 {
+            let output = unsafe { core::slice::from_raw_parts_mut(out_ptr as *mut $crate::EventRecord, max as usize) };
+            let mut count = 0;
+            unsafe { $crate::with_state(state_ptr, |state| count = <$effect as $crate::MidiEffect>::release_all(state, position, output)) }
+            count as u32
+        }
+    };
+}
+
+/// The exports every kind shares, used by the `export_*` macros.
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_common {
+    ($device:ty, $kind:ident, $code:expr) => {
+        #[cfg(target_family = "wasm")]
+        #[panic_handler]
+        fn panic(info: &core::panic::PanicInfo) -> ! {
+            $crate::panic_to_host(info)
+        }
+        #[no_mangle]
+        pub extern "C" fn kind() -> u32 {
+            $code
+        }
+        #[no_mangle]
+        pub extern "C" fn state_size(sample_rate: f32) -> u32 {
+            <$device as $crate::$kind>::state_size(sample_rate)
+        }
+        #[no_mangle]
+        pub extern "C" fn init(state_ptr: u32, sample_rate: f32) {
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::init(state, sample_rate)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn parameter_changed(state_ptr: u32, id: u32, kind: u32, value: f32, modulation: f32) {
+            let value = $crate::ParamValue::from_wire(kind, value, modulation);
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::parameter_changed(state, id, value)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn field_changed(state_ptr: u32, id: u32, kind: u32, bits: u32, len: u32) {
+            let value = unsafe { $crate::FieldValue::from_wire(kind, bits, len) };
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::field_changed(state, id, value)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn sample_changed(state_ptr: u32, id: u32, handle: u32, present: u32) {
+            let sample = if present != 0 {Some(handle)} else {None};
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::sample_changed(state, id, sample)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn soundfont_changed(state_ptr: u32, id: u32, handle: u32, present: u32) {
+            let soundfont = if present != 0 {Some(handle)} else {None};
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::soundfont_changed(state, id, soundfont)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn table_changed(state_ptr: u32, id: u32, ptr: u32, rows: u32, columns: u32) {
+            let table = unsafe { $crate::Table::from_wire(ptr, rows, columns) };
+            unsafe { $crate::with_state(state_ptr, |state| <$device as $crate::$kind>::table_changed(state, id, table)) }
+        }
+        #[no_mangle]
+        pub extern "C" fn reset(state_ptr: u32) {
+            unsafe { $crate::with_state(state_ptr, <$device as $crate::$kind>::reset) }
+        }
+        #[no_mangle]
+        pub extern "C" fn terminate(state_ptr: u32) {
+            unsafe { $crate::with_state(state_ptr, <$device as $crate::$kind>::terminate) }
+        }
+    };
 }
 
 #[cfg(test)]
@@ -2586,6 +2657,40 @@ mod table_tests {
         let columns = [TableColumn::target(3, 4), TableColumn::sample(2)];
         let wire = unsafe { core::slice::from_raw_parts(columns.as_ptr() as *const u16, 6) };
         assert_eq!(wire, [3, 2, 4, 2, 1, 0], "key, kind, target key, in that order");
+    }
+}
+
+#[cfg(test)]
+mod native_input_tests {
+    use super::{clear_native_input, resolve_input, set_native_input, MAIN_INPUT};
+
+    #[test]
+    fn an_unset_input_resolves_to_none() {
+        assert!(resolve_input(MAIN_INPUT).is_none());
+    }
+
+    #[test]
+    fn a_set_input_resolves_to_its_channels() {
+        set_native_input(MAIN_INPUT, &[0.1, 0.2, 0.3], &[-0.1, -0.2, -0.3]);
+        let input = resolve_input(MAIN_INPUT).unwrap();
+        assert_eq!(input.frames, 3);
+        assert_eq!(input.channels(), [&[0.1f32, 0.2, 0.3][..], &[-0.1f32, -0.2, -0.3][..]]);
+        assert!(resolve_input(2).is_none());
+    }
+
+    #[test]
+    fn setting_again_replaces_and_clearing_disconnects() {
+        set_native_input(2, &[1.0], &[1.0]);
+        set_native_input(2, &[0.5, 0.25], &[0.0, 0.0]);
+        assert_eq!(resolve_input(2).unwrap().left(), &[0.5f32, 0.25][..]);
+        clear_native_input(2);
+        assert!(resolve_input(2).is_none());
+    }
+
+    #[test]
+    #[should_panic]
+    fn channels_of_different_length_are_refused() {
+        set_native_input(MAIN_INPUT, &[0.0, 0.0], &[0.0]);
     }
 }
 

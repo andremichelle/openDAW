@@ -2,48 +2,50 @@ import type {Func, int, Procedure, Provider} from "@opendaw/lib-std"
 import type {DeviceSchemaBox, PointerTypes, PrimitiveField, PrimitiveValues, SchemaBox} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "./PluginEditorContext"
 
-// the host keeps the common parts (label, enabled, minimized, index, move, remove, audio unit)
+/** what a plugin's script module gets, the host keeps the common parts (label, enabled, minimized, index, move, remove, audio unit) */
 export interface PluginScriptContext {
+    /** the device box */
     readonly box: DeviceSchemaBox
-    // changes the project as part of the running script
+    /** changes the project as part of the running script */
     edit<R>(procedure: Provider<R>): R
-    // accessors on `target`, one per field, validated like every scripted value, lists and objects nested
+    /** accessors on `target`, one per field, validated like every scripted value, lists and objects nested */
     bind(target: object, fields: PluginScriptContext.Spec, redirect?: Func<PluginScriptContext.Field, PluginScriptContext.Field>): void
-    // an accessor on `target` that takes only one of `values`, as its editor shows only those (a stepped rate)
+    /** an accessor on `target` that takes only one of `values`, as its editor shows only those (a stepped rate) */
     choice(target: object, key: string, field: PrimitiveField<number, PointerTypes>, values: ReadonlyArray<number>): void
-    // a primitive field of one of the plugin's boxes by its path ("lowShelf.gain", "stepKinds.3")
+    /** a primitive field of one of the plugin's boxes by its path ("lowShelf.gain", "stepKinds.3") */
     field(box: PluginEditorContext.Box, path: string): PrimitiveField<PrimitiveValues, PointerTypes>
-    // a number field of one of the plugin's boxes by its path ("patterns.3.length")
+    /** a number field of one of the plugin's boxes by its path ("patterns.3.length") */
     number(box: PluginEditorContext.Box, path: string): PrimitiveField<number, PointerTypes>
-    // the groove a groove pointer of one of the plugin's boxes refers to, as scripts see grooves, or null
+    /** the groove a groove pointer of one of the plugin's boxes refers to, as scripts see grooves, or null */
     readGroove(box: PluginEditorContext.Box, path: string): unknown
-    // points a groove pointer at a groove a script passed (one of the project's), or at none with null
+    /** points a groove pointer at a groove a script passed (one of the project's), or at none with null */
     writeGroove(box: PluginEditorContext.Box, path: string, groove: unknown): void
-    // the fields and boxes as an editor reaches them, for helpers a plugin's editor and its script module share
+    /** the fields and boxes as an editor reaches them, for helpers a plugin's editor and its script module share */
     readonly fields: PluginEditorContext.Fields
+    /** the plugin's boxes as an editor reaches them */
     readonly boxes: PluginEditorContext.Boxes
-    // the sample an audio file pointer of one of the plugin's boxes refers to, as scripts see samples, or null
+    /** the sample an audio file pointer of one of the plugin's boxes refers to, as scripts see samples, or null */
     readSample(box: PluginEditorContext.Box, path: string): unknown
-    // points an audio file pointer at a sample a script passed, or at none with null; a sample nothing uses any more goes
+    /** points an audio file pointer at a sample a script passed, or at none with null; a sample nothing uses any more goes */
     writeSample(box: PluginEditorContext.Box, path: string, sample: unknown): void
-    // the plugin's boxes pointing into `field`, in their index order
+    /** the plugin's boxes pointing into `field`, in their index order */
     collect(field: PluginEditorContext.Field): ReadonlyArray<SchemaBox>
-    // a new box of one of the plugin's own types, pointing into `field` after the others
+    /** a new box of one of the plugin's own types, pointing into `field` after the others */
     append(name: string, field: PluginEditorContext.Field, procedure?: Procedure<SchemaBox>): SchemaBox
-    // moves a collected box to `index`, every box of its collection renumbered
+    /** moves a collected box to `index`, every box of its collection renumbered */
     move(box: PluginEditorContext.Box, index: int): void
-    // deletes a collected box, the others close the gap
+    /** deletes a collected box, the others close the gap */
     remove(box: PluginEditorContext.Box): void
-    // one object per box, the same on every call, with the uuid, box and attached getters every facade has
+    /** one object per box, the same on every call, with the uuid, box and attached getters every facade has */
     cached<T extends object>(box: PluginEditorContext.Box, create: Provider<T>): T
-    // an unknown property is refused
+    /** an unknown property is refused */
     apply<T extends object>(target: T, props: unknown): T
 }
 
 export type PluginScriptModule = { readonly default: (context: PluginScriptContext, facade: object) => void }
 
 export namespace PluginScriptModules {
-    // the libraries a plugin's script.js gets from the host instead of bundling them
+    /** the libraries a plugin's script.js gets from the host instead of bundling them */
     export const Shared: ReadonlyArray<string> = ["@opendaw/lib-std"]
 
     export const isModule = (value: unknown): value is PluginScriptModule =>
@@ -51,7 +53,8 @@ export namespace PluginScriptModules {
 }
 
 export namespace PluginScriptContext {
+    /** a primitive field of one of the plugin's boxes */
     export type Field = PrimitiveField<PrimitiveValues, PointerTypes>
-    // a field, a list of fields or specs, or an object of them, by script name
+    /** a field, a list of fields or specs, or an object of them, by script name */
     export type Spec = { readonly [name: string]: Field | ReadonlyArray<Field | Spec> | Spec }
 }

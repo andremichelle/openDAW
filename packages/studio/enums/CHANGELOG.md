@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.2.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-enums@0.1.17...@opendaw/studio-enums@0.2.0) (2026-12-09)
+
+### Features
+
+- **icons:** CommunityFolder, the user folder with two users, the front one cut out of the other ([589d504](https://github.com/andremichelle/openDAW/commit/589d504f3c22e30deb28201b74e413e05c93296a))
+
+## [0.1.17](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-enums@0.1.16...@opendaw/studio-enums@0.1.17) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-enums
+
 ## [0.1.16](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-enums@0.1.15...@opendaw/studio-enums@0.1.16) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-enums

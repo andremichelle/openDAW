@@ -298,7 +298,7 @@ export namespace FrameProtocol {
         | { readonly type: "sample-drop", readonly id: int, readonly files: ReadonlyArray<File> }
         // the studio's sample selection of the audio file pointer `key`
         | {
-        readonly type: "sample-target", readonly key: string, readonly action: "drop" | "browse" | "remove",
+        readonly type: "sample-target", readonly key: string, readonly action: "drop" | "browse" | "record" | "remove",
         readonly files: ReadonlyArray<File>, readonly shift: boolean
     }
         // a drag of the sample the pointer `key` refers to started in the frame
@@ -352,6 +352,8 @@ export namespace FrameProtocol {
         | { readonly type: "worker-end", readonly worker: int }
         | { readonly type: "import-sample", readonly id: int, readonly name: string, readonly data: ArrayBuffer }
         | { readonly type: "import-files", readonly id: int, readonly files: ReadonlyArray<File> }
+        // the studio's recorder, answered with the saved recording or none
+        | { readonly type: "record-sample", readonly id: int }
         | { readonly type: "file-samples", readonly id: int, readonly folder: ReadonlyArray<string>, readonly samples: ReadonlyArray<Sample> }
         // the loading states of the audio file pointer `key` while `watch`
         | { readonly type: "audio-file-watch", readonly key: string, readonly watch: boolean }

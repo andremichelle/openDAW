@@ -33,6 +33,7 @@ import {MissingFeature} from "@/ui/MissingFeature.tsx"
 import {UpdateMessage} from "@/ui/UpdateMessage.tsx"
 import {showStoragePersistDialog} from "@/AppDialogs"
 import {Promises} from "@opendaw/lib-runtime"
+import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
 import {AnimationFrame, Browser, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {AudioOutputDevice} from "@/audio/AudioOutputDevice"
 import {reportVisitor} from "@/VisitorReporter"
@@ -153,14 +154,20 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     }
     const audioDevices = await AudioOutputDevice.create(context)
     FactoryCatalog.install({
-        samples: () => OpenSampleAPI.get().all(),
+        samples: () => Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
+            .then(([openDAW, community]) => [...openDAW, ...community]),
         soundfonts: () => OpenSoundfontAPI.get().all(),
         presets: () => OpenPresetAPI.get().list()
     })
     WclapCatalog.get().tree().finally()
     const chainedSampleProvider = new ChainedSampleProvider({
-        fetch: async (uuid: UUID.Bytes, progress: Progress.Handler): Promise<[AudioData, SampleMetaData]> =>
-            OpenSampleAPI.get().load(uuid, progress)
+        fetch: async (uuid: UUID.Bytes, progress: Progress.Handler): Promise<[AudioData, SampleMetaData]> => {
+            const cloud = await Promises.tryCatch(OpenSampleAPI.get().load(uuid, progress))
+            if (cloud.status === "resolved") {return cloud.value}
+            const community = await Promises.tryCatch(CommunitySampleAPI.get().load(uuid, progress))
+            if (community.status === "resolved") {return community.value}
+            throw cloud.error
+        }
     })
     const chainedSoundfontProvider = new ChainedSoundfontProvider({
         fetch: async (uuid: UUID.Bytes, progress: Progress.Handler): Promise<[ArrayBuffer, SoundfontMetaData]> =>

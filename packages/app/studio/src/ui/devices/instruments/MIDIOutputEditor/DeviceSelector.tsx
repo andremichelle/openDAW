@@ -11,7 +11,7 @@ import {
     Terminator,
     UUID
 } from "@opendaw/lib-std"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {MenuButton} from "@/ui/components/MenuButton"
 import {MenuItem, MidiDevices, Project} from "@opendaw/studio-core"
 import {MIDIOutputDeviceBoxAdapter} from "@opendaw/studio-adapters"
@@ -44,10 +44,9 @@ const getOrCreateMIDIOutput = (rootBox: RootBox, output: MIDIOutput): MIDIOutput
 export const DeviceSelector = ({lifecycle, project, adapter}: Construct) => {
     const {editing, rootBox} = project
     const {box: {device}, midiDevice} = adapter
-    const deviceLabelClass = Inject.classList("device-label")
-    const deviceIdObserver = (requestedId: string) => {
+    const deviceIdObserver = (element: Element, requestedId: string) => {
         const device = MidiDevices.outputDevices().find(device => device.id === requestedId)
-        deviceLabelClass.toggle("not-available", isAbsent(device) && requestedId !== "")
+        element.classList.toggle("not-available", isAbsent(device) && requestedId !== "")
     }
     const delayInMs = lifecycle.own(new DefaultObservableValue<int>(0))
     const sendTransportMessages = lifecycle.own(new DefaultObservableValue<boolean>(true))
@@ -106,7 +105,7 @@ export const DeviceSelector = ({lifecycle, project, adapter}: Construct) => {
                         .setTriggerProcedure(() => MidiDevices.requestPermission()))
                 }
             })} style={{width: "100%"}} appearance={{color: Colors.dark, activeColor: Colors.gray}}>
-                <div className={deviceLabelClass}
+                <div className="device-label"
                      onInit={element => {
                          const subscriber = lifecycle.own(new Terminator())
                          lifecycle.ownAll(
@@ -115,10 +114,10 @@ export const DeviceSelector = ({lifecycle, project, adapter}: Construct) => {
                                  opt.match<unknown>({
                                      none: () => {
                                          element.textContent = "No device selected"
-                                         deviceIdObserver("")
+                                         deviceIdObserver(element, "")
                                      },
                                      some: output => subscriber.ownAll(
-                                         output.id.catchupAndSubscribe(owner => deviceIdObserver(owner.getValue())),
+                                         output.id.catchupAndSubscribe(owner => deviceIdObserver(element, owner.getValue())),
                                          output.label.catchupAndSubscribe(owner =>
                                              element.textContent = Strings.fallback(
                                                  owner.getValue(), "No device selected"))

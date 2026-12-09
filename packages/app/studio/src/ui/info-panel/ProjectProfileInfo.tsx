@@ -9,7 +9,7 @@ import {
     Option,
     RuntimeNotifier
 } from "@opendaw/lib-std"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {ProjectProfile} from "@opendaw/studio-core"
 import {Cover} from "./Cover"
@@ -103,7 +103,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         </Button>
     )
     const coverModel = new MutableObservableOption<ArrayBuffer>(cover.unwrapOrUndefined())
-    const buttonPublishText = Inject.value(isDefined(meta.radioToken) ? "Republish" : "Publish")
+    const buttonPublishText: HTMLSpanElement = <span>{isDefined(meta.radioToken) ? "Republish" : "Publish"}</span>
     const unpublishButton: HTMLElement = (
         <Button lifecycle={lifecycle}
                 className={isDefined(meta.radioToken) ? undefined : "hidden"}
@@ -121,7 +121,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                         })
                     }
                     unpublishButton.classList.toggle("hidden", true)
-                    buttonPublishText.value = "Republish"
+                    buttonPublishText.textContent = "Republish"
                     delete meta.radioToken
                     await Promises.tryCatch(profile.save())
                     return await RuntimeNotifier.info({
@@ -192,7 +192,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                                         })
                                     }
                                     unpublishButton.classList.toggle("hidden", isUndefined(meta.radioToken))
-                                    buttonPublishText.value = isDefined(meta.radioToken) ? "Republish" : "Publish"
+                                    buttonPublishText.textContent = isDefined(meta.radioToken) ? "Republish" : "Publish"
                                     RuntimeNotifier.notify({message: "Publish complete", icon: "Checkbox"})
                                 }}
                                 appearance={{framed: true, color: Colors.purple}}>

@@ -37,7 +37,7 @@ export const SampleDropZone = ({lifecycle, service, file, menuItems}: Construct)
         }),
         sampleSelector.configureBrowseClick(element),
         ContextMenu.subscribe(element, collector =>
-            collector.addItems(sampleSelector.createRemoveMenuData(), ...menuItems?.() ?? [])),
+            collector.addItems(...sampleSelector.createMenuItems(), ...menuItems?.() ?? [])),
         sampleSelector.configureDrop(element)
     )
     return element

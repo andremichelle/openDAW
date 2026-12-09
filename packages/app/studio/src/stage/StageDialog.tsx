@@ -22,7 +22,7 @@ export namespace StageDialog {
         lifecycle: Lifecycle, model: MutableObservableValue<boolean>, text: string
     }) => (
         <div className="toggle">
-            <Checkbox lifecycle={lifecycle} model={model} appearance={{color: Colors.black}}>
+            <Checkbox lifecycle={lifecycle} model={model}>
                 <Icon symbol={IconSymbol.Checkbox}/>
             </Checkbox>
             <span onclick={() => model.setValue(!model.getValue())}>{text}</span>

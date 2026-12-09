@@ -1,5 +1,5 @@
 import {AudioFileBox} from "@opendaw/studio-boxes"
-import {isDefined, Option, Procedure, Terminable, UUID} from "@opendaw/lib-std"
+import {EmptyExec, isDefined, Option, Procedure, Terminable, UUID} from "@opendaw/lib-std"
 import {Events, Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {StudioService} from "@/service/StudioService"
@@ -9,6 +9,7 @@ import {PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {Sample} from "@opendaw/studio-adapters"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 
 export interface SampleSelectStrategy {
     isAttached(): boolean
@@ -98,11 +99,18 @@ export class SampleSelector {
 
     hasSample(): boolean {return this.#strategy.hasSample()}
 
-    createRemoveMenuData(): MenuItem {
-        return MenuItem.default({
-            label: "Remove Sample",
-            selectable: this.hasSample()
-        }).setTriggerProcedure(() => this.replaceSample(Option.None))
+    async record(): Promise<void> {
+        if (!this.#service.hasProfile) {return}
+        (await RecordSampleDialog.open(this.#service)).ifSome(sample => this.newSample(sample))
+    }
+
+    createMenuItems(): ReadonlyArray<MenuItem> {
+        return [
+            MenuItem.default({label: "Record Sample...", selectable: this.#service.hasProfile})
+                .setTriggerProcedure(() => this.record().then(EmptyExec, console.warn)),
+            MenuItem.default({label: "Remove Sample", selectable: this.hasSample()})
+                .setTriggerProcedure(() => this.replaceSample(Option.None))
+        ]
     }
 
     async browse() {
@@ -121,7 +129,7 @@ export class SampleSelector {
     }
 
     configureContextMenu(button: Element): Terminable {
-        return ContextMenu.subscribe(button, collector => collector.addItems(this.createRemoveMenuData()))
+        return ContextMenu.subscribe(button, collector => collector.addItems(...this.createMenuItems()))
     }
 
     // files dropped from the desktop, the first becomes the sample

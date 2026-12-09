@@ -1,0 +1,50 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "openDAW Plugins",
+  "entryPoints": [
+    "src/index.ts"
+  ],
+  "tsconfig": "tsconfig.json",
+  "excludeInternal": true,
+  "excludeExternals": true,
+  "hideGenerator": true,
+  "searchInComments": true,
+  "validation": {
+    "notExported": true,
+    "invalidLink": true,
+    "notDocumented": true
+  },
+  "treatWarningsAsErrors": false,
+  "alwaysCreateEntryPointModule": false,
+  "disableSources": true,
+  "plugin": [
+    "@clean-jsdoc-theme/typedoc"
+  ],
+  "outputs": [
+    {
+      "name": "clean-jsdoc-theme",
+      "path": "../docs/plugins"
+    }
+  ],
+  "cleanJsdocTheme": {
+    "siteName": "openDAW Plugins",
+    "docs": "docs",
+    "strict": true,
+    "menu": [
+      {
+        "title": "Studio",
+        "link": "https://opendaw.studio",
+        "icon": "lucide:music"
+      },
+      {
+        "title": "GitHub",
+        "link": "https://github.com/andremichelle/opendaw",
+        "icon": "lucide:github"
+      }
+    ],
+    "basePath": "/docs/plugins/"
+  },
+  "sort": [
+    "source-order"
+  ]
+}

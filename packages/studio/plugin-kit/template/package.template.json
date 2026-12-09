@@ -8,7 +8,7 @@
     "check": "tsc --noEmit"
   },
   "devDependencies": {
-    "@opendaw/plugin-kit": "^0.0.1",
+    "@opendaw/plugin-kit": "^__KIT_VERSION__",
     "typescript": "^5.9.2"
   }
 }

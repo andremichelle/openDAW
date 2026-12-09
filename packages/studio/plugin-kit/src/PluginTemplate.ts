@@ -4,7 +4,9 @@ import {fileURLToPath} from "node:url"
 
 // a new plugin folder from the template: an audio effect with one parameter, its DSP and its editor
 export namespace PluginTemplate {
-    const template = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "template")
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
+    const template = path.join(root, "template")
+    const kitVersion = (): string => JSON.parse(readFileSync(path.join(root, "package.json"), "utf8")).version
 
     const files = (folder: string): ReadonlyArray<string> => readdirSync(folder).flatMap(name => {
         const file = path.join(folder, name)
@@ -22,7 +24,7 @@ export namespace PluginTemplate {
         renameSync(path.join(target, "package.template.json"), path.join(target, "package.json"))
         const key = name.replace(/ /g, "")
         const replacements: ReadonlyArray<[string, string]> = [
-            ["__ID__", id], ["__NAME__", name], ["__KEY__", key],
+            ["__ID__", id], ["__NAME__", name], ["__KEY__", key], ["__KIT_VERSION__", kitVersion()],
             ["__CRATE__", id.replace(/[^a-z0-9]+/g, "-")], ["__MODULE__", id.replace(/[^a-z0-9]+/g, "_")]
         ]
         files(target).forEach(file => {

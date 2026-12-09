@@ -45,7 +45,10 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
         return element
     }
     const install: HTMLElement = (
-        <div className="install"><span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install openDAW Plugin...</span></div>
+        <div className="install">
+            <span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install openDAW Plugin...</span>
+            <a className="empty-cta" href="/docs/plugins/" target="_blank" rel="noopener noreferrer">Plugin Docs</a>
+        </div>
     )
     const render = (): void => {
         rows.terminate()

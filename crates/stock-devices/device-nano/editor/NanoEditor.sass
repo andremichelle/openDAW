@@ -141,13 +141,24 @@ component
       align-items: center
       justify-content: center
       row-gap: 0.25em
-      color: var(--color-shadow)
-      cursor: pointer
+      color: rgba(white, 0.4)
 
-      > svg
-        width: 1.5em
-        height: 1.5em
-        pointer-events: none
+      > div.buttons
+        display: flex
+        column-gap: 0.5em
+
+        > div
+          display: flex
+          cursor: pointer
+          transition: color 60ms linear
+
+          &:hover
+            color: rgba(white, 0.8)
+
+          > svg
+            width: 16px
+            height: 16px
+            pointer-events: none
 
       > span
         font-size: 0.625em

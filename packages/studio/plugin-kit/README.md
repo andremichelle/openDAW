@@ -3,12 +3,15 @@
 Build openDAW plugins: devices that appear in openDAW's device browser next to the stock devices, with their DSP
 in Rust (compiled to WebAssembly) and an optional editor in TypeScript. A plugin ships as one `.odplug` file.
 
+The full guide and reference are the [plugin docs](https://dev.opendaw.studio/docs/plugins/), also as
+[llms.txt](https://dev.opendaw.studio/docs/plugins/llms.txt) for AI agents. An agent that supports skills installs the
+openDAW plugin skill with `npx skills add https://dev.opendaw.studio/docs/plugins -g`.
+
 ## Requirements
 
 1. Node 20 or newer.
-2. Rust nightly with the wasm target and the standard library sources:
-   `rustup toolchain install nightly --component rust-src` and
-   `rustup target add wasm32-unknown-unknown --toolchain nightly`.
+2. Rust nightly with the standard library sources: `rustup toolchain install nightly --component rust-src`. A plugin
+   with workers also needs `rustup target add wasm32-unknown-unknown`.
 3. Optional: `wasm-opt` from binaryen (`brew install binaryen`), it makes the module smaller and faster. Without it
    the build warns and packs the module unoptimised.
 

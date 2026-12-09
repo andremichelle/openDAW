@@ -34,6 +34,12 @@
         "dist/**"
       ]
     },
+    "@opendaw/plugin-docs#build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "cache": false
+    },
     "@opendaw/stock-plugins#build": {
       "dependsOn": [
         "^build"

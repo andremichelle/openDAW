@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.98](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-dom@0.0.97...@opendaw/lib-dom@0.0.98) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/lib-dom
+
 ## [0.0.97](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-dom@0.0.97-beta.1...@opendaw/lib-dom@0.0.97) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/lib-dom

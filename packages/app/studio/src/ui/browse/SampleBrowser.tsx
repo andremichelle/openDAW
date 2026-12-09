@@ -4,12 +4,18 @@ import {createElement, LocalLink} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
+import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {StudioService} from "@/service/StudioService.ts"
 import {SampleView} from "@/ui/browse/SampleView"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {HTMLSelection} from "@/ui/HTMLSelection"
 import {SampleSelection} from "@/ui/browse/SampleSelection"
-import {NumberInput} from "@opendaw/plugin-ui"
+import {Button, NumberInput} from "@opendaw/plugin-ui"
+import {Colors, IconSymbol} from "@opendaw/studio-enums"
+import {Icon} from "@/ui/components/Icon"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
+import {RecordingTake} from "@/ui/recording/RecordingTake"
 import {ResourceBrowser} from "@/ui/browse/ResourceBrowser"
 import {Sample} from "@opendaw/studio-adapters"
 import {SampleIndex, SampleIndexFolder} from "@/opendaw-api/SampleIndex"
@@ -20,10 +26,10 @@ import {StorageInspector} from "@/storage/StorageInspector"
 
 const className = Html.adoptStyleSheet(css, "Samples")
 
-const toResourceFolder = (folder: SampleIndexFolder): ResourceFolder<Sample> => ({
+const toResourceFolder = (origin: Sample["origin"]) => (folder: SampleIndexFolder): ResourceFolder<Sample> => ({
     name: folder.name,
-    folders: folder.folders?.map(toResourceFolder) ?? [],
-    items: folder.samples?.map(SampleIndex.asSample) ?? []
+    folders: folder.folders?.map(toResourceFolder(origin)) ?? [],
+    items: folder.samples?.map(SampleIndex.withOrigin(origin)) ?? []
 })
 
 type Construct = {
@@ -35,6 +41,7 @@ type Construct = {
 
 const location = new DefaultObservableValue(AssetLocation.OpenDAW)
 const LicenseNote = "Royalty-free, not licensed for redistribution"
+const CommunityNote = "Free for your music, each licence on opendaw.community"
 const expandedKeys = new Set<string>()
 
 export const SampleBrowser = ({lifecycle, service, background, fontSize}: Construct) => {
@@ -54,13 +61,19 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         // Structure comes from the published index and nowhere else.
         fetchOnline: async () => ({
             name: "",
-            folders: (await OpenSampleAPI.get().tree()).folders.map(toResourceFolder),
+            folders: (await OpenSampleAPI.get().tree()).folders.map(toResourceFolder("openDAW")),
+            items: []
+        }),
+        fetchCommunity: async () => ({
+            name: "",
+            folders: (await CommunitySampleAPI.get().tree()).folders.map(toResourceFolder("community")),
             items: []
         }),
         fetchLocal: async () => {
-            const openDAW = await OpenSampleAPI.get().all()
-            const local = await SampleStorage.get().list()
-            return Arrays.subtract(local, openDAW, ({uuid: a}, {uuid: b}) => a === b)
+            const [openDAW, community, local] = await Promise.all([OpenSampleAPI.get().all(),
+                CommunityConnection.current.nonEmpty() ? CommunitySampleAPI.get().all() : Arrays.empty<Sample>(),
+                SampleStorage.get().list()])
+            return Arrays.subtract(local, [...openDAW, ...community], ({uuid: a}, {uuid: b}) => a === b)
         },
         fetchLocalTree: () => LocalTree.load(SampleStorage.get().structure, (sample: Sample) => sample.uuid),
         expandedKeys,
@@ -86,13 +99,25 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         importSignal: "import-sample",
         importGroups: groups => service.sampleService.importGroups(groups),
         estimateImport: files => service.sampleService.estimateImport(files),
+        filterAction: ({lifecycle: actionLifecycle}) => (
+            <Button lifecycle={actionLifecycle}
+                    onClick={() => RecordSampleDialog.open(service).then(recorded => recorded.ifSome(() => {
+                        expandedKeys.add(LocalTree.path("", RecordingTake.FolderName))
+                        location.setValue(AssetLocation.Local)
+                    }), console.warn)}
+                    appearance={{color: Colors.red, cursor: "pointer", tooltip: "Record a sample"}}>
+                <Icon symbol={IconSymbol.Microphone}/>
+            </Button>
+        ),
         footer: ({lifecycle: footerLifecycle}) => (
             <div className="footer">
-                <span className="license" title={LicenseNote}
-                      onInit={element => footerLifecycle.own(location.catchupAndSubscribe(owner =>
-                          element.classList.toggle("hidden", owner.getValue() !== AssetLocation.OpenDAW)))}>
-                    {LicenseNote}
-                </span>
+                <span className="license"
+                      onInit={element => footerLifecycle.own(location.catchupAndSubscribe(owner => {
+                          const note = owner.getValue() === AssetLocation.Community ? CommunityNote : LicenseNote
+                          element.textContent = note
+                          element.title = note
+                          element.classList.toggle("hidden", owner.getValue() === AssetLocation.Local)
+                      }))}/>
                 <LocalLink href="/storage" className="stored">
                     <span onInit={element => footerLifecycle.own(storedSize.catchupAndSubscribe(option =>
                         element.textContent = option.match({

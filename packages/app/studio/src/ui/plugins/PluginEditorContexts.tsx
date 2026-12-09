@@ -1,5 +1,6 @@
 import {
     asInstanceOf,
+    EmptyExec,
     Exec,
     Func,
     isDefined,
@@ -71,6 +72,7 @@ import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
 import {NamModelControls} from "@/ui/plugins/neural-amp/NamModelControls"
@@ -197,12 +199,15 @@ export namespace PluginEditorContexts {
                     presetIndex instanceof Int32Field ? presetIndex : panic(`${box.name}: '${presetIndex.fieldName}' is no integer field`)),
                 neuralAmpModel: pointer => NamModelControls.create(lifecycle, boxGraph, editing,
                     modelPointerOf(pointer)),
-                sampleTarget: (pointer, {drop, browse, menu: menuElement}) => {
+                sampleTarget: (pointer, {drop, browse, menu: menuElement, record}) => {
                     const file = audioFilePointerOf(pointer)
                     const selector = new SampleSelector(service, SampleSelectStrategy.forDeviceFile(file))
                     lifecycle.own(selector.configureDrop(drop))
                     if (isDefined(browse)) {lifecycle.own(selector.configureBrowseClick(browse))}
                     if (isDefined(menuElement)) {lifecycle.own(selector.configureContextMenu(menuElement))}
+                    if (isDefined(record)) {
+                        lifecycle.own(Events.subscribe(record, "click", () => selector.record().then(EmptyExec, console.warn)))
+                    }
                 },
                 sampleDropZone: (pointer, entries) => {
                     const file = audioFilePointerOf(pointer)
@@ -274,6 +279,7 @@ export namespace PluginEditorContexts {
                     return element
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
+                recordSample: () => service.hasProfile ? RecordSampleDialog.open(service) : Promise.resolve(Option.None),
                 sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
                     drag: (_event: DragEvent, data: AnyDragData): boolean =>
                         data.type === "sample" || data.type === "file"

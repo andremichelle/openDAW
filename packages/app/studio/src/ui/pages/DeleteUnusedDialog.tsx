@@ -45,8 +45,10 @@ export namespace DeleteUnusedDialog {
                         <span className="name" title={asset.id} onclick={() => model.setValue(!model.getValue())}>
                             {asset.name}
                         </span>
-                        <span className="library" title="Can be downloaded again from the openDAW library">
-                            {asset.origin === "openDAW" ? "library" : ""}
+                        <span className="library" title={asset.origin === "community"
+                            ? "Can be downloaded again from the openDAW community"
+                            : "Can be downloaded again from the openDAW library"}>
+                            {asset.origin === "openDAW" ? "library" : asset.origin === "community" ? "community" : ""}
                         </span>
                         <span className="size">{Bytes.toString(asset.size)}</span>
                     </div>

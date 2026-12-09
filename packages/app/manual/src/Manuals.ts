@@ -63,6 +63,7 @@ export const Manuals: ReadonlyArray<Manual> = [
             {type: "page", label: "Nextcloud", path: "/manuals/nextcloud"},
             {type: "page", label: "Note Editor", path: "/manuals/note-editor"},
             {type: "page", label: "Open Source", path: "/manuals/open-source"},
+            {type: "page", label: "openDAW Plugins", path: "/manuals/opendaw-plugins"},
             {type: "page", label: "Permissions", path: "/manuals/permissions"},
             {type: "page", label: "Presets", path: "/manuals/presets"},
             {type: "page", label: "Private File System", path: "/manuals/private-file-system"},

@@ -53,6 +53,9 @@ component
     &:checked + label, &[type="button"]:active + label
       color: var(--color-active)
 
+  &:not(.framed) > input[type="checkbox"]:not(:checked) + label use[href="#Checkbox"]
+    opacity: 0.3
+
   &.framed
     > input:not([type="radio"]) + label
       border-radius: 0.25em

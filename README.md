@@ -140,7 +140,7 @@ skyboundzoo, JHINZ, Mark Dammer, fork-kun, Martin Eigel
 * Werkstatt (programmable audio effect scripted in JavaScript)
 * Zeitgeist (transforms time)
 
-#### Ported Plugins (Excluded in commercial license)
+#### Ported Plugins
 
 * [Compressor](https://github.com/p-hlp/CTAGDRC) (CTAG Dynamic Range Compressor)
 * [Mastering](https://github.com/sergree/matchering) (Matchering by Sergree, GPL-3.0, studio only, not part of the SDK)
@@ -257,21 +257,6 @@ Watch Polarity's Video *"there's a new FREE DAW in town"*
 * "Waveforms" by [Austin Andrews](https://github.com/Templarian/MaterialDesign)
 * "futurism" by Martin Königsmann from [Noun Project](https://thenounproject.com/icon/futurism-4565401/)
 * "tape reel" by Evgeny Filatov from [thenounproject](https://thenounproject.com/icon/tape-reel-2216293/)
-
-## Dual-Licensing Model
-
-openDAW is available **under two alternative license terms**:
-
-| Option                    | When to choose it                                                                                                    | Obligations                                                                                                                                                                                                                                                       |
-|---------------------------|----------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **A. AGPL v3 (or later)** | You are happy for the entire work that includes openDAW to be released under AGPL-compatible open-source terms.      | – Must distribute complete corresponding source code under AGPL.<br>– Must keep copyright & licence notices.<br>– Applies both to distribution **and** to public use via network/SaaS (§13).<br>– May run openDAW privately in any software, open or closed (§0). |
-| **B. Commercial Licence** | You wish to incorporate openDAW into **closed-source** or otherwise licence-incompatible software or SaaS offerings. | – Pay the agreed fee.<br>– No copyleft requirement for your own source code.<br>– Other terms as per the signed agreement.                                                                                                                                        |
-
-> **How to obtain the Commercial License**  
-> Email `andre.michelle@opendaw.org` with your company name, product description, and expected distribution volume.
-
-If you redistribute or run modified versions of openDAW for public use **without** a commercial license, the AGPL v3
-terms apply automatically.
 
 ## License
 

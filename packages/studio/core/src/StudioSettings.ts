@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {ColorSchemes, DefaultColorScheme} from "@opendaw/studio-enums"
 import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 

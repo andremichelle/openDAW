@@ -36,6 +36,21 @@ first draft to a design ready for production. Every rule below came from a concr
 5. Controls that make no sense in the current state are disabled. When Chord Keys follows the project key, Root and
    Scale are disabled and show the followed key.
 6. A radio group with text options has no frame. The active option is coloured, the others stay plain text (Tuner).
+7. An unchecked checkbox without a frame shows its tick at 0.3 opacity, so it reads as off but still shows where to
+   click. A framed checkbox keeps its tick, the frame shows the state. The shared `ButtonCheckboxRadio` style does it
+   for every `Checkbox` with `IconSymbol.Checkbox`, never restyle it per dialog.
+8. `DropDown` shrinks its text to 0.75em, which is too small anywhere outside a device body. In a dialog or a panel,
+   set its label to the font-size of the surrounding text (`font-size: 1em`), so the menu reads like the labels next
+   to it. Check this in the first draft, it is always missed.
+9. A frameless `Button` or `Checkbox` keeps the horizontal padding of its label (`0 0.25em`), so an icon at the start
+   of a row sits a few pixels right of the edge everything else lines up with. Remove the left padding of the first
+   control in a row (`padding-left: 0` on its label) and measure that its icon starts at the row edge. Two more
+   offsets hide there: a short text glyph (`−`) is centred in the label's minimum width, and an icon symbol can have
+   empty space inside its own drawing (the Record circle leaves 1.5 of 16 units, cancel it with a negative margin).
+   Measure the drawn shape, not the element box.
+   A row of small frameless buttons (−, +, Fit) drops the minimum width and padding of every button and is spaced
+   by the row's gap alone. Fixing only the first button makes its gap to the second one wider than the others.
+   Look at the whole row in the screenshot after every alignment change.
 
 ## 4. Displays
 
@@ -125,7 +140,8 @@ first draft to a design ready for production. Every rule below came from a concr
 5. With nothing selected the value fields stay in place and show a dash.
 6. Every value that can be dragged can also be typed after a double-click, in the unit it shows.
 7. Dragging moves a value in steps that fit its range. A pitch amount moves by cents, not by half semitones.
-8. The button that opens a device's window sits in the device header, in green, with a pointer cursor.
+8. The button that opens a device's window sits in the device header, in green, with a pointer cursor. The device
+   header holds nothing else: a mode switch like Mono and Poly is a control in the body.
 9. A name the user gave (a group) is renamed by double-click.
 10. A value with a few named choices opens a menu. It is not dragged.
 11. Where a drop lands decides what it does: on an item it replaces or joins that item, on empty space it creates

@@ -553,6 +553,16 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         if (opened.isEmpty()) {return}
         added(addSamples(state.shownGroup, await context.services.importFiles(opened.unwrap())))
     }
+    const record = async (): Promise<void> => {
+        const recorded = await ui.recordSample()
+        if (recorded.nonEmpty()) {added(addSamples(state.shownGroup, [recorded.unwrap()]))}
+    }
+    const recordInto = async (zone: Zone): Promise<void> => {
+        const recorded = await ui.recordSample()
+        if (recorded.isEmpty() || !zone.box.isAttached() || !context.box.isAttached()) {return}
+        edit(() => SamplerZones.replaceSample(access, [zone], recorded.unwrap()))
+        refresh.notify()
+    }
     const voice = SamplerVoiceStacks.create(context)
     lifecycle.ownAll(
         refresh.subscribe(update),
@@ -775,6 +785,14 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
     }
     const menu = (): ReadonlyArray<PluginEditorContext.MenuEntry> => [
         {label: "Add Samples...", action: () => {browse()}},
+        {label: "Record Sample...", action: () => {record()}},
+        {
+            label: "Record into Zone...", selectable: state.selection.length === 1,
+            action: () => {
+                const zone = state.selection.at(0)
+                if (isDefined(zone)) {recordInto(zone)}
+            }
+        },
         {label: "Import SFZ / SF2...", action: () => {SamplerImporter.browse(context)}},
         {label: "Export SF2...", action: () => {SamplerExporter.save(context)}},
         {

@@ -18,8 +18,10 @@
     "test": "turbo run test test:rust --concurrency=1",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "publish-sdk": "lerna publish",
-    "publish-sdk-beta": "lerna publish prerelease --preid beta --dist-tag next"
+    "boot-size": "node ./scripts/boot-size.mjs",
+    "build-sdk":"node ./scripts/clean-sdk-dist.mjs && turbo run build --force --filter=@opendaw/studio-sdk... --filter=@opendaw/plugin-kit...",
+    "publish-sdk": "npm run build-sdk && lerna publish",
+    "publish-sdk-beta": "npm run build-sdk && lerna publish prerelease --preid beta --dist-tag next"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "^0.115.0",

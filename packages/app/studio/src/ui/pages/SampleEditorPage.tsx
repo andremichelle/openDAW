@@ -29,7 +29,7 @@ import {SampleDocument} from "@/ui/pages/sample-editor/SampleDocument"
 import {SampleEdits} from "@/ui/pages/sample-editor/SampleEdits"
 import {SamplePainter} from "@/ui/pages/sample-editor/SamplePainter"
 import {SamplePlayer} from "@/ui/pages/sample-editor/SamplePlayer"
-import {SampleRecorder} from "@/ui/pages/sample-editor/SampleRecorder"
+import {SampleRecorder} from "@/ui/recording/SampleRecorder"
 import {SampleViewport} from "@/ui/pages/sample-editor/SampleViewport"
 
 const className = Html.adoptStyleSheet(css, "SampleEditorPage")

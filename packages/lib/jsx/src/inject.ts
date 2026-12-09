@@ -1,6 +1,7 @@
 import {isDefined, Option, Stringifiable, Terminable} from "@opendaw/lib-std"
 import {WeakRefSet} from "./weak"
 
+/** @deprecated Keep the element as a const and update it in a subscription (textContent, classList, setAttribute). */
 export namespace Inject {
     export const ref = <T>() => new Ref<T>()
     export const value = <T extends Stringifiable>(initialValue: T) => new Value<T>(initialValue)

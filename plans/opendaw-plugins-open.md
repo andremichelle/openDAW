@@ -200,3 +200,39 @@ explicit user action with a warning that it runs with full access, and every imp
 9. ~~Checked: tremolo 1.1.0 with a migration that lowers depth above 90 %, installed after 1.0.0 was removed, opens
    the project saved with 96 % at 90 % (`screenshots/studio-tremolo-migrated.png` in the plugin repo).~~
 
+
+## 8. Documentation, entry site and AI skill (2026-12-08, open)
+
+Goal: anybody can build an openDAW plugin from one entry site, by reading it or by prompting an AI agent with its
+skill, as the WebCLAP site does for WebCLAPs.
+
+1. Prerequisite, André: an SDK release. npm has `@opendaw/studio-adapters` 0.5.1, the plugin editor API is in 0.6.0.
+   `@opendaw/plugin-ui` and `@opendaw/plugin-kit` (both 0.0.1) were never published, the kit's template and the
+   README's `npx -p @opendaw/plugin-kit` need them. The other dependencies (`lib-std`, `lib-jsx`, `lib-dom`,
+   `lib-dsp`, `studio-enums`) are on npm in the versions the kit asks for. The docs and the skill are written for
+   the npm install and work once the release is out.
+2. ~~Update the existing docs:
+   1. `packages/studio/stock-plugins/docs/guide.md`: drop the "not available yet" notes (installing in the studio,
+      sandboxed editors, building outside the repository), describe the sandbox of a plugin from a file.
+   2. `packages/studio/plugin-kit/README.md`: the `record` element of `sampleTarget` and `ui.recordSample()`.~~
+   Done in another form: the guide became the plugin docs site, which covers `record` and `recordSample()`. The kit
+   README links the site, llms.txt and the skill.
+3. ~~Entry site at opendaw.studio/docs/plugins/, deployed with the docs folder (no new hosting). Human readable HTML
+   pages: what an odPlug is, getting started, plugin.json, schema.json, the editor, the DSP, workers, scripts,
+   migrations, packing and installing, and the reference generated from the source (common device fields, schema
+   format, editor context, plugin-ui factory, the reference plugin Fold), so the specification cannot drift from the
+   code. Built by the stock plugin build, which writes `docs/plugins/index.md` today.~~ Done (2026-12-09): built by
+   `@opendaw/plugin-docs`, live on DEV, linked from the dashboard.
+4. ~~AI skill assembled from the same pages (SKILL.md plus references), served from the site and installed with one
+   `npx skills add` line, as the WebCLAP skill. It tells the agent to start with `opendaw-plugin init`, keep field
+   keys forever, build with `npm run build` and install the `.odplug` in the dashboard's odPlug tab.~~ Done
+   (2026-12-09): `plugin-docs/skill/SKILL.md`, the docs build writes it with llms.txt and the cookbook as references to
+   `docs/plugins/.well-known/agent-skills/`, `npx skills add https://opendaw.studio/docs/plugins -g` (verified
+   against a local server).
+5. ~~Manual page "openDAW Plugins" in the manual app: install and remove in the dashboard's odPlug tab, what an
+   unavailable device means, a link to the entry site.~~ Done (2026-12-09): `manuals/opendaw-plugins`.
+6. Check: a new plugin built only from the site and the skill, outside this repository, installs and plays in the
+   studio. After the SDK release, the same from the published packages.
+7. SDK release prerequisites (2026-12-09): `packages/studio/sdk/MIGRATION.md` lists every export removed after
+   0.0.192 and its replacement (3599fd5bf). `npm run build-sdk` publishes from clean dist folders. Checked with
+   `opendaw-sdk-repro` (`?created&assets`) against the locally packed packages.

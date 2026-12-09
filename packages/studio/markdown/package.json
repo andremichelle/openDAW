@@ -1,13 +1,17 @@
 {
   "name": "@opendaw/studio-markdown",
   "private": true,
-  "version": "0.0.15",
+  "version": "0.0.17",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "exports": {
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./links": {
+      "types": "./src/links.ts",
+      "default": "./src/links.ts"
     }
   },
   "scripts": {
@@ -16,12 +20,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dom": "^0.0.97",
-    "@opendaw/lib-jsx": "^0.0.99",
-    "@opendaw/lib-runtime": "^0.0.91",
-    "@opendaw/lib-std": "^0.0.90",
-    "@opendaw/studio-enums": "^0.1.16",
-    "@opendaw/studio-icons": "^0.0.15",
+    "@opendaw/lib-dom": "^0.0.98",
+    "@opendaw/lib-jsx": "^0.0.100",
+    "@opendaw/lib-runtime": "^0.0.92",
+    "@opendaw/lib-std": "^0.0.91",
+    "@opendaw/studio-enums": "^0.2.0",
+    "@opendaw/studio-icons": "^0.1.0",
     "markdown-it": "^14.1.0",
     "markdown-it-table": "^4.1.1"
   },

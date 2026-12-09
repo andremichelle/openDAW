@@ -1,13 +1,13 @@
 import css from "./PluginFrames.sass?inline"
 import headerCss from "./PluginFrameHeader.sass?inline"
 import rootCss from "./PluginFrameRoot.sass?inline"
-import runtimeSource from "@opendaw/plugin-frame/runtime?raw"
 import {
     Arrays, ControlSource, isRecord, EmptyExec, EmptyProcedure, Exec, int, isDefined, JSONValue, Lifecycle, Option, Optional,
     Procedure, RuntimeNotifier, Terminable, Terminator, tryCatch, UUID
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
+import {Promises} from "@opendaw/lib-runtime"
 import {
     Address, applyUpdateTasks, Box, DeviceSchemaBox, PointerField, PrimitiveField, PrimitiveType, SchemaRegistry, UpdateTasks
 } from "@opendaw/lib-box"
@@ -129,10 +129,20 @@ export namespace PluginFrames {
         return markup
     })
 
-    const buildSrcdoc = (): string => `<!doctype html>
+    // the frame runtime is a chunk of its own, loaded with the first editor, a failed load is tried again by the next
+    const runtime: { source: Option<Promise<string>> } = {source: Option.None}
+    const runtimeSource = (): Promise<string> => runtime.source.unwrapOrElse(() => {
+        const source = Promises.guardedRetry(() => import("@opendaw/plugin-frame/runtime?raw")
+            .then(module => module.default), (_reason, count) => count < 10)
+        runtime.source = Option.wrap(source)
+        source.catch(() => runtime.source = Option.None)
+        return source
+    })
+
+    const buildSrcdoc = (source: string): string => `<!doctype html>
 <html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${CSP}">
 <style>${inlineStyle(studioStyles())}</style></head>
-<body>${iconSprite()}<script>${inlineScript(runtimeSource)}</script></body></html>`
+<body>${iconSprite()}<script>${inlineScript(source)}</script></body></html>`
 
     const isMessage = (value: unknown): value is FrameProtocol.FrameMessage =>
         isRecord(value) && typeof value.type === "string"
@@ -160,8 +170,8 @@ export namespace PluginFrames {
         const definitionOf = (id: string) => PluginShortcuts.of(box.name)
             .flatMap(definitions => Object.hasOwn(definitions, id) ? Option.wrap(definitions[id]) : Option.None)
         const frame: HTMLIFrameElement = (<iframe sandbox="allow-scripts"/>)
-        const wrapper: HTMLElement = (<div className={Html.buildClassList(className, view?.kind === "window" && "window")}>{frame}</div>)
-        const srcdoc = buildSrcdoc()
+        const wrapper: HTMLElement = (<div className={Html.buildClassList(className, view?.kind === "window" && "window")}/>)
+        const page: { srcdoc: string } = {srcdoc: ""}
         const connection = lifecycle.own(new Terminator())
         const state: {
             send: Link, members: ReadonlySet<Box>, applying: boolean, expected: boolean, generation: number, pending: boolean,
@@ -308,7 +318,7 @@ export namespace PluginFrames {
             }
             console.warn(`${box.name} in a frame: ${reason}, the frame starts again`)
             state.expected = true
-            frame.srcdoc = srcdoc
+            frame.srcdoc = page.srcdoc
         }
         // the studio's values of the fields a frame's gesture touched, a change of the studio in between wins in both
         const echo = (send: Link): void => {
@@ -392,6 +402,8 @@ export namespace PluginFrames {
                 case "notifier-info":
                 case "notifier-approve":
                     return post({type: "notifier-answer", id: message.id, approved: false})
+                case "record-sample":
+                    return post({type: "service-result", id: message.id, samples: [], error: undefined})
             }
         }
         const modals = (): int => state.dialogs + overlay.project.mapOr(project => project.modals, 0)
@@ -412,6 +424,8 @@ export namespace PluginFrames {
         const admits = (message: FrameProtocol.FrameMessage): boolean => {
             if (isDefined(view) && (message.type === "dialog" || message.type === "window")) {return false}
             if (GESTURE_TYPES.has(message.type) && !gesture()) {return false}
+            if (((message.type === "sample-target" && message.action === "record") || message.type === "record-sample")
+                && (view?.kind === "import" || !gesture())) {return false}
             if (MODAL_TYPES.has(message.type) && modals() > 0) {return false}
             return message.type !== "text-input" || state.inputs === 0
         }
@@ -661,7 +675,19 @@ export namespace PluginFrames {
                 Layers.get(frame).textTooltip.forceHide()
                 Layers.get(frame).valueTooltip.forceHide()
             }))
-        frame.srcdoc = srcdoc
+        // the frame enters the page with its srcdoc, an empty frame would load about:blank and connect to it
+        const generation = state.generation
+        Promises.tryCatch(runtimeSource()).then(result => {
+            if (generation !== state.generation) {return}
+            if (result.status === "rejected") {
+                console.warn(`${box.name} in a frame: the frame runtime did not load`, result.error)
+                wrapper.appendChild(<div className="failed">This editor could not load. Open it again when you are online.</div>)
+                return
+            }
+            page.srcdoc = buildSrcdoc(result.value)
+            frame.srcdoc = page.srcdoc
+            wrapper.appendChild(frame)
+        })
         return wrapper
     }
 }

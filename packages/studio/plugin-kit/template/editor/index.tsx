@@ -11,7 +11,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const gain = context.parameters.number("gain")
     return (
         <div className={className}>
-            {factory.knob(gain)}
+            <div className="gain">{factory.knob(gain)}</div>
         </div>
     )
 }

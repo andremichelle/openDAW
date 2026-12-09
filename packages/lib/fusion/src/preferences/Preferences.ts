@@ -10,7 +10,7 @@ import {
 } from "@opendaw/lib-std"
 import {PreferencesFacade} from "./PreferencesFacade"
 import {PreferencesHost} from "./PreferencesHost"
-import {z} from "zod"
+import * as z from "zod"
 
 export interface Preferences<SETTINGS> {
     get settings(): SETTINGS

@@ -12,6 +12,7 @@ import {
 } from "@opendaw/lib-std"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
+import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
 import {dbToGain, WavFile} from "@opendaw/lib-dsp"
 
 export type PlaybackEvent = {
@@ -67,17 +68,23 @@ export class SamplePlayback {
             this.#notify(uuidAsString, {type: "buffering"})
 
             SampleStorage.get().load(UUID.parse(uuidAsString))
-                .then(([audio]) => {
-                    this.#audio.src = URL.createObjectURL(new Blob([WavFile.encodeFloats({
-                        frames: audio.frames.slice(),
-                        sampleRate: audio.sampleRate,
-                        numberOfFrames: audio.numberOfFrames,
-                        numberOfChannels: audio.numberOfChannels
-                    })], {type: "audio/wav"}))
-                }, () => {
-                    this.#audio.src = `${OpenSampleAPI.FileRoot}/${uuidAsString}`
+                .then(([audio]) => URL.createObjectURL(new Blob([WavFile.encodeFloats({
+                    frames: audio.frames.slice(),
+                    sampleRate: audio.sampleRate,
+                    numberOfFrames: audio.numberOfFrames,
+                    numberOfChannels: audio.numberOfChannels
+                })], {type: "audio/wav"})), () => CommunitySampleAPI.get().isKnown(uuidAsString)
+                    ? CommunitySampleAPI.fileOf(uuidAsString)
+                    : `${OpenSampleAPI.FileRoot}/${uuidAsString}`)
+                .then(source => {
+                    if (!this.#current.contains(uuidAsString)) {
+                        if (source.startsWith("blob:")) {URL.revokeObjectURL(source)}
+                        return
+                    }
+                    this.#audio.crossOrigin = source.startsWith(CommunitySampleAPI.Root) ? "anonymous" : "use-credentials"
+                    this.#audio.src = source
+                    this.#audio.play().catch(EmptyExec)
                 })
-                .finally(() => this.#audio.play().catch(EmptyExec))
 
             this.#current.ifSome(uuid => this.#notify(uuid, {type: "idle"}))
             this.#current = Option.wrap(uuidAsString)

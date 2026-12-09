@@ -51,8 +51,8 @@ export class TextTooltip extends AbstractTooltip<Data> {
     }
 
     protected createElement(): HTMLElement {return (<div className={TextTooltip.#CLASS_NAME}/>)}
-    protected showDelayInFrames(): number {return 45}
-    protected hideDelayInFrames(): number {return 15}
+    protected showDelayInMs(): number {return 750}
+    protected hideDelayInMs(): number {return 250}
 
     update({text}: Data): void {this.element.textContent = getOrProvide(text)}
 }
