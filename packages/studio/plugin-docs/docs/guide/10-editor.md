@@ -90,6 +90,11 @@ import {Html} from "@opendaw/lib-dom"
 const className = Html.adoptStyleSheet(css, "TremoloEditor")
 ```
 
+The editor's root element is 192 pixels high, like every device, and its width is `min-content`: the frame takes
+the width the root reports. A row of knobs measures right, but a grid or flex layout with `auto` tracks can report
+less than its controls need, and they overlap. Give such a root `width: max-content`, or fixed track sizes. The grid and the controls of the stock devices are in
+[House Design](./11-house-design.md).
+
 The `editor/env.d.ts` of the template declares the `*.sass?inline` module for the type checker. The frame carries the
 studio's fonts, colours and CSS variables, so the house controls look the same as in the stock devices.
 
@@ -233,9 +238,9 @@ factory.radioGroup(page, [0, 1, 2, 3].map(value => ({value, label: String(value 
 ### Grooves, sidechains and canvases
 
 - `factory.grooveMenu(pointer, observe)` and `factory.grooveButton(pointer, label, options)` choose the groove a
-  pointer field of type `Groove` refers to. See [Grooves](./11-samples-soundfonts-in-the-editor.md#grooves).
+  pointer field of type `Groove` refers to. See [Grooves](./12-samples-soundfonts-in-the-editor.md#grooves).
 - `factory.sidechainButton(pointer)` chooses the output a `SideChain` pointer listens to. See
-  [Sidechain](./11-samples-soundfonts-in-the-editor.md#sidechain).
+  [Sidechain](./12-samples-soundfonts-in-the-editor.md#sidechain).
 - `factory.canvas(paint)` is a canvas the factory draws with `paint` (see [Canvases](#canvases-and-the-theme)).
 
 ## Behaviours for your own elements

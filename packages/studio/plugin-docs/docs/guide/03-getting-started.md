@@ -97,7 +97,8 @@ These are the methods of the `AudioEffect` trait. The last line of `src/lib.rs` 
 abi::export_audio_effect!(Effect);
 ```
 
-The editor shows the parameter as the house knob:
+The editor shows the parameter as the house knob, in the middle row of the house grid (see
+[House Design](./11-house-design.md)):
 
 ```tsx
 export default (context: PluginEditorContext): HTMLElement => {
@@ -105,7 +106,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const gain = context.parameters.number("gain")
     return (
         <div className={className}>
-            {factory.knob(gain)}
+            <div className="gain">{factory.knob(gain)}</div>
         </div>
     )
 }
@@ -120,7 +121,7 @@ export default (context: PluginEditorContext): HTMLElement => {
 
 To try a change, build again and install the new file. openDAW replaces the installed plugin with the same id. When
 schema.json changed, openDAW refuses the new file while the old box types are loaded: remove the plugin in the odPlug
-tab, reload openDAW, then install. See [Packing, Installing and the Sandbox](./15-packing-installing-sandbox.md).
+tab, reload openDAW, then install. See [Packing, Installing and the Sandbox](./16-packing-installing-sandbox.md).
 
 ## Next
 

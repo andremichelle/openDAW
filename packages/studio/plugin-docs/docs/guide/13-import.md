@@ -1,7 +1,7 @@
 ---
 title: The Import Module
 group: Guide
-order: 12
+order: 13
 ---
 
 # The Import Module
@@ -37,7 +37,7 @@ lifecycle.own(context.ui.sampleDrop(element, element, () => samples => addSample
 ```
 
 Samples and audio files dropped on the same element still go to `locate` (see
-[Samples and Soundfonts in the Editor](./11-samples-soundfonts-in-the-editor.md#samples-in-your-own-boxes)).
+[Samples and Soundfonts in the Editor](./12-samples-soundfonts-in-the-editor.md#samples-in-your-own-boxes)).
 
 The studio reads the soundfont first. When it cannot be loaded or has no presets, the user is told and the module
 does not run.

@@ -1,7 +1,7 @@
 ---
 title: Packing, Installing and the Sandbox
 group: Guide
-order: 15
+order: 16
 ---
 
 # Packing, Installing and the Sandbox
@@ -45,7 +45,7 @@ device with `PluginFactories.effect(manifest)` or `PluginFactories.instrument(ma
 
 1. Raise `version` in plugin.json.
 2. Add fields with new keys. Never reuse or retype a key, retire fields with `"deprecated": true`.
-3. Ship a [migration](./14-migrations.md) when older boxes need new values.
+3. Ship a [migration](./15-migrations.md) when older boxes need new values.
 4. Install the new file. It replaces the installed plugin with the same id.
 
 When the new version changes the fields of a box type that is already loaded, openDAW refuses it until it is no
@@ -87,5 +87,5 @@ frame's menu entries or dialog buttons. One modal at a time per frame. Call thes
    the device shows "This editor stopped because it failed too often."
 2. An import that waits 30 seconds for no dialog and no request is stopped, and so is one whose worker calls run five
    minutes without the user taking part. Its device is reverted and openDAW shows "Import Failed".
-3. A failed migration leaves the box as it was and is reported. See [Migrations](./14-migrations.md).
+3. A failed migration leaves the box as it was and is reported. See [Migrations](./15-migrations.md).
 4. A DSP module that fails to load or link leaves its device silent and shows a notice once.

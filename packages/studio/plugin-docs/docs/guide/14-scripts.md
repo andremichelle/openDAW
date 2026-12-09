@@ -1,7 +1,7 @@
 ---
 title: Scripts
 group: Guide
-order: 13
+order: 14
 ---
 
 # Scripts
@@ -127,7 +127,7 @@ the script text`. Name the key in the script to fix it.
 A script that runs with the script module of a plugin from a file runs in a sandboxed worker in a frame without the
 studio's origin. It has no network and no storage of the studio. The openDAW API works as usual, it reaches the
 studio through the host. Scripts that use only stock devices and plugins from a file without a script module run as
-before. See [Packing, Installing and the Sandbox](./15-packing-installing-sandbox.md).
+before. See [Packing, Installing and the Sandbox](./16-packing-installing-sandbox.md).
 
 ## PluginScriptContext
 

@@ -39,7 +39,7 @@ these boxes and nothing else.
 ## The rules that never change
 
 1. **Keys are forever.** A project stores fields by their key. Never reuse a key with another type, never renumber.
-   Add new fields with new keys, mark old ones `"deprecated": true` (see [Migrations](./14-migrations.md)).
+   Add new fields with new keys, mark old ones `"deprecated": true` (see [Migrations](./15-migrations.md)).
 2. **Every box type name starts with the plugin id and a colon**: `com.example.gain:MyGainDeviceBox`,
    `com.example.steps:StepBox`.
 3. **The device box keeps the common fields of its kind** (keys 1 to 5), exactly as listed below. openDAW refuses a

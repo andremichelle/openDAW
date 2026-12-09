@@ -36,13 +36,13 @@ files, flat, by the names plugin.json gives them.
 4. For a plugin installed from a file, the editor, the import module and the migration run in sandboxed frames, the
    script module in a sandboxed script worker.
    They reach the project only through the API the host hands them. See
-   [Packing, Installing and the Sandbox](./15-packing-installing-sandbox.md).
+   [Packing, Installing and the Sandbox](./16-packing-installing-sandbox.md).
 
 ## What a plugin gets for free
 
 1. Every parameter can be automated, modulated, mapped to a MIDI controller and to an FX Bundler macro.
 2. Undo and redo, copy and paste of the device and presets work, because they work on the boxes, not on the plugin.
-3. Scripts reach every field by its name, see [Scripts](./13-scripts.md).
+3. Scripts reach every field by its name, see [Scripts](./14-scripts.md).
 4. The host draws the device's header, menu, meters and frame. The editor draws only the controls area.
 
 ## Names

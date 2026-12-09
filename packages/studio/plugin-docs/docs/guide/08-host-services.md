@@ -21,7 +21,7 @@ All observations follow one pattern:
 ## Samples
 
 A sample is a `pointer` field with `"pointerType": "AudioFile"` in schema.json. The editor lets the user drop or pick
-a sample, see [Samples and Soundfonts in the Editor](./11-samples-soundfonts-in-the-editor.md).
+a sample, see [Samples and Soundfonts in the Editor](./12-samples-soundfonts-in-the-editor.md).
 
 1. [`observe_sample`](/rust/abi/fn.observe_sample.html)`(path)` in `init` returns an id.
 2. The `sample_changed(state_ptr, id, handle, present)` export receives `Some(handle)` when the pointer refers to a
@@ -152,7 +152,7 @@ and handles it in its own function, `AudioEffect` has no such method.
 ## Soundfonts
 
 A soundfont is a `pointer` field with `"pointerType": "SoundfontFile"`. The editor or the plugin's import module sets
-it, see [Samples and Soundfonts in the Editor](./11-samples-soundfonts-in-the-editor.md) and [Import](./12-import.md).
+it, see [Samples and Soundfonts in the Editor](./12-samples-soundfonts-in-the-editor.md) and [Import](./13-import.md).
 
 1. [`observe_soundfont`](/rust/abi/fn.observe_soundfont.html)`(path)` in `init` returns an id.
 2. The trait method `soundfont_changed(state, id, soundfont)` receives `Some(handle)` or `None`, like

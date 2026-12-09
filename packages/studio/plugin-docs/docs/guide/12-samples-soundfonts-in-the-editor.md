@@ -1,7 +1,7 @@
 ---
 title: Samples and Soundfonts in the Editor
 group: Guide
-order: 11
+order: 12
 ---
 
 # Samples and Soundfonts in the Editor
@@ -232,7 +232,7 @@ A plugin that turns a soundfont into boxes of its own (zones of a sampler) reads
   plugins), in a frame use `readSoundfont`.
 
 A soundfont the user drops on the device or picks in the browser goes to the plugin's import module. See
-[The Import Module](./12-import.md).
+[The Import Module](./13-import.md).
 
 ## Neural Amp Modeler models
 

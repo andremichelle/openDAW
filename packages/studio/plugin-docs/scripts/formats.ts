@@ -8,7 +8,7 @@ import {IconSymbol} from "../../enums/src/IconSymbol"
 import {Colors} from "../../enums/src/Colors"
 
 export const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..")
-export const FORMATS = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide/17-formats.md")
+export const FORMATS = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide/18-formats.md")
 
 export const source = (relative: string): string => readFileSync(path.resolve(REPOSITORY, relative), "utf8").trimEnd()
 export const block = (language: string, text: string): string => ["```" + language, text, "```"].join("\n")
@@ -48,7 +48,7 @@ export const renderFormats = (): string => [
     "---",
     "title: Formats",
     "group: Guide",
-    "order: 17",
+    "order: 18",
     "---",
     "",
     "# Formats",

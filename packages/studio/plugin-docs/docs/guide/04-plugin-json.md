@@ -45,10 +45,10 @@ The manifest. openDAW reads it when the plugin is installed and lists the device
 | `editor` | no | the editor file. Without it the device shows generic controls for its parameters |
 | `workers` | no | worker modules the DSP hands jobs to, see [Workers](./09-workers.md) |
 | `editorWorkers` | no | worker modules the editor calls, see [Workers](./09-workers.md) |
-| `migrate` | no | the module upgrading older boxes, see [Migrations](./14-migrations.md) |
-| `script` | no | the script module, see [Scripts](./13-scripts.md) |
+| `migrate` | no | the module upgrading older boxes, see [Migrations](./15-migrations.md) |
+| `script` | no | the script module, see [Scripts](./14-scripts.md) |
 | `accepts` | no | what the studio hands the import module, only `["soundfont"]` today |
-| `import` | no | the import module, see [The Import Module](./12-import.md) |
+| `import` | no | the import module, see [The Import Module](./13-import.md) |
 | `shortcuts` | no | the editor's keyboard shortcuts by id |
 | `create` | no | the values a new device starts with |
 | `createBoxes` | no | the plugin's own boxes a new device starts with |
