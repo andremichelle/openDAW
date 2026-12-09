@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.6.0](https://github.com/andremichelle/openDAW/compare/@opendaw/app-studio@0.5.3...@opendaw/app-studio@0.6.0) (2026-12-09)
+
+### Features
+
+- **icons:** CommunityFolder, the user folder with two users, the front one cut out of the other ([589d504](https://github.com/andremichelle/openDAW/commit/589d504f3c22e30deb28201b74e413e05c93296a))
+- **studio:** community samples as a sample source ([7b28446](https://github.com/andremichelle/openDAW/commit/7b284462ae652293b27b056a63a132d69a996bea))
+- **studio:** the Community source shows only while connected to the community ([1f19bbf](https://github.com/andremichelle/openDAW/commit/1f19bbf4a0ba0b61a204455e2a085014b4a5333f))
+
 ## [0.5.3](https://github.com/andremichelle/openDAW/compare/@opendaw/app-studio@0.5.2...@opendaw/app-studio@0.5.3) (2026-12-09)
 
 **Note:** Version bump only for package @opendaw/app-studio

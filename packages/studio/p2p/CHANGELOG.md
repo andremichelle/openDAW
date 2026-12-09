@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.54](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.53...@opendaw/studio-p2p@0.0.54) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
 ## [0.0.53](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.52...@opendaw/studio-p2p@0.0.53) (2026-12-09)
 
 **Note:** Version bump only for package @opendaw/studio-p2p

@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/stock-plugins",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -19,10 +19,10 @@
     "@opendaw/lib-dsp": "^0.0.104",
     "@opendaw/lib-jsx": "^0.0.100",
     "@opendaw/lib-std": "^0.0.91",
-    "@opendaw/plugin-ui": "^0.0.2",
-    "@opendaw/studio-adapters": "^0.6.1",
-    "@opendaw/studio-boxes": "^0.0.127",
-    "@opendaw/studio-enums": "^0.1.17",
+    "@opendaw/plugin-ui": "^0.0.3",
+    "@opendaw/studio-adapters": "^0.7.0",
+    "@opendaw/studio-boxes": "^0.0.128",
+    "@opendaw/studio-enums": "^0.2.0",
     "@opendaw/typescript-config": "^0.0.32",
     "esbuild": "^0.28.0",
     "sass": "^1.108.2",

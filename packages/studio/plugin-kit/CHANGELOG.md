@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.3](https://github.com/andremichelle/openDAW/compare/@opendaw/plugin-kit@0.0.2...@opendaw/plugin-kit@0.0.3) (2026-12-09)
+
+### Bug Fixes
+
+- links to the plugin docs point to dev.opendaw.studio, where the plugin system is deployed ([644a7f6](https://github.com/andremichelle/openDAW/commit/644a7f601c84d175d0fbb1b29e26712b47fa1c9c))
+- **plugin-kit:** init writes the kit's own version into the new plugin's package.json, the template asked for 0.0.1, which is not on npm ([e68ebc2](https://github.com/andremichelle/openDAW/commit/e68ebc280c30042889dcbb872b14fe189434d739))
+
 ## 0.0.2 (2026-12-09)
 
 **Note:** Version bump only for package @opendaw/plugin-kit

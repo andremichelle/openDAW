@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core-workers",
-  "version": "0.0.146",
+  "version": "0.0.147",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "exports": {
@@ -16,9 +16,9 @@
     "@opendaw/lib-dsp": "^0.0.104",
     "@opendaw/lib-runtime": "^0.0.92",
     "@opendaw/lib-std": "^0.0.91",
-    "@opendaw/studio-adapters": "^0.6.1",
-    "@opendaw/studio-boxes": "^0.0.127",
-    "@opendaw/studio-enums": "^0.1.17"
+    "@opendaw/studio-adapters": "^0.7.0",
+    "@opendaw/studio-boxes": "^0.0.128",
+    "@opendaw/studio-enums": "^0.2.0"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

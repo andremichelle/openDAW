@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.3](https://github.com/andremichelle/openDAW/compare/@opendaw/plugin-docs@0.0.2...@opendaw/plugin-docs@0.0.3) (2026-12-09)
+
+### Bug Fixes
+
+- links to the plugin docs point to dev.opendaw.studio, where the plugin system is deployed ([644a7f6](https://github.com/andremichelle/openDAW/commit/644a7f601c84d175d0fbb1b29e26712b47fa1c9c))
+
 ## 0.0.2 (2026-12-09)
 
 **Note:** Version bump only for package @opendaw/plugin-docs

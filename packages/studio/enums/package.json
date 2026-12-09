@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-enums",
-  "version": "0.1.17",
+  "version": "0.2.0",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
