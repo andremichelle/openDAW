@@ -274,14 +274,18 @@ to the editor about every frame.
 
 1. Bind in `init` and keep the id. The path is one key, `[0]` or `[1001]`, and the editor names the same key.
 2. [`broadcast_ptr`](/rust/abi/fn.broadcast_ptr.html)`(id)` returns the slot's address, 0 until the
-   engine has created it after `init`. Ask for it in `process`, keep it in the state once it is not 0 (it stays the
-   same for the device's life), and skip writing while it is 0.
-3. Write the current values every block. Cheap values are simply written.
+   engine has created it after `init`. Ask for it while rendering and skip writing while it is 0. Once it is not 0 it
+   stays the same for the device's life, so a device may keep it in the state. Native builds always return 0.
+3. Write the current values every block. Cheap values are simply written. `process_audio` can run several times per
+   quantum (the template splits it at parameter changes), so a value measured over the quantum, like a peak, is
+   accumulated across the calls and not overwritten by the last part.
 4. [`broadcast_active`](/rust/abi/fn.broadcast_active.html)`(id)` tells whether the editor listens.
    Skip expensive work (a spectrum) while it does not.
 
-The engine already publishes the output level of every instrument and audio effect (peak and RMS) at the device's
-own address. The editor reads it with `project.floats(undefined, ...)`. Bind your own slots at keys.
+The engine already publishes the output level of every instrument and audio effect at the device's own address, four
+floats `[peakLeft, peakRight, rmsLeft, rmsRight]` with a 250 ms peak decay. The editor reads them with
+`project.floats(undefined, ...)`, so a meter of the device's output needs no DSP code. Bind your own slots at keys for
+everything else.
 
 The DSP, from the Tuner:
 

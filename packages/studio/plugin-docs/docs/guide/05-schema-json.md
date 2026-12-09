@@ -123,6 +123,20 @@ A number field needs constraints. They give its range and how a knob maps 0 to 1
 | `"positive"` | 1 and up |
 | `"any"` | every integer |
 
+### Units
+
+`unit` is the text shown after the value: `"Hz"`, `"ms"`, `"s"`, `"dB"`, `"st"` (semitones), `"ct"` (cents), or `""`
+for none. The value is shown as stored, with one exception: `"%"` shows the value times 100. A percentage is stored
+from 0 to 1, so a feedback of 0 to 95 % is
+`{"constraints": {"min": 0, "max": 0.95, "scaling": "linear"}, "unit": "%"}` and the DSP gets 0 to 0.95. The
+constraints `"unipolar"` and `"bipolar"` show as percent on their own.
+
+`parameter.unit` replaces the shown unit and leaves the field's `unit` for scripts. Decibel fields of the stock
+devices show `"db"` there.
+
+A choice of names is an `int32` from 0 to the last index with `parameter.labels`. `{"values": [1, 2, 4, 8]}` with
+`labels` names a set of numbers that are not a sequence.
+
 ## Parameters
 
 A `float32`, `int32` or `boolean` field becomes a parameter, a control that can be automated, modulated and mapped,

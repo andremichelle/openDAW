@@ -1194,7 +1194,7 @@ pub fn bind_sidechain(path: &[u16]) -> u32 {
 
 /// The audio of an input port in the current render call: [`MAIN_INPUT`] for the effect's input or a port
 /// from [`bind_sidechain`]. `None` when nothing is connected. Its channels are indexed like the output, from
-/// `block.s0` to `block.s1`. Safe to call while rendering. Native builds return `None`.
+/// `block.s0` to `block.s1`. Safe to call while rendering. Native builds serve what [`set_native_input`] set.
 #[inline]
 pub fn resolve_input(id: u32) -> Option<AudioInputRef> {
     #[cfg(target_family = "wasm")]
@@ -1207,9 +1207,60 @@ pub fn resolve_input(id: u32) -> Option<AudioInputRef> {
         }
     }
     #[cfg(not(target_family = "wasm"))]
-    {
-        let _ = id;
-        None
+    { native_inputs::resolve(id) }
+}
+
+/// Native tests: makes [`resolve_input`]`(port)` return `left` and `right`, copied, on the calling thread. Every
+/// test runs on its own thread, so tests running in parallel do not share inputs. Both channels have the same
+/// length, at least the `s1` of the blocks the test renders.
+#[cfg(not(target_family = "wasm"))]
+pub fn set_native_input(port: u32, left: &[f32], right: &[f32]) {
+    native_inputs::set(port, left, right)
+}
+
+/// Native tests: makes [`resolve_input`]`(port)` return `None` again, like a disconnected input.
+#[cfg(not(target_family = "wasm"))]
+pub fn clear_native_input(port: u32) {
+    native_inputs::clear(port)
+}
+
+/// The inputs behind [`resolve_input`] on native builds, one list per thread.
+#[cfg(not(target_family = "wasm"))]
+mod native_inputs {
+    extern crate std;
+    use core::cell::RefCell;
+    use std::vec::Vec;
+    use super::AudioInputRef;
+
+    std::thread_local! {
+        static INPUTS: RefCell<Vec<(u32, Vec<f32>, Vec<f32>)>> = const {RefCell::new(Vec::new())};
+    }
+
+    pub fn set(port: u32, left: &[f32], right: &[f32]) {
+        assert_eq!(left.len(), right.len(), "both channels of an input have the same length");
+        clear(port);
+        INPUTS.with(|inputs| inputs.borrow_mut().push((port, left.to_vec(), right.to_vec())));
+    }
+
+    pub fn clear(port: u32) {
+        INPUTS.with(|inputs| inputs.borrow_mut().retain(|(entry, _, _)| *entry != port));
+    }
+
+    // the port goes into `left` and `right`, the channels resolve it again
+    pub fn resolve(port: u32) -> Option<AudioInputRef> {
+        INPUTS.with(|inputs| inputs.borrow().iter().find(|(entry, _, _)| *entry == port)
+            .map(|(_, left, _)| AudioInputRef {left: port, right: port, frames: left.len() as u32}))
+    }
+
+    pub fn channel(port: u32, channel: usize) -> &'static [f32] {
+        INPUTS.with(|inputs| {
+            let inputs = inputs.borrow();
+            let (_, left, right) = inputs.iter().find(|(entry, _, _)| *entry == port)
+                .unwrap_or_else(|| panic!("native input {port} is not set"));
+            let plane = if channel == 0 {left} else {right};
+            // valid until the test sets or clears this port again
+            unsafe { core::slice::from_raw_parts(plane.as_ptr(), plane.len()) }
+        })
     }
 }
 
@@ -1676,10 +1727,20 @@ pub struct AudioInputRef {
 
 impl AudioInputRef {
     #[inline]
-    pub fn left(&self) -> &[f32] { unsafe { slice::from_raw_parts(self.left as *const f32, self.frames as usize) } }
+    pub fn left(&self) -> &[f32] {
+        #[cfg(target_family = "wasm")]
+        { unsafe { slice::from_raw_parts(self.left as *const f32, self.frames as usize) } }
+        #[cfg(not(target_family = "wasm"))]
+        { native_inputs::channel(self.left, 0) }
+    }
 
     #[inline]
-    pub fn right(&self) -> &[f32] { unsafe { slice::from_raw_parts(self.right as *const f32, self.frames as usize) } }
+    pub fn right(&self) -> &[f32] {
+        #[cfg(target_family = "wasm")]
+        { unsafe { slice::from_raw_parts(self.right as *const f32, self.frames as usize) } }
+        #[cfg(not(target_family = "wasm"))]
+        { native_inputs::channel(self.right, 1) }
+    }
 
     /// Both channels `[left, right]`.
     #[inline]
@@ -2050,7 +2111,7 @@ pub trait AudioEffect {
 }
 
 /// Renders an [`AudioEffect`] for one `process` call. While nothing is connected to the input it writes
-/// silence, while the transport does not play it passes the input through.
+/// silence. While the transport is stopped openDAW still sends one block without `PLAYING`, so tails ring out.
 pub fn render_effect<E: AudioEffect>(ports: Ports<E::State>) {
     let Ports {output, state, blocks, ..} = ports;
     let [out_left, out_right] = output;
@@ -2596,6 +2657,40 @@ mod table_tests {
         let columns = [TableColumn::target(3, 4), TableColumn::sample(2)];
         let wire = unsafe { core::slice::from_raw_parts(columns.as_ptr() as *const u16, 6) };
         assert_eq!(wire, [3, 2, 4, 2, 1, 0], "key, kind, target key, in that order");
+    }
+}
+
+#[cfg(test)]
+mod native_input_tests {
+    use super::{clear_native_input, resolve_input, set_native_input, MAIN_INPUT};
+
+    #[test]
+    fn an_unset_input_resolves_to_none() {
+        assert!(resolve_input(MAIN_INPUT).is_none());
+    }
+
+    #[test]
+    fn a_set_input_resolves_to_its_channels() {
+        set_native_input(MAIN_INPUT, &[0.1, 0.2, 0.3], &[-0.1, -0.2, -0.3]);
+        let input = resolve_input(MAIN_INPUT).unwrap();
+        assert_eq!(input.frames, 3);
+        assert_eq!(input.channels(), [&[0.1f32, 0.2, 0.3][..], &[-0.1f32, -0.2, -0.3][..]]);
+        assert!(resolve_input(2).is_none());
+    }
+
+    #[test]
+    fn setting_again_replaces_and_clearing_disconnects() {
+        set_native_input(2, &[1.0], &[1.0]);
+        set_native_input(2, &[0.5, 0.25], &[0.0, 0.0]);
+        assert_eq!(resolve_input(2).unwrap().left(), &[0.5f32, 0.25][..]);
+        clear_native_input(2);
+        assert!(resolve_input(2).is_none());
+    }
+
+    #[test]
+    #[should_panic]
+    fn channels_of_different_length_are_refused() {
+        set_native_input(MAIN_INPUT, &[0.0, 0.0], &[0.0]);
     }
 }
 

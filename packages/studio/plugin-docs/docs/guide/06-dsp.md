@@ -123,11 +123,62 @@ Rules for the state:
    booleans and arrays of them, not for every type, so set `Option`s and enums in `init` too.
 2. Everything the DSP needs lives in the state: voices, delay lines, scratch buffers, results of workers. There is
    no heap, so no `Vec`, `Box` or `String`.
-3. The trait method `state_size(sample_rate)` can be overridden, so a state can grow with the sample rate. The Delay
-   ends its state with `tail: [f32; 0]` and asks for `size_of::<State>()` plus its delay lines, then slices the tail
-   with
-   `core::slice::from_raw_parts_mut(state.tail.as_mut_ptr(), length)`.
+3. A state can grow with the sample rate, see below.
 4. Statics of the module are shared by every instance of the device. Keep per-instance data in the state.
+
+### A state that grows with the sample rate
+
+Buffers whose length depends on the sample rate, like delay lines, follow the struct as a tail. Mark the struct
+`#[repr(C)]` so the tail stays last, end it with `tail: [f32; 0]`, and override `state_size` to add the buffers. The
+engine allocates the whole block zeroed and aligned to 8 bytes. `init` receives the same sample rate as
+`state_size`.
+
+```rust
+const MAX_SECONDS: f32 = 2.0;
+
+#[repr(C)]
+pub struct State {
+    sample_rate: f32,
+    capacity: usize,
+    write: usize,
+    tail: [f32; 0]
+}
+
+fn capacity_of(sample_rate: f32) -> usize {
+    (sample_rate * MAX_SECONDS) as usize + 1
+}
+
+impl State {
+    // the two delay lines, left and right
+    fn lines(&mut self) -> (&mut [f32], &mut [f32]) {
+        let tail = unsafe { core::slice::from_raw_parts_mut(self.tail.as_mut_ptr(), 2 * self.capacity) };
+        tail.split_at_mut(self.capacity)
+    }
+}
+
+impl AudioEffect for Echo {
+    type State = State;
+
+    fn state_size(sample_rate: f32) -> u32 {
+        (core::mem::size_of::<State>() + 2 * capacity_of(sample_rate) * core::mem::size_of::<f32>()) as u32
+    }
+
+    fn init(state: &mut State, sample_rate: f32) {
+        state.sample_rate = sample_rate;
+        state.capacity = capacity_of(sample_rate);
+    }
+
+    fn reset(state: &mut State) {
+        let (left, right) = state.lines();
+        left.fill(0.0);
+        right.fill(0.0);
+    }
+
+    // process_audio calls state.lines() and works on the two slices
+}
+```
+
+A native test allocates the same number of bytes itself, see [Testing natively](#testing-natively).
 
 ## An audio effect
 
@@ -237,8 +288,30 @@ pulse falls on, exactly.
 | `DISCONTINUOUS` | `discontinuous()` | the position jumped: a loop wrap or a seek. Only the first part of the block carries it |
 | `BPM_CHANGED` | `bpm_changed()` | defined for the wire, the engine does not set it at present. Compare `bpm` instead |
 
-`has(mask)` tests any combination, `BlockFlags(bits)` wraps raw bits (a MIDI effect receives them as `u32`). A
-stateful device releases what it holds on `DISCONTINUOUS`.
+`has(mask)` tests any combination, `BlockFlags(bits)` wraps raw bits (a MIDI effect receives them as `u32`).
+
+`DISCONTINUOUS` concerns a device that follows the position: a sequencer, an LFO synced to the bar, an arpeggiator
+releases its notes or restarts there. A delay or a reverb keeps its buffers across a loop wrap, so the echoes ring on,
+and clears them only in `reset`.
+
+While the transport is stopped, openDAW keeps rendering: each quantum is one block without `PLAYING`, so tails ring
+out and meters move.
+
+### Tempo sync
+
+Read the tempo from `block.bpm` in every `process_audio` call and convert note lengths with
+`dsp::ppqn::pulses_to_samples(pulses: f64, bpm: f32, sample_rate: f32) -> f64`. A quarter note is
+`dsp::ppqn::QUARTER` (960 pulses), an eighth 480, a sixteenth 240. The tempo can change from one block to the next
+under tempo automation, so compute the length per call instead of once in `parameter_changed`:
+
+```rust
+const PULSES: [f64; 3] = [960.0, 480.0, 240.0]; // 1/4, 1/8, 1/16
+
+fn process_audio(state: &mut State, output: [&mut [f32]; 2], block: &Block) {
+    let delay = dsp::ppqn::pulses_to_samples(PULSES[state.time], block.bpm, state.sample_rate) as usize;
+    // ...
+}
+```
 
 ## Inputs
 
@@ -503,7 +576,8 @@ which a device rarely calls itself.
 
 ## Testing natively
 
-`cargo test` builds the crate for your machine. There every host function is a stub: `resolve_input` returns `None`,
+`cargo test` builds the crate for your machine, with the stable or the nightly toolchain. There every host function is
+a stub: `resolve_input` returns `None` until a test sets an input,
 `bind_parameter` returns [`native_parameter_id`](/rust/abi/fn.native_parameter_id.html) of the path,
 time and harmony helpers assume 4/4 and C major. Test the DSP by calling the trait methods directly:
 
@@ -522,7 +596,8 @@ mod tests {
 }
 ```
 
-Test seams set what the stubs return: [`set_native_sample`](/rust/abi/fn.set_native_sample.html),
+Test seams set what the stubs return: [`set_native_input`](/rust/abi/fn.set_native_input.html) and
+[`clear_native_input`](/rust/abi/fn.clear_native_input.html) for an effect's input, [`set_native_sample`](/rust/abi/fn.set_native_sample.html),
 [`set_native_sample_i16`](/rust/abi/fn.set_native_sample_i16.html) and
 [`clear_native_sample`](/rust/abi/fn.clear_native_sample.html) for samples (handles 1 to
 [`NATIVE_SAMPLE_SLOTS`](/rust/abi/constant.NATIVE_SAMPLE_SLOTS.html)),
@@ -532,3 +607,31 @@ Test seams set what the stubs return: [`set_native_sample`](/rust/abi/fn.set_nat
 [`native_latency`](/rust/abi/fn.native_latency.html) reads what `set_latency` reported. An instrument is
 tested through [`dispatch_range`](/rust/abi/fn.dispatch_range.html) with a list of events. Tests in a
 `tests/` folder need `crate-type = ["cdylib", "lib"]`.
+
+An audio effect renders its input through `process_audio`. `set_native_input(port, left, right)` copies two
+channels that `resolve_input(port)` returns on the test's thread, so tests running in parallel keep their own
+inputs. The channels reach at least to the `s1` of the block. A sidechain's port is 0 natively, because
+`bind_sidechain` returns 0 there:
+
+```rust
+#[test]
+fn zero_db_passes_the_input() {
+    let mut state: State = unsafe { core::mem::zeroed() };
+    Effect::init(&mut state, 48_000.0);
+    let input: Vec<f32> = (0..128).map(|index| index as f32 / 128.0).collect();
+    abi::set_native_input(abi::MAIN_INPUT, &input, &input);
+    let (mut left, mut right) = (vec![0.0f32; 128], vec![0.0f32; 128]);
+    let block = Block {index: 0, flags: abi::BlockFlags(abi::BlockFlags::PLAYING), p0: 0.0, p1: 240.0, anchor: 0.0,
+        anchor_frame: 0, s0: 0, s1: 128, bpm: 120.0};
+    Effect::process_audio(&mut state, [&mut left, &mut right], &block);
+    assert_eq!(left, input);
+}
+```
+
+A state with a tail is allocated with its full size, zeroed and aligned to 8 bytes like the engine does it:
+
+```rust
+let mut memory = vec![0u64; (Echo::state_size(48_000.0) as usize).div_ceil(8)];
+let state = unsafe { &mut *(memory.as_mut_ptr() as *mut State) };
+Echo::init(state, 48_000.0);
+```

@@ -25,6 +25,7 @@ const buildRustdoc = (): void => {
     rmSync(output, {recursive: true, force: true})
     cpSync(path.join(target, "doc"), output, {recursive: true})
     rmSync(target, {recursive: true, force: true})
+    writeFileSync(path.join(output, "index.html"), '<!doctype html><meta http-equiv="refresh" content="0; url=abi/index.html">')
 }
 
 const braces = (line: string): number => (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length
@@ -65,16 +66,16 @@ const publicItems = (relative: string): string => {
     return state.output.join("\n").trim()
 }
 
-// the modules of a crate with their module documentation
+// the public items of every module of a crate, with the module's first line of documentation
 const modules = (crate: string): string => source(`crates/${crate}/src/lib.rs`).split("\n")
     .flatMap(line => {
         const name = /^pub mod (\w+);/.exec(line.trim())?.[1]
         if (name === undefined) {return []}
         const file = [`crates/${crate}/src/${name}.rs`, `crates/${crate}/src/${name}/mod.rs`]
             .find(candidate => existsSync(path.resolve(REPOSITORY, candidate)))
-        const docs = file === undefined ? "" : source(file).split("\n")
-            .filter(text => text.startsWith("//!")).map(text => text.replace(/^\/\/! ?/, "")).join(" ").trim()
-        return [`- \`${crate}::${name}\`${docs === "" ? "" : `: ${docs}`}`]
+        if (file === undefined) {return []}
+        const items = publicItems(file)
+        return items === "" ? [] : [`### ${crate}::${name}`, "", block("rust", items), ""]
     }).join("\n")
 
 const withoutFrontMatter = (text: string): string => text.replace(/^---\n[\s\S]*?\n---\n+/, "")
@@ -92,7 +93,7 @@ const renderLlms = (): string => [
     ...API_FILES.flatMap(file => [`## ${path.basename(file)}`, "", block(file.endsWith("x") ? "tsx" : "typescript", source(file)), ""]),
     "# The Rust API",
     "",
-    "The public items of the crates a plugin's DSP depends on, bodies left out. The full reference with every type is the",
+    "The public items of the crates a plugin's DSP depends on, bodies left out. Methods of types are in the rustdoc,",
     "rustdoc at https://opendaw.studio/docs/plugins/rust/abi/index.html.",
     "",
     "## crate abi", "", block("rust", publicItems("crates/abi/src/lib.rs")), "",

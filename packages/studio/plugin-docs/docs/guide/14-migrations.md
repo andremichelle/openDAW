@@ -174,7 +174,7 @@ A tremolo in version 1.0.0 had these fields:
 2. `shape` (key 12), a parameter from 0 to 2: Sine, Triangle, Square.
 3. `stereo` (key 13), a boolean: both channels in phase or not.
 
-Version 2.0.0 shows depth in percent, adds two shapes and replaces `stereo` by a `mode` with three choices.
+Version 2.0.0 lets depth reach 200 %, adds two shapes and replaces `stereo` by a `mode` with three choices.
 
 The schema of 2.0.0, its own fields:
 
@@ -182,7 +182,7 @@ The schema of 2.0.0, its own fields:
 "11": {
     "type": "float32", "name": "depth",
     "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
-    "value": 50, "constraints": {"min": 0, "max": 100, "scaling": "linear"}, "unit": "%"
+    "value": 0.5, "constraints": {"min": 0, "max": 2, "scaling": "linear"}, "unit": "%"
 },
 "12": {
     "type": "int32", "name": "shape",
@@ -205,7 +205,8 @@ plugin.json:
 ```
 
 The new shapes come after the old ones, so a stored shape keeps its value. Its unit value changes, because the
-range grew from 0..2 to 0..4. Depth is multiplied by 100. Its unit value stays, because the range scaled with it.
+range grew from 0..2 to 0..4. A stored depth keeps its value too (the unit `%` shows 0.4 as 40 %), and its unit value
+halves, because the range grew from 0..1 to 0..2.
 
 `migrate/index.ts`:
 
@@ -221,8 +222,8 @@ const migrate: PluginSandboxMigrations.Migrate = (context, box) => {
     const version = context.field(box, "version")
     if (version.getValue() !== 0) {return}
     const depth = context.field(box, "depth")
-    const value = depth.getValue()
-    if (typeof value === "number") {depth.setValue(Math.min(Math.max(value, 0.0), 1.0) * 100.0)}
+    context.remapAutomation(depth, unit => Math.min(Math.max(unit, 0.0), 1.0) / 2)
+    context.remapModulations(depth, amount => amount / 2)
     const shape = context.field(box, "shape")
     context.remapAutomation(shape, unit => Math.round(Math.min(Math.max(unit, 0.0), 1.0) * OldShapeMax) / NewShapeMax)
     context.remapModulations(shape, amount => amount * OldShapeMax / NewShapeMax)
@@ -238,7 +239,8 @@ export default migrate
 What happens to a box saved with 1.0.0:
 
 1. `version` is 0, the box was saved before the field existed.
-2. A depth of 0.4 becomes 40. Its automation and modulation stay, they are unit values.
+2. A depth of 0.4 stays 0.4 (40 %). Its automation event at unit 1.0 (100 % of 0..1) becomes 0.5 (100 % of 0..2),
+   its modulation depths halve.
 3. A shape of 2 (Square) stays 2. Its automation event at unit 1.0 (Square of 0..2) becomes 0.5 (Square of 0..4).
 4. `stereo` true becomes `mode` 1 (Stereo).
 5. `version` becomes 1. A second run returns at the version check.

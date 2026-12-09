@@ -4,6 +4,8 @@ import {fileURLToPath} from "node:url"
 import {isRecord} from "../../../lib/std/src/lang"
 import {DeviceBaseSchemas, ParameterPointerRules} from "../../boxes/src/constants"
 import {Pointers} from "../../enums/src/Pointers"
+import {IconSymbol} from "../../enums/src/IconSymbol"
+import {Colors} from "../../enums/src/Colors"
 
 export const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..")
 export const FORMATS = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide/17-formats.md")
@@ -33,7 +35,14 @@ const pointerTypes = (): ReadonlyArray<string> => Object.entries(Pointers)
     .filter(([name, value]) => typeof value === "number" && !Number.isNaN(value) && name !== "Deprecated")
     .map(([name]) => name)
 
-const FOLD = "crates/stock-devices/device-fold"
+const TEMPLATE = "packages/studio/plugin-kit/template"
+
+// the template as `init my-gain com.example.gain "My Gain"` writes it
+const instantiated = (relative: string): string => source(`${TEMPLATE}/${relative}`)
+    .replaceAll("__ID__", "com.example.gain").replaceAll("__NAME__", "My Gain").replaceAll("__KEY__", "MyGain")
+    .replaceAll("__CRATE__", "com-example-gain").replaceAll("__MODULE__", "com_example_gain")
+
+const iconNames = (): ReadonlyArray<string> => Object.keys(IconSymbol).filter(name => Number.isNaN(Number(name)))
 
 export const renderFormats = (): string => [
     "---",
@@ -75,31 +84,25 @@ export const renderFormats = (): string => [
     "",
     block("typescript", constraints()),
     "",
-    "## The reference plugin: Fold",
+    "## Icon names",
     "",
-    "A wavefolder, a complete stock plugin. Stock plugins keep their historic box type names, a third-party plugin names",
-    "its box type `<id>:<Key>DeviceBox`.",
+    "The values of plugin.json `icon`, `factory.icon` and the `icon` options of the house controls:",
     "",
-    "### plugin.json",
+    iconNames().map(name => `\`${name}\``).join(", "),
     "",
-    block("json", source(`${FOLD}/plugin.json`)),
+    "## Colour names",
     "",
-    "### schema.json",
+    "The values of the `color` options of the house controls:",
     "",
-    block("json", source(`${FOLD}/schema.json`)),
+    Object.keys(Colors).map(name => `\`${name}\``).join(", "),
     "",
-    "### src/lib.rs",
+    "## The reference plugin",
     "",
-    block("rust", source(`${FOLD}/src/lib.rs`)),
+    "The plugin `init my-gain com.example.gain \"My Gain\"` writes, file by file.",
     "",
-    "### editor/FoldEditor.tsx",
-    "",
-    block("tsx", source(`${FOLD}/editor/FoldEditor.tsx`)),
-    "",
-    "### editor/FoldEditor.sass",
-    "",
-    block("sass", source(`${FOLD}/editor/FoldEditor.sass`)),
-    ""
+    ...[["plugin.json", "json"], ["schema.json", "json"], ["Cargo.toml", "toml"], ["src/lib.rs", "rust"],
+        ["editor/index.tsx", "tsx"], ["editor/Editor.sass", "sass"]]
+        .flatMap(([file, language]) => [`### ${file}`, "", block(language, instantiated(file)), ""])
 ].join("\n")
 
 export const writeFormats = (): void => writeFileSync(FORMATS, renderFormats())

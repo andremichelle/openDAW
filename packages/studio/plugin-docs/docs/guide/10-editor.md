@@ -196,6 +196,10 @@ return (
   `PluginEditorContext.Choice` shows its `label`, an `icon` of the studio or an `element` of your own, with an
   optional `tooltip`.
 - `factory.parameterDropDown(parameter, names)` chooses an integer parameter's value from a menu of `names`.
+
+For a boolean parameter, `toggle` is the house switch, with the automation menu. `checkbox` with `title` fits into a
+row of knobs, labelled like them. `radioGroup` shows the `choices` you pass, it does not read the parameter's
+`labels`, so a choice of names repeats them.
 - `factory.dropDown(field, values, options)` chooses one of `values` for a string field.
 
 ```tsx

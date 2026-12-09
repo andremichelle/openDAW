@@ -28,7 +28,8 @@ npm run build
 
 `init <folder> <id> <name>` writes an audio effect with one parameter into an empty folder. The id is yours for life
 (a letter, then lower case letters, digits, `.`, `_`, `-`). The name holds letters, digits and spaces, the key is the
-name without spaces (`MyGain`). `npm run build` writes `dist/<id>-<version>.odplug`. `npm run check` type-checks the
+name without spaces (`MyGain`). `npm run build` writes `dist/<id>-<version>.odplug`. `init` fills `brief`, `description` and `tags` in plugin.json
+with the gain's text, replace them with your plugin's. `npm run check` type-checks the
 TypeScript.
 
 ## The folder
