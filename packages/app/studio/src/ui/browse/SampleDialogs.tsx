@@ -1,6 +1,6 @@
 import css from "./SampleDialogs.sass?inline"
 import {Dialog} from "@/ui/components/Dialog"
-import {BpmDetector, Sample, SampleMetaData} from "@opendaw/studio-adapters"
+import {BpmDetector, Sample, SampleMetaData, SampleOrigin} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
 import {createElement, Frag} from "@opendaw/lib-jsx"
@@ -139,7 +139,7 @@ export namespace SampleDialogs {
     }
 
     export const showEditSampleDialog = async (sample: Sample, detector: BpmDetector): Promise<Sample> => {
-        if (sample.origin === "openDAW") {
+        if (SampleOrigin.isOnline(sample.origin)) {
             return Promise.reject("Cannot change sample from the cloud")
         }
         const analyse = async (): Promise<Option<bpm>> => {

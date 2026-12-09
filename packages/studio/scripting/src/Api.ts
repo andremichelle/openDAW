@@ -38,7 +38,7 @@ export interface Sample {
     /** Sample rate in Hz */
     readonly sample_rate: number
     /** Where the sample came from, a recording keeps its exact length when placed */
-    readonly origin?: "openDAW" | "recording" | "import"
+    readonly origin?: "openDAW" | "community" | "recording" | "import"
 }
 
 /**
