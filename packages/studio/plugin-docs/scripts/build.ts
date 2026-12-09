@@ -2,6 +2,7 @@ import {cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writ
 import {execFileSync} from "node:child_process"
 import {tmpdir} from "node:os"
 import * as path from "node:path"
+import {Colors} from "../../enums/src/Colors"
 import {block, REPOSITORY, renderFormats, source} from "./formats"
 
 const SITE = path.resolve(REPOSITORY, "packages/studio/docs/plugins")
@@ -103,6 +104,23 @@ const renderLlms = (): string => [
     .replace(/\]\(\.\/guide\/(\d\d-[\w-]+)\.md(#[\w-]+)?\)/g, "](https://opendaw.studio/docs/plugins/guide/$1/$2)")
     .replace(/\]\(\//g, "](https://opendaw.studio/docs/plugins/")
 
+// TypeScript spells ColorName out as the union of all colour names, the pages name it again
+const nameColors = (): void => {
+    const gap = "(?:\\s|<[^>]+>)*\\|(?:\\s|<[^>]+>)*"
+    const union = new RegExp(Object.keys(Colors).map(name => `'${name}'`).join(gap), "g")
+    const link = `<a href="/docs/plugins/module/plugineditorcontext/colorname" class="no-underline hover:underline">ColorName</a>`
+    const walk = (folder: string): ReadonlyArray<string> => readdirSync(folder, {withFileTypes: true})
+        .flatMap(entry => entry.isDirectory()
+            ? (entry.name === "rust" ? [] : walk(path.join(folder, entry.name)))
+            : /\.(html|md)$/.test(entry.name) ? [path.join(folder, entry.name)] : [])
+    walk(SITE).forEach(file => {
+        const text = readFileSync(file, "utf8")
+        const named = text.replace(union, file.endsWith(".md") ? "ColorName" : link)
+        if (named !== text) {writeFileSync(file, named)}
+    })
+}
+
+nameColors()
 buildRustdoc()
 writeFileSync(path.join(SITE, "llms.txt"), renderLlms())
 console.log(`plugin docs: ${SITE}`)

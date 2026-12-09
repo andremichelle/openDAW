@@ -63,6 +63,9 @@ export interface PluginEditorContext {
 }
 
 export namespace PluginEditorContext {
+    /** the name of one of the studio's colours, see [Colour names](/guide/18-formats/#colour-names) */
+    export type ColorName = keyof typeof Colors
+
     /** the studio's services a plugin's editor and its import module share */
     export interface Services {
         /** a dialog choosing one of `choices`, none when cancelled */
@@ -244,7 +247,7 @@ export namespace PluginEditorContext {
         /** runs when it is chosen */
         readonly action?: Exec
         /** drawn as a header row: one of the studio's icons and a colour */
-        readonly header?: { readonly icon: string, readonly color: keyof typeof Colors }
+        readonly header?: { readonly icon: string, readonly color: ColorName }
     }
 
     /** a plain number edited by dragging and typing: shown by `print` as value and unit */
@@ -583,7 +586,7 @@ export namespace PluginEditorContext {
     /** the studio's colours and fonts for a plugin's own drawing */
     export interface Theme {
         /** `brightness` shifts the lightness in percent points */
-        color(name: keyof typeof Colors, opacity?: number, brightness?: number): string
+        color(name: ColorName, opacity?: number, brightness?: number): string
         /** the display's stroke colour */
         display(opacity?: number): string
         /** the display's fill colour, for dots and marks */

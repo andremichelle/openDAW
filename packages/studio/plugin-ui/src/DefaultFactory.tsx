@@ -31,6 +31,7 @@ const sidechainClass = Html.adoptStyleSheet(sidechainCss, "SidechainButton")
 
 type Parameter<T extends number | boolean> = PluginEditorContext.Parameter<T>
 type Value<T extends number | boolean | string> = PluginEditorContext.Value<T>
+type ColorName = PluginEditorContext.ColorName
 type Pointer = PluginEditorContext.Pointer
 type Choice = PluginEditorContext.Choice
 type Canvas = PluginEditorContext.Canvas
@@ -45,7 +46,7 @@ export interface DefaultFactory {
         readonly offset?: number
         /** the title above the knob, the parameter's name unless given */
         readonly label?: string
-        readonly color?: keyof typeof Colors
+        readonly color?: ColorName
         readonly guide?: ValueGuide.Options
     }): HTMLElement
     /** a switch of a boolean parameter, with its automation menu */
@@ -57,8 +58,8 @@ export interface DefaultFactory {
         readonly framed?: boolean
         /** the choices side by side in one frame */
         readonly landscape?: boolean
-        readonly color?: keyof typeof Colors
-        readonly activeColor?: keyof typeof Colors
+        readonly color?: ColorName
+        readonly activeColor?: ColorName
         /** a class of the plugin's stylesheet on the group */
         readonly className?: string
     }): HTMLElement
@@ -68,7 +69,7 @@ export interface DefaultFactory {
     dropDown(field: Value<string> | MutableObservableValue<string>, values: ReadonlyArray<string>,
              options?: {
                  readonly label?: Func<string, string>, readonly width?: string, readonly framed?: boolean
-                 readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
+                 readonly color?: ColorName, readonly activeColor?: ColorName
              }): HTMLElement
     /** a canvas drawn by `paint`, again when the display updates or its size changes */
     canvas(paint: Procedure<Canvas>): Display
@@ -101,8 +102,8 @@ export interface DefaultFactory {
              content: string | { readonly icon: string, readonly label?: string },
              options?: {
                  readonly framed?: boolean
-                 readonly color?: keyof typeof Colors
-                 readonly activeColor?: keyof typeof Colors
+                 readonly color?: ColorName
+                 readonly activeColor?: ColorName
                  readonly title?: string
                  readonly rows?: ReadonlyArray<number>
                  /** false keeps the default cursor */
@@ -114,21 +115,21 @@ export interface DefaultFactory {
     /** `framed: false` with an element as content is a plain house button (the Sampler's Editor button) */
     button(content: string | { readonly icon: string } | HTMLElement, onClick: Procedure<MouseEvent>,
            options?: {
-               readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors, readonly tooltip?: string
+               readonly color?: ColorName, readonly activeColor?: ColorName, readonly tooltip?: string
                readonly framed?: boolean, readonly pointer?: boolean
            }): HTMLElement
     /** the house volume slider of a decibel parameter with its automation menu, markers long or short at a decibel */
     volumeSlider(parameter: Parameter<number>,
                  options?: { readonly markers?: ReadonlyArray<{ readonly long: boolean, readonly decibel: number }> }): HTMLElement
     /** the house column of a control: `title` above `content`, rows in em (the knob's by default) */
-    column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: keyof typeof Colors }): HTMLElement
+    column(title: string, content: HTMLElement, options?: { readonly rows?: ReadonlyArray<number>, readonly color?: ColorName }): HTMLElement
     /** the house menu choosing the output a sidechain pointer listens to (a schema pointer of type "SideChain") */
     sidechainButton(pointer: Pointer): HTMLElement
     /** `colored: false` leaves the colours to the plugin's stylesheet */
     menuButton(label: HTMLElement, entries: Provider<ReadonlyArray<MenuEntry>>,
                options?: {
                    readonly colored?: boolean, readonly pointer?: boolean, readonly tinyTriangle?: boolean
-                   readonly color?: keyof typeof Colors, readonly activeColor?: keyof typeof Colors
+                   readonly color?: ColorName, readonly activeColor?: ColorName
                    readonly tooltip?: string, readonly stretch?: boolean
                }): HTMLElement
     /** a menu shown as a value label, its text redrawn when `observe` notifies */
@@ -137,7 +138,7 @@ export interface DefaultFactory {
     grooveMenu(pointer: Provider<Pointer>, observe: Func<Exec, Subscription>): HTMLElement
     /** the plugin's `label` opening the menu choosing the groove of `pointer`, the groove's name as its tooltip */
     grooveButton(pointer: Provider<Pointer>, label: HTMLElement | string, options?: {
-        readonly framed?: boolean, readonly color?: keyof typeof Colors, readonly tinyTriangle?: boolean
+        readonly framed?: boolean, readonly color?: ColorName, readonly tinyTriangle?: boolean
         readonly pointer?: boolean
     }): HTMLElement
 }
@@ -153,7 +154,7 @@ export namespace DefaultFactory {
     const isBooleanValue = (value: Value<number> | Value<boolean>): value is Value<boolean> =>
         typeof value.getValue() === "boolean"
 
-    const colorOf = (name: Optional<keyof typeof Colors>): Optional<Color> => isDefined(name) ? Colors[name] : undefined
+    const colorOf = (name: Optional<ColorName>): Optional<Color> => isDefined(name) ? Colors[name] : undefined
 
     /** the factory for an editor's context */
     export const of = (context: PluginEditorContext): DefaultFactory => {

@@ -5,7 +5,7 @@
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "scripts": {
-    "build": "tsc --noEmit && tsx scripts/check.ts && tsx scripts/write-formats.ts && typedoc && node ../scripting/scripts/docs-postprocess.mjs ../docs/plugins /docs/plugins/ --keep-semicolons && tsx scripts/build.ts"
+    "build": "tsc --noEmit && tsx scripts/check.ts && tsx scripts/write-formats.ts && typedoc && node ../scripting/scripts/docs-postprocess.mjs ../docs/plugins /docs/plugins/ --keep-semicolons --split-params && tsx scripts/build.ts"
   },
   "devDependencies": {
     "@clean-jsdoc-theme/typedoc": "^5.1.1",
