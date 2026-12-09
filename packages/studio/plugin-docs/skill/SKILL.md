@@ -49,7 +49,9 @@ can call is in the reference.
 
 ## The panel
 
-The editor sits in openDAW's device chain at 192 px high, next to the stock devices. Follow the House Design chapter:
+The editor sits in openDAW's device chain at 192 px high, next to the stock devices. If a stock device already does
+the job (House Design lists them), copy its layout and its kind of controls: a value with an order is a knob, even
+when it steps, like note lengths. Follow the House Design chapter:
 the 56 px grid with 4 px row gaps, the controls of `DefaultFactory` from `@opendaw/plugin-ui`, the studio's colours
 and fonts. Put every control the user needs on the panel. A plugin without an editor gets generic controls, which is
 a good first version.
