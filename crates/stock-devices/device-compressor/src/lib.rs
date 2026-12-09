@@ -318,14 +318,15 @@ impl AudioEffect for Compressor {
                     state.stream_out_max *= state.stream_peak_decay;
                 }
             }
-            if state.stream_ptr == 0 {
-                state.stream_ptr = abi::broadcast_ptr(state.stream_id);
-            }
-            if state.stream_ptr != 0 {
-                let stream = unsafe { core::slice::from_raw_parts_mut(state.stream_ptr as *mut f32, 2) };
-                stream[0] = gain_to_db(state.stream_inp_max);
-                stream[1] = gain_to_db(state.stream_out_max);
-            }
+        }
+        // written while unsubscribed too (-inf), the first packet of a new subscription is read before the next block
+        if state.stream_ptr == 0 {
+            state.stream_ptr = abi::broadcast_ptr(state.stream_id);
+        }
+        if state.stream_ptr != 0 {
+            let stream = unsafe { core::slice::from_raw_parts_mut(state.stream_ptr as *mut f32, 2) };
+            stream[0] = gain_to_db(state.stream_inp_max);
+            stream[1] = gain_to_db(state.stream_out_max);
         }
         state.processing = true;
     }
