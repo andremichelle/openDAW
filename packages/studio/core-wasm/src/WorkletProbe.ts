@@ -79,9 +79,13 @@ registerProcessor("${PROCESSOR_NAME}", class extends AudioWorkletProcessor {
         return JSON.stringify({...values, deviceMemory, cores: navigator.hardwareConcurrency, crossOriginIsolated})
     }
 
+    // the processor receives none of its processorOptions (Chrome 144 on ChromeOS)
+    export const OptionsLost = "options-lost"
+    export type Verdict = typeof OptionsLost | "unknown"
+
     // Runs after the engine processor failed to start and logs which step fails on this machine.
     export const run = async (context: BaseAudioContext, engineModule: WebAssembly.Module,
-                              deviceModules: ReadonlyArray<WebAssembly.Module>): Promise<void> => {
+                              deviceModules: ReadonlyArray<WebAssembly.Module>): Promise<Verdict> => {
         const log = (stage: string, result: string) => console.warn(`[WorkletProbe] ${stage}: ${result}`)
         log("device", await describeDevice())
         const url = URL.createObjectURL(new Blob([SOURCE], {type: "text/javascript"}))
@@ -89,11 +93,12 @@ registerProcessor("${PROCESSOR_NAME}", class extends AudioWorkletProcessor {
         URL.revokeObjectURL(url)
         if (added.status === "rejected") {
             log("addModule", `failed (${Errors.toString(added.error)})`)
-            return
+            return "unknown"
         }
         const tiny = new WebAssembly.Module(TINY_WASM)
         log("empty", await runStage(context, undefined))
-        log("tiny received", await runStage(context, {modules: [tiny], instantiate: false, tableSize: 0}))
+        const tinyReceived = await runStage(context, {modules: [tiny], instantiate: false, tableSize: 0})
+        log("tiny received", tinyReceived)
         log("tiny instantiated", await runStage(context, {modules: [tiny], instantiate: true, tableSize: 0}))
         log("engine received", await runStage(context, {modules: [engineModule], instantiate: false, tableSize: 0}))
         log("engine instantiated", await runStage(context,
@@ -101,5 +106,6 @@ registerProcessor("${PROCESSOR_NAME}", class extends AudioWorkletProcessor {
         log("devices received", await runStage(context, {modules: deviceModules, instantiate: false, tableSize: 0}))
         const main = await Promises.tryCatch(WebAssembly.instantiate(engineModule, stubImports(engineModule)))
         log("engine instantiated on main thread", main.status === "resolved" ? "ok" : Errors.toString(main.error))
+        return tinyReceived.startsWith(`{"received":"0/0"`) ? OptionsLost : "unknown"
     }
 }
