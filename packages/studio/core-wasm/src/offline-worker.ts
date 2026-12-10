@@ -232,7 +232,7 @@ Communicator.executor<OfflineEngineProtocol>(
             const jobs: JobBridges = new JobBridges(memory, answerJobRequests(jobWorkers, () => jobs, renderLifetime),
                 message => engineToClient.log(message))
             const {engine, link} = instantiateWasmEngine(modules, memory, config.sampleRate, engineToClient,
-                createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs)
+                createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs, track)
             // nothing here has a quantum to keep, and a render must not start without its samples
             engine.set_sample_float_budget(0xFFFFFFFF)
             // The metronome is OFF unless the export configuration asks for it: a mixdown must never pick up a
@@ -436,6 +436,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // above, and a per-second `setTimeout(0)` yield would cost more than the render itself (~4ms
             // clamped, ×60 — measured as 260ms of a 297ms empty render).
             settle(engineState)
+            await settleResources(pending) // the settle quanta may deliver a model and start a lazy module load
             // the settle quanta let devices hand work to their plugin workers, the render starts when it is done
             await engineState.jobs.settled()
             return engineState.stepper.stepWaiting(numSamples,
@@ -458,6 +459,7 @@ Communicator.executor<OfflineEngineProtocol>(
             engine.running = true
             await Wait.timeSpan(TimeSpan.seconds(0))
             settle(engine)
+            await settleResources(engine.pending) // the settle quanta may deliver a model and start a lazy module load
             await engine.jobs.settled()
             let endedInSilence = false
             while (engine.running && engine.totalFrames < maxFrames) {

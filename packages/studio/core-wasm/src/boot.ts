@@ -1,5 +1,5 @@
 // the engine boot and resource loads of the realtime worklet and the offline render worker
-import {Func, isDefined, isNull, Nullable, Procedure, Provider, tryCatch, UUID} from "@opendaw/lib-std"
+import {EmptyProcedure, Func, isDefined, isNull, Nullable, Procedure, Provider, tryCatch, UUID} from "@opendaw/lib-std"
 import {PcmData} from "@opendaw/lib-dsp"
 import {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import {EngineToClient} from "@opendaw/studio-adapters"
@@ -55,7 +55,8 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
                                       broadcaster: Provider<Nullable<LiveStreamBroadcaster>> = () => null,
                                       jobBridges: JobBridges = new JobBridges(memory,
                                           () => Promise.reject(new Error("this host runs no plugin workers")),
-                                          message => engineToClient.log(message)))
+                                          message => engineToClient.log(message)),
+                                      trackNamLoad: Procedure<Promise<unknown>> = EmptyProcedure)
     : { engine: EngineExports, scriptBridges: ScriptBridges, link: LinkDevice } => {
     const table = new WebAssembly.Table({initial: ENGINE_TABLE_RESERVE, element: "anyfunc"})
     const now: Provider<number> = isDefined(globalThis.performance)
@@ -69,7 +70,7 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
     jobBridges.attachEngine(engine)
     const scriptBridges = new ScriptBridges(memory, engine, sampleRate,
         (uuid, message) => engineToClient.deviceMessage(uuid, message), broadcaster)
-    const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate)
+    const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate, trackNamLoad)
     const bridgesFor = (boxType: string): BridgeImports => ({
         ...(SCRIPT_BRIDGE_DEVICES.includes(boxType) ? scriptBridges.imports() : {}),
         ...(NAM_BRIDGE_DEVICES.includes(boxType) ? namBridges.imports() : {}),
