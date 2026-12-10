@@ -20,6 +20,7 @@ import {EntryPointMarkers} from "./EntryPointMarkers"
 import {ScriptDialogs} from "@/script/ScriptDialogs"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
+import {CommunityScriptShare} from "@/community/CommunityScriptShare"
 import {CommunityScriptTarget} from "@/opendaw-api/CommunityIndex"
 import {ScriptEntryPointDocs} from "@/ui/devices/script-entry-points"
 
@@ -193,6 +194,17 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
                                                     }}
                                                     appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
                                                 <span>Community Scripts</span>
+                                            </Button>
+                                            <Button lifecycle={lifecycle}
+                                                    onClick={() => {
+                                                        const connection = CommunityConnection.current.unwrapOrNull()
+                                                        if (connection === null) {return}
+                                                        CommunityScriptShare.share(communityTarget, editor.getValue(),
+                                                            nameSpan.textContent ?? "", connection)
+                                                            .catch((reason: unknown) => setStatus(String(reason), "error"))
+                                                    }}
+                                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Share this script on the openDAW Community"}}>
+                                                <span>Share on Community</span>
                                             </Button>
                                         </div>
                                     )
