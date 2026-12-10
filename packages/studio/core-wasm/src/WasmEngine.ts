@@ -83,10 +83,10 @@ export namespace WasmEngine {
     }
 
     // Logs which step of a worklet start fails on this machine, for the report after a failed engine start.
-    export const probe = async (context: BaseAudioContext): Promise<void> => {
+    export const probe = async (context: BaseAudioContext): Promise<WorkletProbe.Verdict> => {
         if (modules.isEmpty()) {
             console.warn("[WorkletProbe] engine modules not loaded")
-            return
+            return "unknown"
         }
         const {engineModule, deviceModules} = modules.unwrap()
         return WorkletProbe.run(context, engineModule, deviceModules)

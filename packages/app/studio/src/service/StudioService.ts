@@ -583,24 +583,34 @@ export class StudioService implements ProjectEnv {
                         this.switchScreen(screen)
                     },
                     failedToStart: (event: unknown) => {
-                        WasmEngine.probe(this.audioContext)
-                            .catch(reason => console.warn("[WorkletProbe] failed", reason))
-                            .finally(() => {if (event instanceof Event) {this.engineErrors.notify(event)}})
                         this.switchScreen(null)
                         this.engine.releaseWorklet()
-                        Dialogs.show({
-                            headline: "Audio-Engine Error",
-                            content: "This machine cannot run the audio engine. Please file an issue on GitHub or report it on Discord.",
-                            buttons: [{
-                                text: "GitHub",
-                                onClick: () => window.open("https://github.com/andremichelle/openDAW/issues/new?template=bug_report.yml", "github")
-                            }, {
-                                text: "Discord",
-                                onClick: () => window.open("https://discord.opendaw.studio/", "discord")
-                            }],
-                            excludeOk: true,
-                            cancelable: false
-                        }).catch(EmptyExec)
+                        WasmEngine.probe(this.audioContext)
+                            .catch(reason => {
+                                console.warn("[WorkletProbe] failed", reason)
+                                return "unknown"
+                            })
+                            .then(verdict => {
+                                if (event instanceof Event) {this.engineErrors.notify(event)}
+                                const dialog = verdict === "options-lost" ? Dialogs.show({
+                                    headline: "Please Update Chrome",
+                                    content: "This Chrome cannot hand data to the audio engine, a bug in this browser version. Please update Chrome. If this Chromebook is managed by a school or company, ask its administrator to update it.",
+                                    cancelable: false
+                                }) : Dialogs.show({
+                                    headline: "Audio-Engine Error",
+                                    content: "This machine cannot run the audio engine. Please file an issue on GitHub or report it on Discord.",
+                                    buttons: [{
+                                        text: "GitHub",
+                                        onClick: () => window.open("https://github.com/andremichelle/openDAW/issues/new?template=bug_report.yml", "github")
+                                    }, {
+                                        text: "Discord",
+                                        onClick: () => window.open("https://discord.opendaw.studio/", "discord")
+                                    }],
+                                    excludeOk: true,
+                                    cancelable: false
+                                })
+                                dialog.catch(EmptyExec)
+                            })
                     }
                 }
                 this.engine.releaseWorklet()

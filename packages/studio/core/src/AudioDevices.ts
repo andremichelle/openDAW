@@ -1,5 +1,5 @@
 import {Promises} from "@opendaw/lib-runtime"
-import {Arrays, Errors, Notifier, Optional, Subscription} from "@opendaw/lib-std"
+import {Arrays, Errors, isAbsent, isDefined, Notifier, Optional, Subscription} from "@opendaw/lib-std"
 import {ConstrainDOM} from "@opendaw/lib-dom"
 
 export class AudioDevices {
@@ -9,9 +9,12 @@ export class AudioDevices {
     static subscribeStreamsChanged(observer: () => void): Subscription {return this.#streamsChanged.subscribe(observer)}
     static notifyStreamsChanged(): void {this.#streamsChanged.notify()}
 
+    static get available(): boolean {return isDefined(navigator.mediaDevices)}
+
     static async requestPermission() {
+        const mediaDevices = this.#mediaDevices()
         const {status, value: stream} =
-            await Promises.tryCatch(navigator.mediaDevices.getUserMedia({audio: true}))
+            await Promises.tryCatch(mediaDevices.getUserMedia({audio: true}))
         if (status === "rejected") {return Errors.warn("Could not request permission.")}
         stream.getTracks().forEach(track => track.stop())
         this.notifyStreamsChanged()
@@ -19,8 +22,9 @@ export class AudioDevices {
     }
 
     static async requestStream(constraints: MediaTrackConstraints): Promise<MediaStream> {
+        const mediaDevices = this.#mediaDevices()
         const {status, value: stream, error} =
-            await Promises.tryCatch(navigator.mediaDevices.getUserMedia({audio: constraints}))
+            await Promises.tryCatch(mediaDevices.getUserMedia({audio: constraints}))
         if (status === "rejected") {
             return Errors.warn(Errors.isOverconstrained(error) ?
                 error.constraint === "deviceId"
@@ -35,6 +39,7 @@ export class AudioDevices {
 
     static async updateInputList() {
         this.#inputs = Arrays.empty()
+        if (isAbsent(navigator.mediaDevices)) {return}
         const {status, value: devices} = await Promises.tryCatch(navigator.mediaDevices.enumerateDevices())
         if (status === "rejected") {
             return Errors.warn("Could not enumerate devices.")
@@ -44,6 +49,11 @@ export class AudioDevices {
     }
 
     static #inputs: ReadonlyArray<MediaDeviceInfo> = Arrays.empty()
+
+    static #mediaDevices(): MediaDevices {
+        const mediaDevices: Optional<MediaDevices> = navigator.mediaDevices
+        return isDefined(mediaDevices) ? mediaDevices : Errors.warn("This browser offers no audio inputs.")
+    }
 
     static get inputs(): ReadonlyArray<MediaDeviceInfo> {return this.#inputs}
 
