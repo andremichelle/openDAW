@@ -1,14 +1,16 @@
 import css from "./Footer.sass?inline"
 import {createElement, Frag, LocalLink, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, isNotNull, Lifecycle, Nullable, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
+import {isDefined, isNotNull, isNull, Lifecycle, Nullable, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
 import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityStatus} from "@/community/CommunityStatus"
+import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
 import {FooterLabel} from "@/service/FooterLabel"
-import {ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
-import {Colors} from "@opendaw/studio-enums"
+import {ContextMenu, MenuItem, ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
+import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioData} from "@opendaw/lib-dsp"
 import {FooterItem} from "@/ui/FooterItem"
 import {EngineAddresses} from "@opendaw/studio-adapters"
@@ -39,10 +41,52 @@ const dismissibleWarning = (anchor: HTMLElement, message: string, href: string, 
     return {show, hide}
 }
 
+const disconnectCommunity = async (): Promise<void> => {
+    const connection = CommunityConnection.current.unwrapOrNull()
+    if (isNull(connection)) {return}
+    const name = CommunityStatus.current.mapOr(status => status.displayName, `@${connection.handle}`)
+    const approved = await RuntimeNotifier.approve({
+        headline: "Disconnect?",
+        message: `This browser stops publishing to the openDAW Community as ${name}, and the connection is removed from the community's Settings.`,
+        approveText: "Disconnect"
+    })
+    if (!approved) {return}
+    const revoked = await CommunityStatus.revoke(connection)
+    CommunityConnection.disconnect()
+    if (!revoked) {
+        await RuntimeNotifier.info({
+            headline: "Disconnected",
+            message: "This browser is disconnected, but the openDAW Community could not be reached. Remove the connection in the community's Settings → Publishing."
+        })
+    }
+}
+
 export const Footer = ({lifecycle, service}: Construct) => {
     const {audioContext, buildInfo, engine, projectProfileService} = service
     return (
         <footer className={className}>
+            <FooterItem title="Community" className="community" onInit={({component, value}) => {
+                const name: HTMLElement = <span/>
+                const bell: SVGSVGElement = <Icon symbol={IconSymbol.Bell} className="bell hidden"/>
+                replaceChildren(value, name, bell)
+                const update = () => {
+                    const unread = CommunityStatus.current.mapOr(status => status.unread, 0)
+                    name.textContent = CommunityStatus.current.mapOr(status => status.displayName,
+                        CommunityConnection.current.mapOr(connection => `@${connection.handle}`, ""))
+                    bell.classList.toggle("hidden", unread === 0)
+                    component.title = `${unread === 0 ? "" : `${unread} new notification${unread === 1 ? "" : "s"}. `}Click to open your notifications in the openDAW Community, right-click to disconnect`
+                    component.classList.toggle("hidden", CommunityConnection.current.isEmpty())
+                }
+                lifecycle.ownAll(
+                    CommunityStatus.start(),
+                    CommunityConnection.current.catchupAndSubscribe(update),
+                    CommunityStatus.current.catchupAndSubscribe(update),
+                    Events.subscribe(component, "click", () => CommunityConnection.current.ifSome(connection =>
+                        window.open(CommunityStatus.notificationsUrl(connection), "_blank", "noopener"))),
+                    ContextMenu.subscribe(component, collector => collector.addItems(
+                        MenuItem.default({label: "Disconnect from openDAW Community"})
+                            .setTriggerProcedure(() => void disconnectCommunity()))))
+            }}/>
             <FooterItem title="Online" onInit={({value}) => {
                 const updateOnline = () => value.textContent = navigator.onLine ? "Yes" : "No"
                 lifecycle.ownAll(
@@ -61,23 +105,6 @@ export const Footer = ({lifecycle, service}: Construct) => {
                         component.classList.toggle("hidden", state === "off")
                     }),
                     Events.subscribe(component, "click", () => agentConnection.disconnect()))
-            }}/>
-            <FooterItem title="Community" className="community" onInit={({component, value}) => {
-                component.title = "Click to disconnect this browser from the openDAW Community"
-                lifecycle.ownAll(
-                    CommunityConnection.current.catchupAndSubscribe(connection => {
-                        value.textContent = connection.mapOr(({handle}) => `@${handle}`, "")
-                        component.classList.toggle("hidden", connection.isEmpty())
-                    }),
-                    Events.subscribe(component, "click", async () => {
-                        const handle = CommunityConnection.current.mapOr(({handle}) => `@${handle}`, "")
-                        const approved = await RuntimeNotifier.approve({
-                            headline: "Disconnect?",
-                            message: `This browser stops publishing to the openDAW Community as ${handle}. To revoke the token itself, remove it in the community's Settings.`,
-                            approveText: "Disconnect"
-                        })
-                        if (approved) {CommunityConnection.disconnect()}
-                    }))
             }}/>
             <FooterItem className="name" title="Project"
                         onInit={({component, value}) => {

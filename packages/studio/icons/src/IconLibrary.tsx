@@ -1081,6 +1081,9 @@ export const IconLibrary = () => (
                 <circle cx="8" cy="8" r="3"/>
                 <path d="M4 2.5a6.5 6.5 0 0 0 0 11M12 2.5a6.5 6.5 0 0 1 0 11"/>
             </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Bell)} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 17H22V19H2V17H4V10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10V17ZM9 21H15V23H9V21Z"/>
+            </symbol>
         </defs>
     </symbol>
 )

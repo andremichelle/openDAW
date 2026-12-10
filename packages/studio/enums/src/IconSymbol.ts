@@ -213,6 +213,7 @@ export enum IconSymbol {
     CompositeOverviewClose,
     OpenDrum,
     CommunityFolder,
+    Bell,
 }
 
 export namespace IconSymbol {
