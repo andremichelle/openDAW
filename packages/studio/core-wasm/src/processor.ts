@@ -115,7 +115,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         const {syncStreamBuffer, controlFlagsBuffer, hrClockBuffer, variant} = processorOptions
         this.#fetchSample = processorOptions.fetchSample === true
         const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} = variant as WasmEngineAttachment
-        const messenger = Messenger.for(this.port)
+        const messenger = Messenger.for(this.port, "engine worklet (worklet side)")
         this.#engineToClient = Communicator.sender<EngineToClient>(
             messenger.channel("engine-to-client"),
             dispatcher => new class implements EngineToClient {

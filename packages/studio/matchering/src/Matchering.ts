@@ -57,7 +57,7 @@ export namespace Matchering {
 
     const run = async <R>(job: (protocol: MatcheringProtocol) => Promise<R>): Promise<R> => {
         const worker = new Worker(new URL("./matchering-worker.ts", import.meta.url), {type: "module"})
-        const protocol = Communicator.sender<MatcheringProtocol>(Messenger.for(worker).channel("matchering"),
+        const protocol = Communicator.sender<MatcheringProtocol>(Messenger.for(worker, "matchering worker (main side)").channel("matchering"),
             router => new class implements MatcheringProtocol {
                 builtinProfile(wasmUrl: string, index: number): Promise<ReferenceProfile> {
                     return router.dispatchAndReturn(this.builtinProfile, wasmUrl, index)

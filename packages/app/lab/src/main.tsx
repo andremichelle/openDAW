@@ -25,7 +25,7 @@ import {Oscilloscope} from "./Oscilloscope"
 
     const lifeCycle = new Terminator()
 
-    const commands = Communicator.sender<Protocol>(Messenger.for(oscillatorNode.port), dispatcher => ({
+    const commands = Communicator.sender<Protocol>(Messenger.for(oscillatorNode.port, "lab worklet (main side)"), dispatcher => ({
         setWaveform(value: number) {dispatcher.dispatchAndForget(this.setWaveform, value)},
         setFrequency(value: number) {dispatcher.dispatchAndForget(this.setFrequency, value)}
     }))

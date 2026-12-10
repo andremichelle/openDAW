@@ -14,7 +14,7 @@ import {
 import {detectBpm} from "./bpm-detection"
 import {analyzeMaterial} from "./material-analysis"
 
-const messenger: Messenger = Messenger.for(self)
+const messenger: Messenger = Messenger.for(self, "workers (worker side)")
 
 OpfsWorker.init(messenger)
 SamplePeakWorker.install(messenger)

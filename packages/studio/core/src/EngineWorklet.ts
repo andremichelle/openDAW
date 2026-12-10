@@ -160,7 +160,7 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
         )
 
         const {resolve, promise: isReady} = Promise.withResolvers<void>()
-        const messenger = Messenger.for(this.port)
+        const messenger = Messenger.for(this.port, "engine worklet (main side)")
         this.#project = project
         this.#isReady = isReady
         this.#notifyClipNotification = this.#terminator.own(new Notifier<ClipNotification>())

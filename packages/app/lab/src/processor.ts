@@ -12,7 +12,7 @@ registerProcessor("proc-osc-polyblip", class ProcOscPolyblip extends AudioWorkle
 
         this.#oscillator = new Oscillator(sampleRate)
 
-        Communicator.executor<Protocol>(Messenger.for(this.port), {
+        Communicator.executor<Protocol>(Messenger.for(this.port, "lab worklet (worklet side)"), {
             setWaveform: (value: Waveform) => this.#oscillator.setWaveform(value),
             setFrequency: (value: number) => this.#oscillator.setFrequency(value)
         })

@@ -10,7 +10,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
     #executing: boolean = false
 
     constructor(host: ScriptHostProtocol, scriptURL: string) {
-        const messenger = Messenger.for(new Worker(scriptURL, {type: "module"}))
+        const messenger = Messenger.for(new Worker(scriptURL, {type: "module"}), "script worker (main side)")
         Communicator.executor<ScriptHostProtocol>(messenger.channel("scripting-host"), {
             openProject: (buffer, name) => host.openProject(buffer, name),
             applyUpdates: (updates, checksum) => host.applyUpdates(updates, checksum),

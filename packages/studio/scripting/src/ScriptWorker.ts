@@ -9,7 +9,7 @@ import {Nullable} from "@opendaw/lib-std"
 import {DialogRequest, DialogValue, ScriptHostProtocol} from "./ScriptHostProtocol"
 import {MixdownOptions, Sample} from "./Api"
 
-const messenger: Messenger = Messenger.for(self)
+const messenger: Messenger = Messenger.for(self, "script worker (worker side)")
 
 const hostProtocol = Communicator.sender<ScriptHostProtocol>(messenger.channel("scripting-host"),
     dispatcher => new class implements ScriptHostProtocol {

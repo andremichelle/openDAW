@@ -142,7 +142,7 @@ const renderQuantum = (engineState: EngineState, out: Float32Array[]): void => {
 // In this worker `self` is a DedicatedWorkerGlobalScope; the studio tsconfig types it as Window,
 // hence the cast onto the Messenger's structural Port.
 Communicator.executor<OfflineEngineProtocol>(
-    Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0]).channel("offline-engine"), {
+    Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0], "offline engine worker (worker side)").channel("offline-engine"), {
         async initialize(enginePort: MessagePort, config: OfflineEngineInitializeConfig) {
             // User scripts read the `sampleRate` global (an AudioWorkletGlobalScope built-in); provide it
             // in this worker so the scriptable devices behave exactly as in the worklet.
@@ -150,7 +150,7 @@ Communicator.executor<OfflineEngineProtocol>(
             const variant = config.variant as {wasmUrl: string, extraDevices?: ReadonlyArray<ExtraDevice>}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
-            const messenger = Messenger.for(enginePort)
+            const messenger = Messenger.for(enginePort, "offline engine (worker side)")
             const engineToClient = Communicator.sender<EngineToClient>(
                 messenger.channel("engine-to-client"),
                 dispatcher => new class implements EngineToClient {
