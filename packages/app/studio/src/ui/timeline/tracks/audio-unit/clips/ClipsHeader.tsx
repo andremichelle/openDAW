@@ -30,7 +30,7 @@ export const ClipsHeader = ({lifecycle, service}: Construct) => {
     const clips = timeline.clips
     installClipScroll(lifecycle, service, element)
     const cells: Array<Cell> = []
-    const {request: requestRebuild} = deferNextFrame(() => {
+    const {request: requestRebuild} = lifecycle.own(deferNextFrame(() => {
         if (!clips.visible.getValue()) {return}
         const count = Math.max(clips.count.getValue(), clips.columns.getValue())
         for (let index = cells.length; index < count; index++) {
@@ -76,7 +76,7 @@ export const ClipsHeader = ({lifecycle, service}: Construct) => {
                 })
         }
         element.scrollLeft = clips.scroll.getValue()
-    })
+    }))
     lifecycle.ownAll(
         clips.columns.catchupAndSubscribe(owner => {
             element.style.setProperty("--clip-columns", String(owner.getValue()))
