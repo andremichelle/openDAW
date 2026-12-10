@@ -40,8 +40,14 @@ export abstract class ObjectField<FIELDS extends Fields> extends Field<Unreferen
     optField<K extends keyof FIELDS>(key: K): Option<FIELDS[K]> {return Option.wrap(this.#fields[key])}
 
     subscribe(observer: Observer<this>): Subscription {
-        return this.graph.subscribeVertexUpdates(Propagation.Children, this.address,
-            () => this.graph.subscribeEndTransaction(() => observer(this)))
+        // a notification queued for the end of the transaction is dropped when the subscription ended before
+        const live = {value: true}
+        const subscription = this.graph.subscribeVertexUpdates(Propagation.Children, this.address,
+            () => this.graph.subscribeEndTransaction(() => {if (live.value) {observer(this)}}))
+        return {terminate: () => {
+            live.value = false
+            subscription.terminate()
+        }}
     }
 
     read(input: DataInput): void {Serializer.readFields(input, this.#fields)}
