@@ -28,12 +28,18 @@ type PendingLoad = {
 }
 
 export namespace GlobalSampleLoaderManager {
-    export type Options = { readonly retain?: SampleRetention }
+    export type Options = {
+        readonly retain?: SampleRetention
+        // false: samples are fetched and kept in memory only, never read from or written to the browser's storage
+        // (OPFS), for a page that only plays a project, as a preview on a website. Default true.
+        readonly store?: boolean
+    }
 }
 
 export class GlobalSampleLoaderManager implements SampleLoaderManager, SampleProvider {
     readonly #provider: SampleProvider
     readonly #retain: SampleRetention
+    readonly #store: boolean
     readonly #loaders: SortedSet<UUID.Bytes, SampleLoader>
     readonly #refCounts: SortedSet<UUID.Bytes, RefCount>
     readonly #cache: SortedSet<UUID.Bytes, CachedSample>
@@ -41,7 +47,8 @@ export class GlobalSampleLoaderManager implements SampleLoaderManager, SamplePro
 
     constructor(provider: SampleProvider, options?: GlobalSampleLoaderManager.Options) {
         this.#provider = provider
-        this.#retain = options?.retain ?? "always"
+        this.#store = options?.store ?? true
+        this.#retain = this.#store ? options?.retain ?? "always" : "always"
         this.#loaders = UUID.newSet(({uuid}) => uuid)
         this.#refCounts = UUID.newSet(({uuid}) => uuid)
         this.#cache = UUID.newSet(({uuid}) => uuid)
@@ -126,7 +133,7 @@ export class GlobalSampleLoaderManager implements SampleLoaderManager, SamplePro
             return
         }
         const fetch = (): Promise<void> => this.#fetchFromApi(loader)
-        const stored: Promise<void> = this.#retain === "always"
+        const stored: Promise<void> = !this.#store ? fetch() : this.#retain === "always"
             ? SampleStorage.get().load(uuid).then(([data, peaks, meta]) => {
                 this.#cache.add({uuid, data: Option.wrap(data), info: AudioInfo.of(data), peaks, meta})
                 loader.setLoaded(data, peaks, meta)
@@ -156,6 +163,7 @@ export class GlobalSampleLoaderManager implements SampleLoaderManager, SamplePro
         const [audio, meta] = await this.#provider.fetch(uuid, fetchProgress)
         const peaksBuffer = await Workers.Peak.generateAsync(peakProgress, SamplePeaks.findBestFit(audio.numberOfFrames),
             audio.frames, audio.numberOfFrames, audio.numberOfChannels) as ArrayBuffer
+        if (!this.#store) {return {audio, pcm: Option.None, peaks: SamplePeaks.from(new ByteArrayInput(peaksBuffer)), meta}}
         const stored = await Promises.tryCatch(SampleStorage.get().store({uuid, audio, peaks: peaksBuffer, meta}, true))
         if (stored.status === "rejected") {
             console.warn(`Sample ${UUID.toString(uuid)} plays from memory, it could not be stored`, stored.error)

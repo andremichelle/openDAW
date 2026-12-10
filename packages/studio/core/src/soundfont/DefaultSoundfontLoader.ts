@@ -59,6 +59,10 @@ export class DefaultSoundfontLoader implements SoundfontLoader {
     }
 
     #get(): void {
+        if (!this.#manager.store) {
+            this.#fetch().catch(error => this.#failed(error))
+            return
+        }
         SoundfontStorage.get().load(this.#uuid).then(async ([file, meta]) => {
                 const {status, value: read, error} = await ExternalLib.Soundfont()
                 if (status === "rejected") {return this.#failed(error)}
@@ -90,14 +94,19 @@ export class DefaultSoundfontLoader implements SoundfontLoader {
             return
         }
         const [file, meta] = fetchResult.value
-        const stored = await Promises.tryCatch(SoundfontStorage.get().save({uuid: this.#uuid, file, meta}, true))
-        if (stored.status === "rejected") {
-            console.warn(`Soundfont ${UUID.toString(this.#uuid)} plays from memory, it could not be stored`, stored.error)
+        // kept in memory when not stored: by choice (the manager's store option) or because storing failed
+        let inMemory = !this.#manager.store
+        if (this.#manager.store) {
+            const stored = await Promises.tryCatch(SoundfontStorage.get().save({uuid: this.#uuid, file, meta}, true))
+            if (stored.status === "rejected") {
+                console.warn(`Soundfont ${UUID.toString(this.#uuid)} plays from memory, it could not be stored`, stored.error)
+                inMemory = true
+            }
         }
         const {status, value: read, error} = await ExternalLib.Soundfont()
         if (status === "rejected") {return this.#failed(error)}
         this.#soundfont = Option.wrap(read(file))
-        this.#file = stored.status === "rejected" ? Option.wrap(file) : Option.None
+        this.#file = inMemory ? Option.wrap(file) : Option.None
         this.#meta = Option.wrap(meta)
         this.#setState({type: "loaded"})
     }
