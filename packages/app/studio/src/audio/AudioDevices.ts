@@ -1,4 +1,4 @@
-import {Func, int, Option, panic} from "@opendaw/lib-std"
+import {Errors, Func, int, Option, panic} from "@opendaw/lib-std"
 import {AudioDevices as CoreAudioDevices} from "@opendaw/studio-core"
 import {Promises} from "@opendaw/lib-runtime"
 import {Dialogs} from "@/ui/components/dialogs"
@@ -9,6 +9,7 @@ export class AudioDevices {
     static #granted: Option<Promise<void>> = Option.None
 
     static async query<T>(query: Func<MediaDevices, T>): Promise<T> {
+        if (!CoreAudioDevices.available) {return Errors.warn("This browser offers no audio inputs.")}
         if (this.#granted.isEmpty()) {
             this.#granted = Option.wrap(this.#request().catch(reason => {
                 console.warn("Could not get permission to use microphone / audio devices.")
