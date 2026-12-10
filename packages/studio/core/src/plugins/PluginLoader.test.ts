@@ -2,7 +2,7 @@
 // A plugin loads once per session when it first appears, its steps in order (plans/opendaw-plugins.md, decision 14),
 // and a plugin box entering a project without its plugin loaded starts the load (decision 17).
 import {describe, expect, it} from "vitest"
-import {Option, Terminable, UUID} from "@opendaw/lib-std"
+import {Errors, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {BoxGraph} from "@opendaw/lib-box"
 import {PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "../project/ProjectEnv"
@@ -60,6 +60,21 @@ describe("PluginLoader", () => {
         await expect(PluginLoader.load("acme.none")).rejects.toThrow(/No plugin 'acme.none' is known/)
         PluginLoader.forget("opendaw.waveshaper")
         expect(PluginLoader.isLoaded("opendaw.waveshaper")).toBe(false)
+    })
+    // live error 1402: a lost connection while a plugin loads is a warning for the user, never a reported error
+    it("turns a lost connection into a warning and loads on the next try", async () => {
+        const attempts = {count: 0}
+        await withSteps([async () => {
+            attempts.count++
+            if (attempts.count === 1) {throw new TypeError("Failed to fetch")}
+        }], async () => {
+            const error = await PluginLoader.load("opendaw.waveshaper").then(() => null, reason => reason)
+            expect(error).toBeInstanceOf(Errors.Warning)
+            expect(String(error.message)).toMatch(/Check your connection/)
+            await PluginLoader.load("opendaw.waveshaper")
+            expect(PluginLoader.isLoaded("opendaw.waveshaper")).toBe(true)
+        })
+        PluginLoader.forget("opendaw.waveshaper")
     })
     it("loads the plugins of a serialized graph", async () => {
         const graph = new BoxGraph(Option.None)

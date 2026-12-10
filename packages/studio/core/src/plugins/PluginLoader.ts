@@ -1,5 +1,5 @@
 import * as LibStd from "@opendaw/lib-std"
-import {Func, int, isDefined, Notifier, Observer, Option, panic, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
+import {Errors, Func, int, isDefined, Notifier, Observer, Option, panic, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
 import {BoxGraph, GraphBytes} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
@@ -42,6 +42,12 @@ export namespace PluginLoader {
         }}
     }
 
+    // a lost connection is a warning for the user, the next load tries again
+    export const connectionLost = ({manifest: {name}}: PluginPackage, reason: unknown): never => {
+        if (Errors.isNetwork(reason)) {return Errors.warn(`Could not load the plugin ${name}. Check your connection and try again.`)}
+        throw reason
+    }
+
     export const isLoaded = (id: string): boolean => done.has(id)
 
     // notified with the id of every plugin whose load ended
@@ -55,7 +61,7 @@ export namespace PluginLoader {
         const promise = PluginPackages.byId(id).match({
             none: () => Promise.reject(new Error(`No plugin '${id}' is known`)),
             some: async (plugin: PluginPackage): Promise<PluginPackage> => {
-                for (const step of [...steps]) {await step(plugin)}
+                for (const step of [...steps]) {await step(plugin).catch(reason => connectionLost(plugin, reason))}
                 if ((installs.get(id) ?? 0) !== install) {return plugin}
                 done.add(id)
                 notifier.notify(id)

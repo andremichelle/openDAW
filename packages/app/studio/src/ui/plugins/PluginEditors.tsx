@@ -22,19 +22,23 @@ export namespace PluginEditors {
 
     // the plugin loads first (the editor shows its loading state until then), its editor module is then at hand
     const editorOf = (id: string): Promise<Option<EditorModule>> => PluginLoader.load(id)
-        .then(({manifest: {editor}, url}) => isDefined(editor)
-            ? PluginEditorModules.load(url(editor)).then(module => Option.wrap(module))
+        .then(plugin => isDefined(plugin.manifest.editor)
+            ? PluginEditorModules.load(plugin.url(plugin.manifest.editor)).then(module => Option.wrap(module),
+                reason => PluginLoader.connectionLost(plugin, reason))
             : Option.None)
 
     // the debug setting shows the editor in a sandboxed frame, built from the same editor.js
     const framedOf = ({lifecycle, service, box}: Construct, id: string): Promise<Option<Controls>> => PluginLoader.load(id)
-        .then(({manifest: {editor, boxes}, url}) => !isDefined(editor) || !(box instanceof DeviceSchemaBox) ? Option.None
-            : fetch(url(editor))
-                .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url(editor)}: ${response.status}`)))
-                .then(code => Option.wrap<Controls>(host => PluginFrames.create({
-                    lifecycle, service, box, editor: code, host, ownTypes: (boxes ?? []).map(({class: {name}}) => name),
-                    adapter: service.project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
-                }))))
+        .then(plugin => {
+            const {manifest: {editor, boxes}, url} = plugin
+            return !isDefined(editor) || !(box instanceof DeviceSchemaBox) ? Option.None
+                : fetch(url(editor)).catch(reason => PluginLoader.connectionLost(plugin, reason))
+                    .then(response => response.ok ? response.text() : Promise.reject(new Error(`${url(editor)}: ${response.status}`)))
+                    .then(code => Option.wrap<Controls>(host => PluginFrames.create({
+                        lifecycle, service, box, editor: code, host, ownTypes: (boxes ?? []).map(({class: {name}}) => name),
+                        adapter: service.project.boxAdapters.adapterFor(box, PluginAdapters.isPluginDevice)
+                    })))
+        })
 
     // a plugin from outside always shows its editor in a frame
     const controlsOf = (construct: Construct, id: string): Promise<Option<Controls>> =>
