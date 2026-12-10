@@ -22,7 +22,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
         this.#host = host
         this.#plugins = plugins
         this.#sandbox = sandbox
-        this.#executor = this.#connect(Messenger.for(new Worker(scriptURL, {type: "module"})))
+        this.#executor = this.#connect(Messenger.for(new Worker(scriptURL, {type: "module"}), "script worker (main side)"))
     }
 
     #connect(messenger: Messenger): ScriptExecutionProtocol {
@@ -74,7 +74,7 @@ export class ScriptHost implements ScriptExecutionProtocol {
         if (!this.#sandbox.mapOr(({needs}) => plugins.some(needs), false)) {return run(this.#executor, this.#contextOf(context, plugins))}
         const coded = await Promise.all(plugins.map(async plugin => ({...plugin, code: await ScriptHost.#codeOf(plugin.url)})))
         const {port, close} = await this.#sandbox.unwrap("sandbox").open()
-        return run(this.#connect(Messenger.for(port)), this.#contextOf(context, coded)).finally(close)
+        return run(this.#connect(Messenger.for(port, "script sandbox (main side)")), this.#contextOf(context, coded)).finally(close)
     }
 
     static async #codeOf(url: string): Promise<string> {

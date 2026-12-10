@@ -10,7 +10,7 @@ import {SampleFormats} from "./SampleFormats"
 export namespace StorageInspector {
     const run = async <R>(job: (protocol: StorageInspectorProtocol) => Promise<R>): Promise<R> => {
         const worker = new Worker(new URL("./storage-worker.ts", import.meta.url), {type: "module"})
-        const protocol = Communicator.sender<StorageInspectorProtocol>(Messenger.for(worker).channel("storage"),
+        const protocol = Communicator.sender<StorageInspectorProtocol>(Messenger.for(worker, "storage worker (main side)").channel("storage"),
             router => new class implements StorageInspectorProtocol {
                 scan(catalogue: string, added: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
                     return router.dispatchAndReturn(this.scan, catalogue, added, walkProgress, scanProgress)

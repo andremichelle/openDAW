@@ -10,7 +10,7 @@ const load = async (wasmUrl: string, progress: Procedure<Matchering.Stage>): Pro
     return MatcheringWasm.instantiate(await response.arrayBuffer(), progress)
 }
 
-Communicator.executor(Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0]).channel("matchering"),
+Communicator.executor(Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0], "matchering worker (worker side)").channel("matchering"),
     new class implements MatcheringProtocol {
         async builtinProfile(wasmUrl: string, index: number): Promise<Matchering.ReferenceProfile> {
             return (await load(wasmUrl, EmptyProcedure)).builtinProfile(index)

@@ -31,7 +31,7 @@ export class Workers {
     static async install(url: string): Promise<void> {
         console.debug("install Workers")
         assert(this.messenger.isEmpty(), "Workers are already installed")
-        const message = Messenger.for(new Worker(url, {type: "module"}))
+        const message = Messenger.for(new Worker(url, {type: "module"}), "workers (main side)")
         this.messenger = Option.wrap(message)
         const {resolve, promise} = Promise.withResolvers<void>()
         const subscription = message.channel("initialize").subscribe(data => {

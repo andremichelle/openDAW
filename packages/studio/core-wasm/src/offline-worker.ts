@@ -165,7 +165,7 @@ const workerScope: Port = {
 }
 
 Communicator.executor<OfflineEngineProtocol>(
-    Messenger.for(workerScope).channel("offline-engine"), {
+    Messenger.for(workerScope, "offline engine worker (worker side)").channel("offline-engine"), {
         async initialize(enginePort: MessagePort, config: OfflineEngineInitializeConfig) {
             // user scripts read the `sampleRate` global of the worklet scope
             Object.assign(globalThis, {sampleRate: config.sampleRate})
@@ -173,7 +173,7 @@ Communicator.executor<OfflineEngineProtocol>(
             if (!isWasmOfflineVariant(variant)) {throw new Error("the offline engine got no wasm url")}
             const modules = await loadEngineModules(variant.wasmUrl, variant.extraDevices)
             const memory = createEngineMemory()
-            const messenger = Messenger.for(enginePort)
+            const messenger = Messenger.for(enginePort, "offline engine (worker side)")
             const engineToClient = Communicator.sender<EngineToClient>(
                 messenger.channel("engine-to-client"),
                 dispatcher => new class implements EngineToClient {

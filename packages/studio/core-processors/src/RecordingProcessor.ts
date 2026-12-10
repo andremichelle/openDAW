@@ -26,7 +26,7 @@ export class RecordingProcessor extends AudioWorkletProcessor {
         this.#numberOfChannels = config.numberOfChannels
         this.#writer = RingBuffer.writer(config)
         this.#client = Communicator.sender<RecordingProcessorToClient>(
-            Messenger.for(this.port).channel(RecordingProcessorChannel),
+            Messenger.for(this.port, "recording worklet (worklet side)").channel(RecordingProcessorChannel),
             dispatcher => new class implements RecordingProcessorToClient {
                 firstQuantum(contextTime: number): void {dispatcher.dispatchAndForget(this.firstQuantum, contextTime)}
             })

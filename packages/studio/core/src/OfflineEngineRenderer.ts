@@ -66,7 +66,7 @@ export class OfflineEngineRenderer {
         const numberOfChannels = numStems * 2
         const engine = engineWorker.unwrap("No engine worker installed (WasmEngine.install must run first)")
         const worker = new Worker(engine.url, {type: "module"})
-        const messenger = Messenger.for(worker)
+        const messenger = Messenger.for(worker, "offline engine worker (main side)")
         const protocol = Communicator.sender<OfflineEngineProtocol>(
             messenger.channel("offline-engine"),
             dispatcher => new class implements OfflineEngineProtocol {
@@ -90,7 +90,7 @@ export class OfflineEngineRenderer {
         const reader = SyncStream.reader<EngineState>(engineStateIO, () => {})
         const controlFlagsBuffer = new SharedArrayBuffer(4)
         const terminator = new Terminator()
-        const engineMessenger = Messenger.for(channel.port2)
+        const engineMessenger = Messenger.for(channel.port2, "offline engine (main side)")
         Communicator.executor<EngineToClient>(engineMessenger.channel("engine-to-client"), {
             log: (message: string): void => console.log("OFFLINE-ENGINE", message),
             error: (reason: unknown) => console.error("OFFLINE-ENGINE", reason),

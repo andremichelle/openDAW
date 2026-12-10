@@ -4,6 +4,7 @@ import {
     Nullable,
     Observable,
     Observer,
+    Optional,
     Procedure,
     Subscription,
     Terminable
@@ -15,7 +16,7 @@ export type Port = {
     onmessageerror: Nullable<Procedure<MessageEvent>>
 }
 
-export const Messenger = {for: (port: Port): Messenger => new NativeMessenger(port)}
+export const Messenger = {for: (port: Port, name?: string): Messenger => new NativeMessenger(port, name)}
 
 export type Messenger = Observable<any> & Terminable & {
     send(message: any, transfer?: Array<Transferable>): void
@@ -28,15 +29,16 @@ class NativeMessenger implements Messenger {
     readonly #port: Port
     readonly #notifier = new Notifier<any>()
 
-    constructor(port: Port) {
+    constructor(port: Port, name: Optional<string>) {
         this.#port = port
-
         if (isDefined(port.onmessage) || isDefined(port.onmessageerror)) {
             console.error(port)
             throw new Error(`${port} is already wrapped.`)
         }
         port.onmessage = (event: MessageEvent) => this.#notifier.notify(event.data)
-        port.onmessageerror = (event: MessageEvent) => {throw new Error(event.type)}
+        port.onmessageerror = (event: MessageEvent) => {
+            throw new Error(isDefined(name) ? `${event.type} on ${name}` : event.type)
+        }
     }
 
     send(message: any, transfer?: Array<Transferable>): void {

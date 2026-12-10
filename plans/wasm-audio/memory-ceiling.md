@@ -99,6 +99,26 @@ Make every LARGE, host-driven allocation fallible and return a failure sentinel 
 
 Buys: the engine survives any OOM. This alone converts the crash into "that one asset is silent" and keeps the session alive. Small, high-value, ship immediately.
 
+### Phase 1 status and the device gap (live errors 1363, 1364)
+
+Done (live errors 1227 to 1238): `sample::try_filled` backs sample, soundfont, frozen-audio and click allocations, a refused one returns 0 and the sample plays silence.
+
+Open, and it reached PROD: 1363/1364 (iPad, Chrome on iOS, 2026-11-29). A project loaded, and the first engine update (the full dump of 261 ops) trapped with `memory allocation of 57600 bytes failed`. The memory could not grow by 57.6 KB, so iOS had refused to grow the engine memory further. The allocation happened while the update built the devices. Every device's state is an infallible allocation of its `state_size`:
+
+- `crates/engine/src/plugin_instrument.rs:90` `vec![0u32; state_size.div_ceil(4)]`
+- `crates/engine/src/plugin_audio_effect.rs:89` `vec![0u64; state_size.div_ceil(8)]`
+- `crates/engine/src/plugin_midi_effect.rs:58` `DeviceState::new(state_size)`
+
+Since the stock devices are plugins, every device goes through these three. Any other `Vec` a device update builds (node buffers, voice pools) traps the same way.
+
+Steps:
+
+1. **Report the memory size.** `describeEngineTrap` (`core-wasm/src/boot.ts`) logs the engine memory size with `console.warn` inside the worklet, and that console never reaches the report. Put the size into the error message itself (`wasm panic: … (engine memory 412.0 MB)`), so the next report shows whether iOS stopped at a fixed ceiling.
+2. **Fallible device state.** The three allocations above use `try_filled`. When the allocation is refused, the device is created as unavailable: it renders nothing, and an effect passes its input through. It stays in the graph, so the project saves intact. The engine reports the refused device through the existing notices channel with its box uuid.
+3. **Audit the update path.** List every allocation an update makes on the way to a device (graph nodes, buffers, voice pools) and make each one that grows with the project fallible the same way. Fixed small allocations stay as they are.
+4. **Test.** A core-wasm test boots the real engine with a capped memory (`maximum` a few pages above what the boot needs), applies an update that creates more devices than fit, and expects no trap, the first devices working and the rest unavailable. Before the fix it traps with `memory allocation of … failed`.
+5. **UI** (Phase 2): the unavailable device shows "Not enough memory" in its slot, and one notice names how many devices did not fit.
+
 ## Phase 2 — Graceful degradation + visibility
 
 Turn a failed allocation into a first-class, recoverable state instead of a silent stub.

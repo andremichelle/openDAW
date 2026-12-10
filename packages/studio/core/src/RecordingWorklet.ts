@@ -70,7 +70,7 @@ export class RecordingWorklet extends AudioWorkletNode implements Terminable, Sa
         this.#peakWriter = new PeaksWriter(config.numberOfChannels)
         this.#peaks = Option.wrap(this.#peakWriter)
         this.#terminator.own(Communicator.executor<RecordingProcessorToClient>(
-            Messenger.for(this.port).channel(RecordingProcessorChannel), {
+            Messenger.for(this.port, "recording worklet (main side)").channel(RecordingProcessorChannel), {
                 firstQuantum: (contextTime: number): void => {this.#firstQuantumTime = Option.wrap(contextTime)}
             }))
         this.#output = []

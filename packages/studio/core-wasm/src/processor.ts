@@ -138,7 +138,7 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
         this.#fetchSample = processorOptions.fetchSample === true
         if (!isWasmEngineAttachment(variant)) {throw new Error("the wasm engine processor got no engine modules")}
         const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} = variant
-        const messenger = Messenger.for(this.port)
+        const messenger = Messenger.for(this.port, "engine worklet (worklet side)")
         this.#engineToClient = Communicator.sender<EngineToClient>(
             messenger.channel("engine-to-client"),
             dispatcher => new class implements EngineToClient {
