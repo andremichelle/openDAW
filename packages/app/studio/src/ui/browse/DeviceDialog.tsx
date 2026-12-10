@@ -35,6 +35,7 @@ import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
 import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
 import {Runtime} from "@opendaw/lib-runtime"
 
@@ -112,7 +113,7 @@ const bundleOf: Record<DeviceBundle, { icon: IconSymbol, text: string }> = {
 
 const badgeOf: Record<DeviceEntryKind, Nullable<IconSymbol>> = {
     "device": IconSymbol.OpenDAW, "user-preset": IconSymbol.UserFolder, "stock-preset": IconSymbol.CloudFolder,
-    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
+    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "community-script": IconSymbol.CommunityFolder, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
 }
 
 const isVisible = (entry: DeviceEntry): boolean => {
@@ -127,6 +128,8 @@ const isVisible = (entry: DeviceEntry): boolean => {
             return filter.showPresets.getValue() && filter.showCommunity.getValue() && CommunityConnection.current.nonEmpty()
         case "script":
             return filter.showScripts.getValue() && filter.showStock.getValue()
+        case "community-script":
+            return filter.showScripts.getValue() && filter.showCommunity.getValue() && CommunityConnection.current.nonEmpty()
         case "wclap":
             return filter.showWclaps.getValue() && (entry.local ? filter.showUser.getValue() : filter.showStock.getValue())
         case "soundfont":
@@ -198,7 +201,7 @@ export namespace DeviceDialog {
         const color = colorOf[category]
         const searchText = searchOf[category]
         const tagName = tagOf[category]
-        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], wclaps: [], soundfonts: []})
+        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], communityScripts: [], wclaps: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
         const elements = new Map<string, HTMLElement>()
         const visible: Array<DeviceEntry> = []
@@ -467,7 +470,7 @@ export namespace DeviceDialog {
         // shown only while connected (display: contents keeps it one of the toggles' row)
         const communityToggle: HTMLElement = (
             <span style={{display: "none"}}>
-                {toggle(filter.showCommunity, "Show presets shared on the openDAW community", IconSymbol.CommunityFolder)}
+                {toggle(filter.showCommunity, "Show what members shared on the openDAW Community", IconSymbol.CommunityFolder)}
             </span>
         )
         const content: HTMLElement = (
@@ -480,7 +483,7 @@ export namespace DeviceDialog {
                         {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
                         <div className="separator"/>
                         {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
-                        {toggle(filter.showScripts, "Show community scripts", IconSymbol.Code)}
+                        {toggle(filter.showScripts, "Show scripts", IconSymbol.Code)}
                         {toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
                         {category === "instrument" && toggle(filter.showSoundfonts, "Show soundfonts", IconSymbol.SoundFont)}
                     </div>
@@ -551,6 +554,19 @@ export namespace DeviceDialog {
             service.presets.userIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.cloudIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.communityIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
+            // the openDAW Community's device scripts while connected (asked again at most once a minute)
+            CommunityConnection.current.catchupAndSubscribe(option => {
+                const connection = option.unwrapOrNull()
+                if (connection === null) {
+                    sources.setValue({...sources.getValue(), communityScripts: []})
+                    return
+                }
+                CommunityScriptAPI.get().list(connection).then(communityScripts => {
+                    if (CommunityConnection.current.unwrapOrNull()?.token === connection.token) {
+                        sources.setValue({...sources.getValue(), communityScripts})
+                    }
+                })
+            }),
             selected.subscribe(() => {
                 markSelection()
                 renderCard()
@@ -586,7 +602,7 @@ export namespace DeviceDialog {
         ]).then(([_, scripts, wclaps, soundfonts]) => {
             if (!dialog.open) {return}
             ready.value = true
-            sources.setValue({presets: service.presets.presets(), scripts, wclaps, soundfonts})
+            sources.setValue({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, soundfonts})
             Promise.all(DeviceCatalog.entriesFor(slot, sources.getValue())
                 .filter(DeviceCatalog.isLarge)
                 .map(entry => entry.download.unwrap().stored()

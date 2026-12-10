@@ -1,4 +1,4 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, panic, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
@@ -9,6 +9,9 @@ import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {CommunityScript} from "@/opendaw-api/CommunityIndex"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {deviceKeyOf} from "@/ui/browse/PresetService"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
@@ -25,7 +28,8 @@ export interface DeviceCandidate {
     settle(service: StudioService): Promise<void>
 }
 
-export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "wclap" | "soundfont"
+export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "community-script" | "wclap"
+    | "soundfont"
 
 export type DeviceFact = { readonly label: string, readonly value: string, readonly href?: string }
 
@@ -66,6 +70,8 @@ export namespace DeviceCatalog {
     export type Sources = {
         readonly presets: ReadonlyArray<PresetEntry>
         readonly scripts: ReadonlyArray<CommunityScript>
+        // the openDAW Community's device scripts, while this studio is connected to it
+        readonly communityScripts: ReadonlyArray<CommunityScriptIndex.Entry>
         readonly wclaps: ReadonlyArray<SpotlightCreate.Wclap>
         readonly soundfonts: ReadonlyArray<SoundfontSource>
     }
@@ -100,7 +106,8 @@ export namespace DeviceCatalog {
     }
 
     export const rankOf: Readonly<Record<DeviceEntryKind, int>> = {
-        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "script": 4, "wclap": 5, "soundfont": 6
+        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "script": 4, "community-script": 4, "wclap": 5,
+        "soundfont": 6
     }
 
     export const compare = (left: DeviceEntry, right: DeviceEntry): int => {
@@ -250,7 +257,7 @@ export namespace DeviceCatalog {
 
     const scriptEntry = (script: CommunityScript, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
         key: `script:${script.uuid}`, kind: "script", local: false, name: script.name, brief: script.description,
-        caption: `Community script for ${host.name}`, description: script.description, icon: host.icon,
+        caption: `Commons script for ${host.name}`, description: script.description, icon: host.icon,
         iconUrl: host.iconUrl, deviceKey: host.key,
         facts: [{label: "Author", value: script.author.name}, {label: "License", value: script.license}],
         tags: script.tags, preset: Option.None, bundle: Option.None, download: Option.None,
@@ -352,7 +359,40 @@ export namespace DeviceCatalog {
         }
     })
 
-    export const entriesFor = (slot: DeviceSlot, {presets, scripts, wclaps, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
+    // a script published on the openDAW Community, loaded with the connection's token when applied
+    const communityScriptEntry = (script: CommunityScriptIndex.Entry, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
+        key: `community-script:${script.id}`, kind: "community-script", local: false, name: script.name, brief: script.description,
+        caption: `Community script for ${host.name}`, description: script.description, icon: host.icon,
+        iconUrl: host.iconUrl, deviceKey: host.key,
+        facts: [
+            {label: "Author", value: script.author.displayName, href: script.profile},
+            {label: "Likes", value: String(script.likeCount)},
+            {label: "Published", value: new Date(script.published).toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"})}
+        ],
+        tags: [], preset: Option.None, bundle: Option.None, download: Option.None,
+        prepare: async () => {
+            const connection = CommunityConnection.current.unwrapOrNull()
+            if (connection === null) {return panic("This studio is disconnected from the openDAW Community.")}
+            const source = await CommunityScriptAPI.get().loadSource(script, connection)
+            const compiler = ScriptCompiler.create(ScriptCompilers[SpotlightCreate.scriptConfigs[target]])
+            const userCode = compiler.stripHeader(source)
+            const created: { box: Option<ScriptCompiler.ScriptDeviceBox> } = {box: Option.None}
+            return {
+                offersTimeline: false,
+                apply: (project, slot) => {
+                    created.box = host.apply(project, slot).map(box => box as ScriptCompiler.ScriptDeviceBox)
+                    created.box.ifSome(box => box.code.setValue(userCode))
+                    return created.box.nonEmpty()
+                },
+                settle: service => created.box.match({
+                    none: () => Promise.resolve(),
+                    some: box => compiler.compile(service.audioContext, service.project.editing, box, userCode, true)
+                })
+            }
+        }
+    })
+
+    export const entriesFor = (slot: DeviceSlot, {presets, scripts, communityScripts, wclaps, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
         const category = DeviceSlot.categoryOf(slot)
         const stocks = stocksFor(slot)
         const stockByKey = new Map(stocks.map(stock => [stock.key, stock]))
@@ -379,6 +419,10 @@ export namespace DeviceCatalog {
             }),
             ...(isDefined(scriptHost)
                 ? scripts.filter(script => script.target === scriptTarget).map(script => scriptEntry(script, scriptTarget, scriptHost))
+                : []),
+            ...(isDefined(scriptHost)
+                ? communityScripts.filter(script => script.kind === scriptTarget)
+                    .map(script => communityScriptEntry(script, scriptTarget, scriptHost))
                 : []),
             ...soundfonts.flatMap(source => {
                 const player = PluginPackages.accepting("soundfont").flatMap(({manifest: {key}}) => Option.wrap(stockByKey.get(key)))

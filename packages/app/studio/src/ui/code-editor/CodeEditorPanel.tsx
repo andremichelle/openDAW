@@ -18,6 +18,8 @@ import {ScriptEditorState} from "./ScriptEditorState"
 import {EditorHeader} from "./EditorHeader"
 import {EntryPointMarkers} from "./EntryPointMarkers"
 import {ScriptDialogs} from "@/script/ScriptDialogs"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
 import {CommunityScriptTarget} from "@/opendaw-api/CommunityIndex"
 import {ScriptEntryPointDocs} from "@/ui/devices/script-entry-points"
 
@@ -171,10 +173,33 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
                                                     })
                                                     .catch((reason: unknown) => setStatus(String(reason), "error"))
                                             }}
-                                            appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse scripts shared by the community"}}>
-                                        <span>Community Scripts</span>
+                                            appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts of the openDAW commons"}}>
+                                        <span>Commons Scripts</span>
                                     </Button>
                                 )}
+                                {isDefined(communityTarget) && (() => {
+                                    // only while this studio is connected to the openDAW Community
+                                    const holder: HTMLElement = (
+                                        <div style={{display: "contents"}}>
+                                            <Button lifecycle={lifecycle}
+                                                    onClick={() => {
+                                                        const connection = CommunityConnection.current.unwrapOrNull()
+                                                        if (!isDefined(handler) || connection === null) {return}
+                                                        CommunityScriptDialog.show({connection, kind: communityTarget})
+                                                            .then(({source}) => handler.loadExample(source), (reason: unknown) => {
+                                                                if (!Errors.isAbort(reason)) {throw reason}
+                                                            })
+                                                            .catch((reason: unknown) => setStatus(String(reason), "error"))
+                                                    }}
+                                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
+                                                <span>Community Scripts</span>
+                                            </Button>
+                                        </div>
+                                    )
+                                    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection =>
+                                        holder.style.display = connection.nonEmpty() ? "contents" : "none"))
+                                    return holder
+                                })()}
                             </EditorHeader>
                             {container}
                             {statusLabel}

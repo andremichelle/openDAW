@@ -17,6 +17,8 @@ import {FilePickerAcceptTypes, MenuItem, ScriptMeta, ScriptStorage} from "@opend
 import {dynamicImportWithRetry} from "@/ui/components/dynamicImportWithRetry"
 import {Dialogs} from "@/ui/components/dialogs"
 import {ScriptDialogs} from "@/script/ScriptDialogs"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
 import {ScriptSession} from "./code-editor/ScriptSession"
 import {ScriptTemplates} from "./code-editor/StockScripts"
 import {StudioScriptHost} from "@/script/StudioScriptHost"
@@ -136,6 +138,25 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                         if (status === "rejected") {return}
                         await newScript(value.source, value.name)
                     }
+                    // the openDAW Community's project scripts, only while this studio is connected to it
+                    const openConnected = async (): Promise<void> => {
+                        const connection = CommunityConnection.current.unwrapOrNull()
+                        if (connection === null) {return}
+                        const {status, value} = await Promises.tryCatch(CommunityScriptDialog.show({connection, kind: "project"}))
+                        if (status === "rejected") {return}
+                        await newScript(value.source, value.name)
+                    }
+                    const communityButton: HTMLElement = (
+                        <div style={{display: "contents"}}>
+                            <Button lifecycle={lifecycle}
+                                    onClick={() => openConnected().finally()}
+                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
+                                <span>Community Scripts</span>
+                            </Button>
+                        </div>
+                    )
+                    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection =>
+                        communityButton.style.display = connection.nonEmpty() ? "contents" : "none"))
                     const store = async (uuid: UUID.Bytes, meta: ScriptMeta): Promise<boolean> => {
                         const source = model.getValue()
                         const {status, error} = await Promises.tryCatch(storage.save(uuid, meta, source))
@@ -263,9 +284,10 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                                 </Button>
                                 <Button lifecycle={lifecycle}
                                         onClick={() => openCommunity().finally()}
-                                        appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse scripts shared by the community"}}>
-                                    <span>Community Scripts</span>
+                                        appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts of the openDAW commons"}}>
+                                    <span>Commons Scripts</span>
                                 </Button>
+                                {communityButton}
                                 {title}
                             </header>
                             {container}

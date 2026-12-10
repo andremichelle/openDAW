@@ -102,7 +102,7 @@ export namespace ScriptDialogs {
         const nothingSelected = lifecycle.own(new DefaultObservableValue(true))
         const openRequests = lifecycle.own(new Notifier<void>())
         const dialog: HTMLDialogElement = (
-            <Dialog headline="Community Scripts"
+            <Dialog headline="Commons Scripts"
                     icon={IconSymbol.Code}
                     buttons={[
                         {text: "Close", onClick: () => dialog.close()},
