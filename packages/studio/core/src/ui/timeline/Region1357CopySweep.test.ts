@@ -159,14 +159,24 @@ const generateLayout = (random: () => number): ReadonlyArray<Span> => {
     return spans
 }
 
+// the trials are drawn up front from one random stream and run in chunks, a test that runs long without a break
+// makes vitest's worker time out under load
+const chunk = <T>(items: ReadonlyArray<T>, size: number): Array<{from: number, to: number, items: ReadonlyArray<T>}> =>
+    Array.from({length: Math.ceil(items.length / size)}, (_, index) =>
+        ({from: index * size + 1, to: Math.min(items.length, (index + 1) * size), items: items.slice(index * size, (index + 1) * size)}))
+
 describe("clip resolver keeps every region valid when selected regions are copied (1357 sweep)", () => {
-    it("sweeps layouts, selections and copy deltas", async () => {
-        const random = createRandom(1357)
-        const deltas: ReadonlyArray<ppqn> = [-30720, -15360, -3840, -1920, 960, 1920, 2880, 3840, 7680, 15360, 30720]
+    const random = createRandom(1357)
+    const trials = Array.from({length: 1500}, () => {
+        const layout = generateLayout(random)
+        const selected = layout.map((_, index) => index).filter(() => random() < 0.6)
+        return {layout, selected}
+    })
+    const deltas: ReadonlyArray<ppqn> = [-30720, -15360, -3840, -1920, 960, 1920, 2880, 3840, 7680, 15360, 30720]
+    it.each(chunk(trials, 150))("sweeps layouts, selections and copy deltas (trials $from to $to)", async ({items}) => {
         const failures: Array<string> = []
-        for (let trial = 0; trial < 1500 && failures.length < 10; trial++) {
-            const layout = generateLayout(random)
-            const selected = layout.map((_, index) => index).filter(() => random() < 0.6)
+        for (const {layout, selected} of items) {
+            if (failures.length >= 10) {break}
             if (selected.length === 0) {continue}
             for (const delta of deltas) {
                 if (layout[selected[0]].position + delta < 0) {continue}
@@ -196,22 +206,26 @@ describe("clip resolver keeps every region valid for the 1360/1361 layout", () =
     ]
     const musical = (position: number): Span =>
         ({kind: "musical", position, duration: musicalShot, loopDuration: musicalShot, loopOffset: 0})
-    it("sweeps the neighbours of the copied region", async () => {
-        const random = createRandom(1361)
-        const durations: ReadonlyArray<number> = [shot, 480.0000071525865, 479.99993562701275, 319.9999809265282]
+    const random = createRandom(1361)
+    const durations: ReadonlyArray<number> = [shot, 480.0000071525865, 479.99993562701275, 319.9999809265282]
+    const trials = Array.from({length: 400}, () => {
+        const sources: ReadonlyArray<number> = random() < 0.5 ? [120000] : [120000, 120720]
+        const positions = new Set<number>(sources)
+        const count = Math.floor(random() * 6)
+        for (let i = 0; i < count; i++) {positions.add(119040 + Math.floor(random() * 14) * 240)}
+        const neighbours: ReadonlyArray<Span> = Array.from(positions)
+            .filter(position => !sources.includes(position))
+            .map(position => random() < 0.8
+                ? seconds(position, durations[Math.floor(random() * durations.length)])
+                : musical(position))
+        const layout = [...logged, ...sources.map(musical), ...neighbours]
+            .toSorted((left, right) => left.position - right.position)
+        return {sources, layout}
+    })
+    it.each(chunk(trials, 50))("sweeps the neighbours of the copied region (trials $from to $to)", async ({items}) => {
         const failures: Array<string> = []
-        for (let trial = 0; trial < 400 && failures.length < 10; trial++) {
-            const sources: ReadonlyArray<number> = random() < 0.5 ? [120000] : [120000, 120720]
-            const positions = new Set<number>(sources)
-            const count = Math.floor(random() * 6)
-            for (let i = 0; i < count; i++) {positions.add(119040 + Math.floor(random() * 14) * 240)}
-            const neighbours: ReadonlyArray<Span> = Array.from(positions)
-                .filter(position => !sources.includes(position))
-                .map(position => random() < 0.8
-                    ? seconds(position, durations[Math.floor(random() * durations.length)])
-                    : musical(position))
-            const layout = [...logged, ...sources.map(musical), ...neighbours]
-                .toSorted((left, right) => left.position - right.position)
+        for (const {sources, layout} of items) {
+            if (failures.length >= 10) {break}
             const {project, trackAdapter} = await buildProject(layout, bpm)
             const valid = tryCatch(() => RegionClipResolver.validateTrack(trackAdapter)).status === "success"
             project.terminate()
