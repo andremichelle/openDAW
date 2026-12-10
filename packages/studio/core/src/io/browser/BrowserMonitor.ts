@@ -29,6 +29,7 @@ export class BrowserMonitor implements MonitorPort {
     #outputDeviceId: Option<string> = Option.None
     #audioElement: Nullable<HTMLAudioElement> = null
     #streamDestination: Nullable<MediaStreamAudioDestinationNode> = null
+    #outputNode: Nullable<AudioNode> = null
 
     constructor(context: AudioContext, engine: Engine, uuid: UUID.Bytes) {
         this.#context = context
@@ -85,37 +86,28 @@ export class BrowserMonitor implements MonitorPort {
     get outputDeviceId(): Option<string> {return this.#outputDeviceId}
 
     async setOutputDevice(deviceId: Option<string>): Promise<void> {
-        const oldDestination = this.#destination()
         this.#outputDeviceId = deviceId
-        if (isDefined(this.#audioElement)) {
-            this.#audioElement.pause()
-            this.#audioElement.srcObject = null
-            this.#audioElement = null
-        }
-        if (isDefined(this.#streamDestination)) {
-            this.#streamDestination.disconnect()
-            this.#streamDestination = null
-        }
+        this.#closeOutputDevice()
         if (deviceId.nonEmpty()) {
             const streamDestination = this.#context.createMediaStreamDestination()
-            this.#streamDestination = streamDestination
             const audio = new Audio()
             audio.srcObject = streamDestination.stream
+            this.#streamDestination = streamDestination
+            this.#audioElement = audio
             const played = await audio.setSinkId(deviceId.unwrap()).then(() => audio.play()).then(() => true, reason => {
-                audio.srcObject = null
-                streamDestination.disconnect()
-                this.#streamDestination = null
-                this.#outputDeviceId = Option.None
-                console.warn(reason)
-                RuntimeNotifier.notify({message: "Output device error.", icon: "Warning"})
+                if (this.#audioElement === audio) {console.warn(reason)}
                 return false
             })
-            if (!played) {return}
-            this.#audioElement = audio
+            if (this.#audioElement !== audio) {return}
+            if (!played) {
+                this.#closeOutputDevice()
+                this.#outputDeviceId = Option.None
+                RuntimeNotifier.notify({message: "Output device error.", icon: "Warning"})
+            }
         }
-        if (this.#mode !== "off" && isDefined(this.#chain)) {
-            this.#panNode.disconnect(oldDestination)
-            this.#panNode.connect(this.#destination())
+        if (isDefined(this.#outputNode)) {
+            this.#disconnectOutput()
+            this.#connectOutput()
         }
     }
 
@@ -132,10 +124,7 @@ export class BrowserMonitor implements MonitorPort {
     }
 
     terminate(): void {
-        if (isDefined(this.#audioElement)) {
-            this.#audioElement.pause()
-            this.#audioElement.srcObject = null
-        }
+        this.#closeOutputDevice()
         this.#gainNode.disconnect()
         this.#splitter.disconnect()
         this.#leftGain.disconnect()
@@ -152,6 +141,29 @@ export class BrowserMonitor implements MonitorPort {
 
     #destination(): AudioNode {return this.#streamDestination ?? this.#context.destination}
 
+    #connectOutput(): void {
+        this.#outputNode = this.#destination()
+        this.#panNode.connect(this.#outputNode)
+    }
+
+    #disconnectOutput(): void {
+        if (!isDefined(this.#outputNode)) {return}
+        this.#panNode.disconnect(this.#outputNode)
+        this.#outputNode = null
+    }
+
+    #closeOutputDevice(): void {
+        if (isDefined(this.#audioElement)) {
+            this.#audioElement.pause()
+            this.#audioElement.srcObject = null
+            this.#audioElement = null
+        }
+        if (isDefined(this.#streamDestination)) {
+            this.#streamDestination.disconnect()
+            this.#streamDestination = null
+        }
+    }
+
     #connect(): void {
         if (!isDefined(this.#chain)) {return}
         const {monitorMixdown, channelCount} = this.#chain
@@ -160,11 +172,11 @@ export class BrowserMonitor implements MonitorPort {
                 break
             case "direct":
                 monitorMixdown.connect(this.#gainNode)
-                this.#panNode.connect(this.#destination())
+                this.#connectOutput()
                 break
             case "effects":
                 this.#engine.registerMonitoringSource(this.#uuid, monitorMixdown, channelCount, this.#gainNode)
-                this.#panNode.connect(this.#destination())
+                this.#connectOutput()
                 break
         }
     }
@@ -176,11 +188,11 @@ export class BrowserMonitor implements MonitorPort {
                 break
             case "direct":
                 this.#chain.monitorMixdown.disconnect(this.#gainNode)
-                this.#panNode.disconnect(this.#destination())
+                this.#disconnectOutput()
                 break
             case "effects":
                 this.#engine.unregisterMonitoringSource(this.#uuid)
-                this.#panNode.disconnect(this.#destination())
+                this.#disconnectOutput()
                 break
         }
     }
