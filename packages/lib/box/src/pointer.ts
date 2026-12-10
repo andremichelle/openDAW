@@ -88,8 +88,14 @@ export class PointerField<P extends PointerTypes = PointerTypes> extends Field<U
     }
 
     subscribe(observer: Observer<this>): Subscription {
-        return this.graph.subscribeVertexUpdates(Propagation.This, this.address,
-            () => this.graph.subscribeEndTransaction(() => observer(this)))
+        // a notification queued for the end of the transaction is dropped when the subscription ended before
+        const live = {value: true}
+        const subscription = this.graph.subscribeVertexUpdates(Propagation.This, this.address,
+            () => this.graph.subscribeEndTransaction(() => {if (live.value) {observer(this)}}))
+        return {terminate: () => {
+            live.value = false
+            subscription.terminate()
+        }}
     }
 
     catchupAndSubscribe(observer: Observer<this>): Subscription {

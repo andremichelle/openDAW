@@ -159,6 +159,9 @@ export class BoxGraph<BoxMap = any> {
             this.#purgeFailedConstruction(box)
             return panic(`${box.name} ${box.address.toString()} already staged`)
         }
+        // pointers that named this box before it existed (a remote batch, a load) resolve to it now
+        this.#edges.incomingEdgesOf(box).forEach(pointer =>
+            pointer.resolvedTo(pointer.targetAddress.flatMap(address => this.findVertex(address))))
         const update = new NewUpdate(box.address.uuid, box.name, box.toArrayBuffer())
         if (!this.#rollingBack) {this.#transactionUpdates.push(update)}
         this.#updateListeners.proxy.onUpdate(update)

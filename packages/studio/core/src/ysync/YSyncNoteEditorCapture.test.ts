@@ -41,11 +41,14 @@ type Peer = { doc: Y.Doc, project: Project }
 
 const createPeers = async (): Promise<[Peer, Peer]> => {
     const {Project: ProjectClass} = await import("../project/Project")
+    // Yjs breaks ties by client id, fixed so every run merges alike (this pair reaches a failed undo in seed 103)
     const docA = new Y.Doc()
+    docA.clientID = 1889925988
     const project = ProjectClass.fromSkeleton(createEnv(),
         ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
     await YSync.populateRoom<BoxIO.TypeMap>({boxGraph: project.boxGraph, boxes: docA.getMap("boxes")})
     const docB = new Y.Doc()
+    docB.clientID = 94357706
     Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA))
     const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
     await YSync.joinRoom<BoxIO.TypeMap>({boxGraph, boxes: docB.getMap("boxes")})
@@ -175,7 +178,32 @@ describe("YSync note regions keep a CaptureMidi", () => {
         expect(regions(A).length).toBe(regions(B).length)
     })
 
-    const fuzz = async (allowHistory: boolean): Promise<ReadonlyArray<string>> => {
+    // The undo deletes the new unit first, then fails on a unit the peer deleted and is rolled back. The rollback
+    // restores the unit as a new box, and the capture pointer notification of the old box must not remove its capture.
+    it("a failed undo keeps the capture of the unit it restores", async () => {
+        const [A, B] = await createPeers()
+        A.project.editing.modify(() => createUnit(A))
+        converge(A, B)
+        const [existing] = units(A)
+        A.project.editing.modify(() => {
+            existing.index.setValue(existing.index.getValue() + 10)
+            createUnit(A)
+        })
+        const created = Option.wrap(units(A).find(unit => unit !== existing)).unwrap("created")
+        converge(A, B)
+        const existingOnB = Option.wrap(units(B).find(unit => UUID.equals(unit.address.uuid, existing.address.uuid)))
+        B.project.editing.modify(() => B.project.api.deleteAudioUnit(existingOnB.unwrap("existing on B")))
+        converge(A, B)
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+        expect(A.project.editing.undo()).toBe(false)
+        warn.mockRestore()
+        const restored = Option.wrap(units(A).find(unit => UUID.equals(unit.address.uuid, created.address.uuid)))
+        expect(restored.nonEmpty()).toBe(true)
+        expect(A.project.captureDevices.get(created.address.uuid).unwrap("capture")).toBeInstanceOf(CaptureMidi)
+        expect(describeBroken(A)).toEqual([])
+    })
+
+    const fuzz =async (allowHistory: boolean): Promise<ReadonlyArray<string>> => {
         const failures: Array<string> = []
         for (let seed = 1; seed <= 200; seed++) {
             const random = seededRandom(seed)
@@ -200,9 +228,8 @@ describe("YSync note regions keep a CaptureMidi", () => {
         expect(await fuzz(false)).toEqual([])
     }, 120_000)
 
-    // Known bug, not error 1198 (whose logs show no local revert): undo or redo in a room recreates boxes on top
-    // of a peer's delete, leaving regions without a track and, after a rejected reconcile, units without a capture.
-    it.fails("random concurrent edits with undo and redo never strand a note region", async () => {
+    // A peer's undo restores a track and moves a region onto it in one batch, the region must resolve the track.
+    it("random concurrent edits with undo and redo never strand a note region", async () => {
         expect(await fuzz(true)).toEqual([])
     }, 120_000)
 })

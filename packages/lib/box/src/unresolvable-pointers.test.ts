@@ -325,3 +325,67 @@ describe("GraphEdges.unsatisfiedMandatoryPointers", () => {
         expect(graph.edges().unsatisfiedMandatoryPointers()).toEqual([])
     })
 })
+
+// A remote batch can name a box before it creates it (a peer's undo restores a track and moves a region onto it).
+describe("BoxGraph resolves a pointer whose target is staged later in the same transaction", () => {
+    it("resolves the pointer at the end of the transaction", () => {
+        const graph = newGraph()
+        graph.beginTransaction()
+        const source = FreeBox.create(graph, UUID.generate())
+        graph.endTransaction()
+        const targetUuid = UUID.generate()
+        graph.beginTransaction()
+        source.ref.targetAddress = Option.wrap(Address.compose(targetUuid))
+        const target = FreeBox.create(graph, targetUuid)
+        graph.endTransaction()
+        expect(target.pointerHub.incoming()).toEqual([source.ref])
+        expect(source.ref.targetVertex.unwrapOrNull()).toBe(target)
+        expect(graph.unresolvablePointers()).toEqual([])
+    })
+
+    it("resolves the pointer when the target is staged in a later transaction", () => {
+        const graph = newGraph()
+        const targetUuid = UUID.generate()
+        graph.beginTransaction()
+        const source = FreeBox.create(graph, UUID.generate())
+        source.ref.targetAddress = Option.wrap(Address.compose(targetUuid))
+        graph.endTransaction()
+        expect(source.ref.targetVertex.isEmpty()).toBe(true)
+        graph.beginTransaction()
+        const target = FreeBox.create(graph, targetUuid)
+        graph.endTransaction()
+        expect(target.pointerHub.incoming()).toEqual([source.ref])
+        expect(source.ref.targetVertex.unwrapOrNull()).toBe(target)
+    })
+})
+
+describe("PointerField.subscribe", () => {
+    it("does not notify a subscription terminated before the transaction ends", () => {
+        const graph = newGraph()
+        graph.beginTransaction()
+        const target = FreeBox.create(graph, UUID.generate())
+        const source = FreeBox.create(graph, UUID.generate(), box => box.ref.refer(target))
+        graph.endTransaction()
+        const calls: Array<boolean> = []
+        const subscription = source.ref.subscribe(pointer => calls.push(pointer.nonEmpty()))
+        graph.beginTransaction()
+        source.ref.defer()
+        subscription.terminate()
+        graph.endTransaction()
+        expect(calls).toEqual([])
+    })
+
+    it("still notifies a live subscription once at the end of the transaction", () => {
+        const graph = newGraph()
+        graph.beginTransaction()
+        const target = FreeBox.create(graph, UUID.generate())
+        const source = FreeBox.create(graph, UUID.generate(), box => box.ref.refer(target))
+        graph.endTransaction()
+        const calls: Array<boolean> = []
+        source.ref.subscribe(pointer => calls.push(pointer.nonEmpty()))
+        graph.beginTransaction()
+        source.ref.defer()
+        graph.endTransaction()
+        expect(calls).toEqual([false])
+    })
+})
