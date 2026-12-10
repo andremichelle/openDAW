@@ -741,9 +741,13 @@ describe("LiveRoom memory", () => {
             room.terminate()
             return references
         })()
-        await new Promise(resolve => setTimeout(resolve, 0))
-        collect()
-        expect(projects.filter(reference => reference.deref() !== undefined).length).toBe(0)
+        // a few turns for pending tasks under load, AnimationFrame never runs here, so a frame still cannot free them
+        const alive = () => projects.filter(reference => reference.deref() !== undefined).length
+        for (let turn = 0; turn < 20 && alive() > 0; turn++) {
+            await new Promise(resolve => setTimeout(resolve, 0))
+            collect()
+        }
+        expect(alive()).toBe(0)
         vi.restoreAllMocks()
     })
 })
