@@ -38,7 +38,7 @@ const createEnv = (): ProjectEnv => ({
     soundfontManager: undefined, sampleService: undefined, soundfontService: undefined
 }) as unknown as ProjectEnv
 
-type Peer = { doc: Y.Doc, project: Project }
+type Peer = { doc: Y.Doc, project: Project, room: Terminable }
 
 const createPeers = async (): Promise<[Peer, Peer]> => {
     const {Project: ProjectClass} = await import("../project/Project")
@@ -47,16 +47,23 @@ const createPeers = async (): Promise<[Peer, Peer]> => {
     docA.clientID = 1889925988
     const project = ProjectClass.fromSkeleton(createEnv(),
         ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
-    await YSync.populateRoom<BoxIO.TypeMap>({boxGraph: project.boxGraph, boxes: docA.getMap("boxes")})
+    const roomA = await YSync.populateRoom<BoxIO.TypeMap>({boxGraph: project.boxGraph, boxes: docA.getMap("boxes")})
     const docB = new Y.Doc()
     docB.clientID = 94357706
     Y.applyUpdate(docB, Y.encodeStateAsUpdate(docA))
     const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-    await YSync.joinRoom<BoxIO.TypeMap>({boxGraph, boxes: docB.getMap("boxes")})
+    const roomB = await YSync.joinRoom<BoxIO.TypeMap>({boxGraph, boxes: docB.getMap("boxes")})
     const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
     const joined = ProjectClass.fromSkeleton(createEnv(), {boxGraph, mandatoryBoxes}, false)
-    return [{doc: docA, project}, {doc: docB, project: joined}]
+    return [{doc: docA, project, room: roomA}, {doc: docB, project: joined, room: roomB}]
 }
+
+// a fuzz creates two peers per seed, kept alive they fill the worker's heap
+const dispose = (...peers: ReadonlyArray<Peer>): void => peers.forEach(({doc, project, room}) => {
+    room.terminate()
+    project.terminate()
+    doc.destroy()
+})
 
 const deliver = (from: Peer, to: Peer): void =>
     Y.applyUpdate(to.doc, Y.encodeStateAsUpdate(from.doc, Y.encodeStateVector(to.doc)), from)
@@ -97,12 +104,12 @@ const createRegion = ({project: {boxGraph}}: Peer, track: TrackBox): void => {
     })
 }
 
-const describeBroken = ({project, doc}: Peer): ReadonlyArray<string> => regions({project, doc}).flatMap(region => {
+const describeBroken = (peer: Peer): ReadonlyArray<string> => regions(peer).flatMap(region => {
     const track = region.regions.targetVertex.map(({box}) => box).unwrapOrNull()
     if (!(track instanceof TrackBox)) {return ["region without track"]}
     const unit = track.tracks.targetVertex.map(({box}) => box).unwrapOrNull()
     if (!(unit instanceof AudioUnitBox)) {return ["track without unit"]}
-    const capture = project.captureDevices.get(unit.address.uuid)
+    const capture = peer.project.captureDevices.get(unit.address.uuid)
     if (capture.isEmpty()) {
         return [`no capture (pointer set: ${unit.capture.nonEmpty()}, enrolled: ${unit.collection.nonEmpty()})`]
     }
@@ -204,9 +211,9 @@ describe("YSync note regions keep a CaptureMidi", () => {
         expect(describeBroken(A)).toEqual([])
     })
 
-    const fuzz =async (allowHistory: boolean): Promise<ReadonlyArray<string>> => {
+    const fuzz = async (allowHistory: boolean, from: number, to: number): Promise<ReadonlyArray<string>> => {
         const failures: Array<string> = []
-        for (let seed = 1; seed <= 200; seed++) {
+        for (let seed = from; seed <= to; seed++) {
             const random = seededRandom(seed)
             seedUUIDs(seededRandom(seed * 7919))
             const [A, B] = await createPeers()
@@ -221,16 +228,21 @@ describe("YSync note regions keep a CaptureMidi", () => {
                     break
                 }
             }
+            dispose(A, B)
         }
         return failures
     }
 
-    it("random concurrent edits never strand a note region", async () => {
-        expect(await fuzz(false)).toEqual([])
+    // seeds 1 to 200 in ranges of 25, a test that runs long without a break makes vitest's worker time out under load
+    const seedRanges = Array.from({length: 8}, (_, index) => ({from: index * 25 + 1, to: index * 25 + 25}))
+
+    it.each(seedRanges)("random concurrent edits never strand a note region (seeds $from to $to)", async ({from, to}) => {
+        expect(await fuzz(false, from, to)).toEqual([])
     }, 120_000)
 
     // A peer's undo restores a track and moves a region onto it in one batch, the region must resolve the track.
-    it("random concurrent edits with undo and redo never strand a note region", async () => {
-        expect(await fuzz(true)).toEqual([])
-    }, 120_000)
+    it.each(seedRanges)("random concurrent edits with undo and redo never strand a note region (seeds $from to $to)",
+        async ({from, to}) => {
+            expect(await fuzz(true, from, to)).toEqual([])
+        }, 120_000)
 })
