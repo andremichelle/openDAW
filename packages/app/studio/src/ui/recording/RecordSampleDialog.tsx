@@ -465,8 +465,10 @@ export namespace RecordSampleDialog {
                 playIcon.classList.toggle("active", owner.getValue())
                 painter.requestUpdate()
             }),
-            Events.subscribeAny(navigator.mediaDevices, "devicechange", () =>
-                AudioDevices.updateInputList().then(renderInputs, console.warn)),
+            AudioDevices.available
+                ? Events.subscribeAny(navigator.mediaDevices, "devicechange", () =>
+                    AudioDevices.updateInputList().then(renderInputs, console.warn))
+                : Terminable.Empty,
             deviceId.subscribe(owner => {
                 remembered.deviceId = owner.getValue()
                 stopRecording()
