@@ -14,6 +14,7 @@ export namespace CommunityScriptShare {
         if (code.trim().length === 0) {
             return RuntimeNotifier.info({headline: Headline, message: "The script is empty. Write it first, then share it."})
         }
+        const titled = name.trim().length > 0 ? `'${name.trim()}'` : "your script"
         const progress = RuntimeNotifier.progress({headline: Headline, message: "Sending the script to the community…"})
         const result = await Promises.tryCatch(send(kind, code, name, connection))
         progress.terminate()
@@ -23,12 +24,13 @@ export namespace CommunityScriptShare {
         const outcome = result.value
         if (outcome.kind === "refused") {return RuntimeNotifier.info({headline: Headline, message: outcome.message})}
         if (outcome.url === null) {
-            return RuntimeNotifier.info({headline: Headline, message: "The script is on the openDAW Community. Open Scripts → New script there to finish it."})
+            return RuntimeNotifier.info({headline: Headline, message: `A draft of ${titled} is ready on the openDAW Community, for you to publish there.`})
         }
+        // the founder, 2026-12-10: say that a draft waits there to be published, and a short button
         const approved = await RuntimeNotifier.approve({
             headline: Headline,
-            message: "The script is on the openDAW Community. Open it there to describe it and create its page.",
-            approveText: "Open Script",
+            message: `A draft of ${titled} is ready on the openDAW Community, for you to publish there.`,
+            approveText: "Go there",
             cancelText: "Later"
         })
         if (approved) {window.open(outcome.url, "_blank")}
