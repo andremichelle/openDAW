@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.6.1](https://github.com/andremichelle/openDAW/compare/@opendaw/app-studio@0.6.0...@opendaw/app-studio@0.6.1) (2026-12-10)
+
+### Bug Fixes
+
+- **studio:** community samples never hold up openDAW's own ([52c25a3](https://github.com/andremichelle/openDAW/commit/52c25a3f24187f203aaa1216fab459316c00b89d))
+
 # [0.6.0](https://github.com/andremichelle/openDAW/compare/@opendaw/app-studio@0.5.3...@opendaw/app-studio@0.6.0) (2026-12-09)
 
 ### Features

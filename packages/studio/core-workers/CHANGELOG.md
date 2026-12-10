@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.148](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-workers@0.0.147...@opendaw/studio-core-workers@0.0.148) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-core-workers
+
 ## [0.0.147](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-workers@0.0.146...@opendaw/studio-core-workers@0.0.147) (2026-12-09)
 
 **Note:** Version bump only for package @opendaw/studio-core-workers
