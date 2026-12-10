@@ -46,7 +46,7 @@ export const LoopAreaEditor = ({lifecycle, editing, range, snapping, loopArea}: 
     const context: CanvasRenderingContext2D = asDefined(canvas.getContext("2d"), "Could not create 2d context")
     const radiiLeft = [999, 0, 0, 999]
     const radiiRight = [0, 999, 999, 0]
-    const {request: requestRender, immediate: immediateRender} = deferNextFrame(() => {
+    const {request: requestRender, immediate: immediateRender} = lifecycle.own(deferNextFrame(() => {
         const {width, height} = canvas
         context.clearRect(0, 0, width, height)
         context.globalAlpha = loopArea.enabled.getValue() ? 1.0 : 0.25
@@ -62,7 +62,7 @@ export const LoopAreaEditor = ({lifecycle, editing, range, snapping, loopArea}: 
         context.roundRect(x1, handleY, handleSize, handleSize, radiiRight)
         context.fill()
         context.globalAlpha = 1.0
-    })
+    }))
     lifecycle.ownAll(
         Events.subscribeDblDwn(canvas, event => {
             const target = capturing.captureEvent(event)

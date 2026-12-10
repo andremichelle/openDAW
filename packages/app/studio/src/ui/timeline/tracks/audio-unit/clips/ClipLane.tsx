@@ -115,7 +115,7 @@ export const ClipLane = ({lifecycle, service, trackManager, adapter}: Construct)
             terminator.terminate()
         })
     const clipsCount = clips.count
-    const {request: requestRebuild} = deferNextFrame(() => {
+    const {request: requestRebuild} = lifecycle.own(deferNextFrame(() => {
         if (!clips.visible.getValue()) {return}
         const count = Math.max(clipsCount.getValue(), clips.columns.getValue(),
             ...adapter.clips.collection.adapters().map(clip => clip.indexField.getValue() + 2))
@@ -124,7 +124,7 @@ export const ClipLane = ({lifecycle, service, trackManager, adapter}: Construct)
         populatePlaceholder()
         depletePlaceholders(count)
         container.scrollLeft = clips.scroll.getValue()
-    })
+    }))
     lifecycle.ownAll(
         clips.columns.catchupAndSubscribe(owner => {
             container.style.setProperty("--clip-columns", String(owner.getValue()))
