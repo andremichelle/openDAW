@@ -1,7 +1,7 @@
 import css from "./ContestPage.sass?inline"
 import {createElement, PageContext, PageFactory, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import {DefaultObservableValue, int, isDefined, Lifecycle, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, int, isDefined, Lifecycle, Terminator} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
@@ -171,6 +171,8 @@ const ContestContent = ({lifecycle, service, contest}: Construct) => {
         } else if (error instanceof Contest.Failure) {
             error.retryAfter.ifSome(seconds => blockedUntil = Date.now() + serverOffset + seconds * 1000)
             phase = {type: "failed", message: error.message}
+        } else if (Errors.isAbort(error)) {
+            phase = {type: "failed", message: "Could not load the encoder. Check your connection and try again."}
         } else {
             console.warn(error)
             phase = {type: "failed", message: `Something went wrong while preparing your song (${String(error)}).`}

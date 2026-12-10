@@ -1,5 +1,5 @@
 import css from "./StageDialog.sass?inline"
-import {DefaultObservableValue, Lifecycle, MutableObservableValue, Option, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Lifecycle, MutableObservableValue, Option, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
 import {Clipboard, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {Promises} from "@opendaw/lib-runtime"
@@ -37,6 +37,7 @@ export namespace StageDialog {
             step => dialog.message = `${step}...`, value => progress.setValue(value)))
         dialog.terminate()
         if (status === "rejected") {
+            if (Errors.isAbort(error)) {return}
             return RuntimeNotifier.info({
                 headline: "Could Not Publish",
                 message: error instanceof Error ? error.message : String(error)

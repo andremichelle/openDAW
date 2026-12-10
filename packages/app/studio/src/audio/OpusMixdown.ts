@@ -1,4 +1,4 @@
-import {DefaultObservableValue, Option, Progress} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Option, Progress, RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
 import {OfflineEngineRenderer, OpusEncoder, Project} from "@opendaw/studio-core"
@@ -23,7 +23,12 @@ export namespace OpusMixdown {
         const [loadProgress, convertProgress] = Progress.split(progress, 2)
         const {FFmpegWorker} = await Promises.guardedRetry(() =>
             import("@opendaw/studio-core/FFmpegWorker"), (_, count) => count < 10)
-        const worker = await FFmpegWorker.load(loadProgress)
+        const {status, value: worker, error} = await Promises.tryCatch(FFmpegWorker.load(loadProgress))
+        if (status === "rejected") {
+            if (!Errors.isNetwork(error)) {throw error}
+            RuntimeNotifier.notify({message: "Could not load FFmpeg. Check your connection and try again.", icon: "Warning"})
+            throw Errors.AbortError
+        }
         const bytes = await worker.opusConverter().convert(new Blob([WavFile.encodeFloats(audio)]), convertProgress,
             {bitrate: settings.bitrate, complexity: settings.complexity})
         return {bytes, encoder: "ffmpeg"}

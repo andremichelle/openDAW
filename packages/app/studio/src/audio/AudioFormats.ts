@@ -1,6 +1,7 @@
 import {
     assert,
     DefaultObservableValue,
+    Errors,
     Func,
     int,
     MutableObservableValue,
@@ -84,6 +85,10 @@ export namespace AudioFormats {
             withProgress("Loading FFmpeg...", progress => FFmpegWorker.load(progress)))
         if (status === "rejected") {
             console.warn(error)
+            if (Errors.isNetwork(error)) {
+                RuntimeNotifier.notify({message: "Could not load FFmpeg. Check your connection and try again.", icon: "Warning"})
+                throw Errors.AbortError
+            }
             RuntimeNotifier.notify({message: "Could not load FFmpeg.", icon: "Warning"})
             throw error
         }

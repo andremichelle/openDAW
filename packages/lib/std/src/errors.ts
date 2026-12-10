@@ -23,6 +23,12 @@ export namespace Errors {
     export const isTimeout = (error: unknown): error is { name: string, message: string } =>
         isDOMException(error) && error.name === "TimeoutError"
 
+    // fetch lost the connection: Chrome, Safari, Firefox
+    const NetworkMessages = ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."]
+
+    export const isNetwork = (error: unknown): error is TypeError =>
+        error instanceof TypeError && NetworkMessages.includes(error.message)
+
     export const CatchAbort =(error: unknown) =>
         error === AbortError ? undefined : panic(error)
 
