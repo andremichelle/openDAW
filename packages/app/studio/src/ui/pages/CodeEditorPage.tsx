@@ -19,6 +19,7 @@ import {Dialogs} from "@/ui/components/dialogs"
 import {ScriptDialogs} from "@/script/ScriptDialogs"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
+import {CommunityScriptShare} from "@/community/CommunityScriptShare"
 import {ScriptSession} from "./code-editor/ScriptSession"
 import {ScriptTemplates} from "./code-editor/StockScripts"
 import {StudioScriptHost} from "@/script/StudioScriptHost"
@@ -152,6 +153,15 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                                     onClick={() => openConnected().finally()}
                                     appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
                                 <span>Community Scripts</span>
+                            </Button>
+                            <Button lifecycle={lifecycle}
+                                    onClick={() => {
+                                        const connection = CommunityConnection.current.unwrapOrNull()
+                                        if (connection === null) {return}
+                                        CommunityScriptShare.share("project", model.getValue(), scriptName(), connection).finally()
+                                    }}
+                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Share this script on the openDAW Community"}}>
+                                <span>Share on Community</span>
                             </Button>
                         </div>
                     )
