@@ -10,7 +10,8 @@
   },
   "include": [
     "src",
-    "test"
+    "test",
+    "../core/src/env.d.ts"
   ],
   "exclude": [
     "dist",

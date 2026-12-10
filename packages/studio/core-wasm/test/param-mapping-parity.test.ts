@@ -229,6 +229,7 @@ const stubSampleLoader = (uuid: UUID.Bytes): SampleLoader => ({
     get data() {return Option.None},
     get peaks() {return Option.None},
     get uuid() {return uuid},
+    get meta() {return Option.None},
     get state() {return {type: "idle"} as const},
     invalidate: () => {},
     subscribe: () => Terminable.Empty

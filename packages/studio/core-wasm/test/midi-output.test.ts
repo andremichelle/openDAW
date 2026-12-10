@@ -4,7 +4,7 @@
 // + delayInMs), light the unit's 128-bit note indicator while the note is held, emit the initial CC push,
 // and — with sendTransportMessages — Start/Stop plus 24-ppq Clock ticks.
 import {describe, expect, it} from "vitest"
-import {asDefined, UUID} from "@opendaw/lib-std"
+import {asDefined, panic, UUID} from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
 import {
     AudioUnitBox,
@@ -163,7 +163,7 @@ const noteBitsEntry = (engine: any, memory: WebAssembly.Memory, unitUuid: Uint8A
         if (record.getUint32(16, true) !== PACKAGE_INT_ARRAY) {continue}
         return new Int32Array(memory.buffer, record.getUint32(20, true), record.getUint32(24, true))
     }
-    return asDefined(undefined, "the unit's note-bits broadcast entry is registered")
+    return panic("the unit's note-bits broadcast entry is not registered")
 }
 
 const anyBit = (bits: Int32Array): number => bits[0] | bits[1] | bits[2] | bits[3]
@@ -240,7 +240,7 @@ describe("MIDI output instrument (wasm engine)", () => {
             expect(clock.length).toBe(1)
             expect(clock.timeMs).toBe(expected)
         })
-        expect(records.length).toBe(4, "Start + three clocks, nothing else")
+        expect(records.length, "Start + three clocks, nothing else").toBe(4)
         engine.pause()
         engine.render()
         const afterPause = drainMIDI(engine, memory)

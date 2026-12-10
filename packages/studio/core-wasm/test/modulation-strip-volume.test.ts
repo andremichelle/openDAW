@@ -99,8 +99,8 @@ describe("modulated strip volume", () => {
         render(Math.ceil(0.9 * 48000 / half)) // across the half-bar boundary and past the de-click ramp
         const low = peakOf(render(QUARTER_SECOND)) // second half bar: the square is LOW, the fader is down
         console.log(`modulated volume: high peak=${high.toFixed(4)} low peak=${low.toFixed(4)}`)
-        expect(high).toBeGreaterThan(0.2, "the square's high half lifts the -6 dB fader")
-        expect(low).toBeLessThan(high * 0.5, "and its low half drops it well below")
+        expect(high, "the square's high half lifts the -6 dB fader").toBeGreaterThan(0.2)
+        expect(low, "and its low half drops it well below").toBeLessThan(high * 0.5)
         // STOPPED: the modulation keeps running off the FREE-RUNNING position. It cannot be probed through
         // the audio here, since stopping releases the held note and there is nothing left to hear, so read
         // the parameter's UI broadcast instead: `[0]` the automated unit value (NaN, this fader is not
@@ -127,7 +127,6 @@ describe("modulated strip volume", () => {
             sums.push((slot as Float32Array)[1])
         }
         console.log(`stopped modulation sums: ${sums.map(sum => sum.toFixed(3)).join(" ")}`)
-        expect(Math.max(...sums) - Math.min(...sums)).toBeGreaterThan(0.5,
-            "a stopped transport still moves the modulation")
+        expect(Math.max(...sums) - Math.min(...sums), "a stopped transport still moves the modulation").toBeGreaterThan(0.5)
     }, 60000)
 })

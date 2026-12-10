@@ -20,8 +20,7 @@ import {
     WclapMidiEffectBox
 } from "@opendaw/studio-boxes"
 import {DeviceFields, EffectDeviceSchemaBox, Int32Field} from "@opendaw/lib-box"
-import {InstrumentFactories, ProjectSkeleton, TrackType, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
-import type {WclapBundle} from "../src/wclap/wclap-bridge"
+import {InstrumentFactories, ProjectSkeleton, TrackType, WclapBundle, WclapStatus, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
