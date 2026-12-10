@@ -781,15 +781,19 @@ impl Engine {
         if name == crate::fx_bundler::AUDIO_FX_BUNDLER_BOX_TYPE {
             return Some(self.take_or_build_fx_bundler(pool, uuid, signal, invalidate, rewire));
         }
-        if let Some(device) = self.device_for_type(&name) {
-            if device.kind != DEVICE_KIND_AUDIO_EFFECT {
+        // a composite first: `device_for_type` asks the host for a module of any type it does not know, and a
+        // composite has none (the host logged "no device module for 'FrequencySplitBox'" for each one)
+        if let Some(spec) = self.effect_composite_for_type(&name) {
+            if spec.kind as u32 != DEVICE_KIND_AUDIO_EFFECT {
                 return None;
             }
-            return Some(self.take_or_build_audio(pool, uuid, device, signal, invalidate, rewire));
+            return Some(self.take_or_build_effect_composite(pool, uuid, &spec, signal, invalidate, rewire));
         }
-        let spec = self.effect_composite_for_type(&name)
-            .filter(|spec| spec.kind as u32 == DEVICE_KIND_AUDIO_EFFECT)?;
-        Some(self.take_or_build_effect_composite(pool, uuid, &spec, signal, invalidate, rewire))
+        let device = self.device_for_type(&name)?;
+        if device.kind != DEVICE_KIND_AUDIO_EFFECT {
+            return None;
+        }
+        Some(self.take_or_build_audio(pool, uuid, device, signal, invalidate, rewire))
     }
 
     /// Take a surviving effect-composite member from `pool` (reconciling its entries in place, so every

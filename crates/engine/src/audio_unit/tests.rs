@@ -3187,6 +3187,9 @@ fn an_effect_composite_on_the_output_unit_is_realized() {
         }
         _ => panic!("expected the output unit to reconcile as a Bus")
     }
+    // A composite is the engine's own: the host is never asked for a device module of its type (it answered
+    // "no device module for 'FrequencySplitBox'" for every composite in a chain, opendaw.community 2026-12-10).
+    assert_eq!(engine.take_device_request(), None, "no module request for a composite");
 }
 
 #[test]
