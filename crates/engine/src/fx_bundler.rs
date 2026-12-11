@@ -172,7 +172,7 @@ impl Engine {
 
     pub(crate) fn reconcile_fx_bundler(&mut self, binding: &mut FxBundlerBinding, signal: &Rc<dyn Fn()>,
                                        invalidate: &Rc<dyn Fn()>, rewire: &Rc<dyn Fn()>) {
-        let dirty = binding.chain.take_dirty() | binding.effects_dirty.replace(false);
+        let dirty = binding.chain.take_dirty() | binding.effects_dirty.replace(false) | self.relinking;
         if !dirty {
             return;
         }

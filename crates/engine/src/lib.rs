@@ -1818,6 +1818,7 @@ struct Engine {
     device_requests: RefCell<Vec<String>>, // box types met without a linked device, not yet taken by the host
     device_requested: RefCell<BTreeSet<String>>, // every box type ever requested, so each is asked for once
     placeholder_schemas: BTreeSet<String>, // box types registered from a missing plugin, the plugin's schema replaces them
+    relinking: bool,                   // a device was linked late: every container rebuilds its chains once
     composites: Vec<CompositeSpec>,    // registered composite box types (host of a child collection); data, not code
     effect_composites: Vec<EffectCompositeSpec>, // registered EFFECT composite box types (parallel fx entries)
     device_allocs: Vec<Box<[u8]>>,     // talc-owned regions handed to devices (data + stacks); kept alive
@@ -1899,6 +1900,7 @@ impl Engine {
             device_requests: RefCell::new(Vec::new()),
             device_requested: RefCell::new(BTreeSet::new()),
             placeholder_schemas: BTreeSet::new(),
+            relinking: false,
             composites: Vec::new(),
             effect_composites: Vec::new(),
             device_allocs: Vec::new(),
@@ -2018,7 +2020,9 @@ impl Engine {
     fn devices_linked(&mut self) {
         let units: Vec<[u8; 16]> = self.audio_units.iter().map(|unit| unit.unit).collect();
         self.mark_units_rewire(&units);
+        self.relinking = true;
         self.reconcile_units();
+        self.relinking = false;
     }
 
     /// Register a composite box type: a device box that hosts a child collection (its `children_field`) of its

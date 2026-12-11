@@ -542,7 +542,7 @@ impl Engine {
     fn reconcile_one_entry(&mut self, binding: &mut EffectCompositeBinding, mut entry: CompositeEntry,
                            index: usize, spec: &EffectCompositeSpec, signal: &Rc<dyn Fn()>,
                            invalidate: &Rc<dyn Fn()>, rewire: &Rc<dyn Fn()>) -> CompositeEntry {
-        let dirty = entry.chain.take_dirty() | entry.effects_dirty.replace(false);
+        let dirty = entry.chain.take_dirty() | entry.effects_dirty.replace(false) | self.relinking;
         if dirty {
             let uuids = entry.chain.sorted();
             self.unwire_entry(binding, &mut entry);
