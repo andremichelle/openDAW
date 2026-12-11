@@ -413,26 +413,32 @@ fn vibrato_type_moves_the_wobble_from_pitch_to_breath() {
     assert!(breath_level > jaw_level * 1.5, "breath level {} jaw level {}", breath_level, jaw_level);
 }
 
-fn level_across(state: &mut device::State, change: impl Fn(&mut device::State)) -> (f32, f32) {
-    let (left, right) = render(state, (0.6 * RATE) as usize);
-    let before = rms(tail(&mono(&left, &right), 0.02));
-    change(state);
-    let (left, right) = render(state, (0.005 * RATE) as usize);
-    (before, rms(&mono(&left, &right)))
+fn steepest(signal: &[f32]) -> f32 {
+    signal.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0f32, f32::max)
 }
 
 #[test]
 fn back_to_back_mono_notes_keep_sounding() {
-    let mut state = state();
-    apply(&mut state, &PATCH);
-    set_int(&mut state, param::VOICING, 0);
-    note_on(&mut state, 1, 62, 0.8);
-    let (before, after) = level_across(&mut state, |state| {
-        note_off(state, 1);
-        note_on(state, 2, 64, 0.8);
-    });
-    assert!(before > 0.01, "before {}", before);
-    assert!(after > before * 0.5, "before {} after {}", before, after);
+    for articulation in [1, 2] {
+        for mouthpiece in 0..8 {
+            let mut state = state();
+            apply(&mut state, &Patch {mouthpiece, ..PATCH});
+            set_int(&mut state, param::VOICING, 0);
+            set_int(&mut state, param::ARTICULATION, articulation);
+            note_on(&mut state, 1, 62, 0.8);
+            let (left, right) = render(&mut state, (0.6 * RATE) as usize);
+            let before = mono(&left, &right);
+            note_off(&mut state, 1);
+            note_on(&mut state, 2, 64, 0.8);
+            let (left, right) = render(&mut state, (0.02 * RATE) as usize);
+            let after = mono(&left, &right);
+            let inside = steepest(tail(&before, 0.05));
+            let across = steepest(&[&before[before.len() - 1..], &after[..]].concat());
+            assert!(inside > 0.0005, "mouthpiece {} is silent", mouthpiece);
+            assert!(across < inside * 2.0, "mouthpiece {} articulation {}: inside {} across {}", mouthpiece, articulation, inside, across);
+            assert!(rms(&after) > rms(tail(&before, 0.02)) * 0.5, "mouthpiece {} drops out", mouthpiece);
+        }
+    }
 }
 
 #[test]
@@ -447,7 +453,6 @@ fn a_stolen_poly_voice_keeps_sounding() {
     note_on(&mut state, 7, 71, 0.8);
     let (left, right) = render(&mut state, 128);
     let after = mono(&left, &right);
-    let steepest = |signal: &[f32]| signal.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0f32, f32::max);
     let inside = steepest(tail(&before, 0.05));
     let across = steepest(&[&before[before.len() - 1..], &after[..]].concat());
     assert!(across < inside * 2.0, "inside {} across {}", inside, across);

@@ -131,6 +131,9 @@ pub struct Voice {
     breath: f32,
     breath_live: f32,
     accent: f32,
+    accent_rise: f32,
+    slide: bool,
+    lip_coefficients: (f32, f32, f32),
     lengths: (f32, f32, f32),
     holes_lp: f32,
     vent_lp: f32,
@@ -200,7 +203,10 @@ impl Voice {
         self.velocity = velocity;
         self.breath = 0.0;
         self.breath_live = settings.breath;
-        self.accent = settings.velocity * velocity;
+        self.accent = 0.0;
+        self.accent_rise = 0.0;
+        self.slide = false;
+        self.lip_coefficients = (0.0, 0.0, 0.0);
         self.lengths = (0.0, 0.0, 0.0);
         self.holes_lp = 0.0;
         self.vent_lp = 0.0;
@@ -240,11 +246,9 @@ impl Voice {
         self.key = key;
         self.gate = true;
         self.started = started;
-        self.frequency = frequency;
+        self.slide = true;
         self.target = frequency;
         self.velocity = velocity;
-        self.breath_live = settings.breath;
-        self.accent = settings.velocity * velocity;
         self.vib_ramp = 0.0;
         self.age = 0.0;
         self.detune = self.noise() * settings.detune * 18.0;
@@ -296,7 +300,11 @@ impl Voice {
         let chunk_seconds = len as f32 / sample_rate;
         let (natural_pitch, natural_breath, out_gain, air_gain, turbulence) = character(mouthpiece);
         let (vib_pitch, vib_breath) = vibrato_mix(natural_pitch, natural_breath, settings.vibrato_type);
-        let glide = if settings.glide <= 0.0 {1.0} else {1.0 - expf(-(len as f32) / (settings.glide * 0.35 * sample_rate))};
+        let glide_time = if self.slide {0.015} else {settings.glide * 0.35};
+        let glide = if glide_time <= 0.0 {1.0} else {1.0 - expf(-(len as f32) / (glide_time * sample_rate))};
+        if self.slide && (self.target / self.frequency - 1.0).abs() < 1.0e-3 {
+            self.slide = false;
+        }
         self.frequency *= powf(self.target / self.frequency, glide);
         self.drift = (self.drift + 0.02 * (self.noise() - self.drift)).clamp(-1.0, 1.0);
         self.scoop *= expf(-chunk_seconds / 0.06);
@@ -338,12 +346,13 @@ impl Voice {
             _ => (1.0, 1.0, 1)
         };
         if self.age == 0.0 {
-            self.accent = settings.velocity * shaped_velocity * accent_scale;
+            self.accent_rise = settings.velocity * shaped_velocity * accent_scale;
         }
         let smooth = 1.0 - expf(-1.0 / (0.004 * sample_rate));
         let attack = 1.0 - expf(-1.0 / ((settings.attack * attack_scale).max(0.001) * sample_rate));
         let release = 1.0 - expf(-1.0 / (settings.release.max(0.001) * sample_rate));
         let accent_decay = 1.0 - expf(-1.0 / (0.08 * sample_rate));
+        let accent_rise = 1.0 - expf(-1.0 / (0.008 * sample_rate));
         let breath_smooth = 1.0 - expf(-1.0 / (0.01 * sample_rate));
         let target_breath = settings.breath * (1.0 - settings.velocity * (1.0 - shaped_velocity) * 0.8);
         let bell_cut = 1.0 - expf(-2.0 * PI * (500.0 * powf(2.0, settings.bell * 5.2)).min(0.45 * sample_rate) / sample_rate);
@@ -368,8 +377,9 @@ impl Voice {
         let bandwidth = if mouthpiece == VESSEL {0.02} else {LIP_BANDWIDTH};
         let lip_angle = 2.0 * PI * resonance.min(0.45 * sample_rate) / sample_rate;
         let lip_radius = expf(-PI * resonance * bandwidth / sample_rate);
-        let lip_gain = 0.5 * (1.0 - lip_radius * lip_radius);
-        let (lip_a1, lip_a2) = (-2.0 * lip_radius * cosf(lip_angle), lip_radius * lip_radius);
+        let lip_target = (0.5 * (1.0 - lip_radius * lip_radius), -2.0 * lip_radius * cosf(lip_angle), lip_radius * lip_radius);
+        let lip_from = if self.lip_coefficients.0 == 0.0 {lip_target} else {self.lip_coefficients};
+        self.lip_coefficients = lip_target;
         let norm = if is_reed(mouthpiece) {0.9 / reed_close} else {1.0};
         let vent = if is_reed(mouthpiece) && settings.overblow >= 0.5 {VENT} else {0.0};
         let vib_rate = settings.rate * (1.0 + 0.04 * self.drift);
@@ -399,6 +409,10 @@ impl Voice {
         let formant_cut = svf_cut(250.0 * powf(2.0, settings.formant * 3.3), sample_rate);
         let mut peak = 0.0f32;
         for index in 0..len {
+            let along = (index + 1) as f32 / len as f32;
+            let lip_gain = lip_from.0 + (lip_target.0 - lip_from.0) * along;
+            let lip_a1 = lip_from.1 + (lip_target.1 - lip_from.1) * along;
+            let lip_a2 = lip_from.2 + (lip_target.2 - lip_from.2) * along;
             self.age += 1.0 / sample_rate;
             if self.age > delay_on && self.gate {
                 self.vib_ramp = (self.vib_ramp + 3.0 / sample_rate).min(1.0);
@@ -417,14 +431,16 @@ impl Voice {
             let stopping = tongues > 1 && self.gate && slot + 1 < tongues && (slot + 1) as f32 * TONGUE - self.age < 0.02;
             if tongues > 1 && slot > self.tongue && slot < tongues {
                 self.tongue = slot;
-                self.accent = settings.velocity * shaped_velocity * accent_scale;
+                self.accent_rise = settings.velocity * shaped_velocity * accent_scale;
             }
             if self.gate && !stopping {
                 self.breath += (self.breath_live - self.breath) * attack;
             } else {
                 self.breath -= self.breath * if stopping {0.004} else {release};
             }
-            self.accent -= self.accent * accent_decay;
+            let rising = self.accent_rise * accent_rise;
+            self.accent_rise -= rising;
+            self.accent += rising - self.accent * accent_decay;
             let white = self.noise();
             self.noise_lp += noise_cut * (white - self.noise_lp);
             let turbulent = 1.0 + noise_amount * turbulence * 1.4 * self.noise_lp;
