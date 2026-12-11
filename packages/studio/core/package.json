@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core",
-  "version": "0.5.4",
+  "version": "0.5.5",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -47,7 +47,7 @@
     "@opendaw/lib-std": "^0.0.92",
     "@opendaw/lib-xml": "^0.0.78",
     "@opendaw/nam-wasm": "^1.2.0",
-    "@opendaw/studio-adapters": "^0.7.1",
+    "@opendaw/studio-adapters": "^0.7.2",
     "@opendaw/studio-boxes": "^0.0.129",
     "@opendaw/studio-enums": "^0.2.1",
     "dropbox": "^10.34.0",
@@ -66,8 +66,8 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-core-processors": "^0.0.159",
-    "@opendaw/studio-core-workers": "^0.0.148",
+    "@opendaw/studio-core-processors": "^0.0.160",
+    "@opendaw/studio-core-workers": "^0.0.149",
     "@opendaw/studio-forge-boxes": "^0.3.4",
     "@opendaw/typescript-config": "^0.0.32"
   },

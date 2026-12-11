@@ -1,7 +1,7 @@
 {
   "name": "@opendaw/plugin-frame",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "exports": {
@@ -23,8 +23,8 @@
     "@opendaw/lib-fusion": "^0.0.119",
     "@opendaw/lib-jsx": "^0.0.101",
     "@opendaw/lib-std": "^0.0.92",
-    "@opendaw/plugin-ui": "^0.0.4",
-    "@opendaw/studio-adapters": "^0.7.1",
+    "@opendaw/plugin-ui": "^0.0.5",
+    "@opendaw/studio-adapters": "^0.7.2",
     "@opendaw/studio-enums": "^0.2.1"
   },
   "devDependencies": {

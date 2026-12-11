@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/plugin-ui",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "publishConfig": {
@@ -27,7 +27,7 @@
     "@opendaw/lib-jsx": "^0.0.101",
     "@opendaw/lib-runtime": "^0.0.93",
     "@opendaw/lib-std": "^0.0.92",
-    "@opendaw/studio-adapters": "^0.7.1",
+    "@opendaw/studio-adapters": "^0.7.2",
     "@opendaw/studio-enums": "^0.2.1"
   },
   "devDependencies": {

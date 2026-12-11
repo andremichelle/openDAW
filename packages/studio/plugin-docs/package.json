@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/plugin-docs",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "type": "module",
   "license": "LGPL-3.0-or-later",
@@ -14,8 +14,8 @@
     "@opendaw/lib-dsp": "^0.0.105",
     "@opendaw/lib-jsx": "^0.0.101",
     "@opendaw/lib-std": "^0.0.92",
-    "@opendaw/plugin-ui": "^0.0.4",
-    "@opendaw/studio-adapters": "^0.7.1",
+    "@opendaw/plugin-ui": "^0.0.5",
+    "@opendaw/studio-adapters": "^0.7.2",
     "@opendaw/studio-enums": "^0.2.1",
     "@opendaw/typescript-config": "^0.0.32",
     "typedoc": "^0.28.20"
