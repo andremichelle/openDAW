@@ -45,21 +45,7 @@ export namespace PublishCommunity {
             .convert(new Blob([WavFile.encodeInts24(mixdownResult.value)]), convertProgress)
         const {apiBase, token} = connection
         log("Uploading...")
-        const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)),
-            byte => byte.toString(16).padStart(2, "0")).join("")
-        const files: ReadonlyArray<[string, ArrayBuffer]> = [["mixdown", flacFile], ["bundle", bundleResult.value]]
-        const total = files.reduce((sum, [, bytes]) => sum + bytes.byteLength, 0)
-        for (const [index, [file, bytes]] of files.entries()) {
-            const before = files.slice(0, index).reduce((sum, [, previous]) => sum + previous.byteLength, 0)
-            for (let offset = 0; offset < bytes.byteLength; offset += UploadChunkSize) {
-                const chunk = bytes.slice(offset, offset + UploadChunkSize)
-                await withRetries(() => expectOk(post(
-                    `${apiBase}/api/publish/chunk?upload=${upload}&file=${file}&offset=${offset}`,
-                    chunk, "application/octet-stream", token, apiBase,
-                    loaded => uploadProgress((before + offset + loaded) / total))))
-                uploadProgress((before + offset + chunk.byteLength) / total)
-            }
-        }
+        const upload = await uploadFiles(connection, [["mixdown", flacFile], ["bundle", bundleResult.value]], uploadProgress)
         log("Creating draft...")
         const {body} = await expectOk(post(`${apiBase}/api/publish/finish`,
             new URLSearchParams({upload}), "application/x-www-form-urlencoded", token, apiBase))
@@ -104,6 +90,38 @@ export namespace PublishCommunity {
     }
 
     export const isUnauthorized = (error: unknown): boolean => error instanceof Unauthorized
+
+    // The community's upload protocol: each file in raw chunks of 4 MiB (retried), under a new upload id. Answers the
+    // id, which a finish request then names (/api/publish/finish for a track, /api/publish/template/finish for a
+    // template).
+    export const uploadFiles = async (connection: CommunityLink.Connection,
+                                      files: ReadonlyArray<[string, ArrayBuffer]>,
+                                      progress: Progress.Handler): Promise<string> => {
+        const {apiBase, token} = connection
+        const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+            byte => byte.toString(16).padStart(2, "0")).join("")
+        const total = files.reduce((sum, [, bytes]) => sum + bytes.byteLength, 0)
+        for (const [index, [file, bytes]] of files.entries()) {
+            const before = files.slice(0, index).reduce((sum, [, previous]) => sum + previous.byteLength, 0)
+            for (let offset = 0; offset < bytes.byteLength; offset += UploadChunkSize) {
+                const chunk = bytes.slice(offset, offset + UploadChunkSize)
+                await withRetries(() => expectOk(post(
+                    `${apiBase}/api/publish/chunk?upload=${upload}&file=${file}&offset=${offset}`,
+                    chunk, "application/octet-stream", token, apiBase,
+                    loaded => progress((before + offset + loaded) / total))))
+                progress((before + offset + chunk.byteLength) / total)
+            }
+        }
+        return upload
+    }
+
+    // finishes an upload at `path`: the community's answer, or its reason as the error's message
+    export const finish = async (connection: CommunityLink.Connection, path: string, upload: string): Promise<unknown> => {
+        const {apiBase, token} = connection
+        const {body} = await expectOk(post(`${apiBase}${path}`,
+            new URLSearchParams({upload}), "application/x-www-form-urlencoded", token, apiBase))
+        return body
+    }
 
     // like Promises.guardedRetry, but a refused token is thrown as it is (guardedRetry wraps every error)
     const withRetries = async (factory: Provider<Promise<Answer>>, count: int = 1): Promise<Answer> => {

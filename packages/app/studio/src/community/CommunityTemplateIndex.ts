@@ -8,7 +8,8 @@ export namespace CommunityTemplateIndex {
         name: z.string(),
         description: z.string(),
         tags: z.array(z.string()),
-        licence: z.literal("cc0"),
+        // the template's licence, its own sounds included (founder, 2026-12-11: the member chooses)
+        licence: z.enum(["cc0", "community"]),
         author: z.object({handle: z.string(), displayName: z.string()}),
         page: z.string(),
         file: z.string(),

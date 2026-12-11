@@ -1,33 +1,47 @@
-import {RuntimeNotification, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
+import {DefaultObservableValue, Option, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
-import {ProjectMeta} from "@opendaw/studio-core"
+import {ProjectBundle, ProjectMeta, ProjectProfile} from "@opendaw/studio-core"
 import {CommunityLink} from "@/community/CommunityLink"
-import {CommunityPresetShare} from "@/community/CommunityPresetShare"
+import {PublishCommunity} from "@/community/PublishCommunity"
 
 // Save to Community (the community's plans/23-project-templates.md, founder 2026-12-11): the Save as Template dialog
-// sends the template to the community alone (nothing saved here) as a draft, its description and tags finished there, under CC0. As a shared
-// preset, it may use only what everyone can load (openDAW's cloud samples and soundfonts, community samples): the
-// studio checks that first, then sends the project and its name with the connection's token (a template has no cover); the community
-// checks it again and answers with the draft.
+// sends the template to the community alone (nothing saved here) as a draft; its description, tags and licence (the
+// openDAW Community Licence or CC0) are chosen there. A template travels as a bundle with its own sounds (founder,
+// 2026-12-11): every sample, soundfont and plugin it uses goes with it, a new id each time and no cover. It goes up as
+// a track's bundle does (chunks), finished as a template; the community checks it and answers with the draft.
 export namespace CommunityTemplateShare {
-    export type Template = { uuid: string, meta: ProjectMeta, project: ArrayBuffer }
-
     const Headline = "Save to Community"
 
-    export const share = async (template: Template, connection: CommunityLink.Connection): Promise<void> => {
-        const {name} = template.meta
-        const progress = RuntimeNotifier.progress({headline: Headline, message: `Checking the samples of '${name}'…`})
-        const result = await Promises.tryCatch(send(template, connection, progress))
+    export const share = async (profile: ProjectProfile, name: string, connection: CommunityLink.Connection): Promise<void> => {
+        // a copy, named as chosen (as TemplateStorage.saveAsTemplate): the project keeps its name in itself, so the open
+        // one stays as it is
+        const meta = ProjectMeta.copy(profile.meta)
+        delete meta.radioToken // never carry a publish token into a template
+        const template = new ProjectProfile(UUID.generate(), profile.project.copy(), meta, Option.None)
+        template.updateMetaData("name", name)
+        const done = new DefaultObservableValue(0.0)
+        const progress = RuntimeNotifier.progress({headline: Headline, message: `Packing '${name}' with its sounds…`,
+            progress: done})
+        const [packing, uploading] = Progress.split(value => done.setValue(value), 2)
+        const result = await Promises.tryCatch((async () => {
+            const bundle = await ProjectBundle.encode(template, packing)
+            progress.message = `Sending '${name}' to the community, which checks it…`
+            const upload = await PublishCommunity.uploadFiles(connection, [["bundle", bundle]], uploading)
+            return PublishCommunity.finish(connection, "/api/publish/template/finish", upload)
+        })())
         progress.terminate()
         if (result.status === "rejected") {
-            return RuntimeNotifier.info({headline: Headline, message: `Sharing failed: ${String(result.error)}`})
+            const message = result.error instanceof Error ? result.error.message : String(result.error)
+            return RuntimeNotifier.info({
+                headline: Headline,
+                message: PublishCommunity.isUnauthorized(result.error)
+                    ? `${message} Connect this studio to the openDAW Community again from your account there.`
+                    : `'${name}' stays unshared. ${message}`
+            })
         }
-        const outcome = result.value
-        if (outcome.kind === "refused") {
-            return RuntimeNotifier.info({headline: Headline, message: `'${name}' stays unshared. ${outcome.message}`})
-        }
-        if (outcome.url === null) {
+        const url = CommunityLink.readString(result.value, "url")
+        const trusted = [connection.apiBase, ...CommunityLink.allowedOrigins(import.meta.env.DEV)]
+        if (url === null || !trusted.some(origin => url.startsWith(`${origin}/`))) {
             return RuntimeNotifier.info({
                 headline: Headline,
                 message: `'${name}' is on the openDAW Community as a draft. Find it under Drafts in your account menu there to publish it.`
@@ -39,43 +53,6 @@ export namespace CommunityTemplateShare {
             approveText: "Open Draft",
             cancelText: "Later"
         })
-        if (approved) {window.open(outcome.url, "_blank")}
-    }
-
-    type Outcome = { kind: "refused", message: string } | { kind: "draft", url: string | null }
-
-    const send = async ({uuid, meta, project}: Template, connection: CommunityLink.Connection,
-                        progress: RuntimeNotification.ProgressUpdater): Promise<Outcome> => {
-        const read = tryCatch(() => CommunityPresetShare.assetsOfGraph(ProjectSkeleton.graphChunk(project) as ArrayBuffer))
-        if (read.status === "failure") {return {kind: "refused", message: `This template could not be read: ${read.error}`}}
-        const refused = CommunityPresetShare.missing(read.value, await CommunityPresetShare.knownAssets())
-        if (refused.length > 0) {return {kind: "refused", message: CommunityPresetShare.refusal(refused, "template")}}
-        progress.message = "Sending it to the community, which checks it…"
-        const {apiBase, token} = connection
-        const body = {
-            meta: {uuid, name: meta.name, description: meta.description, tags: meta.tags},
-            project: CommunityPresetShare.base64Of(project)
-        }
-        const response = await Promises.tryCatch(fetch(`${apiBase}/api/publish/template`, {
-            method: "POST",
-            credentials: "omit",
-            headers: {"Content-Type": "application/json", "Authorization": `Bearer ${token}`},
-            body: JSON.stringify(body)
-        }))
-        if (response.status === "rejected") {return {kind: "refused", message: `Could not reach ${apiBase}. Please try again.`}}
-        const parsed = await Promises.tryCatch(response.value.json())
-        const answer: unknown = parsed.status === "resolved" ? parsed.value : null
-        if (!response.value.ok) {
-            const message = CommunityLink.readString(answer, "error") ?? `HTTP ${response.value.status}`
-            return {
-                kind: "refused",
-                message: response.value.status === 401
-                    ? `${message} Connect this studio to the openDAW Community again from your account there.`
-                    : message
-            }
-        }
-        const url = CommunityLink.readString(answer, "url")
-        const trusted = [apiBase, ...CommunityLink.allowedOrigins(import.meta.env.DEV)]
-        return {kind: "draft", url: url !== null && trusted.some(origin => url.startsWith(`${origin}/`)) ? url : null}
+        if (approved) {window.open(url, "_blank")}
     }
 }

@@ -132,11 +132,7 @@ export class ProjectProfileService {
             if (status === "rejected") {return}
             // Save to Community sends it to the community alone, nothing kept here (founder, 2026-12-11)
             if (choice.share && connection !== null) {
-                const meta = ProjectMeta.copy(profile.meta)
-                delete meta.radioToken // never carry a publish token into a template
-                meta.name = choice.name
-                await CommunityTemplateShare.share({uuid: UUID.toString(UUID.generate()), meta,
-                    project: profile.project.toArrayBuffer() as ArrayBuffer}, connection)
+                await CommunityTemplateShare.share(profile, choice.name, connection)
                 return
             }
             const {status: saveStatus, error} =
@@ -167,15 +163,16 @@ export class ProjectProfileService {
         this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
     }
 
-    // A template from the openDAW Community (its plans/23-project-templates.md): opened as a local one is, new
-    // identities for its boxes, its samples from openDAW's cloud and the community
+    // A template from the openDAW Community (its plans/23-project-templates.md): a bundle with its own sounds (founder,
+    // 2026-12-11), which go into this studio's libraries; opened as a local template is, new identities for its boxes
+    // and a new project id, saved as a new project
     async openCommunityTemplate(entry: CommunityTemplateIndex.Entry, connection: CommunityLink.Connection) {
         if (!await this.approveLosingChanges()) {return}
         const api = CommunityTemplateAPI.get()
         const {status, value: project, error} = await Promises.tryCatch(
             api.load(entry, connection)
-                .then(buffer => Project.loadAnyVersion(this.#env, buffer))
-                .then(template => template.copyWithNewIdentities()))
+                .then(buffer => ProjectBundle.decode(this.#env, buffer))
+                .then(template => template.project.copyWithNewIdentities()))
         if (status === "rejected") {
             await reportOpenFailure("Could not open template", error)
             return

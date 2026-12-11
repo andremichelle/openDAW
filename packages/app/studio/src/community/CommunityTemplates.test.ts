@@ -31,36 +31,18 @@ const entry = (overrides: Record<string, unknown> = {}) => ({
 })
 
 describe("CommunityTemplateIndex", () => {
-    it("reads the community's index, every template CC0", () => {
-        const [read] = CommunityTemplateIndex.parse({version: 1, templates: [entry()]})
+    it("reads the community's index, each template under CC0 or the openDAW Community Licence", () => {
+        const [read, community] = CommunityTemplateIndex.parse({version: 1, templates: [entry(), entry({licence: "community"})]})
         expect(read.name).toBe("Lo-fi Starter")
         expect(read.author.displayName).toBe("Ana")
         expect(read.licence).toBe("cc0")
+        expect(community.licence).toBe("community")
     })
     it("skips an entry it does not understand, never the whole index", () => {
-        const templates = CommunityTemplateIndex.parse({version: 1, templates: [entry({licence: "community"}), entry({name: "Kept"})]})
+        const templates = CommunityTemplateIndex.parse({version: 1, templates: [entry({licence: "cc-by"}), entry({name: "Kept"})]})
         expect(templates.map(({name}) => name)).toEqual(["Kept"])
     })
     it("refuses an index of another version", () => {
         expect(() => CommunityTemplateIndex.parse({version: 2, templates: []})).toThrow()
-    })
-})
-
-describe("CommunityTemplateShare's check", () => {
-    const kick = "0b4c3d4e-5f60-4172-8394-a5b6c7d8e9f0"
-    const font = "2b4c3d4e-5f60-4172-8394-a5b6c7d8e9f0"
-
-    it("reads the samples and soundfonts of a project file, and names an own sample for a template", async () => {
-        const {CommunityPresetShare} = await import("./CommunityPresetShare")
-        const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.beginTransaction()
-        AudioFileBox.create(graph, UUID.parse(kick), box => box.fileName.setValue("Kick 01"))
-        SoundfontFileBox.create(graph, UUID.parse(font), box => box.fileName.setValue("Piano"))
-        const project = ProjectSkeleton.encode(graph) as ArrayBuffer
-        const assets = CommunityPresetShare.assetsOfGraph(ProjectSkeleton.graphChunk(project) as ArrayBuffer)
-        expect(assets.map(({kind, name}) => `${kind}:${name}`).sort()).toEqual(["sample:Kick 01", "soundfont:Piano"])
-        const missing = CommunityPresetShare.missing(assets, {samples: new Set(), soundfonts: new Set([font])})
-        expect(CommunityPresetShare.refusal(missing, "template"))
-            .toBe("Kick 01 is a sample of your own. Upload it as a community sample, then share the template again.")
     })
 })
