@@ -4,9 +4,54 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
+import type {Atem, Cubed, Guitar, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
+
+export class AtemImpl extends PluginInstrumentImpl implements Atem {
+    declare readonly key: "Atem"
+    declare mouthpiece: int
+    declare breath: unitValue
+    declare noise: unitValue
+    declare stiffness: unitValue
+    declare overblow: unitValue
+    declare velocity: unitValue
+    declare attack: float
+    declare release: float
+    declare bore: int
+    declare position: unitValue
+    declare harmonic: int
+    declare holes: unitValue
+    declare bell: unitValue
+    declare loss: unitValue
+    declare vibrato: unitValue
+    declare rate: float
+    declare delay: float
+    declare detune: unitValue
+    declare voicing: int
+    declare glide: unitValue
+    declare width: unitValue
+    declare volume: float
+    declare growl: unitValue
+    declare flutter: unitValue
+    declare articulation: int
+    declare scoop: unitValue
+    declare fall: unitValue
+    declare curve: unitValue
+    declare clicks: unitValue
+    declare mute: int
+    declare wah: unitValue
+    declare bugle: int
+    declare formant: unitValue
+    declare drone: unitValue
+    declare droneNote: int
+    declare droneInterval: int
+    declare tuning: int
+    declare root: int
+    declare shade: unitValue
+    declare diameter: unitValue
+    declare vibratoType: unitValue
+}
 
 export interface CubedImpl extends Cubed {}
 
@@ -289,12 +334,13 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
+export type AnyPluginInstrumentImpl = AtemImpl | CubedImpl | GuitarImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
     export const create = (context: Context, box: InstrumentDeviceSchemaBox): Option<AnyPluginInstrumentImpl> => {
         switch (box.name) {
+            case "AtemDeviceBox": return Option.wrap(new AtemImpl(context, box, "Atem"))
             case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
             case "GuitarDeviceBox": return Option.wrap(new GuitarImpl(context, box, "Guitar"))
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))

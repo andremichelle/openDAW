@@ -203,6 +203,8 @@ const buildBoxes = () => {
     const korpus = PluginDevices.createInstrument(boxGraph, "KorpusDeviceBox", UUID.generate(), box => box.host.refer(korpusUnit.input))
     const guitarUnit = createUnit(12)
     const guitar = PluginDevices.createInstrument(boxGraph, "GuitarDeviceBox", UUID.generate(), box => box.host.refer(guitarUnit.input))
+    const atemUnit = createUnit(13)
+    const atem = PluginDevices.createInstrument(boxGraph, "AtemDeviceBox", UUID.generate(), box => box.host.refer(atemUnit.input))
     const soundfontUnit = createUnit(8)
     const soundfont = PluginDevices.createInstrument(boxGraph, "SoundfontDeviceBox", UUID.generate(), box => box.host.refer(soundfontUnit.input))
     const lfoModulator = LfoModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(0)})
@@ -210,7 +212,7 @@ const buildBoxes = () => {
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})
     const randomModulator = RandomModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(3)})
     boxGraph.endTransaction()
-    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
+    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, korpus, guitar, atem, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
         stereoTool, tidal, vocoder, waveshaper, autotune, arpeggio, pitch, noteFilter, scaleMatrix, chordKeys, euclid, velocity, vaporisateur, neon, tubular, surgeon, openDrumKick, openDrumSnare, openDrumClap, openDrumTom, openDrumRim, openDrumHat, openDrumShaker, openDrumCymbal, openDrumBell, openDrumPerc, nano, sampler, playfieldSample,
         lfoModulator, stepsModulator, macroModulator, randomModulator}
 }
@@ -581,7 +583,8 @@ describe("every parameter accepts every wire the engine sends", () => {
 const EXTRA_CASES: ReadonlyArray<{name: string, file: string, uuid: UUID.Bytes}> = [
     {name: "cubed", file: "device_cubed.wasm", uuid: boxes.cubed.address.uuid},
     {name: "korpus", file: "device_korpus.wasm", uuid: boxes.korpus.address.uuid},
-    {name: "guitar", file: "device_guitar.wasm", uuid: boxes.guitar.address.uuid}
+    {name: "guitar", file: "device_guitar.wasm", uuid: boxes.guitar.address.uuid},
+    {name: "atem", file: "device_atem.wasm", uuid: boxes.atem.address.uuid}
 ]
 
 const PARAMETERLESS = [

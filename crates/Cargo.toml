@@ -106,6 +106,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-guitar]
 opt-level = 3
+[profile.release.package.device-atem]
+opt-level = 3
 [profile.release.package.device-opendrum-kick]
 opt-level = 3
 [profile.release.package.device-opendrum-perc]

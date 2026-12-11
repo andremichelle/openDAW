@@ -62,6 +62,30 @@ describe("Plugin script API", () => {
         expect(korpus.tuneA).toBe(24)
     })
 
+    it("creates Atem, a plugin instrument, by its key and sets its parameters", () => {
+        const {project} = createFixture()
+        const unit = project.addInstrumentUnit("Atem", {label: "Sax"})
+        const atem = unit.instrument
+        if (atem.key !== "Atem") {throw new Error("expected an Atem")}
+        expect([atem.mouthpiece, atem.breath, atem.voicing, atem.droneNote]).toEqual([1, expect.closeTo(0.7, 6), 1, 38])
+        atem.bore = 1
+        atem.stiffness = 0.35
+        atem.rate = 4.5
+        expect(atem.bore).toBe(1)
+        expect(atem.stiffness).toBeCloseTo(0.35, 6)
+        expect(atem.rate).toBeCloseTo(4.5, 6)
+        expect(unit.addValueTrack(atem, "breath")).toBeDefined()
+        const ney = project.addInstrumentUnit("Atem", {
+            label: "Ney", instrument: {mouthpiece: 6, tuning: 6, root: 2, shade: 0.3, drone: 0.4, droneNote: 38, diameter: 0.2}
+        }).instrument
+        if (ney.key !== "Atem") {throw new Error("expected an Atem")}
+        expect([ney.mouthpiece, ney.tuning, ney.root, ney.droneInterval, ney.articulation]).toEqual([6, 6, 2, 1, 1])
+        expect(ney.shade).toBeCloseTo(0.3, 6)
+        expect(ney.diameter).toBeCloseTo(0.2, 6)
+        ney.mouthpiece = 9
+        expect(ney.mouthpiece).toBe(7)
+    })
+
     it("declares every scriptable field type, skips the common, structural and deprecated fields and other kinds", () => {
         const field = (name: string, type: string, extra: object = {}) => ({type, name, ...extra})
         const generated = renderPluginApi([{

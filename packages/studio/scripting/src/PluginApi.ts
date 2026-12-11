@@ -66,6 +66,97 @@ export interface ArpeggioEffect extends MIDIEffect {
 }
 
 /**
+ * A blown physical model: flutes, reeds, double reeds, free reeds, vessels and brass on a waveguide bore
+ * @group Instruments
+ */
+export interface Atem extends Instrument {
+    /** Always "Atem" */
+    readonly key: "Atem"
+    /** 0 = Jet (flute), 1 = Reed (clarinet, saxophone), 2 = Lips (brass), 3 = Double Reed (oboe, duduk), 4 = Free Reed (harmonica), 5 = Vessel (ocarina), 6 = End-Blown (ney, shakuhachi), 7 = Didgeridoo (default 1) */
+    mouthpiece: int
+    /** Blowing pressure, live while a note sounds (0.0 to 1.0, default 0.7) */
+    breath: unitValue
+    /** Breath noise (0.0 to 1.0, default 0.82) */
+    noise: unitValue
+    /** Jet length, reed stiffness or lip tension, depending on the mouthpiece (0.0 to 1.0, default 0.52) */
+    stiffness: unitValue
+    /** Pushes to a higher register: lips step up partials, a reed opens its vent above 0.5 (0.0 to 1.0, default 0.3) */
+    overblow: unitValue
+    /** How much key velocity changes breath and accent (0.0 to 1.0, default 0.81) */
+    velocity: unitValue
+    /** Breath attack in seconds (0.002 to 2.0, default 0.015) */
+    attack: float
+    /** Breath release in seconds (0.005 to 3.0, default 0.028) */
+    release: float
+    /** 0 = Cylindrical, 1 = Conical, 2 = Stopped (jets only: a closed pipe, a pan pipe), 3 = Hybrid (a cylinder opening into a cone, like a trumpet), 4 = Flared (widening all along, like a flugelhorn). Jets choose Open (0) or Stopped (2) (default 0) */
+    bore: int
+    /** Taper of a conical bore (0.0 to 1.0, default 0.27) */
+    position: unitValue
+    /** The partial of a lip-blown tube that sounds at the played pitch (1 to 8, default 2) */
+    harmonic: int
+    /** Open tone holes, brighter when open (0.0 to 1.0, default 0.67) */
+    holes: unitValue
+    /** Bell size, brighter and brassier when large (0.0 to 1.0, default 0.3) */
+    bell: unitValue
+    /** Energy the bore loses, duller when high (0.0 to 1.0, default 0.44) */
+    loss: unitValue
+    /** Vibrato depth (0.0 to 1.0, default 1.0) */
+    vibrato: unitValue
+    /** Vibrato rate in Hz (1.0 to 12.0, default 3.8) */
+    rate: float
+    /** Seconds a note is held before the vibrato fades in (0.0 to 2.0, default 0.24) */
+    delay: float
+    /** Per note detune and slow drift, up to about 18 cents (0.0 to 1.0, default 0.28) */
+    detune: unitValue
+    /** 0 = Mono with legato glide, 1 = Poly (default 1) */
+    voicing: int
+    /** Legato glide time in Mono (0.0 to 1.0, default 0.28) */
+    glide: unitValue
+    /** Stereo width of the air and the poly notes (0.0 to 1.0, default 0.61) */
+    width: unitValue
+    /** Volume in dB (default -6) */
+    volume: float
+    /** A sung subharmonic and roughness in the breath (0.0 to 1.0, default 0) */
+    growl: unitValue
+    /** Flutter tongue, a fast rolled R (0.0 to 1.0, default 0) */
+    flutter: unitValue
+    /** 0 = Soft, 1 = Normal, 2 = Hard, 3 = Double, 4 = Triple tonguing (default 1) */
+    articulation: int
+    /** Each note starts up to two semitones below and slides up (0.0 to 1.0, default 0) */
+    scoop: unitValue
+    /** The pitch falls up to an octave after a note is released (0.0 to 1.0, default 0) */
+    fall: unitValue
+    /** Velocity curve, soft below 0.5, hard above (0.0 to 1.0, default 0.5) */
+    curve: unitValue
+    /** Key clicks and pad thumps at each note start (0.0 to 1.0, default 0) */
+    clicks: unitValue
+    /** Brass mute: 0 = Open, 1 = Straight, 2 = Cup, 3 = Harmon, 4 = Wah (default 0) */
+    mute: int
+    /** Wah position of the Harmon and Wah mutes (0.0 to 1.0, default 0.5) */
+    wah: unitValue
+    /** 1 = a valveless bugle: lips snap to the natural harmonics of the root (default 0) */
+    bugle: int
+    /** Didgeridoo mouth formant (0.0 to 1.0, default 0.5) */
+    formant: unitValue
+    /** Level of the drone pipes that sound while notes are held (0.0 to 1.0, default 0) */
+    drone: unitValue
+    /** MIDI note of the drone (24 to 72, default 38) */
+    droneNote: int
+    /** Drone pipes: 0 = Unison, 1 = Root and fifth, 2 = Root and octave below (default 1) */
+    droneInterval: int
+    /** 0 = Equal, 1 = Just, 2 = Pythagorean, 3 = Shruti, 4 = Maqam Rast, 5 = Maqam Bayati, 6 = Turkish AEU (default 0) */
+    tuning: int
+    /** Root of the tuning and of the bugle, 0 = C to 11 = B (default 0) */
+    root: int
+    /** Half-covering the end or holes, bends down up to a quarter tone and darkens (0.0 to 1.0, default 0) */
+    shade: unitValue
+    /** Bore diameter: narrow is bright and reedy, wide is round and dark (0.0 to 1.0, default 0.5) */
+    diameter: unitValue
+    /** Where the vibrato comes from: 0 = the jaw (pitch only), 0.5 = the mouthpiece's natural mix, 1 = the diaphragm (breath only) (0.0 to 1.0, default 0.5) */
+    vibratoType: unitValue
+}
+
+/**
  * Shifts the signal towards the nearest note of a key and scale
  * @group Audio Effects
  */
@@ -2220,6 +2311,8 @@ export interface PluginMIDIEffects {
  * @group Instruments
  */
 export interface PluginInstruments {
+    /** {@link Atem} */
+    "Atem": Atem
     /** {@link Cubed} */
     "Cubed": Cubed
     /** {@link Guitar} */
