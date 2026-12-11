@@ -1,5 +1,7 @@
 # Undo History: Steps, Tail and Gestures
 
+**Status (2026-12-11):** not started. `BoxEditing` (`packages/lib/box/src/editing.ts`) still has `mark()`, `revertPending()` and `modify(fn, mark)`, no `amend` and no `begin`. The call sites listed below still use them (for example `RecordingSession.ts`, `DevicesClipboardHandler.ts`).
+
 ## Problem
 
 UI state such as the edited audio unit, the edited region or the selection is recorded with `modify(..., false)`.

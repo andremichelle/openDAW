@@ -1,4 +1,4 @@
-// A plugin's own boxes in a collection field (plans/opendaw-plugin-euclid.md, step 5): appended after the others,
+// A plugin's own boxes in a collection field (plans/done/opendaw-plugin-euclid.md, step 5): appended after the others,
 // moved and removed with the collection renumbered, and a pointer's target by uuid for clipboard data.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"

@@ -1,5 +1,7 @@
 # Memory System — the actual fix
 
+**Status (2026-12-11):** partly done. Fix 1 shipped (`84f763642`). Fix 2 (working-set eviction) and Fix 3 (PCM once per tab) are not started, both wait for measured need.
+
 Companion to `memory-ceiling.md`. Everything here is evaluated against the tools we have today
 (current Chrome/Firefox/Safari, current Rust toolchain, current codebase).
 

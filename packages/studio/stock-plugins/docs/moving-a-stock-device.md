@@ -1,7 +1,7 @@
 # Moving a stock device to a plugin
 
 The recipe for turning a stock device into a stock plugin, written from Fold (`crates/stock-devices/device-fold`,
-plans/opendaw-plugin-fold.md). One device per pull request. Old projects, presets, Live Room peers on the previous
+plans/done/opendaw-plugin-fold.md). One device per pull request. Old projects, presets, Live Room peers on the previous
 build and renders must stay identical: every check at the end proves one of these.
 
 ## The finished folder

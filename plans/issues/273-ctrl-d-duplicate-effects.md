@@ -1,5 +1,7 @@
 # Ctrl+D for audio effects (#273)
 
+**Status (2026-12-11):** done, issue closed (9e3994bf7). Ctrl+D in the device panel duplicates the selected effects (`DevicePanel.tsx`, `DevicesClipboardHandler.ts`). The global `copy-device` shortcut now duplicates the selected tracks.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — the shortcut is already bound and a full device copy/paste implementation exists; the fix is redirecting the handler to duplicate the *selected devices*, not the whole audio unit.
 **Type:** feature
 **Scope:** small
@@ -8,6 +10,7 @@
 Add Ctrl+D to duplicate the selected effect(s) within a device chain, in place, next to the original(s).
 
 ## Current behaviour / relevant code
+Fixed in 9e3994bf7. The text below describes the code before that commit.
 Ctrl+D is already a registered global shortcut, but it does something different from what this issue asks for. `packages/app/studio/src/ui/shortcuts/GlobalShortcuts.ts:93-96`:
 ```typescript
 "copy-device": {

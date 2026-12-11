@@ -1,6 +1,8 @@
 # openDAW plugins: build integration, review, third-party plugins
 
-Follows `plans/opendaw-plugins-home.md` and `plans/sdk-upgrade-plugins.md`. The finish line: a third-party openDAW
+**Status (2026-12-11):** done through section 7, merged into next-release (ed2ec4afc), DEV deployed, SDK published. Section 8: items 2 to 5 shipped, the SDK release (item 1) is out (SDK 0.1.4). Left: the check of item 6 (a plugin built only from the site and the skill) has no record.
+
+Follows `plans/opendaw-plugins-home.md` and `plans/done/sdk-upgrade-plugins.md`. The finish line: a third-party openDAW
 plugin, built outside this repository, runs in the studio and in an SDK consumer, after one large review of the
 whole plugin system.
 
@@ -22,7 +24,7 @@ whole plugin system.
    3. a Next.js config wrapper `withOpenDAW(nextConfig)` for its webpack and its Turbopack builds
    4. a command `npx opendaw-plugins copy <folder>` for every other tool, used as a `prebuild` script
 3. The wrappers pass the served url to the app, so `PluginPackages.serve(url)` and the copied folder cannot disagree.
-4. The SDK README and `plans/sdk-upgrade-plugins.md` describe the wrapper instead of the manual copy.
+4. The SDK README and `plans/done/sdk-upgrade-plugins.md` describe the wrapper instead of the manual copy.
 
 ### Result (2026-12-05)
 
@@ -206,11 +208,11 @@ explicit user action with a warning that it runs with full access, and every imp
 Goal: anybody can build an openDAW plugin from one entry site, by reading it or by prompting an AI agent with its
 skill, as the WebCLAP site does for WebCLAPs.
 
-1. Prerequisite, André: an SDK release. npm has `@opendaw/studio-adapters` 0.5.1, the plugin editor API is in 0.6.0.
+1. ~~Prerequisite, André: an SDK release. npm has `@opendaw/studio-adapters` 0.5.1, the plugin editor API is in 0.6.0.
    `@opendaw/plugin-ui` and `@opendaw/plugin-kit` (both 0.0.1) were never published, the kit's template and the
    README's `npx -p @opendaw/plugin-kit` need them. The other dependencies (`lib-std`, `lib-jsx`, `lib-dom`,
    `lib-dsp`, `studio-enums`) are on npm in the versions the kit asks for. The docs and the skill are written for
-   the npm install and work once the release is out.
+   the npm install and work once the release is out.~~ Released 2026-12-09 (studio-sdk 0.1.x, plugin-ui and plugin-kit published).
 2. ~~Update the existing docs:
    1. `packages/studio/stock-plugins/docs/guide.md`: drop the "not available yet" notes (installing in the studio,
       sandboxed editors, building outside the repository), describe the sandbox of a plugin from a file.

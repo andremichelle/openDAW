@@ -6,7 +6,7 @@ import type {Colors} from "@opendaw/studio-enums"
 
 export type FrameTasks = ReadonlyArray<UpdateTask<Record<string, unknown>>>
 
-// The messages between the studio and a plugin editor in a sandboxed frame (plans/opendaw-plugin-ui.md, section 9.1)
+// The messages between the studio and a plugin editor in a sandboxed frame (plans/done/opendaw-plugin-ui.md, section 9.1)
 export namespace FrameProtocol {
     // a parameter by the field keys of its address joined by dots, the same in the studio and in the frame
     export type Controlled = { readonly key: string, readonly value: unitValue }

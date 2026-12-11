@@ -51,7 +51,7 @@ const PROBES: ReadonlyArray<Probe> = [
     {name: "dcw-level", hold: 8, contourTol: 1.5, harmTol: 3.0, tailTol: -50},
     {name: "dcw-sweep-saw", hold: 12, contourTol: 1.0, harmTol: 3.0, tailTol: -50},
     // square/pulse/double-sine: period-2 rework 2026-07-31 — band-level matches (preset battery ≤5.8dB),
-    // per-harmonic parity awaits the exact hardware alternation structure (plans/neon.md); skipped, not red.
+    // per-harmonic parity awaits the exact hardware alternation structure (plans/done/neon.md); skipped, not red.
     {name: "dcw-sweep-square", hold: 12, contourTol: 1.0, harmTol: 3.0, tailTol: -50},
     {name: "dcw-sweep-pulse", hold: 12, contourTol: 1.8, harmTol: 3.0, tailTol: -50},
     {name: "dcw-sweep-double-sine", hold: 12, contourTol: 1.0, harmTol: 3.0, tailTol: -50},

@@ -1,5 +1,7 @@
 # Analyser Device (#203)
 
+**Status (2026-12-11):** partly done, issue closed. The analysis shipped as the `Analysis` panel on the Mixer screen (VU, Spectrum, Spectrogram, Level with LUFS, Goniometer, Scope in `packages/app/studio/src/ui/analysis/`, see `plans/analyser-plugin.md`). The `AnalyserDeviceBox` insert device is not built, nor a pitch detector.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — the pass-through device shell, FFT, windowing, and live-broadcast plumbing all already exist; oscilloscope/spectrum are near-trivial reuse, spectrogram/phase-scope/pitch-detector/loudness are new code each.
 **Type:** feature
 **Scope:** large
@@ -8,6 +10,7 @@
 One device combining: oscilloscope, spectrum analyzer, spectrogram, stereo phase scope, pitch detector, loudness measurement.
 
 ## Current behaviour / relevant code
+The text below describes the code before the Analysis panel. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Revamp is a plugin too.
 - `AudioAnalyser`: `packages/lib/dsp/src/AudioAnalyser.ts` — wraps `FFT` (`packages/lib/dsp/src/fft.ts`, arbitrary power-of-2 size) + Blackman `Window` (`packages/lib/dsp/src/window.ts`). `process(left, right, fromIndex, toIndex)` sums L+R into a ring buffer, runs FFT once full, computes magnitude bins with peak-hold/decay. Exposes `bins()` (spectrum) and `waveform()` (raw time-domain — usable directly for an oscilloscope). Already consumed by `RevampDeviceProcessor.ts`, `VocoderDeviceProcessor.ts`, `NeuralAmpDeviceProcessor.ts`. Rust port: `crates/dsp/src/analyser.rs` (fixed `NUM_BINS=512`), used by `device-revamp`, `device-vocoder`, `device-neural-amp`.
 - Spectrum rendering precedent: `RevampDeviceEditor.tsx` subscribes via `project.liveStreamReceiver.subscribeFloats(adapter.spectrum, values => plotSpectrum(...))`, where `adapter.spectrum` is `box.address.append(0xFFF)` (`RevampDeviceBoxAdapter.ts:38`) and `plotSpectrum` (`Revamp/Renderer.ts:8-40`) builds a log/linear-scaled `Path2D`. This is the exact recipe to reuse for the new device's spectrum view.
 - Generic pass-through processor template: `packages/studio/core-processors/src/devices/audio-effects/NopDeviceProcessor.ts` (copies input→output unchanged while running a `PeakBroadcaster`) — the closest existing "observe, don't alter" device; swap/extend its broadcast payload for `AudioAnalyser` + new measurements.

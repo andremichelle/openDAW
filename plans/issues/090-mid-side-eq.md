@@ -1,5 +1,7 @@
 # Mid-Side EQ (#90)
 
+**Status (2026-12-11):** obsolete, issue closed. Replaced by the Mid/Side Split composite (472a025cb, `plans/done/mid-side-composite.md`): mid and side run through their own effect chains, so a Revamp in each chain is the mid/side EQ. The dedicated `MidSideEq` device was never built.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — mirrors Revamp's DSP twice (mid chain + side chain), the missing piece is M/S encode/decode and a switchable-focus editor UI.
 **Type:** feature
 **Scope:** large
@@ -8,6 +10,7 @@
 A stereo EQ that encodes L/R into mid/side, lets the user edit mid and side bands independently (Revamp-style bands per side), and exposes three view/edit-focus buttons: "m" (edit mid, show mid waveform), "s" (edit side, show side waveform), "both" (mixed view). Optional prelisten (solo mid or solo side to the output for auditioning). Used for stereo-only problems, e.g. muddy low end concentrated in the side signal.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Revamp is a plugin (`crates/stock-devices/device-revamp`).
 - Revamp EQ is the template: schema `packages/studio/forge-boxes/src/schema/devices/audio-effects/RevampDeviceBox.ts:10-75` (7 bands: high-pass/low-shelf/low-bell/mid-bell/high-bell/high-shelf/low-pass, each a `Pass`/`Shelf`/`Bell` sub-schema), adapter `packages/studio/adapters/src/devices/audio-effects/RevampDeviceBoxAdapter.ts:55-143`, processor `packages/studio/core-processors/src/devices/audio-effects/RevampDeviceProcessor.ts` (7 `BiquadCoeff`, high/low-pass via `BiquadStack(4)` for order, bells/shelves via `BiquadMono`, `processAudio` runs L and R independently through the same coefficients — no stereo coupling today), editor `packages/app/studio/src/ui/devices/audio-effects/RevampDeviceEditor.tsx` with curve/spectrum canvas in `Revamp/Renderer.ts`, `Revamp/Display.tsx`, `Revamp/constants.ts`.
 - No mid/side encode/decode utility exists anywhere (`grep -r "Mid\|Side\|MidSide"` in `packages/lib/dsp` and `core-processors` is empty). The closest related code is `packages/lib/dsp/src/stereo.ts` (`StereoMatrix`), which computes `midGain`/`sideGain`-style blending internally for its width parameter but exposes no public M/S codec.
 - Boolean exclusive-mode buttons have a precedent: `StereoToolDeviceBox` `invert-l`/`invert-r`/`swap` fields (`packages/studio/forge-boxes/src/schema/devices/audio-effects/StereoToolDeviceBox.ts:20-22`) rendered as `Checkbox` in `StereoToolDeviceEditor.tsx:79-105`. An exclusive int-enum selector precedent is `FoldDeviceEditor.tsx:40-42` using `RadioGroup` bound to a raw int32 box field, and `StereoToolDeviceBox`'s `panning-mixing` field (int32 with `values` constraint).
@@ -18,7 +21,7 @@ A stereo EQ that encodes L/R into mid/side, lets the user edit mid and side band
 3. Adapter `MidSideEqDeviceBoxAdapter.ts`: wrap both band groups the same way `RevampDeviceBoxAdapter` does, producing `midBands`/`sideBands` parameter sets.
 4. Processor `MidSideEqDeviceProcessor.ts`: per block, encode L/R → mid/side, run the mid signal through the "mid" Revamp-style filter chain and the side signal through the "side" chain (reuse `BiquadCoeff`/`BiquadMono`/`BiquadStack` exactly as `RevampDeviceProcessor` does, just against `mid`/`side` buffers instead of `L`/`R`), then decode back to L/R. If prelisten is implemented, bypass the decode step and output the solo'd mid or side signal directly (mono-summed to both channels) when a prelisten flag is active.
 5. Editor `MidSideEqDeviceEditor.tsx`: reuse `Revamp/Renderer.ts`'s curve-drawing code parameterized by which band set is active; add the m/s/both focus buttons (checkbox-style, mutually exclusive — mirror `StereoToolDeviceEditor.tsx`'s button row) that switch which band set's curve/waveform is drawn and editable; "both" overlays both curves faded. If prelisten is included, add solo buttons next to m/s using the same `Checkbox` pattern, wired so enabling one disables the other (radio-like behavior, not full `RadioGroup` since prelisten is momentary/toggleable).
-6. Register in `EffectFactories.ts`, `DeviceProcessorFactory.ts`, `BoxAdapters.ts`, `DeviceEditorFactory.tsx`, `DeviceManualUrls.ts` (new entry `MidSideEq`), following the exact same registration list as documented in `plans/waveshaper-device.md`.
+6. Register in `EffectFactories.ts`, `DeviceProcessorFactory.ts`, `BoxAdapters.ts`, `DeviceEditorFactory.tsx`, `DeviceManualUrls.ts` (new entry `MidSideEq`), following the exact same registration list as documented in `plans/done/waveshaper-device.md`.
 7. WASM mirror: new crate `crates/stock-devices/device-mid-side-eq`, cloning `device-revamp`'s biquad chain logic twice with the M/S codec, registered in the engine's device-factory table alongside `device-revamp`.
 
 ## Risks / open questions

@@ -1,5 +1,7 @@
 # Automation clip deletion bug (#292)
 
+**Status (2026-12-11):** done, issue closed (f7df7d0b4).
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — the obvious code path already looks correct; the actual trigger needs a live repro.
 **Type:** bug, ux
 **Scope:** small (once root cause confirmed)
@@ -8,6 +10,7 @@
 Right-clicking an automation (value) clip to delete it sometimes shows the wrong context menu / wrong selection; a second click is needed to get "correct context."
 
 ## Current behaviour / relevant code
+Fixed in f7df7d0b4. The text below describes the code before that commit.
 Clip right-click menu: `packages/app/studio/src/ui/timeline/tracks/audio-unit/clips/ClipContextMenu.ts:19-31`:
 
 ```ts

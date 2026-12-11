@@ -1,5 +1,7 @@
 # Playfield automating mute does not work (#269)
 
+**Status (2026-12-11):** partly done, issue closed. Items 1 and 2 (engine): the pad mute, solo and exclude follow their automation in the composite engine (`crates/engine/src/composite.rs`, ad913af7f). Item 3 is not built: the compact slot checkboxes in `BusySlot.tsx` have no automation menu, only the expanded `SlotEditor.tsx` has an `AutomationControl`.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — TS root cause fully confirmed; WASM parity needs the same fix plus verification; UI gap is small.
 **Type:** bug
 **Scope:** medium (cross-engine)
@@ -10,6 +12,7 @@ Two issues:
 2. To create that automation at all, you must open the expanded per-sample editor — the mute button that's directly right-clickable in the compact grid ("slot") view doesn't offer automation.
 
 ## Current behaviour / relevant code
+The text below describes the code before the pads became composite cells. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 
 ### 1. Automation has no effect (TS engine)
 `mute` **is** exposed as a proper automatable parameter at the adapter level:

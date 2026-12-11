@@ -1,12 +1,14 @@
 # Spotlight
 
+**Status (2026-12-11):** partly done: iterations 0 and 1 shipped (create, open, goto, plus a `sample` verb and WebCLAP entries, in `packages/app/studio/src/ui/spotlight/`). Left: go to instances, placement after create, project search, remove, move and edit entries.
+
 A command line for the studio, like macOS Spotlight. A global shortcut opens it, typing starts immediately, Enter runs
 the highlighted entry. Long term it creates, finds, edits, moves and removes anything in the project. The first
 iteration only creates devices, presets and script devices.
 
 ## Status
 
-Old, unused code in `packages/app/studio/src/ui/spotlight/`:
+Before iteration 0 there was old, unused code in `packages/app/studio/src/ui/spotlight/`:
 
 - `Spotlight.tsx`: `Spotlight.install(surface, service)` opens a draggable box in `surface.flyout` on Shift+Enter or
   Cmd+F (capture-phase keydown, bypasses the shortcut manager). Nobody calls `install`.
@@ -57,6 +59,7 @@ searches only its own entries, so adding a verb never crowds the results of anot
 | remove | `remove` | `-`    | `-delay`                     | later     |
 | open   | `open`   | `/`    | `/bundle`, `op stems`        | 0 (projects, bundles, imports) |
 | goto   | `goto`   | `@`    | `@mixer`, `goto preferences`  | 0 (places), later instances |
+| sample | `sample` | `~`    | `~kick`, `~loop kick`        | added (searches samples, creates a Tape track) |
 | move   | `move`   | `>`    | `>vapo`                      | later     |
 | edit   | `edit`   | `=`    | `=bpm`                       | later     |
 
@@ -81,7 +84,7 @@ The entries depend on the state of the app, each state is a strategy of provider
   are `open` entries, available with or without a project.
 - **Project loaded**: the create entries, later instances, project search and the other verbs.
 
-## Iteration 0: design
+## ~~Iteration 0: design~~
 
 The full look and feel of iteration 1 without the create logic, so the design can be tuned first.
 
@@ -96,9 +99,9 @@ The full look and feel of iteration 1 without the create logic, so the design ca
 
 Done when André has looked at it in the browser and the design is settled.
 
-## Iteration 1: create
+## ~~Iteration 1: create~~
 
-Implemented 2026-10-22 in `SpotlightCreate.ts`, browser check pending. Script compiler configs moved to
+Implemented 2026-10-22 in `SpotlightCreate.ts` and `SpotlightCreateEntries.ts`. Script compiler configs moved to
 `ui/devices/ScriptCompilers.ts`, shared with the three script device editors.
 
 ### Instruments
@@ -177,7 +180,7 @@ One entry per script for Apparat, Werkstatt and Spielwerk: "Create Apparat with 
 3. **Project search**: "fadein" finds devices, regions, samples, markers and anything else by name and moves the view
    there.
 4. **Remove, move, edit** verbs, with prefixes decided by then.
-5. WebCLAP plugins from the catalogue, soundfonts and samples as create entries.
+5. ~~WebCLAP plugins from the catalogue and samples as create entries.~~ Done (the `sample` verb, WebCLAP entries). Soundfonts are left.
 
 ## Decided
 

@@ -1,5 +1,7 @@
 # Mousewheel zoom-in bug (#73)
 
+**Status (2026-12-11):** done, issue closed (8876b67fd, wheel zoom calibrated per device in `WheelScaling.ts`, `WheelScroll.ts` and `RegionsArea.tsx`).
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — root cause is pinned to two cooperating pieces of code with concrete line numbers; the fix is a bounded, mechanical change (normalize by `deltaMode`, clamp the resulting scale).
 **Type:** bug
 **Scope:** small
@@ -8,6 +10,7 @@
 On Windows (Chrome/Firefox, mousewheel set to scroll 3 lines per notch), (shift+) scroll-up always jumps straight to maximum zoom-in instead of zooming gradually, in every timeline view and in the Editor's time-axis ruler even without Shift.
 
 ## Current behaviour / relevant code
+Fixed in 8876b67fd. The text below describes the code before that commit.
 Zoom-by-wheel is implemented in (at least) three near-identical places, all computing a `scale` from `event.deltaY` without ever reading `event.deltaMode`:
 
 1. `packages/app/studio/src/ui/timeline/WheelScaling.ts:4-13` — used by `TimeAxis.tsx:114` (`WheelScaling.install(canvas, range)`), which has **no Shift guard at all**, matching the report's "Editor on the time-axis div even without shift":

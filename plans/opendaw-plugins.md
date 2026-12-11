@@ -1,6 +1,8 @@
 # openDAW Plugins
 
-Status: DRAFT 2026-12-02, analysis and plan, nothing implemented. Collects every earlier plan that touches the plugin
+**Status (2026-12-11):** partly done. Steps 1 to 4, 6 and 7 shipped: every stock instrument and effect is a plugin, the script devices (Werkstatt, Apparat, Spielwerk), the WebCLAP hosts, Tape, MIDI Output, Playfield and the composites stay host code. Step 5 is done except the px sizing, step 9 has install, OPFS and sandboxed editors, scripts, migrations and imports (plans/opendaw-plugins-open.md). Left: the Live Room placeholder swap (step 9.6), the step 8 boot comparison, the watchdog and the cloud catalogue (step 9.1, the third party model decided 2026-12-05 is desktop style, no isolated DSP).
+
+Collects every earlier plan that touches the plugin
 question and turns them into one interface.
 
 ## 1. Why
@@ -389,14 +391,14 @@ Done 2026-12-03 (branch `plugins`).
 1. ~~The framework: lib-jsx, the house components, the `host` API of section 7, and a generic adapter built from the
    schema's constraints. Published as a package, the studio provides the same instances at runtime.~~
    `PluginEditorContext` (studio-adapters, in the SDK) with the house components, the generic adapters per kind,
-   lib-std, lib-jsx and lib-dom shared through `PluginModules` (plans/opendaw-plugin-fold.md,
-   plans/opendaw-plugin-euclid.md section 2.4).
+   lib-std, lib-jsx and lib-dom shared through `PluginModules` (plans/done/opendaw-plugin-fold.md,
+   plans/done/opendaw-plugin-euclid.md section 2.4).
 2. ~~An editor or adapter module is loaded with `import()` when a device is first shown.~~ `PluginEditors`, Fold,
    Waveshaper and Euclid.
 3. ~~A plugin without its own editor gets the generic editor from its parameters.~~
-4. Left: the parts of section 7 no moved device needed yet are designed with the device that needs them (samples
+4. ~~Left: the parts of section 7 no moved device needed yet are designed with the device that needs them (samples
    and soundfonts, sidechain, drag and drop, dialogs, presets in the editor, `jobs.call`, storage), the survey is
-   plans/opendaw-plugin-euclid.md section 2.6.
+   plans/done/opendaw-plugin-euclid.md section 2.6.~~ Designed with the devices that moved (Sampler, Soundfont, Convolver, Compressor, Cubed, Tubular and others) and in plans/done/opendaw-plugin-ui.md.
 5. Later: the editors size in `px` instead of `em` (their sass and the controls the context hands out). The knobs
    size in `em` today, they are refactored with that change.
 
@@ -408,10 +410,10 @@ Done 2026-12-03 (branch `plugins`).
 3. Done: `host_job_submit` and `host_job_poll`, the manifest's `workers`, the Convolver on its worker, offline renders
    wait for jobs.
 
-### Step 7: move the stock instruments and effects, one per change
+### ~~Step 7: move the stock instruments and effects, one per change~~
 
-Fold goes first and is finished end to end as the reference before the next device moves: plans/opendaw-plugin-fold.md.
-Moved: Fold, Waveshaper, Euclid (plans/opendaw-plugin-euclid.md), Velocity, Pitch, Crusher, Tuner, Corrode, Reverb, Stereo Tool, Maximizer, Tidal, Dattorro Reverb, Note Filter, Autotune, Compressor, Gate, Vocoder, Chord Keys, Scale Matrix, Convolver, Revamp, Zeitgeist, Delay, Arpeggio, NeuralAmp, Korpus (the first instrument), Nano, Soundfont, Vaporisateur, Neon, the ten openDrum instruments, Surgeon, Cubed, Guitar, Tubular. The recipe is
+Fold goes first and is finished end to end as the reference before the next device moves: plans/done/opendaw-plugin-fold.md.
+Moved: Fold, Waveshaper, Euclid (plans/done/opendaw-plugin-euclid.md), Velocity, Pitch, Crusher, Tuner, Corrode, Reverb, Stereo Tool, Maximizer, Tidal, Dattorro Reverb, Note Filter, Autotune, Compressor, Gate, Vocoder, Chord Keys, Scale Matrix, Convolver, Revamp, Zeitgeist, Delay, Arpeggio, NeuralAmp, Korpus (the first instrument), Nano, Soundfont, Vaporisateur, Neon, the ten openDrum instruments, Surgeon, Cubed, Guitar, Tubular. The recipe is
 packages/studio/stock-plugins/docs/moving-a-stock-device.md.
 
 For each device, simple effects first, instruments last (the utilities stay):
@@ -433,15 +435,15 @@ For each device, simple effects first, instruments last (the utilities stay):
 
 1. Own memory placement for untrusted plugins, the watchdog, the cloud catalogue for plugins, versioning, the skill
    and kit, the manual.
-2. **Installing an `.odplug` from the studio.** Today `PluginPackages.install(bytes)` is only called from code. The
+2. ~~**Installing an `.odplug` from the studio.** Today `PluginPackages.install(bytes)` is only called from code. The
    user picks an `.odplug` from disk or drops it on the device browser, the studio installs it and says clearly why a
-   file is refused (a missing file, a stock plugin's schema that differs from the studio's copy).
-3. **The device browser lists installed plugins**, not only the stock catalogue, so an installed device is added like
-   a stock one.
-4. **An installed plugin stays across reloads:** its files are kept in OPFS like every other asset and installed
-   again at boot, so a project using it opens.
-5. **Its editor is sandboxed** (section 9) before an installed plugin can show one. Until then only stock editors run
-   in the studio's page.
+   file is refused (a missing file, a stock plugin's schema that differs from the studio's copy).~~ The dashboard's odPlug tab installs and removes (plans/opendaw-plugins-open.md).
+3. ~~**The device browser lists installed plugins**, not only the stock catalogue, so an installed device is added like
+   a stock one.~~
+4. ~~**An installed plugin stays across reloads:** its files are kept in OPFS like every other asset and installed
+   again at boot, so a project using it opens.~~
+5. ~~**Its editor is sandboxed** (section 9) before an installed plugin can show one. Until then only stock editors run
+   in the studio's page.~~
 6. **A Live Room with a plugin without a catalogue entry** (decision 17): until its file is loaded its boxes are
    placeholders that know only the common device fields. Open: build the real box from the room's document when the
    plugin loads, so remote edits made in between are kept; let the box graph and the room sync accept a pointer to a

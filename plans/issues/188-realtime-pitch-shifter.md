@@ -1,5 +1,7 @@
 # Real-time Audio Pitch Shifter (#188)
 
+**Status (2026-12-11):** obsolete, issue closed. A contributor built a Werkstatt device (dual playhead pitch shifter), the maintainer pointed to the WebCLAP Frequency Shifter. No stock pitch shifter device exists, `device-pitch` is still the MIDI pitch effect.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — no existing audio pitch-shift DSP anywhere in the repo (the only "pitch" device is MIDI note transposition); both requested modes are non-trivial new algorithms needed cross-engine, plus a licensing question on the suggested reference implementation.
 **Type:** feature
 **Scope:** large
@@ -8,6 +10,7 @@
 A chain-device pitch shifter with two modes: **Live** (low latency, time-domain granular/dual-delay technique) and **HQ** (phase vocoder or WSOLA, higher quality, more latency). Issue references SoundTouchJS (SOLA algorithm, LGPL-licensed) as a possible portable reference.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 - **No audio pitch-shifting DSP exists.** `crates/stock-devices/device-pitch/src/lib.rs` is a MIDI effect only (shifts note-on/off pitch by octaves/semitones/cents) — unrelated to audio-domain pitch shifting. `packages/studio/scripting/src/impl/pitcheffectimpl.ts` is the same MIDI concept. `grep -ri "wsola\|sola\|granular"` across `packages/lib` and `crates` returns no audio pitch-shift hits (the only "granular" behavior in the repo is the time-stretch sequencer, which changes duration, not pitch, at a fixed sample rate — see #201's plan).
 - Existing FFT/window infra usable for **HQ mode** (phase vocoder): TS `packages/lib/dsp/src/fft.ts` (`class FFT`, arbitrary power-of-2 size `n`, in-place radix-2) + `packages/lib/dsp/src/window.ts` (`Window.create(type, n)`, Hanning/Hamming/Blackman/etc.), already combined in `packages/lib/dsp/src/AudioAnalyser.ts` for spectral analysis (not currently used for resynthesis/pitch-shifting, but the primitives are directly reusable for an overlap-add phase vocoder: FFT → phase-adjust per bin using a pitch-shift ratio → inverse FFT → overlap-add).
 - Existing fractional delay-line infra usable for **Live mode** (time-domain granular/dual-delay pitch shift): `packages/lib/dsp/src/delay.ts` (`class Delay`, interpolated ring buffer with smooth offset ramping) — the standard "two crossfaded delay taps with a sawtooth-modulated read rate" pitch-shift technique builds directly on this, same primitive proposed for chorus (#195).

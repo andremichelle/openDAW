@@ -13,7 +13,7 @@ import {
 } from "@opendaw/lib-box"
 import {PluginDevices} from "@opendaw/studio-adapters"
 
-// Euclid built from its plugin schemas (plans/opendaw-plugin-euclid.md, step 4): the device, its lanes, their rhythms
+// Euclid built from its plugin schemas (plans/done/opendaw-plugin-euclid.md, step 4): the device, its lanes, their rhythms
 export namespace EuclidBox {
     export const StateKey = 0xFFF
     export const NoPattern = -2

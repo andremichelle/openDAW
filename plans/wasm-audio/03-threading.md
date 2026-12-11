@@ -1,5 +1,7 @@
 # 03 — Threading model
 
+**Status (2026-12-11):** done. The DSP runs inline on the worklet thread. Plugin worker modules (`packages/studio/core-wasm/src/job-workers.ts`) run async jobs off the audio thread, they never render audio.
+
 ## Decision: single-threaded
 
 All DSP runs inline in the AudioWorklet, on one thread. No worker fan-out.
@@ -22,4 +24,4 @@ Bonus: single-threaded is deterministic, which keeps parity tests vs the TS engi
 ## Notes
 
 - Top runtime performance is **not** a goal — nothing pushes us toward MT anyway.
-- Offline rendering is **out of scope**.
+- Offline rendering is no longer out of scope, `packages/studio/core-wasm/src/offline-worker.ts` runs the same engine in a worker for exports and stems.

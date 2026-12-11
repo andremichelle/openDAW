@@ -1,4 +1,4 @@
-// A plugin's script module and its migrations are built into script.js and migrate.js (plans/opendaw-plugin-euclid.md,
+// A plugin's script module and its migrations are built into script.js and migrate.js (plans/done/opendaw-plugin-euclid.md,
 // step 3): lib-std stays an import the host fills with its instance, everything else is inside.
 import {mkdirSync, mkdtempSync, readFileSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"

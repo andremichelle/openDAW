@@ -1,4 +1,4 @@
-// A plugin's editor is built into its own editor.js (plans/opendaw-plugin-fold.md, step 3): the shared libraries stay
+// A plugin's editor is built into its own editor.js (plans/done/opendaw-plugin-fold.md, step 3): the shared libraries stay
 // imports the host fills with the studio's instances, everything else (its styles, pure helpers) is inside.
 import {mkdtempSync, readFileSync} from "node:fs"
 import {tmpdir} from "node:os"

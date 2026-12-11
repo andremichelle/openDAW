@@ -60,7 +60,7 @@ describe("WebCLAP discovery timeout", () => {
         provider.terminate()
     })
 
-    it("rejects a plugin request when no peer reports holding it (plans/project-plugins-travel.md)", async () => {
+    it("rejects a plugin request when no peer reports holding it (plans/done/project-plugins-travel.md)", async () => {
         const provider = new PeerAssetProvider(new AssetSignaling(createMockSocket(), "assets:room"), "local-peer")
         const request = settled(provider.fetchPlugin(UUID.generate(), () => {}))
         await vi.advanceTimersByTimeAsync(WCLAP_DISCOVERY_TIMEOUT_MS - 1)

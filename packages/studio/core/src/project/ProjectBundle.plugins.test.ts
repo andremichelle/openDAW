@@ -1,5 +1,5 @@
 // @vitest-environment node
-// plans/project-plugins-travel.md phase 1: a bundle carries the .odplug plugins its project uses, opening it asks once
+// plans/done/project-plugins-travel.md phase 1: a bundle carries the .odplug plugins its project uses, opening it asks once
 // before they install, Cancel opens nothing, an installed id is kept.
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import JSZip from "jszip"

@@ -1,4 +1,4 @@
-//! `device-neon`, the CZ-101-style phase-distortion instrument (see `plans/neon.md`): two LINES, each a
+//! `device-neon`, the CZ-101-style phase-distortion instrument (see `plans/done/neon.md`): two LINES, each a
 //! bent-cosine oscillator with its own pitch / DCW / DCA 8-stage envelopes and key follows, combined per the
 //! line select with ring / noise modulation, plus vibrato, detune, glide and mono/poly voicing through the
 //! shared `voicing` framework. The 21 automatable parameters arrive as normal bound parameters; the six

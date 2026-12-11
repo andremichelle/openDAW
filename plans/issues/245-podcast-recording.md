@@ -1,5 +1,7 @@
 # Podcast Recording (#245)
 
+**Status (2026-12-11):** not started, issue open. `RecordingWorklet` still keeps every chunk in memory (`#output`), there are no host, guest or soundboard roles, no chapter markers and no ID3 export. Only the quick recorder (`plans/done/quick-recorder.md`) and the capture rewrite (`plans/capture.md`) touched recording.
+
 **Doability:** ⭐⭐☆☆☆ (2/5 overall) — a bundle of 8+ independent features of wildly different sizes; the one hard architectural blocker (in-memory recording buffer) needs to be fixed before any "long podcast episode" workflow is safe. Per-feature doability below.
 **Type:** feature, very large, multi-part
 **Scope:** large
@@ -11,7 +13,7 @@ This is not one feature. Below it's split into independently shippable pieces wi
 
 ## Architecture question: long multitrack recordings in RAM
 **This is a real, currently-unaddressed risk, not a hypothetical.** Verified in source:
-- `RecordingWorklet` (`packages/studio/core/src/RecordingWorklet.ts:25,49-59`) accumulates every incoming audio chunk into `#output: Array<ReadonlyArray<Float32Array>>` — an ever-growing in-memory array, one entry per `RenderQuantum` block, for the entire duration of the recording. Nothing is written to disk/OPFS until `#finalize()` (line 100) merges all chunks into one `AudioData` and hands it to `SampleService.importRecording`.
+- `RecordingWorklet` (`packages/studio/core/src/RecordingWorklet.ts:44,107`) accumulates every incoming audio chunk into `#output: Array<ReadonlyArray<Float32Array>>` — an ever-growing in-memory array, one entry per `RenderQuantum` block, for the entire duration of the recording. Nothing is written to disk/OPFS until `#finalize()` (line 100) merges all chunks into one `AudioData` and hands it to `SampleService.importRecording`.
 - This is fine for the current use case (short-to-medium single-take music recording) but for a podcast (multi-hour, multi-track: host + guest(s) + soundboard simultaneously) this is a genuine browser-tab memory ceiling problem: float32 stereo at 48kHz is ~660KB/sec/track; a 2-hour, 3-track session is roughly 4.7GB of raw float32 held live in JS heap simultaneously, before any effects/peaks buffers. Browser tabs commonly cap around 2-4GB (varies by platform/OS); this setup can crash the tab mid-recording, which for a podcast means losing an entire unrecoverable interview.
 - **No streaming-to-disk capture path exists today.** `SampleStorage`/OPFS (mentioned in project memory as the sample cache) is only populated after recording finishes, not incrementally during capture.
 - **Honest assessment**: shipping podcast-length recording without fixing this is irresponsible. The real fix is incremental OPFS writes during capture (flush `#output` chunks to an OPFS file periodically, keep only a small ring buffer live in memory for peak-metering/undo, reassemble/stream-decode on finalize instead of holding the full recording in one `AudioData`). This is itself a nontrivial, WASM/TS engine-touching change and should be scoped and shipped as its own prerequisite issue before any "podcast" feature work begins, since every sub-feature below assumes recording already works at podcast scale.

@@ -1,5 +1,7 @@
 # Horizontal Clip Scrolling (#185)
 
+**Status (2026-12-11):** partly done, built differently. `timeline.clips` in `StudioService` has `count`, `columns` (minimum 8, not 16) and a pixel `scroll` (f302d1d97), with wheel scrolling in `ClipScroll.ts` and a `ClipsScroller` under the clips area (3ab2f07f8). There is no `ClipsView` class, no `visible` or `fit` clamp, boot still reads `getMinFreeIndex()`. Left: columns growth on approve, drop and create, edge auto scroll while dragging (`AudioUnitsTimeline` still ignores `deltaX`). The pixel scrolling the plan listed as out of scope is what shipped.
+
 ## Problem
 
 The clip launcher has no horizontal scrolling. `timeline.clips.count` is the ONLY number: it is the model

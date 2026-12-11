@@ -1,4 +1,4 @@
-// Euclid became a plugin (plans/opendaw-plugin-euclid.md, step 4): its device and lane boxes are built from the
+// Euclid became a plugin (plans/done/opendaw-plugin-euclid.md, step 4): its device and lane boxes are built from the
 // catalogue's copies of crates/stock-devices/device-euclid/schema.json. The fixtures were written by the generated
 // classes before they were deleted: the boxes and whole projects read and write the same bytes and checksums as before,
 // the automation of the pattern and the grooves of the patterns still point into the device, a project with the old

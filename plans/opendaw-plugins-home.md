@@ -1,7 +1,9 @@
 # Bringing the plugins home
 
-Status: DRAFT 2026-12-04. The `plugins` branch (101 commits ahead of `next-release`) turns every stock device into a
-plugin and runs plugin editors in sandboxed frames (plans/opendaw-plugins.md, plans/opendaw-plugin-ui.md). This plan
+**Status (2026-12-11):** done in substance. The `plugins` branch merged into next-release (ed2ec4afc) and was deleted. The catalogue is served as `catalogue.json` by `@opendaw/stock-plugins`. The review loop and the local SDK repro ran (result in section 7). `stock-plugins` and `plugin-ui` are published (section 6.8 said plugin-ui stays private), `plugin-frame` stays private. Left: the reference bundle's rms variance in section 7 has no recorded cause.
+
+The `plugins` branch (101 commits ahead of `next-release`) turns every stock device into a
+plugin and runs plugin editors in sandboxed frames (plans/opendaw-plugins.md, plans/done/opendaw-plugin-ui.md). This plan
 takes it to PROD quality and makes it work for SDK consumers, then it merges into `next-release`.
 
 ## 1. Goal

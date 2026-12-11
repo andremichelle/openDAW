@@ -1,5 +1,7 @@
 # Live Room Selections: Seeing Other Users' Selections
 
+**Status (2026-12-11):** partly done. `RemoteSelections`, `FilteredRemoteSelection`, `VertexSelection.user` and the `Project` members (`remoteSelections`, `remoteRegionSelection`, `remoteDeviceSelection`) shipped with tests (a34599a7b, 2026-06-03). Left: the painting, no region renderer or device editor reads `ownersOf` yet. Stale selections of departed users are open.
+
 ## Goal
 
 In a live room, show what **other** users have selected (regions, devices, etc.) as per user
@@ -143,11 +145,11 @@ followed user, so no double draw.
 
 | File | Change |
 |------|--------|
-| `packages/studio/adapters/src/selection/RemoteSelections.ts` (new) | Raw store: per user `pointerHub` watchers, the index, `ownersOf`, `createFilteredSelection`. |
-| `packages/studio/adapters/src/selection/FilteredRemoteSelection.ts` (new) | Scoped view: `RemoteSelectionListener<T>`, scoped `catchupAndSubscribe`, scoped `ownersOf`. |
-| `packages/studio/adapters/src/selection/VertexSelection.ts` | Expose the followed user as an observable (`MutableObservableOption<UserInterfaceBox>` wrapped in `switch()`, cleared in `release()`) so `RemoteSelections` can react to `follow` changes. |
-| `packages/studio/core/src/project/Project.ts` | Own `RemoteSelections`; expose `remoteRegionSelection` / `remoteDeviceSelection` (same predicates/mappings as the local ones). |
-| Region renderers / `DeviceEditor.tsx` | Subscribe to the scoped remote selection; read `ownersOf` during paint. |
+| `packages/studio/adapters/src/selection/RemoteSelections.ts` (new, done) | Raw store: per user `pointerHub` watchers, the index, `ownersOf`, `createFilteredSelection`. |
+| `packages/studio/adapters/src/selection/FilteredRemoteSelection.ts` (new, done) | Scoped view: `RemoteSelectionListener<T>`, scoped `catchupAndSubscribe`, scoped `ownersOf`. |
+| `packages/studio/adapters/src/selection/VertexSelection.ts` (done) | Expose the followed user as an observable (`MutableObservableOption<UserInterfaceBox>` wrapped in `switch()`, cleared in `release()`) so `RemoteSelections` can react to `follow` changes. |
+| `packages/studio/core/src/project/Project.ts` (done) | Own `RemoteSelections`; expose `remoteRegionSelection` / `remoteDeviceSelection` (same predicates/mappings as the local ones). |
+| Region renderers / `DeviceEditor.tsx` (not started) | Subscribe to the scoped remote selection; read `ownersOf` during paint. |
 
 No `SelectionBox` / `UserInterfaceBox` schema changes.
 

@@ -1,7 +1,7 @@
 //! openDrum Kick: Drive is asymmetric like a diode, so it adds the even harmonics both machines measure (the octave
 //! at about -21 dB). A body that falls from Pitch to Tune over Sweep (linear in Hz, like a swept oscillator) and from
 //! Drift over ten times Sweep (in semitones), a click, membrane overtones (Skin), drive and
-//! a rumble tail that every hit ducks. The parameter set is frozen (plans/drum-engines.md), fitting only moves
+//! a rumble tail that every hit ducks. The parameter set is frozen (plans/done/drum-engines.md), fitting only moves
 //! values inside it.
 
 use dsp::drum_oscillator::DrumOscillator;

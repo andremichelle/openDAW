@@ -1,5 +1,7 @@
 # 05 — Memory & module composition
 
+**Status (2026-12-11):** done, with two decisions changed. Model A shipped (one memory, one table, devices are PIC side modules with a talc stack and data region each, `device-engine-interface.md` section 9). The memory is no longer `SharedArrayBuffer`-backed, `84f763642` (2026-07-28) made it non-shared and worklet-owned (`memory-systems.md`).
+
 How the engine wasm and device wasm modules share memory and call each other. **This gates the whole
 plugin architecture — spike it before committing (see end).**
 
@@ -58,10 +60,10 @@ which could not free under the bump.
 - Read-only **box graph** lives in (shared) memory, read by the engine.
 - Audio buffers, param blocks, telemetry, event queues = fixed layouts in shared memory (part of the
   ABI).
-- Memory is `SharedArrayBuffer`-backed (needed anyway for asset `AudioData` delivery and
-  main↔worklet comms).
+- ~~Memory is `SharedArrayBuffer`-backed (needed anyway for asset `AudioData` delivery and
+  main↔worklet comms).~~ Not any more, the engine memory is non-shared, only the small state and stream buffers are SABs.
 
-## AudioData (samples) delivery — SAB-backed engine memory
+## AudioData (samples) delivery — SAB-backed engine memory (superseded: the memory is non-shared since 84f763642, the worklet copies the decoded frames into the heap)
 
 **Constraint:** a wasm module can address **only its own linear memory**. Unlike the TS worklet
 (which can view any `SharedArrayBuffer` handed to it), the engine wasm cannot read an external SAB.
@@ -83,9 +85,7 @@ Flow (the off-thread asset path of the execution-only model):
 **shared** memory **off-thread** as samples import. Shared-memory grow does not detach the buffer
 (existing views stay valid, length extends). **Never grow during `process`.**
 
-**Current state:** the spikes used a **non-shared** `Memory`; supporting AudioData requires switching
-the engine memory to `shared: true` + `maximum`. AudioData delivery is the concrete driver to make
-the memory SAB-backed (was deferred above) and raises the stakes on the shadow-stack overlap below.
+**Current state (2026-12-11):** the memory was `shared: true` + `maximum` from 2026-06-18 and is non-shared again since 84f763642. The worklet writes delivered PCM into its own heap.
 
 ## Spike (do this first)
 
@@ -112,7 +112,7 @@ slices (`output: &mut [f32]`, `inputs.get(i): &[f32]`, `params: &[f32]`) and typ
 (`state: &mut S`). Device DSP is then **100% safe Rust** — the only `unsafe` a device contains is the
 single boundary call. `osc` is the reference (verified bit-identical after the conversion).
 
-## Shadow-stack overlap — found, UNSOLVED
+## Shadow-stack overlap — found, SOLVED by dynamic linking (each device gets its own talc-allocated stack, see `device-engine-interface.md` section 9)
 
 The comprehensive rack (`comp-engine` + filter + ring + heap-delay, all in one shared memory)
 confirmed data isolation works but surfaced a separate problem: **rust-lld pins every module's
@@ -136,6 +136,6 @@ Decision pending. Does not block the single-device path; matters for the multi-d
 
 ## Open
 
-- Multi-memory browser support (decides whether **B** is viable).
-- Device allocator strategy (`no_std` / custom global allocator / arena API).
-- Is per-device JS-copy (**C**) fast enough at scale? → spike measurement.
+- ~~Multi-memory browser support (decides whether **B** is viable).~~ Moot, model A shipped.
+- ~~Device allocator strategy (`no_std` / custom global allocator / arena API).~~ Engine and devices share one talc heap.
+- ~~Is per-device JS-copy (**C**) fast enough at scale? → spike measurement.~~ Moot, model A shipped.

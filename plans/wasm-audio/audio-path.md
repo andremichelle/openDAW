@@ -1,5 +1,7 @@
 # Audio Path (samples and sample playback)
 
+**Status (2026-12-11):** done, with two changes. The engine memory is no longer shared (`84f763642`), the worklet receives decoded frames by message and writes them into its heap (`processor.ts`, `sample.rs`). The Tape is not a device plugin that queries the timeline through `host_query_audio_regions`, that import was never built, `crates/engine/src/audio_region_player.rs` plays audio regions and clips inside the engine. Time-stretch, fades, soundfont and Playfield shipped later (see `diary.md`).
+
 A single merged plan for the next milestone: getting decoded sample audio into the wasm engine and playing
 it back, ending with the Tape device (audio regions on the timeline) and the reusable sample-playback
 primitives that later unblock the samplers (Nano, Playfield, Soundfont). Requirements here are merged from
@@ -20,16 +22,16 @@ primitives that later unblock the samplers (Nano, Playfield, Soundfont). Require
 
 ### 1. SAB-backed engine memory (prerequisite)  [05-memory, open-questions]
 
-- DONE: the engine `Memory` is already a shared `SharedArrayBuffer`-backed memory (`shared: true` + `maximum`).
+- SUPERSEDED (2026-07-28, `84f763642` made the memory non-shared again, the worklet copies the delivered PCM into its heap). Was DONE: the engine `Memory` was a shared `SharedArrayBuffer`-backed memory (`shared: true` + `maximum`).
   It was switched on Day 3: `engine-modules.ts` creates it on the main thread and hands it to the worklet, and
   `build-wasm.sh` links the engine + devices with `--shared-memory --max-memory` (no atomics needed, the wasm
   is single-threaded). So the main thread can already write into the engine heap, and a device reads it by
   offset. This `05-memory.md` step assumed the early non-shared spike and is now superseded.
 - The main thread allocates an arena / offset in the engine memory, writes the decoded PCM, then marks the
   reference ready (ready flag / pointer). A sample reference is "ready" only after the write completes.
-- REMAINING: samples are large and dynamic, so `memory.grow` the shared memory OFF-THREAD as samples import
-  (shared-memory grow does not detach the buffer). Never grow during render.
-- Re-check the shadow-stack overlap risk noted in `05-memory.md` now that the memory is shared.
+- ~~REMAINING: samples are large and dynamic, so `memory.grow` the shared memory OFF-THREAD as samples import
+  (shared-memory grow does not detach the buffer). Never grow during render.~~ The runtime relocates the non-shared memory on grow, views are re-registered after a grow.
+- ~~Re-check the shadow-stack overlap risk noted in `05-memory.md` now that the memory is shared.~~ Solved by dynamic linking, each device has its own stack.
 
 ### 2. Asset delivery pipeline (main thread to engine)  [feature-inventory 11, 05-memory]
 
@@ -100,23 +102,23 @@ In the shared `dsp` / `engine-env` crates so Tape, Nano, Playfield, and Soundfon
 
 ## Build order
 
-1. SAB-backed memory switch: DONE (shared memory is already in place). Remaining prerequisite is off-thread
-   `memory.grow` as samples import.
-2. Asset delivery: main-thread decode, write PCM into engine memory, hand back a handle + ready flag. Prove it
-   with a test that writes a known buffer and the engine reads it back.
-3. Sample resource (Route F) with `host_resolve_sample` + `SampleRef`. Device-own sample slot table first (it
-   is simpler than the timeline path).
-4. Sample-playback DSP primitives (read head, interpolation, rate, loop, fade), native unit-tested.
-5. A minimal sample-playing device (one device-own sample handle, no timeline) end to end in the browser, to
-   prove the path.
-6. Timeline query Route C + `AudioRegionRecord` + the audio-region model.
-7. Tape device reading the timeline, with voice states and play modes.
-8. Resampler + ADSR polish and the discontinuity reset.
+1. ~~SAB-backed memory switch: DONE (shared memory is already in place). Remaining prerequisite is off-thread
+   `memory.grow` as samples import.~~ Superseded, the memory is non-shared.
+2. ~~Asset delivery: main-thread decode, write PCM into engine memory, hand back a handle + ready flag. Prove it
+   with a test that writes a known buffer and the engine reads it back.~~
+3. ~~Sample resource (Route F) with `host_resolve_sample` + `SampleRef`. Device-own sample slot table first (it
+   is simpler than the timeline path).~~
+4. ~~Sample-playback DSP primitives (read head, interpolation, rate, loop, fade), native unit-tested.~~
+5. ~~A minimal sample-playing device (one device-own sample handle, no timeline) end to end in the browser, to
+   prove the path.~~
+6. Timeline query Route C + `AudioRegionRecord` + the audio-region model. The audio-region model shipped inside the engine, the `host_query_audio_regions` import was not built.
+7. ~~Tape device reading the timeline, with voice states and play modes.~~ Shipped as engine code (`audio_region_player.rs`).
+8. ~~Resampler + ADSR polish and the discontinuity reset.~~
 
 ## Open questions and risks
 
-- The shared-memory switch is done; the remaining memory risk is the shadow-stack overlap noted in `05-memory.md`,
-  to re-check now that the memory is shared [05, 06, open-questions].
+- ~~The shared-memory switch is done; the remaining memory risk is the shadow-stack overlap noted in `05-memory.md`,
+  to re-check now that the memory is shared [05, 06, open-questions].~~ Closed, see above.
 - `memory.grow` only off-thread, never during render.
 - `AudioRegionRecord` fields to finalize against the actual box schema.
 - Pitch-stretch / time-stretch deferred (phase 2).

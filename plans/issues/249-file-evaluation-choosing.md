@@ -1,5 +1,7 @@
 # File evaluation and choosing for cloud backup (#249)
 
+**Status (2026-12-11):** not started, issue open. `CloudBackupProjects.ts` still syncs by UUID and modified time with no compare dialog, `ProjectMeta` has no track length.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — today's sync has no conflict concept at all (pure last-write-wins by timestamp); this asks for a new comparison UI plus project metadata that isn't currently tracked.
 **Type:** ux
 **Scope:** large

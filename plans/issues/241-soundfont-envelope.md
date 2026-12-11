@@ -1,5 +1,7 @@
 # Envelope on soundfont player (#241)
 
+**Status (2026-12-11):** obsolete, issue closed. The new Sampler replaces the Soundfont player (`plans/done/soundfont-sampler.md`), which stays for backwards compatibility. `device-soundfont/schema.json` has no envelope fields.
+
 **Doability:** ⭐⭐⭐⭐ (4/5). Both engines already have a working per-voice `Adsr`, this adds a second, user-controlled envelope layer on top rather than building envelope DSP from scratch.
 **Type:** feature
 **Scope:** medium (TS + WASM parity)
@@ -9,6 +11,7 @@
 Even very short/staccato notes on the Soundfont player cause long sustains that muddy a mix. Reporter wants an ADSR the user can control, so short notes can be shaped regardless of what the underlying SF2 patch encodes.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Soundfont and Vaporisateur are plugins now.
 
 The Soundfont player **already has an envelope**, but it comes entirely from the loaded `.sf2` patch's own generator data, there is no user-facing control over it. `packages/studio/core-processors/src/devices/instruments/Soundfont/SoundfontVoice.ts:52-60`:
 

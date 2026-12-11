@@ -1,5 +1,5 @@
 // @vitest-environment node
-// plans/project-plugins-travel.md phase 3: a shared folder carries the .odplug plugins and local WebCLAP bundles a
+// plans/done/project-plugins-travel.md phase 3: a shared folder carries the .odplug plugins and local WebCLAP bundles a
 // project uses, opening asks once before plugins install, Cancel opens nothing, deleting collects unused files.
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors, Option, Progress, RuntimeNotification, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"

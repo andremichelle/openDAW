@@ -1,11 +1,13 @@
 # Surgeon
 
+**Status (2026-12-11):** partly done: shipped in 1.1 and moved to a plugin (67b194178). Left: presets and the chain with Delay and Dattorro Reverb (phase 5), and the open points under "Device" and "Engine". The branch and worktree below are gone, the work is in `next-release`.
+
 Status 2026-11-13: Surgeon is a real stock instrument. It is in the device browser, plays in the studio and in
 the headless engine, has its editor, a manual page and tests. The `/testing` preview and its own module are
 removed. Scripts can use it. The default volume is -3 dB. Open: presets (see "Device" below).
 
-Branch: `surgeon`, in its own checkout `../openDAW-surgeon` (a git worktree, created 2026-11-13 from
-`9fee779f6`). Committed, not pushed. The main checkout holds other work and must stay free of these files.
+Branch (merged, gone): `surgeon`, in its own checkout `../openDAW-surgeon` (a git worktree, created 2026-11-13 from
+`9fee779f6`). The main checkout holds other work and must stay free of these files.
 1. Files of this work: `plans/surgeon.md`, `plans/surgeon-architecture.svg`, `plans/surgeon-editor.svg`,
    `crates/surgeon-lab/`. Renders in `crates/target/surgeon-lab` (ignored).
 2. The lab is a workspace member through the engine crate's dev-dependency, and the engine crate through the
@@ -294,7 +296,7 @@ How the engine core became an instrument (2026-11-13).
 
 ### Box
 
-`SurgeonDeviceBox` (`forge-boxes/.../instruments/SurgeonDeviceBox.ts`):
+`SurgeonDeviceBox` (now `crates/stock-devices/device-surgeon/schema.json`, before the plugin move `forge-boxes/.../instruments/SurgeonDeviceBox.ts`):
 1. `tune` (Hz), `volume` (dB) and `slot` (which pattern plays, -1 is off): automatable parameters.
 2. `pattern`: the pattern the live controls belong to. It stays when the slot goes off.
 3. `live`: 101 automatable parameters, the controls of the editor (rate, the pitch loop, the lanes, the sound and
@@ -320,13 +322,9 @@ One spec list generates both the live parameters and the pattern fields, so they
 ### Files
 
 1. Rust: `crates/stock-devices/device-surgeon/src/device.rs` (the wrapper) and the exports in `lib.rs`.
-2. Adapter: `adapters/src/devices/instruments/SurgeonDeviceBoxAdapter.ts`, with the loop model in
-   `Surgeon/SurgeonModel.ts`.
-3. Editor: `app/studio/src/ui/devices/instruments/SurgeonDeviceEditor.tsx` and `.sass`, the layout of the reviewed
-   draft with the studio's own parameter controls.
-4. Registration: device list of the schema, `BoxAdapters`, `InstrumentBox`, `InstrumentFactories` (the description
-   contains "raw techno"), `DeviceManualUrls`, `IconSymbol` and `IconLibrary`, `engine-modules.ts`, `DEVICE_CRATES`
-   in `build-wasm.sh`, `DeviceEditorFactory`, `DeviceTags`, the manual page and `Manuals.ts`.
+2. Plugin editor and loop model: `crates/stock-devices/device-surgeon/editor/` (`Surgeon.ts`, `SurgeonModel.ts`, `SurgeonPatterns.ts`), no adapter class any more.
+3. Editor: `editor/SurgeonEditor.tsx` and `.sass`, the layout of the reviewed draft with the studio's own parameter controls.
+4. Registration: `plugin.json` in the crate (id, name, icon, description with "raw techno", manual, tags, box type, module) and the manual page `packages/app/manual/public/devices/instruments/surgeon.md`.
 5. Generated and committed: `crates/studio-boxes/src/registry.rs`.
 
 ### Tests
@@ -343,7 +341,7 @@ One spec list generates both the live parameters and the pattern fields, so they
 
 ### Open
 
-1. Presets, and the chain with Delay and Dattorro Reverb.
+1. Presets, and the chain with Delay and Dattorro Reverb. Not started, no Surgeon preset exists in `dev/presets` or in the commons.
 2. If the slot is automated, the playing pattern can differ from the one the live controls belong to. Edits then
    go to the pattern the controls show, not to the one that plays.
 3. The engine delivers at most 32 automation changes per update position to one device. With more than 32
@@ -386,8 +384,7 @@ the lab by notes, parameter values and spectra, never sample by sample.
 
 ## Engine
 
-`crates/stock-devices/device-surgeon`, the engine core: plain Rust, heap free, builds for the browser target. It
-is not in the wasm build list yet and has no device ABI wrapper, that comes with the box.
+`crates/stock-devices/device-surgeon`, the engine core: plain Rust, heap free, builds for the browser target. The device ABI wrapper is `src/device.rs`.
 
 1. `hash.rs`: the rolls, identical to the lab's. `pattern.rs`: `PitchLoop`, `Lane`, `Pattern` (base and amounts for
    the 16 mappable sound parameters), `Pattern::random`, and `event(step)`, what a step plays.
@@ -428,8 +425,8 @@ exactly 100 % used to play as a held note with a short release. It now gives the
 
 Open in the engine:
 1. Tune and Volume changes are not smoothed.
-2. The device ABI wrapper: parameter binding, automation of every value, the pattern data and the fired slot
-   coming from the box.
+2. ~~The device ABI wrapper: parameter binding, automation of every value, the pattern data and the fired slot
+   coming from the box.~~ Done in `src/device.rs`.
 
 ## Parts
 
@@ -443,16 +440,16 @@ Open in the engine:
 ## Phases
 
 1. ~~Lab: prototype voice, generated loops, lanes, mapping, patterns, listening rounds.~~
-2. Editor layout and design. Layout drawn (`plans/surgeon-editor.svg`). Draft on `/testing`:
+2. ~~Editor layout and design.~~ Layout drawn (`plans/surgeon-editor.svg`). Draft on `/testing`:
    `packages/app/studio/src/ui/pages/testing/SurgeonPreview.tsx`, every control works on a TypeScript model of the
    loops (`surgeon/SurgeonModel.ts`, tested against values printed by the engine), the display follows a preview
    clock. It sits in the `PreviewDevicePanel` frame copied from the `opendrum` branch. Sound: the real engine
    core as `crates/surgeon-wasm` (`surgeon_wasm.wasm`, built by hand) inside an audio worklet
    (`surgeon/SurgeonWorklet.js`, `surgeon/SurgeonAudio.ts`), which also reports the position the display follows.
 3. ~~Engine core, checked against the lab.~~
-4. Box, adapter, device ABI wrapper, real editor. Browser checkpoint.
+4. ~~Box, adapter, device ABI wrapper, real editor. Browser checkpoint.~~
 5. Presets: patterns, and the chain with Delay and Dattorro Reverb.
-6. Manual page, scripting API.
+6. ~~Manual page, scripting API.~~
 
 ## Open
 

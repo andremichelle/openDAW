@@ -332,7 +332,7 @@ describe("AssetServer WebCLAP bundles", () => {
     })
 })
 
-describe("AssetServer plugins (plans/project-plugins-travel.md)", () => {
+describe("AssetServer plugins (plans/done/project-plugins-travel.md)", () => {
     beforeEach(() => {lastIncomingChannel = null})
     afterEach(() => {vi.restoreAllMocks()})
 

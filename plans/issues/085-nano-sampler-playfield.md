@@ -1,5 +1,7 @@
 # Enhance Nano sampler with Playfield feature (#85)
 
+**Status (2026-12-11):** done, issue closed (ee5c0d223, 0aa4db2d8). Nano has sample start and end, tune, attack, release, loop with fade, Mono/Poly, pan, One-Shot and Fixed pitch. There is no Gate enum, One-Shot covers it. Nano is a plugin now: schema in `crates/stock-devices/device-nano/schema.json`, editor in `device-nano/editor`, voice in `device-nano/src/voice.rs`.
+
 **Doability:** ⭐⭐⭐⭐ (4/5). Nano is the simplest instrument box in the codebase, and every field it needs already exists verbatim on `PlayfieldSampleBox`, this is mostly plumbing.
 **Type:** feature
 **Scope:** medium
@@ -9,6 +11,7 @@
 Bring Playfield's per-pad sample-shaping controls to the Nano sampler (image-only issue, no body text, cross-referenced from #288 and #174). Concretely, Nano should gain: sample start/end trim, pitch fine-tune, attack/release envelope, gate mode, and mono/poly (`polyphone`) voicing, all of which Playfield already has per pad.
 
 ## Current behaviour / relevant code
+The text below describes Nano before ee5c0d223. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 
 Nano today is deliberately minimal. `packages/studio/boxes/src/NanoDeviceBox.ts` fields: `host`, `label`, `icon`, `enabled`, `minimized`, `volume` (key 10), `file: PointerField<Pointers.AudioFile>` (key 15), `release` (key 20). No start/end, no pitch, no attack, no gate, no mono/poly.
 

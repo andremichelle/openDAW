@@ -1,5 +1,7 @@
 # UAT: MIDI Map Mode & MIDI Mapping view (`MIDI-CORE-02`, MIDI only)
 
+**Status (2026-12-11):** partly done. Run once with a UC-33 on ecb386629, findings F-1 to F-12 fed the rework d91f61125. The result summary is mostly blank, section E has no hardware, section H is not recorded.
+
 Manual acceptance test with a real MIDI controller. Covers the whole feature on `feat/midi-map-mode`
 (all commits), not a single commit.
 

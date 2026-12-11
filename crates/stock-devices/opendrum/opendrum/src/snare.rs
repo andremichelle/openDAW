@@ -2,7 +2,7 @@
 //! Pitch to Tune over Sweep (Shape adds their harmonics), wires (noise in a band, Width spreading it from
 //! narrow to wide with a resonant top, whose envelope Curve runs from a long tail to the 909's held steam valve with
 //! its short burst and low noise under the bodies), the shared click, membrane overtones (Skin) and drive. The
-//! parameter set is frozen (plans/drum-engines.md).
+//! parameter set is frozen (plans/done/drum-engines.md).
 
 use dsp::drum_oscillator::DrumOscillator;
 use dsp::hit_envelope::HitEnvelope;

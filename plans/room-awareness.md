@@ -1,5 +1,7 @@
 # Room Awareness: User Presence with Name, Color & Panel Location
 
+**Status (2026-12-11):** partly done. Phases 1 to 4 shipped. Left: phase 5 (the identity editor popover, name and color are set only in the join dialog), and panel tracking in pop-out windows (the `pointermove` listener is on the main `window` only). Differences from the plan: the class is `service/RoomAwareness.ts` (it also carries `recording`), the listener sits in `StudioLiveRoomConnect.ts` instead of `boot.ts`, presence dots are built inside `PanelPlaceholder.tsx` (no `PresenceDots.tsx`), `RoomStatus.tsx` is in `ui/`.
+
 ## Goal
 
 When users share a live room, each user has a **name**, a **color**, and a **panel location** (which panel their pointer is in). Other users see small coloured dots on panel headers indicating who is where.
@@ -135,7 +137,7 @@ All in `packages/app/studio/src/ui/` or a new `packages/app/studio/src/room/` di
 
 ## Implementation Phases
 
-### Phase 1: RoomAwareness Class
+### ~~Phase 1: RoomAwareness Class~~
 - `DefaultObservableValue` for name, color, panel
 - `deferNextFrame` batching for awareness updates
 - localStorage read/write for name and color
@@ -146,12 +148,12 @@ All in `packages/app/studio/src/ui/` or a new `packages/app/studio/src/room/` di
 - `closest("[data-panel-type]")` → write to `roomAwareness.panel`
 - Handle pop-out surfaces
 
-### Phase 3: RoomStatus Bar
+### ~~Phase 3: RoomStatus Bar~~
 - `RoomStatus.tsx`: horizontal row above footer, shown only when in a room
 - Lists all users (self first) with color dot + name
 - Driven by awareness change events
 
-### Phase 4: Presence Dots on Panel Headers
+### ~~Phase 4: Presence Dots on Panel Headers~~
 - `PresenceDots` component for panel headers
 - Awareness change listener builds panel→users map and updates dots
 - Style: small colored circles with name tooltips

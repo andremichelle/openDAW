@@ -4,7 +4,7 @@ import {AudioMaterialFeatures} from "@opendaw/lib-dsp"
 import {Colors} from "@opendaw/studio-enums"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 
-// Read-out of the offline material classifier (plans/riffle-material-classifier.md): the measured
+// Read-out of the offline material classifier (plans/done/riffle-material-classifier.md): the measured
 // features first, the heuristic probability on top of them. Test surface for calibrating the weights,
 // which is why every raw number is shown rather than a verdict alone.
 export namespace AudioMaterialDialog {

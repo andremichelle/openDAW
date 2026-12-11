@@ -1,5 +1,5 @@
 // @vitest-environment node
-// One way to run a plugin (plans/opendaw-plugin-fold.md, step 7): from its unpacked files or from its .odplug, the
+// One way to run a plugin (plans/done/opendaw-plugin-fold.md, step 7): from its unpacked files or from its .odplug, the
 // files are the same bytes and the schema is the catalogue's.
 import {readFileSync} from "node:fs"
 import * as path from "node:path"

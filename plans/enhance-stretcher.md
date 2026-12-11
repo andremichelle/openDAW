@@ -1,10 +1,12 @@
 # Enhance the Time-Stretcher — detector-first update
 
-Status: **in progress (updated 2026-07-15)**. Done: **D** (#311/#312 fixes + both-engine regression tests),
+**Status (2026-12-11):** partly done. B (detector v2) and C (production swap) are not started, `packages/lib/dsp/src/transient-detection.ts` is unchanged since 2026-05. D (4f641cc91, dbc7f9cc2), A (01950b6de), E (bef368d0b) and F are on next-release.
+
+Detail: **in progress (updated 2026-07-15)**. Done: **D** (#311/#312 fixes + both-engine regression tests),
 **A** (Transient Lab versioned, `judge import` + trusted-label mechanism), **E** (#114 editable transients +
 engine live-follow), **F** (this doc). Blocked on the human labeling gate: **B** (detector v2), **C** (production
 swap) — both wait on the user's labeling pass (§3 step 2). Supersedes the *status claims* of
-[`plans/stretch/README.md`](stretch/README.md) (stale: says "Phase 4 iterating"; reality below) and absorbs the
+[`plans/obsolete/stretch/README.md`](obsolete/stretch/README.md) (stale: says "Phase 4 iterating"; reality below) and absorbs the
 still-valid parts of [`plans/wasm-audio/time-stretch-v2.md`](wasm-audio/time-stretch-v2.md). Companion issue plans:
 [`plans/issues/114-editable-transients.md`](issues/114-editable-transients.md) (in scope),
 [`plans/issues/201-classic-time-stretch.md`](issues/201-classic-time-stretch.md) (OUT of scope, unchanged).
@@ -162,7 +164,7 @@ The judge is only as good as its labels, and today's labels are machine-generate
    gate is meaningless without it. Estimated effort: ~15-30 min per fixture.
 4. **Recall/precision on trusted labels**: `stretch-lab` already computes detector recall/precision (advisory).
    Promote it to a gated metric once labels are trusted, **recall-weighted** (a missed onset smears a transient —
-   worse than a spurious marker; per the 2026-07-10 research amendment in `plans/stretch/README.md` §7).
+   worse than a spurious marker; per the 2026-07-10 research amendment in `plans/obsolete/stretch/README.md` §7).
 
 ## 4. Workstream B — detector v2 (volume + spectrum)
 
@@ -269,7 +271,7 @@ wired into `TransientMarkerEditor.tsx` with `editing.subscribe` repaint; the `tr
 
 ## 8. Workstream F — docs + hygiene
 
-1. Update `plans/stretch/README.md` header: status → "superseded by plans/enhance-stretcher.md; granular
+1. Update `plans/obsolete/stretch/README.md` header: status → "superseded by plans/enhance-stretcher.md; granular
    integration was reverted (9770d9d9); Signalsmith shipped separately."
 2. Add a pointer in `plans/wasm-audio/time-stretch-v2.md` → this plan.
 3. Commit the lab (Workstream A) and gitignore its build artifacts.

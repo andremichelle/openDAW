@@ -1,4 +1,4 @@
-// A plugin from its .odplug (plans/opendaw-plugin-fold.md, step 7): the engine asks for the plugin's module, the
+// A plugin from its .odplug (plans/done/opendaw-plugin-fold.md, step 7): the engine asks for the plugin's module, the
 // studio's PluginPackages answers from the archive, and the engine renders bit identical to the unpacked module.
 import * as path from "node:path"
 import {readFileSync} from "node:fs"

@@ -1,7 +1,6 @@
 # Capture and recording pipeline: clean rewrite with abstracted IO
 
-Status: plan 2026-10-20, dry run and corrections 2026-10-30 (section 7), implemented on branch
-`capture-recording` (section 8). Triggered by issue #479 (fixed in 8280789a4).
+**Status (2026-12-11):** partly done. Phases 1 to 6 of section 7.3 shipped on next-release (4f0dd46e2 and later, ports in `packages/studio/core/src/io`, `RecordingSession`, `TransportLog`, `TakePolicy`). Left: phase 7 (desktop ports, waits for `plans/tauri.md`) and `RecordAutomation` stays unchanged on purpose. Triggered by issue #479 (fixed in 8280789a4). Dry run and corrections 2026-10-30 (section 7), implementation notes in section 8.
 
 ## 1. What the pipeline is today
 
@@ -238,26 +237,26 @@ Walked every phase against the code. Issues found, then the corrected target and
 5. The 8 channel effects monitoring cap stays.
 
 ### 7.3 Corrected phases
-1. Characterization. The 114 capture tests are the baseline. Add tests for the new pieces (transport log,
-   audible clock, wrap anchors) and for the cases the old code gets wrong (two wraps between two frames).
-2. Ports. `io/AudioInputPort`, `io/MidiInputPort`, `io/ContextClock` with `io/browser` implementations over the
+1. ~~Characterization. The 114 capture tests are the baseline. Add tests for the new pieces (transport log,
+   audible clock, wrap anchors) and for the cases the old code gets wrong (two wraps between two frames).~~
+2. ~~Ports. `io/AudioInputPort`, `io/MidiInputPort`, `io/ContextClock` with `io/browser` implementations over the
    existing `AudioDevices`, `MidiDevices` and `AudioContext`. The vendor workarounds that are browser facts move
    there: the `outputLatency` approval dialog, the device fallback of `getUserMedia`, the `outputLatency` re-read.
-   Old exports stay.
-3. Engine anchors. Rust collects every discontinuous block (`s0`, position) and the mid quantum pause of
+   Old exports stay.~~
+3. ~~Engine anchors. Rust collects every discontinuous block (`s0`, position) and the mid quantum pause of
    `pauseOnLoopDisabled`. The processor adds play and stop edges, converts samples to context time and sends
    `transportAnchors` once per quantum that has any. Every recorder keeps its own `TransportLog` from them. The stop
-   time becomes exact inside the quantum for `pauseOnLoopDisabled`.
-4. Audio takes on anchors. A take ends at the wrap anchor's context time, so its length is what the engine
+   time becomes exact inside the quantum for `pauseOnLoopDisabled`.~~
+4. ~~Audio takes on anchors. A take ends at the wrap anchor's context time, so its length is what the engine
    rendered. Every wrap creates its take even if no animation frame ran in between. The anchor wait and the
-   wallclock fallback go: the take is created once `recordingStart` and `firstQuantumTime` both exist.
-5. MIDI on the audible clock. Notes are stamped through `ContextClock`, placed through the `TransportLog`, and land
-   in the take that was playing when they were heard. The retroactive capture uses the same stamps and log.
-6. `RecordingSession` per project behind the `Recording` statics. One `TakePolicy` for the older take action and
-   scope. `RecordAutomation` unchanged (7.1.8).
+   wallclock fallback go: the take is created once `recordingStart` and `firstQuantumTime` both exist.~~
+5. ~~MIDI on the audible clock. Notes are stamped through `ContextClock`, placed through the `TransportLog`, and land
+   in the take that was playing when they were heard. The retroactive capture uses the same stamps and log.~~
+6. ~~`RecordingSession` per project behind the `Recording` statics. One `TakePolicy` for the older take action and
+   scope. `RecordAutomation` unchanged (7.1.8).~~
 7. Desktop ports: later, with `plans/tauri.md`.
 
-## 8. Implementation 2026-10-30 (branch `capture-recording`, uncommitted)
+## 8. Implementation 2026-10-30 (branch `capture-recording`, merged)
 
 ### Done
 1. Engine anchors. Rust `transport_jump_count/sample/position` and `transport_pause_sample`
@@ -314,6 +313,6 @@ Walked every phase against the code. Issues found, then the corrected target and
 
 ### Not done
 1. `RecordAutomation` unchanged (7.1.8). Phase 7 (desktop ports) later.
-2. Round trip calibration per output and input device (the input part is unreported, Chrome's output figure is
+2. (Shipped later: `io/RoundTrip.ts`, `io/browser/BrowserRoundTrips.ts`, 2c92f20da.) Round trip calibration per output and input device (the input part is unreported, Chrome's output figure is
    wrong on Bluetooth). Placement should not read `outputLatency` at a single instant, it scatters.
-3. #493 count-in pickups (needs a decision), #494 takes of 1200 frames or fewer fail to import.
+3. #493 count-in pickups (needs a decision), #494 takes of 1200 frames or fewer fail to import (fixed in 65ab09d55).

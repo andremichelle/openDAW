@@ -1,5 +1,7 @@
 # Time-stretch v2: content-adaptive granular, with a phase vocoder as a later mode
 
+**Status (2026-12-11):** obsolete, superseded by `plans/enhance-stretcher.md`. The adaptive stretcher was built and reverted (`9770d9d9`), Signalsmith shipped as a separate play mode (`crates/signalsmith`).
+
 > **Superseded (2026-07-15).** The active plan is [`plans/enhance-stretcher.md`](../enhance-stretcher.md), which
 > takes a *detector-first* direction (better transient positions through the unchanged pipe) instead of the
 > adaptive playback sketched here. The adaptive `Stretcher` was built and reverted (`9770d9d9`); Signalsmith

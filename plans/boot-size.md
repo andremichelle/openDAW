@@ -1,5 +1,7 @@
 # Boot size
 
+**Status (2026-12-11):** partly done. Phases 1 to 5 shipped on next-release (bdca90d14, 95424765f, db6fff427, 7f66a3926, 66794c4a0). Phase 2 still has the live room and peer sample transfer checks open on DEV. Phase 6 (catalogue) is left on purpose.
+
 The dashboard of dev.opendaw.studio (release b6bb5262, 2026-12-09) loads 61 files, 1.5 MB transferred and 6.6 MB
 unpacked. No stock device is loaded except `device_mastering` (22 KB). Goal: load at boot only what the dashboard and
 an opened project need, with nothing changed in sound or behaviour.

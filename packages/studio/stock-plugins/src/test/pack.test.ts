@@ -1,4 +1,4 @@
-// A plugin is one file, <id>-<version>.odplug, a .tar.gz of its files (plans/opendaw-plugin-fold.md, step 6). The
+// A plugin is one file, <id>-<version>.odplug, a .tar.gz of its files (plans/done/opendaw-plugin-fold.md, step 6). The
 // archive is unpacked with the system's tar, a reader independent of the writer, and compared with the unpacked build.
 import {mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync} from "node:fs"
 import {execFileSync} from "node:child_process"

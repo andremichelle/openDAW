@@ -1,5 +1,7 @@
 # Buffer Underrun Detection (AudioPlaybackStats)
 
+**Status (2026-12-11):** partly done. The detector and the debug probe shipped (e2104c9d1), without `context.suspend()`. The footer "Underruns" indicator is not in `Footer.tsx` on next-release.
+
 Issue #258. Detect audio dropouts (buffer underruns) via the Web Audio playback
 stats API, stop the engine, suspend the context, and show a dialog so the user
 can fix or reconnect their audio device.
@@ -94,9 +96,9 @@ a half-stopped state. The working CPU-overload path never suspends, so we don't
 either. Releasing the output device would need a different mechanism (suspend only
 after the engine has confirmed stop, plus resume-on-play) and is out of scope.
 
-## Footer indicator (implemented, independent)
+## Footer indicator (not in the code anymore)
 
-`packages/app/studio/src/ui/Footer.tsx`, an "Underruns" `FooterItem`. It keeps its
+Planned in `packages/app/studio/src/ui/Footer.tsx`, an "Underruns" `FooterItem`. It keeps its
 own 1 s poll and the same 3 consecutive increase rule, latches the number red, and
 a click resets the streak and clears the colour. Deliberately independent of the
 detector (separate poller, display only).
@@ -127,9 +129,9 @@ Two fixes were needed to make recovery actually work:
 
 - Done: Chrome verification probe (`DebugMenu.ts`, "Show Playbackstats..."), dumps
   `playbackStats` via `toJSON()`. Verified the spec field names in Chrome.
-- Done: footer "Underruns" indicator with 3 in a row red latch and click reset.
-- Done: `BufferUnderrunDetector` in core, wired in `boot.ts`, sleep + suspend +
-  dialog on overload.
+- Not in the code: footer "Underruns" indicator with 3 in a row red latch and click reset.
+- Done: `BufferUnderrunDetector` in core, wired in `boot.ts`, sleep + dialog on
+  overload (no suspend, see above).
 
 ## Open questions for André
 

@@ -1,5 +1,7 @@
 # Automation node undo bug (#208)
 
+**Status (2026-12-11):** done, issue closed (54ef2c98c, a92247d6c).
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — root cause identified precisely, fix is localized to one interaction path.
 **Type:** bug
 **Scope:** small
@@ -8,6 +10,7 @@
 Creating an automation node (double-click in the value/automation editor) requires pressing Ctrl+Z twice to fully undo. One press should remove the newly created node.
 
 ## Current behaviour / relevant code
+Fixed in 54ef2c98c and a92247d6c. The text below describes the code before those commits.
 Double-click node creation lives in `packages/app/studio/src/ui/timeline/editors/value/ValueEditor.tsx:111-152`. On a double-click that misses an existing target:
 
 ```ts

@@ -1,5 +1,7 @@
 # Automation track automatic naming (#212)
 
+**Status (2026-12-11):** done, issue closed (0ab4a90c7). `TimelineLabels.ts` derives the clip and region label from the automated parameter.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — concrete gap, all needed accessors already exist, work is contained to two `ProjectApi` factories plus label rendering.
 **Type:** feature
 **Scope:** small-medium
@@ -8,9 +10,10 @@
 Automation clips/regions currently default to the literal label "Automation," with the actual automated parameter's name shown only small and dim. The parameter name should drive the visible label (prepended/appended to any custom name), and that portion should not be user-editable.
 
 ## Current behaviour / relevant code
+Fixed in 0ab4a90c7. The text below describes the code before that commit.
 Two related but distinct places show "automation" text today:
 
-1. **Track header** (the audio-unit track list on the left), `packages/app/studio/src/ui/timeline/tracks/audio-unit/headers/TrackHeader.tsx:27-41`: already resolves and shows both the device name and the bound parameter/control name via `trackBoxAdapter.catchupAndSubscribePath` (`packages/studio/adapters/src/timeline/TrackBoxAdapter.ts:50-71`, returns `[deviceName, targetName]`). Both `nameLabel` and `controlLabel` render as `<h5>` at the same small font-size (`TrackHeader.sass:39-44`, `font-size: 0.625em` for both) — this already surfaces the parameter name, just not prominently.
+1. **Track header** (the audio-unit track list on the left), `packages/app/studio/src/ui/timeline/tracks/audio-unit/headers/AudioUnitTrackHeader.tsx:27-41`: already resolves and shows both the device name and the bound parameter/control name via `trackBoxAdapter.catchupAndSubscribePath` (`packages/studio/adapters/src/timeline/TrackBoxAdapter.ts:50-71`, returns `[deviceName, targetName]`). Both `nameLabel` and `controlLabel` render as `<h5>` at the same small font-size (`TrackHeader.sass:39-44`, `font-size: 0.625em` for both) — this already surfaces the parameter name, just not prominently.
 
 2. **Clip/region label** (what's actually rendered large, on the clip/region block itself, in the arranger and clip launcher) hardcodes "Automation" as the default and never reflects the bound parameter:
    - `packages/studio/core/src/project/ProjectApi.ts:338-352` — `createValueClip`: `box.label.setValue(name ?? "Automation")`.

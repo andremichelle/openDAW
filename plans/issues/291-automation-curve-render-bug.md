@@ -1,5 +1,7 @@
 # Visual bug with automation node curves (#291)
 
+**Status (2026-12-11):** done, issue closed (e718433a4).
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — plausible mechanism identified, but needs a live repro to confirm before fixing.
 **Type:** bug
 **Scope:** small (once root cause confirmed)
@@ -8,6 +10,7 @@
 Curve-interpolated automation segments render incorrectly when they reach -100% (the bottom of a bipolar parameter's range, e.g. panning).
 
 ## Current behaviour / relevant code
+Fixed in e718433a4. The text below describes the code before that commit.
 Curve segments are drawn in `packages/studio/core/src/ui/renderer/value.ts:59-79`:
 
 ```ts

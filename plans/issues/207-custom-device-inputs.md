@@ -1,5 +1,7 @@
 # Custom device inputs (#207)
 
+**Status (2026-12-11):** obsolete, issue closed. The maintainer closed it as supported by the script custom views (Werkstatt and Apparat views draw their own XY pads and pulse buttons). No `XYPad` or pulse control exists in `ControlBuilder`.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — the component-authoring pattern is simple and well-established, but a "pulse" control has no backing box-graph concept today, which is a design question before any code gets written.
 **Type:** feature
 **Scope:** medium

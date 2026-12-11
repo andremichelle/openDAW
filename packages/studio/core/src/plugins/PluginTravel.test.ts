@@ -1,5 +1,5 @@
 // @vitest-environment node
-// plans/project-plugins-travel.md phase 4: in a live room a missing plugin comes from a peer and installs without
+// plans/done/project-plugins-travel.md phase 4: in a live room a missing plugin comes from a peer and installs without
 // asking, outside a room nothing is fetched.
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"

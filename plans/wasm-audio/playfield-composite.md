@@ -1,5 +1,7 @@
 # Playfield and the composite-device mechanism
 
+**Status (2026-12-11):** done except build step 8 (partly, see there). The generic composite mechanism (flattening host, broadcast, per-child fx and midi chains, mute and solo at the sum, choke by event tagging) shipped in `crates/engine/src/composite.rs`. Changed since: from `b7bbf0c86` (2026-11-11) Playfield pads are cells holding a Nano, so the `PlayfieldSampleBox` slot plus `device-playfield-sample` described below is the legacy path, kept for old projects until they migrate (`composite-unification.md`). Choke exclude lives on the cell (`exclude` 44), the pad note on the cell `key` (45).
+
 The plan for Playfield in the Rust/WASM engine, designed as a general **composite device** mechanism
 with Playfield as its first user. The aim is a version that is cleaner and more potent than the TS one,
 not a line port. This is the engine design we settled on in discussion, written down before any code.
@@ -243,23 +245,23 @@ target }`. The audio-unit becomes one consumer of it, a composite child becomes 
 
 ## Build order
 
-1. Lift the chain-cluster builder out of `rewire_unit`, audio-unit still green through it.
-2. The `device-playfield-slot` device: sample voice DSP per the parity checklist (f64 position, f32 ordinary
+1. ~~Lift the chain-cluster builder out of `rewire_unit`, audio-unit still green through it.~~
+2. ~~The `device-playfield-slot` device: sample voice DSP per the parity checklist (f64 position, f32 ordinary
    math, snapshot-at-note-on, `Math.sign`-matching sign, plain AR envelope, write the final sample, gate
    modes with the Loop zero-distance guard, reverse), a fixed 16-voice pool with steal-oldest, and the
    `forceRelease` entry (choke / mono / panic), resolved through Route F. Native-tested. Prove it as a
-   single normal instrument first.
-3. Composite host and cascade: recognize `PlayfieldDeviceBox`, instantiate one voice child per slot rooted
-   at the slot box, bind FieldKeys, sum into the composite output. Start with broadcast and no filter.
-4. Filter pull-link, route each slot by its `index` (first slot wins on a duplicate index).
-5. Per-slot audio-fx chains from field 13.
-6. Mute / Solo as a ramped per-child gain at the sum.
-7. Choke: tag note-ons as `PLAY` / `CHOKE` from the exclude table in the router, dispatched by sub-block
-   split into `forceRelease`.
-8. Control-field role declaration so mute / solo / exclude / filter-index are plugin-declared, not hardcoded.
-9. A Playfield page proving several pads on one note-track, each with its own fx chain, with mute, solo,
-   and choke live.
-10. Optional: light up per-slot midi-fx (field 12) as pull-chain links.
+   single normal instrument first.~~
+3. ~~Composite host and cascade: recognize `PlayfieldDeviceBox`, instantiate one voice child per slot rooted
+   at the slot box, bind FieldKeys, sum into the composite output. Start with broadcast and no filter.~~
+4. ~~Filter pull-link, route each slot by its `index` (first slot wins on a duplicate index).~~
+5. ~~Per-slot audio-fx chains from field 13.~~
+6. ~~Mute / Solo as a ramped per-child gain at the sum.~~
+7. ~~Choke: tag note-ons as `PLAY` / `CHOKE` from the exclude table in the router, dispatched by sub-block
+   split into `forceRelease`.~~
+8. Control-field role declaration so mute / solo / exclude / filter-index are plugin-declared, not hardcoded. Partly, the per-child fx host keys are device-declared, the mute, solo, exclude and index keys come from `CompositeSpec` in `engine-modules.ts`.
+9. ~~A Playfield page proving several pads on one note-track, each with its own fx chain, with mute, solo,
+   and choke live.~~ The test app is gone, covered by `playfield-unit-arp.test.ts` and `playfield-migration-render.test.ts`.
+10. ~~Optional: light up per-slot midi-fx (field 12) as pull-chain links.~~ Shipped, every cell hosts midi effects.
 
 ## Open questions and deferrals
 

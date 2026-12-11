@@ -21,7 +21,7 @@ import {Context} from "../Context"
 import {Fields, FieldSpec} from "../Fields"
 import {Guard} from "../Guard"
 
-// The facade of a plugin without a script module, read from its schema (plans/opendaw-plugin-euclid.md, step 3)
+// The facade of a plugin without a script module, read from its schema (plans/done/opendaw-plugin-euclid.md, step 3)
 export namespace PluginFacades {
     // the key of a plugin installed from a file, the script API lists only the stock keys
     export type AddedKey = string & {}

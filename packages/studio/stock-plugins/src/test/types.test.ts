@@ -1,4 +1,4 @@
-// A plugin's types.d.ts is generated from its schema (plans/opendaw-plugin-fold.md, step 5): it must compile against the
+// A plugin's types.d.ts is generated from its schema (plans/done/opendaw-plugin-fold.md, step 5): it must compile against the
 // published lib-box and lib-std types and type every own field by name, so a change there cannot silently break it.
 import {mkdtempSync, readFileSync, writeFileSync} from "node:fs"
 import {tmpdir} from "node:os"

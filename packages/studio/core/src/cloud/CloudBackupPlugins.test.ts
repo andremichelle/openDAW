@@ -1,5 +1,5 @@
 // @vitest-environment node
-// plans/project-plugins-travel.md phase 2: every installed .odplug is backed up and comes back on every device,
+// plans/done/project-plugins-travel.md phase 2: every installed .odplug is backed up and comes back on every device,
 // a removal reaches every device, a newer install of the same id replaces the older file.
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors, Progress, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"

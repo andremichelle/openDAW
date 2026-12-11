@@ -1,6 +1,8 @@
 # Preset Folders
 
-> **Status:** Plan + dry-run cost analysis. Not started.
+**Status (2026-12-11):** not started. No `PresetFolder` type, no `folderId`, no `FolderItem`, no v2 index in `PresetStorage`. The optional `folder?: string` in `PresetMeta` is a display label of stock presets from opendaw-commons (fd8f95be3), not user folders. `PresetStorage` now also keeps `trash.json`.
+
+> Plan + dry-run cost analysis.
 
 ## TL;DR
 

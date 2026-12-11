@@ -1,4 +1,4 @@
-//! Project-global modulator sources and their assignments (plans/modulations.md).
+//! Project-global modulator sources and their assignments (plans/done/modulations.md).
 
 use alloc::rc::Rc;
 use alloc::vec::Vec;

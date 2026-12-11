@@ -1,5 +1,7 @@
 # Allow Transients to Be Moved, Added, Deleted (#114)
 
+**Status (2026-12-11):** done, issue closed (bef368d0b). `TransientMarkerEditing.ts` moves, adds and deletes transient markers.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — a design doc for this exact issue already exists in-repo with a template implementation to mirror; remaining work is implementation plus two open design decisions
 **Type:** feature
 **Scope:** small-medium
@@ -8,6 +10,7 @@
 Automatic transient detection sometimes produces false or misplaced transients. Users need to move, add, and delete transient markers manually.
 
 ## Current behaviour / relevant code
+Shipped in bef368d0b. The text below describes the code before that commit.
 There is already an in-repo design document for this exact issue: `packages/app/studio/src/ui/timeline/editors/audio/transient-editing.md` (references `github.com/andremichelle/opendaw/issues/114` directly). It specifies the model, constraints, and two open questions (below). This plan is built on top of it plus direct code inspection.
 
 - Detection: `Workers.Transients.detect(audioData)`, called from `packages/studio/core/src/project/audio/AudioContentModifier.ts:78`; the algorithm itself runs in a worker (`packages/studio/core/src/Workers.ts`).

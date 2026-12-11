@@ -1,5 +1,7 @@
 # DAWproject overhaul
 
+**Status (2026-12-11):** partly done: phases 0 to 4 shipped (c6aeb440f, #563), the review findings below are fixed. Left: phase 5, the semi-automated Bitwig round trip (`scripts/dawproject-bitwig.sh`) was never run against Bitwig. The "Review findings" section describes the state before the overhaul.
+
 Spec: [bitwig/dawproject](https://github.com/bitwig/dawproject), format 1.0 (stable). Last schema change 2024-09-02: `enable` on clips and sends. Project.xsd and MetaData.xsd are the source of truth.
 
 Goals
@@ -98,7 +100,7 @@ Goals
 5. Markers. Scenes and ClipSlots into openDAW clips (NoteClipBox, AudioClipBox, ValueClipBox), exported back as Scenes.
 6. Import report dialog listing what could not be mapped.
 
-### Phase 5: Bitwig verification
+### Phase 5: Bitwig verification (partly done)
 
 1. Automated, CI: XSD validation of every export, Bitwig fixtures as golden imports.
 2. Local, semi-automated: a script exports the fixture set, opens each file in Bitwig Studio (installed: 6.1.4) and, after a re-export from Bitwig, imports the result and diffs it against the source. Bitwig has no headless or scriptable open/export as far as I know, so the import and re-export steps in Bitwig are driven by hand or by computer use.

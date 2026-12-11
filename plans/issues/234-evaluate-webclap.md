@@ -1,5 +1,7 @@
 # Evaluate WebCLAP (#234)
 
+**Status (2026-12-11):** obsolete, issue closed. The "do not adopt now" verdict was reversed. WebCLAP hosting shipped (`plans/webclap.md`, `WclapDeviceBox`, `WclapInstrumentBox`, `WclapMidiEffectBox`) and openDAW plugins followed (`plans/opendaw-plugins.md`).
+
 **Doability:** ⭐⭐⭐⭐⭐ (5/5) — pure research/evaluation, no code change, findings already largely gathered.
 **Type:** feature (research/evaluation)
 **Scope:** small
@@ -8,9 +10,10 @@
 Evaluate WebCLAP — CLAP (CLever Audio Plugin) running in the browser via WebAssembly — as a possible plugin format for openDAW. Reporter links: `github.com/WebCLAP` (spec/host implementation), an IRCAM resource (WAC presentation context), and a browser test host. Note: there is a separate, near-duplicate GitHub issue also asking to evaluate WebCLAP — this plan should stand as the canonical evaluation so the duplicate can point back at it.
 
 ## Current behaviour / relevant code
+The text below is the evaluation as written before WebCLAP hosting shipped.
 openDAW has no plugin-hosting layer today — every device is a first-party TS/JSX component compiled directly into the app (schema in `packages/studio/forge-boxes`, box in `packages/studio/boxes`, adapter in `packages/studio/adapters`, processor in `packages/studio/core-processors`, editor in `packages/app/studio`). All device DSP runs as plain classes inside the single `EngineProcessor` AudioWorklet (`packages/studio/core-processors/src/register.ts` → `core/dist/processors.js`).
 
-This exact question was already researched as part of drafting `plans/loading-devices-at-runtime.md` (#170), which contains a "WebCLAP Analysis" section with a firm recommendation: **do not adopt now**. Its findings, restated here as the dedicated evaluation:
+This exact question was already researched as part of drafting `plans/obsolete/loading-devices-at-runtime.md` (#170), which contains a "WebCLAP Analysis" section with a firm recommendation: **do not adopt now**. Its findings, restated here as the dedicated evaluation:
 
 1. **Architecture mismatch** — openDAW devices are deeply integrated with the box-graph (automation, undo/redo, real-time collaboration via Yjs). WebCLAP's model is a `.wasm` module exporting `clap_entry` per the C ABI; hosting one means building an entirely separate bridge layer that has none of that integration for free.
 2. **UI incompatibility** — openDAW device editors are built from shared controls (`ControlBuilder.createKnob`, `ParameterLabelKnob`, `DevicePeakMeter`) wired into box editing, automation, and MIDI-learn. WebCLAP plugin UIs are typically hosted in isolated iframes with no access to those shared controls or the box-graph.

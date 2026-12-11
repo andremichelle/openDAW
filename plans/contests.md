@@ -1,5 +1,7 @@
 # Contests
 
+**Status (2026-12-11):** partly done. Phases 1 to 3 shipped (studio 6d9c16a56, api 88fbc6c, admin contests screen). The deadline of 6.12.2026 has passed. Left: the announcement and the 3 month deletion. The header link was added (a24e119da) and removed again (5970062e2), the page stays reachable at `/contests/2026`.
+
 A reusable contest page at `/contests/{name}`. The first contest is `2026`: an uplifting song for the openDAW feature reel. Entrants submit the project they have open. We receive an Opus mixdown plus the project bundle and inspect both in admin.
 
 ## Decisions
@@ -16,7 +18,7 @@ A reusable contest page at `/contests/{name}`. The first contest is `2026`: an u
 10. Each submission sends a notification email to andre.michelle@opendaw.org.
 11. Submissions are only visible to us, in admin.opendaw.studio.
 12. No jury is named on the page. The organiser judges.
-13. openDAW's built-in samples, soundfonts and presets are allowed. AI-generated audio is not.
+13. AI-generated audio is not allowed. Terms version 3 allow third-party material as far as its license allows (api 8e0cec1), so the rule no longer names built-in content only.
 14. No grace period. An upload that finishes after the deadline is rejected.
 15. Prizes ship worldwide.
 16. Entries that do not win are deleted 3 months after the winners are announced.
@@ -246,14 +248,14 @@ The text is versioned in the JSON. This is not legal advice. With a cash prize, 
 
 ## Phases
 
-1. API server: contest.json for 2026, the endpoints, rate limit, mail. Tested with curl.
-2. Studio: route, page, countdown, form, upload with the FFmpeg fallback. Browser check on DEV.
-3. Admin: contests catalogue, list, player, bundle download, delete.
+1. ~~API server: contest.json for 2026, the endpoints, rate limit, mail. Tested with curl.~~
+2. ~~Studio: route, page, countdown, form, upload with the FFmpeg fallback. Browser check on DEV.~~
+3. ~~Admin: contests catalogue, list, player, bundle download, delete.~~
 4. Terms text final, lawyer check, then PROD (page reachable by URL only).
-5. After the official announcement: header link, PROD.
+5. After the official announcement: header link, PROD. The link was shipped and removed again, see the status.
 6. 3 months after the winners are announced: delete the non-winning entries in admin.
 
 ## Open
 
-1. Pending uploads cap (proposal 20) and the disk cap per contest (needs the free Strato quota).
+1. Pending uploads cap (20, implemented in api 88fbc6c) and the disk cap per contest (needs the free Strato quota).
 2. What the studio already sandboxes when a foreign bundle with scripts or WebCLAPs is opened.

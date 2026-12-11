@@ -1,8 +1,10 @@
 # Sampler scripting API
 
+**Status (2026-12-11):** partly done. The panel values, parts, `groups`, `zones`, `modulations`, `addGroup`, `addZone`, `addModulation` and `remove()` ship. Since the Sampler became a plugin the API is the script module in `crates/stock-devices/device-sampler/script/` (`SamplerScript.ts`, `script.d.ts`), with `lfos` as an array and `zone.enabled`. Not implemented: `addSamples` and the window tools (`spreadKeys`, `spreadVelocity`, `crossfade`, `rootToLow`, `duplicate`, `mapByName`), the open questions stay open.
+
 An example script first, to find the shape that creates and edits every aspect of the Sampler.
 
-Implemented (2026-11-12): the panel values, `filter`, `ampEnvelope`, `modEnvelope`, `lfos`, `groups`, `zones`,
+Implemented (2026-11-12, now in the Sampler plugin): the panel values, `filter`, `ampEnvelope`, `modEnvelope`, `lfos`, `groups`, `zones`,
 `modulations`, `addGroup`, `addZone`, `addModulation` and `remove()` on each. Enumerations are the numbers the boxes
 store (`loopMode: 2`, `addModulation(6, 5, 1)`), as in the rest of the scripting API, not the strings of the example.
 `sampleEnd` and `loopEnd` are 2147483647 for the end of the sample, not null. Not implemented: `addSamples` and the

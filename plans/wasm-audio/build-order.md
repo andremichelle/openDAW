@@ -1,5 +1,7 @@
 # Build order (feature dependency graph)
 
+**Status (2026-12-11):** done, except the Modular system (Tier 6), which is not ported. Every other tier shipped on next-release. Items without a marker below are `[done]`.
+
 A topological order for the engine work. Each feature lists what it depends on; build the
 least-dependent first and walk up. Tiers are layers of the graph: nothing in a tier depends on a
 later tier. Within a tier, items are largely independent and can be done in any order or in parallel.
@@ -18,8 +20,8 @@ Status: `[done]` `[partial]` `[todo]`. Read `← x, y` as "depends on x and y".
 - Box graph: load + serialize + live sync (SyncSource) + checksum (debug/test-only, not production) + subscriptions. `[done]`
 - PPQN math: pulses, conversions to seconds/samples. `[done]`
 - Allocator: talc, reclaiming + grow. `[done]`
-- Transport core: position, play/stop/seek, 128-sample block descriptor. `[partial: fixed bpm, no events]`
-- Render scaffold: per-quantum render + output buffer. `[partial: metronome only]`
+- Transport core: position, play/stop/seek, 128-sample block descriptor. `[done]`
+- Render scaffold: per-quantum render + output buffer. `[done]`
 
 ## Tier 1 — Evaluation & timing primitives  (pure data/time, no audio graph)
 - ValueEvent model + interpolation (hold / linear / curve+slope) + `valueAt(pos)`.  ← PPQN, box graph
@@ -60,7 +62,7 @@ Status: `[done]` `[partial]` `[todo]`. Read `← x, y` as "depends on x and y".
 - Note / audio / value region querying over a range (with looping).  ← event collections, LoopableRegion
 - Note sequencer + voice allocation/stealing + glide/legato + EventSpanRetainer.  ← note lifecycle, region query, transport
 - Note broadcaster, audition notes, tuning (A4 / cents).  ← note flow
-- AudioData / SAB asset model + worklet delivery.  ← shared-memory switch (SAB)
+- AudioData asset model + worklet delivery (the worklet copies the frames into the non-shared engine heap).  `[done]`
 - Sample playback (read head, interp, rate, loop, ADSR, resampler, voice fade).  ← AudioData
 - Soundfont playback (SF2 parse, zone selection, per-voice).  ← AudioData, voice management
 
@@ -80,7 +82,7 @@ Status: `[done]` `[partial]` `[todo]`. Read `← x, y` as "depends on x and y".
 - Clips / launcher + clip sequencing (schedule at quantized boundary).  ← regions, transport scheduling
 - Recording & monitoring (capture, lock-free ring buffer).  ← signal graph, ring buffer
 - External MIDI I/O (sender, transport clock).  ← note flow, transport clock
-- Modular system.  ← signal graph, parameters
+- Modular system.  ← signal graph, parameters  `[todo]`
 - Grooves / swing.  ← note timing
 
 ## Cross-cutting (build alongside, as the consumer appears)
@@ -102,7 +104,7 @@ PPQN → ValueEvent + evaluation → (Branch A automation) and (Branch B signal 
 5. Devices in bulk (Tier 5), then arrangement/clips (Tier 6).
 
 ## Where we are
-Tier 0 done (transport/render are the fixed-bpm subset). The metronome was a vertical slice that
+~~Tier 0 done (transport/render are the fixed-bpm subset). The metronome was a vertical slice that
 touched transport + a trivial generator + output. Next least-dependent step is **Tier 1 ValueEvent +
 evaluation**, then pick a branch: Branch A (timeline) or Branch B (the signal-graph spine). Devices
-are deliberately last.
+are deliberately last.~~ All tiers are done on 2026-12-11, only the Modular system is left.

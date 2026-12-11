@@ -1,5 +1,7 @@
 # Separate envelopes for volume and filter in Vaporisatur (#149)
 
+**Status (2026-12-11):** not started, issue open. `device-vaporisateur/schema.json` has one envelope (keys 16 to 20), no filter envelope fields.
+
 **Doability:** ⭐⭐⭐⭐ (4/5). Root cause is precisely identified, the fix is a well-contained addition to one voice class plus schema/adapter/processor plumbing and a WASM mirror.
 **Type:** feature
 **Scope:** medium
@@ -9,6 +11,7 @@
 Vaporisateur currently drives both amplitude (VCA) and filter cutoff from one shared ADSR envelope, only the filter's *depth* (`filterEnvelope`, bipolar amount) differs from the amp path. The reporter wants two independent envelopes (their own attack/decay/sustain/release each) so filter and volume can have different shapes, e.g. a punchy filter sweep under a slow volume swell.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Vaporisateur is a plugin (`crates/stock-devices/device-vaporisateur`).
 
 Confirmed by reading the voice processor. `packages/studio/core-processors/src/devices/instruments/VaporisateurVoice.ts`:
 
@@ -29,7 +32,7 @@ WASM mirror: `crates/stock-devices/device-vaporisateur/src/voice.rs` presumably 
 ## Plan
 
 1. **Schema** — add four new fields to `VaporisateurDeviceBox.ts` for a second envelope, e.g. `filter-attack`, `filter-decay`, `filter-sustain`, `filter-release` (next free keys, after 27, before the object fields at 30/40/50/99 — use e.g. 60-63 to leave room). Keep existing `attack`/`decay`/`sustain`/`release` (16/17/19/20) as the volume/amp envelope, unchanged for backward compatibility with existing projects (old presets keep working, filter envelope defaults should mirror the amp envelope's current effective defaults so existing patches don't suddenly sound different — decide exact default values with the maintainer, e.g. copy the amp envelope's defaults as the filter envelope's defaults).
-2. **Regenerate boxes** — `npm run build` from `packages/studio/forge-boxes` per the existing device-adding workflow (see `plans/vocoder.md`'s "Schema + regenerate" step for the exact command).
+2. **Regenerate boxes** — `npm run build` from `packages/studio/forge-boxes` per the existing device-adding workflow (see `plans/done/vocoder.md`'s "Schema + regenerate" step for the exact command).
 3. **Adapter** — `packages/studio/adapters/src/devices/instruments/VaporisateurDeviceBoxAdapter.ts`, add four `AutomatableParameterFieldAdapter` wraps for the new fields, same `ValueMapping`/`StringMapping` shape as the existing attack/decay/sustain/release wraps.
 4. **Processor** — `VaporisateurDeviceProcessor.ts`, add `filter_env_attack`/`filter_env_decay`/`filter_env_sustain`/`filter_env_release` fields (mirror lines 74-77) and their parameter bindings/subscriptions (mirror lines 213-229).
 5. **Voice** — `VaporisateurVoice.ts`:

@@ -1,5 +1,7 @@
 # Sidechain inputs for Werkstatt and Apparat (#211)
 
+**Status (2026-12-11):** done, issue closed (f6192f2b8, 2026-10-19). Werkstatt and Apparat scripts declare named sidechains with `// @sidechain <name>`, `WerkstattSidechainBox` exists. Spielwerk sidechains (section 12) were left for a separate issue.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5). Sidechains become dynamic child boxes like `@sample`, so the engine's sidechain binding learns a box-driven port collection. Everything else (routing, graph ordering, `resolve_input`) already exists for effects and instruments.
 **Type:** feature
 **Scope:** medium

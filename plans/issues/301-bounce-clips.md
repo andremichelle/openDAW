@@ -1,8 +1,9 @@
 # Bounce clips to audio (#301)
 
+**Status (2026-12-11):** done, issue closed (ce55cb428, 2026-10-20). Bounce regions to audio ships on next-release, the Bounce dialog follows in 7e179ac77.
+
 **Type:** feature
 **Scope:** medium
-**Status:** implemented on branch `bounce-clips`, Chrome check pending
 
 ## What is asked
 

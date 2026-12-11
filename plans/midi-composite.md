@@ -1,5 +1,7 @@
 # Midi Composite (second attempt)
 
+**Status (2026-12-11):** not started. No `note_timeline.rs`, `note_feed.rs`, `MidiCompositeBox` or midi composite registration exists. `NoteSequencer` is still the destructive single pull source.
+
 A parallel midi-fx stack (`MidiCompositeBox`): several midi-effect chains process the incoming note stream in
 parallel, outputs merged, sent on. The note-side mirror of the FX Composite. The first attempt is documented in
 `plans/obsolete/midi-composite.md` (why tee/replay cannot work); this plan builds on those constraints. The

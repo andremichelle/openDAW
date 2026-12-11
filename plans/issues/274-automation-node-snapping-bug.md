@@ -1,5 +1,7 @@
 # Automation node placement bug (#274)
 
+**Status (2026-12-11):** done, issue closed (f4e246f95).
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — root cause found: node creation never consults the grid at all.
 **Type:** bug
 **Scope:** small
@@ -8,6 +10,7 @@
 Placing an automation node sometimes fails to snap to the timeline grid, per the reporter's video/project repro.
 
 ## Current behaviour / relevant code
+Fixed in f4e246f95. The text below describes the code before that commit.
 Double-click node creation in `packages/app/studio/src/ui/timeline/editors/value/ValueEditor.tsx:120-131`:
 
 ```ts

@@ -1,5 +1,7 @@
 # Shift+click should only deselect on mouseup, and only if the mouse didn't move (#88)
 
+**Status (2026-12-11):** done, issue closed (dc567b4e9). Shift-click deselects an already selected item only on release without movement.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — root cause is exactly located in one shared component, but that component is used by five different editors, so the fix must be verified against all of them.
 **Type:** feature (behaviour fix)
 **Scope:** medium
@@ -8,6 +10,7 @@
 When shift-clicking an already-selected note to multi-select and then drag-move the group, the clicked note is deselected immediately on mousedown and left behind (not moved with the rest). Expected: deselecting an already-selected item via shift+click should only happen on mouseup, and only if the pointer did not move (i.e. it was a click, not a drag). Selecting a not-yet-selected item on mousedown should keep working as-is (no change requested there).
 
 ## Current behaviour / relevant code
+Fixed in dc567b4e9. The text below describes the code before that commit.
 The shared rubber-band-and-click selection logic lives in `packages/app/studio/src/ui/timeline/SelectionRectangle.tsx`, used by the Pitch/Note editor, Property editor, Value editor, Regions area and Clips area (`grep` shows five importers: `PitchEditor.tsx`, `PropertyEditor.tsx`, `ValueEditor.tsx`, `RegionsArea.tsx`, `ClipsArea.tsx`).
 
 The bug is in the `Dragging.attach` begin-callback, which fires on `pointerdown` (`SelectionRectangle.tsx:38-66`):

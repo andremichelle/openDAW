@@ -1,5 +1,7 @@
 # Analyser Plugin
 
+**Status (2026-12-11):** partly done. Delivery A shipped as the `Analysis` workspace panel on the Mixer screen (e547b3ee6, ae70772d9, 760240a69, 9a11d49d7), analysing Master with VU, Spectrum, Spectrogram, Level (with LUFS), Goniometer and Scope cards in `packages/app/studio/src/ui/analysis/`. It is a `PanelType.Analysis` panel, not a right rail, with no unit picker. Delivery B (the `AnalyserDeviceBox` insert device) is not started.
+
 A comprehensive metering and analysis audio-effect for mixing and mastering. It is an insert that
 passes audio through untouched and observes the signal, presenting a configurable dashboard of
 spectrum, level, loudness, phase and time-domain views.
@@ -8,7 +10,7 @@ The reference device throughout is **Revamp** (`device-revamp`): an audio-effect
 broadcasts an FFT spectrum gated on UI subscription, so it exercises every subsystem this device
 needs. Copy its shape.
 
-## Delivery A: Mixer analysis panel (first)
+## Delivery A: Mixer analysis panel (first, done as a panel)
 
 Ship the analysis views first as a collapsible panel docked to the right edge of the Mixer, rather
 than as a device. It analyses the currently selected channel strip (the edited audio unit), with an
@@ -128,7 +130,7 @@ Delivery B below is the same views packaged as an insert device (per-insert anal
 chain, and preset/automatable config). Everything under "Reuse", "New DSP" and the renderers is
 shared between A and B.
 
-## Delivery B: Analyser insert device (later)
+## Delivery B: Analyser insert device (later, not started)
 
 Same views packaged as an audio-effect insert, for per-point analysis anywhere on a chain plus
 preset and (where useful) automatable config. The telemetry channels, DSP and renderers below are

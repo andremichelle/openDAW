@@ -1,5 +1,7 @@
 # Request - Volume Envelope Device (#102)
 
+**Status (2026-12-11):** not started, issue open. Tidal has no oneshot field (`device-tidal/schema.json`) and there is no volume envelope device. Audio effects still cannot see note events (`plans/audio-effect-note-input.md` is not started).
+
 **Doability:** ⭐⭐⭐ (3/5) for a Tidal-oneshot-mode version. ⭐⭐ (2/5) for a freeform drawn-segments version, and either version inherits an open question about per-note retriggering that the current audio-effect chain cannot do today.
 **Type:** feature
 **Scope:** medium
@@ -9,6 +11,7 @@
 An effect device to shape volume at the end of a chain (e.g. after Vaporisateur). Envelope drawn like an automation region (Bitwig "Segments" style), saveable as a preset. Reporter explicitly suggests: "Like Tidal but as a oneshot, or a oneshot option for Tidal."
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Tidal is a plugin (`crates/stock-devices/device-tidal`), the processor path below is its Rust `src/lib.rs` now.
 
 Tidal (`packages/studio/core-processors/src/devices/audio-effects/TidalDeviceProcessor.ts`) is the closest existing device: an audio-effect gain-shaper driven by a **bpm-synced, free-running phase**, not by note events. Per block (`processAudio`, lines 78-98):
 

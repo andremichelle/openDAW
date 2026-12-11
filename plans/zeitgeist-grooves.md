@@ -1,5 +1,7 @@
 # Zeitgeist Grooves
 
+**Status (2026-12-11):** partly done: phases 1 to 6 shipped (boxes, registry, Grooves tab, header shuffle, Make Unique, region grooves in `plans/done/region-grooves.md`). Zeitgeist is a plugin now (01abc3e28). Left: Groove DNA, which `plans/groove-imprint.md` (not started) takes over as Imprint, and the Postponed items.
+
 Zeitgeist was meant to host any groove function, not only the fixed shuffle. Grooves become project resources
 that can be shared, stacked and edited in one place, like modulators.
 
@@ -92,15 +94,12 @@ The engine registry is still built so that tracks and regions can read from it l
 
 ## Phases
 
-1. Boxes and migration: groove collection in the RootBox, Function, Random and Stack boxes, optional Zeitgeist
-   groove pointer. Existing grooves (global and every Zeitgeist's own shuffle) move into the collection.
-2. Adapters: lookup tables, blend, stack, cycle check. Tests for monotony, warp and unwarp round trips and an
-   unchanged Shuffle curve.
-3. Engine: a groove registry in the engine follows every groove type and stack. Zeitgeist reads its groove
-   from the registry. Golden tests against today's output.
-4. Groove editor component, then the new Zeitgeist panel with groove selector, shared marker and Make unique.
-5. Grooves tab with target list, reassign, copy and delete dialog.
-6. Global shuffle amount in the header.
+1. ~~Boxes and migration: groove collection in the RootBox, Function, Random and Stack boxes, optional Zeitgeist    groove pointer. Existing grooves (global and every Zeitgeist's own shuffle) move into the collection.~~
+2. ~~Adapters: lookup tables, blend, stack, cycle check. Tests for monotony, warp and unwarp round trips and an unchanged Shuffle curve.~~
+3. ~~Engine: a groove registry in the engine follows every groove type and stack. Zeitgeist reads its groove from the registry. Golden tests against today's output.~~
+4. ~~Groove editor component, then the new Zeitgeist panel with groove selector, shared marker and Make unique.~~
+5. ~~Grooves tab with target list, reassign, copy and delete dialog.~~
+6. ~~Global shuffle amount in the header.~~
 
 ## Engine mechanism (approved)
 
@@ -110,7 +109,7 @@ The engine registry is still built so that tracks and regions can read from it l
 
 ## Postponed
 
-1. Grooves on tracks and regions, including how they chain with a Zeitgeist groove.
+1. Grooves on tracks and regions, including how they chain with a Zeitgeist groove. Note and automation regions and clips shipped (`plans/done/region-grooves.md`), tracks and audio regions are open.
 2. Grooves for devices with their own sequencer, starting with Cubed. Its internal pattern is generated inside
    the device at straight 16ths, so an upstream Zeitgeist never reaches it. The device gets a groove selector
    like Zeitgeist (none or the global shuffle by default) and warps its own step positions through the engine
@@ -118,9 +117,11 @@ The engine registry is still built so that tracks and regions can read from it l
 3. Very late: grooves in all scriptable devices (Spielwerk, Werkstatt, Apparat). A script can select a groove
    and warp and unwarp positions through it, for example to swing the notes it generates.
 4. Offset groove: moves every position by a fixed amount instead of bending a cell. Useful for laid back or
-   pushed parts, and as a member of a stack. `GrooveOffsetBox` already exists in the schema, unused.
+   pushed parts, and as a member of a stack. `GrooveOffsetBox` exists and is in the groove editor and the engine registry, check whether the Offset type is complete before building.
 
 ## Groove DNA
+
+Not started, replaced by `plans/groove-imprint.md` (Imprint, the same idea with notes and transients quantised to 1/16).
 
 A groove type that carries the timing of a real performance, taken from a drum loop. It plays like the other
 grooves: a cell, an amount and a duration, warp and unwarp in the engine registry, usable alone and in a stack.

@@ -1,12 +1,14 @@
 # Audio Engine — Feature Inventory
 
+**Status (2026-12-11):** partly done. Sections 1 to 16 and 18 to 20 are implemented in the WASM engine. Section 17 (Modular system) is not ported. The variable channel count in section 2 is still deferred (the buffers are stereo).
+
 The complete list of engine **mechanics** to re-implement, derived from the current TS engine
 (`core-processors`, `lib/dsp`, `boxes`, `adapters`, asset layer). This is the WHAT, not the how —
 no solutions here. Individual device DSP is **not** specified here (only the chain/parameter plumbing);
 the concrete device types are listed in the appendix for scope. We will order this easiest-first and
 implement one item at a time.
 
-Out of scope (decided): multi-threading, offline render / export / bounce.
+Out of scope (decided): multi-threading. Offline render / export / bounce was out of scope and shipped anyway (`offline-worker.ts`).
 
 ---
 
@@ -132,7 +134,7 @@ Out of scope (decided): multi-threading, offline render / export / bounce.
 - MIDI sender (sample-accurate, via SharedArrayBuffer + port).
 - MIDI transport clock (start/stop/position + 24 PPQ clock); per-device timing offset.
 
-## 17. Modular system
+## 17. Modular system (not ported)
 - Modular setup: modules + connections (patch graph); audio in/out modules; basic modules (gain/delay/multiplier); per-module connectors.
 
 ## 18. Grooves / swing
@@ -162,8 +164,8 @@ Out of scope (decided): multi-threading, offline render / export / bounce.
 - Wiring changes deferred to process-phase "before" (never mid-render); discontinuity flag propagates to reset read heads and voices.
 
 ## Appendix — device / processor types
-The chain plumbing in section 12 is device-agnostic; for scope, the engine currently instantiates ~34
-processor types (their DSP is the bulk of the per-device work, not detailed here):
+The chain plumbing in section 12 is device-agnostic; for scope, the TS engine instantiated ~34
+processor types, all of them are ported except Modular, and the WASM engine has more (Cubed, Surgeon, Guitar, OpenDrum, Euclid, WebCLAP and others, see `crates/stock-devices`) (their DSP is the bulk of the per-device work, not detailed here):
 - Instruments: Tape (sampler), Vaporisateur (wavetable), Nano (3-osc), Playfield (granular), Soundfont
   (SF2), Apparat (drum / step sequencer), plus MIDIOutput (routes MIDI to an external device).
 - MIDI effects: Arpeggio, Pitch, Velocity, Zeitgeist, Spielwerk, plus an unknown-device fallback.

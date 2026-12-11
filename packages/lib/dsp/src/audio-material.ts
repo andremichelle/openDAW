@@ -36,7 +36,7 @@ export interface AudioMaterialProtocol {
 }
 
 export namespace AudioMaterial {
-    // DRAFT constants. The plan (plans/riffle-material-classifier.md) calls for fitting these on a
+    // DRAFT constants. The plan (plans/done/riffle-material-classifier.md) calls for fitting these on a
     // labeled corpus with the crates/stretch-lab harness; until then they are hand-set and the
     // probability must be read as a hint, not a verdict.
     export const SILENCE_RMS = 0.001        // -60 dBFS, segments below this describe nothing

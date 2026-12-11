@@ -1,5 +1,5 @@
 {
-    "note": "EuclidDeviceBox and EuclidLaneBox as the generated classes wrote them before Euclid became a plugin (plans/opendaw-plugin-euclid.md, step 4)",
+    "note": "EuclidDeviceBox and EuclidLaneBox as the generated classes wrote them before Euclid became a plugin (plans/done/opendaw-plugin-euclid.md, step 4)",
     "device": {
         "defaults": {
             "uuid": "2e7c1b4a-5d6f-4a8b-9c0d-1e2f3a4b5c6d",

@@ -1,7 +1,7 @@
 import {Nullable} from "@opendaw/lib-std"
 import {Fonts} from "@/ui/Fonts"
 
-// The house font as bytes, for sandboxed frames that may not load it from a URL (plans/script-views.md, section 2)
+// The house font as bytes, for sandboxed frames that may not load it from a URL (plans/done/script-views.md, section 2)
 export namespace FontBytes {
     export type Entry = { readonly weight: number, readonly bytes: ArrayBuffer }
 

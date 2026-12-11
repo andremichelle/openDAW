@@ -1,10 +1,12 @@
 # Live room: local preview and recording
 
+**Status (2026-12-11):** partly done. Items 1 to 10 are merged into next-release (branch live-room-stability merged 2026-11-03, 35f5269b1). Open: the Later item, `deterministicReconcile` in `packages/studio/core/src/ysync/Reconcile.ts` still scans every box.
+
 ## Goal
 
 In a live room, the device dialog preview and a recording stay on the own client until they are finished. The audio engine still plays them. Nothing reaches the room before Ok or before the take ends.
 
-## Done on `live-room-stability`
+## Done on `live-room-stability` (merged)
 
 1. The preview runs in a local layer of the box graph. The room never sees a pick.
 2. Ok reverts the preview, runs the chosen device again against the current room and publishes it as one edit. The new instrument's note region is created on Ok, not on a pick.

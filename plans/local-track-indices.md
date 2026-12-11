@@ -1,5 +1,7 @@
 # Zero-based local track indices per device group
 
+**Status (2026-12-11):** not started. No `MigrateLocalTrackIndices` exists, `box.tracks` is still an `IndexedBoxAdapterCollection` and `AudioUnitTracks` still uses one global index sequence per unit. The plan itself recommends doing it only for cleaner box semantics.
+
 ## Goal
 
 Store `TrackBox.index` as a LOCAL index, restarting from 0 within each device group, instead of the current

@@ -1,5 +1,7 @@
 # Chorus Effect (#195)
 
+**Status (2026-12-11):** obsolete, issue closed. The maintainer asked for a Werkstatt device instead, no Chorus device was built.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — every building block (fractional delay line, LFO, stereo width) already exists in the codebase; no direct chorus/flanger precedent to copy wholesale, so the voice-summing algorithm itself is new work.
 **Type:** feature
 **Scope:** medium
@@ -8,9 +10,10 @@
 A chorus device with 2-voice and 8-voice modes, LFO controls (rate/depth), a dry/wet mix, stereo image width, and detuning.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Delay, Dattorro and Stereo Tool are plugins now.
 - No `Chorus`, `Flanger`, or `Phaser` device exists anywhere (`packages/lib/dsp`, `packages/studio`, `crates/` all confirmed empty for these terms).
 - Fractional/interpolated delay line: `packages/lib/dsp/src/delay.ts` — `class Delay`, power-of-2 ring buffer with linear-interpolated read position and smooth offset ramping (`#processInterpolate`, offset setter). This is the exact primitive chorus needs (one delay line per voice, offset modulated by an LFO).
-- Closest existing device to mirror the *structure* of: `DelayDeviceDsp.ts` (`packages/studio/core-processors/src/devices/audio-effects/DelayDeviceDsp.ts`) — already uses two `Delay` instances, a `BiquadCoeff`/`BiquadMono` filter pair, and a hand-rolled LFO modulating the delay offset (`#lfoPhase`/`lfoPhaseIncr`, `lfoDepth` box fields) plus a `Smooth` depth smoother. Dattorro reverb (`DattorroReverbDsp.ts`) also modulates delay taps with an LFO "excursion" for a similar purpose.
+- Closest existing device to mirror the *structure* of: `DelayDeviceDsp.ts` (`crates/stock-devices/device-delay/src`) — already uses two `Delay` instances, a `BiquadCoeff`/`BiquadMono` filter pair, and a hand-rolled LFO modulating the delay offset (`#lfoPhase`/`lfoPhaseIncr`, `lfoDepth` box fields) plus a `Smooth` depth smoother. Dattorro reverb (`DattorroReverbDsp.ts`) also modulates delay taps with an LFO "excursion" for a similar purpose.
 - Dedicated LFO class: `packages/lib/dsp/src/lfo.ts` — `class LFO { fill(buffer, shape: ClassicWaveform, frequency, fromIndex, toIndex); reset() }`, free-running Hz-rate phase accumulator with selectable waveform (sine/triangle/saw/square), used per-block in `VaporisateurVoice.ts` (fill a modulation buffer, then read per sample). Per project memory, LFO is already solid in both TS and WASM ("LFO/Modular = non-issues").
 - Stepped 2/8-voice mode precedent: same `Int32Field` + constraint pattern as `Crusher`'s `bits` field or `StereoTool`'s `panning-mixing` (`{values: [...]}` constraint) — here `{values: [2, 8]}` (or a continuous voice-count if more granularity is wanted; the issue explicitly asks for 2 and 8 as the two modes).
 - Stereo width knob precedent: `StereoToolDeviceBox`'s `stereo` field (bipolar %) and its `StereoMatrix` processing in `StereoToolDeviceProcessor.ts` — reusable for spreading chorus voices across the stereo field (e.g. panning odd/even voices or spreading LFO phase offsets left vs right).

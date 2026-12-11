@@ -1,5 +1,5 @@
 //! Every gate constant of the judge, one place, all TUNABLE — initial values from the plan
-//! (`plans/stretch/README.md`), revisable when the numbers teach us otherwise.
+//! (`plans/obsolete/stretch/README.md`), revisable when the numbers teach us otherwise.
 
 /// A target metric must improve by more than this (in its own unit) to count as an improvement.
 pub const TARGET_SLACK: f64 = 1.0;

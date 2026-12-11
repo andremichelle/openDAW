@@ -1,5 +1,7 @@
 # Multitarget MIDI/Automation (#89)
 
+**Status (2026-12-11):** partly done, issue closed. Automating several values from one source shipped as modulators (`plans/done/modulations.md`, 2026-08-20) and later FX Bundler macros. One clip driving several instruments is not built, `TrackBox.target` is still a single pointer.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — core data-model change, touches track/region binding, mixer, undo, and every UI that assumes one track = one target
 **Type:** feature
 **Scope:** large

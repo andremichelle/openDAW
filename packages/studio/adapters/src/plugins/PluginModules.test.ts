@@ -1,6 +1,6 @@
 // @vitest-environment node
 // A plugin's module (editor.js, script.js) imports the libraries the host shares through modules handing over the
-// host's own instances (plans/opendaw-plugin-euclid.md, step 3). Node cannot import blob: modules, the import itself is
+// host's own instances (plans/done/opendaw-plugin-euclid.md, step 3). Node cannot import blob: modules, the import itself is
 // checked in Chrome with the editors.
 import {afterEach, describe, expect, it, vi} from "vitest"
 import {PluginModules} from "./PluginModules"

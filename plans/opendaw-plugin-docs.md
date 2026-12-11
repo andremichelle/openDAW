@@ -1,5 +1,7 @@
 # openDAW plugin docs site
 
+**Status (2026-12-11):** partly done: phases 1 to 3 shipped (`packages/studio/plugin-docs`, cc71e9a51, live on DEV). Phase 4 is left: no record of the fresh agent test that builds a plugin from the site alone.
+
 Goal (André, 2026-12-08): a website like the scripting docs that explains the odPlug specification with every host
 API function, so any human or AI can build a plugin and use every feature.
 
@@ -22,8 +24,8 @@ API function, so any human or AI can build a plugin and use every feature.
 
 ## 2. Phases
 
-1. Package, TypeDoc reference with every member documented, builds clean.
-2. Guide pages, written against the code (each API named in a page checked to exist).
-3. Rust reference, llms.txt, workflow, links between them.
+1. ~~Package, TypeDoc reference with every member documented, builds clean.~~
+2. ~~Guide pages, written against the code (each API named in a page checked to exist).~~
+3. ~~Rust reference, llms.txt, workflow, links between them.~~
 4. Check in the browser (every page renders, links resolve), then a fresh agent builds a plugin outside the
    repository from the site alone and it installs and plays in the studio.

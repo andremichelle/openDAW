@@ -1,5 +1,7 @@
 # MIDI Sustain (issue #498)
 
+**Status (2026-12-11):** partly done. Only the MIDI test page (`packages/app/studio/public/midi-test.html`, with the three polarity modes) shipped. Recommendation F has no code: `CaptureMidi` still drops CC64, there is no polarity setting, sustain lane, hold in the sequencer or Parameter and Forward target. Order step 1 to 4 below are all open.
+
 A sustain pedal on a MIDI keyboard should hold notes after the keys are released, like on a piano, while
 playing live, while recording and on playback.
 

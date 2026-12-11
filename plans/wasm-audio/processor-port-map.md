@@ -1,5 +1,7 @@
 # Processor infrastructure: TS → Rust port map
 
+**Status (2026-12-11):** done. Steps 1 to 8 are in `crates/engine-env` and `crates/engine`, the `incoming` / `outgoing` pair was dropped and `EngineContext` is a struct in `engine-env`. The TS sources named below were removed on 2026-07-16 (`bcc5adbaa`), read them from git history.
+
 TS is the implementation truth. This is the dependency-ordered list of the TS types that make up the
 processor/graph infrastructure, each with its source file and where the Rust port lives. We port these
 faithfully in structure rather than designing substitutes. Crate targets:

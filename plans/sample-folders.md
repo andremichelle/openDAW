@@ -1,6 +1,6 @@
 # Sample Browser Folders
 
-> **Status:** Steps 1 to 3 are live. The editor runs at `admin.opendaw.studio` and publishes the sample index. Soundfonts have their index but no editor yet, and the editor cannot upload, edit metadata or delete.
+**Status (2026-12-11):** partly done. Steps 1 to 4 are live: the editor at `admin.opendaw.studio` (repo `../admin.opendaw.studio`) publishes the sample and soundfont indices and has upload (`upload.php`, `upload-pack.mjs`), metadata editing (`update.php`, including the sample key), delete and a soundfont catalogue. Left: step 5, `SampleUploadPage` and the `/upload` route (`App.tsx:86`) are still in the studio. The text below the TL;DR still describes the editor as of 2026-08.
 
 ## TL;DR
 
@@ -14,7 +14,7 @@ Decided: order inside a folder is the authored array order, a sample has exactly
 
 **What is live now.** Both index files are published and both browsers read only them. Samples show `openDAW > Loops / One Shots`, with One Shots split into 13 drum machines and Loops into packs. Soundfonts show a single `openDAW` folder with 7 entries. `list.php` and `list.json` have no caller left in the studio, they remain on the server for the editor.
 
-The editor is live at `admin.opendaw.studio`, private repo `andremichelle/admin.opendaw.studio`, deployed by a manual GitHub workflow. It curates folders and publishes the index. It cannot yet upload, edit metadata or delete, and it does not do soundfonts.
+The editor is live at `admin.opendaw.studio`, private repo `andremichelle/admin.opendaw.studio`, deployed by a manual GitHub workflow. It curates folders and publishes the index. It has since gained upload, metadata editing, delete and the soundfont catalogue (see Status).
 
 ## Goal
 
@@ -286,7 +286,7 @@ Publish through Update Index, with Download JSON as the escape hatch that also c
 
 Sorting a folder by name is a menu action rather than the default, since the index preserves authored order.
 
-**Not built yet:** upload, metadata editing, delete of a sample, drag to reorder within a folder, and the soundfont catalogue. `AdminApi` already takes a `catalogue` parameter and the endpoints accept `?catalogue=soundfonts`, so soundfonts need an entry model and a header switch rather than a second app.
+**Not built yet as of August (upload, metadata editing, delete and the soundfont catalogue came later, see Status):** drag to reorder within a folder. `AdminApi` already takes a `catalogue` parameter and the endpoints accept `?catalogue=soundfonts`, so soundfonts need an entry model and a header switch rather than a second app.
 
 Upload, when it lands. Drop wav files anywhere in the editor and they land in `Unsorted`, with a metadata dialog for name and bpm before the request goes out. Filing them is a separate move, so an upload is never silently committed to a folder you did not think about. The file must be encoded with `WavFile.encodeFloats` first, exactly like `SampleUploadPage` does, because `OpenSampleAPI.load` decodes with `WavFile.decodeFloats` and a raw int16 wav from disk will not survive that round trip. Duration and sample rate come from decoding the file, bpm from `WasmBpmDetector` as described under Stack, editable in the dialog before the upload goes out.
 
@@ -354,20 +354,20 @@ Not built, because the editor cannot yet upload, edit metadata or delete:
 
 ## Rollout
 
-**1. Generate `index.json` and put it on the server. Done, for samples and soundfonts.**
+**~~1. Generate `index.json` and put it on the server. Done, for samples and soundfonts.~~**
 Two scripts, one per catalogue, described under Initial tree. They read `list.php` and `list.json`, validate every record, refuse on a duplicate uuid, and write the file for manual upload. No application code, nothing to deploy, revertible by deleting the file. Both are uploaded and serving.
 
 The scripts belong in `admin.opendaw.studio` as the seed of that repo, since the reduction they perform is what the editor will do on every publish. They currently sit in the session scratchpad.
 
-**2. Studio reads the file. Done.**
+**~~2. Studio reads the file. Done.~~**
 See Part 2. The browser went from a flat list to `openDAW > Loops / One Shots` for samples and a single `openDAW` folder for soundfonts.
 
 The `list.php` fallback described in earlier drafts was built, used during the rollout, and then removed on purpose once both indices were live: two sources of truth for the same list is exactly what this plan set out to avoid, and the retry-on-error path covers a bad publish better than a silent degrade. The endpoints stay on the server for the editor.
 
-**3. Build the editor. Done for folder curation.**
+**~~3. Build the editor. Done for folder curation.~~**
 Login, the reconcile, the tree UI and Update Index are live at `admin.opendaw.studio`. The file is published from the tool now instead of by hand, and curation can start.
 
-**4. Finish the editor.** Upload with hash uuids and duplicate abort, metadata editing, delete, then soundfonts. Each is an endpoint in the admin repo plus UI, no change in this repo.
+**~~4. Finish the editor.~~** Done, see Status. Upload with hash uuids and duplicate abort, metadata editing, delete, then soundfonts. Each is an endpoint in the admin repo plus UI, no change in this repo.
 
 **5. Remove `SampleUploadPage` and the `/upload` route** from the studio, once the editor's upload path exists and has been used for real material. Blocked on step 4, since removing it today would leave no way to upload at all.
 

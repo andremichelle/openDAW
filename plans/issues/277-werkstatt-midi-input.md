@@ -1,5 +1,7 @@
 # Werkstatt MIDI Input (#277)
 
+**Status (2026-12-11):** not started, issue open. Audio effects still get no note events. The general design is `plans/audio-effect-note-input.md` (not started).
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — clear template to mirror (instrument note-event consumption), but Werkstatt is an audio-effect today and needs a new "receive notes while staying an audio effect" wiring plus a script-facing API design, and must land in both TS and WASM engines
 **Type:** feature
 **Scope:** medium
@@ -8,6 +10,7 @@
 Let a Werkstatt script receive Note On/Off events (e.g. to drive an ADSR envelope that modulates a ring-mod frequency) alongside its existing audio in/out processing. The user supplied a working ring-mod script and an AI-suggested `block.midi`/`io.midi` shape keyed to sample-frame offsets within the block.
 
 ## Current behaviour / relevant code
+The text below names TypeScript files that are gone. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. The engine side is in `crates/engine/src/script_device.rs` and `plugin_audio_effect.rs`.
 Werkstatt is implemented (not just planned) as an audio-effect, with no note-event path:
 - `WerkstattDeviceBoxAdapter` (`packages/studio/adapters/src/devices/audio-effects/WerkstattDeviceBoxAdapter.ts:16-17`): `readonly type = "audio-effect"`, `readonly accepts = "audio"`.
 - `WerkstattDeviceProcessor extends AudioProcessor implements AudioEffectDeviceProcessor` (`packages/studio/core-processors/src/devices/audio-effects/WerkstattDeviceProcessor.ts:44`). Its `reset()` clears `this.eventInput` (line 161) but there is no `handleEvent()` override and no `NoteEventTarget` implementation — any event actually delivered to it today hits the base class's panic.

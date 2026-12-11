@@ -1,5 +1,7 @@
 # Sampler (instrument)
 
+**Status (2026-12-11):** partly done: shipped in 1.1 and since moved to a plugin (b199a8467). Left: per zone envelope and LFO, chop to keys, Mod Wheel and Aftertouch sources, SFZ `#include`, import preview, the open design questions.
+
 A multi-zone sampler for issue #538. It maps many samples by key and velocity, with round robins and groups, and is
 meant to replace the Soundfont player in the long run.
 
@@ -12,8 +14,7 @@ meant to replace the Soundfont player in the long run.
 
 ## State
 
-UI preview only, on `/testing` (`ui/pages/testing/SamplerPreview.tsx`, helpers in `ui/pages/testing/sampler/`). Mock
-data and drawn waveforms. No box, adapter or engine yet. The layout rules that came out of it are in `/DESIGN.md`.
+Shipped in 1.1 (box, engine, editor, import, export) and moved to a plugin: `crates/stock-devices/device-sampler` holds the schema, the DSP, the editor (`editor/`), the importers (`import/`) and the script module (`script/`). The `/testing` preview is gone. The layout rules that came out of it are in `/DESIGN.md`. The sections below keep the history of the build, `plans/done/opendaw-plugin-sampler.md` has the move.
 
 ## Device panel
 
@@ -134,9 +135,7 @@ the way every device does. Retries, timeouts and load order are revisited when r
    in its place.
 7. A full modulation amount reaches 48 semitones for Pitch, 4 octaves for the LFO rates, the full range elsewhere.
 
-Adapters: `SamplerDeviceBoxAdapter`, `SamplerZoneBoxAdapter`, `SamplerGroupBoxAdapter`,
-`SamplerModulationBoxAdapter`, `SamplerModulation` (sources and targets). The device is not in
-`InstrumentFactories` yet, so it does not show up in the studio before the engine can play it.
+Adapters: the plugin editor reads the boxes through `SamplerBoxes.ts` and `SamplerModulation.ts` (sources and targets) in `crates/stock-devices/device-sampler/editor`. The device is in `InstrumentFactories` and shows in the device browser.
 
 ## Engine (done, uncommitted)
 
@@ -248,8 +247,8 @@ file dialog.
 
 ## Next
 
-1. Scripting API. The shape is worked out on an example in `plans/sampler-scripting.md`.
-2. Release notes with the DEV deploy.
+1. ~~Scripting API. The shape is worked out on an example in `plans/sampler-scripting.md`.~~ Shipped as the plugin's script module.
+2. ~~Release notes with the DEV deploy.~~ In `releases/1.1.md`.
 3. A preview in the import dialog. SFZ `#include`. Groups cannot be deleted yet.
 
 ## Later
@@ -260,13 +259,13 @@ file dialog.
    attached to it. The engine can deliver those as a second table joined to the zones, no new mechanism. Overrides
    would not be automatable. Soundfont import could then keep the envelopes per zone.
 3. Mod Wheel, Aftertouch and Bend, once openDAW supports them.
-4. Sample bit depth, `plans/sample-bits.md`.
+4. Sample bit depth, `plans/done/sample-bits.md`.
 
 ## Decided 2026-11-12
 
 1. Velocity to Gain starts at 100%.
 2. Left and right samples that the soundfont does not mark as linked stay mono zones. No merging by name.
-3. Keeping the bit depth of the source is its own plan, `plans/sample-bits.md`. The Sampler stays on floats.
+3. Keeping the bit depth of the source is its own plan, `plans/done/sample-bits.md`. The Sampler stays on floats.
 4. The Groups list stays visible with a single group.
 
 ## Open

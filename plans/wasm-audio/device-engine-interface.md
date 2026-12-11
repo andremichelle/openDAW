@@ -1,6 +1,8 @@
 # Device and Engine Interface (WASM)
 
-Status: APPROVED. Phase 1 (section 7, step 1) is IMPLEMENTED; phases 2-6 remain. The phasing in section 7 is the agreed build order.
+**Status (2026-12-11):** partly done. Phases 1 to 3, 5 and 6 of section 7 shipped, scriptable devices (section 8) shipped as the script bridge. Phase 4 is not built as planned, `host_query_note_events` and `host_query_audio_regions` do not exist (`crates/abi` has only `host_pull_events`, `host_pulse_to_offset`, `host_resolve_sample`), the Tape plays audio regions inside the engine (`audio_region_player.rs`). The engine memory is non-shared since 2026-07-28, read "shared memory" below as "the one engine memory".
+
+~~Status: APPROVED. Phase 1 (section 7, step 1) is IMPLEMENTED; phases 2-6 remain.~~ The phasing in section 7 is the agreed build order.
 This is the foundation for every device the engine hosts, present and future. It defines what a device
 needs from the engine, how it gets timeline data, and a single small interface (an ABI plus a host
 capability table) that serves MIDI effects, instruments, audio effects, sidechain, the composite Playfield,
@@ -618,19 +620,19 @@ verified (device-sine + device-saw, build-wasm.sh). The exact recipe:
    MIDI-fx chain (`device-arp` -> `device-zeitgeist` -> `device-transpose`) on the Multiple Plugins page.
    Refinement vs. the original sketch: events flow through the chain as pulse `position`s and the consuming
    instrument resolves sample offsets via `host_pulse_to_offset` (see the §3 event-model note).
-2. Deliver automation (Route D): the host evaluates the value-event curves it already owns, fills the
+2. ~~Deliver automation (Route D): the host evaluates the value-event curves it already owns, fills the
    param snapshot at quantum start, and merges resolved param-updates into the pulled event stream. The
-   split template from step 1 applies them. No pushing, no host splitting.
-3. Add the sidechain resolver and the extra audio inputs (Route E). Ship a Gate or Compressor plugin as
-   proof (a Vocoder exercises two sources).
+   split template from step 1 applies them. No pushing, no host splitting.~~ Done 2026-06-23, as a pull on an engine side update clock.
+3. ~~Add the sidechain resolver and the extra audio inputs (Route E). Ship a Gate or Compressor plugin as
+   proof (a Vocoder exercises two sources).~~ Done 2026-06-25 (Gate, later Compressor and Vocoder).
 4. Add the timeline query (Route C) and ship TapeDevice. This is where "query all audio and note tracks"
-   lands.
-5. Playfield as a multi-output sample-player node plus per-slot effect-plugin chains into a mix node, all
-   flat in the one graph, after the effect-plugin path (Routes B and E) is proven.
-6. Container devices (Bitwig-style): make the chain builder recursive and reusable, then add note
-   fan / selector / pad routing and per-chain mixing. The recursive generalization of steps 1, 4, and 5.
+   lands. The Tape shipped (2026-06-30) as engine code, the Route C imports were not built.
+5. ~~Playfield as a multi-output sample-player node plus per-slot effect-plugin chains into a mix node, all
+   flat in the one graph, after the effect-plugin path (Routes B and E) is proven.~~ Shipped as a composite of per-child clusters (`playfield-composite.md`).
+6. ~~Container devices (Bitwig-style): make the chain builder recursive and reusable, then add note
+   fan / selector / pad routing and per-chain mixing. The recursive generalization of steps 1, 4, and 5.~~ Shipped as the composite, effect composite and FX Bundler.
 
-## 8. Scriptable devices (UNRESOLVED)
+## 8. Scriptable devices (RESOLVED: the script bridge, `scriptable-devices.md`)
 
 Some devices are scriptable: the user or a preset supplies code that runs at audio time, like Bitwig's The
 Grid or a user-scripted generator (TS Spielwerk already hosts a WASM `UserProcessor`). These need a way to
@@ -643,7 +645,7 @@ same device contract (pull events, buffers, params) across the JS boundary witho
 wasm-to-wasm path, and how to keep arbitrary user code real-time safe (no blocking, no unbounded
 allocation, no trapping the engine).
 
-Status: UNRESOLVED. We will find a way.
+~~Status: UNRESOLVED. We will find a way.~~ Resolved, Werkstatt, Apparat and Spielwerk run on it.
 
 ## 9. Memory layout and loading many device modules (RESOLVED: dynamic linking)
 

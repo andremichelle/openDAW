@@ -1,5 +1,7 @@
 # Note input for audio effects
 
+**Status (2026-12-11):** not started. Only the plan exists (032ad5156). No `Pointers.NoteInput`, no key 6 on the audio effect boxes, no `handle_event` on the `AudioEffect` trait.
+
 Any audio effect can listen to the notes of a chosen instrument track. First user: Mango (WebCLAP), whose
 delays follow played note lengths and pitches. Stock effects ignore the notes and stay bit identical.
 
