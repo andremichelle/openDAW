@@ -1,4 +1,4 @@
-import {Dialog} from "@/ui/components/Dialog"
+import {Dialog, DialogHandler} from "@/ui/components/Dialog"
 import {ExportConfiguration, ExportStemConfiguration} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
@@ -69,29 +69,37 @@ export namespace ProjectDialogs {
         return promise
     }
 
-    export const showTemplateNameDialog = async (suggested: string): Promise<string> => {
-        const {resolve, reject, promise} = Promise.withResolvers<string>()
+    // The template's name, and whether it also goes to the community (founder, 2026-12-11): Cancel, then "Save to
+    // Community" while this studio is connected to the openDAW Community, then Save. Enter saves here.
+    export type TemplateChoice = { name: string, share: boolean }
+
+    export const showTemplateNameDialog = async (suggested: string, connected: boolean): Promise<TemplateChoice> => {
+        const {resolve, reject, promise} = Promise.withResolvers<TemplateChoice>()
         const inputField: HTMLInputElement = <input className="default" type="text" placeholder="Enter a name"/>
         inputField.value = suggested
         inputField.select()
         inputField.focus()
-        const approve = () => {
+        const approve = (share: boolean): boolean => {
             const name = inputField.value.trim()
-            if (name.length === 0) {return}
-            resolve(name)
+            if (name.length === 0) {return false}
+            resolve({name, share})
+            return true
         }
         const dialog: HTMLDialogElement = (
             <Dialog headline="Save as Template"
                     icon={IconSymbol.FileList}
                     cancelable={true}
+                    onCancel={() => reject(Errors.AbortError)}
                     buttons={[{
+                        text: "Cancel",
+                        onClick: handler => handler.close()
+                    }, ...(connected ? [{
+                        text: "Save to Community",
+                        onClick: (handler: DialogHandler) => {if (approve(true)) {handler.close()}}
+                    }] : []), {
                         text: "Save",
                         primary: true,
-                        onClick: handler => {
-                            if (inputField.value.trim().length === 0) {return}
-                            handler.close()
-                            approve()
-                        }
+                        onClick: handler => {if (approve(false)) {handler.close()}}
                     }]}>
                 <div style={{padding: "1em 0", display: "grid", gridTemplateColumns: "auto 1fr", columnGap: "1em"}}>
                     <div>Name:</div>
@@ -99,12 +107,8 @@ export namespace ProjectDialogs {
                 </div>
             </Dialog>
         )
-        dialog.oncancel = () => reject(Errors.AbortError)
         dialog.onkeydown = event => {
-            if (event.code === "Enter" && inputField.value.trim().length > 0) {
-                dialog.close()
-                approve()
-            }
+            if (event.code === "Enter" && approve(false)) {dialog.close()}
         }
         Surface.get().flyout.appendChild(dialog)
         dialog.showModal()

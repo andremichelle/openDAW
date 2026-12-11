@@ -89,6 +89,18 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                              message: "Could not open template.", icon: "Warning"
                                                          })
                                                      }
+                                                 }}
+                                                 selectCommunity={async ([entry, connection]) => {
+                                                     const handler = Dialogs.processMonolog("Loading...")
+                                                     const {status, error} = await Promises.tryCatch(
+                                                         service.projectProfileService.openCommunityTemplate(entry, connection))
+                                                     handler.close()
+                                                     if (status === "rejected") {
+                                                         console.warn(error)
+                                                         RuntimeNotifier.notify({
+                                                             message: "Could not open template.", icon: "Warning"
+                                                         })
+                                                     }
                                                  }}/>
                             ))
                             break

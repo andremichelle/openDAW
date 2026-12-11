@@ -15,8 +15,10 @@ export namespace CommunityPresetShare {
     export type Asset = { readonly kind: "sample" | "soundfont", readonly uuid: UUID.String, readonly name: string }
 
     // the samples and soundfonts a preset plays, read from its box graph (after its 8-byte header)
-    export const assetsOf = (bytes: ArrayBuffer): ReadonlyArray<Asset> => {
-        const graphBytes = bytes.slice(8)
+    export const assetsOf = (bytes: ArrayBuffer): ReadonlyArray<Asset> => assetsOfGraph(bytes.slice(8))
+
+    // the samples and soundfonts a box graph uses (a preset's, a template's: CommunityTemplateShare)
+    export const assetsOfGraph = (graphBytes: ArrayBuffer): ReadonlyArray<Asset> => {
         PluginResolver.resolveOffline(graphBytes)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         graph.fromArrayBuffer(graphBytes, false)
@@ -34,17 +36,17 @@ export namespace CommunityPresetShare {
                             known: { samples: ReadonlySet<string>, soundfonts: ReadonlySet<string> }): ReadonlyArray<Asset> =>
         assets.filter(({kind, uuid}) => !(kind === "sample" ? known.samples : known.soundfonts).has(uuid))
 
-    // the words for a refused preset, naming the first asset and counting the others
-    export const refusal = (missing: ReadonlyArray<Asset>): string => {
+    // the words for a refused preset (or template: `noun`), naming the first asset and counting the others
+    export const refusal = (missing: ReadonlyArray<Asset>, noun: "preset" | "template" = "preset"): string => {
         const [first] = missing
-        const more = missing.length > 1 ? ` The preset uses ${missing.length - 1} more of your own (${
+        const more = missing.length > 1 ? ` The ${noun} uses ${missing.length - 1} more of your own (${
             missing.slice(1, 4).map(({name}) => name).join(", ")}${missing.length > 4 ? ", …" : ""}).` : ""
         return first.kind === "sample"
-            ? `${first.name} is a sample of your own. Upload it as a community sample, then share the preset again.${more}`
-            : `${first.name} is a soundfont of your own. A shared preset uses soundfonts from openDAW's cloud.${more}`
+            ? `${first.name} is a sample of your own. Upload it as a community sample, then share the ${noun} again.${more}`
+            : `${first.name} is a soundfont of your own. A shared ${noun} uses soundfonts from openDAW's cloud.${more}`
     }
 
-    const knownAssets = async (): Promise<{ samples: ReadonlySet<string>, soundfonts: ReadonlySet<string> }> => {
+    export const knownAssets = async (): Promise<{ samples: ReadonlySet<string>, soundfonts: ReadonlySet<string> }> => {
         const [cloud, community, soundfonts] = await Promise.all([
             OpenSampleAPI.get().all().catch(() => []),
             CommunitySampleAPI.get().all(),
@@ -56,7 +58,7 @@ export namespace CommunityPresetShare {
         }
     }
 
-    const base64Of = (bytes: ArrayBuffer): string => {
+    export const base64Of = (bytes: ArrayBuffer): string => {
         const array = new Uint8Array(bytes)
         let binary = ""
         for (let offset = 0; offset < array.length; offset += 0x8000) {

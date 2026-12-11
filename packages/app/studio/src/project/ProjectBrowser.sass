@@ -78,6 +78,21 @@ component
         &.time
           color: inherit
 
+    // the templates shared on the openDAW Community (TemplateBrowser), their rows in the list's own columns
+    div.community
+      display: contents
+
+      > div.section
+        grid-column: 1 / -1
+        padding: 8px 0 2px 6px
+        color: var(--color-blue)
+
+      > div:hover > div.labels
+        color: var(--color-white)
+
+      span.author
+        opacity: 0.6
+
   div.error
     padding-top: 4px
     padding-left: 6px

@@ -1,3 +1,8 @@
+import {CommunityLink} from "@/community/CommunityLink"
+import {CommunityTemplateAPI} from "@/community/CommunityTemplateAPI"
+import {CommunityTemplateIndex} from "@/community/CommunityTemplateIndex"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityTemplateShare} from "@/community/CommunityTemplateShare"
 import {
     DefaultObservableValue,
     Errors,
@@ -121,16 +126,23 @@ export class ProjectProfileService {
 
     async saveAsTemplate(): Promise<void> {
         return this.#profile.ifSome(async profile => {
-            const {status, value: name} = await Promises.tryCatch(
-                ProjectDialogs.showTemplateNameDialog(profile.meta.name))
+            const connection = CommunityConnection.current.unwrapOrNull()
+            const {status, value: choice} = await Promises.tryCatch(
+                ProjectDialogs.showTemplateNameDialog(profile.meta.name, connection !== null))
             if (status === "rejected") {return}
-            const {status: saveStatus, error} = await Promises.tryCatch(TemplateStorage.saveAsTemplate(profile, name))
+            const {status: saveStatus, value: saved, error} =
+                await Promises.tryCatch(TemplateStorage.saveAsTemplate(profile, choice.name))
             if (saveStatus === "rejected") {
                 console.warn(error)
                 RuntimeNotifier.notify({message: "Could not save template.", icon: "Warning"})
                 return
             }
             RuntimeSignal.dispatch(ProjectSignals.StorageUpdated)
+            // Save to Community: saved here first, then shared as a draft (CommunityTemplateShare)
+            if (choice.share && connection !== null) {
+                await CommunityTemplateShare.share({uuid: UUID.toString(saved.uuid), meta: saved.meta,
+                    project: saved.project, cover: saved.cover}, connection)
+            }
         })
     }
 
@@ -149,6 +161,28 @@ export class ProjectProfileService {
         await WclapMissing.resolve(project.boxGraph)
         const cover = await TemplateStorage.loadCover(uuid)
         this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
+    }
+
+    // A template from the openDAW Community (its plans/23-project-templates.md): opened as a local one is, new
+    // identities for its boxes, its samples from openDAW's cloud and the community
+    async openCommunityTemplate(entry: CommunityTemplateIndex.Entry, connection: CommunityLink.Connection) {
+        if (!await this.approveLosingChanges()) {return}
+        const api = CommunityTemplateAPI.get()
+        const {status, value: project, error} = await Promises.tryCatch(
+            api.load(entry, connection)
+                .then(buffer => Project.loadAnyVersion(this.#env, buffer))
+                .then(template => template.copyWithNewIdentities()))
+        if (status === "rejected") {
+            await reportOpenFailure("Could not open template", error)
+            return
+        }
+        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
+        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
+        await WclapMissing.resolve(project.boxGraph)
+        const meta = ProjectMeta.init(entry.name)
+        meta.description = entry.description
+        meta.tags = [...entry.tags]
+        this.#setProfile(UUID.generate(), project, meta, await api.cover(entry, connection))
     }
 
     async load(uuid: UUID.Bytes, meta: ProjectMeta) {
