@@ -17,6 +17,14 @@ component
     margin-bottom: 8px
     grid-column: 1 / -1
 
+    // Local and Community (TemplateBrowser), as the sample browser's locations
+    > div.locations
+      display: contents
+
+  // the list of the chosen location takes the list's place in the grid
+  div.listing
+    display: contents
+
   div.content
     font-size: 11px
     display: grid
@@ -51,6 +59,10 @@ component
       content: "No projects yet."
       margin-left: 0.5em
 
+    // the template browser's own templates (TemplateBrowser)
+    &.templates:empty:after
+      content: "No templates yet."
+
     .delete-icon
       cursor: pointer
       margin-right: 8px
@@ -82,16 +94,20 @@ component
     div.community
       display: contents
 
-      > div.section
+      // nothing shared yet (TemplateBrowser's Community)
+      > div.empty
         grid-column: 1 / -1
-        padding: 8px 0 2px 6px
-        color: var(--color-blue)
+        margin-left: 0.5em
 
-      > div:hover > div.labels
+      // a member's templates inside their @handle folder, indented as the rows of the other browsers' folders
+      div.entry-list div.labels
+        padding-left: calc(6px + var(--indent, 0px))
+
+      div.entry-list > div:hover > div.labels
         color: var(--color-white)
 
-      span.author
-        opacity: 0.6
+      div.entry-list .hidden
+        display: none
 
   div.error
     padding-top: 4px
