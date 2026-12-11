@@ -5,8 +5,8 @@ import {ProjectMeta} from "@opendaw/studio-core"
 import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 
-// Save to Community (the community's plans/23-project-templates.md, founder 2026-12-11): a template saved in the Save
-// as Template dialog goes to the community as a draft, its description and tags finished there, under CC0. As a shared
+// Save to Community (the community's plans/23-project-templates.md, founder 2026-12-11): the Save as Template dialog
+// sends the template to the community alone (nothing saved here) as a draft, its description and tags finished there, under CC0. As a shared
 // preset, it may use only what everyone can load (openDAW's cloud samples and soundfonts, community samples): the
 // studio checks that first, then sends the project and its name with the connection's token (a template has no cover); the community
 // checks it again and answers with the draft.
@@ -25,17 +25,17 @@ export namespace CommunityTemplateShare {
         }
         const outcome = result.value
         if (outcome.kind === "refused") {
-            return RuntimeNotifier.info({headline: Headline, message: `'${name}' is saved here. ${outcome.message}`})
+            return RuntimeNotifier.info({headline: Headline, message: `'${name}' stays unshared. ${outcome.message}`})
         }
         if (outcome.url === null) {
             return RuntimeNotifier.info({
                 headline: Headline,
-                message: `'${name}' is saved here and on the openDAW Community as a draft. Find it under Drafts in your account menu there to publish it.`
+                message: `'${name}' is on the openDAW Community as a draft. Find it under Drafts in your account menu there to publish it.`
             })
         }
         const approved = await RuntimeNotifier.approve({
             headline: Headline,
-            message: `'${name}' is saved here and on the openDAW Community as a draft. Open it there to describe and publish it.`,
+            message: `'${name}' is on the openDAW Community as a draft. Open it there to describe and publish it.`,
             approveText: "Open Draft",
             cancelText: "Later"
         })

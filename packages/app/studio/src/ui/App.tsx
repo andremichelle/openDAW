@@ -19,6 +19,7 @@ import {CodeEditorPage} from "@/ui/pages/CodeEditorPage"
 import {OpenBundlePage} from "@/ui/pages/OpenBundlePage"
 import {CommunityConnectPage, CommunityConnectRoute} from "@/ui/pages/CommunityConnectPage"
 import {OpenProjectPage} from "@/ui/pages/OpenProjectPage"
+import {OpenTemplatePage} from "@/ui/pages/OpenTemplatePage"
 import {DashboardPage} from "@/ui/pages/stats/DashboardPage"
 import {PrivacyPage} from "@/ui/pages/PrivacyPage"
 import {ManifestoPage} from "@/ui/pages/ManifestoPage"
@@ -97,6 +98,7 @@ export const App = (service: StudioService) => {
                     {path: "/open-bundle/*", factory: OpenBundlePage},
                     {path: "/open-stage", factory: OpenBundlePage},
                     {path: "/open-project", factory: OpenProjectPage},
+                    {path: "/open-template", factory: OpenTemplatePage},
                     {path: CommunityConnectRoute, factory: CommunityConnectPage},
                     {path: "/test", factory: TestPage},
                     {path: "/testing", factory: TestingPage},

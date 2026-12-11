@@ -130,7 +130,16 @@ export class ProjectProfileService {
             const {status, value: choice} = await Promises.tryCatch(
                 ProjectDialogs.showTemplateNameDialog(profile.meta.name, connection !== null))
             if (status === "rejected") {return}
-            const {status: saveStatus, value: saved, error} =
+            // Save to Community sends it to the community alone, nothing kept here (founder, 2026-12-11)
+            if (choice.share && connection !== null) {
+                const meta = ProjectMeta.copy(profile.meta)
+                delete meta.radioToken // never carry a publish token into a template
+                meta.name = choice.name
+                await CommunityTemplateShare.share({uuid: UUID.toString(UUID.generate()), meta,
+                    project: profile.project.toArrayBuffer() as ArrayBuffer}, connection)
+                return
+            }
+            const {status: saveStatus, error} =
                 await Promises.tryCatch(TemplateStorage.saveAsTemplate(profile, choice.name))
             if (saveStatus === "rejected") {
                 console.warn(error)
@@ -138,11 +147,6 @@ export class ProjectProfileService {
                 return
             }
             RuntimeSignal.dispatch(ProjectSignals.StorageUpdated)
-            // Save to Community: saved here first, then shared as a draft (CommunityTemplateShare)
-            if (choice.share && connection !== null) {
-                await CommunityTemplateShare.share({uuid: UUID.toString(saved.uuid), meta: saved.meta,
-                    project: saved.project}, connection)
-            }
         })
     }
 
