@@ -141,7 +141,7 @@ export class ProjectProfileService {
             // Save to Community: saved here first, then shared as a draft (CommunityTemplateShare)
             if (choice.share && connection !== null) {
                 await CommunityTemplateShare.share({uuid: UUID.toString(saved.uuid), meta: saved.meta,
-                    project: saved.project, cover: saved.cover}, connection)
+                    project: saved.project}, connection)
             }
         })
     }
@@ -182,7 +182,8 @@ export class ProjectProfileService {
         const meta = ProjectMeta.init(entry.name)
         meta.description = entry.description
         meta.tags = [...entry.tags]
-        this.#setProfile(UUID.generate(), project, meta, await api.cover(entry, connection))
+        // a template has no cover (the community's plans/23)
+        this.#setProfile(UUID.generate(), project, meta, Option.None)
     }
 
     async load(uuid: UUID.Bytes, meta: ProjectMeta) {

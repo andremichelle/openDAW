@@ -1,4 +1,4 @@
-import {Option, RuntimeNotification, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
+import {RuntimeNotification, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {ProjectMeta} from "@opendaw/studio-core"
@@ -8,10 +8,10 @@ import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 // Save to Community (the community's plans/23-project-templates.md, founder 2026-12-11): a template saved in the Save
 // as Template dialog goes to the community as a draft, its description and tags finished there, under CC0. As a shared
 // preset, it may use only what everyone can load (openDAW's cloud samples and soundfonts, community samples): the
-// studio checks that first, then sends the project, its name and its cover with the connection's token; the community
+// studio checks that first, then sends the project and its name with the connection's token (a template has no cover); the community
 // checks it again and answers with the draft.
 export namespace CommunityTemplateShare {
-    export type Template = { uuid: string, meta: ProjectMeta, project: ArrayBuffer, cover: Option<ArrayBuffer> }
+    export type Template = { uuid: string, meta: ProjectMeta, project: ArrayBuffer }
 
     const Headline = "Save to Community"
 
@@ -44,7 +44,7 @@ export namespace CommunityTemplateShare {
 
     type Outcome = { kind: "refused", message: string } | { kind: "draft", url: string | null }
 
-    const send = async ({uuid, meta, project, cover}: Template, connection: CommunityLink.Connection,
+    const send = async ({uuid, meta, project}: Template, connection: CommunityLink.Connection,
                         progress: RuntimeNotification.ProgressUpdater): Promise<Outcome> => {
         const read = tryCatch(() => CommunityPresetShare.assetsOfGraph(ProjectSkeleton.graphChunk(project) as ArrayBuffer))
         if (read.status === "failure") {return {kind: "refused", message: `This template could not be read: ${read.error}`}}
@@ -54,8 +54,7 @@ export namespace CommunityTemplateShare {
         const {apiBase, token} = connection
         const body = {
             meta: {uuid, name: meta.name, description: meta.description, tags: meta.tags},
-            project: CommunityPresetShare.base64Of(project),
-            ...cover.match({none: () => ({}), some: bytes => ({cover: CommunityPresetShare.base64Of(bytes)})})
+            project: CommunityPresetShare.base64Of(project)
         }
         const response = await Promises.tryCatch(fetch(`${apiBase}/api/publish/template`, {
             method: "POST",

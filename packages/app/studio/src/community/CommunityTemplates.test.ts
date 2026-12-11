@@ -22,7 +22,6 @@ const entry = (overrides: Record<string, unknown> = {}) => ({
     author: {handle: "ana", displayName: "Ana"},
     page: "https://opendaw.community/@ana/templates/lo-fi-starter",
     file: "https://opendaw.community/api/publish/templates/file/abc.od",
-    cover: null,
     size: 4321,
     created: 1,
     modified: 2,

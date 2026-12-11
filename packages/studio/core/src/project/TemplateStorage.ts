@@ -56,7 +56,7 @@ export namespace TemplateStorage {
     }
 
     // what was saved, for sharing it as it is (the community's Save to Community, founder 2026-12-11)
-    export type Saved = { uuid: UUID.Bytes, project: ArrayBuffer, meta: ProjectMeta, cover: Option<ArrayBuffer> }
+    export type Saved = { uuid: UUID.Bytes, project: ArrayBuffer, meta: ProjectMeta }
 
     export const saveAsTemplate = async (profile: ProjectProfile, name: string): Promise<Saved> => {
         const uuid = UUID.generate()
@@ -77,7 +77,7 @@ export namespace TemplateStorage {
             })
             await Workers.Opfs.write(TemplatePaths.projectMeta(uuid), metaBytes)
         }, () => Workers.Opfs.delete(TemplatePaths.templateFolder(uuid)))
-        return {uuid, project: projectBytes.buffer as ArrayBuffer, meta: template.meta, cover: profile.cover}
+        return {uuid, project: projectBytes.buffer as ArrayBuffer, meta: template.meta}
     }
 
     export const listUsedAssets = async (

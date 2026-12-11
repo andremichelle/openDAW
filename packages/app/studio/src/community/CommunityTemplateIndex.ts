@@ -12,7 +12,6 @@ export namespace CommunityTemplateIndex {
         author: z.object({handle: z.string(), displayName: z.string()}),
         page: z.string(),
         file: z.string(),
-        cover: z.string().nullable(),
         size: z.number(),
         created: z.number(),
         modified: z.number(),

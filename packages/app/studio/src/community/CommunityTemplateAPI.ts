@@ -1,4 +1,4 @@
-import {Lazy, Option, panic, TimeSpan} from "@opendaw/lib-std"
+import {Lazy, panic, TimeSpan} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
@@ -59,11 +59,4 @@ export class CommunityTemplateAPI {
         return response.arrayBuffer()
     }
 
-    // its cover, when it has one and the community's address serves it (no token: covers are public)
-    async cover(entry: CommunityTemplateIndex.Entry, connection: CommunityLink.Connection): Promise<Option<ArrayBuffer>> {
-        if (entry.cover === null || !entry.cover.startsWith(`${connection.apiBase}/`)) {return Option.None}
-        const result = await Promises.tryCatch(network.limitFetch(entry.cover, {credentials: "omit"})
-            .then(response => response.ok ? response.arrayBuffer() : panic(`${response.status}`)))
-        return result.status === "resolved" ? Option.wrap(result.value) : Option.None
-    }
 }
