@@ -37,6 +37,10 @@ interface MIDIConnection {
 
 const AnyChannel = -1
 
+const readControl = (data: Uint8Array): Option<readonly [int, int]> => MidiData.isController(data)
+    ? Option.wrap([MidiData.readParam1(data), MidiData.readParam2(data)] as const)
+    : MidiData.isChannelPressure(data) ? Option.wrap([MidiData.ChannelPressureControlId, MidiData.readParam1(data)] as const) : Option.None
+
 export type MIDIMappableField = PrimitiveField<PrimitiveValues, Pointers.MIDIControl | Pointers>
 
 const accepts = (box: MIDIControllerBox, deviceId: string, channel: int, controlId: int): boolean => {
@@ -106,10 +110,10 @@ export class MIDILearning implements Terminable {
     subscribeChanges(observer: Observer<void>): Subscription {return this.#changes.subscribe(observer)}
 
     receive(data: Uint8Array, deviceId: string): void {
-        if (!MidiData.isController(data)) {return}
+        const control = readControl(data)
+        if (control.isEmpty()) {return}
         const channel = MidiData.readChannel(data)
-        const controlId = MidiData.readParam1(data)
-        const value = MidiData.readParam2(data)
+        const [controlId, value] = control.unwrap()
         if (this.mapMode.getValue()) {
             this.mapTarget.ifSome(field => {
                 const bound = this.#findConnectionByParameterAddress(field.address)
@@ -147,12 +151,12 @@ export class MIDILearning implements Terminable {
             const data = event.data
             if (!isDefined(data)) {return}
             const deviceId = event.target instanceof MIDIInput ? event.target.id : ""
-            if (MidiData.isController(data)) {
+            readControl(data).ifSome(([controlId]) => {
                 learnLifecycle.terminate()
                 abortController.abort(Errors.AbortError)
-                this.#bind(field, deviceId, MidiData.readChannel(data), MidiData.readParam1(data))
+                this.#bind(field, deviceId, MidiData.readChannel(data), controlId)
                 this.receive(data, deviceId)
-            }
+            })
         }))
         return RuntimeNotifier.info({
             headline: "Learn Midi Controller...",

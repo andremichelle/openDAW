@@ -12,7 +12,7 @@ export const MIDIControllerBox: BoxSchema<Pointers> = {
             2: {type: "pointer", name: "parameter", pointerType: Pointers.MIDIControl, mandatory: true},
             3: {type: "string", name: "device-id"},
             4: {type: "int32", name: "device-channel", constraints: {min: 0, max: 127}, unit: ""},
-            5: {type: "int32", name: "control-id", constraints: {min: 0, max: 127}, unit: ""},
+            5: {type: "int32", name: "control-id", constraints: {min: 0, max: 128}, unit: ""},
             6: {type: "float32", name: "min", value: 0.0, ...UnipolarConstraints},
             7: {type: "float32", name: "max", value: 1.0, ...UnipolarConstraints},
             8: {type: "int32", name: "takeover", value: 0, constraints: {min: 0, max: 2}, unit: ""},
