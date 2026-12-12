@@ -1,0 +1,54 @@
+component
+  display: grid
+  grid-template-columns: 216px auto
+  column-gap: 8px
+
+  > div.screen
+    display: grid
+    grid-template-rows: 1fr 30px 18px
+    row-gap: 2px
+    min-height: 0
+    padding: 0 0 4px 0
+    border-radius: 2px
+    overflow: hidden
+    background-color: rgba(black, 0.25)
+
+    > div.times
+      display: grid
+      grid-template-columns: repeat(3, 1fr)
+      padding: 0 4px
+
+      > div.time
+        display: grid
+        grid-template-rows: 12px 18px
+        justify-items: center
+        align-items: center
+
+        > h3
+          font-size: 9px
+          color: var(--color-blue)
+
+        label
+          color: var(--color-blue)
+          line-height: 18px
+
+    .mode
+      margin: 0 4px
+      font-size: 9px
+      display: grid
+      grid-template-columns: repeat(3, 1fr)
+
+      > label
+        height: 18px
+
+  > div.knobs
+    display: grid
+    grid-template-columns: repeat(2, 52px)
+    grid-template-rows: repeat(2, 1fr)
+    font-size: 17px
+    min-height: 0
+
+    > div.sidechain
+      display: flex
+      align-items: center
+      font-size: 13px

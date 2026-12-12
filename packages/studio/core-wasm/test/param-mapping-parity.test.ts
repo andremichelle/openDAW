@@ -124,6 +124,7 @@ const buildBoxes = () => {
     const effectUnit = createUnit(1)
     const compressor = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(0)})
     const corrode = PluginDevices.createEffect(boxGraph, "CorrodeDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(17)})
+    const linearMatrixDucker = PluginDevices.createEffect(boxGraph, "LinearMatrixDuckerDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(18)})
     const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(1)})
     const dattorro = PluginDevices.createEffect(boxGraph, "DattorroReverbDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(2)})
     const convolver = PluginDevices.createEffect(boxGraph, "ConvolverDeviceBox", UUID.generate(), box => {box.host.refer(effectUnit.audioEffects); box.index.setValue(16)})
@@ -210,7 +211,7 @@ const buildBoxes = () => {
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})
     const randomModulator = RandomModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(3)})
     boxGraph.endTransaction()
-    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
+    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, korpus, guitar, soundfont, compressor, convolver, corrode, linearMatrixDucker, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
         stereoTool, tidal, vocoder, waveshaper, autotune, arpeggio, pitch, noteFilter, scaleMatrix, chordKeys, euclid, velocity, vaporisateur, neon, tubular, surgeon, openDrumKick, openDrumSnare, openDrumClap, openDrumTom, openDrumRim, openDrumHat, openDrumShaker, openDrumCymbal, openDrumBell, openDrumPerc, nano, sampler, playfieldSample,
         lfoModulator, stepsModulator, macroModulator, randomModulator}
 }
@@ -294,6 +295,8 @@ const CASES: ReadonlyArray<DeviceCase> = [
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.convolver), tsOnly: []},
     {name: "corrode", file: "device_corrode.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.corrode), tsOnly: []},
+    {name: "linear-matrix-ducker", file: "device_linear_matrix_ducker.wasm",
+        createAdapter: context => new PluginAudioEffectAdapter(context, boxes.linearMatrixDucker), tsOnly: []},
     {name: "crusher", file: "device_crusher.wasm",
         createAdapter: context => new PluginAudioEffectAdapter(context, boxes.crusher), tsOnly: []},
     {name: "dattorro-reverb", file: "device_dattorro_reverb.wasm",
