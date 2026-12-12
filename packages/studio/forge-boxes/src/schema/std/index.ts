@@ -41,6 +41,7 @@ import {ValueRegionBox} from "./timeline/ValueRegionBox"
 import {ShadertoyBox} from "./ShadertoyBox"
 import {TransientMarkerBox} from "./TransientMarkerBox"
 import {WarpMarkerBox} from "./WarpMarkerBox"
+import {AudioNoteBox} from "./AudioNoteBox"
 import {AudioPitchStretchBox} from "./timeline/AudioPitchStretchBox"
 import {AudioTimeStretchBox} from "./timeline/AudioTimeStretchBox"
 import {AudioSignalsmithBox} from "./timeline/AudioSignalsmithBox"
@@ -57,7 +58,7 @@ export const Definitions = [
     TimelineBox, TrackBox,
     NoteEventBox, NoteEventRepeatBox, NoteEventChanceBox, NoteEventGroupBox, NoteEventCollectionBox, NoteRegionBox, NoteClipBox,
     ValueEventBox, ValueEventCollectionBox, ValueEventCurveBox, ValueRegionBox, ValueClipBox, SignatureEventBox,
-    AudioRegionBox, AudioClipBox, AudioPitchStretchBox, AudioTimeStretchBox, AudioSignalsmithBox, TransientMarkerBox, WarpMarkerBox,
+    AudioRegionBox, AudioClipBox, AudioPitchStretchBox, AudioTimeStretchBox, AudioSignalsmithBox, TransientMarkerBox, WarpMarkerBox, AudioNoteBox,
     MarkerBox, KeyEventBox, ChordEventBox,
     AudioFileBox, SoundfontFileBox, NeuralAmpModelBox,
     AudioUnitBox, CaptureAudioBox, CaptureMidiBox,

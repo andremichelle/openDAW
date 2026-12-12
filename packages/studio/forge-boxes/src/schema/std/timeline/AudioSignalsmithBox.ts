@@ -16,6 +16,10 @@ export const AudioSignalsmithBox: BoxSchema<Pointers> = {
             2: {
                 type: "float32", name: "transpose",
                 constraints: {min: -24.0, max: 24.0, scaling: "linear"}, unit: "st", value: 0.0
+            },
+            3: {
+                type: "field", name: "notes",
+                pointerRules: {accepts: [Pointers.AudioNotes], mandatory: false}
             }
         }
     }, pointerRules: {accepts: [Pointers.AudioPlayMode], mandatory: true}
