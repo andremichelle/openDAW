@@ -20,7 +20,7 @@ export namespace PublishProject {
                 CommunityConnection.disconnect()
                 return RuntimeNotifier.info({
                     headline: "Connection Revoked",
-                    message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
+                    message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect the openDAW studio" in the community's Settings.`
                 })
             }
             // the message is a sentence of its own, without the "Error:" a string of the error object would put first

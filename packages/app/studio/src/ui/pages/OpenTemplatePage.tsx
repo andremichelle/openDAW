@@ -10,7 +10,7 @@ const className = Html.adoptStyleSheet(css, "OpenTemplatePage")
 
 const Headline = "Open Template"
 
-// /open-template?uuid=<id>: a template page's Open in openDAW on the openDAW Community (its plans/23, founder
+// /open-template?uuid=<id>: a template page's Open in the openDAW studio on the openDAW Community (its plans/23, founder
 // 2026-12-11). It opens as a template from the templates browser does: a new project, saved as one. The studio finds
 // it in the community's templates through its own connection, which sends its token.
 export const OpenTemplatePage: PageFactory<StudioService> = ({service}: PageContext<StudioService>) => (

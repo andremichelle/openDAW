@@ -52,7 +52,7 @@ export namespace CommunityScriptShare {
         const body: unknown = parsed.status === "resolved" ? parsed.value : null
         if (!response.value.ok) {
             const message = CommunityLink.readString(body, "error") ?? `HTTP ${response.value.status}`
-            // the community's own words say what to do (a 401 names Settings → Publishing → Connect openDAW)
+            // the community's own words say what to do (a 401 names Settings → Publishing → Connect the openDAW studio)
             return {kind: "refused", message}
         }
         const url = CommunityLink.readString(body, "url")
