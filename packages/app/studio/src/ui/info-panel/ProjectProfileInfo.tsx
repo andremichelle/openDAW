@@ -2,7 +2,6 @@ import css from "./ProjectInfo.sass?inline"
 import {
     DefaultObservableValue,
     isDefined,
-    isNull,
     isUndefined,
     Lifecycle,
     MutableObservableOption,
@@ -17,7 +16,7 @@ import {Events, Html} from "@opendaw/lib-dom"
 import {Button} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 import {PublishMusic} from "@/ui/info-panel/PublishMusic"
-import {PublishCommunity} from "@/community/PublishCommunity"
+import {PublishProject} from "@/community/PublishProject"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {UploadSoundCloud} from "@/ui/info-panel/UploadSoundCloud"
 import {StageDialog} from "@/stage/StageDialog"
@@ -72,28 +71,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
         // a new project is saved first (asks for a name), like the SoundCloud and Stage uploads
         const saved = await saveBeforeUpload()
         if (saved.isEmpty()) {return}
-        const connection = CommunityConnection.current.unwrapOrNull()
-        if (isNull(connection)) {return}
-        const progressValue = new DefaultObservableValue(0.0)
-        const dialog = RuntimeNotifier.progress({headline: "Uploading", progress: progressValue})
-        const {status, value: draftUrl, error} = await Promises.tryCatch(PublishCommunity.publish(saved.unwrap(),
-            connection, progress => progressValue.setValue(progress), message => dialog.message = message))
-        dialog.terminate()
-        if (status === "rejected") {
-            if (PublishCommunity.isUnauthorized(error)) {
-                CommunityConnection.disconnect()
-                return RuntimeNotifier.info({
-                    headline: "Connection Revoked",
-                    message: `The openDAW Community did not accept this browser's connection (${error instanceof Error ? error.message : String(error)}). It is removed here. To publish again, press "Connect openDAW" in the community's Settings.`
-                })
-            }
-            // the message is a sentence of its own, without the "Error:" a string of the error object would put first
-            return RuntimeNotifier.info({
-                headline: "Upload Failed",
-                message: error instanceof Error ? error.message : String(error)
-            })
-        }
-        return PublishCommunity.openDraft(draftUrl)
+        return PublishProject.run(saved.unwrap())
     }
     const communityButton: HTMLElement = (
         <Button lifecycle={lifecycle}

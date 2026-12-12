@@ -60,6 +60,10 @@ export namespace CommunityStatus {
     export const notificationsUrl = ({apiBase, handle}: CommunityLink.Connection): string =>
         `${apiBase}/notifications?for=${encodeURIComponent(current.mapOr(status => status.handle, handle))}`
 
+    // the connected member's profile on the community
+    export const profileUrl = ({apiBase, handle}: CommunityLink.Connection): string =>
+        `${apiBase}/@${encodeURIComponent(current.mapOr(status => status.handle, handle))}`
+
     // ends the token on the community; false when the community could not be reached
     export const revoke = async (connection: CommunityLink.Connection): Promise<boolean> => {
         const result = await Promises.tryCatch(network.limitFetch(`${connection.apiBase}/api/publish/token`, {

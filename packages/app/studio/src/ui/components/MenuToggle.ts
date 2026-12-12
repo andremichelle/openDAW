@@ -5,7 +5,10 @@ import {Layers} from "@/ui/surface/Layers.tsx"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 
 export namespace MenuToggle {
-    export type Options = { readonly horizontal?: "left" | "right", readonly groupId?: string }
+    // vertical "up" opens the menu above the element (one in the footer)
+    export type Options = {
+        readonly horizontal?: "left" | "right", readonly vertical?: "down" | "up", readonly groupId?: string
+    }
 
     // a press on `element` opens the menu of `root` below it and marks it active, another press closes it
     export const install = (element: HTMLElement, root: MenuItem, options?: Options): Subscription => {
@@ -19,6 +22,10 @@ export namespace MenuToggle {
                     const menu = Menu.create(root, options?.groupId)
                     menu.moveTo(rect[options?.horizontal ?? "left"], rect.bottom + Menu.Padding)
                     menu.attach(Layers.get(element).flyout)
+                    if (options?.vertical === "up") {
+                        menu.moveTo(rect[options?.horizontal ?? "left"],
+                            rect.top - Menu.Padding - menu.element.getBoundingClientRect().height)
+                    }
                     menu.own({terminate: toggle})
                     menu.own(AnimationFrame.add(() => {if (!element.isConnected) {menu.terminate()}}))
                     return Option.wrap(menu)
