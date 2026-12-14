@@ -171,6 +171,23 @@ describe("Timeline", () => {
         expect(() => track.addRegion({position: PPQN.Bar})).toThrow(RangeError)
     })
 
+    // Live error 1411: a script moved a value event onto another one at index 0, the editor's sort then threw
+    it("moves a value event onto an occupied position without duplicating its index", () => {
+        const {project} = createFixture()
+        const unit = project.addInstrumentUnit("Vaporisateur")
+        const region = unit.addValueTrack(unit.instrument, "cutoff").addRegion({duration: PPQN.Bar * 4})
+        const resting = region.addEvent({position: 1422, value: 0.2})
+        const moving = region.addEvent({position: PPQN.Bar, value: 0.8})
+        const third = region.addEvent({position: PPQN.Bar * 2, value: 0.5})
+        moving.position = 1422
+        expect(region.events).toEqual([resting, moving, third])
+        expect([resting.index, moving.index]).toEqual([0, 1])
+        expect(() => third.position = 1422).toThrow(RangeError)
+        expect(third.position).toBe(PPQN.Bar * 2)
+        moving.position = 1422
+        expect(moving.index).toBe(1)
+    })
+
     it("creates audio regions in every playback mode", () => {
         const {project} = createFixture()
         const track = project.addInstrumentUnit("Tape").audioTracks[0]

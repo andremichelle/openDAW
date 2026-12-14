@@ -118,6 +118,10 @@ describe("Project", () => {
         event.interpolation = Interpolation.None
         expect(event.interpolation).toEqual(Interpolation.None)
         expect(() => project.tempoTrack.addEvent({position: PPQN.Bar})).toThrow(RangeError)
+        expect(() => event.position = 0).toThrow(RangeError)
+        expect(event.position).toBe(PPQN.Bar)
+        event.position = PPQN.Bar * 2
+        expect(event.position).toBe(PPQN.Bar * 2)
         expect(() => event.interpolation = {type: "bogus"} as any).toThrow(TypeError)
         project.tempoTrack.enabled = false
         project.tempoTrack.minBpm = 20

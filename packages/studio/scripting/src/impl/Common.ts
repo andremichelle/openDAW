@@ -1,5 +1,5 @@
 import {Box, PointerField} from "@opendaw/lib-box"
-import {asInstanceOf, Class, isAbsent, isDefined, isNotNull, Nullable, Optional, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Class, isAbsent, isDefined, isNotNull, Nullable, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {Context} from "./Context"
 import {AnyPrimitiveField, Fields, FieldSpec} from "./Fields"
 import {Guard} from "./Guard"
@@ -26,6 +26,9 @@ export abstract class Facade<B extends Box = Box> {
     protected bind(spec: FieldSpec): void {Fields.bind(this.#context, this, spec)}
     protected choice(key: string, field: AnyPrimitiveField, values: ReadonlyArray<number>): void {
         Fields.choice(this.#context, this, key, field, values)
+    }
+    protected guarded(key: string, field: AnyPrimitiveField, write: Procedure<unknown>): void {
+        Fields.guarded(this.#context, this, key, field, write)
     }
 
     toString(): string {return `${this.constructor.name}(${this.uuid})`}
