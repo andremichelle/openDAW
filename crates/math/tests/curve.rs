@@ -77,6 +77,18 @@ fn recurrence_reproduces_curve_at_integer_steps() {
 }
 
 #[test]
+fn recurrence_between_equal_values_stays_constant() {
+    for slope in [0.2, 0.5, 0.8] {
+        let (m, q) = curve::coefficients(slope, 16.0, 225.0, 225.0);
+        let mut value = 225.0;
+        for _ in 0..16 {
+            value = m * value + q;
+            assert_eq!(value, 225.0, "slope {slope}");
+        }
+    }
+}
+
+#[test]
 fn slope_by_half_recovers_midpoint() {
     assert!((curve::slope_by_half(0.0, 5.0, 10.0) - 0.5).abs() < EPS, "midpoint is linear");
     assert!((curve::slope_by_half(0.0, 2.0, 10.0) - 0.2).abs() < EPS, "below midpoint");
