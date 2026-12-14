@@ -1,1 +1,1 @@
-export type CloudService = "Dropbox" | "GoogleDrive" | "CustomServer"
+export type CloudService = "Dropbox" | "GoogleDrive" | "CustomServer" | "Community"

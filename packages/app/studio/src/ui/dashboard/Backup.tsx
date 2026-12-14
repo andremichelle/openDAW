@@ -1,4 +1,4 @@
-import {EmptyExec} from "@opendaw/lib-std"
+import {EmptyExec, Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {CloudBackup} from "@opendaw/studio-core"
@@ -7,8 +7,10 @@ import {StudioService} from "@/service/StudioService"
 import {NextcloudDialogs} from "@/project/NextcloudDialogs"
 import {RailSection} from "@/ui/dashboard/RailSection"
 import {openManual} from "@/ui/manuals"
+import {CommunityConnection} from "@/community/CommunityConnection"
 
 type Construct = {
+    lifecycle: Lifecycle
     service: StudioService
 }
 
@@ -19,8 +21,16 @@ const HelpLink = ({path, title}: { path: string, title: string }) => (
     </button>
 )
 
-export const Backup = ({service}: Construct) => (
+export const Backup = ({lifecycle, service}: Construct) => (
     <RailSection title="Backup & Sync" vertical={true}>
+        {/* over this studio's connection to the openDAW Community, while there is one */}
+        <div className="entry" onInit={entry => lifecycle.own(CommunityConnection.current.catchupAndSubscribe(() =>
+            entry.style.display = CommunityConnection.current.isEmpty() ? "none" : ""))}>
+            <button className="link" title="Back up to your space on the openDAW Community"
+                    onclick={() => CloudBackup.backup(service.cloudAuthManager, "Community").catch(EmptyExec)}>
+                <Icon symbol={IconSymbol.OpenDAW}/><span>Community</span>
+            </button>
+        </div>
         <div className="entry">
             <button className="link" title="Back up to your own server"
                     onclick={() => CloudBackup.backup(service.cloudAuthManager, "CustomServer").catch(EmptyExec)}>
