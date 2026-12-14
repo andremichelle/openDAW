@@ -1,5 +1,5 @@
 import {PointerTypes, PrimitiveField, PrimitiveValues} from "@opendaw/lib-box"
-import {isDefined, Option, panic} from "@opendaw/lib-std"
+import {isDefined, Option, panic, Procedure} from "@opendaw/lib-std"
 import {Context} from "./Context"
 import {Guard} from "./Guard"
 
@@ -94,6 +94,20 @@ export namespace Fields {
             enumerable: true,
             get: () => attached(field, key).getValue(),
             set: (value: unknown) => context.edit(() => attached(field, key).setValue(Guard.oneOf(Guard.number(value, key), values, key)))
+        })
+    }
+
+    // a bound field whose writes go to `write`, which validates and keeps the box consistent
+    export const guarded = (context: Context, target: object, key: string, field: AnyPrimitiveField,
+                            write: Procedure<unknown>): void => {
+        specs.set(target, {...(specs.get(target) ?? {}), [key]: field})
+        Object.defineProperty(target, key, {
+            enumerable: true,
+            get: () => attached(field, key).getValue(),
+            set: (value: unknown) => {
+                attached(field, key)
+                context.edit(() => write(value))
+            }
         })
     }
 

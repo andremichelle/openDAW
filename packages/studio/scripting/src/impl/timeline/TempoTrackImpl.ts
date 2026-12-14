@@ -18,7 +18,12 @@ export class TempoEventImpl extends Facade<ValueEventBox> implements TempoEvent 
 
     private constructor(context: Context, box: ValueEventBox) {
         super(context, box)
-        this.bind({position: box.position})
+        this.guarded("position", box.position, value => {
+            const position = Guard.int32("any", value, "position")
+            if (box.position.getValue() === position) {return}
+            if (isOccupied(box, position)) {return panicSamePosition(position)}
+            box.position.setValue(position)
+        })
     }
 
     get bpm(): number {return this.box.value.getValue()}
@@ -83,6 +88,10 @@ export class TempoTrackImpl implements TempoTrack {
                 ValueEventCollectionBox.create(this.#context.boxGraph, UUID.generate(), box => tempoTrack.events.refer(box.owners))))
     }
 }
+
+const isOccupied = (box: ValueEventBox, position: ppqn): boolean =>
+    box.events.targetVertex.unwrap("events").pointerHub.incoming()
+        .some(pointer => pointer.box !== box && asInstanceOf(pointer.box, ValueEventBox).position.getValue() === position)
 
 const panicSamePosition = (position: ppqn): never => {
     throw new RangeError(`position: a tempo event already exists at ${position}`)

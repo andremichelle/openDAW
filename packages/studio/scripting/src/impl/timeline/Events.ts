@@ -99,7 +99,8 @@ export class ValueEventImpl extends Facade<ValueEventBox> implements ValueEvent 
 
     private constructor(context: Context, box: ValueEventBox) {
         super(context, box)
-        this.bind({position: box.position, value: box.value})
+        this.bind({value: box.value})
+        this.guarded("position", box.position, value => this.#moveTo(Guard.integer(value, "event.position")))
     }
 
     get index(): int {return this.box.index.getValue()}
@@ -108,6 +109,16 @@ export class ValueEventImpl extends Facade<ValueEventBox> implements ValueEvent 
     set interpolation(value: Interpolation) {
         const validated = Interpolations.validate(value)
         this.context.edit(() => InterpolationFieldAdapter.write(this.box.interpolation, validated))
+    }
+
+    #moveTo(position: ppqn): void {
+        const {box} = this
+        if (box.position.getValue() === position) {return}
+        const sharing = ValueEvents.sharing(box, position)
+        if (sharing >= ValueEvents.MaxShared) {return ValueEvents.panicShared(position)}
+        box.index.setValue(ValueEvents.MaxShared) // unused at either position while it moves
+        box.position.setValue(position)
+        box.index.setValue(sharing)
     }
 }
 
@@ -172,6 +183,18 @@ export class NoteEvents {
 }
 
 export class ValueEvents {
+    static readonly MaxShared = 2
+
+    static sharing(box: ValueEventBox, position: ppqn): int {
+        return box.events.targetVertex.unwrap("events").pointerHub.incoming()
+            .filter(pointer => pointer.box !== box && asInstanceOf(pointer.box, ValueEventBox).position.getValue() === position)
+            .length
+    }
+
+    static panicShared(position: ppqn): never {
+        return panic(new RangeError(`event.position: at most two events can share position ${position}`))
+    }
+
     readonly #context: Context
     readonly #collection: ValueEventCollectionBox
 
@@ -192,9 +215,7 @@ export class ValueEvents {
         return this.#context.edit(() => {
             const position = Guard.integer(props?.position ?? 0, "event.position")
             const sharing = this.list().filter(event => event.position === position)
-            if (sharing.length >= 2) {
-                return panic(new RangeError(`event.position: at most two events can share position ${position}`))
-            }
+            if (sharing.length >= ValueEvents.MaxShared) {return ValueEvents.panicShared(position)}
             const box = ValueEventBox.create(this.#context.boxGraph, UUID.generate(), box => {
                 box.events.refer(this.#collection.events)
                 box.position.setValue(position)

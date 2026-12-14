@@ -3432,7 +3432,7 @@ export interface NoteTrack extends Track {
 export interface ValueEvent {
     /** Unique id */
     readonly uuid: string
-    /** Position in PPQN relative to the region or clip */
+    /** Position in PPQN relative to the region or clip, at most two events share a position */
     position: ppqn
     /** Normalized parameter value (0.0 to 1.0) */
     value: unitValue
@@ -3685,7 +3685,7 @@ export type MarkerProps = Partial<Pick<Marker, "position" | "label" | "hue" | "p
 export interface TempoEvent {
     /** Unique id */
     readonly uuid: string
-    /** Position in PPQN */
+    /** Position in PPQN, one tempo event per position */
     position: ppqn
     /** Tempo in bpm (30 to 1000) */
     bpm: number
