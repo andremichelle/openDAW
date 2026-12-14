@@ -32,6 +32,9 @@ pub fn inverse_at(y: f32, slope: f32) -> f32 {
 /// Recurrence coefficients `(m, q)` such that `v_{i+1} = m*v_i + q` walks the curve from `y0`,
 /// matching `value_at` at integer steps. Lets a curve segment be filled per-sample without `powf`.
 pub fn coefficients(slope: f32, steps: f32, y0: f32, y1: f32) -> (f32, f32) {
+    if y0 == y1 {
+        return (1.0, 0.0);
+    }
     let f1 = value_at(slope, steps, y0, y1, 1.0);
     let f2 = value_at(slope, steps, y0, y1, 2.0);
     let m = (f2 - f1) / (f1 - y0);

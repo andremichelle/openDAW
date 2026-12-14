@@ -134,6 +134,24 @@ describe("VaryingTempoMap grid helpers", () => {
         }
     })
 
+    // Live errors 1415 to 1423: a curve between two equal tempos stepped NaN bpm, so a seconds duration stored NaN
+    it("treats a curve between equal tempos as constant", () => {
+        for (const slope of [0.2, 0.5, 0.8]) {
+            const events = [
+                makeEvent(0, 0, 225, Interpolation.Curve(slope)),
+                makeEvent(PPQN.Bar * 8, 0, 225, Interpolation.None)
+            ]
+            const pairs: ReadonlyArray<[ppqn, ppqn]> = [
+                [0, PPQN.Bar * 8], [9600, 48000], [32640, 48000], [17, PPQN.Bar * 3 + 5], [0, PPQN.Bar * 12]
+            ]
+            for (const [from, to] of pairs) {
+                const seconds = cursor.integrate(events, from, to, storageBpm)
+                expect(seconds).toBeCloseTo(PPQN.pulsesToSeconds(to - from, 225), 9)
+                expect(cursor.advance(events, from, 0, seconds, storageBpm)).toBeCloseTo(to, 6)
+            }
+        }
+    })
+
     const buildLongFixture = (): ReadonlyArray<ValueEvent> => {
         const events: Array<ValueEvent> = []
         let position: ppqn = 0
