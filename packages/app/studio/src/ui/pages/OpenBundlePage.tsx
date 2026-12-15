@@ -5,6 +5,7 @@ import {Html} from "@opendaw/lib-dom"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {Errors, isNotNull, Option, Optional, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {ProjectBundle} from "@opendaw/studio-core"
+import {CommunityLink} from "@/community/CommunityLink"
 
 const className = Html.adoptStyleSheet(css, "OpenBundlePage")
 
@@ -18,9 +19,10 @@ const remixSource = (): Optional<string> => {
 const stageSource = async (): Promise<Option<string>> => {
     const result = tryCatch(() => new URL(new URLSearchParams(location.search).get("url") ?? ""))
     if (result.status === "failure") {return Option.None}
-    const {protocol, hostname, host} = result.value
+    const {protocol, hostname, host, origin} = result.value
     const local = hostname === "localhost" || hostname === "127.0.0.1"
     if (protocol !== "https:" && !(protocol === "http:" && local)) {return Option.None}
+    if (CommunityLink.allowedOrigins(import.meta.env.DEV).includes(origin)) {return Option.wrap(result.value.toString())}
     const approved = await RuntimeNotifier.approve({
         headline: "Open Project",
         message: `This project comes from ${host}, not from openDAW. It may contain scripts that run in openDAW. Only open projects from sites you trust.`,
