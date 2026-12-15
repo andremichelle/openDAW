@@ -58,6 +58,11 @@ export const TimelineRangeSlider = ({lifecycle, range, style, className: extraCl
         dragLifeTime.own(ValueDragging.installUnitValueRelativeDragging((event: PointerEvent) =>
             Option.wrap(new class implements ValueDragging.Process {
                 #partIndex: int = markerParts.indexOf(event.target as any)
+                // the timeline can grow while dragging, the drag keeps the length it started with
+                readonly #units: number = range.maxUnits
+                #rescale(value: unitValue): unitValue {
+                    return range.maxUnits === this.#units ? value : value * this.#units / range.maxUnits
+                }
                 start(): unitValue {
                     switch (this.#partIndex) {
                         case 0:
@@ -74,13 +79,13 @@ export const TimelineRangeSlider = ({lifecycle, range, style, className: extraCl
                 modify(value: unitValue): void {
                     switch (this.#partIndex) {
                         case 0:
-                            range.min = value
+                            range.min = this.#rescale(value)
                             return
                         case 1:
-                            range.max = value
+                            range.max = this.#rescale(value)
                             return
                         default:
-                            range.center = value
+                            range.center = this.#rescale(value)
                             return
                     }
                 }

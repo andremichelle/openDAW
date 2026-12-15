@@ -31,23 +31,3 @@ component
     .recording &
       opacity: 1.0
       background-color: var(--color-red)
-
-  > div.end-marker
-    top: 4px
-    width: 1px
-    height: calc(100% + var(--cursor-height) - 4px)
-    background-color: var(--color-blue)
-    opacity: 0.5
-    position: absolute
-    pointer-events: none
-    filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.75))
-
-    &::before
-      content: ""
-      position: absolute
-      top: 0
-      left: -6px
-      border-top: 6px solid transparent
-      border-bottom: 6px solid transparent
-      border-right: 6px solid var(--color-blue)
-      pointer-events: all
