@@ -1,4 +1,5 @@
 import css from "./RecordSampleDialog.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {
     ByteArrayInput,
     DefaultObservableValue,
@@ -497,7 +498,7 @@ export namespace RecordSampleDialog {
                 if (take.isEmpty() || isRecording.getValue()) {return}
                 event.preventDefault()
                 if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-                    viewport.scrollBy(event.deltaX)
+                    viewport.scrollBy(WheelScrolling.x(event))
                 } else {
                     viewport.zoom(Math.exp(event.deltaY * 0.01), event.clientX - canvas.getBoundingClientRect().left)
                 }
