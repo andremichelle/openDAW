@@ -95,23 +95,30 @@ component
         color: white
 
     > section.picks
-      display: grid
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
-      column-gap: $col-gap
+      display: flex
+      flex-direction: column
+      row-gap: 1.5em
 
       > .feature
+        min-width: 0
         display: flex
         column-gap: 1em
         align-items: flex-end
 
         > .art
-          width: 132px
+          width: min(132px, 38%)
 
         > .about
+          flex: 1
           min-width: 0
           display: flex
           flex-direction: column
           row-gap: 3px
+
+          > .title, > .artist
+            overflow: hidden
+            text-overflow: ellipsis
+            white-space: nowrap
 
           > .title
             font-size: 17px
@@ -124,7 +131,7 @@ component
 
         &.small
           > .art
-            width: 84px
+            width: min(84px, 25%)
 
           > .about > .title
             font-size: $fs-l
