@@ -28,6 +28,7 @@ component
       color: var(--color-shadow)
 
   > .content
+    container-type: inline-size
     display: flex
     flex-direction: column
     row-gap: 2em
@@ -98,6 +99,10 @@ component
       display: grid
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
       column-gap: $col-gap
+      row-gap: 1.5em
+
+      @container (max-width: 560px)
+        grid-template-columns: minmax(0, 1fr)
 
       > .feature
         min-width: 0
@@ -106,7 +111,7 @@ component
         align-items: flex-end
 
         > .art
-          width: min(132px, 38%)
+          width: 132px
 
         > .about
           flex: 1
@@ -136,7 +141,7 @@ component
 
         &.small
           > .art
-            width: min(84px, 25%)
+            width: 84px
 
           > .about > .title
             font-size: $fs-l
