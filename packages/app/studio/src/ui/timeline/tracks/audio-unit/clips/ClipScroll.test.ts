@@ -1,6 +1,10 @@
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {clipScrollPosition} from "./ClipScroll"
 import {ClipWidth} from "./constants"
+
+vi.hoisted(() => {
+    if (!("AudioWorkletNode" in globalThis)) {Reflect.set(globalThis, "AudioWorkletNode", class {})}
+})
 
 describe("clip view scrolling", () => {
     it("preserves pixel offsets instead of snapping to columns", () => {

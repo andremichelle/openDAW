@@ -1,4 +1,5 @@
 import css from "./PianoRoll.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {int, Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner.ts"
@@ -59,7 +60,7 @@ export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRe
     lifecycle.ownAll(
         Events.subscribe(canvas, "wheel", (event: WheelEvent) => {
             event.preventDefault()
-            positioner.scrollModel.moveBy(event.deltaY)
+            positioner.scrollModel.moveBy(WheelScrolling.y(event))
         }, {passive: false}),
         Dragging.attach(canvas, ({clientY}) => {
             const capture = captureRef.current

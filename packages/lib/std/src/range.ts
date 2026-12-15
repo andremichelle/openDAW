@@ -14,6 +14,7 @@ export class Range implements Observable<Range> {
     readonly #padding: number
 
     #minimum: unitValue
+    #openEnd: boolean = false
 
     #min: unitValue = 0.0
     #max: unitValue = 1.0
@@ -26,6 +27,9 @@ export class Range implements Observable<Range> {
     }
 
     get padding(): number {return this.#padding}
+    // an open end lets max pass 1.0 when moving, the owner rescales the range to bring it back
+    get openEnd(): boolean {return this.#openEnd}
+    set openEnd(value: boolean) {this.#openEnd = value}
     get minimum(): unitValue {return this.#minimum}
     set minimum(value: unitValue) {
         this.#minimum = value
@@ -43,7 +47,7 @@ export class Range implements Observable<Range> {
         let delta = value - this.#min
         if (this.#min + delta < 0.0) {
             delta = -this.#min
-        } else if (this.#max + delta > 1.0) {
+        } else if (!this.#openEnd && this.#max + delta > 1.0) {
             delta = 1.0 - this.#max
         }
         this.set(this.#min + delta, this.#max + delta)
@@ -51,7 +55,7 @@ export class Range implements Observable<Range> {
 
     moveBy(delta: unitValue): void {
         if (this.#min + delta < 0.0) {delta = -this.#min}
-        if (this.#max + delta > 1.0) {delta = 1.0 - this.#max}
+        if (!this.#openEnd && this.#max + delta > 1.0) {delta = 1.0 - this.#max}
         this.set(this.#min + delta, this.#max + delta)
     }
 
@@ -68,7 +72,7 @@ export class Range implements Observable<Range> {
 
     get max(): unitValue {return this.#max}
     set max(value: unitValue) {
-        if (value > 1.0) {
+        if (!this.#openEnd && value > 1.0) {
             this.set(this.#min, 1.0)
         } else if (value < this.#min + this.#minimum) {
             this.set(this.#min, this.#min + this.#minimum)
@@ -90,7 +94,7 @@ export class Range implements Observable<Range> {
             min = 0.0
             max = range
         }
-        if (max > 1.0) {
+        if (!this.#openEnd && max > 1.0) {
             min = 1.0 - range
             max = 1.0
         }
@@ -104,7 +108,7 @@ export class Range implements Observable<Range> {
         const e: number = this.#max + (this.#max - position) * scale
         if (scale > 0.0) {
             if (s < 0.0) {
-                this.set(0.0, range * Math.pow(2.0, scale))
+                this.set(0.0, Math.min(1.0, range * Math.pow(2.0, scale)))
             } else if (e > 1.0) {
                 this.set(1.0 - range * Math.pow(2.0, scale), 1.0)
             } else {
@@ -137,14 +141,14 @@ export class Range implements Observable<Range> {
     set(min: unitValue, max: unitValue): void {
         if (!Number.isFinite(min) || !Number.isFinite(max)) {return}
         let clampMin = Math.max(0.0, min)
-        let clampMax = Math.min(1.0, max)
+        let clampMax = this.#openEnd ? max : Math.min(1.0, max)
         // Uphold the `minimum`-width invariant here, at the one mutator every operation funnels through
         // (scaleBy, center, moveTo, showUnitInterval, ...). The min/max/minimum setters enforce it, but this
         // low-level setter did not — so a zero-width (or inverted) range could be established, and then
         // `scaleBy`'s clamp `(minimum - range) / range` divides by zero and produces a non-finite range.
         if (clampMax - clampMin < this.#minimum) {
             clampMax = clampMin + this.#minimum
-            if (clampMax > 1.0) {
+            if (!this.#openEnd && clampMax > 1.0) {
                 clampMax = 1.0
                 clampMin = Math.max(0.0, 1.0 - this.#minimum)
             }

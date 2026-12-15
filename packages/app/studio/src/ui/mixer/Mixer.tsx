@@ -14,7 +14,7 @@ import {AudioUnitsClipboard, ClipboardManager} from "@opendaw/studio-core"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 import {GroupRails} from "@/ui/timeline/tracks/audio-unit/GroupRails"
-import {WheelScaling} from "@/ui/timeline/WheelScaling"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {dynamicImportWithRetry} from "@/ui/components/dynamicImportWithRetry"
 import {Icon} from "@/ui/components/Icon"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -216,10 +216,10 @@ export const Mixer = ({lifecycle, service}: Construct) => {
             if (event.altKey) {
                 event.preventDefault()
                 event.stopPropagation()
-                scrollModel.position += WheelScaling.pixelsOf(event)
+                scrollModel.position += WheelScrolling.y(event)
                 return
             }
-            scrollModel.position += event.deltaX
+            scrollModel.position += WheelScrolling.x(event)
         }, {passive: false}),
         (() => {
             let ignore = false

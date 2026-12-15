@@ -331,6 +331,10 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
                     this.#guarded(() => this.#wclap.receive(UUID.toString(uuid), bytes)),
                 wclapSaveState: (uuid: UUID.Bytes): void => this.#guarded(() => this.#wclap.saveState(UUID.toString(uuid))),
                 wclapDescribe: (url: string): Promise<ReadonlyArray<WclapPluginInfo>> => this.#wclap.describe(url),
+                wclapValueToText: (uuid: UUID.Bytes, paramId: number, value: number): Promise<string> =>
+                    Promise.resolve(this.#wclap.valueToText(UUID.toString(uuid), paramId, value)),
+                wclapTextToValue: (uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>> =>
+                    Promise.resolve(this.#wclap.textToValue(UUID.toString(uuid), paramId, text)),
                 wclapRetry: (url: string): void => this.#wclap.retry(url),
                 scriptMessage: (uuid: UUID.Bytes, message: unknown): void => this.#scriptBridges.message(UUID.toString(uuid), message),
                 overrideDeviceField: (uuid: UUID.Bytes, key: int, value: boolean | number): void => this.#guarded(() => {

@@ -5,6 +5,8 @@ export type WclapIndexPlugin = {
     readonly clapId: string
     readonly name: string
     readonly vendor: string
+    // the plugin's own descriptor text (empty in an index written before it was listed)
+    readonly description: string
     readonly features: ReadonlyArray<string>
 }
 
@@ -37,7 +39,10 @@ export type WclapIndex = {
 export namespace WclapIndex {
     export const Empty: WclapIndex = {version: 1, folders: []}
 
-    const Plugin = z.object({clapId: z.string(), name: z.string(), vendor: z.string(), features: z.array(z.string())})
+    const Plugin = z.object({
+        clapId: z.string(), name: z.string(), vendor: z.string(), description: z.string().default(""),
+        features: z.array(z.string())
+    })
 
     const Entry = z.object({
         uuid: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i),

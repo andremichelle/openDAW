@@ -21,6 +21,7 @@ export namespace ClapAbi {
         export const NAME = 16
         export const VENDOR = 20
         export const VERSION = 36
+        export const DESCRIPTION = 40
         export const FEATURES = 44
     }
 

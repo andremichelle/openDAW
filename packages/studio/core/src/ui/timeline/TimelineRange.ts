@@ -1,6 +1,7 @@
 import {
     Notifier,
     Observer,
+    Option,
     panic,
     Range,
     RangeOptions,
@@ -19,6 +20,7 @@ export class TimelineRange implements Terminable {
 
     #maxUnits: number = 1.0
     #minimum: number = 1.0
+    #openEnd: Option<number> = Option.None
 
     constructor(options?: RangeOptions) {
         this.#terminator = new Terminator()
@@ -29,7 +31,22 @@ export class TimelineRange implements Terminable {
             axisToValue: (x: number): number => Math.max(0, this.xToUnit(x))
         }
 
-        this.#terminator.own(this.#range.subscribe(() => this.#notifier.notify(this)))
+        this.#terminator.own(this.#range.subscribe(() => {
+            if (!this.#fitOpenEnd()) {this.#notifier.notify(this)}
+        }))
+    }
+
+    // the range reaches to `base` units or to the view, whichever is further, so the view can move on endlessly
+    openEndAt(base: number): void {
+        this.#openEnd = Option.wrap(base)
+        this.#range.openEnd = true
+        if (!this.#fitOpenEnd()) {this.#notifier.notify(this)}
+    }
+
+    closeEnd(): void {
+        this.#openEnd = Option.None
+        this.#range.openEnd = false
+        this.#range.set(this.#range.min, this.#range.max)
     }
 
     subscribe(observer: Observer<TimelineRange>): Subscription {return this.#notifier.subscribe(observer)}
@@ -43,6 +60,15 @@ export class TimelineRange implements Terminable {
     set maxUnits(value: number) {
         if (this.#maxUnits === value) {return}
         this.#maxUnits = value
+        this.#range.minimum = this.normalize(this.#minimum)
+    }
+    // changes maxUnits but keeps the visible units in place
+    resizeUnits(value: number): void {
+        if (this.#maxUnits === value) {return}
+        const unitMin = this.unitMin
+        const unitMax = this.unitMax
+        this.#maxUnits = value
+        this.#range.set(this.normalize(unitMin), this.normalize(unitMax))
         this.#range.minimum = this.normalize(this.#minimum)
     }
 
@@ -101,6 +127,15 @@ export class TimelineRange implements Terminable {
     xToValue(x: number): unitValue {return this.#range.xToValue(x)}
     valueToX(value: unitValue): number {return this.#range.valueToX(value)}
     overlaps(start: number, complete: number): boolean {return this.#range.overlaps(start, complete)}
+
+    #fitOpenEnd(): boolean {
+        if (this.#openEnd.isEmpty()) {return false}
+        const extent = Math.max(this.#openEnd.unwrap(), this.unitMax)
+        // a resize brings max to 1.0 only up to rounding
+        if (Math.abs(extent - this.#maxUnits) <= this.#maxUnits * 1.0e-9) {return false}
+        this.resizeUnits(extent)
+        return true
+    }
 
     terminate(): void {this.#terminator.terminate()}
 }

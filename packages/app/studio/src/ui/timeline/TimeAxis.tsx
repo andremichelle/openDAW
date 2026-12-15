@@ -1,20 +1,15 @@
 import css from "./TimeAxis.sass?inline"
-import {clamp, EmptyExec, isDefined, Lifecycle, Nullable, Option} from "@opendaw/lib-std"
+import {isDefined, Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {CanvasPainter, StudioPreferences, TimeGrid, TimelineRange} from "@opendaw/studio-core"
 import {Colors} from "@opendaw/studio-enums"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
-import {ppqn, PPQN} from "@opendaw/lib-dsp"
+import {ppqn} from "@opendaw/lib-dsp"
 import {Dragging, Html} from "@opendaw/lib-dom"
-import {DblClckTextInput} from "@/ui/wrapper/DblClckTextInput"
-import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {WheelScaling} from "@/ui/timeline/WheelScaling"
 
 const className = Html.adoptStyleSheet(css, "time-axis")
-
-const MIN_TRACK_DURATION = 8 * PPQN.Bar
-const MAX_TRACK_DURATION = 1024 * PPQN.Bar
 
 type Construct = {
     lifecycle: Lifecycle
@@ -29,12 +24,10 @@ export interface TimeAxisCursorMapper {
 }
 
 export const TimeAxis = ({lifecycle, service, snapping, range, mapper}: Construct) => {
-    let endMarkerPosition: Nullable<ppqn> = null
     const {
         project: {
-            timelineBox: {durationInPulses},
             timelineBoxAdapter: {signatureTrack},
-            engine, editing
+            engine
         }
     } = service
     const {position, playbackTimestamp} = engine
@@ -74,24 +67,15 @@ export const TimeAxis = ({lifecycle, service, snapping, range, mapper}: Construc
         cursorElement.style.left = `${x}px`
         cursorElement.style.visibility = 0 < x && x < range.width ? "visible" : "hidden"
     }
-    const endMarkerElement: HTMLDivElement = <div className="end-marker" data-component="end-marker"/>
-    const updateEndMarker = () => {
-        const pulses = endMarkerPosition ?? durationInPulses.getValue()
-        endMarkerElement.style.left = `${Math.floor(range.unitToX(pulses))}px`
-        endMarkerElement.style.visibility = range.unitMin <= pulses && pulses < range.unitMax ? "visible" : "hidden"
-    }
     const onResize = () => {
         if (!canvas.isConnected) {return}
         range.width = canvas.clientWidth
         painter.requestUpdate()
         updateCursor()
-        updateEndMarker()
     }
     lifecycle.ownAll(
         range.subscribe(updateCursor),
-        range.subscribe(updateEndMarker),
         position.subscribe(updateCursor),
-        durationInPulses.catchupAndSubscribe(() => updateEndMarker()),
         Dragging.attach(canvas, () => Option.wrap({
             update: (event: Dragging.Event) => {
                 const x = event.clientX - canvas.getBoundingClientRect().left
@@ -104,14 +88,6 @@ export const TimeAxis = ({lifecycle, service, snapping, range, mapper}: Construc
                 }
             }
         }), {immediate: true, permanentUpdates: false}),
-        TextTooltip.simple(endMarkerElement, () => {
-            const rect = endMarkerElement.getBoundingClientRect()
-            return ({
-                text: "Double-click to edit",
-                clientX: rect.left,
-                clientY: rect.top + 24
-            })
-        }),
         WheelScaling.install(canvas, range),
         Html.watchResize(canvas, onResize),
         range.subscribe(painter.requestUpdate),
@@ -122,23 +98,6 @@ export const TimeAxis = ({lifecycle, service, snapping, range, mapper}: Construc
     return (
         <div className={className} tabIndex={-1} onmousedown={event => event.preventDefault()}>
             {canvas}
-            <DblClckTextInput resolversFactory={() => {
-                const resolvers = Promise.withResolvers<string>()
-                resolvers.promise.then((value: string) => {
-                    const number = parseFloat(value)
-                    if (isNaN(number)) {return}
-                    editing.modify(() => durationInPulses.setValue(clamp((number - barOffset()) * PPQN.Bar, MIN_TRACK_DURATION, MAX_TRACK_DURATION)))
-                }, EmptyExec)
-                return resolvers
-            }} provider={() => ({
-                unit: "bars",
-                value: (signatureTrack.toParts(durationInPulses.getValue()).bars + barOffset()).toString()
-            })} location={() => {
-                const rect = endMarkerElement.getBoundingClientRect()
-                return {x: rect.left - 32, y: rect.top}
-            }}>
-                {endMarkerElement}
-            </DblClckTextInput>
             {cursorElement}
         </div>
     )

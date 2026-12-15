@@ -1,4 +1,5 @@
 import css from "./SampleEditorPage.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {
     ByteArrayInput,
     DefaultObservableValue,
@@ -378,7 +379,7 @@ export const SampleEditorPage: PageFactory<StudioService> = ({lifecycle, service
             Events.subscribe(element, "wheel", (event: WheelEvent) => {
                 event.preventDefault()
                 if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-                    viewport.scrollBy(event.deltaX)
+                    viewport.scrollBy(WheelScrolling.x(event))
                 } else {
                     viewport.zoom(Math.exp(event.deltaY * 0.01), event.clientX - element.getBoundingClientRect().left)
                 }

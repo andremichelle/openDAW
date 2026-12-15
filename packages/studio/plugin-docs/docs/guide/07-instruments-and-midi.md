@@ -196,6 +196,23 @@ Points to copy from it:
 4. `abi::base_frequency()` is the project's tuning reference. Read it per note-on, see
    [Host Services](./08-host-services.md).
 5. `reset` drops every voice, so the next playback starts silent.
+6. Nothing ends a voice but a note-off, a choke and `reset`. Neither `DISCONTINUOUS` nor a change of `TRANSPORTING`
+   or `PLAYING` touches the voices.
+
+### Jumps, loops and the start of playback
+
+When playback starts, the transport loops back or the user moves the playhead, the host sends a note-off for every
+note that sounds, then the notes at the new position. An instrument only follows these events, so its release tails
+ring out across a loop wrap and the first note after the jump plays.
+
+Never end, clear or reset the voices on `DISCONTINUOUS`, in `process_audio` or anywhere else. A note that starts on
+the first sample of a block reaches `handle_event` before the first `process_audio` of that block, and that call
+carries the block's `DISCONTINUOUS`. A synth that ends its voices there drops the note on bar 1 beat 1 when playback
+starts and the first note after every loop wrap, and cuts the tails of the notes before the wrap.
+
+`DISCONTINUOUS` is for state that follows the position: a pattern, an LFO synced to the bar, a groove (see Grooves
+below). An instrument that sequences its own notes in `generate_events` ends those notes there, as the generator
+rules below describe.
 
 `export_instrument!(Sine)` exports every method of the trait, so `field_changed`, `sample_changed`,
 `soundfont_changed`, `table_changed` and `terminate` only need an implementation in the trait.

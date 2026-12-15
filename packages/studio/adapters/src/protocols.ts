@@ -16,7 +16,9 @@ export type WclapGuiSize = { width: number, height: number }
 // the device panel page (opendaw.device-panel/1), uri "" = none, width 0 = the plugin names no width
 export type WclapPanelInfo = { uri: string, width: number }
 // one plugin of a bundle's factory, `features` as CLAP lists them ("instrument", "audio-effect", ...)
-export type WclapPluginInfo = { clapId: string, name: string, vendor: string, features: ReadonlyArray<string> }
+export type WclapPluginInfo = {
+    clapId: string, name: string, vendor: string, description: string, features: ReadonlyArray<string>
+}
 // the engine's live processor graph, latencies and compensation delays in frames
 export type SignalGraphNode = { id: int, label: string, owner: Nullable<UUID.Bytes>, latency: int, arrival: int }
 // `data` false = the edge only orders the render (a sidechain tap)
@@ -78,6 +80,10 @@ export interface EngineCommands extends Terminable {
     wclapSaveState(uuid: UUID.Bytes): void
     // the plugins a bundle offers (fetches and instantiates the module once, cached per url)
     wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>>
+    // the plugin's own text for a plain CLAP value, "" when it has none
+    wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string>
+    // the plain CLAP value the plugin reads from a text, null when it cannot read it
+    wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>>
     // loads every failed plugin of this url again (its bundle became available)
     wclapRetry(url: string): void
     querySignalGraph(): Promise<SignalGraph>

@@ -22,7 +22,7 @@ export namespace SpotlightCreate {
     export type Wclap = {
         readonly id: string, readonly name: string, readonly info: WclapPluginInfo
         readonly local: boolean, readonly license: string, readonly size: number
-        // the catalogue's description of the bundle, empty for a bundle stored on this device only
+        // the plugin's own description in a bundle of several, else the catalogue's description of the bundle
         readonly description: string
     }
 
@@ -144,7 +144,8 @@ export namespace SpotlightCreate {
         const cloud = published.flatMap(({uuid, name, plugins, license, size, description}) => {
             const shortNames = WclapNames.distinct(plugins.map(info => info.name))
             return plugins.map((info, index) => ({
-                id: uuid, name: plugins.length > 1 ? shortNames[index] : name, info, local: false, license, size, description
+                id: uuid, name: plugins.length > 1 ? shortNames[index] : name, info, local: false, license, size,
+                description: plugins.length > 1 && info.description.length > 0 ? info.description : description
             }))
         })
         const cloudIds = new Set(published.map(({uuid}) => uuid))
@@ -158,7 +159,7 @@ export namespace SpotlightCreate {
                 return bundle
                     .map(({info}, index) => ({
                         id: WclapStorage.idOf(url), name: shortNames[index], info, local: true, license: "", size: 0,
-                        description: ""
+                        description: info.description
                     }))
                     .filter(({info}) => !cloudClapIds.has(info.clapId))
             })

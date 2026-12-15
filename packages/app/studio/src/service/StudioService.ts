@@ -26,6 +26,7 @@ import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider, T
 import {populateStudioMenu} from "@/service/StudioMenu"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
+import {TimelineExtent} from "@/ui/timeline/TimelineExtent"
 import {PanelContents} from "@/ui/workspace/PanelContents.tsx"
 import {createPanelFactory} from "@/ui/workspace/PanelFactory.tsx"
 import {Spotlight} from "@/ui/spotlight/Spotlight"
@@ -530,7 +531,7 @@ export class StudioService implements ProjectEnv {
                 const profile = optProfile.unwrap()
                 const {project, meta} = profile
                 console.debug(`switch to %c${meta.name}%c`, "color: hsl(25, 69%, 63%)", "color: inherit")
-                const {timelineBox, timelineBoxAdapter, userEditingManager} = project
+                const {timelineBoxAdapter, userEditingManager} = project
                 range.showUnitInterval(0, PPQN.fromSignature(9, 1))
                 this.#shadertoyState = Option.wrap(lifeTime.own(new ShadertoyState(project)))
                 //
@@ -583,7 +584,8 @@ export class StudioService implements ProjectEnv {
                         this.switchScreen(screen)
                     },
                     failedToStart: (event: unknown) => {
-                        this.switchScreen(null)
+                        // a project without a worklet must not stay open, a screen coming back would mount its devices
+                        this.switchScreen("dashboard")
                         this.engine.releaseWorklet()
                         WasmEngine.probe(this.audioContext)
                             .catch(reason => {
@@ -616,11 +618,8 @@ export class StudioService implements ProjectEnv {
                 this.engine.releaseWorklet()
                 const {status, value: worklet, error} = tryCatch(() => project.startAudioWorklet(restart, {}))
                 if (status === "failure") {
-                    // The worklet failed to start, so #worklet stays None. The profile is still installed and
-                    // DevicePanel is bound to it, so it would mount worklet-dependent device editors (e.g. Apparat's
-                    // subscribeDeviceMessage) that unwrap the absent worklet and panic. Leave no worklet-dependent
-                    // screen up.
-                    this.layout.screen.setValue("dashboard")
+                    // a project without a worklet must not stay open, a screen coming back would mount its devices
+                    this.switchScreen("dashboard")
                     Dialogs.info({
                         headline: "Audio-Engine Error",
                         message: `Could not start the audio engine. Your browser may not support all required features. (${Errors.toString(error)})`,
@@ -636,7 +635,7 @@ export class StudioService implements ProjectEnv {
                     TrackGrouping.deselectHiddenTracks(project),
                     userEditingManager.timeline.catchupAndSubscribe(option => option
                         .ifSome(() => AnimationFrame.once(() => this.panelLayout.showIfAvailable(PanelType.ContentEditor)))),
-                    timelineBox.durationInPulses.catchupAndSubscribe(owner => range.maxUnits = owner.getValue() + PPQN.Bar)
+                    TimelineExtent.install(project, range)
                 )
                 this.#navigation.onProjectOpened()
                 ArmedCaptures.restore(project)

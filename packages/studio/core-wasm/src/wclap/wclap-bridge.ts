@@ -232,6 +232,35 @@ export class WclapBridges {
         })
     }
 
+    // The plugin's own text for a plain CLAP value (clap_plugin_params.value_to_text), "" when it has none
+    valueToText(uuid: string, paramId: number, value: number): string {
+        const plugin = this.#pluginByUuid(uuid)
+        if (!isDefined(plugin) || isNull(plugin.loaded) || plugin.loaded.params === 0) {return ""}
+        const loaded = plugin.loaded
+        const slot = loaded.params + ClapAbi.Params.VALUE_TO_TEXT
+        if (!this.#hasFunction(loaded, slot)) {return ""}
+        return this.#contain(plugin, "", () => this.#call(loaded, slot, loaded.plugin, paramId, value, loaded.uriPtr, URI_CAPACITY) === 0
+            ? "" : this.#cstr(loaded.memory, loaded.uriPtr))
+    }
+
+    // The plain CLAP value the plugin reads from a text (clap_plugin_params.text_to_value), null when it cannot
+    textToValue(uuid: string, paramId: number, text: string): Nullable<number> {
+        const plugin = this.#pluginByUuid(uuid)
+        if (!isDefined(plugin) || isNull(plugin.loaded) || plugin.loaded.params === 0) {return null}
+        const loaded = plugin.loaded
+        const slot = loaded.params + ClapAbi.Params.TEXT_TO_VALUE
+        if (!this.#hasFunction(loaded, slot)) {return null}
+        return this.#contain<Nullable<number>>(plugin, null, () => {
+            const bytes = encodeUtf8(text).subarray(0, URI_CAPACITY - 1)
+            const memory = new Uint8Array(loaded.memory.buffer)
+            memory.set(bytes, loaded.uriPtr)
+            memory[loaded.uriPtr + bytes.length] = 0
+            if (this.#call(loaded, slot, loaded.plugin, paramId, loaded.uriPtr, loaded.sizePtr) === 0) {return null}
+            const value = new DataView(loaded.memory.buffer).getFloat64(loaded.sizePtr, true)
+            return isFinite(value) ? value : null
+        })
+    }
+
     // The webview's start page and the size the plugin asks for, one session per open, the gui lives until the last close
     openGui(uuid: string): WclapGuiInfo {
         const none: WclapGuiInfo = {uri: "", width: 0, height: 0, resizable: false, aspectRatio: 0}
@@ -541,6 +570,7 @@ export class WclapBridges {
                 clapId: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.ID)),
                 name: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.NAME)),
                 vendor: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.VENDOR)),
+                description: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.DESCRIPTION)),
                 features: this.#cstrList(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.FEATURES))
             }
         })

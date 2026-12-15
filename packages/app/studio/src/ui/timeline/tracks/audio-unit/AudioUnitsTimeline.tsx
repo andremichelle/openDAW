@@ -1,4 +1,5 @@
 import css from "./AudioUnitsTimeline.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {
     asInstanceOf, DefaultObservableValue, Errors, int, isInstanceOf, isNotNull, Lifecycle, Option, RuntimeNotifier, UUID
 } from "@opendaw/lib-std"
@@ -254,7 +255,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
             if (event.target instanceof Element && isNotNull(event.target.closest("button"))) {return}
             service.project.audioUnitSelection.deselectAll()
         }, {capture: true}),
-        Events.subscribe(element, "wheel",(event: WheelEvent) => scrollModel.position += event.deltaY, {passive: false}),
+        Events.subscribe(element, "wheel",(event: WheelEvent) => scrollModel.position += WheelScrolling.y(event), {passive: false}),
         scrollModel.subscribe(() => scrollContainer.scrollTop = scrollModel.position),
         Events.subscribe(scrollContainer, "scroll", () => scrollModel.position = scrollContainer.scrollTop),
         installAutoScroll(scrollContainer, (_deltaX, deltaY) => scrollModel.position += deltaY,

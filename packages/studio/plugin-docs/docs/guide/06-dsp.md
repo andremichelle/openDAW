@@ -293,8 +293,10 @@ pulse falls on, exactly.
 `has(mask)` tests any combination, `BlockFlags(bits)` wraps raw bits (a MIDI effect receives them as `u32`).
 
 `DISCONTINUOUS` concerns a device that follows the position: a sequencer, an LFO synced to the bar, an arpeggiator
-releases its notes or restarts there. A delay or a reverb keeps its buffers across a loop wrap, so the echoes ring on,
-and clears them only in `reset`.
+releases its own notes or restarts there. A delay or a reverb keeps its buffers across a loop wrap, so the echoes ring
+on, and clears them only in `reset`. An instrument never ends its voices there: the host already sends a note-off for
+every note that sounds, and the voices release as usual, see
+[Jumps, loops and the start of playback](./07-instruments-and-midi.md#jumps-loops-and-the-start-of-playback).
 
 While the transport is stopped, openDAW keeps rendering: each quantum is one block without `PLAYING`, so tails ring
 out and meters move.

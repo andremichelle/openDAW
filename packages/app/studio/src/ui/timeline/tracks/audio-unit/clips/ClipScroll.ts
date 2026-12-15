@@ -1,4 +1,5 @@
 import {clamp, Lifecycle} from "@opendaw/lib-std"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {Events, Html} from "@opendaw/lib-dom"
 import {StudioService} from "@/service/StudioService"
 import {ClipWidth} from "./constants"
@@ -17,7 +18,7 @@ export const installClipScroll = (lifecycle: Lifecycle, service: StudioService, 
             event.preventDefault()
             event.stopPropagation()
             const delta = event.shiftKey && event.deltaX === 0 ? event.deltaY : event.deltaX
-            const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientWidth : 1)
+            const pixels = delta * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? element.clientWidth : 1) * WheelScrolling.speed()
             clips.scroll.setValue(clipScrollPosition(clips.scroll.getValue() + pixels,
                 Math.max(clips.columns.getValue(), clips.count.getValue()), element.clientWidth))
         }, {passive: false})

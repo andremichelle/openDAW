@@ -1,4 +1,5 @@
 import css from "./RegionsArea.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
 import {firstTrackRect} from "@/ui/timeline/tracks/audio-unit/FirstTrackRect"
 import {DefaultObservableValue, Lifecycle, Nullable, Terminator} from "@opendaw/lib-std"
@@ -112,7 +113,7 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
                 if (WheelAxis.of(event) === "horizontal") {
                     event.preventDefault()
                     event.stopPropagation()
-                    range.moveBy(event.deltaX * 0.0003)
+                    range.moveBy(WheelScrolling.x(event) * 0.0003)
                 }
             }
         }, {passive: false}),
