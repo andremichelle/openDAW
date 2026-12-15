@@ -307,6 +307,10 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
                          }}>
                         <span>{fileNameOf(zones[0]).replace(/\.[A-Za-z0-9]+$/, "")}</span>
                         <span className="count">{String(zones.length)}</span>
+                        <div className="remove" title="Delete Sample" onclick={(event: MouseEvent) => {
+                            event.stopPropagation()
+                            removeSample(zones[0])
+                        }}>{factory.icon("Delete")}</div>
                     </div>
                 )
                 sampleControls.ownAll(
@@ -430,6 +434,22 @@ export const SamplerZoneEditor = (context: PluginEditorContext): HTMLElement => 
         if (!group.box.isAttached()) {return}
         if (state.shownGroup === group) {state.shownGroup = undefined}
         edit(() => {SamplerZones.removeGroup(access, group)})
+        refresh.notify()
+    }
+    const removeSample = async (zone: Zone): Promise<void> => {
+        const file = context.boxes.targetOf(zone.file)
+        const zones = allZones().filter(other => context.boxes.targetOf(other.file) === file)
+        const playing = zones.filter(other => other.enabled.getValue()).length
+        if (playing > 0 && !await RuntimeNotifier.approve({
+            headline: "Delete Sample",
+            message: `'${fileNameOf(zone)}' plays in ${SamplerText.count(playing, "sample zone", "sample zones")}. `
+                + `${playing === 1 ? "It is" : "They are"} deleted with the sample.`,
+            approveText: "Delete"
+        })) {return}
+        const attached = zones.filter(other => other.box.isAttached())
+        if (attached.length === 0) {return}
+        edit(() => SamplerZones.remove(access, attached))
+        select(state.selection.filter(other => !attached.includes(other)))
         refresh.notify()
     }
     const markers = (zone: Zone): ReadonlyArray<Marker> => {
