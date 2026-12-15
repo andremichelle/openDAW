@@ -1,6 +1,6 @@
 component
   display: grid
-  grid-template: repeat(3, 3.5em) / repeat(5, 3.5em)
+  grid-template: repeat(3, 3.5em) / repeat(6, 3.5em)
   row-gap: 0.25em
 
   > :nth-child(1) > *
@@ -21,14 +21,20 @@ component
   > :nth-child(6) > *
     grid-area: 3 / 3
 
+  > :nth-child(7) > *
+    grid-area: 2 / 4
+
+  > :nth-child(8) > *
+    grid-area: 3 / 4
+
   > .display
-    grid-area: 1 / 1 / auto / span 3
+    grid-area: 1 / 1 / auto / span 4
 
   > .input-diffusion
-    grid-area: 1 / 4 / auto / span 2
+    grid-area: 1 / 5 / auto / span 2
 
   > .decay-diffusion
-    grid-area: 2 / 4 / auto / span 2
+    grid-area: 2 / 5 / auto / span 2
 
   > .excursion
-    grid-area: 3 / 4 / auto / span 2
+    grid-area: 3 / 5 / auto / span 2

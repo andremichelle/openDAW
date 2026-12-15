@@ -14,7 +14,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const parameter = (name: string) => parameters.number(name)
     return (
         <div className={className}>
-            {["preDelay", "decay", "damping", "bandwidth", "dry", "wet"].map(name => factory.knob(parameter(name)))}
+            {["preDelay", "decay", "damping", "bandwidth", "dry", "wet", "lowCut", "highCut"].map(name => factory.knob(parameter(name)))}
             {Display(context)}
             {ControlGroup(context, "Input Diffusion", "blue", [parameter("inputDiffusion1"), parameter("inputDiffusion2")])}
             {ControlGroup(context, "Decay Diffusion", "green", [parameter("decayDiffusion1"), parameter("decayDiffusion2")])}

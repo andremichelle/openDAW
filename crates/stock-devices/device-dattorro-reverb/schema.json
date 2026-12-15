@@ -278,6 +278,58 @@
                         "fractionDigits": 2,
                         "description": "Dry level in dB (default 0)"
                     }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "lowCut",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 20,
+                    "constraints": {
+                        "min": 20,
+                        "max": 2000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Low Cut",
+                        "format": "frequency",
+                        "fractionDigits": 0,
+                        "description": "Wet high-pass cutoff, 12 dB/oct (20 Hz to 2 kHz, default 20; 20 Hz is bypass)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "highCut",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 20000,
+                    "constraints": {
+                        "min": 1000,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "High Cut",
+                        "format": "frequency",
+                        "fractionDigits": 0,
+                        "description": "Wet low-pass cutoff, 12 dB/oct (1 kHz to 20 kHz, default 20 kHz; 20 kHz is bypass)"
+                    }
                 }
             }
         },
