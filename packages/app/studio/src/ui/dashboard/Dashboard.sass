@@ -50,33 +50,44 @@ component
           font-size: 0.9375em
           color: var(--color-shadow)
 
+    // Your work and the Community side by side, the same in priority (opendaw-community plans/34): as tall as most
+    // of a screen, so the sections below show their top and invite scrolling; each list scrolls inside
     > .main
-      flex: 1 0 auto
-      min-height: min-content
-      max-height: $main-max-height
+      flex: none
+      height: clamp(360px, 60dvh, #{$main-max-height})
       margin-top: 1.5em
       display: grid
-      grid-template-columns: repeat(5, minmax($col-min, 1fr))
+      grid-template-columns: repeat(2, minmax(0, 1fr))
       column-gap: $col-gap
 
-      // zero height keeps the project list out of the row measurement, so the rail alone defines the
-      // minimum and never gets clipped; min-height stretches the panel back over the whole row
       > .panel
-        grid-column: span 2
-        height: 0
-        min-height: 100%
+        min-height: 0
         display: flex
         flex-direction: column
 
-      > .rail
-        grid-column: span 3
-        display: grid
-        grid-template-columns: subgrid
-        min-width: 0
-        align-content: start
+      // a narrow window: one under the other, each as tall
+      @media (max-width: 720px)
+        height: auto
+        grid-template-columns: minmax(0, 1fr)
+        row-gap: 2em
 
-        > .column
-          display: flex
-          flex-direction: column
-          row-gap: 1.5em
-          min-width: 0
+        > .panel
+          height: clamp(360px, 60dvh, #{$main-max-height})
+
+    // help, links, sponsors and contributors: the page's foot, three columns
+    > .rail
+      flex: none
+      margin-top: 2em
+      display: grid
+      grid-template-columns: repeat(3, minmax($col-min, 1fr))
+      column-gap: $col-gap
+      row-gap: 1.5em
+
+      @media (max-width: 720px)
+        grid-template-columns: minmax(0, 1fr)
+
+      > .column
+        display: flex
+        flex-direction: column
+        row-gap: 1.5em
+        min-width: 0

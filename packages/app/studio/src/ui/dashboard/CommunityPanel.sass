@@ -1,0 +1,140 @@
+@use "tokens" as *
+
+// The community next to Your work (opendaw-community plans/34): its heading as Resources' tabs are set, then the
+// sections in one list that scrolls inside, the rows in the demo projects' look
+component
+  flex: 1
+  min-height: 0
+  display: flex
+  flex-direction: column
+  row-gap: 0.5em
+  font-size: 11px
+
+  > h3
+    margin: 0
+    padding-left: 0.25em
+    font-size: $fs-l
+    color: var(--color-orange)
+    white-space: nowrap
+
+  > .scroller
+    flex: 1
+    min-height: 0
+    overflow: hidden auto
+    padding-right: 8px
+
+    > .content
+      display: flex
+      flex-direction: column
+      row-gap: 1em
+
+      > .waiting, > .note
+        margin: 8px 0 0 4px
+
+      > section
+        display: flex
+        flex-direction: column
+        row-gap: 3px
+
+        > h4
+          margin: 0 0 2px 0
+          padding-left: 0.25em
+          font-size: $fs-m
+          font-weight: normal
+          color: var(--color-shadow)
+
+        > .row
+          height: 40px
+          display: flex
+          align-items: center
+          column-gap: 0.75em
+          padding: 5px
+          border-radius: 3px
+
+          &:hover
+            background-color: rgba(white, 0.03)
+
+          &.contest
+            height: auto
+            min-height: 32px
+
+          > button
+            flex: none
+            border: none
+            cursor: pointer
+            color: inherit
+            background: none
+
+          > button.play
+            width: 24px
+            height: 24px
+            padding: 0
+            display: grid
+            place-items: center
+            border-radius: 50%
+            color: var(--color-bright)
+            background-color: rgba(white, 0.06)
+
+            &:hover
+              color: var(--color-orange)
+
+            > .when-playing
+              display: none
+
+            &.playing
+              color: var(--color-orange)
+
+              > .when-stopped
+                display: none
+
+              > .when-playing
+                display: block
+
+          > img
+            height: 100%
+            aspect-ratio: 1/1
+            object-fit: cover
+            border-radius: 3px
+            background-color: var(--color-black)
+            outline: 0.5px rgba(white, 0.12) solid
+
+          > .meta
+            flex: 1
+            min-width: 0
+            display: flex
+            flex-direction: column
+            justify-content: center
+            row-gap: 2px
+
+            > .title, > .line
+              overflow: hidden
+              text-overflow: ellipsis
+              white-space: nowrap
+
+            > .title
+              > .name
+                color: var(--color-bright)
+
+              > .link
+                cursor: pointer
+
+                &:hover
+                  color: var(--color-blue)
+
+              > .by
+                color: var(--color-shadow)
+
+            > .line
+              color: var(--color-shadow)
+
+              > .feedback
+                color: var(--color-orange)
+
+          > button.open
+            padding: 2px 8px
+            border-radius: 3px
+            color: var(--color-blue)
+            background-color: rgba(white, 0.04)
+
+            &:hover
+              background-color: rgba(white, 0.08)
