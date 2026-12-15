@@ -224,6 +224,12 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                     wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>> {
                         return dispatcher.dispatchAndReturn(this.wclapDescribe, url)
                     }
+                    wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string> {
+                        return dispatcher.dispatchAndReturn(this.wclapValueToText, uuid, paramId, value)
+                    }
+                    wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>> {
+                        return dispatcher.dispatchAndReturn(this.wclapTextToValue, uuid, paramId, text)
+                    }
                     wclapRetry(url: string): void {dispatcher.dispatchAndForget(this.wclapRetry, url)}
                     scriptMessage(uuid: UUID.Bytes, message: unknown): void {dispatcher.dispatchAndForget(this.scriptMessage, uuid, message)}
                     overrideDeviceField(uuid: UUID.Bytes, key: int, value: boolean | number): void {
@@ -374,6 +380,12 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
     wclapReceive(uuid: UUID.Bytes, bytes: ArrayBuffer): void {this.#commands.wclapReceive(uuid, bytes)}
     wclapSaveState(uuid: UUID.Bytes): void {this.#commands.wclapSaveState(uuid)}
     wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>> {return this.#commands.wclapDescribe(url)}
+    wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string> {
+        return this.#commands.wclapValueToText(uuid, paramId, value)
+    }
+    wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>> {
+        return this.#commands.wclapTextToValue(uuid, paramId, text)
+    }
     wclapRetry(url: string): void {this.#commands.wclapRetry(url)}
     scriptMessage(uuid: UUID.Bytes, message: unknown): void {this.#commands.scriptMessage(uuid, message)}
     overrideDeviceField(uuid: UUID.Bytes, key: int, value: boolean | number): void {

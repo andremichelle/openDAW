@@ -80,6 +80,10 @@ export interface EngineCommands extends Terminable {
     wclapSaveState(uuid: UUID.Bytes): void
     // the plugins a bundle offers (fetches and instantiates the module once, cached per url)
     wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>>
+    // the plugin's own text for a plain CLAP value, "" when it has none
+    wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string>
+    // the plain CLAP value the plugin reads from a text, null when it cannot read it
+    wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>>
     // loads every failed plugin of this url again (its bundle became available)
     wclapRetry(url: string): void
     querySignalGraph(): Promise<SignalGraph>

@@ -162,6 +162,12 @@ export class OfflineEngineRenderer {
                 wclapReceive(uuid: UUID.Bytes, bytes: ArrayBuffer): void { dispatcher.dispatchAndForget(this.wclapReceive, uuid, bytes) }
                 wclapSaveState(uuid: UUID.Bytes): void { dispatcher.dispatchAndForget(this.wclapSaveState, uuid) }
                 wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>> { return dispatcher.dispatchAndReturn(this.wclapDescribe, url) }
+                wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string> {
+                    return dispatcher.dispatchAndReturn(this.wclapValueToText, uuid, paramId, value)
+                }
+                wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>> {
+                    return dispatcher.dispatchAndReturn(this.wclapTextToValue, uuid, paramId, text)
+                }
                 wclapRetry(url: string): void { dispatcher.dispatchAndForget(this.wclapRetry, url) }
                 scriptMessage(uuid: UUID.Bytes, message: unknown): void { dispatcher.dispatchAndForget(this.scriptMessage, uuid, message) }
                 overrideDeviceField(uuid: UUID.Bytes, key: int, value: boolean | number): void {
