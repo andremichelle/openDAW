@@ -67,33 +67,31 @@ component
       row-gap: 3em
 
       > .panel
+        min-width: 0
         display: flex
         flex-direction: column
+        row-gap: 2.5em
 
-        &:first-child
-          height: clamp(360px, 60dvh, #{$main-max-height})
+        > .work
+          height: clamp(280px, 42dvh, 520px)
+          display: flex
+          flex-direction: column
+
+        > .people
+          display: grid
+          grid-template-columns: repeat(2, minmax(0, 1fr))
+          column-gap: $col-gap
+
+          .sponsors
+            grid-template-columns: repeat(auto-fill, 32px)
+            gap: 4px
+
+            > a > img
+              width: 32px
+              height: 32px
 
       @media (max-width: 720px)
         grid-template-columns: minmax(0, 1fr)
-
-    > .people
-      flex: none
-      margin: 3em auto 0 auto
-      display: grid
-      grid-template-columns: repeat(2, minmax(0, 1fr))
-      column-gap: $col-gap
-      row-gap: 2em
-
-      @media (max-width: 720px)
-        grid-template-columns: minmax(0, 1fr)
-
-      .sponsors
-        grid-template-columns: repeat(auto-fill, 36px)
-        gap: 6px
-
-        > a > img
-          width: 36px
-          height: 36px
 
     > .rail
       flex: none

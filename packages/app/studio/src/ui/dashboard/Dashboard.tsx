@@ -34,17 +34,19 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
             </div>
             <div className="main">
                 <div className="panel">
-                    <Resources lifecycle={lifecycle} service={service}/>
+                    <div className="work">
+                        <Resources lifecycle={lifecycle} service={service}/>
+                    </div>
+                    <div className="people">
+                        <Contributors/>
+                        <Sponsors/>
+                    </div>
                 </div>
                 <div className="panel">
                     <CommunityPanel lifecycle={lifecycle} service={service}/>
                 </div>
             </div>
             <IntroTiles/>
-            <div className="people">
-                <Contributors/>
-                <Sponsors/>
-            </div>
             <div className="rail">
                 <div className="column"><HelpFeedback/></div>
                 <div className="column"><Backup lifecycle={lifecycle} service={service}/></div>
