@@ -94,10 +94,6 @@ component
         border-color: white
         color: white
 
-    .hint
-      margin: -0.25em 0 0.75em 0
-      color: var(--color-shadow)
-
     > section.picks
       display: grid
       grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
@@ -163,7 +159,7 @@ component
           > .art
             margin-bottom: 6px
 
-          > .name, > .artist, > .feedback
+          > .name, > .artist
             overflow: hidden
             text-overflow: ellipsis
             white-space: nowrap
@@ -174,6 +170,3 @@ component
 
           > .artist
             color: var(--color-green)
-
-          > .feedback
-            color: var(--color-orange)

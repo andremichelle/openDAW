@@ -37,7 +37,7 @@ const gradientOf = (seed: string): string => {
 }
 
 // The community next to Your work, the same in priority (opendaw-community plans/34, founder 2026-12-15): the staff
-// picks, the open contests, the newest demos and the newest tracks. It draws at once, from the last answer kept in
+// picks, the open contests and the newest tracks. It draws at once, from the last answer kept in
 // this browser when there is one, and fills in when the community answers; the Dashboard never waits for it. Tracks
 // play here; a remixable one opens in the studio. Nothing asks to connect or join (founder: "We do not pressure users
 // to join the community").
@@ -98,9 +98,6 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
             <div className="name link" title="Its page on the openDAW Community"
                  onclick={() => openPage(track.url)}>{track.title}</div>
             <div className="artist">{track.artist}</div>
-            {track.feedback !== null && (
-                <div className="feedback">{track.feedback.length > 0 ? `“${track.feedback}”` : "Looking for feedback"}</div>
-            )}
             {openButton(track)}
         </div>
     )
@@ -144,10 +141,6 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
                 <span className="when">{closesIn(contest.closesAt)}</span>
             </section>
         ))
-        if (view.demos.length > 0) {
-            parts.push(<section><SectionLabel title="Demos"/><p className="hint">The artists ask for your feedback.</p>
-                <div className="tiles">{view.demos.map(tile)}</div></section>)
-        }
         if (view.tracks.length > 0) {
             parts.push(<section><SectionLabel title="New tracks"/><div className="tiles">{view.tracks.map(tile)}</div></section>)
         }

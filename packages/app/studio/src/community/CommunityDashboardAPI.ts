@@ -2,8 +2,8 @@ import {isNull, Nullable, Option, TimeSpan, tryCatch} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {CommunityLink} from "@/community/CommunityLink"
 
-// The community on the Dashboard (opendaw-community plans/34): the staff picks, the open contests, the newest demos
-// and the newest tracks, in one public request that needs nobody's identity. The Dashboard draws at once and never
+// The community on the Dashboard (opendaw-community plans/34): the staff picks, the open contests and the newest
+// tracks, in one public request that needs nobody's identity. The Dashboard draws at once and never
 // waits for it: the last answer is kept in this browser and shown first, the fresh one replaces it when it comes.
 export namespace CommunityDashboardAPI {
     export type Track = {
@@ -16,8 +16,6 @@ export namespace CommunityDashboardAPI {
         durationSeconds: number
         // the project to open, when the licence allows it
         bundleUrl: Nullable<string>
-        // a demo's request for feedback
-        feedback: Nullable<string>
     }
 
     export type Playlist = { title: string, curator: string, url: string, coverUrl: Nullable<string>, trackCount: number }
@@ -27,7 +25,6 @@ export namespace CommunityDashboardAPI {
     export type View = {
         picks: { track: Nullable<Track>, playlist: Nullable<Playlist> }
         contests: ReadonlyArray<Contest>
-        demos: ReadonlyArray<Track>
         tracks: ReadonlyArray<Track>
     }
 
@@ -47,14 +44,13 @@ export namespace CommunityDashboardAPI {
     const trackOf = (value: unknown): Nullable<Track> => {
         const entry = record(value)
         if (isNull(entry)) {return null}
-        const {id, title, artist, url, streamUrl, coverUrl, durationSeconds, bundleUrl, feedback} = entry
+        const {id, title, artist, url, streamUrl, coverUrl, durationSeconds, bundleUrl} = entry
         if (!isString(id) || !isString(title) || !isString(artist) || !isUrl(url) || !isUrl(streamUrl)
             || typeof durationSeconds !== "number") {return null}
         return {
             id, title, artist, url, streamUrl, durationSeconds,
             coverUrl: isUrl(coverUrl) ? coverUrl : null,
-            bundleUrl: isUrl(bundleUrl) ? bundleUrl : null,
-            feedback: isString(feedback) ? feedback : null
+            bundleUrl: isUrl(bundleUrl) ? bundleUrl : null
         }
     }
     const tracksOf = (value: unknown): ReadonlyArray<Track> =>
@@ -79,7 +75,6 @@ export namespace CommunityDashboardAPI {
                     } : null
             },
             contests,
-            demos: tracksOf(view.demos),
             tracks: tracksOf(view.tracks)
         })
     }
