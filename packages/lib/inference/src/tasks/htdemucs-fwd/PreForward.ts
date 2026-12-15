@@ -29,11 +29,7 @@ const normalizeInPlace = (buffer: Float32Array): {mean: number, std: number} => 
     return {mean, std}
 }
 
-/**
- * Consumes a raw segment (planar stereo [left | right], length 2 × SEGMENT_LENGTH) and produces
- * the normalized x and xt tensors to feed into the ONNX `fwd` graph, plus the norm stats needed
- * by post-forward to de-normalize the outputs.
- */
+// Normalizes a planar stereo segment into the x and xt tensors plus the stats for de-normalizing
 export const htdemucsPreForward = (stft: StftContext, segmentData: Float32Array): PreForwardResult => {
     const xBuf = new Float32Array(1 * 4 * STFT_FREQ_BINS * STFT_TIME_FRAMES)
     buildSpectrogramInput(stft, segmentData, xBuf, SEGMENT_LENGTH)

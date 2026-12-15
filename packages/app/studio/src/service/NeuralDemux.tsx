@@ -19,7 +19,7 @@ import {InstrumentFactories, Sample, SampleLoader} from "@opendaw/studio-adapter
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {StemPreviewDialog} from "@/ui/neural-demux/StemPreviewDialog"
-import {createStemPreviewPlayer} from "@/service/StemPreviewPlayer"
+import {StemPreviewPlayer} from "@/service/StemPreviewPlayer"
 import {StudioService} from "@/service/StudioService"
 import {ensureInference} from "@/service/InferenceLoader"
 
@@ -322,7 +322,7 @@ export namespace NeuralDemux {
             // intermediate results to preview.
             async function runWithPreview(key: "stem-separation-webnn") {
                 service.engine.stop(true)
-                const player = createStemPreviewPlayer(service.audioContext, frames, 44100, HTDEMUCS_FWD_HOP)
+                const player = StemPreviewPlayer.create(service.audioContext, frames, 44100, HTDEMUCS_FWD_HOP)
                 const dialog = StemPreviewDialog.open({
                     player, totalSamples: frames, sampleRate: 44100,
                     progress: sepProgress, providerLabel: providerLabel(provider),

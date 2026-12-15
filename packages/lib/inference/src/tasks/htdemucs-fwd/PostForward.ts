@@ -5,11 +5,7 @@ import {StftContext} from "./Stft"
 const CAC = 4
 const STEREO = 2
 
-/**
- * Consumes the two ONNX `fwd` outputs plus the norm stats captured by pre_forward, returns
- * the per-stem waveforms as a single Float32Array laid out as [1, 4, 2, SEGMENT_LENGTH].
- * Source index for stem s, stereo channel c, sample i: s * (2 * SEGMENT_LENGTH) + c * SEGMENT_LENGTH + i.
- */
+// Returns stems laid out as [1, 4, 2, SEGMENT_LENGTH]
 export const htdemucsPostForward = (
     stft: StftContext,
     xOut: Float32Array,

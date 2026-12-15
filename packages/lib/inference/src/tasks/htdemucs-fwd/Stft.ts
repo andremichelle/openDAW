@@ -23,7 +23,6 @@ export class StftContext {
     readonly bitRev: Uint32Array
     readonly scratchReal: Float32Array
     readonly scratchImag: Float32Array
-
     constructor() {
         this.hannWindow = buildHannWindow(STFT_N_FFT)
         this.twiddles = buildFftTwiddles(STFT_N_FFT)
@@ -31,11 +30,7 @@ export class StftContext {
         this.scratchReal = new Float32Array(STFT_N_FFT)
         this.scratchImag = new Float32Array(STFT_N_FFT)
     }
-
-    /**
-     * Computes STFT of a single channel and writes real/imag into dst at the given offsets.
-     * Writes STFT_FREQ_BINS × STFT_TIME_FRAMES planar values per half.
-     */
+    // Single-channel STFT written as planar real/imag at the given offsets
     computeStftChannel(
         signal: Float32Array,
         dst: Float32Array,
@@ -71,12 +66,7 @@ export class StftContext {
             }
         }
     }
-
-    /**
-     * Inverse STFT of a single channel. Input: real/imag arrays of length (STFT_FREQ_BINS + 1) × numFrames
-     * (hermitian half-spectrum with an extra zero-padded freq row). Returns the raw iSTFT waveform
-     * with the center-pad stripped: length = (numFrames - 1) × hop.
-     */
+    // Single-channel iSTFT with the center pad stripped, length (numFrames - 1) * hop
     computeIstftChannel(realFrames: Float32Array, imagFrames: Float32Array, numFrames: number): Float32Array {
         const nFft = STFT_N_FFT
         const hop = STFT_HOP
@@ -115,11 +105,7 @@ export class StftContext {
     }
 }
 
-/**
- * Builds the CAC (complex-as-channels) magnitude input tensor x ∈ [1, 4, 2048, 336] with layout
- * [real_L, imag_L, real_R, imag_R], from a segment's planar stereo Float32Array [left | right]
- * of length 2 × SEGMENT_LENGTH.
- */
+// Builds the complex-as-channels input x [1, 4, 2048, 336] as [real_L, imag_L, real_R, imag_R]
 export const buildSpectrogramInput = (
     stft: StftContext,
     segmentData: Float32Array,

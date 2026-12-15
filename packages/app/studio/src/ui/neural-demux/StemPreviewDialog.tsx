@@ -32,20 +32,18 @@ type Construct = {
 
 const openStemPreviewDialog = ({player, totalSamples, sampleRate, progress, providerLabel, onCancel}: Construct): {close: Exec} => {
     const lifecycle = new Terminator()
-    let completed = false
-
-    const statusEl: HTMLParagraphElement = (<p className="status"/>) as HTMLParagraphElement
+    const completion = {completed: false}
+    const statusEl: HTMLParagraphElement = <p className="status"/>
     const updateStatus = (): void => {
         const separatedSeconds = player.frontier.getValue() / sampleRate
         const totalSeconds = totalSamples / sampleRate
         const done = player.frontier.getValue() >= totalSamples
-        const suffix = done ? "" : " · still separating…"
+        const suffix = done ? "" : ", still separating"
         statusEl.textContent =
-            `Separated ${formatClock(separatedSeconds)} / ${formatClock(totalSeconds)} · ${providerLabel}${suffix}`
+            `Separated ${formatClock(separatedSeconds)} / ${formatClock(totalSeconds)} on ${providerLabel}${suffix}`
     }
     lifecycle.own(player.frontier.subscribe(updateStatus))
     updateStatus()
-
     const iconModel = new DefaultObservableValue(IconSymbol.Play)
     const playButton: HTMLElement = (
         <div className="play-stop" onclick={() => (player.playing.getValue() ? player.stop() : player.play())}>
@@ -54,7 +52,6 @@ const openStemPreviewDialog = ({player, totalSamples, sampleRate, progress, prov
     )
     lifecycle.own(player.playing.catchupAndSubscribe(owner =>
         iconModel.setValue(owner.getValue() ? IconSymbol.Stop : IconSymbol.Play)))
-
     const seekFill: HTMLElement = (<div className="seek-fill"/>)
     const seekPlayhead: HTMLElement = (<div className="seek-playhead"/>)
     const seekTrack: HTMLElement = (
@@ -71,18 +68,16 @@ const openStemPreviewDialog = ({player, totalSamples, sampleRate, progress, prov
     lifecycle.own(Dragging.attach(seekTrack, () => Option.wrap({
         update: (event: Dragging.Event) => seekToClientX(event.clientX)
     } satisfies Dragging.Process), {immediate: true}))
-
-    let rafHandle: number = -1
+    const raf = {handle: -1}
     const tick = (): void => {
         const playheadFraction = totalSamples > 0 ? Math.min(1, player.currentSample() / totalSamples) : 0
         seekPlayhead.style.setProperty("--position", playheadFraction.toFixed(4))
         const frontierFraction = totalSamples > 0 ? Math.min(1, player.frontier.getValue() / totalSamples) : 0
         seekFill.style.setProperty("--progress", frontierFraction.toFixed(4))
-        rafHandle = requestAnimationFrame(tick)
+        raf.handle = requestAnimationFrame(tick)
     }
-    rafHandle = requestAnimationFrame(tick)
-    lifecycle.own({terminate: () => cancelAnimationFrame(rafHandle)})
-
+    raf.handle = requestAnimationFrame(tick)
+    lifecycle.own({terminate: () => cancelAnimationFrame(raf.handle)})
     const stemRowsHeader: HTMLElement = (
         <div className="stem-row header">
             <span className="name"/>
@@ -108,16 +103,15 @@ const openStemPreviewDialog = ({player, totalSamples, sampleRate, progress, prov
     })
     const hint: HTMLElement = (
         <p className="hint">
-            Play/Stop previews stems as they finish separating · drag the bar to seek within what's
-            already separated · Mute silences a stem, Solo isolates it
+            Play and Stop preview stems as they finish separating. Drag the bar to seek within what is
+            already separated. Mute silences a stem, Solo isolates it.
         </p>
     )
-
     const dialog = (
         <Dialog headline="Separating stems"
                 icon={IconSymbol.Waveform}
                 cancelable
-                onCancel={() => {if (!completed) {onCancel()}}}
+                onCancel={() => {if (!completion.completed) {onCancel()}}}
                 buttons={[{text: "Cancel", onClick: handler => {onCancel(); handler.close()}}]}>
             <div className={className}>
                 {statusEl}
@@ -137,13 +131,14 @@ const openStemPreviewDialog = ({player, totalSamples, sampleRate, progress, prov
     dialog.addEventListener("close", () => lifecycle.terminate())
     Surface.get().body.appendChild(dialog)
     dialog.showModal()
-
     return {
         close: (): void => {
-            completed = true
+            completion.completed = true
             dialog.close()
         }
     }
 }
 
-export const StemPreviewDialog = {open: openStemPreviewDialog}
+export namespace StemPreviewDialog {
+    export const open = openStemPreviewDialog
+}

@@ -69,10 +69,7 @@ const htdemucsFwdRun = async (
         }
         for (let k = 0; k < writeLimit; k++) {weightSum[segment.startSample + k] += weights[k]}
         env.progress(clampUnit((segmentIndex + 1) / segments.length))
-
-        // Sample i's last-ever contribution comes from segment floor(i/HOP), since consecutive
-        // segments start HOP apart - so [frontier, newFrontier) is safe to divide-and-finalize now,
-        // bit-identical to dividing the whole buffer once at the end.
+        // Segments start HOP apart, so [frontier, newFrontier) is final and safe to finalize now
         const newFrontier = segment.isLast ? totalSamples : Math.min((segmentIndex + 1) * HOP, totalSamples)
         for (const stemName of STEM_NAMES) {
             const [stemLeft, stemRight] = stemBuffers[stemName]
@@ -94,14 +91,7 @@ const htdemucsFwdRun = async (
     }
 }
 
-/**
- * htdemucs v4, fwd-only split export: STFT/iSTFT and normalization run in TS
- * (`htdemucs-fwd/`), leaving only the inner transformer/conv network in the
- * ONNX graph. Measured as a single WebNN partition covering 100% of graph
- * nodes (vs. 43 partitions / 19% coverage for the other stem-separation
- * tasks' single-file, STFT-in-graph exports), so it's the only one of the
- * three that runs correctly on WebNN-NPU.
- */
+// htdemucs fwd-only export with STFT/iSTFT in TS: one WebNN partition, the only stem task that runs on NPU
 export const HtdemucsFwdTask: TaskDefinition<StemSeparationInput, StemSeparationOutput, PartialStemResult> =
     defineTask<StemSeparationInput, StemSeparationOutput, PartialStemResult>({
         key: "stem-separation-webnn",
