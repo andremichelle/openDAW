@@ -285,6 +285,10 @@ export interface DattorroReverbEffect extends AudioEffect {
     wet: float
     /** Dry level in dB (default 0) */
     dry: float
+    /** Wet high-pass cutoff, 12 dB/oct (20 Hz to 2 kHz, default 20; 20 Hz is bypass) */
+    lowCut: float
+    /** Wet low-pass cutoff, 12 dB/oct (1 kHz to 20 kHz, default 20 kHz; 20 kHz is bypass) */
+    highCut: float
 }
 
 /**

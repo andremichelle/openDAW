@@ -113,13 +113,30 @@ Level of the reverb signal. Range: -72 dB to 0 dB.
 
 ---
 
-## 7. Visual Display
+## 7. Wet Filters
+
+Low Cut and High Cut shape the reverb return only. The dry signal stays unfiltered, and
+both filters are 12 dB/oct with no resonant peak.
+
+### 7.1 Low Cut
+
+High-pass cutoff for the wet signal. Range: 20 Hz to 2 kHz, default 20 Hz. Raise it to
+keep low-end rumble and mud out of the tail. At 20 Hz the filter is bypassed.
+
+### 7.2 High Cut
+
+Low-pass cutoff for the wet signal. Range: 1 kHz to 20 kHz, default 20 kHz. Lower it to
+darken the tail. At 20 kHz the filter is bypassed.
+
+---
+
+## 8. Visual Display
 
 The animated display visualizes the reverb's diffusion and decay characteristics, showing the spatial depth of the current settings.
 
 ---
 
-## 8. Technical Notes
+## 9. Technical Notes
 
 **Algorithm**: Dattorro Plate Reverb
 

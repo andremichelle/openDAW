@@ -76,6 +76,8 @@ export class DattorroReverbEffectImpl extends PluginAudioEffectImpl implements D
     declare excursionDepth: unitValue
     declare wet: float
     declare dry: float
+    declare lowCut: float
+    declare highCut: float
 }
 
 export class DelayEffectImpl extends PluginAudioEffectImpl implements DelayEffect {
