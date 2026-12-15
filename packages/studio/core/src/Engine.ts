@@ -46,6 +46,8 @@ export interface Engine extends Terminable {
     wclapReceive(uuid: UUID.Bytes, bytes: ArrayBuffer): void
     wclapSaveState(uuid: UUID.Bytes): void
     wclapDescribe(url: string): Promise<ReadonlyArray<WclapPluginInfo>>
+    wclapValueToText(uuid: UUID.Bytes, paramId: number, value: number): Promise<string>
+    wclapTextToValue(uuid: UUID.Bytes, paramId: number, text: string): Promise<Nullable<number>>
     wclapRetry(url: string): void
     querySignalGraph(): Promise<SignalGraph>
     scriptMessage(uuid: UUID.Bytes, message: unknown): void

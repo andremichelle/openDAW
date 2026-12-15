@@ -1,6 +1,6 @@
 import {AutomatableParameterFieldAdapter, Sample, WclapBundle} from "@opendaw/studio-adapters"
 import {
-    asInstanceOf, EmptyExec, Exec, isDefined, Option, Optional, RuntimeNotifier, Subscription, Terminable, Terminator, UUID,
+    asInstanceOf, EmptyExec, Exec, isDefined, isNull, Option, Optional, RuntimeNotifier, Subscription, Terminable, Terminator, UUID,
     VitalSigns
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
@@ -99,23 +99,31 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
         if (!isDefined(paramBox)) {return undefined}
         return adapter.parameters.parameters().find(parameter => parameter.address.equals(paramBox.value.address))
     }
-    const enterValue = (parameter: AutomatableParameterFieldAdapter, x: number, y: number): void => {
-        const flyout = Layers.get(iframe).flyout
-        const iframeRect = iframe.getBoundingClientRect()
-        const flyoutRect = flyout.getBoundingClientRect()
-        const printValue = parameter.getPrintValue()
-        const resolvers = Promise.withResolvers<string>()
-        resolvers.promise.then(text => {
-            editing.modify(() => parameter.setPrintValue(text))
-            editing.mark()
-        }, EmptyExec)
-        flyout.appendChild(
-            <FloatingTextInput position={{x: iframeRect.left - flyoutRect.left + x, y: iframeRect.top - flyoutRect.top + y}}
-                               value={printValue.value}
-                               unit={printValue.unit}
-                               numeric
-                               resolvers={resolvers}/>
-        )
+    // in the plugin's own units (value_to_text, text_to_value), the plain CLAP number where it has no text
+    const enterValue = (paramId: number, parameter: AutomatableParameterFieldAdapter, x: number, y: number): void => {
+        engine.wclapValueToText(uuid, paramId, parameter.getValue()).then(pluginText => {
+            if (vitals.isTerminated) {return}
+            const flyout = Layers.get(iframe).flyout
+            const iframeRect = iframe.getBoundingClientRect()
+            const flyoutRect = flyout.getBoundingClientRect()
+            const printValue = parameter.getPrintValue()
+            const ownText = pluginText.length > 0
+            const resolvers = Promise.withResolvers<string>()
+            resolvers.promise.then(text => (ownText ? engine.wclapTextToValue(uuid, paramId, text) : Promise.resolve(null))
+                .then(value => {
+                    editing.modify(() => isNull(value)
+                        ? parameter.setPrintValue(text)
+                        : parameter.setValue(parameter.valueMapping.clamp(value)))
+                    editing.mark()
+                }), EmptyExec)
+            flyout.appendChild(
+                <FloatingTextInput position={{x: iframeRect.left - flyoutRect.left + x, y: iframeRect.top - flyoutRect.top + y}}
+                                   value={ownText ? pluginText : printValue.value}
+                                   unit={ownText ? "" : printValue.unit}
+                                   numeric={!ownText}
+                                   resolvers={resolvers}/>
+            )
+        })
     }
     const onFrameMessage = (message: FrameMessage): void => {
         if (message.type === "wclap-message") {
@@ -131,7 +139,7 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
             }))
         } else if (message.type === "wclap-dblclick") {
             const parameter = hoveredParameter()
-            if (isDefined(parameter)) {enterValue(parameter, message.x, message.y)}
+            if (isDefined(parameter)) {enterValue(WclapGuis.hoveredParam(uuidString), parameter, message.x, message.y)}
         } else if (message.type === "wclap-key") {
             globalThis.dispatchEvent(new KeyboardEvent(message.kind, message.init))
         } else if (message.type === "wclap-error") {

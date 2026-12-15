@@ -398,6 +398,9 @@ Communicator.executor<OfflineEngineProtocol>(
                 wclapReceive: (_uuid: UUID.Bytes, _bytes: ArrayBuffer): void => {},
                 wclapSaveState: (_uuid: UUID.Bytes): void => {},
                 wclapDescribe: (_url: string): Promise<ReadonlyArray<WclapPluginInfo>> => Promise.resolve([]),
+                wclapValueToText: (_uuid: UUID.Bytes, _paramId: number, _value: number): Promise<string> => Promise.resolve(""),
+                wclapTextToValue: (_uuid: UUID.Bytes, _paramId: number, _text: string): Promise<Nullable<number>> =>
+                    Promise.resolve(null),
                 wclapRetry: (_url: string): void => {},
                 scriptMessage: (_uuid: UUID.Bytes, _message: unknown): void => {},
                 overrideDeviceField: (_uuid: UUID.Bytes, _key: int, _value: boolean | number): void => {},
