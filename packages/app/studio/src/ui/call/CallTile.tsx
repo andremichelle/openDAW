@@ -1,6 +1,6 @@
 import {createElement} from "@opendaw/lib-jsx"
 import {isDefined, Nullable, Procedure, Terminable, Terminator} from "@opendaw/lib-std"
-import {Events} from "@opendaw/lib-dom"
+import {Events, Fullscreen} from "@opendaw/lib-dom"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -49,13 +49,9 @@ export class CallTile implements Terminable {
             <button className="tool" onclick={() => onPin(this)}><Icon symbol={IconSymbol.Focus}/></button>
         )
         const fullscreenButton: HTMLElement = (
-            <button className="tool" onclick={() => {
-                if (isDefined(document.fullscreenElement)) {
-                    document.exitFullscreen().catch(console.warn)
-                } else {
-                    this.#element.requestFullscreen().catch(console.warn)
-                }
-            }}><Icon symbol={IconSymbol.Fullscreen}/></button>
+            <button className="tool" onclick={() => Fullscreen.toggle(this.#element)}>
+                <Icon symbol={IconSymbol.Fullscreen}/>
+            </button>
         )
         const volumeTool: HTMLElement = (
             <label className="volume"><Icon symbol={IconSymbol.Speaker}/>{this.#volume}</label>
