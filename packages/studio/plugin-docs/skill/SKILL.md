@@ -46,6 +46,9 @@ can call is in the reference.
 3. `process` runs on the audio thread: no allocation, no locks, no panics. Prepare everything in `init`.
 4. The same input gives the same output. Seed random numbers from the device's uuid or a seed field, never from the
    clock.
+5. An instrument ends a voice only on its note-off, a choke or `reset`. Never on `DISCONTINUOUS` or a transport
+   change: the host sends the note-offs itself when playback starts, loops or jumps. Ending voices there drops the
+   note on bar 1 beat 1 and the first note after every loop. Test both before you hand an instrument over.
 
 ## The panel
 

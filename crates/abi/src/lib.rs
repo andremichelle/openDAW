@@ -69,7 +69,9 @@ pub const DEVICE_KIND_MIDI_EFFECT: u32 = 2;
 
 /// The transport flags of a block. `TRANSPORTING` and `PLAYING` hold for the whole block. `DISCONTINUOUS`
 /// (the playhead jumped, a loop wrap or a seek) and `BPM_CHANGED` are only set on the first chunk of a block. A
-/// device that holds notes or follows time releases or restarts on `DISCONTINUOUS`.
+/// device that generates its own notes or follows time releases or restarts on `DISCONTINUOUS`. An instrument never
+/// ends its voices on it: the host sends the note-offs, and a note-on on the block's first sample comes before
+/// the first chunk.
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BlockFlags(pub u32);
@@ -1848,7 +1850,8 @@ pub trait Instrument {
     }
     /// Adds the sound of the active voices into `output`, `[left, right]`, for one part of a block. A mono
     /// instrument writes the same samples to both. `block` describes this part: `s0` and `s1` count from 0 to the
-    /// part's length, `p0` and `p1` are its pulse range, `bpm` and `flags` those of the block.
+    /// part's length, `p0` and `p1` are its pulse range, `bpm` and `flags` those of the block. Never end voices
+    /// on `DISCONTINUOUS` here, only a note-off, a choke or [`Instrument::reset`] ends them.
     fn process_audio(state: &mut Self::State, output: [&mut [f32]; 2], block: &Block);
     /// Applies one note event at its sample offset.
     fn handle_event(state: &mut Self::State, event: &EventRecord);
