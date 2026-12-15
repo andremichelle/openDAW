@@ -321,7 +321,8 @@ export namespace NeuralDemux {
             // (see HtdemucsFwdTask's onPartial) - the other two are full-pipeline exports with no
             // intermediate results to preview.
             async function runWithPreview(key: "stem-separation-webnn") {
-                const player = createStemPreviewPlayer(frames, 44100, HTDEMUCS_FWD_HOP)
+                service.engine.stop(true)
+                const player = createStemPreviewPlayer(service.audioContext, frames, 44100, HTDEMUCS_FWD_HOP)
                 const dialog = StemPreviewDialog.open({
                     player, totalSamples: frames, sampleRate: 44100,
                     progress: sepProgress, providerLabel: providerLabel(provider),

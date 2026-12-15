@@ -29,9 +29,9 @@ export interface StemPreviewPlayer extends Terminable {
     currentSample(): number
 }
 
-export const createStemPreviewPlayer = (totalSamples: number, sampleRate: number, hop: number): StemPreviewPlayer => {
+export const createStemPreviewPlayer =
+    (audioContext: AudioContext, totalSamples: number, sampleRate: number, hop: number): StemPreviewPlayer => {
     const lifecycle = new Terminator()
-    const audioContext = new AudioContext({sampleRate})
     const gains: Record<StemName, GainNode> = {
         drums: audioContext.createGain(), bass: audioContext.createGain(),
         other: audioContext.createGain(), vocals: audioContext.createGain()
@@ -183,7 +183,7 @@ export const createStemPreviewPlayer = (totalSamples: number, sampleRate: number
             stopUnderrunWatch()
             stopSources()
             lifecycle.terminate()
-            audioContext.close().catch(() => {})
+            for (const name of STEM_NAMES) {gains[name].disconnect()}
         }
     }
 }
