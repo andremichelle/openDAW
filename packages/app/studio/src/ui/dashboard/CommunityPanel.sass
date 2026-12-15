@@ -95,9 +95,9 @@ component
         color: white
 
     > section.picks
-      display: flex
-      flex-direction: column
-      row-gap: 1.5em
+      display: grid
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
+      column-gap: $col-gap
 
       > .feature
         min-width: 0
@@ -115,12 +115,17 @@ component
           flex-direction: column
           row-gap: 3px
 
-          > .title, > .artist
+          > .artist
             overflow: hidden
             text-overflow: ellipsis
             white-space: nowrap
 
           > .title
+            display: -webkit-box
+            -webkit-box-orient: vertical
+            -webkit-line-clamp: 3
+            overflow: hidden
+            overflow-wrap: anywhere
             font-size: 17px
             line-height: 1.2
             color: white
