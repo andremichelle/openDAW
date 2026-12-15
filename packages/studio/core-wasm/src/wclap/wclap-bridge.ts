@@ -541,6 +541,7 @@ export class WclapBridges {
                 clapId: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.ID)),
                 name: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.NAME)),
                 vendor: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.VENDOR)),
+                description: this.#cstr(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.DESCRIPTION)),
                 features: this.#cstrList(memory, this.#u32(memory, descriptor + ClapAbi.PluginDescriptor.FEATURES))
             }
         })

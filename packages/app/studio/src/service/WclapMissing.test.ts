@@ -37,7 +37,7 @@ describe("WclapMissing.resolve", () => {
             version: 1, folders: [{
                 name: "Community", wclaps: [{
                     uuid: successor, name: "Plugin", size: 1, url: "", credits: "", license: "MIT",
-                    plugins: [{clapId: "com.example.plugin", name: "Plugin", vendor: "Example", features: []}],
+                    plugins: [{clapId: "com.example.plugin", name: "Plugin", vendor: "Example", description: "", features: []}],
                     supersedes: [dropped]
                 }]
             }]

@@ -16,7 +16,9 @@ export type WclapGuiSize = { width: number, height: number }
 // the device panel page (opendaw.device-panel/1), uri "" = none, width 0 = the plugin names no width
 export type WclapPanelInfo = { uri: string, width: number }
 // one plugin of a bundle's factory, `features` as CLAP lists them ("instrument", "audio-effect", ...)
-export type WclapPluginInfo = { clapId: string, name: string, vendor: string, features: ReadonlyArray<string> }
+export type WclapPluginInfo = {
+    clapId: string, name: string, vendor: string, description: string, features: ReadonlyArray<string>
+}
 // the engine's live processor graph, latencies and compensation delays in frames
 export type SignalGraphNode = { id: int, label: string, owner: Nullable<UUID.Bytes>, latency: int, arrival: int }
 // `data` false = the edge only orders the render (a sidechain tap)

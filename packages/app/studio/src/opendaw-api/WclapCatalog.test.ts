@@ -13,7 +13,7 @@ const Unknown = "55555555-5555-4555-8555-555555555555"
 
 const entry = (uuid: string, supersedes: ReadonlyArray<string>) => ({
     uuid, name: uuid, size: 4, url: "", credits: "", license: "MIT",
-    plugins: [{clapId: "test", name: "Test", vendor: "Test", features: []}], supersedes
+    plugins: [{clapId: "test", name: "Test", vendor: "Test", description: "", features: []}], supersedes
 })
 
 // the index lists only the latest build of each plugin, the files of the builds it superseded stay on the server
