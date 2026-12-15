@@ -4,10 +4,10 @@ import {createElement, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
 import {isNull, Lifecycle, Nullable, Terminable} from "@opendaw/lib-std"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon"
-import {installScrollbars} from "@/ui/components/Scrollbars"
 import {ThreeDots} from "@/ui/spinner/ThreeDots"
 import {StudioService} from "@/service/StudioService"
 import {CommunityDashboardAPI} from "@/community/CommunityDashboardAPI"
+import {SectionLabel} from "@/ui/dashboard/SectionLabel"
 
 const className = Html.adoptStyleSheet(css, "CommunityPanel")
 
@@ -16,15 +16,25 @@ type Construct = {
     service: StudioService
 }
 
-const time = (seconds: number): string =>
-    `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`
-
 const closesIn = (closesAt: string): string => {
     const days = Math.ceil((Date.parse(closesAt) - Date.now()) / 86_400_000)
     return days <= 1 ? "closes today" : `closes in ${days} days`
 }
 
 const openPage = (url: string) => window.open(url, "_blank", "noopener")
+
+// the community's generated cover (opendaw-community src/web/components/Cover.tsx): a gradient between two hues of
+// the seed, in its dark look
+const hueOf = (text: string, salt: number): number => {
+    let hash = salt
+    for (let index = 0; index < text.length; index++) {hash = (hash * 31 + text.charCodeAt(index)) >>> 0}
+    return hash % 360
+}
+const gradientOf = (seed: string): string => {
+    const from = hueOf(seed, 7)
+    const to = (from + 40 + hueOf(seed, 13) % 120) % 360
+    return `linear-gradient(135deg, hsl(${from} 70% 50%), hsl(${to} 70% 36%))`
+}
 
 // The community next to Your work, the same in priority (opendaw-community plans/34, founder 2026-12-15): the staff
 // picks, the open contests, the newest demos and the newest tracks. It draws at once, from the last answer kept in
@@ -64,69 +74,85 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
         stop()
         RouteLocation.get().navigateTo(`/open-stage?url=${encodeURIComponent(track.bundleUrl)}`)
     }
-    const trackRow = (track: CommunityDashboardAPI.Track) => {
-        const play: HTMLElement = (
-            <button className="play" title={`Play ${track.title}`} onclick={() => toggle(track, play)}>
+    // the cover, or the community's own generated picture for a track without one (the same hues as there)
+    const cover = (seed: string, url: Nullable<string>) => url !== null
+        ? <img className="cover" src={url} alt="" crossOrigin="anonymous"/>
+        : <div className="cover" onInit={element => element.style.setProperty("--cover", gradientOf(seed))}/>
+    const playButton = (track: CommunityDashboardAPI.Track) => {
+        const button: HTMLElement = (
+            <button className="play" title={`Play “${track.title}”`} onclick={() => toggle(track, button)}>
                 <Icon symbol={IconSymbol.Play} className="when-stopped"/>
                 <Icon symbol={IconSymbol.Stop} className="when-playing"/>
             </button>
         )
-        return (
-            <div className="row">
-                {play}
-                <img src={track.coverUrl ?? "./empty.svg"} alt="" crossOrigin="anonymous"/>
-                <div className="meta">
-                    <div className="title">
-                        <span className="name link" title="Open its page on the openDAW Community"
-                              onclick={() => openPage(track.url)}>{track.title}</span>
-                        <span className="by"> by </span>
-                        <span className="artist">{track.artist}</span>
-                    </div>
-                    <div className="line">{track.feedback !== null
-                        ? <span className="feedback">Looking for feedback{track.feedback.length > 0 ? `: ${track.feedback}` : ""}</span>
-                        : <span>{time(track.durationSeconds)}</span>}</div>
-                </div>
-                {track.bundleUrl !== null && (
-                    <button className="open" title="Opens its project in the studio (its licence allows it)"
-                            onclick={() => open(track)}>Open</button>
-                )}
-            </div>
-        )
+        return button
     }
-    const section = (title: string, rows: ReadonlyArray<HTMLElement>) =>
-        rows.length === 0 ? null : (<section><h4>{title}</h4>{rows}</section>)
-    const draw = (view: CommunityDashboardAPI.View) => [
-        section("Staff picks", [
-            ...(view.picks.track !== null ? [trackRow(view.picks.track)] : []),
-            ...(view.picks.playlist !== null ? [(
-                <div className="row">
-                    <img src={view.picks.playlist.coverUrl ?? "./empty.svg"} alt="" crossOrigin="anonymous"/>
-                    <div className="meta">
-                        <div className="title">
-                            <span className="name link" title="Open the playlist on the openDAW Community"
-                                  onclick={() => openPage(view.picks.playlist!.url)}>{view.picks.playlist.title}</span>
-                            <span className="by"> by </span>
-                            <span className="artist">{view.picks.playlist.curator}</span>
+    const openButton = (track: CommunityDashboardAPI.Track) => track.bundleUrl === null ? null : (
+        <button className="open" title="Opens its project in the studio (its licence allows it)"
+                onclick={() => open(track)}>Open in studio</button>
+    )
+    // a track as the community shows it: the cover with play on it, the title, the artist
+    const tile = (track: CommunityDashboardAPI.Track) => (
+        <div className="tile">
+            <div className="art">{cover(track.id, track.coverUrl)}{playButton(track)}</div>
+            <div className="name link" title="Its page on the openDAW Community"
+                 onclick={() => openPage(track.url)}>{track.title}</div>
+            <div className="artist">{track.artist}</div>
+            {track.feedback !== null && (
+                <div className="feedback">{track.feedback.length > 0 ? `“${track.feedback}”` : "Looking for feedback"}</div>
+            )}
+            {openButton(track)}
+        </div>
+    )
+    const draw = (view: CommunityDashboardAPI.View): Array<HTMLElement> => {
+        const parts: Array<HTMLElement> = []
+        const {track, playlist} = view.picks
+        if (track !== null || playlist !== null) {
+            parts.push(
+                <section className="picks">
+                    {track !== null && (
+                        <div className="feature">
+                            <div className="art">{cover(track.id, track.coverUrl)}{playButton(track)}</div>
+                            <div className="about">
+                                <SectionLabel title="Staff pick"/>
+                                <div className="title link" title="Its page on the openDAW Community"
+                                     onclick={() => openPage(track.url)}>{track.title}</div>
+                                <div className="artist">{track.artist}</div>
+                                {openButton(track)}
+                            </div>
                         </div>
-                        <div className="line">Playlist, {view.picks.playlist.trackCount} tracks</div>
-                    </div>
-                </div>
-            )] : [])
-        ]),
-        section("Contests", view.contests.map(contest => (
-            <div className="row contest">
-                <div className="meta">
-                    <div className="title">
-                        <span className="name link" title="Open the contest on the openDAW Community"
-                              onclick={() => openPage(contest.url)}>{contest.title}</span>
-                    </div>
-                    <div className="line">{closesIn(contest.closesAt)}</div>
-                </div>
-            </div>
-        ))),
-        section("Demos", view.demos.map(trackRow)),
-        section("New tracks", view.tracks.map(trackRow))
-    ].filter(entry => entry !== null) as Array<HTMLElement>
+                    )}
+                    {playlist !== null && (
+                        <div className="feature small">
+                            <div className="art">{cover(playlist.url, playlist.coverUrl)}</div>
+                            <div className="about">
+                                <SectionLabel title="Staff pick · playlist"/>
+                                <div className="title link" title="The playlist on the openDAW Community"
+                                     onclick={() => openPage(playlist.url)}>{playlist.title}</div>
+                                <div className="artist">{playlist.curator} · {playlist.trackCount} tracks</div>
+                            </div>
+                        </div>
+                    )}
+                </section>
+            )
+        }
+        view.contests.forEach(contest => parts.push(
+            <section className="contest link" title="The contest on the openDAW Community"
+                     onclick={() => openPage(contest.url)}>
+                <SectionLabel title="Contest"/>
+                <span className="title">{contest.title}</span>
+                <span className="when">{closesIn(contest.closesAt)}</span>
+            </section>
+        ))
+        if (view.demos.length > 0) {
+            parts.push(<section><SectionLabel title="Demos"/><p className="hint">The artists ask for your feedback.</p>
+                <div className="tiles">{view.demos.map(tile)}</div></section>)
+        }
+        if (view.tracks.length > 0) {
+            parts.push(<section><SectionLabel title="New tracks"/><div className="tiles">{view.tracks.map(tile)}</div></section>)
+        }
+        return parts
+    }
     const content: HTMLElement = <div className="content"/>
     const show = (view: CommunityDashboardAPI.View) => {
         // a track playing keeps playing; its row is drawn again, so it shows as stopped and plays on until it ends
@@ -147,8 +173,11 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
     })
     return (
         <div className={className}>
-            <h3>Community</h3>
-            <div className="scroller" onConnect={element => lifecycle.own(installScrollbars(element))}>{content}</div>
+            <header>
+                <h3>Community</h3>
+                <span className="source link" onclick={() => openPage(CommunityDashboardAPI.Home)}>openDAW.community</span>
+            </header>
+            {content}
         </div>
     )
 }

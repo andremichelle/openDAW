@@ -50,41 +50,63 @@ component
           font-size: 0.9375em
           color: var(--color-shadow)
 
-    // Your work and the Community side by side, the same in priority (opendaw-community plans/34): as tall as most
-    // of a screen, so the sections below show their top and invite scrolling; each list scrolls inside
+    > *
+      width: 100%
+      max-width: $page-max-width
+      margin-left: auto
+      margin-right: auto
+      box-sizing: border-box
+
     > .main
       flex: none
-      height: clamp(360px, 60dvh, #{$main-max-height})
-      margin-top: 1.5em
+      margin: 1.5em auto 2em auto
       display: grid
       grid-template-columns: repeat(2, minmax(0, 1fr))
+      align-items: start
       column-gap: $col-gap
+      row-gap: 3em
 
       > .panel
-        min-height: 0
         display: flex
         flex-direction: column
 
-      // a narrow window: one under the other, each as tall
-      @media (max-width: 720px)
-        height: auto
-        grid-template-columns: minmax(0, 1fr)
-        row-gap: 2em
-
-        > .panel
+        &:first-child
           height: clamp(360px, 60dvh, #{$main-max-height})
 
-    // help, links, sponsors and contributors: the page's foot, three columns
-    > .rail
+      @media (max-width: 720px)
+        grid-template-columns: minmax(0, 1fr)
+
+    > .people
       flex: none
-      margin-top: 2em
+      margin: 3em auto 0 auto
       display: grid
-      grid-template-columns: repeat(3, minmax($col-min, 1fr))
+      grid-template-columns: repeat(2, minmax(0, 1fr))
       column-gap: $col-gap
-      row-gap: 1.5em
+      row-gap: 2em
 
       @media (max-width: 720px)
         grid-template-columns: minmax(0, 1fr)
+
+      .sponsors
+        grid-template-columns: repeat(auto-fill, 36px)
+        gap: 6px
+
+        > a > img
+          width: 36px
+          height: 36px
+
+    > .rail
+      flex: none
+      margin: 3em auto 0 auto
+      padding-top: 2em
+      border-top: 1px solid rgba(white, 0.06)
+      display: grid
+      grid-template-columns: repeat(4, minmax(0, 1fr))
+      column-gap: $col-gap
+      row-gap: 2em
+
+      @media (max-width: 900px)
+        grid-template-columns: repeat(2, minmax(0, 1fr))
 
       > .column
         display: flex

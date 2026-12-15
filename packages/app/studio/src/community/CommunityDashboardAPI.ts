@@ -33,6 +33,7 @@ export namespace CommunityDashboardAPI {
 
     const Root = import.meta.env.DEV ? CommunityLink.DevOrigin : CommunityLink.ReleaseOrigin
     const Url = `${Root}/api/studio/dashboard`
+    export const Home = CommunityLink.ReleaseOrigin
     const Timeout = TimeSpan.seconds(10)
     const StorageKey = "community-dashboard"
 

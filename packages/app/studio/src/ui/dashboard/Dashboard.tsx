@@ -32,8 +32,6 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
                 </header>
                 <ActionButtons lifecycle={lifecycle} service={service}/>
             </div>
-            {/* Your work and the Community side by side, the same in priority (opendaw-community plans/34, founder
-                2026-12-15); the page goes on below them, so it invites scrolling */}
             <div className="main">
                 <div className="panel">
                     <Resources lifecycle={lifecycle} service={service}/>
@@ -43,19 +41,15 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
                 </div>
             </div>
             <IntroTiles/>
+            <div className="people">
+                <Contributors/>
+                <Sponsors/>
+            </div>
             <div className="rail">
-                <div className="column">
-                    <HelpFeedback/>
-                    <Backup lifecycle={lifecycle} service={service}/>
-                </div>
-                <div className="column">
-                    <Links/>
-                    <SampleProviders/>
-                </div>
-                <div className="column">
-                    <Sponsors/>
-                    <Contributors/>
-                </div>
+                <div className="column"><HelpFeedback/></div>
+                <div className="column"><Backup lifecycle={lifecycle} service={service}/></div>
+                <div className="column"><Links/></div>
+                <div className="column"><SampleProviders/></div>
             </div>
         </div>
     </div>

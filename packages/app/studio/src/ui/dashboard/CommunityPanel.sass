@@ -1,140 +1,179 @@
 @use "tokens" as *
 
-// The community next to Your work (opendaw-community plans/34): its heading as Resources' tabs are set, then the
-// sections in one list that scrolls inside, the rows in the demo projects' look
 component
-  flex: 1
-  min-height: 0
   display: flex
   flex-direction: column
   row-gap: 0.5em
   font-size: 11px
 
-  > h3
-    margin: 0
-    padding-left: 0.25em
-    font-size: $fs-l
-    color: var(--color-orange)
-    white-space: nowrap
+  .link
+    cursor: pointer
 
-  > .scroller
-    flex: 1
-    min-height: 0
-    overflow: hidden auto
-    padding-right: 8px
+    &:hover
+      color: var(--color-blue)
 
-    > .content
+  > header
+    display: flex
+    align-items: baseline
+    justify-content: space-between
+    column-gap: 1em
+
+    > h3
+      margin: 0
+      padding-left: 0.25em
+      font-size: $fs-l
+      color: var(--color-orange)
+
+    > .source
+      color: var(--color-shadow)
+
+  > .content
+    display: flex
+    flex-direction: column
+    row-gap: 2em
+
+    > .waiting, > .note
+      margin: 8px 0 0 4px
+
+    .art
+      position: relative
+      flex: none
+
+      > .cover
+        display: block
+        width: 100%
+        aspect-ratio: 1/1
+        object-fit: cover
+        border-radius: 5px
+        background: var(--cover, var(--color-black))
+        box-shadow: 0 4px 4px 0 rgba(black, 0.25)
+        outline: 0.5px rgba(white, 0.12) solid
+
+      > button.play
+        position: absolute
+        left: 8px
+        bottom: 8px
+        width: 28px
+        height: 28px
+        padding: 0
+        display: grid
+        place-items: center
+        border-radius: 999px
+        border: 1px solid var(--color-blue)
+        cursor: pointer
+        color: var(--color-blue)
+        background-color: var(--color-background)
+
+        &:hover
+          border-color: white
+          color: white
+
+        > .when-playing
+          display: none
+
+        &.playing
+          > .when-stopped
+            display: none
+
+          > .when-playing
+            display: block
+
+    button.open
+      width: fit-content
+      margin-top: 6px
+      padding: 2px 10px
+      border-radius: 999px
+      border: 1px solid var(--color-blue)
+      background: none
+      cursor: pointer
+      font: inherit
+      font-size: $fs-s
+      color: var(--color-blue)
+
+      &:hover
+        border-color: white
+        color: white
+
+    .hint
+      margin: -0.25em 0 0.75em 0
+      color: var(--color-shadow)
+
+    > section.picks
+      display: grid
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
+      column-gap: $col-gap
+
+      > .feature
+        display: flex
+        column-gap: 1em
+        align-items: flex-end
+
+        > .art
+          width: 132px
+
+        > .about
+          min-width: 0
+          display: flex
+          flex-direction: column
+          row-gap: 3px
+
+          > .title
+            font-size: 17px
+            line-height: 1.2
+            color: white
+
+          > .artist
+            font-size: 12px
+            color: var(--color-green)
+
+        &.small
+          > .art
+            width: 84px
+
+          > .about > .title
+            font-size: $fs-l
+
+    > section.contest
       display: flex
       flex-direction: column
-      row-gap: 1em
+      row-gap: 3px
+      padding: 8px 10px
+      border-radius: 5px
+      box-shadow: 0 0 1px 0 rgba(white, 0.2) inset, 0 6px 4px 0 rgba(black, 0.1)
 
-      > .waiting, > .note
-        margin: 8px 0 0 4px
+      > .title
+        font-size: $fs-l
+        color: white
 
-      > section
-        display: flex
-        flex-direction: column
-        row-gap: 3px
+      > .when
+        color: var(--color-shadow)
 
-        > h4
-          margin: 0 0 2px 0
-          padding-left: 0.25em
-          font-size: $fs-m
-          font-weight: normal
-          color: var(--color-shadow)
+    > section
+      > .tiles
+        display: grid
+        grid-template-columns: repeat(auto-fill, minmax(128px, 1fr))
+        gap: 1.5em 1em
 
-        > .row
-          height: 40px
+        > .tile
+          min-width: 0
           display: flex
-          align-items: center
-          column-gap: 0.75em
-          padding: 5px
-          border-radius: 3px
+          flex-direction: column
+          row-gap: 2px
 
-          &:hover
-            background-color: rgba(white, 0.03)
+          > .art
+            margin-bottom: 6px
 
-          &.contest
-            height: auto
-            min-height: 32px
+          > .name, > .artist, > .feedback
+            overflow: hidden
+            text-overflow: ellipsis
+            white-space: nowrap
 
-          > button
-            flex: none
-            border: none
-            cursor: pointer
-            color: inherit
-            background: none
+          > .name
+            font-size: 12px
+            color: white
 
-          > button.play
-            width: 24px
-            height: 24px
-            padding: 0
-            display: grid
-            place-items: center
-            border-radius: 50%
-            color: var(--color-bright)
-            background-color: rgba(white, 0.06)
+          > .artist
+            color: var(--color-green)
 
-            &:hover
-              color: var(--color-orange)
-
-            > .when-playing
-              display: none
-
-            &.playing
-              color: var(--color-orange)
-
-              > .when-stopped
-                display: none
-
-              > .when-playing
-                display: block
-
-          > img
-            height: 100%
-            aspect-ratio: 1/1
-            object-fit: cover
-            border-radius: 3px
-            background-color: var(--color-black)
-            outline: 0.5px rgba(white, 0.12) solid
-
-          > .meta
-            flex: 1
-            min-width: 0
-            display: flex
-            flex-direction: column
-            justify-content: center
-            row-gap: 2px
-
-            > .title, > .line
-              overflow: hidden
-              text-overflow: ellipsis
-              white-space: nowrap
-
-            > .title
-              > .name
-                color: var(--color-bright)
-
-              > .link
-                cursor: pointer
-
-                &:hover
-                  color: var(--color-blue)
-
-              > .by
-                color: var(--color-shadow)
-
-            > .line
-              color: var(--color-shadow)
-
-              > .feedback
-                color: var(--color-orange)
-
-          > button.open
-            padding: 2px 8px
-            border-radius: 3px
-            color: var(--color-blue)
-            background-color: rgba(white, 0.04)
-
-            &:hover
-              background-color: rgba(white, 0.08)
+          > .feedback
+            color: var(--color-orange)
