@@ -9,7 +9,7 @@ import {
     Float32Field,
     Int32Field
 } from "@opendaw/lib-box"
-import {asInstanceOf, isInstanceOf, UUID, ValueMapping} from "@opendaw/lib-std"
+import {asInstanceOf, isInstanceOf, Option, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Pointers} from "@opendaw/studio-enums"
 import {
     AudioFileBox,
@@ -54,9 +54,10 @@ const createPlayfield = (graph: Graph) => transact(graph, () => {
     return PlayfieldDeviceBox.create(graph, UUID.generate(), box => box.host.refer(unit.input))
 })
 
-const createSlot = (graph: Graph, playfield: PlayfieldDeviceBox, setup: (box: PlayfieldSampleBox) => void) => transact(graph, () => {
+const createSlot = (graph: Graph, playfield: PlayfieldDeviceBox, setup: (box: PlayfieldSampleBox) => void,
+                    uuid: UUID.Bytes = UUID.generate()) => transact(graph, () => {
     const file = AudioFileBox.create(graph, UUID.generate(), box => box.fileName.setValue("kick.wav"))
-    return PlayfieldSampleBox.create(graph, UUID.generate(), box => {
+    return PlayfieldSampleBox.create(graph, uuid, box => {
         box.device.refer(playfield.samples)
         box.file.refer(file)
         setup(box)
@@ -193,6 +194,40 @@ describe("migratePlayfieldDeviceBox", () => {
         DeviceMigration.migrate(graph)
         const [cell] = pads(playfield)
         expect(DeviceFields.typed(compressor, "sideChain", PointerField).targetVertex.unwrap().box).toBe(cell)
+    })
+
+    it("writes the same boxes on every client that migrates one stored project", () => {
+        const graph = createGraph()
+        const playfield = createPlayfield(graph)
+        const unit = asInstanceOf(playfield.host.targetVertex.unwrap().box, AudioUnitBox)
+        const kick = createSlot(graph, playfield, box => box.index.setValue(36))
+        const snare = createSlot(graph, playfield, box => box.index.setValue(38))
+        const release = createAutomation(graph, unit, kick.release, [0.0, 0.5, 1.0])
+        transact(graph, () => {
+            const track = TrackBox.create(graph, UUID.generate(), box => {
+                box.tracks.refer(unit.tracks)
+                box.target.refer(snare.release)
+            })
+            ValueRegionBox.create(graph, UUID.generate(), box => {
+                box.regions.refer(track.regions)
+                box.events.refer(release.collection.owners)
+                box.duration.setValue(3840)
+            })
+        })
+        const stored = graph.toArrayBuffer()
+        const storedIds = new Set(graph.boxes().map(box => UUID.toString(box.address.uuid)))
+        const migrated = (): ReadonlyArray<string> => {
+            const client = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+            client.fromArrayBuffer(stored)
+            DeviceMigration.migrate(client)
+            return client.boxes().map(box => UUID.toString(box.address.uuid)).sort()
+        }
+        const ids = migrated()
+        expect(migrated()).toEqual(ids)
+        const created = ids.filter(id => !storedIds.has(id))
+        // two pads, two Nanos, and one copy of the shared collection with its three events for the slot migrated first
+        expect(created).toHaveLength(8)
+        expect(created.every(id => id[14] === "4" && "89ab".includes(id[19]))).toBe(true)
     })
 
     it("keeps a migrated Playfield as it is", () => {

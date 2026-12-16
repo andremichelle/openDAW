@@ -1,5 +1,5 @@
 import {Box, BoxGraph, Field} from "@opendaw/lib-box"
-import {isDefined, Maybe, UUID} from "@opendaw/lib-std"
+import {Func, isDefined, Maybe, UUID} from "@opendaw/lib-std"
 import {
     BoxIO,
     BoxVisitor,
@@ -27,10 +27,11 @@ const asCurve = (box: Box): Maybe<ValueEventCurveBox> =>
 const eventsOf = (collection: ValueEventCollectionBox): ReadonlyArray<ValueEventBox> =>
     collection.events.pointerHub.incoming().map(pointer => asEvent(pointer.box)).filter(isDefined)
 
-const copyCollection = (boxGraph: BoxGraph<BoxIO.TypeMap>, source: ValueEventCollectionBox): ValueEventCollectionBox => {
-    const copy = ValueEventCollectionBox.create(boxGraph, UUID.generate())
+const copyCollection = (boxGraph: BoxGraph<BoxIO.TypeMap>, source: ValueEventCollectionBox,
+                        copyId: Func<UUID.Bytes, UUID.Bytes>): ValueEventCollectionBox => {
+    const copy = ValueEventCollectionBox.create(boxGraph, copyId(source.address.uuid))
     eventsOf(source).forEach(sourceEvent => {
-        const event = ValueEventBox.create(boxGraph, UUID.generate(), box => {
+        const event = ValueEventBox.create(boxGraph, copyId(sourceEvent.address.uuid), box => {
             box.events.refer(copy.events)
             box.position.setValue(sourceEvent.position.getValue())
             box.index.setValue(sourceEvent.index.getValue())
@@ -41,7 +42,7 @@ const copyCollection = (boxGraph: BoxGraph<BoxIO.TypeMap>, source: ValueEventCol
         sourceEvent.interpolation.pointerHub.incoming().forEach(pointer => {
             const curve = asCurve(pointer.box)
             if (isDefined(curve)) {
-                ValueEventCurveBox.create(boxGraph, UUID.generate(), box => {
+                ValueEventCurveBox.create(boxGraph, copyId(curve.address.uuid), box => {
                     box.event.refer(event.interpolation)
                     box.slope.setValue(curve.slope.getValue())
                 })
@@ -64,9 +65,10 @@ export const automationValues = (target: Field): Array<number> => Array.from(new
     .filter(isDefined)))
     .flatMap(collection => eventsOf(collection).map(event => event.value.getValue()))
 
-// Must run inside a transaction. Collections shared with other targets are copied before rewriting.
+// Must run inside a transaction. Collections shared with other targets are copied, each copied box gets copyId(its source)
 export const migrateAutomation = (boxGraph: BoxGraph<BoxIO.TypeMap>, target: Field,
-                                                     map: (unit: number) => number): void => {
+                                  map: Func<number, number>,
+                                  copyId: Func<UUID.Bytes, UUID.Bytes> = () => UUID.generate()): void => {
     const owners: Array<Owner> = ownersOf(target)
     const done = new Set<ValueEventCollectionBox>()
     for (const owner of owners) {
@@ -78,7 +80,7 @@ export const migrateAutomation = (boxGraph: BoxGraph<BoxIO.TypeMap>, target: Fie
             const user = asOwner(pointer.box)
             return !isDefined(user) || !owners.includes(user)
         })
-        const migrated = shared ? copyCollection(boxGraph, collection) : collection
+        const migrated = shared ? copyCollection(boxGraph, collection, copyId) : collection
         done.add(migrated)
         if (shared) {
             users.map(pointer => asOwner(pointer.box))
