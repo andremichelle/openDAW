@@ -30,12 +30,13 @@ component
     background-position: 0 calc(50% + 0.09em)
     background-repeat: no-repeat
     box-decoration-break: clone
-    padding: 0 0.3em
+    // wider than the community's 0.3em: at these smaller sizes 0.3em left the band too tight (founder, 2026-12-16)
+    padding: 0 0.45em
     border-radius: 1px
 
   // at a line's start the letters keep the line's edge, the band reaches out before them
   .artist > .person:first-child
-    margin-left: -0.3em
+    margin-left: -0.45em
 
   .link
     cursor: pointer
