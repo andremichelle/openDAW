@@ -10,9 +10,12 @@ component
   &:hover
     background-color: rgba(255, 255, 255, 0.03)
 
-  &.insert-into
-    outline: 1px dashed var(--color-red)
-    outline-offset: 1px
+  &.insert-into > .icons::before
+    content: ""
+    width: 2px
+    height: 16px
+    margin-left: -2px
+    background-color: var(--color-red)
 
   > .icons
     display: flex
