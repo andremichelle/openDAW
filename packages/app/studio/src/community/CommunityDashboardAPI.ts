@@ -10,6 +10,8 @@ export namespace CommunityDashboardAPI {
         id: string
         title: string
         artist: string
+        // the patch colour of the artist's name, as the community draws it
+        artistColor: string
         url: string
         streamUrl: string
         coverUrl: Nullable<string>
@@ -18,7 +20,7 @@ export namespace CommunityDashboardAPI {
         bundleUrl: Nullable<string>
     }
 
-    export type Playlist = { title: string, curator: string, url: string, coverUrl: Nullable<string>, trackCount: number }
+    export type Playlist = { title: string, curator: string, curatorColor: string, url: string, coverUrl: Nullable<string>, trackCount: number }
 
     export type Contest = { title: string, url: string, closesAt: string }
 
@@ -40,15 +42,21 @@ export namespace CommunityDashboardAPI {
     const record = (value: unknown): Nullable<Record<string, unknown>> =>
         typeof value === "object" && !isNull(value) ? value as Record<string, unknown> : null
 
+    // a name's patch colour as the community sends it (hsl only, so nothing else reaches the style); the community's
+    // default colour when it is missing (an answer from before it sent one)
+    const DefaultNameColor = "hsl(162, 60%, 62%)"
+    const colorOf = (value: unknown): string =>
+        isString(value) && /^hsl\(\d{1,3}, \d{1,3}%, \d{1,3}%\)$/.test(value) ? value : DefaultNameColor
+
     // only what has the expected shape is shown; addresses must be the community's own kind (https)
     const trackOf = (value: unknown): Nullable<Track> => {
         const entry = record(value)
         if (isNull(entry)) {return null}
-        const {id, title, artist, url, streamUrl, coverUrl, durationSeconds, bundleUrl} = entry
+        const {id, title, artist, artistColor, url, streamUrl, coverUrl, durationSeconds, bundleUrl} = entry
         if (!isString(id) || !isString(title) || !isString(artist) || !isUrl(url) || !isUrl(streamUrl)
             || typeof durationSeconds !== "number") {return null}
         return {
-            id, title, artist, url, streamUrl, durationSeconds,
+            id, title, artist, url, streamUrl, durationSeconds, artistColor: colorOf(artistColor),
             coverUrl: isUrl(coverUrl) ? coverUrl : null,
             bundleUrl: isUrl(bundleUrl) ? bundleUrl : null
         }
@@ -70,7 +78,8 @@ export namespace CommunityDashboardAPI {
                 playlist: !isNull(playlist) && isString(playlist.title) && isString(playlist.curator)
                 && isUrl(playlist.url) && typeof playlist.trackCount === "number"
                     ? {
-                        title: playlist.title, curator: playlist.curator, url: playlist.url,
+                        title: playlist.title, curator: playlist.curator, curatorColor: colorOf(playlist.curatorColor),
+                        url: playlist.url,
                         coverUrl: isUrl(playlist.coverUrl) ? playlist.coverUrl : null, trackCount: playlist.trackCount
                     } : null
             },

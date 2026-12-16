@@ -1,10 +1,41 @@
 @use "tokens" as *
 
+// the studio's framed button (plugin-ui ButtonCheckboxRadio .framed), as the community draws every button
+@mixin framed-button
+  width: fit-content
+  padding: 2px 8px
+  border-radius: 0.25em
+  border: 0.5px solid var(--color-blue)
+  box-shadow: 0 0 3px -1px var(--color-blue)
+  background-color: color-mix(in srgb, var(--color-blue) 4%, transparent)
+  cursor: pointer
+  font: inherit
+  font-size: $fs-m
+  color: var(--color-blue)
+
+  &:hover
+    background-color: color-mix(in srgb, var(--color-blue) 9%, transparent)
+
 component
   display: flex
   flex-direction: column
   row-gap: 0.5em
   font-size: 11px
+
+  // a member's name as the community draws it (main.sass .person, the studio look): dark on a band of their colour
+  .person
+    color: hsl(197, 10%, 9%)
+    background-image: linear-gradient(var(--person-mark), var(--person-mark))
+    background-size: 100% calc(1.1em + 2px)
+    background-position: 0 calc(50% + 0.09em)
+    background-repeat: no-repeat
+    box-decoration-break: clone
+    padding: 0 0.3em
+    border-radius: 1px
+
+  // at a line's start the letters keep the line's edge, the band reaches out before them
+  .artist > .person:first-child
+    margin-left: -0.3em
 
   .link
     cursor: pointer
@@ -24,8 +55,12 @@ component
       font-size: $fs-l
       color: var(--color-orange)
 
+    // the way to the community (founder, 2026-12-16: blue, in place of a Learn more button)
     > .source
-      color: var(--color-shadow)
+      color: var(--color-blue)
+
+      &:hover
+        color: white
 
   > .content
     container-type: inline-size
@@ -50,6 +85,8 @@ component
         box-shadow: 0 4px 4px 0 rgba(black, 0.25)
         outline: 0.5px rgba(white, 0.12) solid
 
+      // the community's play button (TrackParts.sass, the studio look): a light disc with a dark icon, the same on
+      // every cover there and here
       > button.play
         position: absolute
         left: 8px
@@ -60,14 +97,13 @@ component
         display: grid
         place-items: center
         border-radius: 999px
-        border: 1px solid var(--color-blue)
+        border: none
         cursor: pointer
-        color: var(--color-blue)
-        background-color: var(--color-background)
+        color: var(--color-background)
+        background-color: var(--color-bright)
 
         &:hover
-          border-color: white
-          color: white
+          background-color: var(--color-shadow)
 
         > .when-playing
           display: none
@@ -79,51 +115,30 @@ component
           > .when-playing
             display: block
 
+    // the studio's framed button, as on the community (its look since 2026-12-16)
     button.open
-      width: fit-content
+      @include framed-button
       margin-top: 6px
-      padding: 2px 10px
-      border-radius: 999px
-      border: 1px solid var(--color-blue)
-      background: none
-      cursor: pointer
-      font: inherit
-      font-size: $fs-s
-      color: var(--color-blue)
 
-      &:hover
-        border-color: white
-        color: white
-
+    // the staff picks on the new tracks' grid (founder, 2026-12-16: "not in grid, different sizes"): each pick two
+    // columns wide, its cover one tile's cover, its words the next column; the track and the playlist alike
     > section.picks
       display: grid
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr)
-      column-gap: $col-gap
-      row-gap: 1.5em
-
-      @container (max-width: 560px)
-        grid-template-columns: minmax(0, 1fr)
+      grid-template-columns: repeat(auto-fill, minmax(128px, 1fr))
+      gap: 1.5em 1em
 
       > .feature
+        grid-column: span 2
+        display: grid
+        grid-template-columns: subgrid
+        align-items: start
         min-width: 0
-        display: flex
-        column-gap: 1em
-        align-items: flex-start
-
-        > .art
-          width: 132px
 
         > .about
-          flex: 1
           min-width: 0
           display: flex
           flex-direction: column
           row-gap: 3px
-
-          > .artist
-            overflow: hidden
-            text-overflow: ellipsis
-            white-space: nowrap
 
           > .title
             display: -webkit-box
@@ -131,20 +146,18 @@ component
             -webkit-line-clamp: 3
             overflow: hidden
             overflow-wrap: anywhere
-            font-size: 17px
+            font-size: $fs-l
             line-height: 1.2
             color: white
 
           > .artist
-            font-size: 12px
-            color: var(--color-green)
+            overflow: hidden
+            text-overflow: ellipsis
+            white-space: nowrap
 
-        &.small
-          > .art
-            width: 84px
-
-          > .about > .title
-            font-size: $fs-l
+            > .count
+              margin-left: 0.5em
+              color: var(--color-shadow)
 
     > section.contest
       display: flex
@@ -182,5 +195,3 @@ component
             font-size: 12px
             color: white
 
-          > .artist
-            color: var(--color-green)

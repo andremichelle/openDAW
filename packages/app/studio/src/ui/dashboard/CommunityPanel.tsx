@@ -91,13 +91,17 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
         <button className="open" title="Opens its project in the studio (its licence allows it)"
                 onclick={() => open(track)}>Open in studio</button>
     )
+    // a member's name as the community draws it: dark on a patch of their colour (founder, 2026-12-16)
+    const person = (name: string, color: string) => (
+        <span className="person" onInit={element => element.style.setProperty("--person-mark", color)}>{name}</span>
+    )
     // a track as the community shows it: the cover with play on it, the title, the artist
     const tile = (track: CommunityDashboardAPI.Track) => (
         <div className="tile">
             <div className="art">{cover(track.id, track.coverUrl)}{playButton(track)}</div>
             <div className="name link" title="Its page on the openDAW Community"
                  onclick={() => openPage(track.url)}>{track.title}</div>
-            <div className="artist">{track.artist}</div>
+            <div className="artist">{person(track.artist, track.artistColor)}</div>
             {openButton(track)}
         </div>
     )
@@ -114,19 +118,20 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
                                 <SectionLabel title="Staff pick"/>
                                 <div className="title link" title="Its page on the openDAW Community"
                                      onclick={() => openPage(track.url)}>{track.title}</div>
-                                <div className="artist">{track.artist}</div>
+                                <div className="artist">{person(track.artist, track.artistColor)}</div>
                                 {openButton(track)}
                             </div>
                         </div>
                     )}
                     {playlist !== null && (
-                        <div className="feature small">
+                        <div className="feature">
                             <div className="art">{cover(playlist.url, playlist.coverUrl)}</div>
                             <div className="about">
                                 <SectionLabel title="Staff pick · playlist"/>
                                 <div className="title link" title="The playlist on the openDAW Community"
                                      onclick={() => openPage(playlist.url)}>{playlist.title}</div>
-                                <div className="artist">{playlist.curator} · {playlist.trackCount} tracks</div>
+                                <div className="artist">{person(playlist.curator, playlist.curatorColor)}
+                                    <span className="count">{playlist.trackCount} tracks</span></div>
                             </div>
                         </div>
                     )}
