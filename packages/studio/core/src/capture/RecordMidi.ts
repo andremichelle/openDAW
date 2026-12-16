@@ -143,6 +143,15 @@ export namespace RecordMidi {
             pendingNotes.clear()
         }
 
+        // keys pressed before the first downbeat was heard and still held once it is
+        const flushHeldPendingNotes = (time: number): void => {
+            const first = laps.at(0)
+            if (!isDefined(first) || pendingNotes.size === 0 || time < first.from) {return}
+            const {take, from} = first
+            if (!take.regionBox.isAttached() || !take.collection.isAttached()) {return}
+            editing.modify(() => flushPendingNotes(take, from), false)
+        }
+
         const openFirstTake = (): void => {
             if (laps.length > 0) {return}
             engine.recordingStart.ifSome(({contextTime, position}) => {
@@ -173,6 +182,7 @@ export namespace RecordMidi {
 
         const handleSignal = (signal: NoteSignal): void => {
             const time = timeOf(NoteSignal.isAudition(signal) ? undefined : signal.timeStamp)
+            flushHeldPendingNotes(time)
             const lap = lapAt(time)
             if (NoteSignal.isOn(signal)) {
                 const {pitch, velocity} = signal
@@ -187,6 +197,7 @@ export namespace RecordMidi {
                     return
                 }
                 const {regionBox, collection} = take
+                if (!regionBox.isAttached() || !collection.isAttached()) {return}
                 editing.modify(() => {
                     const notePosition = writePosition - regionBox.position.getValue()
                     if (notePosition < -PPQN.SemiQuaver) {return}
@@ -236,6 +247,7 @@ export namespace RecordMidi {
                 if (!isRecording.getValue()) {return}
                 openFirstTake()
                 const time = timeOf(undefined)
+                flushHeldPendingNotes(time)
                 lapAt(time).ifSome(({take: {regionBox, collection}}) => editing.modify(() => {
                     if (regionBox.isAttached() && collection.isAttached()) {
                         growTake(regionBox, transport.positionAt(time).unwrap())
