@@ -67,7 +67,7 @@ export const automationValues = (target: Field): Array<number> => Array.from(new
 
 // Must run inside a transaction. Collections shared with other targets are copied, each copied box gets copyId(its source)
 export const migrateAutomation = (boxGraph: BoxGraph<BoxIO.TypeMap>, target: Field,
-                                  map: (unit: number) => number,
+                                  map: Func<number, number>,
                                   copyId: Func<UUID.Bytes, UUID.Bytes> = () => UUID.generate()): void => {
     const owners: Array<Owner> = ownersOf(target)
     const done = new Set<ValueEventCollectionBox>()
