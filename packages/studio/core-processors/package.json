@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core-processors",
-  "version": "0.0.160",
+  "version": "0.0.161",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "exports": {
@@ -13,13 +13,13 @@
     "test": "echo \"No tests to run\""
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.109",
-    "@opendaw/lib-dsp": "^0.0.105",
-    "@opendaw/lib-runtime": "^0.0.93",
-    "@opendaw/lib-std": "^0.0.92",
-    "@opendaw/studio-adapters": "^0.7.2",
-    "@opendaw/studio-boxes": "^0.0.129",
-    "@opendaw/studio-enums": "^0.2.1",
+    "@opendaw/lib-box": "^0.0.110",
+    "@opendaw/lib-dsp": "^0.0.106",
+    "@opendaw/lib-runtime": "^0.0.94",
+    "@opendaw/lib-std": "^0.0.93",
+    "@opendaw/studio-adapters": "^0.7.3",
+    "@opendaw/studio-boxes": "^0.0.130",
+    "@opendaw/studio-enums": "^0.2.2",
     "@types/audioworklet": "^0.0.77"
   },
   "devDependencies": {

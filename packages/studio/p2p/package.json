@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-p2p",
-  "version": "0.0.56",
+  "version": "0.0.57",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -22,10 +22,10 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@opendaw/lib-dsp": "^0.0.105",
-    "@opendaw/lib-runtime": "^0.0.93",
-    "@opendaw/lib-std": "^0.0.92",
-    "@opendaw/studio-adapters": "^0.7.2",
+    "@opendaw/lib-dsp": "^0.0.106",
+    "@opendaw/lib-runtime": "^0.0.94",
+    "@opendaw/lib-std": "^0.0.93",
+    "@opendaw/studio-adapters": "^0.7.3",
     "jszip": "^3.10.1"
   },
   "devDependencies": {

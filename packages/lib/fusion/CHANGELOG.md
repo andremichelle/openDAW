@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.120](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-fusion@0.0.119...@opendaw/lib-fusion@0.0.120) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lib-fusion
+
 ## [0.0.119](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-fusion@0.0.118...@opendaw/lib-fusion@0.0.119) (2026-12-10)
 
 **Note:** Version bump only for package @opendaw/lib-fusion

@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.102](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-jsx@0.0.101...@opendaw/lib-jsx@0.0.102) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lib-jsx
+
 ## [0.0.101](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-jsx@0.0.100...@opendaw/lib-jsx@0.0.101) (2026-12-10)
 
 **Note:** Version bump only for package @opendaw/lib-jsx

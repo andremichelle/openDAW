@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.5.6](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.5.5...@opendaw/studio-core@0.5.6) (2026-12-16)
+
+### Bug Fixes
+
+- **core:** engine.subscribeNotes is deprecated ([#616](https://github.com/andremichelle/openDAW/issues/616)). It has not notified its observers since the note signals were merged in September 2025 and never reported played notes. A NoteStreamReceiver bound to the audio unit's address reads the notes a unit plays (regions, MIDI effects, live keys). ([64768fb](https://github.com/andremichelle/openDAW/commit/64768fb526f6d8adfa08b234166467609401360b))
+
 ## [0.5.5](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core@0.5.4...@opendaw/studio-core@0.5.5) (2026-12-11)
 
 **Note:** Version bump only for package @opendaw/studio-core
