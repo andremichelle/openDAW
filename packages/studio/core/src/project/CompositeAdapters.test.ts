@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     DeviceHost, Devices, AudioEffectCompositeBoxAdapter, FrequencySplitBoxAdapter, MidSideCompositeBoxAdapter, StereoCompositeBoxAdapter, AudioEffectCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, PluginDevices
 } from "@opendaw/studio-adapters"
@@ -11,7 +11,7 @@ import {
     StereoCompositeBox
 } from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
-import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
+import {EffectDeviceSchemaBox, IndexedBox} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -528,6 +528,69 @@ describe("Composite entry back-navigation", () => {
         userEditingManager.audioUnit.edit(backTargetOf(innerEntry))
         expect(userEditingManager.audioUnit.get().unwrap().box.address.toString(), "nested backs out to its parent entry")
             .toStrictEqual(outerEntry.address.toString())
+        project.terminate()
+    })
+})
+
+describe("Audio composite layer calls", () => {
+    const setup = async () => {
+        const {Project} = await import("./Project")
+        const {EffectFactories} = await import("../EffectFactories")
+        const project = Project.fromSkeleton(createEnv(),
+            ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
+        const {audioUnitBox} = project.editing.modify(() =>
+            project.api.createAnyInstrument(InstrumentFactories.Vaporisateur)).unwrap()
+        return {project, EffectFactories, audioUnitBox}
+    }
+
+    it("adds, moves and deletes layers of an FX Composite with unique indices", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const composite = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.AudioEffectComposite.create(project, audioUnitBox.audioEffects, 0)).unwrap(), AudioEffectCompositeBox)
+        const [first, second, third] = project.editing.modify(() => {
+            const first = project.api.createAudioCompositeLayer(composite)
+            const third = project.api.createAudioCompositeLayer(composite)
+            const second = project.api.createAudioCompositeLayer(composite, 1)
+            return [first, second, third]
+        }).unwrap()
+        const order = () => IndexedBox.collectIndexedBoxes(composite.entries).map(box => box.address.uuid)
+        expect(order()).toStrictEqual([first, second, third].map(box => box.address.uuid))
+        project.editing.modify(() => project.api.moveAudioCompositeLayer(composite, 0, 2))
+        expect(order()).toStrictEqual([second, third, first].map(box => box.address.uuid))
+        const effect = project.editing.modify(() =>
+            project.api.insertEffect(third.audioEffects, EffectFactories.AudioNamed.StereoComposite)).unwrap()
+        project.editing.modify(() => project.api.deleteAudioCompositeLayer(third))
+        expect(order()).toStrictEqual([second, first].map(box => box.address.uuid))
+        expect(IndexedBox.collectIndexedBoxes(composite.entries).map(box => box.index.getValue())).toStrictEqual([0, 1])
+        expect(effect.isAttached(), "the layer's effects go with it").toBe(false)
+        project.editing.undo()
+        expect(order(), "one undo step brings the layer back").toStrictEqual([second, third, first].map(box => box.address.uuid))
+        project.terminate()
+    })
+
+    it("refuses to delete a layer of a split", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const split = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.StereoComposite.create(project, audioUnitBox.audioEffects, 0)).unwrap(), StereoCompositeBox)
+        const [left] = IndexedBox.collectIndexedBoxes(split.entries, AudioEffectCompositeCellBox)
+        expect(() => project.editing.modify(() => project.api.deleteAudioCompositeLayer(left))).toThrow()
+        project.terminate()
+    })
+
+    it("sets the Frequency Split band count within 2 to 4, crossovers ascending", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const box = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.FrequencySplit.create(project, audioUnitBox.audioEffects, 0)).unwrap(), FrequencySplitBox)
+        const adapter = project.boxAdapters.adapterFor(box, FrequencySplitBoxAdapter)
+        const bands = () => adapter.entries.adapters().map(entry => entry.indexField.getValue())
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 1))
+        expect(bands(), "at least two bands").toStrictEqual([0, 1])
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 9))
+        expect(bands(), "at most four bands").toStrictEqual([0, 1, 2, 3])
+        const units = adapter.crossover.map(crossover => crossover.getUnitValue())
+        expect(units[0] < units[1] && units[1] < units[2], `ascending: ${units}`).toBe(true)
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 3))
+        expect(bands()).toStrictEqual([0, 1, 2])
         project.terminate()
     })
 })

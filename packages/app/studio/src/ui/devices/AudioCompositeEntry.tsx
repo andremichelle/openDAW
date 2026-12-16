@@ -49,11 +49,7 @@ export const AudioCompositeEntry = ({lifecycle, service, entry, fixed}: Construc
         lifecycle.ownAll(
             TextTooltip.default(remove, () => "Delete layer"),
             Events.subscribe(remove, "click", () => {
-                const survivors = composite.entries.adapters().filter(other => other !== entry)
-                editing.modify(() => {
-                    entry.box.delete()
-                    survivors.forEach((other, index) => other.indexField.setValue(index))
-                })
+                editing.modify(() => project.api.deleteAudioCompositeLayer(entry.box))
             }),
             AudioCompositeEntryDnD.installHandle({
                 handle: indexLabel, classReceiver: element, composite, uuid: entry.uuid, getIndex

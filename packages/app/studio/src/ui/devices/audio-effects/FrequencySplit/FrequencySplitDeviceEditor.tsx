@@ -1,9 +1,9 @@
 import css from "./FrequencySplitDeviceEditor.sass?inline"
 import {DeviceHost, FrequencySplitBoxAdapter} from "@opendaw/studio-adapters"
-import {clamp, int, Lifecycle, MutableObservableValue, ObservableValue, Observer, Option, Subscription, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, clamp, int, Lifecycle, MutableObservableValue, ObservableValue, Observer, Option, Subscription} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import {AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
+import {FrequencySplitBox} from "@opendaw/studio-boxes"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {ControlBuilder} from "@/ui/devices/ControlBuilder.tsx"
@@ -15,7 +15,7 @@ import {AudioCompositeEntry} from "@/ui/devices/AudioCompositeEntry"
 import {StudioService} from "@/service/StudioService"
 import {CompositeOverviewButton} from "@/ui/composite-overview/CompositeOverviewButton"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {FrequencySplitGraph, GAP} from "./FrequencySplitGraph"
+import {FrequencySplitGraph} from "./FrequencySplitGraph"
 
 const className = Html.adoptStyleSheet(css, "FrequencySplitDeviceEditor")
 
@@ -30,29 +30,10 @@ export const FrequencySplitDeviceEditor = ({lifecycle, service, adapter, deviceH
     const {project} = service
     const {editing, midiLearning} = project
     const bandCount = (): int => adapter.entries.adapters().length
-    const growTo = (from: int, to: int): void => {
-        Array.from({length: to - from}, (_, step) => from + step).forEach(index => {
-            const crossover = adapter.crossover[index - 1]
-            const previousUnit = index > 1 ? adapter.crossover[index - 2].getUnitValue() : 0.0
-            crossover.setUnitValue(clamp((previousUnit + 1.0) / 2.0, previousUnit + GAP, 1.0 - GAP))
-            AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), box => {
-                box.composite.refer(adapter.box.entries)
-                box.index.setValue(index)
-            })
-        })
-    }
-    const shrinkTo = (target: int): void => {
-        adapter.entries.adapters()
-            .filter(entry => entry.indexField.getValue() >= target)
-            .forEach(entry => entry.box.delete())
-    }
     const setBandCount = (target: int): void => {
-        const clamped = clamp(Math.round(target), 2, FrequencySplitBoxAdapter.MAX_BANDS)
-        const count = bandCount()
-        if (clamped === count) {return}
-        editing.modify(() => {
-            if (clamped > count) {growTo(count, clamped)} else {shrinkTo(clamped)}
-        })
+        const {MIN_BANDS, MAX_BANDS} = FrequencySplitBoxAdapter
+        if (clamp(Math.round(target), MIN_BANDS, MAX_BANDS) === bandCount()) {return}
+        editing.modify(() => project.api.setFrequencySplitBandCount(asInstanceOf(adapter.box, FrequencySplitBox), target))
     }
     const rows = (rowLifecycle: Lifecycle): ReadonlyArray<Element> => adapter.entries.adapters()
         .map(entry => (

@@ -12,7 +12,7 @@ const className = Html.adoptStyleSheet(css, "FrequencySplitGraph")
 
 const spectrumScale = new LinearScale(-60.0, -3.0)
 
-export const GAP = 0.06
+export const GAP = FrequencySplitBoxAdapter.CROSSOVER_GAP
 
 const xAxis = new LogScale(20.0, 20_000.0)
 const FREQ_UNITS = [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000] as const

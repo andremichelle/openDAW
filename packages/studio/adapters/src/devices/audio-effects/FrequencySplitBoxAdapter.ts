@@ -11,7 +11,9 @@ const CrossoverMapping = ValueMapping.exponential(20.0, 20_000.0)
 const CrossoverString = StringMapping.numeric({unit: "Hz", fractionDigits: 0})
 
 export class FrequencySplitBoxAdapter extends AudioCompositeAdapter {
+    static readonly MIN_BANDS = 2
     static readonly MAX_BANDS = 4
+    static readonly CROSSOVER_GAP = 0.06 // the least distance of two crossovers in unit values
     static readonly BAND_LABELS: Readonly<Record<number, ReadonlyArray<string>>> = {
         2: ["Low", "High"],
         3: ["Low", "Mid", "High"],

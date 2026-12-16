@@ -1,8 +1,8 @@
-import {int, isDefined, Nullable, Optional, Subscription, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, int, isDefined, Nullable, Optional, Subscription, UUID} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {EffectBox, EffectFactories, EffectFactory, Project} from "@opendaw/studio-core"
 import {AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
-import {AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
@@ -92,13 +92,7 @@ export namespace AudioCompositeEntryDnD {
     export const insertBranch = (project: Project, composite: AudioCompositeAdapter,
                                  atIndex: int, factory: EffectFactory): void => PluginActions.after([factory.boxName], () => {
         project.editing.modify(() => {
-            composite.entries.adapters()
-                .filter(other => other.indexField.getValue() >= atIndex)
-                .forEach(other => other.indexField.setValue(other.indexField.getValue() + 1))
-            const cell = AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), box => {
-                box.composite.refer(composite.box.entries)
-                box.index.setValue(atIndex)
-            })
+            const cell = project.api.createAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), atIndex)
             project.api.insertEffect(cell.audioEffects, factory, 0)
         })
     })
@@ -145,13 +139,7 @@ export namespace AudioCompositeEntryDnD {
     const moveToNewBranch = (project: Project, composite: AudioCompositeAdapter,
                              atIndex: int, boxes: ReadonlyArray<EffectBox>, copy: boolean = false): void => {
         project.editing.modify(() => {
-            composite.entries.adapters()
-                .filter(other => other.indexField.getValue() >= atIndex)
-                .forEach(other => other.indexField.setValue(other.indexField.getValue() + 1))
-            const cell = AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), box => {
-                box.composite.refer(composite.box.entries)
-                box.index.setValue(atIndex)
-            })
+            const cell = project.api.createAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), atIndex)
             if (copy) {
                 project.api.copyEffects(cell.audioEffects, boxes, 0)
             } else {
@@ -161,14 +149,9 @@ export namespace AudioCompositeEntryDnD {
     }
 
     const reorder = (project: Project, composite: AudioCompositeAdapter, fromIndex: int, toIndex: int): void => {
-        const ordered = composite.entries.adapters()
-            .toSorted((left, right) => left.indexField.getValue() - right.indexField.getValue())
-        const from = ordered.findIndex(entry => entry.indexField.getValue() === fromIndex)
-        const to = ordered.findIndex(entry => entry.indexField.getValue() === toIndex)
-        if (from < 0 || to < 0 || from === to) {return}
-        const moved = ordered[from]
-        ordered.splice(from, 1)
-        ordered.splice(to, 0, moved)
-        project.editing.modify(() => ordered.forEach((entry, index) => entry.indexField.setValue(index)))
+        const count = composite.entries.adapters().length
+        if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= count || toIndex >= count) {return}
+        project.editing.modify(() =>
+            project.api.moveAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), fromIndex, toIndex))
     }
 }
