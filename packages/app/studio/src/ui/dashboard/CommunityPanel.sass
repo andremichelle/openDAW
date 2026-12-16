@@ -150,10 +150,12 @@ component
             line-height: 1.2
             color: white
 
+          // as large as its title, as on the community (founder, 2026-12-16: "tiny" at 11px)
           > .artist
             overflow: hidden
             text-overflow: ellipsis
             white-space: nowrap
+            font-size: $fs-l
 
             > .count
               margin-left: 0.5em
@@ -191,7 +193,10 @@ component
             text-overflow: ellipsis
             white-space: nowrap
 
-          > .name
+          // the name and the artist in one size, as on the community (founder, 2026-12-16)
+          > .name, > .artist
             font-size: 12px
+
+          > .name
             color: white
 
