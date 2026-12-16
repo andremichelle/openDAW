@@ -13,6 +13,7 @@ import {
     Observer,
     Option,
     panic,
+    Provider,
     quantizeRound,
     Strings,
     Subscription,
@@ -538,17 +539,31 @@ export class ProjectApi {
         existing.forEach(box => {
             if (box.index.getValue() >= at) {box.index.setValue(box.index.getValue() + sorted.length)}
         })
+        const targetTracks: Provider<Field<Pointers.TrackCollection>> = () =>
+            this.#project.boxAdapters.adapterFor(targetField.box, Devices.isHost).audioUnitBoxAdapter().tracksField
         const copies = BoxGraphCopy.deserializeBoxes(data, boxGraph, {
             mapPointer: (pointer, address) => {
                 if (address.isEmpty()) {return Option.None}
                 if (pointer.pointerType === Pointers.MIDIEffectHost || pointer.pointerType === Pointers.AudioEffectHost) {
                     return Option.wrap(targetField.address)
                 }
+                // an automation lane of a copied effect joins the unit the copy lands in
+                if (pointer.pointerType === Pointers.TrackCollection) {return Option.wrap(targetTracks().address)}
                 return DevicesClipboard.mapModulationPointer(pointer, address, boxGraph)
             },
             keepUuid: DevicesClipboard.keepUuid,
             excludeBox: box => DevicesClipboard.excludeExistingModulator(box, boxGraph)
         })
+        const lanes = copies
+            .filter((box): box is TrackBox => isInstanceOf(box, TrackBox))
+            .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+        if (lanes.length > 0) {
+            const kept = targetTracks().pointerHub.filter(Pointers.TrackCollection)
+                .map(({box}) => box)
+                .filter((box): box is TrackBox => isInstanceOf(box, TrackBox) && !lanes.includes(box))
+                .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+            kept.concat(lanes).forEach((track, index) => track.index.setValue(index))
+        }
         const topLevel = copies
             .filter((box): box is EffectBox => DeviceBoxUtils.isEffectDeviceBox(box)
                 && box.host.targetVertex.mapOr(vertex => vertex === targetField, false))
