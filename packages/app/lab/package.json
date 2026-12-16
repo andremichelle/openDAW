@@ -1,7 +1,7 @@
 {
   "name": "@opendaw/lab",
   "private": true,
-  "version": "0.0.194",
+  "version": "0.0.195",
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
@@ -17,9 +17,9 @@
     "@opendaw/lib-jsx": "^0.0.102",
     "@opendaw/lib-runtime": "^0.0.94",
     "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/studio-adapters": "^0.7.3",
+    "@opendaw/studio-adapters": "^0.7.4",
     "@opendaw/studio-boxes": "^0.0.130",
-    "@opendaw/studio-core": "^0.5.6",
+    "@opendaw/studio-core": "^0.5.7",
     "@opendaw/studio-enums": "^0.2.2"
   },
   "devDependencies": {

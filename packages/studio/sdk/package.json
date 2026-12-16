@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-sdk",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "publishConfig": {
@@ -70,11 +70,11 @@
     "@opendaw/lib-runtime": "^0.0.94",
     "@opendaw/lib-std": "^0.0.93",
     "@opendaw/lib-xml": "^0.0.79",
-    "@opendaw/stock-plugins": "^0.0.6",
-    "@opendaw/studio-adapters": "^0.7.3",
+    "@opendaw/stock-plugins": "^0.0.7",
+    "@opendaw/studio-adapters": "^0.7.4",
     "@opendaw/studio-boxes": "^0.0.130",
-    "@opendaw/studio-core": "^0.5.6",
-    "@opendaw/studio-core-wasm": "^0.3.6",
+    "@opendaw/studio-core": "^0.5.7",
+    "@opendaw/studio-core-wasm": "^0.3.7",
     "@opendaw/studio-enums": "^0.2.2"
   },
   "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff",

@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.195](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.194...@opendaw/lab@0.0.195) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lab
+
 ## [0.0.194](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.193...@opendaw/lab@0.0.194) (2026-12-16)
 
 **Note:** Version bump only for package @opendaw/lab

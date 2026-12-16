@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-scripting",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "publishConfig": {
@@ -37,7 +37,7 @@
     "@opendaw/lib-dsp": "^0.0.106",
     "@opendaw/lib-runtime": "^0.0.94",
     "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/studio-adapters": "^0.7.3",
+    "@opendaw/studio-adapters": "^0.7.4",
     "@opendaw/studio-boxes": "^0.0.130",
     "@opendaw/studio-enums": "^0.2.2"
   },
