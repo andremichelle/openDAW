@@ -3,42 +3,53 @@
 component
   display: flex
   flex-direction: column
-  margin-top: 1em
-  row-gap: 1.5em
+  row-gap: 3em
 
-  > .tiles
+  > section > .tiles
+    margin-top: $label-gap
     display: grid
-    grid-template-columns: repeat(5, minmax($col-min, 1fr))
-    column-gap: $col-gap
+    grid-template-columns: repeat(5, minmax(0, 1fr))
+    gap: 2em $col-gap
+
+    @media (max-width: 900px)
+      grid-template-columns: repeat(3, minmax(0, 1fr))
+
+    @media (max-width: 600px)
+      grid-template-columns: minmax(0, 1fr)
 
   .tile
     display: flex
     flex-direction: column
-    row-gap: 0.3em
-    color: var(--color-dark)
+    row-gap: 0.5em
     cursor: pointer
 
-    &:hover .tile-title
-      color: white
-
-    > .tile-head
-      display: flex
-      align-items: center
-      column-gap: 0.4em
+    > .tile-icon
+      width: 36px
+      height: 36px
+      margin-bottom: 0.25em
+      display: grid
+      place-items: center
+      border-radius: 999px
+      border: 1px solid var(--color-blue)
+      color: var(--color-blue)
 
       > svg
-        width: 12px
-        height: 12px
-        min-width: 12px
-        min-height: 12px
-        color: var(--color-blue)
+        width: 16px
+        height: 16px
 
-      > .tile-title
-        color: var(--color-gray)
-        font-size: $fs-m
-        font-weight: 500
+    > .tile-title
+      color: white
+      font-size: $fs-l
 
     > .tile-text
       font-size: $fs-m
       line-height: 1.5
       color: var(--color-shadow)
+
+    &:hover
+      > .tile-icon
+        border-color: white
+        color: white
+
+      > .tile-title
+        color: var(--color-blue)

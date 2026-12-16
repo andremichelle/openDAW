@@ -50,33 +50,68 @@ component
           font-size: 0.9375em
           color: var(--color-shadow)
 
-    > .main
-      flex: 1 0 auto
-      min-height: min-content
-      max-height: $main-max-height
-      margin-top: 1.5em
-      display: grid
-      grid-template-columns: repeat(5, minmax($col-min, 1fr))
-      column-gap: $col-gap
+    > *
+      width: 100%
+      max-width: $page-max-width
+      margin-left: auto
+      margin-right: auto
+      box-sizing: border-box
 
-      // zero height keeps the project list out of the row measurement, so the rail alone defines the
-      // minimum and never gets clipped; min-height stretches the panel back over the whole row
+    > .main
+      flex: none
+      margin: 1.5em auto 2em auto
+      display: grid
+      grid-template-columns: repeat(2, minmax(0, 1fr))
+      align-items: start
+      column-gap: $col-gap
+      row-gap: 3em
+
       > .panel
-        grid-column: span 2
-        height: 0
-        min-height: 100%
+        min-width: 0
         display: flex
         flex-direction: column
+        row-gap: 2.5em
 
-      > .rail
-        grid-column: span 3
-        display: grid
-        grid-template-columns: subgrid
-        min-width: 0
-        align-content: start
-
-        > .column
+        > .work
+          height: clamp(280px, 42dvh, 520px)
           display: flex
           flex-direction: column
-          row-gap: 1.5em
-          min-width: 0
+
+        > .people
+          display: grid
+          grid-template-columns: repeat(2, minmax(0, 1fr))
+          column-gap: $col-gap
+
+          .sponsors
+            grid-template-columns: repeat(auto-fill, 32px)
+            gap: 4px
+
+            > a > img
+              width: 32px
+              height: 32px
+
+      @media (max-width: 720px)
+        grid-template-columns: minmax(0, 1fr)
+
+    > .rail
+      flex: none
+      margin: 3em auto 0 auto
+      display: grid
+      grid-template-columns: repeat(5, minmax(0, 1fr))
+      column-gap: $col-gap
+      row-gap: 2em
+
+      @media (max-width: 900px)
+        grid-template-columns: repeat(3, minmax(0, 1fr))
+
+      @media (max-width: 600px)
+        grid-template-columns: minmax(0, 1fr)
+
+      > .column
+        display: flex
+        flex-direction: column
+        row-gap: 1.5em
+        min-width: 0
+
+        > * > .body
+          margin-top: $label-gap

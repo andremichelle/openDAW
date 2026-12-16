@@ -3,6 +3,7 @@ import {Html} from "@opendaw/lib-dom"
 import {createElement, RouteLocation} from "@opendaw/lib-jsx"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Icon} from "@/ui/components/Icon"
+import {SectionLabel} from "@/ui/dashboard/SectionLabel"
 import {openManual} from "@/ui/manuals"
 import {isManualsPath} from "@opendaw/studio-markdown/links"
 const className = Html.adoptStyleSheet(css, "IntroTiles")
@@ -109,17 +110,21 @@ const open = (target: Target): void => {
 
 const renderTile = ({icon, title, text, target}: Tile) => (
     <div className="tile" onclick={() => open(target)}>
-        <div className="tile-head">
-            <Icon symbol={icon}/>
-            <div className="tile-title">{title}</div>
-        </div>
+        <div className="tile-icon"><Icon symbol={icon}/></div>
+        <div className="tile-title">{title}</div>
         <div className="tile-text">{text}</div>
     </div>
 )
 
 export const IntroTiles = () => (
     <div className={className}>
-        <div className="tiles">{communityTiles.map(renderTile)}</div>
-        <div className="tiles">{tiles.map(renderTile)}</div>
+        <section>
+            <SectionLabel title="The studio"/>
+            <div className="tiles">{tiles.map(renderTile)}</div>
+        </section>
+        <section>
+            <SectionLabel title="Build and share"/>
+            <div className="tiles">{communityTiles.map(renderTile)}</div>
+        </section>
     </div>
 )
