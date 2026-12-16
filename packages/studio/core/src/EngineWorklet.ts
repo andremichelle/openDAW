@@ -448,6 +448,7 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
     isReady(): Promise<void> {return this.#isReady}
     queryLoadingComplete(): Promise<boolean> {return this.#commands.queryLoadingComplete()}
     noteSignal(signal: NoteSignal): void {this.#commands.noteSignal(signal)}
+    /** @deprecated never notifies, read played notes with a NoteStreamReceiver bound to the audio unit's address */
     subscribeNotes(observer: Observer<NoteSignal>): Subscription {return this.#notifyNoteSignals.subscribe(observer)}
     subscribeTransportAnchors(observer: Observer<ReadonlyArray<TransportAnchor>>): Subscription {
         return this.#notifyTransportAnchors.subscribe(observer)
