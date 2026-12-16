@@ -36,7 +36,8 @@ const pushSpectroColumn = (spectro: SpectroBuffer, width: number, height: number
         const t = clamp((gainToDb(Math.max(gain, 1e-7)) + 96.0) / 96.0, 0.0, 1.0)
         if (t <= 0.02) {continue} // leave silence transparent so the panel shows through
         ctx.fillStyle = `hsla(${260 * (1 - t)}, 85%, 55%, ${t})`
-        ctx.fillRect(width - 1, y, 1, 1)
+        // width is fractional at some scales, the canvas only has integer columns
+        ctx.fillRect(spectro.canvas.width - 1, y, 1, 1)
     }
 }
 
