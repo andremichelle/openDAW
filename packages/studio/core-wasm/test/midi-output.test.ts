@@ -248,8 +248,8 @@ describe("MIDI output instrument (wasm engine)", () => {
         engine.set_position(3840.0)
         engine.render()
         const afterSeek = drainMIDI(engine, memory)
-        // SongPosition: Math.floor(3840 / 96) = 40 -> lsb 40, msb 0 (the mirrored TS constant).
-        expect(afterSeek).toEqual([{device: 0, status: 0xF2, data1: 40, data2: 0, length: 3, timeMs: DELAY_MS}])
+        // One 4/4 bar is 16 sixteenth notes.
+        expect(afterSeek).toEqual([{device: 0, status: 0xF2, data1: 16, data2: 0, length: 3, timeMs: DELAY_MS}])
     }, 60000)
 
     it.each([false, true])("binds a CC parameter added later and goes quiet once removed (layered: %s)", async layered => {

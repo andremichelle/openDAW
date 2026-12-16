@@ -510,8 +510,8 @@ fn transport_commands_schedule_start_stop_and_song_position() {
     assert_eq!(queued.len(), 3);
     assert_eq!((queued[0].status, queued[0].len, queued[0].time_ms), (0xFA, 1, 10.0), "play schedules Start");
     assert_eq!((queued[1].status, queued[1].len), (0xFC, 1), "pause schedules Stop");
-    // SongPosition: Math.floor(3840 / 96) = 40 -> lsb 40, msb 0.
-    assert_eq!((queued[2].status, queued[2].data1, queued[2].data2, queued[2].len), (0xF2, 40, 0, 3));
+    // One 4/4 bar is 16 sixteenth notes.
+    assert_eq!((queued[2].status, queued[2].data1, queued[2].data2, queued[2].len), (0xF2, 16, 0, 3));
 }
 
 #[test]

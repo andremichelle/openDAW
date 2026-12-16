@@ -191,11 +191,9 @@ fn ceil_i64(value: f64) -> i64 {
     if (truncated as f64) < value {truncated + 1} else {truncated}
 }
 
-/// WASM CONTRACT: `MidiData.positionInPPQN` — `midiBeats = Math.floor(pulses / 96)` (the TS constant,
-/// kept although a MIDI beat = 1/16 note = 240 pulses at Quarter 960), 7-bit LSB/MSB with JS 32-bit ops
-/// (a negative count-in position wraps exactly like `& 0x7F` / `>> 7` on an i32).
+/// WASM CONTRACT: `MidiData.positionInPPQN`, counted in sixteenth notes; a negative count-in position wraps.
 pub(crate) fn position_in_ppqn(pulses: f64) -> [u8; 3] {
-    let beats = floor_i32(pulses / 96.0);
+    let beats = floor_i32(pulses / dsp::ppqn::SEMI_QUAVER);
     [POSITION, (beats & 0x7F) as u8, ((beats >> 7) & 0x7F) as u8]
 }
 
@@ -604,12 +602,12 @@ mod tests {
 
     #[test]
     fn position_in_ppqn_mirrors_the_ts_math() {
-        // Math.floor(3840 / 96) = 40 -> lsb 40, msb 0.
-        assert_eq!(position_in_ppqn(3840.0), [0xF2, 40, 0]);
-        // Math.floor(96 * 200.5) / 96 = 200 -> lsb 200 & 0x7F = 72, msb 200 >> 7 = 1.
-        assert_eq!(position_in_ppqn(96.0 * 200.5), [0xF2, 72, 1]);
+        // One 4/4 bar is 16 sixteenth notes.
+        assert_eq!(position_in_ppqn(3840.0), [0xF2, 16, 0]);
+        // Math.floor(200.5) = 200 -> lsb 200 & 0x7F = 72, msb 200 >> 7 = 1.
+        assert_eq!(position_in_ppqn(240.0 * 200.5), [0xF2, 72, 1]);
         assert_eq!(position_in_ppqn(0.0), [0xF2, 0, 0]);
-        // Negative (count-in): Math.floor(-1 / 96) = -1 -> JS (-1 & 0x7F) = 127, (-1 >> 7) & 0x7F = 127.
+        // Negative (count-in): Math.floor(-1 / 240) = -1 -> JS (-1 & 0x7F) = 127, (-1 >> 7) & 0x7F = 127.
         assert_eq!(position_in_ppqn(-1.0), [0xF2, 127, 127]);
     }
 

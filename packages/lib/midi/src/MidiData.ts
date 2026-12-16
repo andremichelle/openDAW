@@ -1,6 +1,6 @@
 import {byte, isNull, Nullable, safeExecute} from "@opendaw/lib-std"
 import {MidiEventVisitor} from "./MidiEventVisitor"
-import {ppqn} from "@opendaw/lib-dsp"
+import {ppqn, PPQN} from "@opendaw/lib-dsp"
 
 export namespace MidiData {
     export enum Command {
@@ -45,7 +45,7 @@ export namespace MidiData {
     export const position = (lsb: byte, msb: byte) => new Uint8Array([Command.Position, lsb & 0x7F, msb & 0x7F])
     export const positionInPPQN = (pulses: ppqn) => {
         // MIDI Song Position Pointer unit = 6 MIDI clocks = 1/16 note
-        const midiBeats = Math.floor(pulses / 96) // 960 / 10
+        const midiBeats = Math.floor(pulses / PPQN.SemiQuaver)
         const lsb = midiBeats & 0x7F
         const msb = (midiBeats >> 7) & 0x7F
         return new Uint8Array([Command.Position, lsb, msb])
