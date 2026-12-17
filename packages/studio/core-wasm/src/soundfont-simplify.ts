@@ -29,7 +29,7 @@ const GeneratorType = {
 // ---- The simplified description (pre-serialization) --------------------------------------------------------
 
 export type SimpleSample = {
-    pcm: Float32Array   // already normalized (Int16 / 32768)
+    pcm: Float32Array | Int16Array // Int16 is normalized (/ 32768) when written
     sampleRate: number
     loopStart: number   // relative to the sample start (as the SF2 parser makes them)
     loopEnd: number
@@ -58,15 +58,39 @@ const SAMPLE_STRIDE = 24
 const REGION_STRIDE = 40
 const PRESET_STRIDE = 8
 
-export const encodeSoundfont = ({samples, presets}: SimpleSoundfont): ArrayBuffer => {
+const layoutOf = ({samples, presets}: SimpleSoundfont) => {
     const regionCount = presets.reduce((sum, regions) => sum + regions.length, 0)
     const samplesOff = HEADER_BYTES
     const regionsOff = samplesOff + samples.length * SAMPLE_STRIDE
     const presetsOff = regionsOff + regionCount * REGION_STRIDE
     const pcmOff = presetsOff + presets.length * PRESET_STRIDE
     const pcmFrames = samples.reduce((sum, sample) => sum + sample.pcm.length, 0)
-    const buffer = new ArrayBuffer(pcmOff + pcmFrames * 4)
-    const view = new DataView(buffer)
+    return {regionCount, samplesOff, regionsOff, presetsOff, pcmOff, byteLength: pcmOff + pcmFrames * 4}
+}
+
+export const soundfontByteLength = (soundfont: SimpleSoundfont): number => layoutOf(soundfont).byteLength
+
+const writePcm = (buffer: ArrayBufferLike, byteOffset: number, view: DataView, viewOffset: number,
+                  pcm: Float32Array | Int16Array): void => {
+    if (byteOffset % Float32Array.BYTES_PER_ELEMENT === 0) {
+        const target = new Float32Array(buffer, byteOffset, pcm.length)
+        if (pcm instanceof Float32Array) {
+            target.set(pcm)
+        } else {
+            for (let index = 0; index < pcm.length; index++) {target[index] = pcm[index] / 32768.0}
+        }
+        return
+    }
+    for (let index = 0; index < pcm.length; index++) {
+        view.setFloat32(viewOffset + index * 4, pcm instanceof Float32Array ? pcm[index] : pcm[index] / 32768.0, true)
+    }
+}
+
+// writes the blob into `buffer` at `byteOffset`, which must hold `soundfontByteLength` bytes
+export const writeSoundfont = (soundfont: SimpleSoundfont, buffer: ArrayBufferLike, byteOffset: number): void => {
+    const {samples, presets} = soundfont
+    const {regionCount, samplesOff, regionsOff, presetsOff, pcmOff, byteLength} = layoutOf(soundfont)
+    const view = new DataView(buffer, byteOffset, byteLength)
     view.setUint32(0, MAGIC, true)
     view.setUint32(4, 1, true) // version
     view.setUint32(8, samples.length, true)
@@ -84,7 +108,7 @@ export const encodeSoundfont = ({samples, presets}: SimpleSoundfont): ArrayBuffe
         view.setFloat32(base + 8, sample.sampleRate, true)
         view.setUint32(base + 12, sample.loopStart, true)
         view.setUint32(base + 16, sample.loopEnd, true)
-        new Float32Array(buffer, pcmCursor, sample.pcm.length).set(sample.pcm)
+        writePcm(buffer, byteOffset + pcmCursor, view, pcmCursor, sample.pcm)
         pcmCursor += sample.pcm.length * 4
     })
     // Region table (all presets flattened) + preset table (each preset's [start, count) range).
@@ -111,6 +135,11 @@ export const encodeSoundfont = ({samples, presets}: SimpleSoundfont): ArrayBuffe
             regionCursor++
         }
     })
+}
+
+export const encodeSoundfont = (soundfont: SimpleSoundfont): ArrayBuffer => {
+    const buffer = new ArrayBuffer(soundfontByteLength(soundfont))
+    writeSoundfont(soundfont, buffer, 0)
     return buffer
 }
 
@@ -126,16 +155,14 @@ const summed = (preset: Zone, inst: Zone, type: number): number => (numeric(inst
 const timecentsToSeconds = (value: number | undefined): number => value !== undefined ? Math.pow(2.0, value / 1200.0) : 0.005
 const rangeOf = (zone: Zone, type: number): {lo: number, hi: number} => zone.generators[type]?.range ?? {lo: 0, hi: 127}
 
-export const simplifySoundfont = (soundfont: SoundfontBank.Bank): ArrayBuffer => {
+export const describeSoundfont = (soundfont: SoundfontBank.Bank): SimpleSoundfont => {
     const samples: SimpleSample[] = []
     const sampleIndexByRef = new Map<object, number>()
     const internSample = (sample: {data: Int16Array, header: {sampleRate: number, startLoop: number, endLoop: number}}): number => {
         const existing = sampleIndexByRef.get(sample)
         if (existing !== undefined) {return existing}
-        const pcm = new Float32Array(sample.data.length)
-        for (let i = 0; i < pcm.length; i++) {pcm[i] = sample.data[i] / 32768.0}
         const index = samples.length
-        samples.push({pcm, sampleRate: sample.header.sampleRate, loopStart: sample.header.startLoop, loopEnd: sample.header.endLoop})
+        samples.push({pcm: sample.data, sampleRate: sample.header.sampleRate, loopStart: sample.header.startLoop, loopEnd: sample.header.endLoop})
         sampleIndexByRef.set(sample, index)
         return index
     }
@@ -172,5 +199,7 @@ export const simplifySoundfont = (soundfont: SoundfontBank.Bank): ArrayBuffer =>
         }
         return regions
     })
-    return encodeSoundfont({samples, presets})
+    return {samples, presets}
 }
+
+export const simplifySoundfont = (soundfont: SoundfontBank.Bank): ArrayBuffer => encodeSoundfont(describeSoundfont(soundfont))
