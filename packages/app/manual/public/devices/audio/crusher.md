@@ -39,10 +39,10 @@ An anti-aliasing lowpass filter (minimum 1000 Hz cutoff) is applied before downs
 
 Bit depth reduction. Range: **1 to 16 bits** (integer).
 
-- **16 bits**: Full quality (65,535 quantization levels)
-- **8 bits**: Classic lo-fi (255 levels)
-- **4 bits**: Harsh, gritty (15 levels)
-- **1 bit**: Extreme square wave distortion (2 levels)
+- **16 bits**: Full quality (131,071 quantization levels)
+- **8 bits**: Classic lo-fi (511 levels)
+- **4 bits**: Harsh, gritty (31 levels)
+- **1 bit**: Extreme square wave distortion (3 levels: -1, 0 and 1)
 
 Lower bit depths create audible quantization noise and a "crunchy" character. The effect is most pronounced on quieter signals.
 
@@ -75,7 +75,7 @@ Dry/wet blend. Range: **0% to 100%** (linear).
 ## 5. Technical Notes
 
 - Sample-and-hold downsampling with phase accumulator
-- Quantization formula: `round(sample × (2^bits - 1)) / (2^bits - 1)`
+- Quantization formula: `round(sample × (2^bits - 1)) / (2^bits - 1)`, which gives 2 × (2^bits - 1) + 1 levels from -1 to 1
 - 20ms parameter smoothing prevents clicks when adjusting Crush
 - Lowpass filter in signal path reduces harsh aliasing
 - Stereo processing with independent left/right channels
