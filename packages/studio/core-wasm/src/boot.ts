@@ -10,7 +10,7 @@ import {ScriptBridges} from "./script-bridge"
 import {NamBridges} from "./nam-bridge"
 import {JobBridges, reasonOf} from "./job-bridge"
 import {WclapBridges} from "./wclap/wclap-bridge"
-import {simplifySoundfont} from "./soundfont-simplify"
+import {describeSoundfont, soundfontByteLength, writeSoundfont} from "./soundfont-simplify"
 import {decodeUtf8} from "./utf8"
 
 export const ENGINE_TABLE_RESERVE = 512 // shared table slots reserved for the engine's own functions (it needs ~343)
@@ -201,13 +201,14 @@ export const drainResourceRequests = (engine: EngineExports, memory: WebAssembly
         if (handle < 0) {break}
         const uuid = new Uint8Array(memory.buffer, outPtr, 16).slice() as UUID.Bytes
         track(engineToClient.fetchSoundfont(uuid).then(soundfont => {
-            const blob = new Uint8Array(simplifySoundfont(soundfont))
-            const pointer = engine.soundfont_allocate(handle, blob.byteLength)
+            const simplified = describeSoundfont(soundfont)
+            const byteLength = soundfontByteLength(simplified)
+            const pointer = byteLength <= 0xFFFFFFFF ? engine.soundfont_allocate(handle, byteLength) : 0
             if (pointer === 0) { // dead handle or no room (see the sample path): writing at 0 would corrupt memory
-                engineToClient.log(`soundfont not loaded: no allocation for ${blob.byteLength} bytes`)
+                engineToClient.log(`soundfont not loaded: no allocation for ${byteLength} bytes`)
                 return
             }
-            new Uint8Array(memory.buffer, pointer, blob.byteLength).set(blob)
+            writeSoundfont(simplified, memory.buffer, pointer)
             engine.soundfont_set_ready(handle)
         }, (reason: unknown) => engineToClient.log(`soundfont load failed: ${reason}`)))
     }

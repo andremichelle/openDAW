@@ -4,7 +4,7 @@
 // It decodes the produced blob (the same layout blob.rs reads) and asserts the flattened region + sample.
 import {describe, expect, it} from "vitest"
 import type {SoundfontBank} from "@opendaw/studio-adapters"
-import {simplifySoundfont} from "../src/soundfont-simplify"
+import {describeSoundfont, encodeSoundfont, simplifySoundfont, soundfontByteLength, writeSoundfont} from "../src/soundfont-simplify"
 
 const gen = (value: number) => ({value})
 const range = (lo: number, hi: number) => ({range: {lo, hi}})
@@ -93,5 +93,25 @@ describe("soundfont simplify", () => {
         expect(pcm[1]).toBeCloseTo(16384 / 32768, 5) // 0.5
         expect(pcm[3]).toBeCloseTo(32767 / 32768, 5) // ~1.0
         expect(pcm[4]).toBeCloseTo(-32768 / 32768, 5) // -1.0
+    })
+
+    // live 1430: the worklet ran out of memory building a separate blob, the blob is now written into engine memory
+    it("writes the same bytes in place as the standalone blob, at aligned and unaligned offsets", () => {
+        const soundfont = syntheticSoundfont()
+        const simplified = describeSoundfont(soundfont)
+        const expected = new Uint8Array(simplifySoundfont(soundfont))
+        expect(soundfontByteLength(simplified)).toBe(expected.byteLength)
+        for (const offset of [0, 8, 3, 6]) {
+            const memory = new SharedArrayBuffer(offset + expected.byteLength + 5)
+            writeSoundfont(simplified, memory, offset)
+            expect(new Uint8Array(memory, offset, expected.byteLength)).toEqual(expected)
+        }
+    })
+
+    it("normalizes Int16 PCM bit-identically to a Float32 copy made up front", () => {
+        const simplified = describeSoundfont(syntheticSoundfont())
+        const floats = simplified.samples.map(sample => ({...sample, pcm: Float32Array.from(sample.pcm, value => value / 32768.0)}))
+        expect(new Uint8Array(encodeSoundfont(simplified)))
+            .toEqual(new Uint8Array(encodeSoundfont({samples: floats, presets: simplified.presets})))
     })
 })
