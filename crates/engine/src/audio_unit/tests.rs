@@ -2433,6 +2433,142 @@ fn solo_forces_other_strips_silent_keeping_the_output_bus_audible() {
 }
 
 #[test]
+fn a_soloed_unit_keeps_the_bus_it_sends_to_audible() {
+    // #625: soloing a track keeps its FX return audible, a send counts like the output for the solo walk
+    use super::{UNIT_SOLO_KEY, BUS_ENABLED_KEY};
+    const UNIT_A: Uuid = [80u8; 16];
+    const INSTR_A: Uuid = [81u8; 16];
+    const UNIT_C: Uuid = [82u8; 16];
+    const INSTR_C: Uuid = [83u8; 16];
+    const FX_UNIT: Uuid = [84u8; 16];
+    const FX_BOX: Uuid = [85u8; 16];
+    const SEND: Uuid = [86u8; 16];
+    const PRE_SEND: Uuid = [87u8; 16];
+    let unit_fields = || alloc::vec![
+        (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+        (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+        (super::UNIT_AUX_SENDS_KEY, FieldValue::Hook), (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+    ];
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(UNIT_A, "AudioUnitBox", &unit_fields()),
+        graph_box(INSTR_A, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(UNIT_C, "AudioUnitBox", &unit_fields()),
+        graph_box(INSTR_C, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(FX_UNIT, "AudioUnitBox", &unit_fields()),
+        graph_box(FX_BOX, "AudioBusBox", &[
+            (HOST_KEY, FieldValue::Pointer(Some(Address::of(FX_UNIT, vec![UNIT_INPUT_KEY])))),
+            (6, FieldValue::Hook),
+            (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+        ]),
+        graph_box(SEND, "AuxSendBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![super::UNIT_AUX_SENDS_KEY])))),
+            (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(FX_BOX, vec![6])))),
+            (3, FieldValue::Int32(0)),
+            (super::SEND_ROUTING_KEY, FieldValue::Int32(super::SEND_ROUTING_POST)),
+            (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+            (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+        ]),
+        graph_box(PRE_SEND, "AuxSendBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![super::UNIT_AUX_SENDS_KEY])))),
+            (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(FX_BOX, vec![6])))),
+            (3, FieldValue::Int32(0)),
+            (super::SEND_ROUTING_KEY, FieldValue::Int32(0)), // Pre
+            (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+            (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+        ])
+    ]);
+    for uuid in [FX_UNIT, UNIT_A, UNIT_C] {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    engine.resolve_sends();
+    let params_of = |engine: &Engine, uuid: Uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == uuid).expect("unit").strip_params.clone();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    set_solo(&mut engine, UNIT_A, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the soloed unit stays audible");
+    assert!(!params_of(&engine, FX_UNIT).forced_silent.get(), "the bus it sends to stays audible");
+    assert!(params_of(&engine, UNIT_C).forced_silent.get(), "an unrelated unit is forced silent");
+    let send_silent = |engine: &Engine, uuid: Uuid| engine.audio_units.iter().find(|unit| unit.unit == uuid)
+        .expect("unit").sends[0].params.silent.get();
+    assert!(send_silent(&engine, UNIT_C), "the Pre send of a unit silenced by solo does not reach the kept bus");
+    assert!(!send_silent(&engine, UNIT_A), "the soloed unit keeps feeding its send");
+    set_solo(&mut engine, UNIT_A, true, false);
+    engine.update_solo();
+    assert!(!send_silent(&engine, UNIT_C), "without a solo every send feeds again");
+    set_solo(&mut engine, UNIT_C, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, FX_UNIT).forced_silent.get(), "a Pre send keeps its bus audible as well");
+    assert!(params_of(&engine, UNIT_A).forced_silent.get());
+    assert!(send_silent(&engine, UNIT_A), "the silenced unit's Post send is silenced too");
+}
+
+#[test]
+fn the_masters_own_solo_does_not_count() {
+    // #625: the master has no solo of its own, soloed with a track it must not keep every other track audible
+    use super::{UNIT_SOLO_KEY, UNIT_OUTPUT_KEY, BUS_ENABLED_KEY};
+    const UNIT_A: Uuid = [90u8; 16];
+    const INSTR_A: Uuid = [91u8; 16];
+    const UNIT_C: Uuid = [92u8; 16];
+    const INSTR_C: Uuid = [93u8; 16];
+    const MASTER: Uuid = [94u8; 16];
+    const MASTER_BUS: Uuid = [95u8; 16];
+    let unit_fields = || alloc::vec![
+        (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+        (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+        (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+    ];
+    let routed = || {
+        let mut fields = unit_fields();
+        fields.push((UNIT_OUTPUT_KEY, FieldValue::Pointer(Some(Address::of(MASTER_BUS, vec![6])))));
+        fields
+    };
+    let mut master_fields = unit_fields();
+    master_fields.push((1, FieldValue::String("output".to_string())));
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(UNIT_A, "AudioUnitBox", &routed()),
+        graph_box(INSTR_A, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(UNIT_C, "AudioUnitBox", &routed()),
+        graph_box(INSTR_C, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(MASTER, "AudioUnitBox", &master_fields),
+        graph_box(MASTER_BUS, "AudioBusBox", &[
+            (HOST_KEY, FieldValue::Pointer(Some(Address::of(MASTER, vec![UNIT_INPUT_KEY])))),
+            (6, FieldValue::Hook),
+            (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+        ])
+    ]);
+    for uuid in [MASTER, UNIT_A, UNIT_C] {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    let params_of = |engine: &Engine, uuid: Uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == uuid).expect("unit").strip_params.clone();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    set_solo(&mut engine, MASTER, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the master's solo alone silences nothing");
+    assert!(!params_of(&engine, UNIT_C).forced_silent.get());
+    set_solo(&mut engine, UNIT_A, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the soloed track sounds");
+    assert!(params_of(&engine, UNIT_C).forced_silent.get(), "the master's solo does not keep the other track audible");
+    assert!(!params_of(&engine, MASTER).forced_silent.get(), "the master is never silenced");
+}
+
+#[test]
 fn an_automated_solo_curve_forces_other_strips_silent() {
     // #305 (solo half): a Value track automating UNIT A's solo (key 15) must silence the non-soloed unit C while
     // playing, exactly like a manual solo. Solo is engine-level, so `resolve_automated_solo` writes the curve's
@@ -5872,6 +6008,22 @@ fn a_sink_counts_like_a_send_for_solo() {
     assert!(!params_of(&engine, SINK_BUS_UNIT).forced_silent.get());
     assert!(!params_of(&engine, SINK_UNIT).forced_silent.get(), "the sink feeder stays audible (virtual solo)");
     assert!(params_of(&engine, SINK_OTHER_UNIT).forced_silent.get());
+    // #625: a unit silenced by solo feeds its sink no more, the sink taps before the strip
+    let sink_silent = |engine: &mut Engine| {
+        let binding = engine.audio_units.iter_mut().find(|binding| binding.unit == SINK_UNIT).expect("unit");
+        let mut found = Vec::new();
+        for_each_sink_in_wired(&mut binding.wired, &mut |sink| found.push(sink.params.silent.get()));
+        found
+    };
+    assert_eq!(sink_silent(&mut engine), vec![false], "a kept feeder's sink feeds the bus");
+    set_solo(&mut engine, SINK_BUS_UNIT, true, false);
+    set_solo(&mut engine, SINK_OTHER_UNIT, false, true);
+    engine.update_solo();
+    assert!(params_of(&engine, SINK_UNIT).forced_silent.get());
+    assert_eq!(sink_silent(&mut engine), vec![true], "a silenced unit's sink is silent");
+    set_solo(&mut engine, SINK_OTHER_UNIT, true, false);
+    engine.update_solo();
+    assert_eq!(sink_silent(&mut engine), vec![false], "without a solo the sink feeds again");
 }
 
 #[test]

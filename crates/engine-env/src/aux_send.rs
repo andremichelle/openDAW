@@ -25,12 +25,13 @@ use crate::RENDER_QUANTUM;
 /// sync with the `AuxSendBox` fields. Plain `Cell`s (single-threaded engine).
 pub struct SendParams {
     pub gain_db: Cell<f32>,
-    pub pan: Cell<f32> // -1 (left) .. +1 (right)
+    pub pan: Cell<f32>, // -1 (left) .. +1 (right)
+    pub silent: Cell<bool> // the sending unit is silenced by another unit's solo (de-clicked like the strip)
 }
 
 impl SendParams {
     pub fn new() -> Self {
-        Self {gain_db: Cell::new(0.0), pan: Cell::new(0.0)}
+        Self {gain_db: Cell::new(0.0), pan: Cell::new(0.0), silent: Cell::new(false)}
     }
 }
 
@@ -74,7 +75,7 @@ impl AuxSendProcessor {
     // Aim the L/R ramps at the balance-law gains. Smooth after the first processed chunk; `set` no-ops on an
     // unchanged target.
     fn retarget(&mut self, gain_db: f32, panning: f32) {
-        let gain = db_to_gain(gain_db);
+        let gain = if self.params.silent.get() { 0.0 } else { db_to_gain(gain_db) };
         self.gain_left.set((1.0 - panning.max(0.0)) * gain, self.processing);
         self.gain_right.set((1.0 + panning.min(0.0)) * gain, self.processing);
     }

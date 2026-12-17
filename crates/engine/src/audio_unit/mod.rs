@@ -301,6 +301,7 @@ pub(crate) struct Routed {
 pub(crate) struct SendBinding {
     pub(crate) send_uuid: Uuid,
     pub(crate) proc: Rc<RefCell<AuxSendProcessor>>,
+    pub(crate) params: Rc<SendParams>,
     pub(crate) node_id: NodeId,
     pub(crate) source: Option<NodeId>,
     pub(crate) target: Option<(Option<Uuid>, NodeId)>,
@@ -892,9 +893,9 @@ impl Engine {
 
     /// Resolve SOLO into per-strip `forced_silent` flags, mirroring TS `Mixer.updateSolo` + the strip's
     /// silence rule: while ANY unit is soloed, a strip is silent unless it is soloed itself or kept audible
-    /// by the routing walk — a soloed unit keeps its OUTPUT-bus chain audible (recursively), and a soloed
-    /// BUS keeps its FEEDERS (routed units + aux senders) audible (recursively). THE output unit is exempt
-    /// by construction (it never joins `audio_units`). Off-render; O(units + routing edges).
+    /// by the routing walk — a soloed unit keeps its OUTPUT-bus chain and its send buses audible (recursively), and a soloed
+    /// BUS keeps its FEEDERS (routed units + aux senders) audible (recursively). THE output unit is never
+    /// silenced and its own solo does not count. A silenced unit's sends and sinks are silenced too. Off-render; O(units + routing edges).
     pub(crate) fn update_solo(&mut self) {
         struct Entry {
             solo: bool,
@@ -928,7 +929,7 @@ impl Engine {
             let sinks = core::mem::take(&mut sink_targets[index]);
             let is_output = self.is_output_unit(unit.unit);
             entries.push((unit.unit, Entry {
-                solo: unit.strip_params.solo.get(),
+                solo: unit.strip_params.solo.get() && !is_output, // the master has no solo of its own
                 params: unit.strip_params.clone(),
                 routed, sends, sinks, bus, is_output
             }));
@@ -937,7 +938,7 @@ impl Engine {
             .position(|(_, entry)| entry.bus.as_ref() == Some(bus));
         let has_solo = entries.iter().any(|(_, entry)| entry.solo);
         let mut virtual_solo = alloc::vec![false; entries.len()];
-        // visit OUTPUTS of every soloed unit: its target-bus owner stays audible; recurse while not soloed (TS).
+        // visit OUTPUTS of every soloed unit: its output, sink and send bus owners stay audible; recurse while not soloed (TS).
         let mut touched_outputs = alloc::vec![false; entries.len()];
         let mut stack: Vec<usize> = entries.iter().enumerate()
             .filter(|(_, (_, entry))| entry.solo).map(|(index, _)| index).collect();
@@ -946,7 +947,8 @@ impl Engine {
                 continue;
             }
             touched_outputs[index] = true;
-            let targets: Vec<Uuid> = entries[index].1.routed.iter().chain(entries[index].1.sinks.iter()).copied().collect();
+            let targets: Vec<Uuid> = entries[index].1.routed.iter().chain(entries[index].1.sinks.iter())
+                .chain(entries[index].1.sends.iter()).copied().collect();
             for bus in targets {
                 if let Some(owner) = unit_of_bus(&bus, &entries) {
                     if !entries[owner].1.solo {
@@ -977,8 +979,15 @@ impl Engine {
                 stack.push(feeder);
             }
         }
-        for (index, (_, entry)) in entries.iter().enumerate() {
-            entry.params.forced_silent.set(has_solo && !(entry.solo || virtual_solo[index] || entry.is_output));
+        for (index, unit) in self.audio_units.iter_mut().enumerate() {
+            let entry = &entries[index].1;
+            let silent = has_solo && !(entry.solo || virtual_solo[index] || entry.is_output);
+            entry.params.forced_silent.set(silent);
+            // a silenced unit feeds no send and no sink either, both can tap before the strip that silences it
+            for send in &unit.sends {
+                send.params.silent.set(silent);
+            }
+            for_each_sink_in_wired(&mut unit.wired, &mut |binding| binding.params.silent.set(silent));
         }
     }
 

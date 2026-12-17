@@ -48,7 +48,7 @@ export class Mixer implements Terminable {
                             }
                         }),
                         solo.catchupAndSubscribe(owner => {
-                            if (owner.getControlledValue()) {
+                            if (owner.getControlledValue() && !adapter.isOutput) {
                                 this.#solo.add(adapter)
                             } else {
                                 this.#solo.delete(adapter)
@@ -132,7 +132,7 @@ export class Mixer implements Terminable {
         }
         this.#states.forEach(({adapter}) => {
             const {namedParameter: {solo}} = adapter
-            if (solo.getControlledValue()) {
+            if (solo.getControlledValue() && !adapter.isOutput) {
                 processUpstreamChannels(adapter)
                 processDownstreamChannels(adapter)
             }
@@ -142,7 +142,9 @@ export class Mixer implements Terminable {
     #outputTargets(adapter: AudioUnitBoxAdapter): ReadonlyArray<AudioUnitBoxAdapter> {
         const sinks = adapter.box.audioEffects.pointerHub.incoming().map(pointer => pointer.box)
             .filter((box): box is AudioSinkDeviceBox => box instanceof AudioSinkDeviceBox)
-        return [adapter.box.output, ...sinks.map(sink => sink.targetBus)].flatMap(pointer => {
+        const sends = adapter.box.auxSends.pointerHub.incoming().map(pointer => pointer.box)
+            .filter((box): box is AuxSendBox => box instanceof AuxSendBox)
+        return [adapter.box.output, ...sinks.map(sink => sink.targetBus), ...sends.map(send => send.targetBus)].flatMap(pointer => {
             const bus = pointer.targetVertex.unwrapOrNull()?.box
             if (!(bus instanceof AudioBusBox)) {return []}
             const unit = bus.output.targetVertex.unwrapOrNull()?.box

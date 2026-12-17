@@ -246,11 +246,11 @@ impl Engine {
             }
         })));
         let automation = Rc::new(StripAutomation::new());
-        let proc = Rc::new(RefCell::new(AuxSendProcessor::new(params, automation.clone(), self.sample_rate)));
+        let proc = Rc::new(RefCell::new(AuxSendProcessor::new(params.clone(), automation.clone(), self.sample_rate)));
         let node_id = self.context.register_processor(proc.clone());
         self.context.set_label(node_id, format!("aux-send {:02x}{:02x}", send_uuid[0], send_uuid[1]));
         self.context.set_owner(node_id, send_uuid);
-        let mut send = SendBinding {send_uuid, proc, node_id, source: None, target: None, routing, subs, automation,
+        let mut send = SendBinding {send_uuid, proc, params, node_id, source: None, target: None, routing, subs, automation,
             param_subs: Vec::new(), param_collections: Vec::new()};
         self.bind_send_automation(&mut send, invalidate);
         send

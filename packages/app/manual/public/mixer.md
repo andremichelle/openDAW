@@ -70,7 +70,7 @@ Stereo peak meter showing real-time audio levels:
 ### 1.9 Mute / Solo
 
 - {icon:Mute}: Silences this channel
-- {icon:Solo}: Solos this channel, muting all non-soloed channels
+- {icon:Solo}: Solos this channel, muting all non-soloed channels, their sends included. The buses it feeds, through its output or its sends, stay audible, so a soloed track keeps its FX returns. The master has no solo
 
 ### 1.10 Exclude
 
