@@ -133,4 +133,4 @@ Adjust relative to Dry for the desired effect intensity.
 - Maximum delay time is 1 second (1000 ms) or 1/1 note at current tempo
 - Interpolation prevents clicks when changing delay time during playback
 - Built-in limiter with 50 ms attack and 250 ms release prevents clipping
-- A small gain reduction (0.96x) is applied in the feedback loop for stability
+- A small gain reduction (0.96x) is applied to the delayed signal for stability. It reaches the output and the feedback loop, so every echo sits about 0.35 dB below the Wet level and each repeat is 0.96 × Feedback of the one before

@@ -50,7 +50,7 @@ When the gate opens or closes, the gain transitions smoothly according to the At
 
 ### 2.1 Attack
 
-How quickly the gate opens after the signal exceeds the threshold. Range: 0 ms to 50 ms.
+How quickly the gate opens after the signal exceeds the threshold. Range: 0 ms to 1000 ms.
 
 - **Fast (0-5 ms)**: Immediate response, preserves sharp transients
 - **Slow (10+ ms)**: Gradual fade-in, softens the onset
@@ -79,7 +79,7 @@ How quickly the gate closes after the signal falls below the return threshold. R
 
 ### 3.1 Threshold
 
-Level above which the gate opens. Range: -60 dB to 0 dB.
+Level above which the gate opens. Range: -80 dB to 0 dB.
 
 Set this just above the noise floor but below the quietest signal you want to pass through.
 

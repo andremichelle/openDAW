@@ -58,7 +58,7 @@ Current peak level display in dB. Values turning **red** indicate clipping (sign
 
 ### 1.7 Fader
 
-Adjusts the channel volume in dB. The scale ranges from -54dB to +6dB.
+Adjusts the channel volume in dB. The scale ranges from -96dB to +6dB.
 
 ### 1.8 Level Meter
 
