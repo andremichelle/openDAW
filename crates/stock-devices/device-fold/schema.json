@@ -17,7 +17,7 @@
                 },
                 "11": {
                     "type": "int32", "name": "over-sampling", "value": 0, "constraints": {"length": 3}, "unit": "",
-                    "parameter": {"description": "Oversampling (0 = off, 1 = 2x, 2 = 4x, default 0)"}
+                    "parameter": {"description": "Oversampling (0 = 2x, 1 = 4x, 2 = 8x, default 0)"}
                 },
                 "12": {
                     "type": "float32", "name": "volume",

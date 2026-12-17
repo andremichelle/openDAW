@@ -409,7 +409,7 @@ export interface FoldEffect extends AudioEffect {
     readonly key: "Fold"
     /** Drive in dB (0 to 30, default 0) */
     drive: float
-    /** Oversampling (0 = off, 1 = 2x, 2 = 4x, default 0) */
+    /** Oversampling (0 = 2x, 1 = 4x, 2 = 8x, default 0) */
     overSampling: 0 | 1 | 2
     /** Output volume in dB (-18 to 0, default 0) */
     volume: float
