@@ -222,15 +222,26 @@ Before starting, ensure you have the following installed on your system:
 
 #### Optional: WebNN hardware acceleration (Neural Demux)
 
-Neural Demux's stem separation works everywhere via the WASM (CPU) provider : nothing below is required
-for that. The WebNN (NPU) / WebNN (GPU) options accelerate it through Intel's OpenVINO Execution Provider,
-so they only work on Intel hardware:
+Neural Demux's stem separation works everywhere via the WASM (CPU) provider, nothing below is required
+for that. The WebNN (NPU) and WebNN (GPU) options run the model through the browser's WebNN backend:
 
-- **WebNN-NPU**: Intel Core Ultra (Meteor Lake or newer) with the Intel NPU driver installed.
-- **WebNN-GPU**: Intel integrated or Arc GPU with up-to-date Intel graphics drivers.
-- Chrome or Edge, with WebNN enabled (check `chrome://flags` if the option doesn't appear).
-- Served over HTTPS, or `localhost` specifically : WebNN requires a secure context, and `http://127.0.0.1`
+- **WebNN-NPU**: Intel Core Ultra (Meteor Lake or newer) with the Intel NPU driver (32.0.100.4778 or newer)
+  and the Intel OpenVINO execution provider for Windows ML (the `Microsoft.WinML.Intel.OpenVINO.EP.Framework.2`
+  package). This is the only path that needs OpenVINO.
+- **WebNN-GPU**: any GPU with a current driver. It runs through the browser's own DirectML or WebGPU backend,
+  so it needs neither OpenVINO nor Intel hardware.
+- Chrome or Edge 159 or newer, with WebNN enabled (check `chrome://flags` if the option doesn't appear).
+- Served over HTTPS, or `localhost` specifically: WebNN requires a secure context, and `http://127.0.0.1`
   or a LAN IP won't qualify even though the rest of the dev server works fine there.
+
+To check what your browser can use, open `chrome://webnn-internals` and look
+at the list of available execution providers:
+
+- `OpenVINOExecutionProvider` with hardware type NPU: WebNN-NPU is available.
+- `DmlExecutionProvider` or `WebGpuExecutionProvider` with hardware type GPU: WebNN-GPU is available.
+- If no `OpenVINOExecutionProvider` is listed, WebNN-NPU is not usable on that machine. Install or update
+  the package and NPU driver above, then restart the browser. Output from a WebNN option that has no matching
+  provider has been seen to return wrong stems without any error, so do not trust it.
 
 If a model shows WebNN (NPU)/(GPU) as disabled in the dropdown, that model's export doesn't partition
 correctly on WebNN, use WASM (or WebGPU, where available) instead.
