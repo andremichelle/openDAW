@@ -1,4 +1,4 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, panic, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
@@ -371,9 +371,7 @@ export namespace DeviceCatalog {
         ],
         tags: [], preset: Option.None, bundle: Option.None, download: Option.None,
         prepare: async () => {
-            const connection = CommunityConnection.current.unwrapOrNull()
-            if (connection === null) {return panic("This studio is disconnected from the openDAW Community.")}
-            const source = await CommunityScriptAPI.get().loadSource(script, connection)
+            const source = await CommunityScriptAPI.get().loadSource(script, CommunityConnection.current.unwrapOrNull())
             const compiler = ScriptCompiler.create(ScriptCompilers[SpotlightCreate.scriptConfigs[target]])
             const userCode = compiler.stripHeader(source)
             const created: { box: Option<ScriptCompiler.ScriptDeviceBox> } = {box: Option.None}

@@ -139,21 +139,23 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                         if (status === "rejected") {return}
                         await newScript(value.source, value.name)
                     }
-                    // the openDAW Community's project scripts, only while this studio is connected to it
+                    // the openDAW Community's project scripts, in every studio, connected or not (founder, 2026-12-17)
                     const openConnected = async (): Promise<void> => {
                         const connection = CommunityConnection.current.unwrapOrNull()
-                        if (connection === null) {return}
                         const {status, value} = await Promises.tryCatch(CommunityScriptDialog.show({connection, kind: "project"}))
                         if (status === "rejected") {return}
                         await newScript(value.source, value.name)
                     }
                     const communityButton: HTMLElement = (
+                        <Button lifecycle={lifecycle}
+                                onClick={() => openConnected().finally()}
+                                appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
+                            <span>Community Scripts</span>
+                        </Button>
+                    )
+                    // sharing only while this studio is connected
+                    const shareButton: HTMLElement = (
                         <div style={{display: "contents"}}>
-                            <Button lifecycle={lifecycle}
-                                    onClick={() => openConnected().finally()}
-                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
-                                <span>Community Scripts</span>
-                            </Button>
                             <Button lifecycle={lifecycle}
                                     onClick={() => {
                                         const connection = CommunityConnection.current.unwrapOrNull()
@@ -166,7 +168,7 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                         </div>
                     )
                     lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection =>
-                        communityButton.style.display = connection.nonEmpty() ? "contents" : "none"))
+                        shareButton.style.display = connection.nonEmpty() ? "contents" : "none"))
                     const store = async (uuid: UUID.Bytes, meta: ScriptMeta): Promise<boolean> => {
                         const source = model.getValue()
                         const {status, error} = await Promises.tryCatch(storage.save(uuid, meta, source))
@@ -298,6 +300,7 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                                     <span>Commons Scripts</span>
                                 </Button>
                                 {communityButton}
+                                {shareButton}
                                 {title}
                             </header>
                             {container}

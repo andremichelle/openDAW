@@ -30,10 +30,9 @@ export namespace PresetApplication {
         return bytes
     }
 
-    // a community preset comes with the connection's token, only while this studio is connected
+    // a community preset, with the connection's token while this studio is connected, else anonymously
     const loadCommunity = (uuid: UUID.String, signal?: AbortSignal): Promise<ArrayBuffer> =>
-        CommunityPresetAPI.get().load(UUID.parse(uuid),
-            CommunityConnection.current.unwrap("Connect this studio to the openDAW Community to load its presets."), signal)
+        CommunityPresetAPI.get().load(UUID.parse(uuid), CommunityConnection.current.unwrapOrNull(), signal)
 
     // a preset's plugins loaded, ready for PresetDecoder (the community's headless picture, DevicePreviewPage)
     export const prepareBytes = (bytes: ArrayBuffer): Promise<ArrayBuffer> => withPlugins(bytes)

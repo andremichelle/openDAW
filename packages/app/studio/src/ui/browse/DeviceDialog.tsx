@@ -68,12 +68,9 @@ const filter = {
     showScripts: new DefaultObservableValue(true),
     showWclaps: new DefaultObservableValue(true),
     showSoundfonts: new DefaultObservableValue(true),
-    // the community's presets: offered and on while the studio is connected, hidden and off otherwise (as the sample
-    // browser's Community location)
-    showCommunity: new DefaultObservableValue(CommunityConnection.current.nonEmpty())
+    // the community's presets and scripts: offered and on in every studio, connected or not (founder, 2026-12-17)
+    showCommunity: new DefaultObservableValue(true)
 }
-// whether the studio was connected when the community filter was last set: a new connection turns it on once
-let communityConnected = CommunityConnection.current.nonEmpty()
 
 const colorOf: Record<PresetCategoryKey, Color> = {
     "instrument": Colors.green, "audio-effect": Colors.blue, "midi-effect": Colors.orange
@@ -125,11 +122,11 @@ const isVisible = (entry: DeviceEntry): boolean => {
         case "stock-preset":
             return filter.showPresets.getValue() && filter.showStock.getValue()
         case "community-preset":
-            return filter.showPresets.getValue() && filter.showCommunity.getValue() && CommunityConnection.current.nonEmpty()
+            return filter.showPresets.getValue() && filter.showCommunity.getValue()
         case "script":
             return filter.showScripts.getValue() && filter.showStock.getValue()
         case "community-script":
-            return filter.showScripts.getValue() && filter.showCommunity.getValue() && CommunityConnection.current.nonEmpty()
+            return filter.showScripts.getValue() && filter.showCommunity.getValue()
         case "wclap":
             return filter.showWclaps.getValue() && (entry.local ? filter.showUser.getValue() : filter.showStock.getValue())
         case "soundfont":
@@ -467,9 +464,9 @@ export namespace DeviceDialog {
             event.preventDefault()
             event.stopPropagation()
         }
-        // shown only while connected (display: contents keeps it one of the toggles' row)
+        // in every studio, connected or not (display: contents keeps it one of the toggles' row)
         const communityToggle: HTMLElement = (
-            <span style={{display: "none"}}>
+            <span style={{display: "contents"}}>
                 {toggle(filter.showCommunity, "Show what members shared on the openDAW Community", IconSymbol.CommunityFolder)}
             </span>
         )
@@ -538,14 +535,7 @@ export namespace DeviceDialog {
             filter.showWclaps.subscribe(render),
             filter.showSoundfonts.subscribe(render),
             filter.showCommunity.subscribe(render),
-            CommunityConnection.current.catchupAndSubscribe(connection => {
-                const connected = connection.nonEmpty()
-                if (connected !== communityConnected) {
-                    communityConnected = connected
-                    filter.showCommunity.setValue(connected)
-                }
-                if (!connected && filter.showCommunity.getValue()) {filter.showCommunity.setValue(false)}
-                communityToggle.style.display = connected ? "contents" : "none"
+            CommunityConnection.current.subscribe(() => {
                 render()
                 renderCard()
             }),
@@ -554,15 +544,11 @@ export namespace DeviceDialog {
             service.presets.userIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.cloudIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
             service.presets.communityIndex.subscribe(() => sources.setValue({...sources.getValue(), presets: service.presets.presets()})),
-            // the openDAW Community's device scripts while connected (asked again at most once a minute)
+            // the openDAW Community's device scripts, connected or not (asked again at most once a minute)
             CommunityConnection.current.catchupAndSubscribe(option => {
                 const connection = option.unwrapOrNull()
-                if (connection === null) {
-                    sources.setValue({...sources.getValue(), communityScripts: []})
-                    return
-                }
                 CommunityScriptAPI.get().list(connection).then(communityScripts => {
-                    if (CommunityConnection.current.unwrapOrNull()?.token === connection.token) {
+                    if (CommunityConnection.current.unwrapOrNull()?.token === connection?.token) {
                         sources.setValue({...sources.getValue(), communityScripts})
                     }
                 })

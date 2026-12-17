@@ -8,6 +8,13 @@ export namespace CommunityLink {
     export const ReleaseOrigin = "https://opendaw.community"
     export const FormerOrigins: ReadonlyArray<string> = ["https://community.opendaw.studio"]
     export const DevOrigin = "https://localhost:8090"
+    // where an unconnected studio reads what members shared (founder, 2026-12-17: shown in every studio, connected or not)
+    export const SiteOrigin: string = import.meta.env.DEV ? DevOrigin : ReleaseOrigin
+    // a connected studio asks its own address with its token, any other the site's, anonymously
+    export const apiBaseOf = (connection: Nullable<Connection>): string => connection?.apiBase ?? SiteOrigin
+    export const requestOf = (connection: Nullable<Connection>): RequestInit => isNull(connection)
+        ? {credentials: "omit"}
+        : {headers: {Authorization: `Bearer ${connection.token}`}, credentials: "omit"}
 
     export const allowedOrigins = (dev: boolean): ReadonlyArray<string> =>
         dev ? [ReleaseOrigin, ...FormerOrigins, DevOrigin] : [ReleaseOrigin, ...FormerOrigins]

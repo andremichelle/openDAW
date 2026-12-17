@@ -6,6 +6,7 @@ import {
     Lifecycle,
     Procedure,
     RuntimeSignal,
+    Nullable,
     StringComparator,
     Terminator,
     TimeSpan,
@@ -35,7 +36,7 @@ type Construct = {
     lifecycle: Lifecycle
     select: Procedure<[UUID.Bytes, ProjectMeta]>
     // a template from the openDAW Community (shown while this studio is connected)
-    selectCommunity: Procedure<[CommunityTemplateIndex.Entry, CommunityLink.Connection]>
+    selectCommunity: Procedure<[CommunityTemplateIndex.Entry, Nullable<CommunityLink.Connection>]>
 }
 
 // The templates members shared on the openDAW Community, below this browser's own (the community's
@@ -49,7 +50,7 @@ const location = new DefaultObservableValue<AssetLocation>(AssetLocation.Local)
 
 const CommunityTemplates = ({lifecycle, filter, now, select}: {
     lifecycle: Lifecycle, filter: DefaultObservableValue<string>, now: number,
-    select: Procedure<[CommunityTemplateIndex.Entry, CommunityLink.Connection]>
+    select: Procedure<[CommunityTemplateIndex.Entry, Nullable<CommunityLink.Connection>]>
 }) => {
     const holder: HTMLElement = <div className="community"/>
     const byAuthor = (templates: ReadonlyArray<CommunityTemplateIndex.Entry>) => {
@@ -57,9 +58,10 @@ const CommunityTemplates = ({lifecycle, filter, now, select}: {
         templates.forEach(entry => groups.set(entry.author.handle, [...(groups.get(entry.author.handle) ?? []), entry]))
         return [...groups].toSorted(([a], [b]) => StringComparator(a.toLowerCase(), b.toLowerCase()))
     }
+    // every studio, connected or not (founder, 2026-12-17)
     lifecycle.own(CommunityConnection.current.catchupAndSubscribe(option => {
-        replaceChildren(holder)
-        option.ifSome(connection => replaceChildren(holder, (
+        const connection = option.unwrapOrNull()
+        replaceChildren(holder, (
             <Await factory={() => CommunityTemplateAPI.get().list(connection)}
                    loading={() => (<div className="loader"><ThreeDots/></div>)}
                    failure={({retry}) => (<div className="error" onclick={retry}>The community could not be reached</div>)}
@@ -89,7 +91,7 @@ const CommunityTemplates = ({lifecycle, filter, now, select}: {
                            }))}
                        </Frag>
                    )}/>
-        )))
+        ))
     }))
     return holder
 }
@@ -151,7 +153,7 @@ export const TemplateBrowser = ({service, lifecycle, select, selectCommunity}: C
                        </Frag>
                    )}/>
     )
-    // the community's, a folder per member (only while connected)
+    // the community's, a folder per member
     const communityList = (): HTMLElement => (
         <div className="content">
             <div className="list" onConnect={list => lifecycle.own(installScrollbars(list))}>
@@ -159,25 +161,22 @@ export const TemplateBrowser = ({service, lifecycle, select, selectCommunity}: C
             </div>
         </div>
     )
-    // Local and Community, as the sample browser's locations (founder, 2026-12-11), Community only while connected
+    // Local and Community, as the sample browser's locations (founder, 2026-12-11)
     const listing: HTMLElement = <div className="listing"/>
     const locationsLifeSpan = lifecycle.own(new Terminator())
     const locations: HTMLElement = <div className="locations"/>
     const render = () => replaceChildren(listing,
         location.getValue() === AssetLocation.Community ? communityList() : localList())
-    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection => {
-        if (connection.isEmpty() && location.getValue() === AssetLocation.Community) {location.setValue(AssetLocation.Local)}
-        locationsLifeSpan.terminate()
-        replaceChildren(locations, (
-            <RadioGroup lifecycle={locationsLifeSpan} model={location} elements={[
-                {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Templates on this computer"},
-                ...(connection.nonEmpty() ? [{
-                    value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>,
-                    tooltip: "Templates shared on the openDAW community"
-                }] : [])
-            ]} appearance={{framed: true, landscape: true}}/>
-        ))
-    }))
+    // Community in every studio, connected or not (founder, 2026-12-17)
+    replaceChildren(locations, (
+        <RadioGroup lifecycle={locationsLifeSpan} model={location} elements={[
+            {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "Templates on this computer"},
+            {
+                value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>,
+                tooltip: "Templates shared on the openDAW community"
+            }
+        ]} appearance={{framed: true, landscape: true}}/>
+    ))
     lifecycle.own(location.subscribe(render))
     render()
     return (

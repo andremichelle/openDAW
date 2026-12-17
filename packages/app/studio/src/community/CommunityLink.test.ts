@@ -39,4 +39,13 @@ describe("CommunityLink", () => {
         expect(CommunityLink.parse("not json", true).isEmpty()).toBe(true)
         expect(CommunityLink.parse(null, true).isEmpty()).toBe(true)
     })
+    // every studio reads what members shared (founder, 2026-12-17): a connected one at its address with its token,
+    // any other at the site's, anonymously
+    it("asks a connected studio's address with its token, else the site's without one", () => {
+        const connection = {token: "abc", apiBase: "https://community.opendaw.studio", handle: "ana"}
+        expect(CommunityLink.apiBaseOf(connection)).toBe("https://community.opendaw.studio")
+        expect(CommunityLink.requestOf(connection)).toEqual({headers: {Authorization: "Bearer abc"}, credentials: "omit"})
+        expect(CommunityLink.apiBaseOf(null)).toBe(CommunityLink.SiteOrigin)
+        expect(CommunityLink.requestOf(null)).toEqual({credentials: "omit"})
+    })
 })

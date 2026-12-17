@@ -102,20 +102,16 @@ export class PresetService {
         CommunityConnection.current.catchupAndSubscribe(() => this.refreshCommunity())
     }
 
-    // asks the community again (connected, the list is a minute old at most), or empties the list (disconnected)
+    // asks the community again (the list is a minute old at most): connected with the token, else anonymously (founder,
+    // 2026-12-17: every studio shows what members shared)
     refreshCommunity(): void {
         const connection = CommunityConnection.current.unwrapOrNull()
-        if (connection === null) {
-            CommunityPresetAPI.get().forget()
-            this.#communityIndex.setValue([])
-            return
-        }
         CommunityPresetAPI.get().list(connection).then(presets => {
-            if (CommunityConnection.current.unwrapOrNull()?.token === connection.token) {this.#communityIndex.setValue(presets)}
+            if (CommunityConnection.current.unwrapOrNull()?.token === connection?.token) {this.#communityIndex.setValue(presets)}
         })
     }
 
-    // Live observable of the community's presets (empty while the studio is not connected).
+    // Live observable of the community's presets.
     get communityIndex(): ObservableValue<ReadonlyArray<PresetMeta>> {return this.#communityIndex}
 
     get project(): Project {return this.service.project}

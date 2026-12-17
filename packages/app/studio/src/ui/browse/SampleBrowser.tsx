@@ -5,7 +5,6 @@ import {Html} from "@opendaw/lib-dom"
 import {SampleStorage} from "@opendaw/studio-core"
 import {OpenSampleAPI} from "@/opendaw-api"
 import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
-import {CommunityConnection} from "@/community/CommunityConnection"
 import {StudioService} from "@/service/StudioService.ts"
 import {SampleView} from "@/ui/browse/SampleView"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
@@ -71,7 +70,7 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         }),
         fetchLocal: async () => {
             const [openDAW, community, local] = await Promise.all([OpenSampleAPI.get().all(),
-                CommunityConnection.current.nonEmpty() ? CommunitySampleAPI.get().all() : Arrays.empty<Sample>(),
+                CommunitySampleAPI.get().all(),
                 SampleStorage.get().list()])
             // a downloaded community sample lists under Community, an own import uploaded there stays here to be deleted
             return Arrays.subtract(local, openDAW, ({uuid: a}, {uuid: b}) => a === b).filter(sample =>

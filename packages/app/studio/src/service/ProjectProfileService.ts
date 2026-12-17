@@ -7,6 +7,7 @@ import {
     DefaultObservableValue,
     Errors,
     MutableObservableOption,
+    Nullable,
     Observer,
     Option,
     RuntimeNotifier,
@@ -166,7 +167,7 @@ export class ProjectProfileService {
     // A template from the openDAW Community (its plans/23-project-templates.md): a bundle with its own sounds (founder,
     // 2026-12-11), which go into this studio's libraries; opened as a local template is, new identities for its boxes
     // and a new project id, saved as a new project
-    async openCommunityTemplate(entry: CommunityTemplateIndex.Entry, connection: CommunityLink.Connection) {
+    async openCommunityTemplate(entry: CommunityTemplateIndex.Entry, connection: Nullable<CommunityLink.Connection>) {
         if (!await this.approveLosingChanges()) {return}
         const api = CommunityTemplateAPI.get()
         const {status, value: project, error} = await Promises.tryCatch(

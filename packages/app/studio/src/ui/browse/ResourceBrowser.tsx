@@ -42,7 +42,6 @@ import {FolderImport} from "@/ui/browse/FolderImport"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData, DragFile} from "@/ui/AnyDragData"
 import {Surface} from "@/ui/surface/Surface"
-import {CommunityConnection} from "@/community/CommunityConnection"
 
 const TrashRejectsFiles = "Files cannot be dropped into the Trash"
 
@@ -390,11 +389,8 @@ export const ResourceBrowser = <T, >({
             {config.footer?.({lifecycle, service})}
         </div>
     )
-    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection => {
-        const showCommunity = isDefined(config.fetchCommunity) && connection.nonEmpty()
-        if (!showCommunity && location.getValue() === AssetLocation.Community) {location.setValue(AssetLocation.OpenDAW)}
-        renderLocations(showCommunity)
-    }))
+    // Community in every studio, connected or not (founder, 2026-12-17)
+    renderLocations(isDefined(config.fetchCommunity))
     reload()
     lifecycle.ownAll(
         location.subscribe(() => reload()),

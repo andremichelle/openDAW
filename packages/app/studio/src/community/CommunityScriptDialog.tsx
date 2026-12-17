@@ -1,4 +1,4 @@
-import {DefaultObservableValue, Errors, Notifier, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Notifier, Nullable, Terminator} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {Dialog} from "@/ui/components/Dialog"
@@ -7,10 +7,11 @@ import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityScriptBrowser, CommunityScriptPick} from "@/community/CommunityScriptBrowser"
 import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 
-// Community Scripts: the scripts of the editor's kind published on the openDAW Community (connected studios only)
+// Community Scripts: the scripts of the editor's kind published on the openDAW Community (every studio, connected or
+// not: founder, 2026-12-17)
 export namespace CommunityScriptDialog {
     export const show = async ({connection, kind}: {
-        connection: CommunityLink.Connection
+        connection: Nullable<CommunityLink.Connection>
         kind: CommunityScriptIndex.Kind
     }): Promise<CommunityScriptPick> => {
         const {resolve, reject, promise} = Promise.withResolvers<CommunityScriptPick>()

@@ -178,23 +178,25 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
                                         <span>Commons Scripts</span>
                                     </Button>
                                 )}
+                                {isDefined(communityTarget) && (
+                                    // in every studio, connected or not (founder, 2026-12-17)
+                                    <Button lifecycle={lifecycle}
+                                            onClick={() => {
+                                                if (!isDefined(handler)) {return}
+                                                CommunityScriptDialog.show({connection: CommunityConnection.current.unwrapOrNull(), kind: communityTarget})
+                                                    .then(({source}) => handler.loadExample(source), (reason: unknown) => {
+                                                        if (!Errors.isAbort(reason)) {throw reason}
+                                                    })
+                                                    .catch((reason: unknown) => setStatus(String(reason), "error"))
+                                            }}
+                                            appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
+                                        <span>Community Scripts</span>
+                                    </Button>
+                                )}
                                 {isDefined(communityTarget) && (() => {
-                                    // only while this studio is connected to the openDAW Community
+                                    // sharing only while this studio is connected to the openDAW Community
                                     const holder: HTMLElement = (
                                         <div style={{display: "contents"}}>
-                                            <Button lifecycle={lifecycle}
-                                                    onClick={() => {
-                                                        const connection = CommunityConnection.current.unwrapOrNull()
-                                                        if (!isDefined(handler) || connection === null) {return}
-                                                        CommunityScriptDialog.show({connection, kind: communityTarget})
-                                                            .then(({source}) => handler.loadExample(source), (reason: unknown) => {
-                                                                if (!Errors.isAbort(reason)) {throw reason}
-                                                            })
-                                                            .catch((reason: unknown) => setStatus(String(reason), "error"))
-                                                    }}
-                                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
-                                                <span>Community Scripts</span>
-                                            </Button>
                                             <Button lifecycle={lifecycle}
                                                     onClick={() => {
                                                         const connection = CommunityConnection.current.unwrapOrNull()

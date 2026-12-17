@@ -5,6 +5,7 @@ import {
     Lifecycle,
     MutableObservableOption,
     MutableObservableValue,
+    Nullable,
     Observable,
     Procedure,
     RuntimeNotifier
@@ -25,7 +26,7 @@ export type CommunityScriptPick = { readonly name: string, readonly source: stri
 
 type Construct = {
     lifecycle: Lifecycle
-    connection: CommunityLink.Connection
+    connection: Nullable<CommunityLink.Connection>
     kind: CommunityScriptIndex.Kind
     open: Procedure<CommunityScriptPick>
     nothingSelected: MutableObservableValue<boolean>
