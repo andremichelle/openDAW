@@ -19,7 +19,7 @@ Called when a note starts, at the exact sample position within the audio block.
 - cent: number — fine pitch offset in cents
 - id: number — unique identifier for this note instance
 
-Convert pitch to frequency: 440 * Math.pow(2, (pitch - 69 + cent / 100) / 12)
+Convert pitch to frequency: baseFrequency * Math.pow(2, (pitch - 69 + cent / 100) / 12)
 
 IMPORTANT: Always use `id` to identify notes, not `pitch`. Multiple notes on the same
 pitch can be active simultaneously (e.g. overlapping regions, multiple MIDI sources).
@@ -142,6 +142,8 @@ Reading a name that no @sidechain line declares stops the device with an error n
 ## Globals
 - sampleRate — number, the project audio sample rate in Hz (e.g. 48000).
   Always use this instead of hardcoding a sample rate.
+- baseFrequency — number, the project's tuning reference (A4) in Hz, 440 by default.
+  Always use this instead of hardcoding 440.
 
 ## Constraints
 - NEVER allocate memory inside process(). No `new`, no array literals, no object
@@ -169,7 +171,7 @@ class Processor {
     noteOn(pitch, velocity, cent, id) {
         this.voices.push({
             id, velocity,
-            freq: 440 * Math.pow(2, (pitch - 69 + cent / 100) / 12),
+            freq: baseFrequency * Math.pow(2, (pitch - 69 + cent / 100) / 12),
             phase: 0, gain: 0, gate: true, releaseTime: this.release
         })
     }

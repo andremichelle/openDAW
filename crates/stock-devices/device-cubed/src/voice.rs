@@ -45,6 +45,7 @@ pub struct Voice303 {
     pub params: Params,
     phase: f64,
     current_semitone: f64,
+    base_frequency: f64,
     target_semitone: f64,
     sliding: bool,
     gate_on: bool,
@@ -92,6 +93,7 @@ impl Voice303 {
             phase: 0.0,
             current_semitone: 36.0,
             target_semitone: 36.0,
+            base_frequency: 440.0,
             sliding: false,
             gate_on: false,
             accented: false,
@@ -129,6 +131,7 @@ impl Voice303 {
 
     pub fn note_on(&mut self, midi_note: f64, accent: bool, slide: bool) {
         self.target_semitone = midi_note;
+        self.base_frequency = abi::base_frequency() as f64;
         // slide holds the gate unbroken across the tie, so neither envelope retriggers; only the
         // pitch CV glides
         let retrigger = !(slide && self.gate_on);
@@ -328,7 +331,7 @@ impl Voice303 {
             let (frequency, mip_target) = match cached_pitch {
                 Some(cached) => cached,
                 None => {
-                    let frequency = 440.0 * libm::pow(2.0, (self.current_semitone - 69.0 + tuning_semis) / 12.0);
+                    let frequency = self.base_frequency * libm::pow(2.0, (self.current_semitone - 69.0 + tuning_semis) / 12.0);
                     let max_harmonic = (0.45 * self.sample_rate / frequency).max(1.0);
                     let mip_target = libm::log2(table_set.counts[0] as f64 / max_harmonic)
                         .min((table_set.level_count - 1) as f64).max(0.0);

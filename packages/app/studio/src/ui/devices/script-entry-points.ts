@@ -243,7 +243,7 @@ const apparatMethods: ReadonlyArray<Method> = [
         generator: false,
         signature: "noteOn(pitch, velocity, cent, id)",
         parameters: [
-            parameter("pitch", "pitch: int", "MIDI note number 0..127. Frequency: `440 * Math.pow(2, (pitch - 69 + cent / 100) / 12)`."),
+            parameter("pitch", "pitch: int", "MIDI note number 0..127. Frequency: `baseFrequency * Math.pow(2, (pitch - 69 + cent / 100) / 12)`."),
             parameter("velocity", "velocity: number", "Note velocity 0..1."),
             parameter("cent", "cent: number", "Fine pitch offset in cents."),
             NOTE_ID
