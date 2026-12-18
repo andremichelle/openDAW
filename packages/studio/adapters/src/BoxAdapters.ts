@@ -87,6 +87,7 @@ import {
     ValueEventCollectionBox,
     ValueRegionBox,
     WarpMarkerBox,
+    AudioNoteBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter} from "./audio-unit/AudioUnitBoxAdapter"
@@ -162,6 +163,7 @@ import {AudioPitchStretchBoxAdapter} from "./audio/AudioPitchStretchBoxAdapter"
 import {AudioSignalsmithBoxAdapter} from "./audio/AudioSignalsmithBoxAdapter"
 import {TransientMarkerBoxAdapter} from "./audio/TransientMarkerBoxAdapter"
 import {WarpMarkerBoxAdapter} from "./audio/WarpMarkerBoxAdapter"
+import {AudioNoteBoxAdapter} from "./audio/AudioNoteBoxAdapter"
 import {AudioTimeStretchBoxAdapter} from "./audio/AudioTimeStretchBoxAdapter"
 import {SignatureEventBoxAdapter} from "./timeline/SignatureEventBoxAdapter"
 
@@ -225,6 +227,7 @@ export class BoxAdapters implements Terminable {
             visitAudioPitchStretchBox: (box: AudioPitchStretchBox) => new AudioPitchStretchBoxAdapter(this.#context, box),
             visitAudioSignalsmithBox: (box: AudioSignalsmithBox) => new AudioSignalsmithBoxAdapter(this.#context, box),
             visitTransientMarkerBox: (box: TransientMarkerBox) => new TransientMarkerBoxAdapter(box),
+            visitAudioNoteBox: (box: AudioNoteBox) => new AudioNoteBoxAdapter(this.#context, box),
             visitWarpMarkerBox: (box: WarpMarkerBox) => new WarpMarkerBoxAdapter(this.#context, box),
             visitApparatDeviceBox: (box: ApparatDeviceBox) => new ApparatDeviceBoxAdapter(this.#context, box),
             visitAudioRegionBox: (box: AudioRegionBox) => new AudioRegionBoxAdapter(this.#context, box),
