@@ -1,5 +1,5 @@
 import {ppqn} from "@opendaw/lib-dsp"
-import {EmptyProcedure, mod, Option, panic, Procedure} from "@opendaw/lib-std"
+import {assert, EmptyProcedure, mod, Option, panic, Procedure} from "@opendaw/lib-std"
 import {AnyRegionBoxAdapter, UnionAdapterTypes} from "../UnionAdapterTypes"
 
 export namespace RegionEditing {
@@ -54,5 +54,36 @@ export namespace RegionEditing {
         } else {
             return panic("Not yet implemented")
         }
+    }
+
+    export const canChangeSpeed = (region: AnyRegionBoxAdapter): boolean =>
+        region.type === "note-region" || (region.type === "audio-region" && region.optWarpMarkers.nonEmpty())
+
+    export const changeSpeed = (region: AnyRegionBoxAdapter, factor: number): boolean => {
+        assert(Number.isFinite(factor) && factor > 0, `speed factor must be positive (${factor})`)
+        if (!canChangeSpeed(region)) {return false}
+        const scale = (value: ppqn): ppqn => Math.round(value / factor)
+        const length = (value: ppqn): ppqn => Math.max(1, scale(value))
+        if (region.type === "note-region") {
+            region.consolidate()
+            region.optCollection.ifSome(collection => collection.events.asArray().slice().forEach(({box}) => {
+                box.position.setValue(scale(box.position.getValue()))
+                box.duration.setValue(length(box.duration.getValue()))
+            }))
+            region.loopDuration = length(region.loopDuration)
+            region.loopOffset = scale(region.loopOffset)
+            region.duration = length(region.duration)
+        } else if (region.type === "audio-region") {
+            region.optWarpMarkers.ifSome(markers => markers.asArray().slice()
+                .forEach(({box}) => box.position.setValue(scale(box.position.getValue()))))
+            const {fading} = region
+            // Fades first: the duration setter shrinks fades that no longer fit.
+            fading.inField.setValue(fading.in / factor)
+            fading.outField.setValue(fading.out / factor)
+            region.loopDuration = region.loopDuration / factor
+            region.loopOffset = region.loopOffset / factor
+            region.duration = region.duration / factor
+        }
+        return true
     }
 }
