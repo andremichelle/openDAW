@@ -105,36 +105,26 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
             {openButton(track)}
         </div>
     )
+    const playlistTile = (playlist: CommunityDashboardAPI.Playlist) => (
+        <div className="tile">
+            <div className="art">{cover(playlist.url, playlist.coverUrl)}</div>
+            <div className="name link" title="The playlist on the openDAW Community"
+                 onclick={() => openPage(playlist.url)}>{playlist.title}</div>
+            <div className="artist">{person(playlist.curator, playlist.curatorColor)}
+                <span className="count">{playlist.trackCount} tracks</span></div>
+        </div>
+    )
     const draw = (view: CommunityDashboardAPI.View): Array<HTMLElement> => {
         const parts: Array<HTMLElement> = []
         const {track, playlist} = view.picks
         if (track !== null || playlist !== null) {
             parts.push(
-                <section className="picks">
-                    {track !== null && (
-                        <div className="feature">
-                            <div className="art">{cover(track.id, track.coverUrl)}{playButton(track)}</div>
-                            <div className="about">
-                                <SectionLabel title="Staff pick"/>
-                                <div className="title link" title="Its page on the openDAW Community"
-                                     onclick={() => openPage(track.url)}>{track.title}</div>
-                                <div className="artist">{person(track.artist, track.artistColor)}</div>
-                                {openButton(track)}
-                            </div>
-                        </div>
-                    )}
-                    {playlist !== null && (
-                        <div className="feature">
-                            <div className="art">{cover(playlist.url, playlist.coverUrl)}</div>
-                            <div className="about">
-                                <SectionLabel title="Staff pick · playlist"/>
-                                <div className="title link" title="The playlist on the openDAW Community"
-                                     onclick={() => openPage(playlist.url)}>{playlist.title}</div>
-                                <div className="artist">{person(playlist.curator, playlist.curatorColor)}
-                                    <span className="count">{playlist.trackCount} tracks</span></div>
-                            </div>
-                        </div>
-                    )}
+                <section className="tracks">
+                    <SectionLabel title="Staff Picks"/>
+                    <div className="tiles">
+                        {track !== null && tile(track)}
+                        {playlist !== null && playlistTile(playlist)}
+                    </div>
                 </section>
             )
         }
@@ -147,7 +137,7 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
             </section>
         ))
         if (view.tracks.length > 0) {
-            parts.push(<section><SectionLabel title="New tracks"/><div className="tiles">{view.tracks.map(tile)}</div></section>)
+            parts.push(<section className="tracks"><SectionLabel title="New tracks"/><div className="tiles">{view.tracks.map(tile)}</div></section>)
         }
         return parts
     }
@@ -172,9 +162,11 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
     return (
         <div className={className}>
             <header>
-                <h3>Community</h3>
+                <h3>Community<span className="new">NEW</span></h3>
                 <span className="source link" onclick={() => openPage(CommunityDashboardAPI.Home)}>openDAW.community</span>
             </header>
+            <p className="intro">Music made in openDAW, shared with the project behind it. Listen, open it in the
+                studio and see how it was made.</p>
             {content}
         </div>
     )

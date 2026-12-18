@@ -30,6 +30,8 @@ export namespace CommunityDashboardAPI {
         tracks: ReadonlyArray<Track>
     }
 
+    export type PlaylistTracks = { title: string, url: string, tracks: ReadonlyArray<Track> }
+
     const Root = import.meta.env.DEV ? CommunityLink.DevOrigin : CommunityLink.ReleaseOrigin
     const Url = `${Root}/api/studio/dashboard`
     export const Home = CommunityLink.ReleaseOrigin
@@ -94,6 +96,17 @@ export namespace CommunityDashboardAPI {
         if (text.status === "failure" || isNull(text.value)) {return Option.None}
         const json = tryCatch(() => JSON.parse(text.value as string))
         return json.status === "failure" ? Option.None : parse(json.value)
+    }
+
+    export const fetchPlaylist = async (id: string): Promise<PlaylistTracks> => {
+        const response = await network.limitFetch(`${Root}/api/studio/playlists/${encodeURIComponent(id)}`,
+            {signal: AbortSignal.timeout(Timeout.millis())})
+        if (!response.ok) {return Promise.reject(new Error(`The playlist could not be loaded (${response.status}).`))}
+        const body = record(await response.json())
+        if (isNull(body) || !isString(body.title) || !isUrl(body.url)) {
+            return Promise.reject(new Error("The playlist answer is not readable."))
+        }
+        return {title: body.title, url: body.url, tracks: tracksOf(body.tracks)}
     }
 
     export const fetchFresh = async (): Promise<Option<View>> => {
