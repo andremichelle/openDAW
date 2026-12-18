@@ -1,4 +1,4 @@
-import {DefaultObservableValue, isNotNull, Nullable, Terminable, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, Option, Terminable, Terminator} from "@opendaw/lib-std"
 import type {PartialStemResult} from "@opendaw/lib-inference"
 
 export const STREAM_LEAD_HOPS = 2
@@ -19,7 +19,7 @@ interface PlaybackState {
     startOffsetSample: number
     autoStarted: boolean
     resumeOnPublish: boolean
-    rafHandle: Nullable<number>
+    rafHandle: Option<number>
 }
 
 interface Region {
@@ -70,7 +70,7 @@ export namespace StemPreviewPlayer {
         const regions: Array<Region> = []
         const state: PlaybackState = {
             scheduledRegionCount: 0, activeSources: [], startedAt: 0, startOffsetSample: 0,
-            autoStarted: false, resumeOnPublish: false, rafHandle: null
+            autoStarted: false, resumeOnPublish: false, rafHandle: Option.None
         }
         const currentSample = (): number =>
             playing.getValue() ? state.startOffsetSample + (audioContext.currentTime - state.startedAt) * sampleRate : state.startOffsetSample
@@ -86,13 +86,10 @@ export namespace StemPreviewPlayer {
                 const regionPositionSeconds = region.startSample / sampleRate
                 const regionDurationSeconds = region.length / sampleRate
                 const startOffsetSeconds = state.startOffsetSample / sampleRate
-                let when = state.startedAt + (regionPositionSeconds - startOffsetSeconds)
-                let offset = 0
-                if (when < audioContext.currentTime) {
-                    offset = audioContext.currentTime - when
-                    if (offset >= regionDurationSeconds) {continue}
-                    when = audioContext.currentTime
-                }
+                const scheduledAt = state.startedAt + (regionPositionSeconds - startOffsetSeconds)
+                const offset = Math.max(0, audioContext.currentTime - scheduledAt)
+                if (offset >= regionDurationSeconds) {continue}
+                const when = Math.max(scheduledAt, audioContext.currentTime)
                 for (const name of STEM_NAMES) {
                     const source = audioContext.createBufferSource()
                     source.buffer = region.buffers[name]
@@ -103,7 +100,8 @@ export namespace StemPreviewPlayer {
             }
         }
         const stopUnderrunWatch = (): void => {
-            if (isNotNull(state.rafHandle)) {cancelAnimationFrame(state.rafHandle); state.rafHandle = null}
+            state.rafHandle.ifSome(handle => cancelAnimationFrame(handle))
+            state.rafHandle = Option.None
         }
         const startUnderrunWatch = (): void => {
             const tick = (): void => {
@@ -113,9 +111,9 @@ export namespace StemPreviewPlayer {
                     playing.setValue(false)
                     state.resumeOnPublish = true
                 }
-                if (playing.getValue()) {state.rafHandle = requestAnimationFrame(tick)}
+                if (playing.getValue()) {state.rafHandle = Option.wrap(requestAnimationFrame(tick))}
             }
-            state.rafHandle = requestAnimationFrame(tick)
+            state.rafHandle = Option.wrap(requestAnimationFrame(tick))
         }
         const play = (): void => {
             if (playing.getValue()) {return}

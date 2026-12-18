@@ -26,11 +26,11 @@ export const htdemucsPostForward = (
             const cacImagIdx = stem * (CAC * FR * T) + (chan * 2 + 1) * (FR * T)
             realBuf.fill(0)
             imagBuf.fill(0)
-            for (let f = 0; f < FR; f++) {
-                for (let t = 0; t < T; t++) {
-                    const srcR = cacRealIdx + f * T + t
-                    const srcI = cacImagIdx + f * T + t
-                    const dst = f * T_PLUS_4 + (t + 2)
+            for (let freqIndex = 0; freqIndex < FR; freqIndex++) {
+                for (let frameIndex = 0; frameIndex < T; frameIndex++) {
+                    const srcR = cacRealIdx + freqIndex * T + frameIndex
+                    const srcI = cacImagIdx + freqIndex * T + frameIndex
+                    const dst = freqIndex * T_PLUS_4 + (frameIndex + 2)
                     realBuf[dst] = xOut[srcR] * std + mean
                     imagBuf[dst] = xOut[srcI] * std + mean
                 }
@@ -38,16 +38,16 @@ export const htdemucsPostForward = (
             const wave = stft.computeIstftChannel(realBuf, imagBuf, T_PLUS_4)
             const trimStart = (STFT_HOP / 2) * 3
             const dstBase = stem * (STEREO * SEGMENT_LENGTH) + chan * SEGMENT_LENGTH
-            for (let i = 0; i < SEGMENT_LENGTH; i++) {
-                sources[dstBase + i] = wave[trimStart + i]
+            for (let sampleIndex = 0; sampleIndex < SEGMENT_LENGTH; sampleIndex++) {
+                sources[dstBase + sampleIndex] = wave[trimStart + sampleIndex]
             }
         }
     }
     for (let stem = 0; stem < NUM_STEMS; stem++) {
         for (let chan = 0; chan < STEREO; chan++) {
             const base = stem * (STEREO * SEGMENT_LENGTH) + chan * SEGMENT_LENGTH
-            for (let i = 0; i < SEGMENT_LENGTH; i++) {
-                sources[base + i] += xtOut[base + i] * stdt + meant
+            for (let sampleIndex = 0; sampleIndex < SEGMENT_LENGTH; sampleIndex++) {
+                sources[base + sampleIndex] += xtOut[base + sampleIndex] * stdt + meant
             }
         }
     }

@@ -46,23 +46,23 @@ export class StftContext {
         for (let frameIdx = 0; frameIdx < STFT_TIME_FRAMES; frameIdx++) {
             const sourceFrame = frameIdx + 2
             if (sourceFrame >= numFrames) {
-                for (let f = 0; f < STFT_FREQ_BINS; f++) {
-                    dst[realChannelOffset + f * STFT_TIME_FRAMES + frameIdx] = 0
-                    dst[imagChannelOffset + f * STFT_TIME_FRAMES + frameIdx] = 0
+                for (let freqIndex = 0; freqIndex < STFT_FREQ_BINS; freqIndex++) {
+                    dst[realChannelOffset + freqIndex * STFT_TIME_FRAMES + frameIdx] = 0
+                    dst[imagChannelOffset + freqIndex * STFT_TIME_FRAMES + frameIdx] = 0
                 }
                 continue
             }
             const sampleStart = sourceFrame * STFT_HOP
             const real = this.scratchReal
             const imag = this.scratchImag
-            for (let i = 0; i < STFT_N_FFT; i++) {
-                real[i] = pre2[sampleStart + i] * this.hannWindow[i]
-                imag[i] = 0
+            for (let sampleIndex = 0; sampleIndex < STFT_N_FFT; sampleIndex++) {
+                real[sampleIndex] = pre2[sampleStart + sampleIndex] * this.hannWindow[sampleIndex]
+                imag[sampleIndex] = 0
             }
             fftInPlace(real, imag, STFT_N_FFT, this.twiddles, this.bitRev)
-            for (let f = 0; f < STFT_FREQ_BINS; f++) {
-                dst[realChannelOffset + f * STFT_TIME_FRAMES + frameIdx] = real[f] * STFT_NORM
-                dst[imagChannelOffset + f * STFT_TIME_FRAMES + frameIdx] = imag[f] * STFT_NORM
+            for (let freqIndex = 0; freqIndex < STFT_FREQ_BINS; freqIndex++) {
+                dst[realChannelOffset + freqIndex * STFT_TIME_FRAMES + frameIdx] = real[freqIndex] * STFT_NORM
+                dst[imagChannelOffset + freqIndex * STFT_TIME_FRAMES + frameIdx] = imag[freqIndex] * STFT_NORM
             }
         }
     }
@@ -80,24 +80,24 @@ export class StftContext {
         const real = this.scratchReal
         const imag = this.scratchImag
         for (let frameIdx = 0; frameIdx < numFrames; frameIdx++) {
-            for (let k = 0; k < nHalfPlusOne; k++) {
-                real[k] = realFrames[k * numFrames + frameIdx]
-                imag[k] = imagFrames[k * numFrames + frameIdx]
+            for (let binIndex = 0; binIndex < nHalfPlusOne; binIndex++) {
+                real[binIndex] = realFrames[binIndex * numFrames + frameIdx]
+                imag[binIndex] = imagFrames[binIndex * numFrames + frameIdx]
             }
-            for (let k = 1; k < nyquistIdx; k++) {
-                real[nFft - k] = real[k]
-                imag[nFft - k] = -imag[k]
+            for (let binIndex = 1; binIndex < nyquistIdx; binIndex++) {
+                real[nFft - binIndex] = real[binIndex]
+                imag[nFft - binIndex] = -imag[binIndex]
             }
             ifftInPlace(real, imag, nFft, this.twiddles, this.bitRev)
             const base = frameIdx * hop
-            for (let i = 0; i < nFft; i++) {
-                const w = this.hannWindow[i]
-                acc[base + i] += real[i] * w * scale
-                winSum[base + i] += w * w
+            for (let sampleIndex = 0; sampleIndex < nFft; sampleIndex++) {
+                const w = this.hannWindow[sampleIndex]
+                acc[base + sampleIndex] += real[sampleIndex] * w * scale
+                winSum[base + sampleIndex] += w * w
             }
         }
-        for (let i = 0; i < rawLen; i++) {
-            if (winSum[i] > 1e-8) {acc[i] /= winSum[i]}
+        for (let sampleIndex = 0; sampleIndex < rawLen; sampleIndex++) {
+            if (winSum[sampleIndex] > 1e-8) {acc[sampleIndex] /= winSum[sampleIndex]}
         }
         const trimmed = new Float32Array(rawLen - 2 * centerPad)
         trimmed.set(acc.subarray(centerPad, rawLen - centerPad))

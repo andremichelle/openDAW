@@ -10,7 +10,7 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {Files} from "@opendaw/lib-dom"
+import {AnimationFrame, Files} from "@opendaw/lib-dom"
 import {WavFile} from "@opendaw/lib-dsp"
 import {HTDEMUCS_FWD_HOP} from "@opendaw/lib-inference"
 import type {ExecutionProvider, Inference as InferenceNamespace, TaskKey} from "@opendaw/lib-inference"
@@ -35,7 +35,7 @@ const MODELS: ReadonlyArray<ModelOption> = [
     {
         key: "stem-separation",
         label: "htdemucs v4 (smank, MIT)",
-        description: "Hybrid Transformer Demucs v4 — drums / bass / other / vocals.\nONNX export: smank/htdemucs-onnx. License: MIT."
+        description: "Hybrid Transformer Demucs v4: drums, bass, other, vocals.\nONNX export: smank/htdemucs-onnx. License: MIT."
     },
     {
         key: "stem-separation-alt",
@@ -45,7 +45,7 @@ const MODELS: ReadonlyArray<ModelOption> = [
     {
         key: "stem-separation-webnn",
         label: "htdemucs v4 (fwd-only, WebNN-optimized)",
-        description: "Same Demucs v4 weights, split export — STFT/iSTFT run in JS so the ONNX graph is pure network.\nMeasured as a single WebNN partition (100% node coverage), the only one of these three that runs correctly on WebNN-NPU."
+        description: "Same Demucs v4 weights, split export, STFT/iSTFT run in JS so the ONNX graph is pure network.\nMeasured as a single WebNN partition (100% node coverage), the only one of these three that runs correctly on WebNN-NPU."
     }
 ]
 
@@ -58,10 +58,10 @@ interface Selection {
 }
 
 const isWebGPUAvailable = (): boolean =>
-    isDefined((navigator as Navigator & { gpu?: unknown }).gpu)
+    isDefined(Reflect.get(navigator, "gpu"))
 
 const isWebNNAvailable = (): boolean =>
-    isDefined((navigator as Navigator & { ml?: unknown }).ml)
+    isDefined(Reflect.get(navigator, "ml"))
 
 const providerLabel = (provider: ExecutionProvider): string => {
     switch (provider) {
@@ -122,11 +122,11 @@ const pickSelection = async (Inference: typeof InferenceNamespace,
             {MODELS.map(model =>
                 <option value={model.key} selected={model.key === defaultKey}>{model.label}</option>)}
         </select>
-    ) as HTMLSelectElement
-    const providerOptionNpu: HTMLOptionElement = <option value="webnn-npu">{providerLabel("webnn-npu")}</option> as HTMLOptionElement
-    const providerOptionGpu: HTMLOptionElement = <option value="webnn-gpu">{providerLabel("webnn-gpu")}</option> as HTMLOptionElement
-    const providerOptionWebgpu: HTMLOptionElement = <option value="webgpu">{providerLabel("webgpu")}</option> as HTMLOptionElement
-    const providerOptionWasm: HTMLOptionElement = <option value="wasm">{providerLabel("wasm")}</option> as HTMLOptionElement
+    )
+    const providerOptionNpu: HTMLOptionElement = <option value="webnn-npu">{providerLabel("webnn-npu")}</option>
+    const providerOptionGpu: HTMLOptionElement = <option value="webnn-gpu">{providerLabel("webnn-gpu")}</option>
+    const providerOptionWebgpu: HTMLOptionElement = <option value="webgpu">{providerLabel("webgpu")}</option>
+    const providerOptionWasm: HTMLOptionElement = <option value="wasm">{providerLabel("wasm")}</option>
     const providerOptions: Record<ExecutionProvider, HTMLOptionElement> = {
         "webnn-npu": providerOptionNpu, "webnn-gpu": providerOptionGpu, webgpu: providerOptionWebgpu, wasm: providerOptionWasm
     }
@@ -134,19 +134,19 @@ const pickSelection = async (Inference: typeof InferenceNamespace,
         <select style={{font: "inherit", padding: "4px 8px", width: "100%"}}>
             {providerOptionNpu}{providerOptionGpu}{providerOptionWebgpu}{providerOptionWasm}
         </select>
-    ) as HTMLSelectElement
+    )
     const applyProviderCompatibility = (model: ModelOption): void => {
         const compatible = Inference.executionProviders(model.key)
-        const previousValue = providerSelect.value as ExecutionProvider
+        const previousValue = toExecutionProvider(providerSelect.value)
         for (const provider of PROVIDER_PREFERENCE) {
             const option = providerOptions[provider]
             const supportedByModel = compatible.includes(provider)
             const availableInBrowser = browserAvailable(provider)
             option.disabled = !(supportedByModel && availableInBrowser)
             option.textContent = !availableInBrowser
-                ? `${providerLabel(provider)} — not available in this browser`
+                ? `${providerLabel(provider)}, not available in this browser`
                 : !supportedByModel
-                    ? `${providerLabel(provider)} — not supported by this model`
+                    ? `${providerLabel(provider)}, not supported by this model`
                     : providerLabel(provider)
         }
         const stillValid = !providerOptions[previousValue].disabled
@@ -159,7 +159,7 @@ const pickSelection = async (Inference: typeof InferenceNamespace,
         <p style={{margin: "8px 0 0", opacity: "0.7", fontSize: "12px", whiteSpace: "pre-line"}}>
             {isDefined(initial) ? renderDescription(initial) : ""}
         </p>
-    ) as HTMLParagraphElement
+    )
     modelSelect.addEventListener("change", () => {
         const found = MODELS.find(model => model.key === modelSelect.value)
         descriptionEl.textContent = isDefined(found) ? renderDescription(found) : ""
@@ -257,20 +257,14 @@ export namespace NeuralDemux {
                 }
             } else {
                 const loadController = new AbortController()
-                // ORT's InferenceSession.create() reports no incremental progress for parsing/
-                // optimizing the graph, so this is an estimated curve (asymptotic, never reaches 1)
-                // rather than real progress - just enough to show the load is moving, not stalled.
+                // ORT reports no progress while building the session, so this is an estimated curve
                 const ESTIMATED_LOAD_SECONDS = 8
                 const loadProgress = new DefaultObservableValue<number>(0)
                 const loadStart = performance.now()
-                let loadTicking = true
-                const tickLoadProgress = () => {
-                    if (!loadTicking) {return}
+                const loadTicker = AnimationFrame.add(() => {
                     const elapsedSeconds = (performance.now() - loadStart) / 1000
                     loadProgress.setValue(1 - Math.exp(-elapsedSeconds / ESTIMATED_LOAD_SECONDS))
-                    requestAnimationFrame(tickLoadProgress)
-                }
-                requestAnimationFrame(tickLoadProgress)
+                })
                 const loadDialog = RuntimeNotifier.progress({
                     headline: "Loading model",
                     message: `${sizeLabel}, from cache`,
@@ -285,7 +279,7 @@ export namespace NeuralDemux {
                     new Promise<never>((_, reject) => loadController.signal.addEventListener(
                         "abort", () => reject(Errors.AbortError), {once: true}))
                 ]))
-                loadTicking = false
+                loadTicker.terminate()
                 loadDialog.terminate()
                 if (sessionResult.status === "rejected") {
                     if (!Errors.isAbort(sessionResult.error)) {
@@ -297,7 +291,6 @@ export namespace NeuralDemux {
             }
             const sepProgress = new DefaultObservableValue<number>(0)
             const sepController = new AbortController()
-
             async function runWithPlainProgress(key: StemSeparationKey) {
                 const sepDialog = RuntimeNotifier.progress({
                     headline: "Separating stems",
@@ -316,10 +309,7 @@ export namespace NeuralDemux {
                 sepDialog.terminate()
                 return result
             }
-
-            // "stem-separation-webnn" is the only task that streams finalized segments as it goes
-            // (see HtdemucsFwdTask's onPartial) - the other two are full-pipeline exports with no
-            // intermediate results to preview.
+            // Only this task streams partial results to preview
             async function runWithPreview(key: "stem-separation-webnn") {
                 service.engine.stop(true)
                 const player = StemPreviewPlayer.create(service.audioContext, frames, 44100, HTDEMUCS_FWD_HOP)
@@ -341,7 +331,6 @@ export namespace NeuralDemux {
                 player.terminate()
                 return result
             }
-
             const inferenceResult = model.key === "stem-separation-webnn"
                 ? await runWithPreview(model.key)
                 : await runWithPlainProgress(model.key)

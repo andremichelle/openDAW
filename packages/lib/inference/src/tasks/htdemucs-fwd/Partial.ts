@@ -16,7 +16,7 @@ const toPlanarRange = (buffers: StemBuffers, channels: 1 | 2, fromSample: number
     const length = toSample - fromSample
     if (channels === 1) {
         const mono = new Float32Array(length)
-        for (let i = 0; i < length; i++) {mono[i] = (left[fromSample + i] + right[fromSample + i]) * 0.5}
+        for (let sampleIndex = 0; sampleIndex < length; sampleIndex++) {mono[sampleIndex] = (left[fromSample + sampleIndex] + right[fromSample + sampleIndex]) * 0.5}
         return mono
     }
     const planar = new Float32Array(2 * length)

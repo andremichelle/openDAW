@@ -16,16 +16,16 @@ export type PreForwardResult = NormStats & {
 const normalizeInPlace = (buffer: Float32Array): {mean: number, std: number} => {
     const n = buffer.length
     let sum = 0
-    for (let i = 0; i < n; i++) {sum += buffer[i]}
+    for (let index = 0; index < n; index++) {sum += buffer[index]}
     const mean = sum / n
     let sqSum = 0
-    for (let i = 0; i < n; i++) {
-        const diff = buffer[i] - mean
+    for (let index = 0; index < n; index++) {
+        const diff = buffer[index] - mean
         sqSum += diff * diff
     }
     const std = Math.sqrt(sqSum / (n - 1))
     const invDenom = 1 / (HT_EPS + std)
-    for (let i = 0; i < n; i++) {buffer[i] = (buffer[i] - mean) * invDenom}
+    for (let index = 0; index < n; index++) {buffer[index] = (buffer[index] - mean) * invDenom}
     return {mean, std}
 }
 

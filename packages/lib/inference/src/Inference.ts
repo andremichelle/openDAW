@@ -26,13 +26,7 @@ export interface RunOptions<K extends TaskKey = TaskKey> {
      * so the progress callback receives only the inference portion.
      */
     readonly downloadShare?: number
-    /**
-     * Receives a task's intermediate results as it produces them, for tasks
-     * that support streaming partial output (e.g. stem separation emitting
-     * finished segments before the whole track is done). Tasks that don't
-     * support this resolve `TaskPartial<K>` to `never`, so the option is
-     * effectively unusable/no-op for them.
-     */
+    // Intermediate results, only for tasks that stream (TaskPartial<K> is never otherwise)
     readonly onPartial?: Procedure<TaskPartial<K>>
 }
 
@@ -129,13 +123,7 @@ export namespace Inference {
     export const modelDescriptor = <K extends TaskKey>(key: K): ModelDescriptor =>
         lookupTask(key).model
 
-    /**
-     * The execution providers a task's export actually supports, in
-     * preference order. Useful for restricting a provider picker to the
-     * choices that are valid for the selected model, since not every ONNX
-     * export partitions correctly on every provider (e.g. a model with STFT
-     * baked into the graph may load on WebNN but produce wrong results).
-     */
+    // The providers a task's export supports, in preference order
     export const executionProviders = <K extends TaskKey>(key: K): ReadonlyArray<ExecutionProvider> =>
         lookupTask(key).executionProviders
 

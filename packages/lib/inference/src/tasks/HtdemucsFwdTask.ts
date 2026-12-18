@@ -1,4 +1,4 @@
-import {asDefined, clampUnit, panic} from "@opendaw/lib-std"
+import {asDefined, clampUnit, EmptyExec, panic} from "@opendaw/lib-std"
 import {defineTask, TaskDefinition, TaskEnvironment} from "../Task"
 import {tensor, TensorMap} from "../Tensor"
 import {StemSeparationInput, StemSeparationOutput} from "./StemSeparationTask"
@@ -15,7 +15,7 @@ const toPlanar = (buffers: StemBuffers, channels: 1 | 2, totalSamples: number): 
     const [left, right] = buffers
     if (channels === 1) {
         const mono = new Float32Array(totalSamples)
-        for (let i = 0; i < totalSamples; i++) {mono[i] = (left[i] + right[i]) * 0.5}
+        for (let sampleIndex = 0; sampleIndex < totalSamples; sampleIndex++) {mono[sampleIndex] = (left[sampleIndex] + right[sampleIndex]) * 0.5}
         return mono
     }
     const planar = new Float32Array(2 * totalSamples)
@@ -42,10 +42,10 @@ const htdemucsFwdRun = async (
         stemBuffers[stemName] = [new Float32Array(totalSamples), new Float32Array(totalSamples)]
     }
     const weightSum = new Float32Array(totalSamples)
-    let frontier = 0
     for (let segmentIndex = 0; segmentIndex < segments.length; segmentIndex++) {
-        env.signal.match({none: () => {}, some: (signal: AbortSignal) => signal.throwIfAborted()})
+        env.signal.match({none: EmptyExec, some: (signal: AbortSignal) => signal.throwIfAborted()})
         const segment = segments[segmentIndex]
+        const frontier = Math.min(segmentIndex * HOP, totalSamples)
         const pre = htdemucsPreForward(stft, segment.data)
         const feeds: TensorMap = {
             x:  tensor("float32", pre.xBuf, [1, 4, STFT_FREQ_BINS, STFT_TIME_FRAMES]),
@@ -60,26 +60,25 @@ const htdemucsFwdRun = async (
             const [stemLeft, stemRight] = stemBuffers[STEM_NAMES[stemIndex]]
             const offsetLeft = stemIndex * 2 * SEGMENT_LENGTH
             const offsetRight = offsetLeft + SEGMENT_LENGTH
-            for (let k = 0; k < writeLimit; k++) {
-                const weight = weights[k]
-                const destIndex = segment.startSample + k
-                stemLeft[destIndex] += sources[offsetLeft + k] * weight
-                stemRight[destIndex] += sources[offsetRight + k] * weight
+            for (let sampleOffset = 0; sampleOffset < writeLimit; sampleOffset++) {
+                const weight = weights[sampleOffset]
+                const destIndex = segment.startSample + sampleOffset
+                stemLeft[destIndex] += sources[offsetLeft + sampleOffset] * weight
+                stemRight[destIndex] += sources[offsetRight + sampleOffset] * weight
             }
         }
-        for (let k = 0; k < writeLimit; k++) {weightSum[segment.startSample + k] += weights[k]}
+        for (let sampleOffset = 0; sampleOffset < writeLimit; sampleOffset++) {weightSum[segment.startSample + sampleOffset] += weights[sampleOffset]}
         env.progress(clampUnit((segmentIndex + 1) / segments.length))
         // Segments start HOP apart, so [frontier, newFrontier) is final and safe to finalize now
         const newFrontier = segment.isLast ? totalSamples : Math.min((segmentIndex + 1) * HOP, totalSamples)
         for (const stemName of STEM_NAMES) {
             const [stemLeft, stemRight] = stemBuffers[stemName]
-            for (let i = frontier; i < newFrontier; i++) {
-                const sum = weightSum[i]
-                if (sum > 0) {stemLeft[i] /= sum; stemRight[i] /= sum}
+            for (let sampleIndex = frontier; sampleIndex < newFrontier; sampleIndex++) {
+                const sum = weightSum[sampleIndex]
+                if (sum > 0) {stemLeft[sampleIndex] /= sum; stemRight[sampleIndex] /= sum}
             }
         }
         env.onPartial?.(buildPartial(stemBuffers, input.channels, input.sampleRate, frontier, newFrontier))
-        frontier = newFrontier
     }
     return {
         drums:  toPlanar(stemBuffers.drums, input.channels, totalSamples),

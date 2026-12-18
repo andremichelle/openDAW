@@ -26,9 +26,7 @@ export type TaskInput<K extends TaskKey> =
 export type TaskOutput<K extends TaskKey> =
     Awaited<ReturnType<typeof TaskRegistry[K]["run"]>>
 
-// Same reasoning as above, for a task's optional streaming-partial-result type: read it off the
-// concrete `run` function's env parameter rather than inferring against the generic
-// `TaskDefinition<I, O, P>` shape. Tasks that don't stream partials default to `never` here.
+// Read off the concrete run function, tasks that do not stream partials resolve to never
 export type TaskEnvOf<K extends TaskKey> = Parameters<typeof TaskRegistry[K]["run"]>[1]
 
 export type TaskPartial<K extends TaskKey> =
