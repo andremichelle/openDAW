@@ -6,10 +6,11 @@ import {Colors} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {ThreeDots} from "@/ui/spinner/ThreeDots"
 import {DemoProject} from "@/ui/dashboard/DemoProject"
-import {network, Promises} from "@opendaw/lib-runtime"
+import {Promises} from "@opendaw/lib-runtime"
 import {ProjectBundle} from "@opendaw/studio-core"
 import {installScrollbars} from "@/ui/components/Scrollbars"
 import {CommunityDashboardAPI} from "@/community/CommunityDashboardAPI"
+import {BundleDownload} from "@/community/BundleDownload"
 
 const className = Html.adoptStyleSheet(css, "DemoProjectsList")
 
@@ -29,9 +30,7 @@ const loadDemoProject = async (service: StudioService, bundleUrl: string) => {
     if (!approved) {return}
     const dialog = RuntimeNotifier.progress({headline: "Loading Demo Project"})
     const {status, value: arrayBuffer, error} = await Promises.tryCatch(
-        fetch(bundleUrl)
-            .then(network.progress(progress => dialog.message = `Downloading bundle file... (${(progress * 100).toFixed(1)}%)`))
-            .then(response => response.arrayBuffer()))
+        fetch(bundleUrl).then(response => BundleDownload.read(response, dialog)))
     dialog.terminate()
     if (status === "rejected") {
         return RuntimeNotifier.info({headline: "Could not load bundle file", message: String(error)})

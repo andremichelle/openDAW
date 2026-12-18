@@ -2,10 +2,11 @@ import css from "./OpenBundlePage.sass?inline"
 import {createElement, PageContext, PageFactory} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Html} from "@opendaw/lib-dom"
-import {network, Promises} from "@opendaw/lib-runtime"
+import {Promises} from "@opendaw/lib-runtime"
 import {Errors, isNotNull, Option, Optional, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {ProjectBundle} from "@opendaw/studio-core"
 import {CommunityLink} from "@/community/CommunityLink"
+import {BundleDownload} from "@/community/BundleDownload"
 
 const className = Html.adoptStyleSheet(css, "OpenBundlePage")
 
@@ -32,7 +33,6 @@ const stageSource = async (): Promise<Option<string>> => {
 }
 
 export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: PageContext<StudioService>) => {
-    const message: HTMLElement = <h5/>
     return (
         <div className={className} onInit={async (_element) => {
             const remixOf = path.startsWith("/open-stage") ? remixSource() : undefined
@@ -45,8 +45,7 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
                 fetch(source.unwrap())
                     .then(response => Number(response.headers.get("Content-Length") ?? 0) > MaxBundleBytes
                         ? Promise.reject(new Error("The project is larger than 1 GB.")) : response)
-                    .then(network.progress(progress => message.textContent = `Downloading Bundle... (${(progress * 100).toFixed(1)}%)`))
-                    .then(x => x.arrayBuffer()))
+                    .then(response => BundleDownload.read(response, dialog)))
             dialog.terminate()
             if (status === "rejected") {
                 return RuntimeNotifier.info({headline: "Could not load bundle file", message: String(error)})
@@ -62,6 +61,6 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
                 }
                 service.projectProfileService.setValue(Option.wrap(profile))
             }
-        }}>{message}</div>
+        }}/>
     )
 }
