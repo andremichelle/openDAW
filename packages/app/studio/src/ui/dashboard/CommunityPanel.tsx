@@ -110,8 +110,8 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
             <div className="art">{cover(playlist.url, playlist.coverUrl)}</div>
             <div className="name link" title="The playlist on the openDAW Community"
                  onclick={() => openPage(playlist.url)}>{playlist.title}</div>
-            <div className="artist">{person(playlist.curator, playlist.curatorColor)}
-                <span className="count">{playlist.trackCount} tracks</span></div>
+            <div className="artist">{person(playlist.curator, playlist.curatorColor)}</div>
+            <div className="count">{playlist.trackCount} tracks</div>
         </div>
     )
     const draw = (view: CommunityDashboardAPI.View): Array<HTMLElement> => {
@@ -165,8 +165,8 @@ export const CommunityPanel = ({lifecycle, service}: Construct) => {
                 <h3>Community<span className="new">NEW</span></h3>
                 <span className="source link" onclick={() => openPage(CommunityDashboardAPI.Home)}>openDAW.community</span>
             </header>
-            <p className="intro">Music made in openDAW, shared with the project behind it. Listen, open it in the
-                studio and see how it was made.</p>
+            <p className="intro">People who make music with openDAW share their tracks and what they learned making
+                them, and help each other with their questions.</p>
             {content}
         </div>
     )
