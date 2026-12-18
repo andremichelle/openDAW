@@ -178,8 +178,9 @@ export type EngineExports = {
     // Route F (samples). A device imports `host_resolve_sample` from `env` to resolve a sample handle to its
     // resident frames during render. The other three are the off-render load handshake the worklet drives:
     // `sample_take_request` pops a queued load (writing its 16-byte uuid to outPtr, returning the handle or
-    // -1), `sample_allocate` reserves the decoded byte length and returns the pointer, `sample_set_ready`
-    // marks it resolvable once the frames are written.
+    // -1), `sample_transpose` tells the cents the loader shifts those frames by (a transposed Nano,
+    // 0 otherwise), `sample_allocate` reserves the decoded byte length and returns the pointer,
+    // `sample_set_ready` marks it resolvable once the frames are written.
     host_resolve_sample: (handle: number, outPtr: number) => number
     host_resolve_soundfont: (handle: number, outPtr: number) => number
     host_observe_soundfont: (pathPtr: number, pathLen: number) => number
@@ -190,6 +191,7 @@ export type EngineExports = {
     // `outPtr` (called from the device's `init`), so the script bridge can key its registry lookup by uuid.
     host_self_uuid: (outPtr: number) => void
     host_observe_sample: (pathPtr: number, pathLen: number) => number
+    host_observe_transposed_sample: (pathPtr: number, pathLen: number, transposePtr: number, transposeLen: number) => number
     host_observe_field: (pathPtr: number, pathLen: number) => number
     // Observe a device's POINTER field and deliver the TARGET box's string field through `field_changed`
     // (the NeuralAmp's model JSON on its NeuralAmpModelBox); shares the `host_observe_field` id space.
@@ -213,6 +215,7 @@ export type EngineExports = {
     host_loop_area: (outPtr: number) => number
     host_set_latency: (frames: number) => void
     sample_take_request: (outPtr: number) => number
+    sample_transpose: (handle: number) => number
     sample_allocate: (handle: number, byteLength: number) => number
     sample_set_ready: (handle: number, frameCount: number, channelCount: number, sampleRate: number) => void
     sample_set_ready_i16: (handle: number, frameCount: number, channelCount: number, sampleRate: number) => void

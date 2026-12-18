@@ -1,7 +1,7 @@
 {
     "id": "opendaw.nano",
     "key": "Nano",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "instrument",
     "name": "Nano",
     "icon": "NanoWave",

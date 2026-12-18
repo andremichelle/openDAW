@@ -662,6 +662,8 @@ export interface Nano extends Instrument {
     fixedPitch: boolean
     /** The region end releases a one-shot, which plays on into the sample, and fades a held note out over 5 ms (default false). */
     tail: boolean
+    /** Pitch shift in semitones that keeps the sample's length (Signalsmith, -24 to 24, default 0) */
+    transpose: float
 }
 
 /**

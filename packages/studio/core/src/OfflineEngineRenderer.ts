@@ -34,6 +34,7 @@ import {
 import {Project} from "./project"
 import {WclapBundles} from "./wclap"
 import {AudioWorklets} from "./AudioWorklets"
+import {AudioTransposer} from "./samples/AudioTransposer"
 import {MIDIReceiver} from "./midi"
 import {MixdownSection} from "./MixdownSection"
 import {PluginPackages} from "./plugins/PluginPackages"
@@ -96,7 +97,8 @@ export class OfflineEngineRenderer {
             error: (reason: unknown) => console.error("OFFLINE-ENGINE", reason),
             notice: (notice: EngineNotice): void => console.warn("OFFLINE-ENGINE", notice),
             ready: (): void => {},
-            fetchAudio: (uuid: UUID.Bytes): Promise<AudioData> => SampleLoader.frames(source.sampleManager.getOrCreate(uuid)),
+            fetchAudio: (uuid: UUID.Bytes, cents: number): Promise<AudioData> =>
+                SampleLoader.frames(source.sampleManager.getOrCreate(uuid)).then(data => AudioTransposer.transpose(data, cents)),
             fetchSample: (uuid: UUID.Bytes): Promise<PcmData> => SampleLoader.stored(source.sampleManager.getOrCreate(uuid)),
             fetchSoundfont: (uuid: UUID.Bytes): Promise<SoundfontBank.Bank> => new Promise((resolve, reject) => {
                 const handler = source.soundfontManager.getOrCreate(uuid)

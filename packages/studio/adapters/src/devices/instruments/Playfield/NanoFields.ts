@@ -28,7 +28,7 @@ export namespace NanoFields {
         readonly sampleStart: Float32Field, readonly sampleEnd: Float32Field, readonly loop: BooleanField
         readonly loopFade: Float32Field, readonly loopStart: Float32Field, readonly loopEnd: Float32Field
         readonly panning: Float32Field, readonly polyphone: BooleanField, readonly oneShot: BooleanField
-        readonly fixedPitch: BooleanField, readonly tail: BooleanField
+        readonly fixedPitch: BooleanField, readonly tail: BooleanField, readonly transpose: Float32Field
     }
 
     export const BoxType = "NanoDeviceBox"
@@ -50,7 +50,7 @@ export namespace NanoFields {
             rootKey: DeviceFields.typed(box, "rootKey", Int32Field), attack: float("attack"), release: float("release"),
             sampleStart: float("sampleStart"), sampleEnd: float("sampleEnd"), loop: bool("loop"), loopFade: float("loopFade"),
             loopStart: float("loopStart"), loopEnd: float("loopEnd"), panning: float("panning"), polyphone: bool("polyphone"),
-            oneShot: bool("oneShot"), fixedPitch: bool("fixedPitch"), tail: bool("tail")
+            oneShot: bool("oneShot"), fixedPitch: bool("fixedPitch"), tail: bool("tail"), transpose: float("transpose")
         }
     }
 

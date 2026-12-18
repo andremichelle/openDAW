@@ -402,6 +402,18 @@
                         "name": "Tail",
                         "description": "The region end releases a one-shot, which plays on into the sample, and fades a held note out over 5 ms (default false)."
                     }
+                },
+                "33": {
+                    "type": "float32",
+                    "name": "transpose",
+                    "value": 0,
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "description": "Pitch shift in semitones that keeps the sample's length (Signalsmith, -24 to 24, default 0)"
                 }
             }
         },

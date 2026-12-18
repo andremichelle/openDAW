@@ -9,10 +9,12 @@ import {
     SampleEffectProtocol,
     SampleEffects,
     TransientDetector,
-    TransientProtocol
+    TransientProtocol,
+    TransposeProtocol
 } from "@opendaw/lib-dsp"
 import {detectBpm} from "./bpm-detection"
 import {analyzeMaterial} from "./material-analysis"
+import {transposeAudio} from "./transpose"
 
 const messenger: Messenger = Messenger.for(self, "workers (worker side)")
 
@@ -41,6 +43,12 @@ Communicator.executor(messenger.channel("sample-effects"), new class implements 
     async process(progress: Procedure<unitValue>, id: string, source: AudioData,
                   values: ReadonlyArray<number>): Promise<AudioData> {
         return SampleEffects.byId(id).unwrap(`Unknown sample effect '${id}'`).process(source, values, progress)
+    }
+})
+
+Communicator.executor(messenger.channel("transpose"), new class implements TransposeProtocol {
+    async transpose(audioData: AudioData, cents: number, moduleUrl: string): Promise<AudioData> {
+        return transposeAudio(audioData, cents, moduleUrl)
     }
 })
 

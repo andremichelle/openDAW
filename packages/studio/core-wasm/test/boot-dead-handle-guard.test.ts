@@ -21,6 +21,7 @@ const mockEngine = (allocResult: number, calls: Calls): EngineExports => {
     return {
         input_reserve: (_length: number): number => UUID_SCRATCH,
         sample_take_request: (_outPtr: number): number => served ? -1 : (served = true, 7),
+        sample_transpose: (_handle: number): number => 0,
         sample_allocate: (handle: number, byteLength: number): number => {
             calls.allocations.push([handle, byteLength])
             return allocResult

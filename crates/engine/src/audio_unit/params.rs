@@ -95,6 +95,36 @@ pub(crate) fn resolve_and_deliver_sample(graph: &BoxGraph, device_uuid: Uuid, pa
     }
 }
 
+/// The transposed handle an observation holds, released on teardown.
+struct HeldSample(Cell<Option<u32>>);
+
+impl Drop for HeldSample {
+    fn drop(&mut self) {
+        if let Some(handle) = self.0.take() {
+            unsafe { SAMPLES.get() }.release(handle);
+        }
+    }
+}
+
+/// As `resolve_and_deliver_sample`, for the file transposed by the observation's transpose field.
+fn hold_and_deliver_sample(graph: &BoxGraph, pointer: &Address, transpose: &Address, held: &HeldSample, sample_changed_index: u32, state_ptr: u32, id: u32) {
+    let semitones = graph.field_value(transpose).and_then(FieldValue::as_float32).unwrap_or(0.0);
+    let cents = (semitones * 100.0 + if semitones < 0.0 {-0.5} else {0.5}) as i32;
+    match graph.target_of(pointer) {
+        Some(target) => {
+            let handle = unsafe { SAMPLES.get() }.hold(target.uuid, cents, held.0.get());
+            held.0.set(Some(handle));
+            call_device_sample_changed(sample_changed_index, state_ptr, id, handle, 1);
+        }
+        None => {
+            if let Some(handle) = held.0.take() {
+                unsafe { SAMPLES.get() }.release(handle);
+            }
+            call_device_sample_changed(sample_changed_index, state_ptr, id, 0, 0);
+        }
+    }
+}
+
 /// Resolve a device's observed soundfont pointer to a handle and deliver it via `soundfont_changed`: a resident
 /// handle when the `file` pointer targets a `SoundfontFileBox` (the blob is requested through `SOUNDFONTS`), or
 /// "unbound" (`present = 0`) when the pointer has no target. Touches `SOUNDFONTS` (its own cell) and the device,
@@ -552,12 +582,26 @@ impl Engine {
     /// Wire each sample a device asked to observe (`observe_sample`): catch up to the `file` pointer's current
     /// target and subscribe to that pointer field, so a set / repoint / clear (inside a transaction, never
     /// during render) re-resolves and re-delivers through the device's `sample_changed` export. Returns the
-    /// subscriptions for teardown.
-    pub(crate) fn observe_samples(&mut self, device_uuid: Uuid, reg: DeviceReg, state_ptr: u32, paths: &[Vec<u16>]) -> Vec<SubscriptionId> {
+    /// subscriptions for teardown. An observation with a transpose field also follows that field.
+    pub(crate) fn observe_samples(&mut self, device_uuid: Uuid, reg: DeviceReg, state_ptr: u32, observations: &[SampleObs]) -> Vec<SubscriptionId> {
         let mut subs = Vec::new();
-        for (index, path) in paths.iter().enumerate() {
+        for (index, SampleObs {path, transpose}) in observations.iter().enumerate() {
             let id = index as u32;
             let sample_changed_index = reg.sample_changed_index;
+            if let Some(transpose) = transpose {
+                let pointer = Address::of(device_uuid, path.clone());
+                let transpose = Address::of(device_uuid, transpose.clone());
+                let held = Rc::new(HeldSample(Cell::new(None)));
+                hold_and_deliver_sample(&self.graph, &pointer, &transpose, &held, sample_changed_index, state_ptr, id);
+                for address in [pointer.clone(), transpose.clone()] {
+                    let (pointer, transpose, held) = (pointer.clone(), transpose.clone(), held.clone());
+                    subs.push(self.graph.subscribe_vertex(Propagation::This, address,
+                        Box::new(move |graph, _update| {
+                            hold_and_deliver_sample(graph, &pointer, &transpose, &held, sample_changed_index, state_ptr, id);
+                        })));
+                }
+                continue;
+            }
             resolve_and_deliver_sample(&self.graph, device_uuid, path, sample_changed_index, state_ptr, id);
             let owned_path = path.clone();
             let sub = self.graph.subscribe_vertex(Propagation::This, Address::of(device_uuid, path.clone()),

@@ -8,7 +8,7 @@ import {isDefined, isNull, MutableObservableOption, Nullable, Terminable, Termin
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {BoxSchema, PointerTypes, SchemaEncoding, SchemaRegistry, Synchronization, SyncSource, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginLoader, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
+import {AudioTransposer, EngineVariant, EngineWorkletVariant, OfflineEngineRenderer, PluginLoader, PluginPackages, Project, SampleLoadEvent} from "@opendaw/studio-core"
 import {
     compileDeviceModule,
     EngineModules,
@@ -104,6 +104,7 @@ export namespace WasmEngine {
         // artifacts from `wasmUrl`, so no preloading is needed here.
         OfflineEngineRenderer.install(urls.offlineWorkerUrl,
             {wasmUrl: urls.wasmUrl, extraDevices: urls.extraDevices ?? [], jobWorkerUrl})
+        AudioTransposer.install(`${urls.wasmUrl}/wasm/stretch_wasm.wasm`)
         EngineVariant.install((): EngineWorkletVariant => {
             const {engineModule, deviceModules, deviceBoxTypes, composites, effectComposites} =
                 modules.unwrap("WasmEngine.ensureReady must succeed before an engine boots")

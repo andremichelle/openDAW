@@ -10,6 +10,8 @@ export interface StretchExports {
     analyze(leftPtr: number, rightPtr: number, numFrames: number, sampleRate: number,
             outPtr: number, maxRecords: number): number
     record_size(): number
+    transpose(leftPtr: number, rightPtr: number, numFrames: number, sampleRate: number, cents: number,
+              outLeftPtr: number, outRightPtr: number): void
     analyzer_version(): number
 }
 

@@ -181,7 +181,7 @@ Communicator.executor<OfflineEngineProtocol>(
                     error(reason: unknown): void {dispatcher.dispatchAndForget(this.error, reason)}
                     notice(notice: EngineNotice): void {dispatcher.dispatchAndForget(this.notice, notice)}
                     deviceMessage(uuid: string, message: string): void {dispatcher.dispatchAndForget(this.deviceMessage, uuid, message)}
-                    fetchAudio(uuid: UUID.Bytes): Promise<AudioData> {return dispatcher.dispatchAndReturn(this.fetchAudio, uuid)}
+                    fetchAudio(uuid: UUID.Bytes, cents: number): Promise<AudioData> {return dispatcher.dispatchAndReturn(this.fetchAudio, uuid, cents)}
                     fetchSample(uuid: UUID.Bytes): Promise<PcmData> {return dispatcher.dispatchAndReturn(this.fetchSample, uuid)}
                     fetchSoundfont(uuid: UUID.Bytes): Promise<SoundfontBank.Bank> {return dispatcher.dispatchAndReturn(this.fetchSoundfont, uuid)}
                     fetchNamWasm(): Promise<ArrayBuffer> {return dispatcher.dispatchAndReturn(this.fetchNamWasm)}

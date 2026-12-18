@@ -779,7 +779,13 @@ shared_static! {
 // "unbound") to the device via `sample_changed`. Its OWN cell (NOT `ENGINE`) so the re-entrant
 // `host_observe_sample` call from `init` never aliases `&mut Engine`.
 shared_static! {
-    static SAMPLE_OBS: Vec<Vec<u16>> = Vec::new();
+    static SAMPLE_OBS: Vec<SampleObs> = Vec::new();
+}
+
+// A device's sample pointer path, plus the path of its transpose field (semitones) when it has one.
+pub(crate) struct SampleObs {
+    pub(crate) path: Vec<u16>,
+    pub(crate) transpose: Option<Vec<u16>>
 }
 
 // The soundfont resource: the simplified soundfont blobs resident in shared memory, keyed by SoundfontFileBox
@@ -1231,7 +1237,17 @@ pub extern "C" fn host_broadcast_active(id: u32) -> u32 {
 pub extern "C" fn host_observe_sample(path_ptr: u32, path_len: u32) -> u32 {
     let path = unsafe { core::slice::from_raw_parts(path_ptr as *const u16, path_len as usize) };
     let obs = unsafe { SAMPLE_OBS.get() };
-    obs.push(path.to_vec());
+    obs.push(SampleObs {path: path.to_vec(), transpose: None});
+    obs.len() as u32 - 1
+}
+
+/// As `host_observe_sample`, for the sample transposed by the float field (semitones) at the second path.
+#[no_mangle]
+pub extern "C" fn host_observe_transposed_sample(path_ptr: u32, path_len: u32, transpose_ptr: u32, transpose_len: u32) -> u32 {
+    let path = unsafe { core::slice::from_raw_parts(path_ptr as *const u16, path_len as usize) };
+    let transpose = unsafe { core::slice::from_raw_parts(transpose_ptr as *const u16, transpose_len as usize) };
+    let obs = unsafe { SAMPLE_OBS.get() };
+    obs.push(SampleObs {path: path.to_vec(), transpose: Some(transpose.to_vec())});
     obs.len() as u32 - 1
 }
 
@@ -4256,6 +4272,12 @@ pub extern "C" fn sample_take_request(out_ptr: u32) -> i32 {
         }
         None => -1
     }
+}
+
+/// The transposition in cents the loader renders into a requested sample (0 = the file as stored). Off-render.
+#[no_mangle]
+pub extern "C" fn sample_transpose(handle: u32) -> i32 {
+    unsafe { SAMPLES.get() }.cents_of(handle)
 }
 
 /// Reserve `byte_len` zeroed bytes for the sample's planar f32 frames and return the pointer the loader

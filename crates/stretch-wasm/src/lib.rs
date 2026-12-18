@@ -6,6 +6,7 @@
 extern crate alloc;
 
 use alloc::vec::Vec;
+use signalsmith::SignalsmithStretch;
 use stretch::spectral::SpectralStretcher;
 use stretch::tempo;
 use stretch::{Analyzer, TempoConfig, TransientDescriptor};
@@ -98,4 +99,71 @@ pub extern "C" fn spectral_stretch(
     let out = unsafe { core::slice::from_raw_parts_mut(out_ptr, count) };
     out.copy_from_slice(&rendered[..count]);
     count
+}
+
+/// Pitch-shift planar stereo PCM by `cents` (Signalsmith) at unchanged length, so a pad's trim still holds.
+#[no_mangle]
+pub extern "C" fn transpose(
+    left_ptr: *const f32,
+    right_ptr: *const f32,
+    num_frames: usize,
+    sample_rate: f32,
+    cents: f32,
+    out_left_ptr: *mut f32,
+    out_right_ptr: *mut f32
+) {
+    let left = unsafe { core::slice::from_raw_parts(left_ptr, num_frames) };
+    let right = unsafe { core::slice::from_raw_parts(right_ptr, num_frames) };
+    let out_left = unsafe { core::slice::from_raw_parts_mut(out_left_ptr, num_frames) };
+    let out_right = unsafe { core::slice::from_raw_parts_mut(out_right_ptr, num_frames) };
+    transpose_planes(left, right, sample_rate, cents, out_left, out_right);
+}
+
+fn transpose_planes(left: &[f32], right: &[f32], sample_rate: f32, cents: f32, out_left: &mut [f32], out_right: &mut [f32]) {
+    let mut stretch = SignalsmithStretch::preset_default(2, sample_rate);
+    stretch.reset_stream(0.0);
+    stretch.process_stream_stereo(left, right, out_left, out_right, 1.0, (cents / 1200.0).exp2(), 1.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::transpose_planes;
+
+    const RATE: f32 = 48_000.0;
+
+    fn sine(frequency: f32, frames: usize) -> Vec<f32> {
+        (0..frames).map(|frame| (core::f32::consts::TAU * frequency * frame as f32 / RATE).sin()).collect()
+    }
+
+    fn frequency_of(plane: &[f32]) -> f32 {
+        let crossings = plane.windows(2).filter(|pair| pair[0] <= 0.0 && pair[1] > 0.0).count();
+        crossings as f32 * RATE / plane.len() as f32
+    }
+
+    #[test]
+    fn an_octave_up_doubles_the_frequency_and_keeps_the_length() {
+        let source = sine(220.0, RATE as usize);
+        let mut left = vec![0.0; source.len()];
+        let mut right = vec![0.0; source.len()];
+        transpose_planes(&source, &source, RATE, 1200.0, &mut left, &mut right);
+        let middle = source.len() / 4..source.len() * 3 / 4;
+        assert!((frequency_of(&left[middle.clone()]) - 440.0).abs() < 4.0, "left {}", frequency_of(&left[middle.clone()]));
+        assert!((frequency_of(&right[middle.clone()]) - 440.0).abs() < 4.0);
+        let level = |plane: &[f32]| (plane.iter().map(|value| value * value).sum::<f32>() / plane.len() as f32).sqrt();
+        assert!((level(&left[middle.clone()]) - level(&source[middle])).abs() < 0.1);
+    }
+
+    #[test]
+    fn a_hit_stays_at_the_start() {
+        let mut source = vec![0.0f32; RATE as usize];
+        for (frame, value) in sine(180.0, 4_800).into_iter().enumerate() {
+            source[frame] = value * (1.0 - frame as f32 / 4_800.0);
+        }
+        let mut left = vec![0.0; source.len()];
+        let mut right = vec![0.0; source.len()];
+        transpose_planes(&source, &source, RATE, -300.0, &mut left, &mut right);
+        let energy = |plane: &[f32]| plane.iter().map(|value| value * value).sum::<f32>();
+        assert!(energy(&left[..4_800]) > 0.8 * energy(&left), "the hit moved off the start");
+        assert!(energy(&left[24_000..]) < 1e-3 * energy(&left));
+    }
 }

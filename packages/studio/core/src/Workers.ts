@@ -7,7 +7,8 @@ import type {
     AudioMaterialProtocol,
     BpmProtocol,
     SampleEffectProtocol,
-    TransientProtocol
+    TransientProtocol,
+    TransposeProtocol
 } from "@opendaw/lib-dsp"
 
 const OpfsAnswerWarnMillis = 10_000
@@ -115,6 +116,17 @@ export class Workers {
                     process(progress: Procedure<unitValue>, id: string, source: AudioData,
                             values: ReadonlyArray<number>): Promise<AudioData> {
                         return router.dispatchAndReturn(this.process, progress, id, source, values)
+                    }
+                })
+    }
+
+    @Lazy
+    static get Transpose(): TransposeProtocol {
+        return Communicator
+            .sender<TransposeProtocol>(this.messenger.unwrap("Workers are not installed").channel("transpose"),
+                router => new class implements TransposeProtocol {
+                    transpose(audioData: AudioData, cents: number, moduleUrl: string): Promise<AudioData> {
+                        return router.dispatchAndReturn(this.transpose, audioData, cents, moduleUrl)
                     }
                 })
     }

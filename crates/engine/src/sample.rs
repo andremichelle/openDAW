@@ -8,6 +8,7 @@
 //! block; an unready handle resolves to `None` and the device skips it. Frames are PLANAR: channel `c` lives
 //! at `frames_ptr + c * frame_count * 4`. The PCM storage is talc-owned and kept alive in the slot, so the
 //! pointer is stable until the sample is freed (its box removed).
+//! A TRANSPOSED slot is the same file pitch-shifted by `cents` at its own length, rendered by the host.
 
 use alloc::vec::Vec;
 use abi::SampleRef;
@@ -23,6 +24,9 @@ enum State {
 
 struct Slot {
     uuid: Uuid,
+    cents: i32, // 0 = the file as stored, kept until its box is removed
+    holders: u32, // observers of a transposed slot; it is freed with the last one
+    stand_in: Option<u32>, // the handle resolved in this slot's place until it is ready
     storage: Vec<u8>, // planar PCM in `format`; empty until `allocate`
     floats: Vec<f32>, // the float copy of 16 bit frames, built once a reader that needs floats asks
     floats_wanted: bool,
@@ -110,7 +114,8 @@ impl SampleResource {
         let at_once = self.float_budget == usize::MAX;
         let slot = self.slot_mut(handle)?;
         if slot.state != State::Ready {
-            return None;
+            let stand_in = slot.stand_in?;
+            return self.resolve_floats(stand_in);
         }
         let total = slot.frame_count as usize * slot.channel_count as usize;
         if slot.format == abi::SAMPLE_FORMAT_I16 {
@@ -157,10 +162,14 @@ impl SampleResource {
     /// Ensure a slot exists for `uuid`, deduplicating so many regions sharing one file allocate once. A new
     /// sample is queued as pending for the host to load. Returns the handle either way.
     pub fn request(&mut self, uuid: Uuid) -> u32 {
-        if let Some(handle) = self.handle_of(uuid) {
+        self.request_transposed(uuid, 0)
+    }
+
+    fn request_transposed(&mut self, uuid: Uuid, cents: i32) -> u32 {
+        if let Some(handle) = self.handle_of(uuid, cents) {
             return handle;
         }
-        let slot = Slot {uuid, storage: Vec::new(), floats: Vec::new(), floats_wanted: false, format: abi::SAMPLE_FORMAT_F32, frame_count: 0, channel_count: 0, sample_rate: 0.0, state: State::Requested};
+        let slot = Slot {uuid, cents, holders: 0, stand_in: None, storage: Vec::new(), floats: Vec::new(), floats_wanted: false, format: abi::SAMPLE_FORMAT_F32, frame_count: 0, channel_count: 0, sample_rate: 0.0, state: State::Requested};
         let index = match self.free_indices.pop() {
             Some(index) => {
                 self.entries[index as usize].slot = Some(slot);
@@ -178,10 +187,45 @@ impl SampleResource {
         handle
     }
 
-    fn handle_of(&self, uuid: Uuid) -> Option<u32> {
+    fn handle_of(&self, uuid: Uuid, cents: i32) -> Option<u32> {
         self.entries.iter().enumerate().find_map(|(index, entry)|
-            entry.slot.as_ref().filter(|slot| slot.uuid == uuid)
+            entry.slot.as_ref().filter(|slot| slot.uuid == uuid && slot.cents == cents)
                 .map(|_| encode_handle(index as u32, entry.generation)))
+    }
+
+    /// Hold `uuid` at `cents` in place of `previous`, which stands in until the new frames are ready.
+    pub fn hold(&mut self, uuid: Uuid, cents: i32, previous: Option<u32>) -> u32 {
+        let handle = self.request_transposed(uuid, cents);
+        if previous == Some(handle) {
+            return handle;
+        }
+        let stands_in = previous.filter(|&previous| self.slot(previous).is_some_and(|slot| slot.uuid == uuid)
+            && self.resolve(previous).is_some());
+        if let Some(slot) = self.slot_mut(handle) {
+            slot.holders += 1;
+            if slot.state != State::Ready && slot.stand_in.is_none() && stands_in.is_some() {
+                slot.stand_in = stands_in;
+                return handle;
+            }
+        }
+        if let Some(previous) = previous {
+            self.release(previous);
+        }
+        handle
+    }
+
+    /// A transposed slot is freed with its last holder.
+    pub fn release(&mut self, handle: u32) {
+        let Some(slot) = self.slot_mut(handle) else { return };
+        slot.holders = slot.holders.saturating_sub(1);
+        if slot.cents != 0 && slot.holders == 0 {
+            self.free_handle(handle);
+        }
+    }
+
+    /// The transposition in cents the host renders for `handle` (0 = the file as stored).
+    pub fn cents_of(&self, handle: u32) -> i32 {
+        self.slot(handle).map_or(0, |slot| slot.cents)
     }
 
     // Resolve a handle to its live slot: the entry must exist AND carry the handle's generation.
@@ -253,6 +297,9 @@ impl SampleResource {
             slot.channel_count = channel_count;
             slot.sample_rate = sample_rate;
             slot.state = State::Ready;
+            if let Some(stand_in) = slot.stand_in.take() {
+                self.release(stand_in);
+            }
         }
     }
 
@@ -260,14 +307,14 @@ impl SampleResource {
     /// audio-region player, that holds a region's file uuid rather than a device handle). `None` when the file
     /// is unknown or not yet resident.
     pub fn resolve_uuid(&self, uuid: Uuid) -> Option<SampleRef> {
-        self.resolve(self.handle_of(uuid)?)
+        self.resolve(self.handle_of(uuid, 0)?)
     }
 
     /// Resolve a handle to its frames, but ONLY when ready (a device skips an unready sample for the block).
     pub fn resolve(&self, handle: u32) -> Option<SampleRef> {
         let slot = self.slot(handle)?;
         if slot.state != State::Ready {
-            return None;
+            return self.resolve(slot.stand_in?);
         }
         Some(SampleRef {
             frames_ptr: slot.storage.as_ptr() as u32,
@@ -284,15 +331,26 @@ impl SampleResource {
         (self.entries.len() as u32, self.entries.iter().filter(|entry| entry.slot.is_some()).count() as u32)
     }
 
-    /// Free the sample for `uuid` (its box was removed): drop the slot's storage, bump the generation (so
-    /// every handle out there dies), and recycle the index for the next request.
+    /// Free the sample for `uuid` (its box was removed), every transposition of it included: drop the slot's
+    /// storage, bump the generation (so every handle out there dies), and recycle the index for the next request.
     pub fn free(&mut self, uuid: Uuid) {
-        let Some(handle) = self.handle_of(uuid) else { return };
+        for index in 0..self.entries.len() {
+            let entry = &self.entries[index];
+            if entry.slot.as_ref().is_some_and(|slot| slot.uuid == uuid) {
+                self.free_handle(encode_handle(index as u32, entry.generation));
+            }
+        }
+    }
+
+    fn free_handle(&mut self, handle: u32) {
         let (index, _) = decode_handle(handle);
         let entry = &mut self.entries[index as usize];
-        entry.slot = None;
+        let Some(slot) = entry.slot.take() else { return };
         entry.generation = (entry.generation + 1) & HANDLE_GENERATION_MASK;
         self.free_indices.push(index);
+        if let Some(stand_in) = slot.stand_in {
+            self.release(stand_in);
+        }
     }
 }
 
@@ -560,5 +618,77 @@ mod tests {
             stale = fresh;
         }
         assert_eq!(resource.debug_counts(), (1, 1), "one uuid occupies ONE recycled slot, forever");
+    }
+
+    fn ready(resource: &mut SampleResource, handle: u32) -> u32 {
+        let pointer = resource.allocate(handle, 16);
+        resource.set_ready(handle, 4, 1, 48_000.0);
+        pointer
+    }
+
+    #[test]
+    fn a_transposed_sample_is_its_own_slot_and_is_queued_with_its_cents() {
+        let mut resource = SampleResource::new();
+        let stored = resource.request(uuid(1));
+        let shifted = resource.hold(uuid(1), 200, None);
+        assert_ne!(stored, shifted);
+        assert_eq!(resource.hold(uuid(1), 200, None), shifted, "one slot per file and transposition");
+        assert_eq!(resource.hold(uuid(1), 0, None), stored, "no transposition is the stored file");
+        assert_eq!((resource.cents_of(stored), resource.cents_of(shifted)), (0, 200));
+        assert_eq!(resource.take_pending(), Some((shifted, uuid(1))));
+        assert_eq!(resource.take_pending(), Some((stored, uuid(1))));
+        assert!(resource.take_pending().is_none());
+    }
+
+    #[test]
+    fn the_previous_frames_stand_in_until_the_transposed_ones_are_ready() {
+        let mut resource = SampleResource::new();
+        let stored = resource.hold(uuid(1), 0, None);
+        let stored_frames = ready(&mut resource, stored);
+        let up = resource.hold(uuid(1), 100, Some(stored));
+        assert_eq!(resource.resolve(up).map(|sample| sample.frames_ptr), Some(stored_frames));
+        let higher = resource.hold(uuid(1), 200, Some(up));
+        assert_eq!(resource.resolve(higher).map(|sample| sample.frames_ptr), Some(stored_frames), "through a slot still loading");
+        let higher_frames = ready(&mut resource, higher);
+        assert_eq!(resource.resolve(higher).map(|sample| sample.frames_ptr), Some(higher_frames));
+        assert!(resource.resolve(up).is_none(), "the slot nobody holds any more is freed");
+        assert!(resource.resolve(stored).is_some(), "the stored file stays for its box");
+        assert_eq!(resource.debug_counts().1, 2);
+    }
+
+    #[test]
+    fn another_file_never_stands_in() {
+        let mut resource = SampleResource::new();
+        let kick = resource.hold(uuid(1), 300, None);
+        ready(&mut resource, kick);
+        let snare = resource.hold(uuid(2), 300, Some(kick));
+        assert!(resource.resolve(snare).is_none());
+        assert!(resource.resolve(kick).is_none(), "released with its only holder");
+    }
+
+    #[test]
+    fn a_transposed_slot_lives_as_long_as_its_last_holder() {
+        let mut resource = SampleResource::new();
+        let first = resource.hold(uuid(1), -500, None);
+        let second = resource.hold(uuid(1), -500, None);
+        assert_eq!(first, second);
+        ready(&mut resource, first);
+        resource.release(first);
+        assert!(resource.resolve(first).is_some(), "the other pad still plays it");
+        resource.release(first);
+        assert!(resource.resolve(first).is_none());
+        assert_eq!(resource.allocate(first, 16), 0, "a late delivery finds a dead handle");
+    }
+
+    #[test]
+    fn freeing_a_file_frees_its_transpositions() {
+        let mut resource = SampleResource::new();
+        let stored = resource.request(uuid(1));
+        let shifted = resource.hold(uuid(1), 700, None);
+        ready(&mut resource, stored);
+        ready(&mut resource, shifted);
+        resource.free(uuid(1));
+        assert!(resource.resolve(stored).is_none() && resource.resolve(shifted).is_none());
+        assert_eq!(resource.debug_counts().1, 0);
     }
 }

@@ -55,6 +55,7 @@ const POLYPHONE_FIELD: [u16; 1] = [29];
 const ONE_SHOT_FIELD: [u16; 1] = [30];
 const FIXED_PITCH_FIELD: [u16; 1] = [31];
 const TAIL_FIELD: [u16; 1] = [32];
+const TRANSPOSE_FIELD: [u16; 1] = [33];
 const POSITIONS_PATH: [u16; 1] = [1001];
 
 const VOLUME_MAPPING: Decibel = Decibel::default_volume();
@@ -163,7 +164,7 @@ impl Instrument for Nano {
         state.one_shot_id = abi::bind_parameter(&ONE_SHOT_FIELD);
         state.fixed_pitch_id = abi::bind_parameter(&FIXED_PITCH_FIELD);
         state.tail_id = abi::bind_parameter(&TAIL_FIELD);
-        state.sample_id = abi::observe_sample(&SAMPLE_POINTER);
+        state.sample_id = abi::observe_transposed_sample(&SAMPLE_POINTER, &TRANSPOSE_FIELD);
         state.positions_id = abi::bind_broadcast(&POSITIONS_PATH, POSITION_SLOTS);
     }
 

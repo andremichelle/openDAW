@@ -66,6 +66,7 @@ import {MAX_MONITORING_CHANNELS, MonitoringRouter} from "./MonitoringRouter"
 import {Project} from "./project"
 import {MIDIReceiver} from "./midi"
 import {HRClockWorker} from "./HRClockWorker"
+import {AudioTransposer} from "./samples/AudioTransposer"
 import {WclapBundles, WclapFailures, WclapGuis, WclapParameters, WclapStates} from "./wclap"
 import {NamWasm} from "./NamWasm"
 
@@ -271,8 +272,8 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                     }
                 },
                 ready: (): void => resolve(),
-                fetchAudio: (uuid: UUID.Bytes): Promise<AudioData> =>
-                    fetchSample(uuid, loader => SampleLoader.frames(loader)),
+                fetchAudio: (uuid: UUID.Bytes, cents: number): Promise<AudioData> =>
+                    fetchSample(uuid, loader => SampleLoader.frames(loader)).then(data => AudioTransposer.transpose(data, cents)),
                 fetchSample: (uuid: UUID.Bytes): Promise<PcmData> =>
                     fetchSample(uuid, loader => SampleLoader.stored(loader)),
                 fetchSoundfont: (uuid: UUID.Bytes): Promise<SoundfontBank.Bank> => {

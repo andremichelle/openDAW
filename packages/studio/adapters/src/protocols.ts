@@ -113,7 +113,8 @@ export interface EngineToClient {
     error(reason: unknown): void
     notice(notice: EngineNotice): void
     deviceMessage(uuid: string, message: string): void
-    fetchAudio(uuid: UUID.Bytes): Promise<AudioData>
+    // `cents`: the Signalsmith transposition at unchanged length the engine asks for, 0 = the file as stored
+    fetchAudio(uuid: UUID.Bytes, cents: number): Promise<AudioData>
     // the sample in the format it is stored in, asked for instead of `fetchAudio` where it is answered
     fetchSample?(uuid: UUID.Bytes): Promise<PcmData>
     fetchSoundfont(uuid: UUID.Bytes): Promise<SoundfontBank.Bank>

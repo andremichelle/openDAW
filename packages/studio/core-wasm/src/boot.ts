@@ -159,9 +159,10 @@ export const drainResourceRequests = (engine: EngineExports, memory: WebAssembly
         if (handle < 0) {break}
         const uuid = new Uint8Array(memory.buffer, outPtr, 16).slice() as UUID.Bytes
         // a host written before `fetchSample` is asked for its floats
-        const fetched: Promise<PcmData> = fetchSample && isDefined(engineToClient.fetchSample)
+        const cents = engine.sample_transpose(handle)
+        const fetched: Promise<PcmData> = cents === 0 && fetchSample && isDefined(engineToClient.fetchSample)
             ? engineToClient.fetchSample(uuid)
-            : engineToClient.fetchAudio(uuid).then(audio => ({format: "float32", ...audio}))
+            : engineToClient.fetchAudio(uuid, cents).then(audio => ({format: "float32", ...audio}))
         track(fetched.then(data => {
             const {numberOfFrames, numberOfChannels, sampleRate: dataRate} = data
             const bytesPerChannel = numberOfFrames * (data.format === "int16" ? Int16Array.BYTES_PER_ELEMENT : Float32Array.BYTES_PER_ELEMENT)

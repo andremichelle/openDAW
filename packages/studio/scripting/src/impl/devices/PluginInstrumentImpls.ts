@@ -63,6 +63,7 @@ export class NanoImpl extends PluginInstrumentImpl implements Nano {
     declare oneShot: boolean
     declare fixedPitch: boolean
     declare tail: boolean
+    declare transpose: float
 }
 
 export interface NeonImpl extends Neon {}

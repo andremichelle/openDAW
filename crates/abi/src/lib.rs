@@ -157,6 +157,7 @@ extern "C" {
     fn host_next_update_position(after: f64) -> f64;
     fn host_resolve_sample(handle: u32, out_ptr: u32) -> u32;
     fn host_observe_sample(path_ptr: u32, path_len: u32) -> u32;
+    fn host_observe_transposed_sample(path_ptr: u32, path_len: u32, transpose_ptr: u32, transpose_len: u32) -> u32;
     fn host_resolve_soundfont(handle: u32, out_ptr: u32) -> u32;
     fn host_observe_soundfont(path_ptr: u32, path_len: u32) -> u32;
     fn host_observe_field(path_ptr: u32, path_len: u32) -> u32;
@@ -991,6 +992,15 @@ pub fn observe_sample(path: &[u16]) -> u32 {
     { unsafe { host_observe_sample(path.as_ptr() as u32, path.len() as u32) } }
     #[cfg(not(target_family = "wasm"))]
     { let _ = path; 0 }
+}
+
+/// As [`observe_sample`], pitch-shifted at unchanged length by the float field (semitones) at `transpose`.
+#[inline]
+pub fn observe_transposed_sample(path: &[u16], transpose: &[u16]) -> u32 {
+    #[cfg(target_family = "wasm")]
+    { unsafe { host_observe_transposed_sample(path.as_ptr() as u32, path.len() as u32, transpose.as_ptr() as u32, transpose.len() as u32) } }
+    #[cfg(not(target_family = "wasm"))]
+    { let _ = (path, transpose); 0 }
 }
 
 /// Follows one of this device's plain fields (no parameter) at `path`, for example `[15]`. Returns an id that
