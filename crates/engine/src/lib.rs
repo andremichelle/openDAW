@@ -1807,6 +1807,7 @@ struct Engine {
     // to the position's wall-clock seconds on a start, stop or jump.
     modulation_free: f64,
     modulation_position: f64,
+    modulation_origin: f64,
     modulation_playing: bool,
     // Armed by a modulator's OWN field edit: the value cells are live for the render path, but a STOPPED
     // transport runs no update clock, so the next reconcile re-pushes every unit's parameters.
@@ -1891,6 +1892,7 @@ impl Engine {
             binding_macros: Vec::new(),
             modulation_free: f64::NAN,
             modulation_position: f64::NAN,
+            modulation_origin: f64::NAN,
             modulation_playing: false,
             modulation_dirty: Rc::new(Cell::new(false)),
             sample_rate,
@@ -2754,20 +2756,28 @@ impl Engine {
     fn advance_modulation(&mut self) {
         let free_running = self.transport.free_running();
         let playing = self.transport.is_playing();
-        let quantum_pulses =
-            dsp::ppqn::samples_to_pulses(RENDER_QUANTUM as f64, self.transport.bpm(), self.sample_rate);
         let position = self.transport.position();
+        // under tempo automation the song position advances by the automated tempo, not the stored bpm (#632)
+        let automated = playing && self.tempo_map.borrow().is_automated();
+        let quantum_pulses = if automated {
+            self.tempo_map.borrow().pulses_after(position, RENDER_QUANTUM as f64 / self.sample_rate as f64)
+        } else {
+            dsp::ppqn::samples_to_pulses(RENDER_QUANTUM as f64, self.transport.bpm(), self.sample_rate)
+        };
+        // a play starts the quantum on the song position, the free-running pulse catches up only after it (#630)
+        let clock = if playing {position} else {free_running};
         // A pause or resume flips `playing`, a locate jumps the free-running pulse, and a loop jump moves
         // only the song position, so the phase re-anchors on all four.
         let continuous = playing == self.modulation_playing
-            && (free_running - self.modulation_free).abs() <= quantum_pulses * 0.5
+            && (clock - self.modulation_free).abs() <= quantum_pulses * 0.5
             && (position - self.modulation_position).abs() <= quantum_pulses * 0.5;
         {
             let modulators = self.modulators.borrow();
             if continuous {
-                modulators.advance(RENDER_QUANTUM as f64 / self.sample_rate as f64, quantum_pulses);
+                let moved = if automated {position - self.modulation_origin} else {quantum_pulses};
+                modulators.advance(RENDER_QUANTUM as f64 / self.sample_rate as f64, moved);
             } else {
-                modulators.anchor(self.tempo_map.borrow().ppqn_to_seconds(free_running), position);
+                modulators.anchor(self.tempo_map.borrow().ppqn_to_seconds(clock), position);
             }
             modulators.refresh_params(position, free_running);
             modulators.record_history();
@@ -2775,8 +2785,9 @@ impl Engine {
         }
         self.macro_knobs.borrow_mut().retain(|knob| knob.upgrade()
             .map(|handle| {handle.resolve_split(position, free_running);}).is_some());
-        self.modulation_free = free_running + quantum_pulses;
+        self.modulation_free = clock + quantum_pulses;
         self.modulation_position = position + if playing {quantum_pulses} else {0.0};
+        self.modulation_origin = position;
         self.modulation_playing = playing;
     }
 

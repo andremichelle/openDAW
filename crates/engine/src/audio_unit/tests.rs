@@ -7093,3 +7093,82 @@ fn a_forgotten_device_request_is_asked_again() {
     assert!(engine.device_for_type("MissingDeviceBox").is_none());
     assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
 }
+
+fn lfo_engine(rate_sync: i32, rate_absolute: f32, extra: Vec<GraphBox>) -> (Engine, Rc<crate::modulation::ModulatorState>) {
+    const ROOT: Uuid = [150u8; 16];
+    const LFO: Uuid = [151u8; 16];
+    let mut engine = engine_with_devices();
+    let mut boxes = extra;
+    boxes.extend(vec![
+        graph_box(ROOT, "RootBox", &[(11, FieldValue::Hook)]),
+        graph_box(LFO, "LfoModulatorBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(ROOT, vec![11])))),
+            (2, FieldValue::Hook), (4, FieldValue::Boolean(true)), (7, FieldValue::Boolean(true)),
+            (10, FieldValue::Int32(crate::modulation::SHAPE_SAW_UP)), (11, FieldValue::Int32(rate_sync)),
+            (12, FieldValue::Float32(rate_absolute)), (13, FieldValue::Float32(0.0)), (8, FieldValue::Float32(1.0))
+        ])
+    ]);
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.observe_modulators();
+    engine.sync_modulators();
+    let state = engine.modulators.borrow().resolve(&LFO).expect("the lfo is observed");
+    (engine, state)
+}
+
+fn render_quantum_for_test(engine: &mut Engine) {
+    let mut output = [0.0f32; crate::RENDER_QUANTUM * 2];
+    let mut analysis = [0.0f32; crate::RENDER_QUANTUM * 2];
+    let mut state = alloc::vec![0u8; crate::ENGINE_STATE_LEN];
+    engine.render(&mut output, &mut analysis, &mut state);
+}
+
+// #630: a Free LFO read the phase of the time spent stopped for the first quantum after play.
+#[test]
+fn a_free_lfo_starts_on_the_song_position_after_a_stop() {
+    let (mut reference, reference_lfo) = lfo_engine(0, 2.0, vec![]);
+    let (mut engine, lfo) = lfo_engine(0, 2.0, vec![]);
+    reference.play();
+    engine.play();
+    for _ in 0..64 {render_quantum_for_test(&mut engine)}
+    engine.transport.stop(true);
+    for _ in 0..47 {render_quantum_for_test(&mut engine)}
+    engine.play();
+    for quantum in 0..8 {
+        render_quantum_for_test(&mut reference);
+        render_quantum_for_test(&mut engine);
+        let (expected, actual) = (reference_lfo.value_at(), lfo.value_at());
+        assert!((expected - actual).abs() < 1.0e-5, "quantum {quantum} after play: {actual}, a render from 0 reads {expected}");
+    }
+}
+
+// #632: under tempo automation a Sync LFO advanced by the stored bpm instead of the automated tempo.
+#[test]
+fn a_sync_lfo_follows_the_tempo_automation() {
+    use bindings::value_collection::ValueCollection;
+    const TEMPO_COLLECTION: Uuid = [152u8; 16];
+    const SLOW: Uuid = [153u8; 16];
+    const FAST: Uuid = [154u8; 16];
+    const QUARTER: f64 = 960.0;
+    let (mut engine, lfo) = lfo_engine(6, 0.0, vec![
+        graph_box(TEMPO_COLLECTION, "ValueEventCollectionBox", &[(1, FieldValue::Hook), (2, FieldValue::Hook)]),
+        graph_box(SLOW, "ValueEventBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(TEMPO_COLLECTION, vec![1])))),
+            (10, FieldValue::Int32(0)), (13, FieldValue::Float32(187.5))]),
+        graph_box(FAST, "ValueEventBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(TEMPO_COLLECTION, vec![1])))),
+            (10, FieldValue::Int32(3840)), (13, FieldValue::Float32(240.0))])
+    ]);
+    engine.controls.bpm.set(187.5);
+    engine.controls.tempo_automation_enabled.set(true);
+    engine.tempo = Some(ValueCollection::observe(&mut engine.graph, TEMPO_COLLECTION));
+    engine.play();
+    for quantum in 0..2000 {
+        let position = engine.transport.position();
+        render_quantum_for_test(&mut engine);
+        let expected = 2.0 * (position / QUARTER).rem_euclid(1.0) - 1.0;
+        let actual = lfo.value_at() as f64;
+        let distance = (expected - actual).abs().min(2.0 - (expected - actual).abs());
+        assert!(distance < 1.0e-3, "quantum {quantum} at pulse {position}: {actual}, the beat's saw reads {expected}");
+    }
+    assert!(engine.transport.position() > 3840.0 * 3.0, "the render passed the tempo step");
+}
