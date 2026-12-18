@@ -85,7 +85,8 @@ Both keep running while the transport is stopped, and both re-align to the song 
 resume, locate or hit a loop jump. So every pass of a loop starts on the same phase, and a modulator longer
 than the loop repeats with it.
 
-**Phase** offsets where the shape starts.
+**Phase** offsets where the shape starts: on an LFO by a share of its cycle, on Steps by a share of the pattern,
+on Random by a share of one step.
 
 ---
 
