@@ -2,11 +2,11 @@
 
 All 422 GitHub issues (pull requests excluded), fetched 2026-11-09. Open issues have one file each with summary, analysis and a possible solution. Closed issues are listed below only.
 
-## Open (53)
+## Open (54)
 
-Complexity: small 15, medium 18, large 17, unknown 3
+Complexity: small 15, medium 18, large 17, unknown 4
 
-Status: fixed 7, probably-fixed 1, ready 17, partially-done 11, discussion 10, needs-info 5, blocked 2
+Status: fixed 7, probably-fixed 1, ready 17, partially-done 11, discussion 10, needs-info 6, blocked 2
 
 Sorted by status (fixed, probably fixed and ready first), then complexity.
 
@@ -63,13 +63,24 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [102](0102.md) | Request - Volume Envelope Device | feature | devices | needs-info | medium | An audio effect that shapes the volume with a drawn one shot envelope, like a single cycle of Tidal. |
 | [404](0404.md) | OpenDAW sometimes hangs while loading a project | bug | project loading | needs-info | unknown | Opening a project sometimes stays on the Loading dialog forever, a page reload fixes it. |
 | [516](0516.md) | Safari: input peak meter reacts about 500 ms late | bug | recording | needs-info | unknown | In Safari the input peak meter of an armed audio track lags about 500 ms behind the sound, recording itself is aligned. |
+| [627](0627.md) | Latency adds up really bad in iOS Browsers | bug | audio output | needs-info | unknown | On iPad Safari, adding Surge XT raises the latency to about 1 s until the tab is closed, likely a WebKit stall backlog from the plugin load in the audio thread. |
 | [518](0518.md) | latency issues on linux | bug | audio output | blocked | small | 40 to 50 ms output latency and a 115 ms round trip on Linux (Fedora, PipeWire, Chromium based Helium, Scarlett Solo). |
 | [23](0023.md) | Native Version | feature | desktop | blocked | large | Request for a locally installable openDAW for Linux, for offline use and better audio performance. |
 
-## Closed (376)
+## Closed (386)
 
 | # | Title | Type | Area | Resolution | Summary |
 |---|---|---|---|---|---|
+| [639](0639.md) | openDrum Clap: the key moves the hands' band but not the bottom of the room's band | bug | devices | fixed | With the room on, the room's high-pass stayed at Tone while the key moved everything else, so a key change did not sound like a Tone change. |
+| [638](0638.md) | Cubed: at Env Mod 0 the cutoff still follows the envelope; the manual says the filter stays put | bug | manual | fixed | At Env Mod 0 the cutoff still moves with the envelope, the manual said the sound is static. |
+| [637](0637.md) | Question: are Cubed, Surgeon and Apparat meant to follow the project's A4 (`RootBox.baseFrequency`)? | question | tuning | fixed | Cubed and Surgeon tuned against a literal 440, Apparat scripts had no way to read the project's A4. |
+| [636](0636.md) | Surgeon manual: the overview says it takes no notes from its track; §1 says it plays them while Off | bug | manual | fixed | The overview said Surgeon takes no notes from its track, §1 says it plays them while the patterns are Off. |
+| [635](0635.md) | Steps modulator: Random Mode plays some steps of a cycle more than once and leaves others out | bug | manual | fixed | Random Mode draws every position of a cycle on its own, so a step can repeat and another be left out. |
+| [634](0634.md) | Question: is Random's Phase meant as a share of one step or of the Loop? | question | manual | fixed | On Random, Phase moves by a share of one step, also with a Loop set. |
+| [633](0633.md) | Random modulator manual: Levels 1 stays continuous | bug | manual | fixed | The manual said Levels 0 stays continuous, Levels 1 is continuous too. |
+| [632](0632.md) | Modulation: under tempo automation a Sync LFO advances at the project's stored bpm | bug | modulation | fixed | With a tempo lane, a Sync LFO advanced by the stored bpm's pulses every quantum and drifted off the beat. |
+| [631](0631.md) | Modulation manual: a loop jump re-phases Sync and Free, the manual says both that it does and that it does not | bug | manual | fixed | Modulation manual §5 said a loop jump re-aligns the modulators and, one sentence later, that a loop does not re-phase them. |
+| [630](0630.md) | Modulation: a Free LFO's first quantum after play reads the phase of the time spent stopped | bug | modulation | fixed | After a stop and a play, a Free LFO held for one quantum the phase the free-running clock reached while stopped. |
 | 534 | An entire-song render stops at 10 s of silence even when regions still follow | bug | export | fixed | Entire song renders stop after 10 s of silence even when regions follow. |
 | 533 | A looped pass runs one frame short at some combinations of rate, length and bpm | bug | audio engine | fixed | A looped pass runs one frame short at some combinations of sample rate, length and bpm. |
 | 530 | renderSection drops frames at frame 48000 when delay compensation is not a whole number of quanta | bug | export | fixed | Rendering a section with a latent device loses frames at frame 48000. |
