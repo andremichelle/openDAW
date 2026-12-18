@@ -128,7 +128,7 @@ Noise on a rate grid, drawn from the **Seed** rather than a running generator, s
 the same sequence and an offline render matches what you heard. **Reseed** picks a new one.
 
 - **Loop** repeats the sequence after that many steps. At 0 it never repeats
-- **Levels** quantises the output to that many values. At 0 it stays continuous
+- **Levels** quantises the output to that many values. At 0 and 1 it stays continuous
 - **Smooth** glides between steps, exactly as on the Steps modulator
 
 ---
