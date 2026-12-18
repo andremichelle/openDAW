@@ -1,0 +1,254 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "LinearMatrixDuckerDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "threshold",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -60,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Threshold",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Threshold in dB (-60 to 6, default 0): the sidechain level that silences the signal, the clip level without a sidechain"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 5,
+                    "constraints": {
+                        "min": 0,
+                        "max": 10,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Attack",
+                        "fractionDigits": 2,
+                        "description": "Lookahead in ms (0 to 10, default 5): the ducking eases in over this time and is complete when the peak arrives"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "hold",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 10,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Hold",
+                        "fractionDigits": 2,
+                        "description": "Hold in ms (0 to 10, default 0): keeps the full ducking after the sidechain falls"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 5,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1000,
+                        "scaling": "linear"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "curve": {
+                            "type": "center",
+                            "center": 90.5
+                        },
+                        "name": "Release",
+                        "fractionDigits": 2,
+                        "description": "Release in ms (0 to 1000, default 5): the ducking halves every release time"
+                    }
+                },
+                "14": {
+                    "type": "int32",
+                    "name": "mode",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Peak",
+                            "ISP",
+                            "RMS"
+                        ],
+                        "description": "0 = Peak, 1 = ISP (inter-sample peak, 4x oversampled), 2 = RMS (default 0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "range",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Range",
+                        "fractionDigits": 0,
+                        "description": "Range (0 to 2, default 1): below 1 quiet sidechain levels are ignored, above 1 they duck harder; the knee width without a sidechain"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "stereo",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Stereo",
+                        "description": "Stereo (0 to 1, default 0): 0 links both channels, 1 processes them independently"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Mix",
+                        "description": "Mix of the delayed dry and the ducked signal (0 to 1, default 1)"
+                    }
+                },
+                "30": {
+                    "type": "pointer",
+                    "name": "side-chain",
+                    "pointerType": "SideChain",
+                    "mandatory": false,
+                    "description": "Ducking source (null = the device clips its own input)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

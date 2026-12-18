@@ -607,6 +607,33 @@ export interface Korpus extends Instrument {
 }
 
 /**
+ * Ducks a signal by its sidechain so both fit under the threshold, a soft clipper without one
+ * @group Audio Effects
+ */
+export interface LinearMatrixDuckerEffect extends AudioEffect {
+    /** Always "LinearMatrixDucker" */
+    readonly key: "LinearMatrixDucker"
+    /** Threshold in dB (-60 to 6, default 0): the sidechain level that silences the signal, the clip level without a sidechain */
+    threshold: float
+    /** Lookahead in ms (0 to 10, default 5): the ducking eases in over this time and is complete when the peak arrives */
+    attack: float
+    /** Hold in ms (0 to 10, default 0): keeps the full ducking after the sidechain falls */
+    hold: float
+    /** Release in ms (0 to 1000, default 5): the ducking halves every release time */
+    release: float
+    /** 0 = Peak, 1 = ISP (inter-sample peak, 4x oversampled), 2 = RMS (default 0) */
+    mode: int
+    /** Range (0 to 2, default 1): below 1 quiet sidechain levels are ignored, above 1 they duck harder; the knee width without a sidechain */
+    range: float
+    /** Stereo (0 to 1, default 0): 0 links both channels, 1 processes them independently */
+    stereo: unitValue
+    /** Mix of the delayed dry and the ducked signal (0 to 1, default 1) */
+    mix: unitValue
+    /** Ducking source (null = the device clips its own input) */
+    sideChain: Nullable<SideChainSource>
+}
+
+/**
  * Brickwall limiter with automatic makeup gain
  * @group Audio Effects
  */
@@ -2172,6 +2199,8 @@ export interface PluginAudioEffects {
     "Fold": FoldEffect
     /** {@link GateEffect} */
     "Gate": GateEffect
+    /** {@link LinearMatrixDuckerEffect} */
+    "LinearMatrixDucker": LinearMatrixDuckerEffect
     /** {@link MaximizerEffect} */
     "Maximizer": MaximizerEffect
     /** {@link NeuralAmpEffect} */

@@ -200,6 +200,16 @@ export namespace EffectFactories {
             PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", hostField, index, "Gate", {groove: rootBoxAdapter.groove.box})
     })
 
+    export const LinearMatrixDucker: EffectFactory = stockEffect("LinearMatrixDucker", {
+        separatorBefore: false,
+        external: false,
+        type: "audio",
+        boxName: "LinearMatrixDuckerDeviceBox",
+        create: ({boxGraph, rootBoxAdapter}, hostField, index): EffectDeviceSchemaBox =>
+            PluginDevices.createStockEffect(boxGraph, "LinearMatrixDuckerDeviceBox", hostField, index, "Compact Gate",
+                {groove: rootBoxAdapter.groove.box})
+    })
+
     export const Reverb: EffectFactory = stockEffect("Reverb", {
         separatorBefore: false,
         external: false,
@@ -582,6 +592,7 @@ export namespace EffectFactories {
         Fold,
         Reverb,          // Free Reverb
         Gate,
+        LinearMatrixDucker, // Compact Gate
         Maximizer,
         Revamp,
         StereoTool,      // Stereo Tool

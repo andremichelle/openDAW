@@ -47,7 +47,7 @@ export namespace DeviceBoxes {
 
     export const AudioEffectLabels: Record<keyof AudioEffects, string> = {
         Autotune: "Autotune", Compressor: "Compressor", Convolver: "Convolver", Corrode: "Corrode", Crusher: "Crusher",
-        DattorroReverb: "Dattorro Reverb", Delay: "Delay", Fold: "Fold", Gate: "Gate", Maximizer: "Maximizer",
+        DattorroReverb: "Dattorro Reverb", Delay: "Delay", Fold: "Fold", Gate: "Gate", LinearMatrixDucker: "Compact Gate", Maximizer: "Maximizer",
         NeuralAmp: "Tone3000", Revamp: "Revamp", Reverb: "Reverb", StereoTool: "Stereo Tool", Tidal: "Tidal", Tuner: "Tuner",
         Vocoder: "Vocoder", Waveshaper: "Waveshaper", Werkstatt: "Werkstatt", Composite: "FX Composite",
         StereoSplit: "Stereo Split", MidSideSplit: "Mid/Side Split", FrequencySplit: "Frequency Split", Sink: "Sink",
@@ -82,6 +82,7 @@ export namespace DeviceBoxes {
             case "DelayDeviceBox": return "Delay"
             case "FoldDeviceBox": return "Fold"
             case "GateDeviceBox": return "Gate"
+            case "LinearMatrixDuckerDeviceBox": return "LinearMatrixDucker"
             case "MaximizerDeviceBox": return "Maximizer"
             case "NeuralAmpDeviceBox": return "NeuralAmp"
             case "RevampDeviceBox": return "Revamp"
@@ -138,7 +139,7 @@ export namespace DeviceBoxes {
 
     export const isAudioEffectBox = (boxName: string): boolean =>
         ["AutotuneDeviceBox", "CompressorDeviceBox", "ConvolverDeviceBox", "CorrodeDeviceBox", "CrusherDeviceBox",
-            "DattorroReverbDeviceBox", "DelayDeviceBox", "FoldDeviceBox", "GateDeviceBox", "MaximizerDeviceBox",
+            "DattorroReverbDeviceBox", "DelayDeviceBox", "FoldDeviceBox", "GateDeviceBox", "LinearMatrixDuckerDeviceBox", "MaximizerDeviceBox",
             "NeuralAmpDeviceBox", "RevampDeviceBox", "ReverbDeviceBox", "StereoToolDeviceBox", "TidalDeviceBox",
             "VocoderDeviceBox", "WaveshaperDeviceBox", "WerkstattDeviceBox", "AudioEffectCompositeBox",
             "StereoCompositeBox", "MidSideCompositeBox", "FrequencySplitBox", "AudioSinkDeviceBox", "AudioFxBundlerBox"].includes(boxName)
@@ -270,6 +271,8 @@ export namespace DeviceBoxes {
                 return PluginDevices.createStockEffect(boxGraph, "FoldDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Gate":
                 return PluginDevices.createStockEffect(boxGraph, "GateDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
+            case "LinearMatrixDucker":
+                return PluginDevices.createStockEffect(boxGraph, "LinearMatrixDuckerDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "Maximizer":
                 return PluginDevices.createStockEffect(boxGraph, "MaximizerDeviceBox", host, index, label, PluginDevices.projectTargets(boxGraph))
             case "NeuralAmp":
