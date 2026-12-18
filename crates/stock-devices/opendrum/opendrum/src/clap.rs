@@ -121,6 +121,7 @@ struct Voice {
     room_tail: HitEnvelope,
     room_level: f32,
     room_high: Svf,
+    room_high_coefficients: SvfCoefficients,
     snap_high: Svf,
     room_low: Svf,
     room_low_coefficients: SvfCoefficients,
@@ -180,8 +181,7 @@ impl Voice {
     }
 
     #[inline]
-    fn render(&mut self, params: &ClapParams, room_level: f32, room_high: &SvfCoefficients, snap_high: &SvfCoefficients,
-              sample_rate: f32) -> f32 {
+    fn render(&mut self, params: &ClapParams, room_level: f32, snap_high: &SvfCoefficients, sample_rate: f32) -> f32 {
         let next = if self.current == usize::MAX {0} else {self.current + 1};
         let nyquist_guard = sample_rate * 0.45;
         let key = libm::exp2f(self.transpose / 12.0);
@@ -226,7 +226,7 @@ impl Voice {
             self.room_low_coefficients = SvfCoefficients::new(cutoff.min(nyquist_guard), 0.707, sample_rate);
         }
         self.elapsed = self.elapsed.saturating_add(1);
-        let band = self.room_high.process(white, room_high).high;
+        let band = self.room_high.process(white, &self.room_high_coefficients).high;
         let room = self.room_low.process(band, &self.room_low_coefficients).low * room_envelope;
         let quiet = self.burst < SILENT && self.snap < SILENT && self.rise == 0;
         let room_idle = self.room.is_idle() && self.room_tail.is_idle();
@@ -267,7 +267,10 @@ impl Clap {
     pub fn process(&mut self, params: &ClapParams, output: &mut [f32]) {
         let sample_rate = self.sample_rate;
         let room_level = if params.room <= LEVEL_OFF {0.0} else {libm::powf(10.0, params.room / 20.0)};
-        let room = SvfCoefficients::new((params.tone * ROOM_TONE).min(sample_rate * 0.45), ROOM_Q, sample_rate);
+        for voice in self.voices.iter_mut().filter(|voice| voice.active) {
+            let key = libm::exp2f(voice.transpose / 12.0);
+            voice.room_high_coefficients = SvfCoefficients::new((params.tone * key * ROOM_TONE).min(sample_rate * 0.45), ROOM_Q, sample_rate);
+        }
         let snap = SvfCoefficients::new(SNAP_HIGH.min(sample_rate * 0.45), 0.707, sample_rate);
         let level = libm::powf(10.0, params.volume / 20.0) * DRIVE_CEILING * drive_makeup(params.drive) * OUTPUT_TRIM;
         let bias = DRIVE_BIAS * (params.drive / DRIVE_BIAS_FULL).clamp(0.0, 1.0);
@@ -275,7 +278,7 @@ impl Clap {
             let frames = chunk.len();
             for frame in 0..frames {
                 let mix: f32 = self.voices.iter_mut().filter(|voice| voice.active)
-                    .map(|voice| voice.render(params, room_level, &room, &snap, sample_rate)).sum();
+                    .map(|voice| voice.render(params, room_level, &snap, sample_rate)).sum();
                 self.dry[frame] = mix / DRIVE_CEILING;
             }
             self.drive.process(params.drive, bias, sample_rate, &self.dry, chunk);
@@ -300,6 +303,25 @@ mod tests {
         let mut output = vec![0.0; (seconds * RATE) as usize];
         clap.process(params, &mut output);
         output
+    }
+
+    fn render_key(params: &ClapParams, transpose: f32, seconds: f32) -> Vec<f32> {
+        let mut clap = Clap::new(RATE);
+        clap.note_on(1, 1.0, transpose, params);
+        let mut output = vec![0.0; (seconds * RATE) as usize];
+        clap.process(params, &mut output);
+        output
+    }
+
+    // #639: a key moves the whole sound like Tone does, the room's band included
+    #[test]
+    fn a_key_moves_the_room_like_tone() {
+        let bits = |samples: Vec<f32>| samples.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+        for (transpose, tone) in [(-12.0, 500.0), (12.0, 2000.0)] {
+            let keyed = render_key(&ClapParams::default(), transpose, 0.3);
+            let toned = render_key(&ClapParams {tone, ..ClapParams::default()}, 0.0, 0.3);
+            assert_eq!(bits(keyed), bits(toned), "transpose {transpose} sounds like Tone {tone}");
+        }
     }
 
     fn rms(samples: &[f32]) -> f32 {libm::sqrtf(samples.iter().map(|value| value * value).sum::<f32>() / samples.len().max(1) as f32)}
