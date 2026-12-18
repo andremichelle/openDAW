@@ -116,8 +116,9 @@ A drawn sequence of up to 64 steps.
   whole way
 - **Mode** folds the step order: Forward, Backward, Ping-Pong, Alternate or Random
 
-Random reorders per cycle rather than running an endless stream, so it replays identically from the same
-position. The display cannot draw a per-cycle order, so it shows a forward pass.
+Random picks a step at random for every position, so a step can repeat within a cycle and another can be left out.
+The pick depends only on the position, so it replays identically. The display cannot draw the random picks, so it
+shows a forward pass.
 
 ---
 
