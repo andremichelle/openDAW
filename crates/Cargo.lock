@@ -241,6 +241,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-atem"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+]
+
+[[package]]
 name = "device-autotune"
 version = "0.0.0"
 dependencies = [
