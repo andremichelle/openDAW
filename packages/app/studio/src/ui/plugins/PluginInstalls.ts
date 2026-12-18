@@ -44,20 +44,32 @@ export namespace PluginInstalls {
             approveText: "Install", cancelText: "Cancel"
         })
         if (!approved) {return}
-        const installed = await Promises.tryCatch(file.arrayBuffer().then(archive => PluginStorage.install(archive)))
+        const installed = await Promises.tryCatch(file.arrayBuffer().then(archive => PluginStorage.update(archive)))
         await refresh()
         if (installed.status === "rejected") {
             return Dialogs.info({headline: "Plugin Not Installed", message: `${file.name}: ${reasonOf(installed.error)}`})
         }
-        const {manifest: {name, version}} = installed.value
+        const update = installed.value
+        if (update.kind === "on-reload") {
+            const reload = await Dialogs.approve({
+                headline: "Plugin Updated",
+                message: `${nameOf(update.manifest)} replaces the version loaded in this session. `
+                    + "Reload openDAW to finish the update.",
+                approveText: "Reload", cancelText: "Later"
+            })
+            if (reload) {location.reload()}
+            return
+        }
         return Dialogs.info({
             headline: "Plugin Installed",
-            message: `${name}${isDefined(version) ? ` ${version}` : ""} is installed. You find it in the device browser.`
+            message: `${nameOf(update.plugin.manifest)} is installed. You find it in the device browser.`
         })
     }
 
     // the dialog listing the plugins that failed is not awaited, the studio starts behind it
     // what went wrong in words, the stack goes to the console
+    const nameOf = ({name, version}: PluginManifest): string => `${name}${isDefined(version) ? ` ${version}` : ""}`
+
     const reasonOf = (reason: unknown): string => reason instanceof Error ? reason.message : Errors.toString(reason)
 
     export const restore = async (): Promise<void> => {

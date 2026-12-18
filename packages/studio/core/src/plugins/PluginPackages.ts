@@ -106,14 +106,17 @@ export namespace PluginPackages {
         return {manifest: PluginManifests.parse(source), source}
     }
 
+    // a box schema of the plugin is registered with other content, so this version can only install at the next start
+    export const needsReload = (manifest: PluginManifest): boolean =>
+        [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined).some(entry => SchemaRegistry.find(entry.class.name)
+            .mapOr(known => JSON.stringify(known) !== JSON.stringify(entry), false))
+
     // the manifest of an .odplug, nothing is installed
     export const manifestOf = async (archive: ArrayBuffer): Promise<PluginManifest> =>
         manifestFrom(await TarArchives.unpack(archive)).manifest
 
     // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
-    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
-        const files = await TarArchives.unpack(archive)
-        const {manifest, source} = manifestFrom(files)
+    const check = (manifest: PluginManifest, files: ReadonlyArray<ArchiveFile>, replaceStock: boolean): void => {
         const schemas = [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined)
         if (!/^[a-z0-9][a-z0-9._-]{0,127}$/i.test(manifest.id)) {return panic(`'${manifest.id}' is no plugin id`)}
         const stock = isStock(manifest.id)
@@ -135,14 +138,26 @@ export namespace PluginPackages {
             ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], []),
             ...Option.wrap(manifest.import).mapOr(importer => [importer], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
-        schemas.forEach(entry => {
-            SchemaValidation.check(entry)
-            SchemaRegistry.find(entry.class.name).ifSome(known => {
-                if (JSON.stringify(known) !== JSON.stringify(entry)) {
-                    panic(`${manifest.id}: '${entry.class.name}' is loaded with other fields, remove the plugin and restart openDAW to install this version`)
-                }
-            })
-        })
+        schemas.forEach(entry => SchemaValidation.check(entry))
+    }
+
+    // the manifest of a complete and valid .odplug, nothing is installed
+    export const verify = async (archive: ArrayBuffer): Promise<PluginManifest> => {
+        const files = await TarArchives.unpack(archive)
+        const {manifest} = manifestFrom(files)
+        check(manifest, files, false)
+        return manifest
+    }
+
+    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
+        const files = await TarArchives.unpack(archive)
+        const {manifest, source} = manifestFrom(files)
+        check(manifest, files, replaceStock)
+        if (needsReload(manifest)) {
+            return panic(`${manifest.id} ${manifest.version}: a loaded version has other box schemas, reload openDAW to install this version`)
+        }
+        const schemas = [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined)
+        const stock = isStock(manifest.id)
         schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>
             [path, URL.createObjectURL(new Blob([bytes], {type: path.endsWith(".js") ? "text/javascript" : "application/octet-stream"}))]))

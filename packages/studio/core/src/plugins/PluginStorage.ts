@@ -1,6 +1,7 @@
 import {isDefined, Notifier, Observer, Optional, Subscription} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "../Workers"
+import {PluginManifest} from "@opendaw/studio-adapters"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 import {TimedCatalog} from "../cloud/TimedCatalog"
@@ -56,6 +57,20 @@ export namespace PluginStorage {
             throw new Error(`${plugin.manifest.name} is installed for this session but could not be kept (${String(kept.error)})`)
         }
         return plugin
+    }
+
+    export type Update =
+        | { readonly kind: "installed", readonly plugin: PluginPackage }
+        | { readonly kind: "on-reload", readonly manifest: PluginManifest }
+
+    // installs like `install`, a version whose box schemas differ from the loaded ones is kept and installs at the next start
+    export const update = async (archive: ArrayBuffer, time: number = Date.now()): Promise<Update> => {
+        const manifest = await PluginPackages.verify(archive)
+        if (!PluginPackages.needsReload(manifest)) {
+            return {kind: "installed", plugin: await install(archive, time)}
+        }
+        await keep(manifest.id, archive, time)
+        return {kind: "on-reload", manifest}
     }
 
     // the kept .odplug of an installed plugin
