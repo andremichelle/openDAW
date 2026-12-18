@@ -82,8 +82,8 @@ The timed kinds all share the same pair of rate controls, and they add together.
 - **Free** runs in Hz, independent of the tempo
 
 Both keep running while the transport is stopped, and both re-align to the song position when you pause,
-resume, locate or hit a loop jump. Between those they free-run, so a loop does not re-phase them and a long
-modulator drifts across repeats instead of repeating with them.
+resume, locate or hit a loop jump. So every pass of a loop starts on the same phase, and a modulator longer
+than the loop repeats with it.
 
 **Phase** offsets where the shape starts.
 
