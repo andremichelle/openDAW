@@ -702,10 +702,10 @@ fn step_ends(stages: usize) -> Vec<f32> {
 /// and the sample-rate conversion never touches the spectral pitch.
 #[inline]
 fn resample_read<T: Pcm>(input: &[T], pos: f64) -> f32 {
-    if pos < 0.0 { return 0.0; }
+    let n = input.len();
+    if !(pos >= 0.0 && pos < n as f64) { return 0.0; }
     let i0 = pos as usize;
     let f = (pos - i0 as f64) as f32;
-    let n = input.len();
     if i0 + 1 < n { input[i0].to_f32() * (1.0 - f) + input[i0 + 1].to_f32() * f } else if i0 < n { input[i0].to_f32() } else { 0.0 }
 }
 
@@ -721,4 +721,20 @@ fn kaiser_ola_window(block: usize, interval: usize) -> Vec<f32> {
     let s = 1.0 / libm::sqrtf(mean);
     for v in &mut w { *v *= s; }
     w
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // live error 1445: a read at or past usize::MAX saturated the index, `i0 + 1` wrapped and the guard let it through
+    #[test]
+    fn a_read_past_the_end_is_silent_however_far() {
+        let input = vec![0.5f32; 748_912];
+        for pos in [748_912.0, 4_294_967_295.0, 4_294_967_296.0, 1.0e30, f64::INFINITY, f64::NAN] {
+            assert_eq!(resample_read(&input, pos), 0.0, "pos {pos}");
+        }
+        assert_eq!(resample_read(&input, 748_911.0), 0.5);
+        assert_eq!(resample_read(&input, -1.0), 0.0);
+    }
 }
