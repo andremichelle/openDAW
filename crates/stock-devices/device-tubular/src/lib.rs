@@ -54,7 +54,6 @@ pub struct TubularState {
     ids: [u32; params::COUNT],
     load_id: u32,
     load_count: i32,
-    base_frequency: f32,
     // The editor's output spectrum (TS `adapter.spectrum` at `[0xFFF]`), computed only while subscribed.
     analyser: AudioAnalyser,
     spectrum_id: u32,
@@ -103,7 +102,6 @@ impl Instrument for Tubular {
     fn init(state: &mut TubularState, sample_rate: f32) {
         state.synth.init(sample_rate as f64);
         state.frame_pos = N;
-        state.base_frequency = abi::base_frequency();
         for index in 0..params::COUNT {
             let spec = params::spec(index);
             state.ids[index] = abi::bind_parameter(&spec.path[..spec.path_len]);
@@ -117,7 +115,7 @@ impl Instrument for Tubular {
         let pitch = event.pitch.min(127) as u8;
         if event.kind == EVENT_NOTE_ON {
             let velocity = (event.velocity * 127.0 + 0.5).clamp(1.0, 127.0) as u8;
-            state.synth.keydown(pitch, velocity, note_offset(event.cent, state.base_frequency));
+            state.synth.keydown(pitch, velocity, note_offset(event.cent, abi::base_frequency()));
         } else {
             state.synth.keyup(pitch);
         }
@@ -200,7 +198,6 @@ pub fn create_state(sample_rate: f32) -> Box<TubularState> {
     let mut state: Box<TubularState> = unsafe { Box::new(core::mem::zeroed()) };
     state.synth.init(sample_rate as f64);
     state.frame_pos = N;
-    state.base_frequency = 440.0;
     state
 }
 
@@ -290,6 +287,25 @@ mod tests {
             render(&mut state, &[], &mut left, &mut right);
         }
         assert!(peak(&left) < 1.0e-3, "a released note decays to silence, got {}", peak(&left));
+    }
+
+    // #641: a changed project A4 retunes the next note of a Tubular that already exists
+    #[test]
+    fn a_changed_base_frequency_retunes_the_next_note() {
+        let note = |pitch: u32| {
+            let mut state = create_state(SR);
+            let (mut left, mut right) = (vec![0.0f32; 4800], vec![0.0f32; 4800]);
+            render(&mut state, &[note_on(1, pitch)], &mut left, &mut right);
+            left
+        };
+        let semitone_up = note(61);
+        let mut state = create_state(SR);
+        abi::set_native_base_frequency(440.0 * libm::powf(2.0, 1.0 / 12.0));
+        let (mut left, mut right) = (vec![0.0f32; 4800], vec![0.0f32; 4800]);
+        render(&mut state, &[note_on(1, 60)], &mut left, &mut right);
+        abi::set_native_base_frequency(440.0);
+        let difference = left.iter().zip(&semitone_up).fold(0.0f32, |acc, (a, b)| acc.max((a - b).abs()));
+        assert!(difference < 0.02, "key 60 a semitone sharper plays key 61, off by {difference}");
     }
 
     #[test]

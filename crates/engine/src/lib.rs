@@ -2433,6 +2433,11 @@ impl Engine {
         self.schedule_midi_transport(midi_output::stop_message()); // TS `#stopRecording` schedules Stop
     }
 
+    /// The EngineState bytes after a transport command: a sleeping processor sends them without rendering (#645).
+    fn publish_state(&self, state: &mut [u8]) {
+        write_engine_state(&self.transport, state, self.is_recording, self.is_counting_in, self.recording_start, self.recording_denominator);
+    }
+
     /// PAUSE: freeze the transport where it is, keeping all plugin / buffer state, so PLAY resumes seamlessly.
     /// Ends any recording / count-in (TS `TimeInfo.pause` clears both flags).
     fn pause(&mut self) {
@@ -3600,7 +3605,8 @@ pub extern "C" fn play() {
 pub extern "C" fn pause() {
     unsafe {
         if let Some(engine) = ENGINE.get().as_mut() {
-            engine.pause()
+            engine.pause();
+            engine.publish_state(ENGINE_STATE.get());
         }
     }
 }
@@ -3609,7 +3615,8 @@ pub extern "C" fn pause() {
 pub extern "C" fn stop() {
     unsafe {
         if let Some(engine) = ENGINE.get().as_mut() {
-            engine.stop()
+            engine.stop();
+            engine.publish_state(ENGINE_STATE.get());
         }
     }
 }
@@ -3618,7 +3625,8 @@ pub extern "C" fn stop() {
 pub extern "C" fn stop_faded() {
     unsafe {
         if let Some(engine) = ENGINE.get().as_mut() {
-            engine.stop_faded()
+            engine.stop_faded();
+            engine.publish_state(ENGINE_STATE.get());
         }
     }
 }
@@ -3640,6 +3648,7 @@ pub extern "C" fn stop_recording() {
     unsafe {
         if let Some(engine) = ENGINE.get().as_mut() {
             engine.stop_recording();
+            engine.publish_state(ENGINE_STATE.get());
         }
     }
 }
