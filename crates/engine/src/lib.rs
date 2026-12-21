@@ -1769,6 +1769,7 @@ struct Engine {
     // every note sequencer via `bind_truncate_preference`.
     pub(crate) truncate_pref: Rc<Cell<bool>>,
     pub(crate) chase_pref: Rc<Cell<bool>>,
+    pub(crate) chase_loop_wrap_pref: Rc<Cell<bool>>,
     // `TimelineBox.seed`, shared with every note sequencer via `bind_seed` (the chance decisions).
     pub(crate) note_seed: Rc<Cell<u32>>,
     // Armed by a unit's SOLO field edit (and by any reconcile that changed routing): the next
@@ -1877,6 +1878,7 @@ impl Engine {
             clip_read: engine_env::note_sequencer::ClipRead::Advance,
             truncate_pref: Rc::new(Cell::new(false)),
             chase_pref: Rc::new(Cell::new(true)),
+            chase_loop_wrap_pref: Rc::new(Cell::new(true)),
             note_seed: Rc::new(Cell::new(0)),
             solo_dirty: Rc::new(Cell::new(false)),
             unit_changes: Rc::new(RefCell::new(Members::default())),
@@ -2243,7 +2245,7 @@ impl Engine {
                 }
                 blocks.push(Block {
                     index: blocks.len() as u32,
-                    flags: BlockFlags::create(true, block.discontinuous, true, false),
+                    flags: BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING | block.event_flags()),
                     p0: block.p0,
                     p1: block.p1,
                     anchor: block.anchor,
@@ -3918,6 +3920,15 @@ pub extern "C" fn set_chase_notes(enabled: i32) {
     unsafe {
         if let Some(engine) = ENGINE.get().as_ref() {
             engine.chase_pref.set(enabled != 0)
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn set_chase_notes_on_loop_wrap(enabled: i32) {
+    unsafe {
+        if let Some(engine) = ENGINE.get().as_ref() {
+            engine.chase_loop_wrap_pref.set(enabled != 0)
         }
     }
 }

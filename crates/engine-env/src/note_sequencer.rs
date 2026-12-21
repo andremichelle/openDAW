@@ -91,6 +91,7 @@ pub struct NoteSequencer {
     pass: u32, // backward jumps since playback started (loop area, marker repeats), new chance rolls in every pass
     last_to: f64,
     chase_notes: Rc<Cell<bool>>,
+    chase_on_loop_wrap: Rc<Cell<bool>>,
     was_reading: bool
 }
 
@@ -110,6 +111,7 @@ impl NoteSequencer {
             pass: 0,
             last_to: f64::NAN,
             chase_notes: Rc::new(Cell::new(true)),
+            chase_on_loop_wrap: Rc::new(Cell::new(true)),
             was_reading: false
         }
     }
@@ -138,6 +140,10 @@ impl NoteSequencer {
         self.chase_notes = cell;
     }
 
+    pub fn bind_loop_wrap_preference(&mut self, cell: Rc<Cell<bool>>) {
+        self.chase_on_loop_wrap = cell;
+    }
+
     pub fn bind_seed(&mut self, cell: Rc<Cell<u32>>) {
         self.random.random.bind_seed(cell);
     }
@@ -156,7 +162,8 @@ impl NoteEventSource for NoteSequencer {
                 sink(Event::NoteComplete {id: retained.id, position, pitch: retained.pitch});
             });
         }
-        let chase = read && (discontinuous || !self.was_reading) && self.chase_notes.get();
+        let jump = discontinuous && (self.chase_on_loop_wrap.get() || !flags.has(BlockFlags::LOOP_WRAP));
+        let chase = read && (jump || !self.was_reading) && self.chase_notes.get();
         self.was_reading = read;
         // AUDITION releases (TS: discontinuous -> stop all at `from`, else stop each at its clamped end).
         if discontinuous {

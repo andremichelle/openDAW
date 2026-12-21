@@ -21,12 +21,14 @@ export const EngineSettingsSchema = z.object({
         timestampEnabled: z.boolean(),
         pauseOnLoopDisabled: z.boolean(),
         truncateNotesAtRegionEnd: z.boolean(),
-        chaseNotes: z.boolean().default(true)
+        chaseNotes: z.boolean().default(true),
+        chaseNotesOnLoopWrap: z.boolean().default(true)
     }).default({
         timestampEnabled: true,
         pauseOnLoopDisabled: false,
         truncateNotesAtRegionEnd: false,
-        chaseNotes: true
+        chaseNotes: true,
+        chaseNotesOnLoopWrap: true
     }),
     debug: z.object({
         dspLoadMeasurement: z.boolean()

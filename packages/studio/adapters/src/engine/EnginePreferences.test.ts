@@ -116,10 +116,10 @@ describe("EnginePreferences", () => {
 })
 
 describe("EngineSettingsSchema", () => {
-    it("keeps stored playback settings saved before chaseNotes existed and turns chasing on", () => {
+    it("keeps stored playback settings saved before chaseNotes and chaseNotesOnLoopWrap existed and turns both on", () => {
         const stored = {playback: {timestampEnabled: false, pauseOnLoopDisabled: true, truncateNotesAtRegionEnd: true}}
         expect(EngineSettingsSchema.parse(stored).playback).toEqual({
-            timestampEnabled: false, pauseOnLoopDisabled: true, truncateNotesAtRegionEnd: true, chaseNotes: true
+            timestampEnabled: false, pauseOnLoopDisabled: true, truncateNotesAtRegionEnd: true, chaseNotes: true, chaseNotesOnLoopWrap: true
         })
     })
 })

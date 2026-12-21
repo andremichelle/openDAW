@@ -853,3 +853,43 @@ fn with_chasing_off_a_note_started_before_the_playhead_stays_silent() {
     }
 }
 
+const WRAP: u32 = JUMP | BlockFlags::LOOP_WRAP;
+
+#[test]
+fn with_loop_wrap_chasing_off_a_wrap_releases_held_notes_and_chases_nothing() {
+    let notes = [NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)];
+    let off = || {
+        let mut sequencer = sequencer(long_region(), &notes);
+        sequencer.bind_loop_wrap_preference(Rc::new(Cell::new(false)));
+        sequencer
+    };
+    let mut sequencer = off();
+    let Event::NoteStart {id, ..} = pull(&mut sequencer, 0.0, 100.0)[0] else {panic!("expected a note-on")};
+    assert_eq!(pull_flags(&mut sequencer, 100.0, 110.0, WRAP), vec![Event::NoteComplete {id, position: 100.0, pitch: 60}]);
+    assert!(pull(&mut sequencer, 110.0, 120.0).is_empty(), "and stays silent after the wrap");
+    assert_eq!(note_ons(&pull_flags(&mut sequencer, 200.0, 210.0, JUMP)), vec![(200.0, 200.0, 60)], "a seek");
+    pull_flags(&mut sequencer, 210.0, 220.0, PAUSED);
+    assert_eq!(note_ons(&pull(&mut sequencer, 220.0, 230.0)), vec![(220.0, 180.0, 60)], "a play from pause");
+    pull_flags(&mut sequencer, 230.0, 240.0, PAUSED);
+    assert_eq!(note_ons(&pull_flags(&mut sequencer, 240.0, 250.0, WRAP)), vec![(240.0, 160.0, 60)], "a play landing on a wrap");
+    assert_eq!(note_ons(&pull(&mut off(), 300.0, 310.0)), vec![(300.0, 100.0, 60)], "a play from stop");
+}
+
+#[test]
+fn with_loop_wrap_chasing_on_a_wrap_chases_like_any_jump() {
+    let looped = NoteRegion {position: 0.0, duration: 600.0, loop_offset: 0.0, loop_duration: 300.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0), NoteEvent::new(250.0, 100.0, 62, 0.0, 1.0)];
+    for region in [long_region(), looped, NoteRegion {groove: Some(GROOVE), ..long_region()}] {
+        let mut wrapping = sequencer(region, &notes);
+        wrapping.bind_loop_wrap_preference(Rc::new(Cell::new(true)));
+        let mut jumping = sequencer(region, &notes);
+        let blocks = [(200.0, PLAY, true), (210.0, PLAY, false), (100.0, WRAP, true), (110.0, PLAY, false), (300.0, PAUSED, false),
+            (120.0, WRAP, true), (130.0, PLAY, false)];
+        for (from, flags, chase_point) in blocks {
+            let jump = if flags == WRAP {JUMP} else {flags};
+            let events = pull_flags(&mut wrapping, from, from + 10.0, flags);
+            assert_eq!(events, pull_flags(&mut jumping, from, from + 10.0, jump), "block at {from}");
+            assert_eq!(note_ons(&events).iter().any(|(position, _, _)| *position == from), chase_point, "block at {from}");
+        }
+    }
+}
