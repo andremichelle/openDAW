@@ -1,4 +1,5 @@
 import {ExportConfiguration} from "./EngineProcessorAttachment"
+import {EngineSettings} from "./engine/EnginePreferencesSchema"
 
 export interface OfflineEngineInitializeConfig {
     sampleRate: number
@@ -7,6 +8,7 @@ export interface OfflineEngineInitializeConfig {
     controlFlagsBuffer: SharedArrayBuffer
     project: ArrayBufferLike
     exportConfiguration?: ExportConfiguration
+    playback: EngineSettings["playback"]
     variant?: Record<string, unknown> // extras for an alternative engine worker (e.g. the WASM artifacts url)
     fetchSample?: boolean // the host answers `EngineToClient.fetchSample`
 }

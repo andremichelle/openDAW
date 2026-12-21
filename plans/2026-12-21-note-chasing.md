@@ -135,6 +135,9 @@ it on. Riffle, an app built on the SDK, will turn it on either way.
    - `crates/engine/src/lib.rs`: the cell and `extern "C"` setter, beside `:1729` and `:3767`.
    - `crates/engine/src/audio_unit/wiring.rs`: bind the cell at the three sites that bind the truncate
      cell (`:402`, `:821`, `:1182`).
+   - `packages/studio/core-wasm/src/offline-worker.ts`: an offline render has no preferences channel, so
+     `OfflineEngineRenderer` passes the `playback` settings in the initialize config and the worker sets
+     both cells once. Before this, an export always chased and never cut notes at the region end.
 8. Check that the engine calls `process_notes` on at least one non-reading block between a pause and the
    next play. The existing release on `!read` suggests it does. If some path skips it, `was_reading`
    stays `true` and a play from pause will not chase. Do not set `leap` in `Transport::play()` instead:

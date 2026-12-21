@@ -225,6 +225,7 @@ export class OfflineEngineRenderer {
                 controlFlagsBuffer,
                 project: source.toArrayBuffer(),
                 exportConfiguration: optExportConfiguration.unwrapOrUndefined(),
+                playback: source.engine.preferences.settings.playback,
                 variant: engine.attachment,
                 fetchSample: true
             })
