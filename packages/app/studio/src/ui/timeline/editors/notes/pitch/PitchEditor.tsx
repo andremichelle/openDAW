@@ -13,6 +13,7 @@ import {
     panic,
     Procedure,
     Selection,
+    Terminator,
     unitValue,
     UUID
 } from "@opendaw/lib-std"
@@ -26,7 +27,7 @@ import {installCursor} from "@/ui/hooks/cursor.ts"
 import {SelectionRectangle} from "@/ui/timeline/SelectionRectangle.tsx"
 import {installAutoScroll} from "@/ui/AutoScroll.ts"
 import {ScaleConfig} from "@/ui/timeline/editors/notes/pitch/ScaleConfig.ts"
-import {BoxAdapters, NoteEventBoxAdapter} from "@opendaw/studio-adapters"
+import {BoxAdapters, NoteEventBoxAdapter, NoteLifeCycle, NoteSignal} from "@opendaw/studio-adapters"
 import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
 import {NoteContentDurationModifier} from "@/ui/timeline/editors/notes/NoteContentDurationModifier.ts"
 import {Cursor} from "@/ui/Cursors.ts"
@@ -41,7 +42,7 @@ import {NoteEventBox, NoteEventGroupBox} from "@opendaw/studio-boxes"
 import {NoteCreateModifier} from "@/ui/timeline/editors/notes/NoteCreateModifier.ts"
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader.ts"
 import {CssUtils, Dragging, Events, Html, ShortcutManager} from "@opendaw/lib-dom"
-import {ppqn} from "@opendaw/lib-dsp"
+import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {Surface} from "@/ui/surface/Surface"
 import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
 import {NoteDrawDefaults} from "@/ui/timeline/editors/notes/NoteDrawDefaults.ts"
@@ -95,13 +96,21 @@ export const PitchEditor = ({
         }
         pitchPainter(painter)
     }))
-    const auditionNote = (pitch: byte, duration: ppqn, velocity: unitValue) => {
+    const heldNote = lifecycle.own(new Terminator())
+    const holdNote = (pitch: byte, velocity: unitValue): void => {
+        heldNote.terminate()
         if (!StudioPreferences.settings.engine["note-audition-while-editing"]) {return}
-        project.engine.noteSignal({
-            type: "note-audition",
-            uuid: reader.trackBoxAdapter.unwrap("trackBoxAdapter").audioUnit.address.uuid, pitch, duration, velocity
-        })
+        const uuid = reader.trackBoxAdapter.unwrap("trackBoxAdapter").audioUnit.address.uuid
+        heldNote.own(NoteLifeCycle.start(signal => project.engine.noteSignal(signal), uuid, pitch, velocity))
     }
+    const releaseAtEnd = (process: Option<Dragging.Process>): Option<Dragging.Process> =>
+        process.map(process => ({
+            ...process,
+            finally: () => {
+                process.finally?.()
+                heldNote.terminate()
+            }
+        }))
     // before selection
     lifecycle.ownAll(
         installAutoScroll(canvas, (_deltaX, deltaY) => {
@@ -137,8 +146,8 @@ export const PitchEditor = ({
                 snapping,
                 reference: reader
             })
-            auditionNote(pitch, modifier.note.duration, modifier.note.velocity)
-            return modifyContext.startModifier(modifier)
+            holdNote(pitch, modifier.note.velocity)
+            return releaseAtEnd(modifyContext.startModifier(modifier))
         }, {permanentUpdates: true}))
     const selectionRectangle = (
         <SelectionRectangle lifecycle={lifecycle}
@@ -153,7 +162,10 @@ export const PitchEditor = ({
         if (adapters.length === 0) {return false}
         const first = adapters[0]
         editing.modify(() => adapters.forEach(procedure))
-        auditionNote(first.pitch, first.duration, first.velocity)
+        if (StudioPreferences.settings.engine["note-audition-while-editing"]) {
+            const uuid = reader.trackBoxAdapter.unwrap("trackBoxAdapter").audioUnit.address.uuid
+            project.engine.noteSignal(NoteSignal.audition(uuid, first.pitch, Math.min(first.duration, PPQN.SemiQuaver), first.velocity))
+        }
         return true
     }
     const updatePreview = (): void => {
@@ -245,7 +257,8 @@ export const PitchEditor = ({
                     return adapter
                 })
                 if (adapterOpt.nonEmpty()) {
-                    auditionNote(pitch, duration, velocity)
+                    holdNote(pitch, velocity)
+                    Events.subscribe(window, "pointerup", () => heldNote.terminate(), {capture: true, once: true})
                 }
             } else if (target.type !== "loop-duration") {
                 editing.modify(() => target.event.box.delete())
@@ -257,8 +270,8 @@ export const PitchEditor = ({
             const clientRect = canvas.getBoundingClientRect()
             if (target.type === "note-position") {
                 const noteEventBoxAdapter = target.event
-                const {pitch, duration, velocity} = noteEventBoxAdapter
-                auditionNote(pitch, duration, velocity)
+                const {pitch, velocity} = noteEventBoxAdapter
+                holdNote(pitch, velocity)
                 const modifier = NoteMoveModifier.create({
                     editing,
                     element: canvas,
@@ -269,20 +282,20 @@ export const PitchEditor = ({
                     snapping,
                     reference: noteEventBoxAdapter
                 })
-                modifier.subscribePitchChanged(pitch => auditionNote(pitch, duration, velocity))
-                return modifyContext.startModifier(modifier)
+                modifier.subscribePitchChanged(pitch => holdNote(pitch, velocity))
+                return releaseAtEnd(modifyContext.startModifier(modifier))
             } else if (target.type === "note-end") {
                 const noteEventBoxAdapter = target.event
-                const {pitch, duration, velocity} = noteEventBoxAdapter
-                auditionNote(pitch, duration, velocity)
-                return modifyContext.startModifier(NoteDurationModifier.create({
+                const {pitch, velocity} = noteEventBoxAdapter
+                holdNote(pitch, velocity)
+                return releaseAtEnd(modifyContext.startModifier(NoteDurationModifier.create({
                     editing,
                     element: canvas,
                     selection,
                     pointerPulse: range.xToUnit(event.clientX - clientRect.left),
                     snapping,
                     reference: target.event
-                }))
+                })))
             } else {
                 return panic("Unknown capture")
             }
