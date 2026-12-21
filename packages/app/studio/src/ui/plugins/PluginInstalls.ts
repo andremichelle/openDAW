@@ -60,11 +60,18 @@ export namespace PluginInstalls {
 
     // an odPlug shared on the openDAW Community: the same warning, naming the plugin and who shared it; a newer version
     // takes the place of the installed one
-    export const installFromCommunity = (entry: OdplugIndexEntry): Promise<void> => installEntry(entry).catch(reason => Dialogs.info({
+    export const installFromCommunity = (entry: OdplugIndexEntry): Promise<void> => fetchAndInstall(entry).then(plugin => {
+        if (plugin.isEmpty()) {return}
+        return Dialogs.info({
+            headline: plugin.unwrap().update ? "Plugin Updated" : "Plugin Installed",
+            message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
+        })
+    }).catch(reason => Dialogs.info({
         headline: "Plugin Not Installed", message: `${entry.name}: ${reasonOf(reason)}`
     }))
 
-    const installEntry = async (entry: OdplugIndexEntry): Promise<void> => {
+    // asks, downloads and installs; none when the member cancels
+    export const fetchAndInstall = async (entry: OdplugIndexEntry): Promise<Option<{ manifest: PluginManifest, update: boolean }>> => {
         const installed = PluginCatalogue.added.find(({id}) => id === entry.id)
         const update = isDefined(installed)
         const approved = await Dialogs.approve({
@@ -75,7 +82,7 @@ export namespace PluginInstalls {
                 + (update ? `\n\nIt takes the place of version ${installed.version ?? "-"}.` : ""),
             approveText: update ? "Update" : "Install", cancelText: "Cancel"
         })
-        if (!approved) {return}
+        if (!approved) {return Option.None}
         const progress = new DefaultObservableValue(0.0)
         const abort = new AbortController()
         const dialog = RuntimeNotifier.progress({
@@ -84,16 +91,13 @@ export namespace PluginInstalls {
         const archive = await Promises.tryCatch(CommunityAPI.get().loadOdplug(entry, value => progress.setValue(value), abort.signal))
         dialog.terminate()
         if (archive.status === "rejected") {
-            if (Errors.isAbort(archive.error)) {return}
+            if (Errors.isAbort(archive.error)) {return Option.None}
             throw archive.error
         }
         const plugin = await Promises.tryCatch(PluginStorage.install(archive.value))
         await refresh()
         if (plugin.status === "rejected") {throw plugin.error}
-        return Dialogs.info({
-            headline: update ? "Plugin Updated" : "Plugin Installed",
-            message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
-        })
+        return Option.wrap({manifest: plugin.value.manifest, update})
     }
 
     // the dialog listing the plugins that failed is not awaited, the studio starts behind it

@@ -16,7 +16,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ContextMenu, MenuItem, PresetEntry, StudioPreferences} from "@opendaw/studio-core"
-import {Devices, NoteStreamReceiver} from "@opendaw/studio-adapters"
+import {Devices, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {Dialog} from "@/ui/components/Dialog"
@@ -110,7 +110,8 @@ const bundleOf: Record<DeviceBundle, { icon: IconSymbol, text: string }> = {
 
 const badgeOf: Record<DeviceEntryKind, Nullable<IconSymbol>> = {
     "device": IconSymbol.OpenDAW, "user-preset": IconSymbol.UserFolder, "stock-preset": IconSymbol.CloudFolder,
-    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "community-script": IconSymbol.CommunityFolder, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont
+    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "community-script": IconSymbol.CommunityFolder, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont,
+    "community-plugin": IconSymbol.CommunityFolder
 }
 
 const isVisible = (entry: DeviceEntry): boolean => {
@@ -131,6 +132,8 @@ const isVisible = (entry: DeviceEntry): boolean => {
             return filter.showWclaps.getValue() && (entry.local ? filter.showUser.getValue() : filter.showStock.getValue())
         case "soundfont":
             return filter.showSoundfonts.getValue() && (entry.local ? filter.showUser.getValue() : filter.showStock.getValue())
+        case "community-plugin":
+            return filter.showCommunity.getValue()
     }
 }
 
@@ -198,7 +201,7 @@ export namespace DeviceDialog {
         const color = colorOf[category]
         const searchText = searchOf[category]
         const tagName = tagOf[category]
-        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], communityScripts: [], wclaps: [], soundfonts: []})
+        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], communityScripts: [], wclaps: [], odplugs: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
         const elements = new Map<string, HTMLElement>()
         const visible: Array<DeviceEntry> = []
@@ -584,11 +587,17 @@ export namespace DeviceDialog {
                 return []
             }),
             SpotlightCreate.wclaps(),
-            category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([])
-        ]).then(([_, scripts, wclaps, soundfonts]) => {
+            category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
+            // the community's odPlugs not installed yet (an installed one is listed as its device)
+            CommunityAPI.get().odplugs().then(({plugins}) =>
+                plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id)), (reason: unknown) => {
+                console.warn(reason)
+                return []
+            })
+        ]).then(([_, scripts, wclaps, soundfonts, odplugs]) => {
             if (!dialog.open) {return}
             ready.value = true
-            sources.setValue({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, soundfonts})
+            sources.setValue({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
             Promise.all(DeviceCatalog.entriesFor(slot, sources.getValue())
                 .filter(DeviceCatalog.isLarge)
                 .map(entry => entry.download.unwrap().stored()
