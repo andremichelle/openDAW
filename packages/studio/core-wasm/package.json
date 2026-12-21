@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core-wasm",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -34,20 +34,20 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.110",
+    "@opendaw/lib-box": "^0.0.111",
     "@opendaw/lib-dsp": "^0.0.106",
-    "@opendaw/lib-fusion": "^0.0.120",
+    "@opendaw/lib-fusion": "^0.0.121",
     "@opendaw/lib-runtime": "^0.0.94",
     "@opendaw/lib-std": "^0.0.93",
     "@opendaw/lib-wasm-worker": "^0.0.5",
     "@opendaw/nam-wasm": "^1.2.0",
-    "@opendaw/studio-adapters": "^0.7.5",
-    "@opendaw/studio-boxes": "^0.0.130",
-    "@opendaw/studio-core": "^0.5.10"
+    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/studio-boxes": "^0.0.131",
+    "@opendaw/studio-core": "^0.5.11"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-core-processors": "^0.0.163",
+    "@opendaw/studio-core-processors": "^0.0.164",
     "@opendaw/studio-enums": "^0.2.2",
     "@opendaw/typescript-config": "^0.0.32",
     "@types/audioworklet": "^0.0.77",
