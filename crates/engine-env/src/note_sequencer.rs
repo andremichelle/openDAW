@@ -12,6 +12,7 @@ use alloc::boxed::Box;
 use alloc::rc::Rc;
 use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
+use core::ops::Range;
 use math::clamp;
 use crate::host_random::HostRandom;
 use value::event::{EventCollection, EventSpan};
@@ -86,7 +87,9 @@ pub struct NoteSequencer {
     audition_retainer: EventSpanRetainer<RetainedNote>,
     random: Decisions,
     next_id: u64,
-    truncate_at_region_end: Rc<Cell<bool>>
+    truncate_at_region_end: Rc<Cell<bool>>,
+    chase_notes: Rc<Cell<bool>>,
+    was_reading: bool
 }
 
 impl NoteSequencer {
@@ -101,7 +104,9 @@ impl NoteSequencer {
             audition_retainer: EventSpanRetainer::new(),
             random: Decisions {random: HostRandom::new(), winners: Vec::with_capacity(256), members: Vec::with_capacity(256)},
             next_id: 0,
-            truncate_at_region_end: Rc::new(Cell::new(false))
+            truncate_at_region_end: Rc::new(Cell::new(false)),
+            chase_notes: Rc::new(Cell::new(true)),
+            was_reading: false
         }
     }
 
@@ -109,6 +114,10 @@ impl NoteSequencer {
     /// region / loop-cycle end with its full duration).
     pub fn set_truncate_at_region_end(&mut self, value: bool) {
         self.truncate_at_region_end.set(value);
+    }
+
+    pub fn set_chase_notes(&mut self, value: bool) {
+        self.chase_notes.set(value);
     }
 
     pub fn set_clip_read(&mut self, clip_read: ClipRead) {
@@ -119,6 +128,10 @@ impl NoteSequencer {
     /// edit reaches every sequencer per block (TS reads `preferences.settings` inside `process`).
     pub fn bind_truncate_preference(&mut self, cell: Rc<Cell<bool>>) {
         self.truncate_at_region_end = cell;
+    }
+
+    pub fn bind_chase_preference(&mut self, cell: Rc<Cell<bool>>) {
+        self.chase_notes = cell;
     }
 
     pub fn bind_seed(&mut self, cell: Rc<Cell<u32>>) {
@@ -139,6 +152,8 @@ impl NoteEventSource for NoteSequencer {
                 sink(Event::NoteComplete {id: retained.id, position, pitch: retained.pitch});
             });
         }
+        let chase = read && (discontinuous || !self.was_reading) && self.chase_notes.get();
+        self.was_reading = read;
         // AUDITION releases (TS: discontinuous -> stop all at `from`, else stop each at its clamped end).
         if discontinuous {
             self.audition_retainer.drain_all(|retained|
@@ -192,7 +207,7 @@ impl NoteEventSource for NoteSequencer {
             let mut on_section = |section: Section| {
                 match section.clip {
                     // Timeline: the track's regions within the section (TS `#processRegions`).
-                    None => access.for_each_region(section.from, section.to, &mut |region, notes| {
+                    None => access.for_each_region(if chase {f64::NEG_INFINITY} else {section.from}, section.to, &mut |region, notes| {
                         if region.mute {
                             return; // TS `#processRegions`: `region.mute -> continue` — a muted region emits no notes
                         }
@@ -202,17 +217,18 @@ impl NoteEventSource for NoteSequencer {
                             let grooved = Grooved {access, groove, origin, length: region.loop_duration,
                                 low: region.position - origin, high: region.complete() - origin, truncate};
                             process_grooved(notes, &grooved, section.from.max(region.position), section.to.min(region.complete()),
-                                retainer, random, next_id, sink);
+                                chase.then_some(grooved.low), retainer, random, next_id, sink);
                             return;
                         }
-                        for cycle in locate_loops(region.position, region.complete(), region.loop_offset, region.loop_duration, section.from, section.to) {
+                        let reach = if chase {notes.max_duration()} else {0.0};
+                        for cycle in locate_loops(region.position, region.complete(), region.loop_offset, region.loop_duration, section.from - reach, section.to) {
                             // TS: `end = truncateNotesAtRegionEnd ? min(rawEnd, region.complete) : Infinity` — by
                             // default a note keeps its FULL duration and rings past the region / cycle end.
                             let end = if truncate { cycle.raw_end.min(region.complete()) - cycle.raw_start } else { f64::INFINITY };
-                            let local_from = cycle.result_start - cycle.raw_start;
-                            let local_to = cycle.result_end - cycle.raw_start;
+                            let local_from = cycle.result_start.max(section.from) - cycle.raw_start;
+                            let local_to = cycle.result_end.max(section.from) - cycle.raw_start;
                             let audible = ((region.position - cycle.raw_start).max(0.0), (region.complete() - cycle.raw_start).min(region.loop_duration));
-                            process_collection(notes, local_from, local_to, cycle.raw_start, end, audible, retainer, random, next_id, sink);
+                            process_collection(notes, local_from, local_to, cycle.raw_start, end, audible, chase, retainer, random, next_id, sink);
                         }
                     }),
                     // A launched clip: its collection cycles at the CLIP duration (TS `#processClip`).
@@ -222,18 +238,18 @@ impl NoteEventSource for NoteSequencer {
                         let groove = access.clip_groove(&clip).map(|groove| Grooved {access, groove, origin: 0.0,
                             length: clip_duration, low: f64::NEG_INFINITY, high: f64::INFINITY, truncate});
                         access.clip_events(&clip, &mut |notes| {
+                            let clip_start = quantize_floor(section.from, clip_duration);
                             if let Some(grooved) = &groove {
-                                process_grooved(notes, grooved, section.from, section.to, retainer, random, next_id, sink);
+                                process_grooved(notes, grooved, section.from, section.to, chase.then_some(clip_start), retainer, random, next_id, sink);
                                 return;
                             }
-                            let clip_start = quantize_floor(section.from, clip_duration);
                             let clip_end = clip_start + clip_duration;
                             let truncate_end = if truncate { clip_duration } else { f64::INFINITY };
                             if section.to > clip_end {
-                                process_collection(notes, section.from - clip_start, clip_duration, clip_start, truncate_end, (0.0, clip_duration), retainer, random, next_id, sink);
-                                process_collection(notes, 0.0, section.to - clip_end, clip_end, truncate_end, (0.0, clip_duration), retainer, random, next_id, sink);
+                                process_collection(notes, section.from - clip_start, clip_duration, clip_start, truncate_end, (0.0, clip_duration), chase, retainer, random, next_id, sink);
+                                process_collection(notes, 0.0, section.to - clip_end, clip_end, truncate_end, (0.0, clip_duration), chase, retainer, random, next_id, sink);
                             } else {
-                                process_collection(notes, section.from - clip_start, section.to - clip_start, clip_start, truncate_end, (0.0, clip_duration), retainer, random, next_id, sink);
+                                process_collection(notes, section.from - clip_start, section.to - clip_start, clip_start, truncate_end, (0.0, clip_duration), chase, retainer, random, next_id, sink);
                             }
                         });
                     }
@@ -297,7 +313,7 @@ fn quantize_floor(value: f64, interval: f64) -> f64 {
 /// collection's longest duration (a ratchet note that started before the window still repeats inside
 /// it). `delta` is also the start of the pass, so every member of a chance group decides alike.
 #[allow(clippy::too_many_arguments)]
-fn process_collection(notes: &EventCollection<NoteEvent>, local_from: f64, local_to: f64, delta: f64, end: f64, audible: (f64, f64),
+fn process_collection(notes: &EventCollection<NoteEvent>, local_from: f64, local_to: f64, delta: f64, end: f64, audible: (f64, f64), chase: bool,
                       retainer: &mut EventSpanRetainer<RetainedNote>, random: &mut Decisions, next_id: &mut u64,
                       sink: &mut dyn FnMut(Event)) {
     for note in notes.iterate_range(local_from - notes.max_duration(), local_to) {
@@ -324,9 +340,16 @@ fn process_collection(notes: &EventCollection<NoteEvent>, local_from: f64, local
                 retainer.add_and_retain(RetainedNote {position, duration: ratchet, id, pitch: note.pitch});
                 true
             });
-        } else if local_from <= note.position && note.position < local_to {
-            let global = delta + note.position;
-            let duration = note.duration.min(end - note.position);
+        } else {
+            let length = note.duration.min(end - note.position);
+            let (start, duration) = if local_from <= note.position && note.position < local_to {
+                (note.position, length)
+            } else if chase && audible.0 <= note.position && note.position < local_from.min(audible.1) && note.position + length > local_from {
+                (local_from, note.position + length - local_from)
+            } else {
+                continue;
+            };
+            let global = delta + start;
             let id = {
                 let value = *next_id;
                 *next_id += 1;
@@ -440,25 +463,29 @@ struct Grooved<'a> {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn process_grooved(notes: &EventCollection<NoteEvent>, grooved: &Grooved, from: f64, to: f64,
+fn process_grooved(notes: &EventCollection<NoteEvent>, grooved: &Grooved, from: f64, to: f64, chase: Option<f64>,
                    retainer: &mut EventSpanRetainer<RetainedNote>, random: &mut Decisions, next_id: &mut u64,
                    sink: &mut dyn FnMut(Event)) {
     let Grooved {access, groove, origin, length, low, high, truncate} = grooved;
     let inside = |position: f64| clamp(position, *low, *high);
-    let first = inside(access.unwarp(groove, from - origin));
+    let point = access.unwarp(groove, from - origin);
+    let first = inside(point);
     let last = inside(access.unwarp(groove, to - origin));
-    if first >= last {
+    let begin = if chase.is_some() {inside(point - notes.max_duration())} else {first};
+    let stop = first.max(last);
+    if begin >= stop {
         return;
     }
     let length = if *length > 0.0 {*length} else {f64::INFINITY};
-    let mut base = if length.is_finite() {math::floor(first / length) * length} else {0.0};
-    while base < last {
+    let mut base = if length.is_finite() {math::floor(begin / length) * length} else {0.0};
+    while base < stop {
         let local_from = if first > base {first - base} else {0.0};
         let local_to = if last < base + length {last - base} else {length};
-        if local_from < local_to {
+        let (local_from, local_to) = if local_from < local_to {(local_from, local_to)} else {(point - base, point - base)};
+        if local_from < local_to || chase.is_some() {
             let end = if *truncate {access.warp(groove, (base + length).min(*high))} else {f64::INFINITY};
             play_grooved(notes, &|position: f64| access.warp(groove, base + position), local_from, local_to, *origin,
-                *origin + base, end, ((*low - base).max(0.0), (*high - base).min(length)), retainer, random, next_id, sink);
+                *origin + base, end, ((*low - base).max(0.0), (*high - base).min(length)), chase.map(|earliest| earliest..*high), retainer, random, next_id, sink);
         }
         base += length;
     }
@@ -467,7 +494,7 @@ fn process_grooved(notes: &EventCollection<NoteEvent>, grooved: &Grooved, from: 
 // One content pass of `process_grooved`: `warp` maps a content position to its grooved position after the origin
 #[allow(clippy::too_many_arguments)]
 fn play_grooved(notes: &EventCollection<NoteEvent>, warp: &dyn Fn(f64) -> f64, from: f64, to: f64, delta: f64, pass: f64, end: f64, audible: (f64, f64),
-                retainer: &mut EventSpanRetainer<RetainedNote>, random: &mut Decisions, next_id: &mut u64,
+                chase_span: Option<Range<f64>>, retainer: &mut EventSpanRetainer<RetainedNote>, random: &mut Decisions, next_id: &mut u64,
                 sink: &mut dyn FnMut(Event)) {
     let mut start = |position: f64, stop: f64, note: &NoteEvent, velocity: f32| {
         let begin = warp(position);
@@ -491,6 +518,10 @@ fn play_grooved(notes: &EventCollection<NoteEvent>, warp: &dyn Fn(f64) -> f64, f
             });
         } else if from <= note.position && note.position < to {
             start(note.position, note.position + note.duration, note, note.velocity);
+        } else if audible.0 <= note.position && note.position < from.min(audible.1)
+            && chase_span.as_ref().is_some_and(|span| span.contains(&warp(note.position)))
+            && warp(note.position + note.duration).min(end) > warp(from) {
+            start(from, note.position + note.duration, note, note.velocity);
         }
     }
 }

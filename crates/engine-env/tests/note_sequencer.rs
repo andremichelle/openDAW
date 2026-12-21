@@ -22,6 +22,7 @@ const PINNED: [f64; 2] = [0.09899374104691572, 0.7709830454521617];
 const TRACK: [u8; 16] = [1; 16];
 const GROOVE: [u8; 16] = [7; 16];
 const STRETCH: [u8; 16] = [8; 16];
+const EARLIER: [u8; 16] = [6; 16];
 
 struct OneRegion {
     region: NoteRegion,
@@ -38,12 +39,12 @@ impl NoteTrackAccess for OneRegion {
         None
     }
     fn clip_events(&self, _clip: &[u8; 16], _visit: &mut dyn FnMut(&EventCollection<NoteEvent>)) {}
-    // GROOVE moves every position 30 later, STRETCH doubles the distance from its origin
+    // GROOVE moves every position 30 later, EARLIER 10 earlier, STRETCH doubles the distance from its origin
     fn warp(&self, groove: &[u8; 16], position: f64) -> f64 {
-        if groove == &GROOVE {position + 30.0} else if groove == &STRETCH {position * 2.0} else {position}
+        if groove == &GROOVE {position + 30.0} else if groove == &EARLIER {position - 10.0} else if groove == &STRETCH {position * 2.0} else {position}
     }
     fn unwarp(&self, groove: &[u8; 16], position: f64) -> f64 {
-        if groove == &GROOVE {position - 30.0} else if groove == &STRETCH {position * 0.5} else {position}
+        if groove == &GROOVE {position - 30.0} else if groove == &EARLIER {position + 10.0} else if groove == &STRETCH {position * 0.5} else {position}
     }
 }
 
@@ -62,9 +63,16 @@ fn sequencer(region: NoteRegion, notes: &[NoteEvent]) -> NoteSequencer {
 }
 
 fn pull(sequencer: &mut NoteSequencer, from: f64, to: f64) -> Vec<Event> {
+    pull_with(sequencer, from, to, READ)
+}
+
+const READ: u32 = BlockFlags::TRANSPORTING | BlockFlags::PLAYING;
+const JUMP: u32 = READ | BlockFlags::DISCONTINUOUS;
+const PAUSED: u32 = 0;
+
+fn pull_with(sequencer: &mut NoteSequencer, from: f64, to: f64, flags: u32) -> Vec<Event> {
     let mut events = Vec::new();
-    let flags = BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING);
-    sequencer.process_notes(from, to, flags, &mut |event| events.push(event));
+    sequencer.process_notes(from, to, BlockFlags(flags), &mut |event| events.push(event));
     events
 }
 
@@ -155,7 +163,9 @@ fn chance_ignores_block_size_and_playback_start() {
     assert!(whole.len() > 20 && whole.len() < 76, "chance 50 keeps about half: {}", whole.len());
     assert_eq!(whole, blocks, "64 pulse blocks and one block keep the same notes");
     let (region, notes) = chance_region();
-    let later = pull(&mut sequencer(region, &notes), 4800.0, 9600.0).iter().filter_map(|event| match event {
+    let mut later = sequencer(region, &notes);
+    later.set_chase_notes(false);
+    let later = pull(&mut later, 4800.0, 9600.0).iter().filter_map(|event| match event {
         Event::NoteStart {position, ..} => Some(*position),
         _ => None
     }).collect::<Vec<_>>();
@@ -566,7 +576,9 @@ fn a_layer_with_shifted_windows_resolves_chance_identically() {
     let (region, notes) = chance_region();
     let straight = kept_positions(&mut sequencer(region, &notes), 0.0);
     let (region, notes) = chance_region();
-    let shifted = kept_positions(&mut sequencer(region, &notes), 45.0);
+    let mut shifted = sequencer(region, &notes);
+    shifted.set_chase_notes(false);
+    let shifted = kept_positions(&mut shifted, 45.0);
     let covered: Vec<f64> = straight.into_iter().filter(|position| *position >= 45.0).collect();
     assert_eq!(covered, shifted, "the shifted windows start at 45");
 }
@@ -647,4 +659,256 @@ fn the_groove_runs_on_across_loop_cycles_instead_of_restarting() {
         all.extend(starts(&pull(&mut sequencer, block as f64 * 10.0, (block + 1) as f64 * 10.0)));
     }
     assert_eq!(all, vec![(20.0, 10.0), (220.0, 10.0)]);
+}
+
+// note chasing: a reading block after a non-reading or discontinuous one starts the plain notes still sounding
+
+fn long_region() -> NoteRegion {
+    NoteRegion {position: 0.0, duration: 1000.0, loop_offset: 0.0, loop_duration: 1000.0, mute: false, groove: None}
+}
+
+// (position, duration, pitch) of every note-on
+fn note_ons(events: &[Event]) -> Vec<(f64, f64, u8)> {
+    events.iter().filter_map(|event| match event {
+        Event::NoteStart {position, duration, pitch, ..} => Some((*position, *duration, *pitch)),
+        _ => None
+    }).collect()
+}
+
+#[test]
+fn play_from_stop_inside_a_note_starts_it_at_the_playhead() {
+    let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
+    let events = pull(&mut sequencer, 200.0, 210.0);
+    assert_eq!(note_ons(&events), vec![(200.0, 200.0, 60)], "{events:?}");
+    let Event::NoteStart {id, ..} = events[0] else {unreachable!()};
+    let rest = pull(&mut sequencer, 210.0, 500.0);
+    assert_eq!(rest, vec![Event::NoteComplete {id, position: 400.0, pitch: 60}], "completes at its original end");
+}
+
+#[test]
+fn play_from_pause_inside_a_note_chases_without_a_discontinuous_flag() {
+    let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
+    assert_eq!(note_ons(&pull(&mut sequencer, 0.0, 100.0)), vec![(0.0, 400.0, 60)]);
+    let paused = pull_with(&mut sequencer, 100.0, 110.0, PAUSED);
+    assert!(matches!(paused[..], [Event::NoteComplete {position, ..}] if position == 100.0), "{paused:?}");
+    assert_eq!(note_ons(&pull(&mut sequencer, 100.0, 110.0)), vec![(100.0, 300.0, 60)]);
+}
+
+#[test]
+fn a_seek_into_a_note_completes_the_held_note_before_chasing_it() {
+    let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
+    let Event::NoteStart {id: held, ..} = pull(&mut sequencer, 0.0, 100.0)[0] else {panic!("expected a note-on")};
+    let events = pull_with(&mut sequencer, 200.0, 210.0, JUMP);
+    assert_eq!(events.len(), 2, "{events:?}");
+    assert_eq!(events[0], Event::NoteComplete {id: held, position: 200.0, pitch: 60});
+    assert!(matches!(events[1], Event::NoteStart {id, position, duration, ..} if id != held && position == 200.0 && duration == 200.0),
+        "{events:?}");
+}
+
+#[test]
+fn continuous_blocks_after_a_chase_start_the_note_only_once() {
+    let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
+    assert_eq!(note_ons(&pull(&mut sequencer, 200.0, 210.0)).len(), 1);
+    for block in 0..20 {
+        let from = 210.0 + block as f64 * 10.0;
+        assert!(note_ons(&pull(&mut sequencer, from, from + 10.0)).is_empty(), "block at {from}");
+    }
+}
+
+#[test]
+fn a_note_starting_at_the_chase_point_starts_once_and_one_ending_there_is_not_chased() {
+    let notes = [NoteEvent::new(200.0, 100.0, 60, 0.0, 1.0), NoteEvent::new(100.0, 100.0, 62, 0.0, 1.0)];
+    let mut sequencer = sequencer(long_region(), &notes);
+    assert_eq!(note_ons(&pull(&mut sequencer, 200.0, 210.0)), vec![(200.0, 100.0, 60)]);
+}
+
+#[test]
+fn truncate_mode_caps_a_chased_note_at_the_cycle_end() {
+    let region = NoteRegion {position: 0.0, duration: 600.0, loop_offset: 0.0, loop_duration: 300.0, mute: false, groove: None};
+    let mut sequencer = sequencer(region, &[NoteEvent::new(50.0, 500.0, 60, 0.0, 1.0)]);
+    sequencer.set_truncate_at_region_end(true);
+    let events = pull(&mut sequencer, 290.0, 295.0);
+    assert_eq!(note_ons(&events), vec![(290.0, 10.0, 60)]);
+    let Event::NoteStart {id, ..} = events[0] else {unreachable!()};
+    assert!(pull(&mut sequencer, 295.0, 300.0).is_empty());
+    assert_eq!(pull(&mut sequencer, 300.0, 305.0), vec![Event::NoteComplete {id, position: 300.0, pitch: 60}]);
+}
+
+#[test]
+fn a_note_before_the_trimmed_left_edge_is_not_chased() {
+    // the region shows content from 100 on, so the note at 50 lies before its left edge
+    let region = NoteRegion {position: 1000.0, duration: 500.0, loop_offset: 100.0, loop_duration: 2000.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(50.0, 400.0, 60, 0.0, 1.0), NoteEvent::new(150.0, 400.0, 62, 0.0, 1.0)];
+    let mut sequencer = sequencer(region, &notes);
+    assert_eq!(note_ons(&pull(&mut sequencer, 1200.0, 1210.0)), vec![(1200.0, 250.0, 62)]);
+}
+
+#[test]
+fn a_loop_pass_chases_its_own_notes_and_one_ringing_on_from_the_pass_before() {
+    // the note at 50 rings into the second pass (until 450), the note at 0 starts that pass at 300
+    let region = NoteRegion {position: 0.0, duration: 600.0, loop_offset: 0.0, loop_duration: 300.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(0.0, 100.0, 60, 0.0, 1.0), NoteEvent::new(50.0, 400.0, 62, 0.0, 1.0)];
+    let mut looping = sequencer(region, &notes);
+    assert_eq!(note_ons(&pull(&mut looping, 320.0, 330.0)), vec![(320.0, 130.0, 62), (320.0, 80.0, 60)]);
+    assert_eq!(note_ons(&pull(&mut looping, 330.0, 360.0)), vec![(350.0, 400.0, 62)], "the pass plays on as before");
+    let mut truncated = sequencer(region, &notes);
+    truncated.set_truncate_at_region_end(true);
+    assert_eq!(note_ons(&pull(&mut truncated, 320.0, 330.0)), vec![(320.0, 80.0, 60)], "truncate mode ends the note at the pass end");
+}
+
+#[test]
+fn a_note_ringing_past_the_region_end_is_chased_after_the_region() {
+    let region = NoteRegion {position: 0.0, duration: 100.0, loop_offset: 0.0, loop_duration: 100.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(50.0, 200.0, 60, 0.0, 1.0)];
+    assert_eq!(note_ons(&pull(&mut sequencer(region, &notes), 150.0, 160.0)), vec![(150.0, 100.0, 60)]);
+    let mut truncated = sequencer(region, &notes);
+    truncated.set_truncate_at_region_end(true);
+    assert!(note_ons(&pull(&mut truncated, 150.0, 160.0)).is_empty());
+}
+
+#[test]
+fn a_chase_starts_exactly_the_notes_playing_through_has_sounding_there() {
+    // a trimmed region loops a 100 pass: notes ring into the next pass and past the region end, the last pass
+    // hides the note at 95, the note at 120 lies past the loop end and never sounds, GROOVE moves the note at 60
+    // of the last pass past the region end, EARLIER moves the note at 30 of the first pass before the region start
+    let looped = NoteRegion {position: 1000.0, duration: 450.0, loop_offset: 30.0, loop_duration: 100.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(10.0, 60.0, 60, 0.0, 1.0), NoteEvent::new(30.0, 40.0, 61, 0.0, 1.0), NoteEvent::new(40.0, 150.0, 62, 0.0, 1.0),
+        NoteEvent::new(60.0, 100.0, 63, 0.0, 1.0), NoteEvent::new(95.0, 230.0, 64, 0.0, 1.0), NoteEvent::new(120.0, 50.0, 65, 0.0, 1.0)];
+    let by_end = |first: &(f64, u8), second: &(f64, u8)| first.0.total_cmp(&second.0).then(first.1.cmp(&second.1));
+    for groove in [None, Some(GROOVE), Some(EARLIER)] {
+        let region = NoteRegion {groove, ..looped};
+        for truncate in [false, true] {
+            let mut through = sequencer(region, &notes);
+            through.set_truncate_at_region_end(truncate);
+            let played: Vec<(f64, f64, u8)> = (0..100).flat_map(|block| {
+                let from = 900.0 + block as f64 * 10.0;
+                note_ons(&pull(&mut through, from, from + 10.0))
+            }).collect();
+            let mut chased_any = false;
+            for step in 0..120 {
+                let point = 950.5 + step as f64 * 7.0;
+                let mut chasing = sequencer(region, &notes);
+                chasing.set_truncate_at_region_end(truncate);
+                let mut chased: Vec<(f64, u8)> = note_ons(&pull(&mut chasing, point, point + 0.25)).iter()
+                    .map(|(position, duration, pitch)| (position + duration, *pitch)).collect();
+                let mut sounding: Vec<(f64, u8)> = played.iter().filter(|(start, duration, _)| *start < point && start + duration > point)
+                    .map(|(start, duration, pitch)| (start + duration, *pitch)).collect();
+                chased.sort_by(by_end);
+                sounding.sort_by(by_end);
+                assert_eq!(chased, sounding, "groove {groove:?}, truncate {truncate}, point {point}");
+                chased_any |= !chased.is_empty();
+            }
+            assert!(chased_any);
+        }
+    }
+}
+
+#[test]
+fn a_grooved_region_chases_like_a_straight_one_with_the_moved_notes() {
+    // GROOVE moves every note 30 later: the note at 0 ends exactly at the chase point, the note at 100 rings through it
+    let grooved = NoteRegion {groove: Some(GROOVE), ..long_region()};
+    let content = [NoteEvent::new(0.0, 270.0, 60, 0.0, 1.0), NoteEvent::new(100.0, 400.0, 62, 0.0, 1.0)];
+    let moved = [NoteEvent::new(30.0, 270.0, 60, 0.0, 1.0), NoteEvent::new(130.0, 400.0, 62, 0.0, 1.0)];
+    let mut grooved = sequencer(grooved, &content);
+    let mut straight = sequencer(long_region(), &moved);
+    for (from, flags) in [(300.0, READ), (310.0, READ), (320.0, PAUSED), (320.0, READ), (500.0, JUMP), (510.0, READ), (520.0, READ)] {
+        assert_eq!(pull_with(&mut grooved, from, from + 10.0, flags), pull_with(&mut straight, from, from + 10.0, flags), "block at {from}");
+    }
+    assert_eq!(note_ons(&pull_with(&mut sequencer(NoteRegion {groove: Some(GROOVE), ..long_region()}, &content), 300.0, 310.0, READ)),
+        vec![(300.0, 230.0, 62)]);
+}
+
+#[test]
+fn a_note_the_groove_moves_before_the_region_start_is_never_chased() {
+    // EARLIER moves the note at 0 to 990, before the region, so it never sounds; the note at 20 lands inside at 1010
+    let region = NoteRegion {position: 1000.0, duration: 1000.0, loop_offset: 0.0, loop_duration: 1000.0, mute: false, groove: Some(EARLIER)};
+    let notes = [NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0), NoteEvent::new(20.0, 400.0, 62, 0.0, 1.0)];
+    let mut through = sequencer(region, &notes);
+    let played: Vec<(f64, f64, u8)> = (0..60).flat_map(|block| {
+        let from = 900.0 + block as f64 * 10.0;
+        note_ons(&pull(&mut through, from, from + 10.0))
+    }).collect();
+    assert_eq!(played, vec![(1010.0, 400.0, 62)], "playing through");
+    assert!(note_ons(&pull(&mut sequencer(region, &notes), 1000.0, 1010.0)).is_empty(), "playing from the region start");
+    assert_eq!(note_ons(&pull(&mut sequencer(region, &notes), 1200.0, 1210.0)), vec![(1200.0, 210.0, 62)], "playing from inside");
+}
+
+#[test]
+fn a_chased_note_plays_exactly_when_it_plays_from_its_start() {
+    let (region, notes) = chance_region();
+    let whole = kept_positions(&mut sequencer(region, &notes), 0.0);
+    let (region, notes) = chance_region();
+    let mut sequencer = sequencer(region, &notes);
+    let mut chased_any = false;
+    for step in 0..250 {
+        let point = step as f64 * 37.0 + 1.0;
+        let chased: Vec<f64> = note_ons(&pull_with(&mut sequencer, point, point + 1.0, JUMP)).iter()
+            .filter(|(position, _, _)| *position == point)
+            .map(|(_, duration, _)| point + duration - 300.0).collect();
+        let sounding: Vec<f64> = whole.iter().copied().filter(|start| *start <= point && start + 300.0 > point).collect();
+        assert_eq!(chased, sounding, "chase point {point}");
+        chased_any |= !chased.is_empty();
+    }
+    assert!(chased_any);
+}
+
+#[test]
+fn a_play_one_group_chases_the_member_it_plays_from_the_start() {
+    let region = NoteRegion {position: 0.0, duration: 20000.0, loop_offset: 0.0, loop_duration: 100.0, mute: false, groove: None};
+    let notes: Vec<NoteEvent> = [(0.0, 90.0, 60), (0.0, 90.0, 64), (50.0, 45.0, 67)].iter().enumerate().map(|(rank, (position, duration, pitch))| {
+        let mut note = NoteEvent::new(*position, *duration, *pitch, 0.0, 1.0);
+        note.key = rank as u64 + 10;
+        note.group = Some(group(50.0, true));
+        note
+    }).collect();
+    let played = pull(&mut sequencer(region, &notes), 0.0, 20000.0);
+    let mut chasing = sequencer(region, &notes);
+    let mut chased_any = false;
+    for pass in 0..200 {
+        let point = pass as f64 * 100.0 + 60.0;
+        let winner: Vec<u8> = note_ons(&played).iter()
+            .filter(|(position, _, _)| *position >= point - 60.0 && *position < point - 60.0 + 100.0)
+            .map(|(_, _, pitch)| *pitch).collect();
+        let chased: Vec<u8> = note_ons(&pull_with(&mut chasing, point, point + 1.0, JUMP)).iter().map(|(_, _, pitch)| *pitch).collect();
+        assert_eq!(chased, winner, "pass {pass}");
+        chased_any |= !chased.is_empty();
+    }
+    assert!(chased_any);
+}
+
+#[test]
+fn ratchet_notes_play_the_same_with_chasing_on_and_off() {
+    let region = NoteRegion {position: 0.0, duration: 400.0, loop_offset: 0.0, loop_duration: 200.0, mute: false, groove: None};
+    let mut note = NoteEvent::new(0.0, 160.0, 60, 0.0, 1.0);
+    note.play_count = 4;
+    let mut on = sequencer(region, &[note]);
+    let mut off = sequencer(region, &[note]);
+    off.set_chase_notes(false);
+    for (from, flags) in [(50.0, READ), (60.0, READ), (100.0, PAUSED), (100.0, READ), (30.0, JUMP), (250.0, JUMP), (260.0, READ)] {
+        assert_eq!(pull_with(&mut on, from, from + 10.0, flags), pull_with(&mut off, from, from + 10.0, flags), "block at {from}");
+    }
+}
+
+#[test]
+fn with_chasing_off_a_note_started_before_the_playhead_stays_silent() {
+    let looped = NoteRegion {position: 0.0, duration: 600.0, loop_offset: 0.0, loop_duration: 300.0, mute: false, groove: None};
+    let notes = [NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0), NoteEvent::new(250.0, 100.0, 62, 0.0, 1.0)];
+    for region in [long_region(), looped, NoteRegion {groove: Some(GROOVE), ..long_region()}] {
+        let mut sequencer = sequencer(region, &notes);
+        sequencer.set_chase_notes(false);
+        for (from, flags) in [(200.0, READ), (210.0, PAUSED), (210.0, READ), (320.0, JUMP)] {
+            let starts = note_ons(&pull_with(&mut sequencer, from, from + 1.0, flags));
+            assert!(starts.is_empty(), "block at {from}: {starts:?}");
+        }
+    }
+}
+
+#[test]
+fn the_preference_cell_is_read_live_per_block() {
+    let cell = Rc::new(Cell::new(false));
+    let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
+    sequencer.bind_chase_preference(cell.clone());
+    assert!(pull_with(&mut sequencer, 100.0, 110.0, JUMP).is_empty());
+    cell.set(true);
+    assert_eq!(note_ons(&pull_with(&mut sequencer, 200.0, 210.0, JUMP)), vec![(200.0, 200.0, 60)]);
 }
