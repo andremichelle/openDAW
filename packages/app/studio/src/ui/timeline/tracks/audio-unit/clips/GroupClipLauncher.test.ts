@@ -273,5 +273,16 @@ describe("group clip launcher", () => {
         launcher.terminate()
         project.terminate()
     })
+    // live error 1444: one transaction deleted a member unit, then added a track to another member
+    it("survives a member deleted before another member gains a track", async () => {
+        const {project, first, second, clips, launcher} = await setup()
+        expect(() => project.editing.modify(() => {
+            project.api.deleteAudioUnit(first.audioUnitBox)
+            project.api.createNoteTrack(second.audioUnitBox)
+        })).not.toThrow()
+        expect(ids(launcher.clips(0).map(clip => clip.uuid))).toEqual(ids([clips[1].address.uuid]))
+        launcher.terminate()
+        project.terminate()
+    })
 
 })

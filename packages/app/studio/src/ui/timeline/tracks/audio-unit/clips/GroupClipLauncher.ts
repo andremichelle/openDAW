@@ -85,12 +85,12 @@ export class GroupClipLauncher implements Terminable {
         if (units.length === this.#units.length && units.every((unit, index) => unit === this.#units[index])) {return}
         this.#units = units
         this.#members.terminate()
+        const collections = units.map(unit => this.project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).tracks)
         const updateTracks = () => {
-            this.#tracks = units.flatMap(unit => this.project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).tracks.values())
+            this.#tracks = collections.flatMap(tracks => tracks.values())
             this.#changes.notify()
         }
-        units.forEach(unit => {
-            const tracks = this.project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).tracks
+        collections.forEach(tracks => {
             const subscriptions = new Map<TrackBoxAdapter, Terminable>()
             this.#members.ownAll(
                 {terminate: () => subscriptions.forEach(subscription => subscription.terminate())},
