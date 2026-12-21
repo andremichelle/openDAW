@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest"
-import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asDefined, asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {ppqn, PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {
     AudioRegionBoxAdapter,
@@ -20,7 +20,8 @@ import {
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
-    ValueRegionBox
+    ValueRegionBox,
+    WarpMarkerBox
 } from "@opendaw/studio-boxes"
 import {AudioContentModifier} from "./audio/AudioContentModifier"
 import type {ProjectEnv} from "./ProjectEnv"
@@ -217,6 +218,52 @@ describe("RegionEditing.changeSpeed on an audio region", () => {
         project.editing.modify(() => RegionEditing.changeSpeed(region, 2))
         expect(region.fading.in).toBe(Bar / 4)
         expect(region.fading.out).toBe(Bar / 4)
+        project.terminate()
+    })
+
+    // #642: rounding can land two markers on one position, the guard then rejects the whole edit
+    it("is rejected whole when two markers would round onto one position", async () => {
+        const {project, region} = await buildAudioRegion()
+        project.editing.modify(await AudioContentModifier.toPitchStretch([region]))
+        const markers = region.optWarpMarkers.unwrap("markers")
+        project.editing.modify(() => {
+            const [first] = markers.asArray()
+            WarpMarkerBox.create(project.boxGraph, UUID.generate(), box => {
+                box.owner.refer(asDefined(first.box.owner.targetVertex.unwrapOrNull(), "owner"))
+                box.position.setValue(101)
+                box.seconds.setValue(0.1)
+            })
+            WarpMarkerBox.create(project.boxGraph, UUID.generate(), box => {
+                box.owner.refer(asDefined(first.box.owner.targetVertex.unwrapOrNull(), "owner"))
+                box.position.setValue(102)
+                box.seconds.setValue(0.11)
+            })
+        })
+        const before = markersOf(region)
+        const {duration, loopDuration} = region
+        expect(() => project.editing.modify(() => RegionEditing.changeSpeed(region, 2))).toThrow(/same position 51/)
+        expect(markersOf(region)).toEqual(before)
+        expect(region.duration).toBe(duration)
+        expect(region.loopDuration).toBe(loopDuration)
+        expect(project.editing.canUndo()).toBe(true)
+        expect(project.editing.undo()).toBe(true)
+        expect(markersOf(region)).toHaveLength(before.length - 2)
+        project.terminate()
+    })
+
+    it("passes a slow-down whose markers cross each other's old positions on the way", async () => {
+        const {project, region} = await buildAudioRegion()
+        project.editing.modify(await AudioContentModifier.toPitchStretch([region]))
+        const owner = asDefined(region.optWarpMarkers.unwrap("markers").asArray()[0].box.owner.targetVertex.unwrapOrNull(), "owner")
+        project.editing.modify(() => [Quarter, 2 * Quarter].forEach((position, index) =>
+            WarpMarkerBox.create(project.boxGraph, UUID.generate(), box => {
+                box.owner.refer(owner)
+                box.position.setValue(position)
+                box.seconds.setValue(0.25 * (index + 1))
+            })))
+        const before = markersOf(region)
+        project.editing.modify(() => expect(RegionEditing.changeSpeed(region, 0.5)).toBe(true))
+        expect(markersOf(region)).toEqual(before.map(({position, seconds}) => ({position: position * 2, seconds})))
         project.terminate()
     })
 
