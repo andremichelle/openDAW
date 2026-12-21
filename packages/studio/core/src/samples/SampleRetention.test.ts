@@ -19,14 +19,22 @@ const channel = new MessageChannel()
 Workers.messenger = Option.wrap(Messenger.for(channel.port1))
 const worker = Messenger.for(channel.port2)
 SamplePeakWorker.install(worker)
+const held = new Map<string, Uint8Array>()
+const write = async (path: string, data: Uint8Array): Promise<void> => {
+    if (unwritable.has(path)) {
+        files.set(path, new Uint8Array(0))
+        return Promise.reject(new Error(`quota: ${path}`))
+    }
+    files.set(path, data.slice())
+}
 Communicator.executor<OpfsProtocol>(worker.channel("opfs"), {
-    write: async (path: string, data: Uint8Array): Promise<void> => {
-        if (unwritable.has(path)) {
-            files.set(path, new Uint8Array(0))
-            return Promise.reject(new Error(`quota: ${path}`))
-        }
-        files.set(path, data.slice())
+    write,
+    hold: async (path: string, data: ArrayBuffer): Promise<void> => {held.set(path, new Uint8Array(data))},
+    writeHeld: async (path: string): Promise<void> => {
+        const data = held.get(path)
+        return data === undefined ? Promise.reject(new Error(`nothing held: ${path}`)) : write(path, data)
     },
+    release: async (path: string): Promise<void> => {held.delete(path)},
     read: async (path: string): Promise<Uint8Array> => {
         reads.push(path)
         if (unreadable.has(path)) {return Promise.reject(new Error(`locked: ${path}`))}

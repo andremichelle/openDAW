@@ -174,6 +174,25 @@ beforeEach(async () => {
 })
 
 describe("OpfsWorker", () => {
+    describe("hold", () => {
+        it("writes the held bytes, again after a full disk, until they are released", async () => {
+            const error = vi.spyOn(console, "error").mockImplementation(() => {})
+            await protocol.hold("held.bin", new Uint8Array([1, 2, 3, 4]).buffer)
+            mockFs.quota.mode = "throw"
+            mockFs.quota.free = 2
+            await expect(protocol.writeHeld("held.bin")).rejects.toThrow()
+            mockFs.quota.free = Number.POSITIVE_INFINITY
+            await protocol.writeHeld("held.bin")
+            expect(Array.from((mockFs.root.get("held.bin") as FileData).data)).toEqual([1, 2, 3, 4])
+            await protocol.release("held.bin")
+            await expect(protocol.writeHeld("held.bin")).rejects.toThrow("Nothing is held for 'held.bin'")
+            error.mockRestore()
+        })
+        it("releases a path that holds nothing", async () => {
+            await expect(protocol.release("nothing.bin")).resolves.toBeUndefined()
+        })
+    })
+
     describe("write", () => {
         it("should write data to a new file", async () => {
             const data = new Uint8Array([1, 2, 3, 4])

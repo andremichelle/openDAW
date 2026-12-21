@@ -1,4 +1,5 @@
 import {Errors, UUID} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "./Workers"
 import {StructureFile} from "./StructureFile"
 import {OpfsQuota} from "./OpfsQuota"
@@ -18,16 +19,23 @@ export abstract class Storage<ITEM extends { uuid: UUID.String } & META, META, N
         return OpfsQuota.retry(path, () => Workers.Opfs.write(path, bytes), async () => {})
     }
 
-    protected saveEntry(uuid: UUID.Bytes, files: ReadonlyArray<[string, Uint8Array]>, meta: META,
-                        cached: boolean): Promise<void> {
+    protected async saveEntry(uuid: UUID.Bytes, files: ReadonlyArray<Storage.EntryFile>, meta: META,
+                              cached: boolean): Promise<void> {
         const path = `${this.folder}/${UUID.toString(uuid)}`
         const metaBytes = new TextEncoder().encode(JSON.stringify(meta))
+        const handedOver = files.filter((file): file is Storage.HandedOverFile => file.type === "hand-over")
+        await Promise.all(handedOver.map(({name, buffer}) => Workers.Opfs.hold(`${path}/${name}`, buffer)))
         let began = false
-        return OpfsQuota.retry(path, async () => {
+        const saved = await Promises.tryCatch(OpfsQuota.retry(path, async () => {
             began = !await Workers.Opfs.exists(path)
-            for (const [name, bytes] of files) {await Workers.Opfs.write(`${path}/${name}`, bytes)}
+            for (const file of files) {
+                const filePath = `${path}/${file.name}`
+                await (file.type === "copy" ? Workers.Opfs.write(filePath, file.bytes) : Workers.Opfs.writeHeld(filePath))
+            }
             await Workers.Opfs.write(`${path}/meta.json`, metaBytes)
-        }, async () => {if (began) {await Workers.Opfs.delete(path)}}, {cached, serial: true})
+        }, async () => {if (began) {await Workers.Opfs.delete(path)}}, {cached, serial: true}))
+        await Promise.all(handedOver.map(({name}) => Workers.Opfs.release(`${path}/${name}`)))
+        if (saved.status === "rejected") {throw saved.error}
     }
 
     async deleteItem(uuid: UUID.Bytes): Promise<void> {
@@ -59,4 +67,12 @@ export abstract class Storage<ITEM extends { uuid: UUID.String } & META, META, N
                 return results.filter((item): item is ITEM => item !== null)
             }, () => [])
     }
+}
+
+export namespace Storage {
+    // the storage worker writes a copy, the caller keeps its bytes
+    export type CopiedFile = { readonly type: "copy", readonly name: string, readonly bytes: Uint8Array }
+    // the buffer is handed to the storage worker (transferred, empty afterwards), a retry after a full disk sends nothing again
+    export type HandedOverFile = { readonly type: "hand-over", readonly name: string, readonly buffer: ArrayBuffer }
+    export type EntryFile = CopiedFile | HandedOverFile
 }
