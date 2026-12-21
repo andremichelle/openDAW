@@ -137,6 +137,7 @@ export abstract class PrimitiveField<
         const oldValue = this.#value
         const newValue = this.clamp(value)
         if (this.equals(newValue)) {return}
+        this.graph.assertWritable()
         this.#value = newValue
         this.graph.onPrimitiveValueUpdate(this, oldValue, newValue)
     }

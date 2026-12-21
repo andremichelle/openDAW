@@ -16,6 +16,7 @@ import {
     Predicate,
     Predicates,
     Procedure,
+    Provider,
     SortedSet,
     Subscription,
     tryCatch,
@@ -69,11 +70,13 @@ export class BoxGraph<BoxMap = any> {
     }>
     readonly #severedPointers: Array<{ pointer: PointerField, target: Vertex }>
     readonly #finalizeTransactionObservers: Array<Exec>
+    readonly #validators: Array<Provider<Option<Error>>>
     readonly #deletionListeners: SortedSet<UUID.Bytes, { uuid: UUID.Bytes, listeners: Set<Exec> }>
 
     #inTransaction: boolean = false
     #constructingBox: boolean = false
     #rollingBack: boolean = false
+    #validating: boolean = false
 
     constructor(boxFactory: Option<BoxFactory<BoxMap>> = Option.None) {
         this.#boxFactory = boxFactory
@@ -90,6 +93,7 @@ export class BoxGraph<BoxMap = any> {
         this.#pointerTransactionState = Address.newSet(({pointer}) => pointer.address)
         this.#severedPointers = []
         this.#finalizeTransactionObservers = []
+        this.#validators = []
         this.#deletionListeners = UUID.newSet<{ uuid: UUID.Bytes, listeners: Set<Exec> }>(entry => entry.uuid)
     }
 
@@ -120,14 +124,26 @@ export class BoxGraph<BoxMap = any> {
             this.#deferredPointerUpdates.length = 0
         }
         if (!this.#rollingBack && this.#boxFactory.nonEmpty()) {
-            this.#edges.tryValidateAffected(resolvedPointers).ifSome(error => {
-                this.#rollback()
-                this.#finalizeTransaction()
-                throw error
+            this.#edges.tryValidateAffected(resolvedPointers).ifSome(error => this.#reject(error))
+        }
+        if (!this.#rollingBack) {
+            this.#validators.slice().forEach(validator => {
+                this.#validating = true
+                const result = tryCatch(validator)
+                this.#validating = false
+                if (result.status === "failure") {return this.#reject(result.error)}
+                result.value.ifSome(error => this.#reject(error))
             })
         }
         this.#dispatchDeferredNotifications()
         this.#finalizeTransaction()
+    }
+
+    #reject(error: unknown): never {
+        this.#rollback()
+        this.#processDeferredPointerUpdates()
+        this.#finalizeTransaction()
+        throw error
     }
 
     inTransaction(): boolean {return this.#inTransaction}
@@ -185,6 +201,12 @@ export class BoxGraph<BoxMap = any> {
     }
 
     subscribeEndTransaction(observer: Exec): void {this.#finalizeTransactionObservers.push(observer)}
+
+    // runs at the end of every transaction with its pointers resolved and only reads, an error rolls the whole transaction back
+    subscribeValidation(validator: Provider<Option<Error>>): Subscription {
+        this.#validators.push(validator)
+        return {terminate: () => {Arrays.removeOpt(this.#validators, validator)}}
+    }
 
     subscribeDeletion(uuid: UUID.Bytes, listener: Exec): Subscription {
         const entry = this.#deletionListeners.getOrCreate(uuid, () => ({uuid, listeners: new Set()}))
@@ -670,5 +692,9 @@ export class BoxGraph<BoxMap = any> {
 
     #assertTransaction(): void {
         assert(this.#inTransaction, () => "Modification only prohibited in transaction mode.")
+        this.assertWritable()
     }
+
+    // a field asks before it changes, so a write a validator attempts leaves nothing behind
+    assertWritable(): void {assert(!this.#validating, () => "A validator must not change the graph.")}
 }
