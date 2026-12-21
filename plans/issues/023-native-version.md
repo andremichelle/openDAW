@@ -1,5 +1,7 @@
 # Native Version (#23)
 
+**Status (2026-12-11):** not started in this repo, issue open. A Tauri shell is planned in `plans/tauri.md`, the PWA in `plans/pwa.md` is not started either.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — not hard technically, but it is a strategic fork (PWA vs. native wrapper) that needs a maintainer decision before any code is written.
 **Type:** feature
 **Scope:** large
@@ -17,7 +19,7 @@ openDAW today is a pure browser SPA (`packages/app/studio/`), requires COOP/COEP
 
 A full PWA plan already exists at `plans/pwa.md` (SW strategy, manifest, consent-gated update flow, offline degradation). No Tauri/Electron scaffolding exists anywhere in the repo (verified: no `tauri.conf.json`, no `electron` deps, no `src-tauri/`).
 
-Audio engine is being ported to WASM (`plans/wasm-audio/README.md`, tracked separately as #261) which is the real lever for "better audio performance" — that is an engine change, not a packaging change, and applies equally to browser, PWA, and native-wrapper builds.
+The audio engine is now WASM only (the TypeScript engine is removed, tracked as #261) which is the real lever for "better audio performance" — that is an engine change, not a packaging change, and applies equally to browser, PWA, and native-wrapper builds.
 
 ## Plan
 This issue is really "pick a packaging strategy," not an implementation task. Two independent paths, not mutually exclusive:

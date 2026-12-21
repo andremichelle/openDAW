@@ -1,17 +1,21 @@
 import {isDefined, Option, Terminable, Terminator} from "@opendaw/lib-std"
 import {Box, Vertex} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
-import {AudioEffectCompositeCellBox, BoxVisitor, InstrumentCompositeCellBox, PlayfieldSampleBox} from "@opendaw/studio-boxes"
 import {
-    AudioEffectCompositeCellBoxAdapter, BoxAdapters, DeviceHost, InstrumentCompositeCellBoxAdapter,
-    PlayfieldSampleBoxAdapter, UserEditing
+    AudioEffectCompositeCellBox, AudioFxBundlerBox, BoxVisitor, InstrumentCompositeCellBox, MidiFxBundlerBox, PlayfieldSampleBox
+} from "@opendaw/studio-boxes"
+import {
+    AudioEffectCompositeCellBoxAdapter, AudioFxBundlerDeviceBoxAdapter, BoxAdapters, DeviceHost, FxBundler,
+    InstrumentCompositeCellBoxAdapter, MidiFxBundlerDeviceBoxAdapter, PlayfieldSampleBoxAdapter, UserEditing
 } from "@opendaw/studio-adapters"
 
 export class NestedHostExit implements Terminable {
     static targetsOf(host: DeviceHost): ReadonlyArray<Vertex<Pointers>> {
-        return host.deviceHost().asCompositeCell().match<ReadonlyArray<Vertex<Pointers>>>({
+        const parent = host.deviceHost()
+        if (FxBundler.isBundler(parent)) {return [parent.box, ...NestedHostExit.targetsOf(parent)]}
+        return parent.asCompositeCell().match<ReadonlyArray<Vertex<Pointers>>>({
             none: () => [host.audioUnitBoxAdapter().box.editing],
-            some: parent => [parent.box, ...NestedHostExit.targetsOf(parent)]
+            some: cell => [cell.box, ...NestedHostExit.targetsOf(cell)]
         })
     }
 
@@ -44,7 +48,9 @@ export class NestedHostExit implements Terminable {
             visitAudioEffectCompositeCellBox: (box: AudioEffectCompositeCellBox) =>
                 boxAdapters.adapterFor(box, AudioEffectCompositeCellBoxAdapter),
             visitPlayfieldSampleBox: (box: PlayfieldSampleBox) =>
-                boxAdapters.adapterFor(box, PlayfieldSampleBoxAdapter)
+                boxAdapters.adapterFor(box, PlayfieldSampleBoxAdapter),
+            visitAudioFxBundlerBox: (box: AudioFxBundlerBox) => boxAdapters.adapterFor(box, AudioFxBundlerDeviceBoxAdapter),
+            visitMidiFxBundlerBox: (box: MidiFxBundlerBox) => boxAdapters.adapterFor(box, MidiFxBundlerDeviceBoxAdapter)
         }))
     }
 }

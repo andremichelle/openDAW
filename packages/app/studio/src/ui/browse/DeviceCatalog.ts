@@ -1,22 +1,26 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, StringComparator, UUID} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {SamplerDeviceBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories, InstrumentFactory, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
+import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, InstrumentFactory, PluginCatalogue, PluginEditorContext, PluginManifest, PresetDecoder, ScriptCompiler, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project, SampleStorage, SoundfontStorage, WclapBoxes, WclapStates,
-    WclapStorage} from "@opendaw/studio-core"
+    PluginFactories, PluginLoader, PluginPackages, WclapStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {CommunityScript} from "@/opendaw-api/CommunityIndex"
+import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {deviceKeyOf} from "@/ui/browse/PresetService"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
-import type {SamplerImporter} from "@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter"
 
 // a device, preset, script or plugin applied at a slot: `apply` runs inside an unmarked modify, `settle` after it
 export interface DeviceCandidate {
@@ -25,9 +29,10 @@ export interface DeviceCandidate {
     settle(service: StudioService): Promise<void>
 }
 
-export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "script" | "wclap" | "soundfont"
+export type DeviceEntryKind = "device" | "user-preset" | "stock-preset" | "community-preset" | "script" | "community-script" | "wclap"
+    | "soundfont" | "community-plugin"
 
-export type DeviceFact = { readonly label: string, readonly value: string }
+export type DeviceFact = { readonly label: string, readonly value: string, readonly href?: string }
 
 export type DeviceBundle = "rack" | "chain"
 
@@ -66,7 +71,11 @@ export namespace DeviceCatalog {
     export type Sources = {
         readonly presets: ReadonlyArray<PresetEntry>
         readonly scripts: ReadonlyArray<CommunityScript>
+        // the openDAW Community's device scripts, while this studio is connected to it
+        readonly communityScripts: ReadonlyArray<CommunityScriptIndex.Entry>
         readonly wclaps: ReadonlyArray<SpotlightCreate.Wclap>
+        // the odPlugs shared on the openDAW Community that are not installed when the browser opens
+        readonly odplugs: ReadonlyArray<OdplugIndexEntry>
         readonly soundfonts: ReadonlyArray<SoundfontSource>
     }
 
@@ -95,11 +104,13 @@ export namespace DeviceCatalog {
         readonly brief: string
         readonly description: string
         readonly kindLabel: string
+        readonly boxNames: ReadonlyArray<string> // the box types it creates, their plugins load first
         readonly apply: (project: Project, slot: DeviceSlot) => Option<Box>
     }
 
     export const rankOf: Readonly<Record<DeviceEntryKind, int>> = {
-        "device": 0, "user-preset": 1, "stock-preset": 2, "script": 3, "wclap": 4, "soundfont": 5
+        "device": 0, "user-preset": 1, "stock-preset": 2, "community-preset": 3, "script": 4, "community-script": 4, "wclap": 5,
+        "soundfont": 6, "community-plugin": 7
     }
 
     export const compare = (left: DeviceEntry, right: DeviceEntry): int => {
@@ -112,22 +123,41 @@ export namespace DeviceCatalog {
     const effectStock = (key: string, factory: EffectFactory, kindLabel: string): Stock => ({
         key, name: factory.defaultName, icon: factory.defaultIcon,
         iconUrl: factory.external ? Option.wrap("/images/tone3000.svg") : Option.None,
-        brief: factory.briefDescription, description: factory.description, kindLabel,
+        brief: factory.briefDescription, description: factory.description, kindLabel, boxNames: [factory.boxName],
         apply: (project, slot) => DeviceSlot.placeEffect(slot, (field, index) => project.api.insertEffect(field, factory, index))
     })
 
-    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
+    // a plugin installed from an .odplug, keyed apart from the stock keys; none where the slot takes no such device
+    const addedStockOf = (slot: DeviceSlot, manifest: PluginManifest): Option<Stock> => {
+        if (manifest.kind !== DeviceSlot.categoryOf(slot)) {return Option.None}
+        const key = PluginInstalls.deviceKeyOf(manifest.id)
+        if (manifest.kind !== "instrument") {return Option.wrap(effectStock(key, PluginFactories.effect(manifest), "Plugin"))}
+        const factory = PluginFactories.instrument(manifest)
+        return DeviceSlot.acceptsInstrument(slot, factory) ? Option.wrap({
+            key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
+            brief: factory.briefDescription, description: factory.description, kindLabel: "Plugin",
+            boxNames: [manifest.boxType], apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
+        }) : Option.None
+    }
+
+    const addedFor = (slot: DeviceSlot): ReadonlyArray<Stock> =>
+        PluginCatalogue.added.flatMap(manifest => addedStockOf(slot, manifest).mapOr(stock => [stock], []))
+
+    const stocksFor = (slot: DeviceSlot): ReadonlyArray<Stock> => [...stockDevicesFor(slot), ...addedFor(slot)]
+
+    const stockDevicesFor = (slot: DeviceSlot): ReadonlyArray<Stock> => {
         switch (DeviceSlot.categoryOf(slot)) {
             case "audio-effect":
                 return Object.entries(EffectFactories.AudioNamed).map(([key, factory]) => effectStock(key, factory, "Stock audio effect"))
             case "midi-effect":
                 return Object.entries(EffectFactories.MidiNamed).map(([key, factory]) => effectStock(key, factory, "Stock MIDI effect"))
             case "instrument":
-                return InstrumentFactories.Sorted
+                return InstrumentFactories.sorted()
                     .filter(([_key, factory]) => DeviceSlot.acceptsInstrument(slot, factory))
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
                         brief: factory.briefDescription, description: factory.description, kindLabel: "Stock instrument",
+                        boxNames: [],
                         apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
                     }))
         }
@@ -144,7 +174,8 @@ export namespace DeviceCatalog {
         caption: stock.kindLabel, description: stock.description, icon: stock.icon, iconUrl: stock.iconUrl,
         deviceKey: stock.key, facts: [], tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
         download: Option.None,
-        prepare: () => Promise.resolve(plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
+        prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
+            .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
     })
 
     type PresetLook = {
@@ -158,11 +189,13 @@ export namespace DeviceCatalog {
         readonly apply: (project: Project, slot: DeviceSlot, bytes: ArrayBuffer, keepTimeline: boolean) => boolean
     }
 
+    const SourceCaption: Record<PresetEntry["source"], string> = {user: "User", stock: "Stock", community: "Community"}
+
     const presetEntryWith = (slot: DeviceSlot, entry: PresetEntry, look: PresetLook): DeviceEntry => {
         const user = entry.source === "user"
         return {
-            key: `preset:${entry.source}:${entry.uuid}`, kind: user ? "user-preset" : "stock-preset", local: user,
-            name: entry.name, brief: entry.description, caption: `${user ? "User" : "Stock"} ${look.caption}`,
+            key: `preset:${entry.source}:${entry.uuid}`, kind: `${entry.source}-preset`, local: user,
+            name: entry.name, brief: entry.description, caption: `${SourceCaption[entry.source]} ${look.caption}`,
             description: entry.description, icon: look.icon, iconUrl: look.iconUrl, deviceKey: look.deviceKey,
             facts: [...downloadFacts(entry), ...creditFacts(entry), ...look.facts, ...folderFacts(entry)], tags: [...(entry.tags ?? []), ...look.tags],
             preset: Option.wrap(entry), bundle: look.bundle, download: presetDownload(entry),
@@ -177,8 +210,8 @@ export namespace DeviceCatalog {
         }
     }
 
-    const creditFacts = ({author, license, credits}: PresetEntry): ReadonlyArray<DeviceFact> => [
-        ...(isDefined(author) ? [{label: "Author", value: author}] : []),
+    const creditFacts = ({author, authorUrl, license, credits}: PresetEntry): ReadonlyArray<DeviceFact> => [
+        ...(isDefined(author) ? [{label: "Author", value: author, href: authorUrl}] : []),
         ...(isDefined(license) ? [{label: "License", value: license}] : []),
         ...(isDefined(credits) ? [{label: "Credits", value: credits}] : [])
     ]
@@ -229,7 +262,7 @@ export namespace DeviceCatalog {
 
     const scriptEntry = (script: CommunityScript, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
         key: `script:${script.uuid}`, kind: "script", local: false, name: script.name, brief: script.description,
-        caption: `Community script for ${host.name}`, description: script.description, icon: host.icon,
+        caption: `Commons script for ${host.name}`, description: script.description, icon: host.icon,
         iconUrl: host.iconUrl, deviceKey: host.key,
         facts: [{label: "Author", value: script.author.name}, {label: "License", value: script.license}],
         tags: script.tags, preset: Option.None, bundle: Option.None, download: Option.None,
@@ -307,29 +340,88 @@ export namespace DeviceCatalog {
         download: stored ? Option.None : Option.wrap({size: soundfont.size, stored: () => Promise.resolve(false)}),
         // the preset is chosen and its samples stored once, every pick of the entry then only applies them
         prepare: async () => {
-            const created: { box: Option<SamplerDeviceBox> } = {box: Option.None}
-            let prepared: Option<Promise<Option<SamplerImporter.Prepared>>> = Option.None
+            const created: { box: Option<InstrumentDeviceSchemaBox> } = {box: Option.None}
+            const prepared: { value: Option<Promise<Option<Procedure<PluginEditorContext>>>> } = {value: Option.None}
             return {
                 offersTimeline: false,
                 apply: (project, slot) => {
-                    created.box = DeviceSlot.placeInstrument(project, slot, InstrumentFactories.Sampler)
-                        .map(box => asInstanceOf(box, SamplerDeviceBox))
+                    const factory: Optional<InstrumentFactory> = Object.entries(InstrumentFactories.Named)
+                        .find(([key]) => key === player.key)?.[1]
+                    created.box = isDefined(factory) ? DeviceSlot.placeInstrument(project, slot, factory)
+                        .map(box => asInstanceOf(box, InstrumentDeviceSchemaBox)) : Option.None
                     return created.box.nonEmpty()
                 },
                 settle: async service => {
-                    const {SamplerImporter} = await import("@/ui/devices/instruments/SamplerDeviceEditor/SamplerImporter")
-                    if (prepared.isEmpty()) {prepared = Option.wrap(SamplerImporter.prepareFromLibrary(service, soundfont))}
-                    const result = await prepared.unwrap()
+                    const {PluginImports} = await import("@/ui/plugins/PluginImports")
+                    if (prepared.value.isEmpty()) {prepared.value = Option.wrap(PluginImports.prepare(service, soundfont, false))}
+                    const result = await prepared.value.unwrap()
                     const {project} = service
-                    created.box.ifSome(box => result.ifSome(stored => {
-                        if (box.isAttached()) {project.editing.modify(() => SamplerImporter.applyPrepared(project, box, stored), false)}
+                    created.box.ifSome(box => result.ifSome(procedure => {
+                        if (box.isAttached()) {project.editing.modify(() => PluginImports.apply(service, box, procedure), false)}
                     }))
                 }
             }
         }
     })
 
-    export const entriesFor = (slot: DeviceSlot, {presets, scripts, wclaps, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
+    // a script published on the openDAW Community, loaded with the connection's token when applied
+    const communityScriptEntry = (script: CommunityScriptIndex.Entry, target: SpotlightCreate.ScriptTarget, host: Stock): DeviceEntry => ({
+        key: `community-script:${script.id}`, kind: "community-script", local: false, name: script.name, brief: script.description,
+        caption: `Community script for ${host.name}`, description: script.description, icon: host.icon,
+        iconUrl: host.iconUrl, deviceKey: host.key,
+        facts: [
+            {label: "Author", value: script.author.displayName, href: script.profile},
+            {label: "Likes", value: String(script.likeCount)},
+            {label: "Published", value: new Date(script.published).toLocaleDateString(undefined, {year: "numeric", month: "short", day: "numeric"})}
+        ],
+        tags: [], preset: Option.None, bundle: Option.None, download: Option.None,
+        prepare: async () => {
+            const source = await CommunityScriptAPI.get().loadSource(script, CommunityConnection.current.unwrapOrNull())
+            const compiler = ScriptCompiler.create(ScriptCompilers[SpotlightCreate.scriptConfigs[target]])
+            const userCode = compiler.stripHeader(source)
+            const created: { box: Option<ScriptCompiler.ScriptDeviceBox> } = {box: Option.None}
+            return {
+                offersTimeline: false,
+                apply: (project, slot) => {
+                    created.box = host.apply(project, slot).map(box => box as ScriptCompiler.ScriptDeviceBox)
+                    created.box.ifSome(box => box.code.setValue(userCode))
+                    return created.box.nonEmpty()
+                },
+                settle: service => created.box.match({
+                    none: () => Promise.resolve(),
+                    some: box => compiler.compile(service.audioContext, service.project.editing, box, userCode, true)
+                })
+            }
+        }
+    })
+
+    const CommunityPluginKinds: Record<string, string> = {"instrument": "instrument", "audio-effect": "audio effect", "midi-effect": "MIDI effect"}
+
+    // an odPlug shared on the openDAW Community: picked (or loaded, above the auto load limit) it is installed and its
+    // device placed, nothing asked (founder, 2026-12-21)
+    const communityPluginEntry = (slot: DeviceSlot, plugin: OdplugIndexEntry): DeviceEntry => ({
+        key: `community-plugin:${plugin.uuid}`, kind: "community-plugin", local: false, name: plugin.name,
+        brief: plugin.description.length > 0 ? firstSentence(plugin.description) : plugin.vendor,
+        caption: `Community ${CommunityPluginKinds[plugin.kind] ?? "plugin"} by ${plugin.vendor}`,
+        description: plugin.description, icon: IconSymbol.CommunityFolder, iconUrl: Option.None, deviceKey: PluginInstalls.deviceKeyOf(plugin.id),
+        facts: [
+            {label: "Author", value: plugin.vendor, href: plugin.url.length > 0 ? plugin.url : undefined},
+            {label: "Version", value: plugin.version},
+            {label: "License", value: plugin.license.length > 0 ? plugin.license : "-"},
+            {label: "Size", value: plugin.size > 0 ? Bytes.toString(plugin.size) : "-"}
+        ],
+        tags: [], preset: Option.None, bundle: Option.None,
+        download: Option.wrap({size: plugin.size, stored: () => Promise.resolve(false)}),
+        prepare: async () => {
+            const stock = addedStockOf(slot, await PluginInstalls.fetchAndInstall(plugin))
+            if (stock.isEmpty()) {throw new Error(`${plugin.name} is installed, but this slot takes no ${CommunityPluginKinds[plugin.kind] ?? "such device"}.`)}
+            const {boxNames, apply} = stock.unwrap()
+            await PluginLoader.ensure(PluginLoader.idsOf(boxNames))
+            return plainCandidate((project, slot) => apply(project, slot).nonEmpty())
+        }
+    })
+
+    export const entriesFor = (slot: DeviceSlot, {presets, scripts, communityScripts, wclaps, odplugs, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
         const category = DeviceSlot.categoryOf(slot)
         const stocks = stocksFor(slot)
         const stockByKey = new Map(stocks.map(stock => [stock.key, stock]))
@@ -357,10 +449,16 @@ export namespace DeviceCatalog {
             ...(isDefined(scriptHost)
                 ? scripts.filter(script => script.target === scriptTarget).map(script => scriptEntry(script, scriptTarget, scriptHost))
                 : []),
+            ...(isDefined(scriptHost)
+                ? communityScripts.filter(script => script.kind === scriptTarget)
+                    .map(script => communityScriptEntry(script, scriptTarget, scriptHost))
+                : []),
             ...soundfonts.flatMap(source => {
-                const player = stockByKey.get("Sampler")
+                const player = PluginPackages.accepting("soundfont").flatMap(({manifest: {key}}) => Option.wrap(stockByKey.get(key)))
+                    .unwrapOrUndefined()
                 return isDefined(player) ? [soundfontEntry(source, player)] : []
             }),
+            ...odplugs.filter(plugin => plugin.kind === category).map(plugin => communityPluginEntry(slot, plugin)),
             ...(stockByKey.has(wclapStock)
                 ? wclaps.filter(({info}) => WclapDescriber.kindOf(info) === wclapKind).map(wclap => wclapEntry(wclap, wclapKind))
                 : [])

@@ -1,0 +1,239 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "OpenDrumShakerDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "color",
+                    "value": 7200,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 200,
+                        "max": 16000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Color",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Color in Hz (200 to 16000)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "attack",
+                    "value": 0.02,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.2,
+                        "scaling": "linear"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Attack",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Attack in seconds (0 to 0.2)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "decay",
+                    "value": 0.012,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.002,
+                        "max": 2,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Decay",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Decay in seconds (0.002 to 2)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "curve",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Curve",
+                        "anchor": 0.5,
+                        "description": "Curve (-1.0 to 1.0)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "velocity",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Velocity",
+                        "description": "Velocity (0.0 to 1.0)"
+                    }
+                },
+                "16": {
+                    "type": "int32",
+                    "name": "play",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 3
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Mono",
+                            "Poly",
+                            "Gate"
+                        ],
+                        "description": "Mode (0-2): Mono, Poly, Gate"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "panning",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Pan",
+                        "anchor": 0.5,
+                        "description": "Pan (-1.0 to 1.0, default 0.0)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

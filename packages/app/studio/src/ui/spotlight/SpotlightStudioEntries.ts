@@ -5,7 +5,7 @@ import type {StudioService} from "@/service/StudioService"
 import {Workspace} from "@/ui/workspace/Workspace"
 import {DefaultWorkspace} from "@/ui/workspace/Default"
 import {openManual} from "@/ui/manuals"
-import {connectRoom} from "@/service/StudioLiveRoomConnect"
+import {LiveRooms} from "@/service/LiveRooms"
 import {NeuralDemux} from "@/service/NeuralDemux"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 
@@ -48,7 +48,7 @@ export namespace SpotlightStudioEntries {
 
     export const actions = (service: StudioService): ReadonlyArray<SpotlightEntry> => [
         {name: "Project", keywords: ["New Project", "Empty"], icon: IconSymbol.New, run: () => service.newProject()},
-        {name: "Live Room", keywords: ["New Live Room", "Jam", "Session"], icon: IconSymbol.Connected, run: () => connectRoom(service)}
+        {name: "Live Room", keywords: ["New Live Room", "Jam", "Session"], icon: IconSymbol.Connected, run: () => LiveRooms.connect(service)}
     ].map(({name, keywords, icon, run}): SpotlightEntry => ({
         verb: "create", label: `Create New ${name}`, names: [name, ...keywords], qualifiers: [], icon, detail: "Studio",
         group: 0, disabled: Option.None, children: [], run: () => {run().catch(EmptyExec)}

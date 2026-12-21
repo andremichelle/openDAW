@@ -1,5 +1,7 @@
 # Tauri Desktop App
 
+**Status (2026-12-11):** partly done, frozen, nothing on next-release. The work lives only on the branch `tauri-desktop-app` (last commit 5f4063b94, 2026-10-18, 270 files changed there, its copy of this plan is longer and carries the spike results and the freeze reasons). No `packages/app/desktop`, no `Platform` strategies and no `VITE_TARGET` exist on next-release. This copy is the early version of the plan.
+
 A thin native shell around the regular studio build. The shell holds no studio code. On launch it downloads the current web build (html, js, css, wasm, fonts, images) when none is installed or a newer one exists, then serves it locally and runs it fully offline. The shell updates itself through the Tauri updater. Cloud assets are off in phase 1. Phase 2 adds opt-in downloads of presets and WCLAP plugins. Uninstalling removes everything the app has written.
 
 ## Current facts (must integrate with)
@@ -161,7 +163,7 @@ In-window DOM windows are not an option, so every popout must be a native window
 - This builds on the file storage strategy: `SampleStorage` gains a sample source that is either "stored" (today) or "linked" (Tauri: an absolute path plus size and modified-time fingerprint). The audio is read via the shell's `/fs` endpoint with an allow-list of linked paths.
 - Missing or changed files go through the existing missing-sample path, with a "Locate…" action that re-links by path. Sample folders the user picks can be watched by the shell (`notify` crate) to pick up new files.
 - Projects store the link, so a project moved to another machine needs a "collect samples" export (copy linked files into a bundle). `.odb` bundles already do this.
-- Interaction with `plans/local-folders.md`: linked samples appear in the same local folder tree.
+- Interaction with `plans/done/local-folders.md`: linked samples appear in the same local folder tree.
 
 ## Shell self-update
 

@@ -1,0 +1,142 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "NeuralAmpDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "string",
+                    "name": "model-json",
+                    "deprecated": true,
+                    "script": false
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "input-gain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -72,
+                        "mid": 0,
+                        "max": 12,
+                        "scaling": "decibel"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Input",
+                        "description": "Input gain in dB (default 0)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "output-gain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -72,
+                        "mid": 0,
+                        "max": 12,
+                        "scaling": "decibel"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Output",
+                        "description": "Output gain in dB (default 0)"
+                    }
+                },
+                "13": {
+                    "type": "boolean",
+                    "name": "mono",
+                    "value": true,
+                    "description": "Sum to mono before the model (default true)"
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Mix",
+                        "fractionDigits": 0,
+                        "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "20": {
+                    "type": "pointer",
+                    "name": "model",
+                    "pointerType": "NeuralAmpModel",
+                    "mandatory": false
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

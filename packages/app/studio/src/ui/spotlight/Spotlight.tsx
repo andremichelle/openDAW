@@ -225,6 +225,7 @@ export class Spotlight {
             samples.subscribe(refresh),
             presets.userIndex.subscribe(refresh),
             presets.cloudIndex.subscribe(refresh),
+            presets.communityIndex.subscribe(refresh),
             hasProfile ? service.project.userEditingManager.audioUnit.catchupAndSubscribe(refresh) : Terminable.Empty,
             Dragging.attach(element, ({target, clientX, clientY}) => {
                 if (target instanceof Element && target.closest("input, .results, .manual") !== null) {return Option.None}

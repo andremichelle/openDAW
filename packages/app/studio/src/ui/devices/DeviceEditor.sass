@@ -102,13 +102,5 @@ component
       svg
         transform: rotate(90deg)
 
-  // for the implementations
   h5
-    width: fit-content
-    height: 1.5em
-    line-height: 1.5em
-    font-size: 0.5em
-    text-transform: capitalize
-    letter-spacing: 0.08em
-    white-space: nowrap
-    color: var(--color-cream)
+    @include mixins.DeviceLabel

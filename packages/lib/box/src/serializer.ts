@@ -19,6 +19,20 @@ export namespace Serializer {
         })
     }
 
+    // every field's key and payload, also the keys no field is declared for
+    export const readEntries = (input: DataInput): Array<[FieldKey, Int8Array]> => {
+        assert(input.readInt() === MAGIC_HEADER, "Serializer header is corrupt")
+        const numFields = input.readShort()
+        const entries: Array<[FieldKey, Int8Array]> = []
+        for (let i = 0; i < numFields; i++) {
+            const key: FieldKey = input.readShort()
+            const bytes = new Int8Array(input.readInt())
+            input.readBytes(bytes)
+            entries.push([key, bytes])
+        }
+        return entries
+    }
+
     export const readFields = <FIELDS extends Fields>(input: DataInput, fields: FIELDS) => {
         assert(input.readInt() === MAGIC_HEADER, "Serializer header is corrupt")
         const numFields = input.readShort()

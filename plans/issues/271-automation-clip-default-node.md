@@ -1,5 +1,7 @@
 # New automation clip default node (#271)
 
+**Status (2026-12-11):** done, issue closed (88cd0ef00).
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — clear gap, self-contained fix in one factory method plus a neighbor lookup.
 **Type:** feature, ux
 **Scope:** small-medium
@@ -11,6 +13,7 @@ A newly created automation (value) clip should start with one node instead of em
 - Placed after an existing clip → inherit that clip's **end** value.
 
 ## Current behaviour / relevant code
+Fixed in 88cd0ef00. The text below describes the code before that commit.
 `packages/studio/core/src/project/ProjectApi.ts:338-352`:
 ```ts
 createValueClip(trackBox: TrackBox, clipIndex: int, {name, hue}: ClipRegionOptions = {}): ValueClipBox {

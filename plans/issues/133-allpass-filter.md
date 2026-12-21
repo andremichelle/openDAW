@@ -1,5 +1,7 @@
 # Allpass Filter (#133)
 
+**Status (2026-12-11):** obsolete, issue closed as solved with Werkstatt. No Allpass device was built.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — the core DSP primitive already exists and is unused; only the device shell (schema/adapter/processor/editor) and chained-iteration logic are new.
 **Type:** feature
 **Scope:** medium
@@ -8,6 +10,7 @@
 A new effect device: a frequency knob (with an invert button) marking where the allpass response starts, an "amount" knob controlling the filter's Q/resonance, and an "intensity" knob (1-16) controlling how many allpass stages are chained in series, for a phased/comb-like sound.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Revamp, Crusher and Stereo Tool are plugins now.
 - `BiquadCoeff.setAllpassParams(frequency: unitValue, q: number)` already exists at `packages/lib/dsp/src/biquad-coeff.ts:151-172` (2nd-order allpass, same `unitValue = frequency/sampleRate` convention as the other biquad modes). It sits unused — no current device calls it (only `setHighpassParams`/`setLowpassParams` are consumed today, e.g. by Delay and Revamp).
 - No `Allpass` device, box, processor, or editor exists anywhere in the repo (`grep -ri "allpass"` only hits `biquad-coeff.ts` and its `dist/` output).
 - Processing wrapper: `packages/lib/dsp/src/biquad-processor.ts` (`BiquadMono`/`BiquadStack`). `BiquadStack` (used by Revamp for its 4th-order high/low-pass, `RevampDeviceProcessor.ts:67-68`) is fixed at a hardcoded stage count — for a 1-16 configurable chain, use an array of `BiquadMono` instances sized to the `intensity` field (or generalize `BiquadStack` to accept a variable count) rather than reusing the class as-is.

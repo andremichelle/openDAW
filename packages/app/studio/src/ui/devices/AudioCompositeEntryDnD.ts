@@ -1,20 +1,16 @@
-import {int, isDefined, Nullable, Optional, Subscription, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, int, isDefined, Nullable, Optional, Subscription, UUID} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {EffectBox, EffectFactories, EffectFactory, Project} from "@opendaw/studio-core"
 import {AudioCompositeAdapter, AudioEffectCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
-import {AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
+import {AudioEffectCompositeBox, AudioEffectCompositeCellBox} from "@opendaw/studio-boxes"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {CompositeRows} from "@/ui/devices/CompositeRows"
+import {CompositeEntryList} from "@/ui/devices/CompositeEntryList"
+import {PluginActions} from "@/ui/plugins/PluginActions"
+import {DeviceLineDnD} from "@/ui/devices/DeviceLineDnD"
 
-// All drag & drop of an AudioComposite's entries in one place:
-//   - REORDER: drag a branch by its label handle onto another to move it (order is the user's arrangement; the
-//     branches sum in parallel, so it does not change the sound).
-//   - NEW EFFECT: drop an audio effect from the browser. Onto the MIDDLE of a branch adds it to that branch's
-//     serial chain; onto a branch's top / bottom edge (or the Add Effect footer) creates a NEW branch holding
-//     just that effect.
-// A row is both a reorder target and a new-effect target — only one drag type is ever active, so they share the
-// insertion-line / highlight marks.
+// a composite's rows: a split row takes effects beside its line, the list's gaps make and move branches
 export namespace AudioCompositeEntryDnD {
     type HandleConstruct = {
         handle: HTMLElement
@@ -38,122 +34,68 @@ export namespace AudioCompositeEntryDnD {
         project: Project
         composite: AudioCompositeAdapter
         entry: AudioEffectCompositeCellBoxAdapter
-        getIndex: () => int
-        // A SPLIT owns its branches (mapped BY INDEX), so it allows neither reorder nor new branches: an effect
-        // dropped on any of its rows always goes INTO that branch's chain.
-        branchable: boolean
+        line: HTMLElement
     }
 
-    // A branch row as a drop target for BOTH a reorder and a new effect (see the namespace note).
-    export const installTarget = ({element, project, composite, entry, getIndex, branchable}: TargetConstruct): Subscription =>
+    // a split's fixed branch takes an effect dropped beside its line at the end of its chain
+    export const installFixedTarget = ({element, project, composite, entry, line}: TargetConstruct): Subscription =>
         DragAndDrop.installTarget(element, {
             drag: (event: DragEvent, data: AnyDragData): boolean => {
-                if (data.type === "composite-entry") {
-                    if (!branchable || data.composite !== UUID.toString(composite.uuid) || data.index === getIndex()) {
-                        return false
-                    }
-                    // A downward move lands AFTER the target, an upward move BEFORE it.
-                    CompositeRows.mark(element, data.index < getIndex() ? "insert-after" : "insert-before")
-                    return true
-                }
-                if (isNewAudioEffect(data)) {
-                    const zone = branchable ? CompositeRows.zoneOf(event, element) : "onto"
-                    CompositeRows.mark(element, zone === "before" ? "insert-before" : zone === "after" ? "insert-after" : "drop-target")
-                    return true
-                }
-                if (isExistingAudioEffect(data) && acceptsExistingEffect(project, composite, data)) {
-                    const zone = branchable ? CompositeRows.zoneOf(event, element) : "onto"
-                    CompositeRows.mark(element, zone === "before" ? "insert-before" : zone === "after" ? "insert-after" : "drop-target")
-                    return true
-                }
-                return false
+                const takes = !DeviceLineDnD.over(event, line) && acceptsEffect(project, composite, data)
+                CompositeRows.mark(element, takes ? "drop-target" : null)
+                return takes
             },
             drop: (event: DragEvent, data: AnyDragData): void => {
                 CompositeRows.mark(element, null)
-                if (data.type === "composite-entry") {
-                    if (!branchable) {return}
-                    event.preventDefault()
-                    reorder(project, composite, data.index, getIndex())
-                } else if (isNewAudioEffect(data)) {
-                    event.preventDefault()
+                const field = entry.box.audioEffects
+                const insertIndex = field.pointerHub.incoming().length
+                if (isNewAudioEffect(data)) {
                     const factory = EffectFactories.MergedNamed[data.device]
-                    if (!isDefined(factory)) {return}
-                    const zone = branchable ? CompositeRows.zoneOf(event, element) : "onto"
-                    if (zone === "onto") {
-                        // Append to THIS branch's serial chain, as the device panel appends to a chain.
-                        project.editing.modify(() => project.api.insertEffect(entry.box.audioEffects, factory,
-                            entry.box.audioEffects.pointerHub.incoming().length))
-                    } else {
-                        insertBranch(project, composite, zone === "before" ? getIndex() : getIndex() + 1, factory)
+                    if (isDefined(factory)) {
+                        PluginActions.after([factory.boxName], () =>
+                            project.editing.modify(() => project.api.insertEffect(field, factory, insertIndex)))
                     }
-                } else if (isExistingAudioEffect(data) && acceptsExistingEffect(project, composite, data)) {
-                    event.preventDefault()
+                } else if (isExistingAudioEffect(data)) {
                     const boxes = CompositeRows.resolveEffectBoxes(project, data.uuids, "audio-effect")
-                    const zone = branchable ? CompositeRows.zoneOf(event, element) : "onto"
-                    const copy = DragAndDrop.isCopy(event, data)
-                    if (zone === "onto") {
-                        // MOVE the dragged effects into THIS branch's serial chain (re-homing them out of their source).
-                        const insertIndex = entry.box.audioEffects.pointerHub.incoming().length
-                        project.editing.modify(() => copy
-                            ? project.api.copyEffects(entry.box.audioEffects, boxes, insertIndex)
-                            : project.api.moveEffects(entry.box.audioEffects, boxes, insertIndex))
-                    } else {
-                        moveToNewBranch(project, composite, zone === "before" ? getIndex() : getIndex() + 1, boxes, copy)
-                    }
+                    project.editing.modify(() => DragAndDrop.isCopy(event, data)
+                        ? project.api.copyEffects(field, boxes, insertIndex)
+                        : project.api.moveEffects(field, boxes, insertIndex))
                 }
             },
             enter: () => {},
             leave: () => CompositeRows.mark(element, null)
         })
 
-    type AppendConstruct = {
-        element: HTMLElement
-        project: Project
-        composite: AudioCompositeAdapter
-    }
+    // between the branches of a free composite: an effect makes a new branch, a dragged label moves its branch
+    export const gaps = (project: Project, composite: AudioCompositeAdapter): CompositeEntryList.Gaps => ({
+        accepts: data => (data.type === "composite-entry" && data.composite === UUID.toString(composite.uuid))
+            || acceptsEffect(project, composite, data),
+        claimed: () => false,
+        idle: (data, index) => data.type === "composite-entry" && (index === data.index || index === data.index + 1),
+        drop: (event, data, index) => {
+            if (data.type === "composite-entry") {
+                reorder(project, composite, data.index, index > data.index ? index - 1 : index)
+            } else if (isNewAudioEffect(data)) {
+                const factory = EffectFactories.MergedNamed[data.device]
+                if (isDefined(factory)) {insertBranch(project, composite, index, factory)}
+            } else if (isExistingAudioEffect(data)) {
+                moveToNewBranch(project, composite, index,
+                    CompositeRows.resolveEffectBoxes(project, data.uuids, "audio-effect"), DragAndDrop.isCopy(event, data))
+            }
+        }
+    })
 
-    // The whole entry list appends a branch, except over a row, which is that row's own target.
-    export const installAppendTarget = ({element, project, composite}: AppendConstruct): Subscription =>
-        DragAndDrop.installTarget(element, {
-            drag: (event: DragEvent, data: AnyDragData): boolean => {
-                const accepts = !CompositeRows.overRow(event)
-                    && (isNewAudioEffect(data) || acceptsExistingEffect(project, composite, data))
-                element.classList.toggle("insert-append", accepts)
-                return accepts
-            },
-            drop: (event: DragEvent, data: AnyDragData): void => {
-                element.classList.remove("insert-append")
-                if (CompositeRows.overRow(event)) {return}
-                const atIndex = composite.entries.adapters().length
-                if (isNewAudioEffect(data)) {
-                    const factory = EffectFactories.MergedNamed[data.device]
-                    if (!isDefined(factory)) {return}
-                    event.preventDefault()
-                    insertBranch(project, composite, atIndex, factory)
-                } else if (isExistingAudioEffect(data) && acceptsExistingEffect(project, composite, data)) {
-                    event.preventDefault()
-                    moveToNewBranch(project, composite, atIndex,
-                        CompositeRows.resolveEffectBoxes(project, data.uuids, "audio-effect"), DragAndDrop.isCopy(event, data))
-                }
-            },
-            enter: () => {},
-            leave: () => element.classList.remove("insert-append")
-        })
+    const acceptsEffect = (project: Project, composite: AudioCompositeAdapter, data: AnyDragData): boolean =>
+        isNewAudioEffect(data) || acceptsExistingEffect(project, composite, data)
 
     // Create a new branch at `atIndex` holding just `factory`, shifting the branches at or after it down by one.
     export const insertBranch = (project: Project, composite: AudioCompositeAdapter,
-                                 atIndex: int, factory: EffectFactory): void => {
+                                 atIndex: int, factory: EffectFactory): void => PluginActions.after([factory.boxName], () => {
         project.editing.modify(() => {
-            composite.entries.adapters()
-                .filter(other => other.indexField.getValue() >= atIndex)
-                .forEach(other => other.indexField.setValue(other.indexField.getValue() + 1))
-            const cell = AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), box => {
-                box.composite.refer(composite.box.entries)
-                box.index.setValue(atIndex)
-            })
+            const cell = project.api.createAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), atIndex)
             project.api.insertEffect(cell.audioEffects, factory, 0)
         })
-    }
+    })
 
     const isNewAudioEffect = (data: AnyDragData): data is Extract<AnyDragData, { type: "audio-effect" }> & { uuids: null } =>
         data.type === "audio-effect" && data.uuids === null
@@ -197,13 +139,7 @@ export namespace AudioCompositeEntryDnD {
     const moveToNewBranch = (project: Project, composite: AudioCompositeAdapter,
                              atIndex: int, boxes: ReadonlyArray<EffectBox>, copy: boolean = false): void => {
         project.editing.modify(() => {
-            composite.entries.adapters()
-                .filter(other => other.indexField.getValue() >= atIndex)
-                .forEach(other => other.indexField.setValue(other.indexField.getValue() + 1))
-            const cell = AudioEffectCompositeCellBox.create(project.boxGraph, UUID.generate(), box => {
-                box.composite.refer(composite.box.entries)
-                box.index.setValue(atIndex)
-            })
+            const cell = project.api.createAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), atIndex)
             if (copy) {
                 project.api.copyEffects(cell.audioEffects, boxes, 0)
             } else {
@@ -213,14 +149,9 @@ export namespace AudioCompositeEntryDnD {
     }
 
     const reorder = (project: Project, composite: AudioCompositeAdapter, fromIndex: int, toIndex: int): void => {
-        const ordered = composite.entries.adapters()
-            .toSorted((left, right) => left.indexField.getValue() - right.indexField.getValue())
-        const from = ordered.findIndex(entry => entry.indexField.getValue() === fromIndex)
-        const to = ordered.findIndex(entry => entry.indexField.getValue() === toIndex)
-        if (from < 0 || to < 0 || from === to) {return}
-        const moved = ordered[from]
-        ordered.splice(from, 1)
-        ordered.splice(to, 0, moved)
-        project.editing.modify(() => ordered.forEach((entry, index) => entry.indexField.setValue(index)))
+        const count = composite.entries.adapters().length
+        if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= count || toIndex >= count) {return}
+        project.editing.modify(() =>
+            project.api.moveAudioCompositeLayer(asInstanceOf(composite.box, AudioEffectCompositeBox), fromIndex, toIndex))
     }
 }

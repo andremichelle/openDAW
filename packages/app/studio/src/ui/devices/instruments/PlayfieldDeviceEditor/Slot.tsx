@@ -11,6 +11,7 @@ import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {EmptySlot} from "@/ui/devices/instruments/PlayfieldDeviceEditor/EmptySlot"
 import {BusySlot} from "./BusySlot"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 type Construct = {
     lifecycle: Lifecycle
@@ -31,19 +32,19 @@ export const Slot = (
             some: ({box}) => box.isAttached()
         }),
         hasSample: (): boolean => pad.getValue()
-            .flatMap(cell => PlayfieldPads.nanoOf(boxAdapters, cell)).mapOr(nano => nano.box.file.nonEmpty(), false),
+            .flatMap(cell => PlayfieldPads.nanoOf(boxAdapters, cell)).mapOr(nano => nano.fileField.nonEmpty(), false),
         replace: (replacement: Option<AudioFileBox>) => pad.getValue().match<unknown>({
             none: () => replacement.ifSome(file =>
                 PlayfieldPads.create(boxGraph, adapter.box, file, octave.getValue() * 12 + semitone)),
             some: cell => {
                 const nano = PlayfieldPads.nanoOf(boxAdapters, cell)
                 if (replacement.isEmpty()) {
-                    nano.ifSome(({box}) => SampleSelectStrategy.clearPointer(box.file))
+                    nano.ifSome(({fileField}) => SampleSelectStrategy.clearPointer(fileField))
                     cell.box.delete()
                 } else {
                     nano.match({
                         none: () => replacement.ifSome(file => PlayfieldPads.playSample(boxGraph, cell.box, file)),
-                        some: ({box}) => SampleSelectStrategy.changePointer(box.file, replacement)
+                        some: ({box}) => SampleSelectStrategy.changePointer(DeviceFields.typed(box, "file", PointerField), replacement)
                     })
                 }
             }

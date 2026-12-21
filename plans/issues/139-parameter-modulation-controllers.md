@@ -1,5 +1,7 @@
 # Request - Parameter Modulation Controllers (#139)
 
+**Status (2026-12-11):** partly done, issue open. Phase 1 (routing infra) and the LFO, step sequencer, random and macro controllers shipped as modulators (`plans/done/modulations.md`, 6b12f536b and later). Not built: envelope follower, MSEG, XY, keytracking and velocity controllers.
+
 **Doability:** ⭐ (1/5) as a whole request. The individual controller devices are each buildable, but there is no modulation-routing infrastructure to hang them on yet, and building that infra is the real ask.
 **Type:** feature (infra + 7 devices)
 **Scope:** large
@@ -9,6 +11,7 @@
 Generic modulation controllers that can modulate any parameter on any device: envelope follower, LFO controller, MSEG, step controller (trancegate), XY controller, keytracking controller, velocity controller.
 
 ## Current behaviour / relevant code
+The text below describes the code before modulators shipped. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 
 **There is no generic modulation-routing infrastructure in openDAW today.** Investigated specifically because the task asked to check for one:
 
@@ -32,7 +35,7 @@ This has to be split into an infrastructure phase and a per-controller-device ph
 ### Phase 2 — controller devices (each is its own small device, once phase 1 lands)
 
 Each is a MIDI-effect-shaped or free-floating device producing a single control-rate output:
-- **Envelope follower** — audio-rate input, needs an audio-effect-shaped device that can tap a signal (mirror the Vocoder's sidechain-tap pattern in `plans/vocoder.md` for how an effect reads another track's audio) and output an envelope.
+- **Envelope follower** — audio-rate input, needs an audio-effect-shaped device that can tap a signal (mirror the Vocoder's sidechain-tap pattern in `plans/done/vocoder.md` for how an effect reads another track's audio) and output an envelope.
 - **LFO controller** — mirror the DSP already in `VaporisateurLFO`/`LFO` (`@opendaw/lib-dsp`), but as a standalone device rather than baked into one instrument.
 - **MSEG** — a drawn multi-segment envelope, closest existing precedent is the automation-curve editor itself; reuse curve-drawing UI if it can be factored out.
 - **Step controller (trancegate)** — mirror Tidal's bpm-synced phase clock (`packages/studio/core-processors/src/devices/audio-effects/TidalDeviceProcessor.ts`) but stepped/quantized output instead of a continuous shape function.

@@ -7,8 +7,8 @@
 // the script exactly like the TS engine, through the engine's dynamic param hub (the `@param`).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, VaporisateurDeviceBox, WerkstattDeviceBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioUnitBox, WerkstattDeviceBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {maxDiff} from "./helpers/render-harness"
@@ -43,7 +43,7 @@ describe("werkstatt parity", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input)) // silent (no notes), wires the chain
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input)) // silent (no notes), wires the chain
         werkstatt = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)

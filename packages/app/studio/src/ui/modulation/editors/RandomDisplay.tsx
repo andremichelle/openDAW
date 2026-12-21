@@ -6,7 +6,7 @@ import {Propagation} from "@opendaw/lib-box"
 import {CanvasPainter} from "@opendaw/studio-core"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
 import {RandomModulatorBoxAdapter} from "@opendaw/studio-adapters"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint.ts"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 
 const className = Html.adoptStyleSheet(css, "StepsDisplay")
 

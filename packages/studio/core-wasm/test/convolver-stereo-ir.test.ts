@@ -7,11 +7,13 @@ import {readFileSync} from "node:fs"
 import path from "node:path"
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, allFinite, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const WAV_PATH = path.resolve(__dirname, "../../../../test-files/impulse-reverb.wav")
 
@@ -53,13 +55,13 @@ const convolver = (wet: number, dry: number): BoxGraph =>
             fileBox.endInSeconds.setValue(4.0)
             fileBox.fileName.setValue("impulse-reverb.wav")
         })
-        return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.wet.setValue(wet)
-            box.dry.setValue(dry)
-            box.normalize.setValue(true)
-            box.file.refer(file)
+            DeviceFields.typed(box, "wet", Float32Field).setValue(wet)
+            DeviceFields.typed(box, "dry", Float32Field).setValue(dry)
+            DeviceFields.typed(box, "normalize", BooleanField).setValue(true)
+            DeviceFields.typed(box, "file", PointerField).refer(file)
         })
     })
 

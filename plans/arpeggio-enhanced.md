@@ -1,6 +1,6 @@
 # Enhanced Arpeggio
 
-Status: phases 0 to 3 implemented 2026-11-04, uncommitted. Phase 4 (controlled chaos, polymetric lanes, scale) open.
+**Status (2026-12-11):** partly done. Phases 0 to 3 shipped in 5108377cc (2026-11-04) on next-release, minus the Slide lane. The Arpeggio is now a plugin, its crate is `crates/stock-devices/device-arpeggio` (schema in `schema.json`, editor in `editor/`, migration in `migrate/`). Left: Slide lane, Transpose Distance, Scale, Played Locked, per-lane lengths, controlled chaos, Mutate (phase 4), video notes and announcement (phase 5).
 
 ## Implementation notes (what differs from the plan below)
 
@@ -295,10 +295,10 @@ few step values in the box (undoable, so the result is saved and shareable).
 
 ## 8. Phases
 
-0. **Golden test first.** Native Rust test over a matrix: modes × octaves × rates × repeat × gate × velocity
+0. ~~**Golden test first.** Native Rust test over a matrix: modes × octaves × rates × repeat × gate × velocity
    × staggered and struck chords × note changes mid cycle × seek / loop × stopped transport. Store expected
-   event lists. Also extend `param-mapping-parity.test.ts` expectations for the six ids.
-1. **Migration first, then pool + walks.** `version` field, `migrateArpeggioDeviceBox` with its tests (below),
+   event lists. Also extend `param-mapping-parity.test.ts` expectations for the six ids.~~
+1. ~~**Migration first, then pool + walks.** `version` field, `migrateArpeggioDeviceBox` with its tests (below),
    then Order, Distance, all native walks, Offset, Retrigger, Seed. Schema, adapter, scripting API, panel
    controls. Golden test green, new walk tests (one expected sequence per walk for 1, 2, 3, 4 and 7 notes).
 
@@ -315,12 +315,12 @@ few step values in the box (undoable, so the result is saved and shareable).
    8. A new box from `EffectFactories` has the current version and is never migrated.
    9. A project with no automation on Mode migrates without creating boxes.
    10. Round trip: render the migrated project in core-wasm and compare against the golden output of the
-       unmigrated legacy arp for an automated Mode sweep.
-2. **Step sequencer**: steps array, Type with rest / tie / chord, velocity, gate, transpose, octave lanes,
-   tie look-ahead. Browser checkpoint on the panel.
-3. **Probability, ratchet, slide, Hold.**
+       unmigrated legacy arp for an automated Mode sweep.~~
+2. ~~**Step sequencer**: steps array, Type with rest / tie / chord, velocity, gate, transpose, octave lanes,
+   tie look-ahead. Browser checkpoint on the panel.~~
+3. **Probability, ratchet, slide, Hold.** Slide is not built, the rest is.
 4. **Controlled chaos + polymetric lane lengths + scale.**
-5. Manual, video notes, community announcement.
+5. Manual (done, ec8eb0a45), video notes, community announcement.
 
 Each phase: `cargo test` for the device, the wasm build, the core-wasm tests that touch the arp
 (`arp-rate`, `instrument-composite-unit-arp`, `playfield-unit-arp`, `midi-fx-disable-release`,

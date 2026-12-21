@@ -1,0 +1,11 @@
+@use "value-labels" as shared
+
+component
+  &.value, > label.value
+    @include shared.value-label
+    justify-content: center
+    overflow: hidden
+    cursor: ns-resize
+
+    &.modifying
+      @include shared.value-pressed

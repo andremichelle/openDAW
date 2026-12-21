@@ -1,7 +1,8 @@
-import {describe, expect, it} from "vitest"
-import {createFixture} from "./Fixture"
+import {beforeAll, describe, expect, it} from "vitest"
+import {createFixture, installStockScripts} from "./Fixture"
 
 describe("Surgeon", () => {
+    beforeAll(installStockScripts)
     it("exposes its globals, the live controls and eight patterns", () => {
         const {project} = createFixture()
         const {instrument} = project.addInstrumentUnit("Surgeon")

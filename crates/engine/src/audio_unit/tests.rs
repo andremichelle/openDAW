@@ -2433,6 +2433,238 @@ fn solo_forces_other_strips_silent_keeping_the_output_bus_audible() {
 }
 
 #[test]
+fn a_soloed_unit_keeps_the_bus_it_sends_to_audible() {
+    // #625: soloing a track keeps its FX return audible, a send counts like the output for the solo walk
+    use super::{UNIT_SOLO_KEY, BUS_ENABLED_KEY};
+    const UNIT_A: Uuid = [80u8; 16];
+    const INSTR_A: Uuid = [81u8; 16];
+    const UNIT_C: Uuid = [82u8; 16];
+    const INSTR_C: Uuid = [83u8; 16];
+    const FX_UNIT: Uuid = [84u8; 16];
+    const FX_BOX: Uuid = [85u8; 16];
+    const SEND: Uuid = [86u8; 16];
+    const PRE_SEND: Uuid = [87u8; 16];
+    let unit_fields = || alloc::vec![
+        (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+        (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+        (super::UNIT_AUX_SENDS_KEY, FieldValue::Hook), (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+    ];
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(UNIT_A, "AudioUnitBox", &unit_fields()),
+        graph_box(INSTR_A, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(UNIT_C, "AudioUnitBox", &unit_fields()),
+        graph_box(INSTR_C, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(FX_UNIT, "AudioUnitBox", &unit_fields()),
+        graph_box(FX_BOX, "AudioBusBox", &[
+            (HOST_KEY, FieldValue::Pointer(Some(Address::of(FX_UNIT, vec![UNIT_INPUT_KEY])))),
+            (6, FieldValue::Hook),
+            (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+        ]),
+        graph_box(SEND, "AuxSendBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![super::UNIT_AUX_SENDS_KEY])))),
+            (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(FX_BOX, vec![6])))),
+            (3, FieldValue::Int32(0)),
+            (super::SEND_ROUTING_KEY, FieldValue::Int32(super::SEND_ROUTING_POST)),
+            (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+            (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+        ]),
+        graph_box(PRE_SEND, "AuxSendBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![super::UNIT_AUX_SENDS_KEY])))),
+            (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(FX_BOX, vec![6])))),
+            (3, FieldValue::Int32(0)),
+            (super::SEND_ROUTING_KEY, FieldValue::Int32(0)), // Pre
+            (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+            (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+        ])
+    ]);
+    for uuid in [FX_UNIT, UNIT_A, UNIT_C] {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    engine.resolve_sends();
+    let params_of = |engine: &Engine, uuid: Uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == uuid).expect("unit").strip_params.clone();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    set_solo(&mut engine, UNIT_A, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the soloed unit stays audible");
+    assert!(!params_of(&engine, FX_UNIT).forced_silent.get(), "the bus it sends to stays audible");
+    assert!(params_of(&engine, UNIT_C).forced_silent.get(), "an unrelated unit is forced silent");
+    let send_silent = |engine: &Engine, uuid: Uuid| engine.audio_units.iter().find(|unit| unit.unit == uuid)
+        .expect("unit").sends[0].params.silent.get();
+    assert!(send_silent(&engine, UNIT_C), "the Pre send of a unit silenced by solo does not reach the kept bus");
+    assert!(!send_silent(&engine, UNIT_A), "the soloed unit keeps feeding its send");
+    set_solo(&mut engine, UNIT_A, true, false);
+    engine.update_solo();
+    assert!(!send_silent(&engine, UNIT_C), "without a solo every send feeds again");
+    set_solo(&mut engine, UNIT_C, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, FX_UNIT).forced_silent.get(), "a Pre send keeps its bus audible as well");
+    assert!(params_of(&engine, UNIT_A).forced_silent.get());
+    assert!(send_silent(&engine, UNIT_A), "the silenced unit's Post send is silenced too");
+}
+
+#[test]
+fn a_soloed_bus_keeps_the_fx_returns_of_its_members() {
+    // #643: the members of a soloed group (routed into it, at any depth) keep the FX buses they send to audible,
+    // a unit that only sends into the group stays audible but its other FX returns do not
+    use super::{UNIT_SOLO_KEY, UNIT_OUTPUT_KEY, BUS_ENABLED_KEY};
+    const GROUP: Uuid = [100u8; 16];
+    const GROUP_BUS: Uuid = [101u8; 16];
+    const SUB: Uuid = [102u8; 16];
+    const SUB_BUS: Uuid = [103u8; 16];
+    const FX: Uuid = [104u8; 16];
+    const FX_BUS: Uuid = [105u8; 16];
+    const FX_DEEP: Uuid = [106u8; 16];
+    const FX_DEEP_BUS: Uuid = [107u8; 16];
+    const FX_OTHER: Uuid = [108u8; 16];
+    const FX_OTHER_BUS: Uuid = [109u8; 16];
+    const MEMBER: Uuid = [110u8; 16];
+    const DEEP: Uuid = [111u8; 16];
+    const SENDER: Uuid = [112u8; 16];
+    const OTHER: Uuid = [113u8; 16];
+    let unit = |output: Option<Uuid>| {
+        let mut fields = alloc::vec![
+            (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+            (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+            (super::UNIT_AUX_SENDS_KEY, FieldValue::Hook), (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+        ];
+        if let Some(bus) = output {fields.push((UNIT_OUTPUT_KEY, FieldValue::Pointer(Some(Address::of(bus, vec![6])))));}
+        fields
+    };
+    let bus = |uuid: Uuid, host: Uuid| graph_box(uuid, "AudioBusBox", &[
+        (HOST_KEY, FieldValue::Pointer(Some(Address::of(host, vec![UNIT_INPUT_KEY])))),
+        (6, FieldValue::Hook),
+        (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+    ]);
+    let instrument = |uuid: Uuid, host: Uuid| graph_box(uuid, "TestInstrument",
+        &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(host, vec![UNIT_INPUT_KEY]))))]);
+    let send = |uuid: Uuid, from: Uuid, to: Uuid, index: i32| graph_box(uuid, "AuxSendBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(from, vec![super::UNIT_AUX_SENDS_KEY])))),
+        (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(to, vec![6])))),
+        (3, FieldValue::Int32(index)),
+        (super::SEND_ROUTING_KEY, FieldValue::Int32(super::SEND_ROUTING_POST)),
+        (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+        (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+    ]);
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(GROUP, "AudioUnitBox", &unit(None)), bus(GROUP_BUS, GROUP),
+        graph_box(SUB, "AudioUnitBox", &unit(Some(GROUP_BUS))), bus(SUB_BUS, SUB),
+        graph_box(FX, "AudioUnitBox", &unit(None)), bus(FX_BUS, FX),
+        graph_box(FX_DEEP, "AudioUnitBox", &unit(None)), bus(FX_DEEP_BUS, FX_DEEP),
+        graph_box(FX_OTHER, "AudioUnitBox", &unit(None)), bus(FX_OTHER_BUS, FX_OTHER),
+        graph_box(MEMBER, "AudioUnitBox", &unit(Some(GROUP_BUS))), instrument([120u8; 16], MEMBER),
+        graph_box(DEEP, "AudioUnitBox", &unit(Some(SUB_BUS))), instrument([121u8; 16], DEEP),
+        graph_box(SENDER, "AudioUnitBox", &unit(None)), instrument([122u8; 16], SENDER),
+        graph_box(OTHER, "AudioUnitBox", &unit(None)), instrument([123u8; 16], OTHER),
+        send([130u8; 16], MEMBER, FX_BUS, 0),
+        send([131u8; 16], DEEP, FX_DEEP_BUS, 0),
+        send([132u8; 16], SENDER, GROUP_BUS, 0),
+        send([133u8; 16], SENDER, FX_OTHER_BUS, 1)
+    ]);
+    let units = [GROUP, SUB, FX, FX_DEEP, FX_OTHER, MEMBER, DEEP, SENDER, OTHER];
+    for uuid in units {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    engine.resolve_sends();
+    let silent = |engine: &Engine| units.iter().map(|uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == *uuid).expect("unit").strip_params.forced_silent.get()).collect::<Vec<bool>>();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    //                      GROUP  SUB    FX     FX_DEEP FX_OTHER MEMBER DEEP   SENDER OTHER
+    set_solo(&mut engine, GROUP, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, false, false, false, true, false, false, false, true]);
+    set_solo(&mut engine, GROUP, true, false);
+    set_solo(&mut engine, SUB, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, false, true, false, true, true, false, true, true],
+        "a soloed sub group keeps only its own members' returns, and the group it feeds");
+    set_solo(&mut engine, SUB, true, false);
+    set_solo(&mut engine, MEMBER, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, true, false, true, true, false, true, true, true], "a soloed member is unchanged");
+    set_solo(&mut engine, MEMBER, true, false);
+    set_solo(&mut engine, FX, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [true, true, false, true, true, false, true, true, true],
+        "a soloed FX bus keeps its senders, not their groups");
+    set_solo(&mut engine, FX, true, false);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false; 9]);
+}
+
+#[test]
+fn the_masters_own_solo_does_not_count() {
+    // #625: the master has no solo of its own, soloed with a track it must not keep every other track audible
+    use super::{UNIT_SOLO_KEY, UNIT_OUTPUT_KEY, BUS_ENABLED_KEY};
+    const UNIT_A: Uuid = [90u8; 16];
+    const INSTR_A: Uuid = [91u8; 16];
+    const UNIT_C: Uuid = [92u8; 16];
+    const INSTR_C: Uuid = [93u8; 16];
+    const MASTER: Uuid = [94u8; 16];
+    const MASTER_BUS: Uuid = [95u8; 16];
+    let unit_fields = || alloc::vec![
+        (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+        (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+        (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+    ];
+    let routed = || {
+        let mut fields = unit_fields();
+        fields.push((UNIT_OUTPUT_KEY, FieldValue::Pointer(Some(Address::of(MASTER_BUS, vec![6])))));
+        fields
+    };
+    let mut master_fields = unit_fields();
+    master_fields.push((1, FieldValue::String("output".to_string())));
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(UNIT_A, "AudioUnitBox", &routed()),
+        graph_box(INSTR_A, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_A, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(UNIT_C, "AudioUnitBox", &routed()),
+        graph_box(INSTR_C, "TestInstrument", &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT_C, vec![UNIT_INPUT_KEY]))))]),
+        graph_box(MASTER, "AudioUnitBox", &master_fields),
+        graph_box(MASTER_BUS, "AudioBusBox", &[
+            (HOST_KEY, FieldValue::Pointer(Some(Address::of(MASTER, vec![UNIT_INPUT_KEY])))),
+            (6, FieldValue::Hook),
+            (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+        ])
+    ]);
+    for uuid in [MASTER, UNIT_A, UNIT_C] {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    let params_of = |engine: &Engine, uuid: Uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == uuid).expect("unit").strip_params.clone();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    set_solo(&mut engine, MASTER, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the master's solo alone silences nothing");
+    assert!(!params_of(&engine, UNIT_C).forced_silent.get());
+    set_solo(&mut engine, UNIT_A, false, true);
+    engine.update_solo();
+    assert!(!params_of(&engine, UNIT_A).forced_silent.get(), "the soloed track sounds");
+    assert!(params_of(&engine, UNIT_C).forced_silent.get(), "the master's solo does not keep the other track audible");
+    assert!(!params_of(&engine, MASTER).forced_silent.get(), "the master is never silenced");
+}
+
+#[test]
 fn an_automated_solo_curve_forces_other_strips_silent() {
     // #305 (solo half): a Value track automating UNIT A's solo (key 15) must silence the non-soloed unit C while
     // playing, exactly like a manual solo. Solo is engine-level, so `resolve_automated_solo` writes the curve's
@@ -2825,10 +3057,10 @@ fn a_suspended_lane_still_receives_its_modulation() {
     let (curve, _, _, _) = build_param_track(&mut graph, DEVICE, &path, &clip_rc());
     let state = Rc::new(ModulatorState::of(ModulatorKind::Macro(MacroState::new())));
     state.bipolar.set(false);
-    let chain: ModulationChain = Rc::from(alloc::vec![BoundModulation {
+    let chain: ModulationChain = Rc::from(alloc::vec![crate::modulation::BoundTerm::from(BoundModulation {
         modulator: state, depth: Rc::new(core::cell::Cell::new(0.5)),
         depth_handle: None, enabled: Rc::new(core::cell::Cell::new(true))
-    }]);
+    })]);
     let handle = crate::param_automation::ParamHandle {
         id: 0, field: Rc::new(core::cell::Cell::new(0.2)), kind: abi::PARAM_KIND_FLOAT, track: curve,
         modulation: Some(chain), last: Rc::new(core::cell::Cell::new(f32::NAN)),
@@ -3187,6 +3419,9 @@ fn an_effect_composite_on_the_output_unit_is_realized() {
         }
         _ => panic!("expected the output unit to reconcile as a Bus")
     }
+    // A composite is the engine's own: the host is never asked for a device module of its type (it answered
+    // "no device module for 'FrequencySplitBox'" for every composite in a chain, opendaw.community 2026-12-10).
+    assert_eq!(engine.take_device_request(), None, "no module request for a composite");
 }
 
 #[test]
@@ -5869,6 +6104,22 @@ fn a_sink_counts_like_a_send_for_solo() {
     assert!(!params_of(&engine, SINK_BUS_UNIT).forced_silent.get());
     assert!(!params_of(&engine, SINK_UNIT).forced_silent.get(), "the sink feeder stays audible (virtual solo)");
     assert!(params_of(&engine, SINK_OTHER_UNIT).forced_silent.get());
+    // #625: a unit silenced by solo feeds its sink no more, the sink taps before the strip
+    let sink_silent = |engine: &mut Engine| {
+        let binding = engine.audio_units.iter_mut().find(|binding| binding.unit == SINK_UNIT).expect("unit");
+        let mut found = Vec::new();
+        for_each_sink_in_wired(&mut binding.wired, &mut |sink| found.push(sink.params.silent.get()));
+        found
+    };
+    assert_eq!(sink_silent(&mut engine), vec![false], "a kept feeder's sink feeds the bus");
+    set_solo(&mut engine, SINK_BUS_UNIT, true, false);
+    set_solo(&mut engine, SINK_OTHER_UNIT, false, true);
+    engine.update_solo();
+    assert!(params_of(&engine, SINK_UNIT).forced_silent.get());
+    assert_eq!(sink_silent(&mut engine), vec![true], "a silenced unit's sink is silent");
+    set_solo(&mut engine, SINK_OTHER_UNIT, true, false);
+    engine.update_solo();
+    assert_eq!(sink_silent(&mut engine), vec![false], "without a solo the sink feeds again");
 }
 
 #[test]
@@ -6244,4 +6495,776 @@ fn two_pads_on_one_key_let_the_first_one_play() {
     let (mut engine, unit) = pad_engine(&[(PAD_A, PAD_MIDI_A, 0, 36, 60, false), (PAD_B, PAD_MIDI_B, 1, 36, 62, false)]);
     super::note_signal_to_unit(&unit, super::NoteSignal::On {pitch: 36, velocity: 1.0});
     assert_eq!(pad_block(&mut engine, 0.0), [(0x90, 60)], "one pad per key, as the slots");
+}
+
+// ---- FX Bundler ----
+
+const BUNDLER: Uuid = [40u8; 16];
+const BUNDLED_A: Uuid = [41u8; 16];
+const BUNDLED_B: Uuid = [42u8; 16];
+const BUNDLER_CHAIN_FIELD: u16 = 10;
+const BUNDLER_INPUT_TAP_FIELD: u16 = 13;
+const BUNDLER_DRY_KEY: u16 = 14;
+const BUNDLER_WET_KEY: u16 = 15;
+const BUNDLER_MACROS_FIELD: u16 = 12;
+
+fn bundler_box(host: Option<Address>, dry_db: f32) -> GraphBox {
+    graph_box(BUNDLER, crate::fx_bundler::AUDIO_FX_BUNDLER_BOX_TYPE, &[
+        (HOST_KEY, FieldValue::Pointer(host)),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(0)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true)),
+        (BUNDLER_CHAIN_FIELD, FieldValue::Hook),
+        (BUNDLER_INPUT_TAP_FIELD, FieldValue::Hook),
+        (BUNDLER_DRY_KEY, FieldValue::Float32(dry_db)),
+        (BUNDLER_WET_KEY, FieldValue::Float32(0.0)),
+        (BUNDLER_MACROS_FIELD, FieldValue::Hook)
+    ])
+}
+
+fn bundled_effect(uuid: Uuid, host: Option<Address>, index: i32) -> GraphBox {
+    graph_box(uuid, "TestEffect", &[
+        (HOST_KEY, FieldValue::Pointer(host)),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(index)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true))
+    ])
+}
+
+fn bundler_unit_boxes() -> Vec<GraphBox> {
+    vec![
+        graph_box(UNIT, "AudioUnitBox", &[
+            (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+            (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook)
+        ]),
+        graph_box(INSTR, "TestInstrument", &[
+            (HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT, vec![UNIT_INPUT_KEY]))))
+        ])
+    ]
+}
+
+// A unit whose audio chain holds ONE bundler (index 0) with one effect inside. BUNDLED_B exists unattached.
+fn bundler_graph(attached: bool, dry_db: f32) -> BoxGraph {
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(bundler_box(attached.then(|| Address::of(UNIT, vec![UNIT_AUDIO_KEY])), dry_db));
+    boxes.push(bundled_effect(BUNDLED_A, Some(Address::of(BUNDLER, vec![BUNDLER_CHAIN_FIELD])), 0));
+    boxes.push(bundled_effect(BUNDLED_B, None, 1));
+    BoxGraph::from_boxes(boxes)
+}
+
+fn bundler_of(unit: &AudioUnitBinding) -> &crate::fx_bundler::FxBundlerBinding {
+    match unit.wired.as_ref().expect("wired after reconcile") {
+        Wired::Leaf(chain) => match &chain.audio.first().expect("a bundler member").proc {
+            ProcHandle::FxBundler(binding) => binding,
+            _ => panic!("expected the audio member to be an fx-bundler")
+        },
+        _ => panic!("expected a leaf chain")
+    }
+}
+
+#[test]
+fn a_bundler_joins_an_audio_chain_as_one_member_wired_input_in_mix_out() {
+    let mut engine = engine_with_devices();
+    engine.graph = bundler_graph(true, f32::NEG_INFINITY);
+    let mut unit = engine.build_unit(UNIT);
+    engine.reconcile_one(&mut unit);
+    let (instr_node, audio) = leaf_nodes(&unit);
+    assert_eq!(audio.len(), 1, "the bundler is ONE member of the unit chain");
+    let (distributor, mix) = {
+        let binding = bundler_of(&unit);
+        assert_eq!(binding.chain_len(), 1, "its effect is built");
+        assert_eq!(binding.wired_count(), 2, "input -> effect -> chain sum");
+        (binding.distributor_id, binding.mix_id)
+    };
+    assert_eq!(audio[0], mix, "the unit chain continues from the bundler's mix");
+    let edges = leaf_edges(&unit);
+    assert!(edges.contains(&(instr_node, distributor)), "the instrument feeds the bundler's input");
+    assert!(!edges.contains(&(instr_node, mix)), "and not its mix");
+}
+
+#[test]
+fn adding_an_effect_to_a_bundler_keeps_its_nodes_and_the_surviving_effect() {
+    let mut engine = engine_with_devices();
+    engine.graph = bundler_graph(true, f32::NEG_INFINITY);
+    let mut unit = engine.build_unit(UNIT);
+    engine.reconcile_one(&mut unit);
+    let (distributor, mix) = {let binding = bundler_of(&unit); (binding.distributor_id, binding.mix_id)};
+    let node_a = engine.context.debug_counts()[0];
+    let connect = Update::Pointer {
+        address: Address::of(BUNDLED_B, vec![HOST_KEY]),
+        old: None,
+        new: Some(Address::of(BUNDLER, vec![BUNDLER_CHAIN_FIELD]))
+    };
+    engine.graph.transaction(&[connect], &engine.registry).expect("connect BUNDLED_B");
+    engine.reconcile_one(&mut unit);
+    let binding = bundler_of(&unit);
+    assert_eq!(binding.chain_len(), 2, "the joiner is built");
+    assert_eq!(binding.wired_count(), 3, "input -> A -> B -> chain sum");
+    assert_eq!((binding.distributor_id, binding.mix_id), (distributor, mix), "the bundler's own nodes persist");
+    assert_eq!(engine.context.debug_counts()[0], node_a + 1, "only the joiner's node was added");
+}
+
+#[test]
+fn disabling_an_effect_inside_a_bundler_bypasses_it_edge_only() {
+    let mut engine = engine_with_devices();
+    engine.graph = bundler_graph(true, f32::NEG_INFINITY);
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let unit_of = |engine: &Engine| -> usize {
+        let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+        bundler_of(unit).wired_count()
+    };
+    assert_eq!(unit_of(&engine), 2);
+    set_bool(&mut engine, BUNDLED_A, DEVICE_ENABLED_KEY, true, false);
+    engine.reconcile_units();
+    assert_eq!(unit_of(&engine), 1, "the disabled effect is skipped: input -> chain sum");
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(bundler_of(unit).chain_len(), 1, "its processor stays");
+    set_bool(&mut engine, BUNDLED_A, DEVICE_ENABLED_KEY, false, true);
+    engine.reconcile_units();
+    assert_eq!(unit_of(&engine), 2, "enabling wires it back");
+}
+
+#[test]
+fn the_bundler_dry_and_wet_are_kept_live() {
+    let mut engine = engine_with_devices();
+    engine.graph = bundler_graph(true, f32::NEG_INFINITY);
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let mix_of = |engine: &Engine| {
+        let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+        bundler_of(unit).mix_db()
+    };
+    assert_eq!(mix_of(&engine), (f32::NEG_INFINITY, 0.0), "the default is the chain alone");
+    engine.graph.transaction(&[
+        Update::Primitive {address: Address::of(BUNDLER, vec![BUNDLER_DRY_KEY]),
+            old: FieldValue::Float32(f32::NEG_INFINITY), new: FieldValue::Float32(-6.0)},
+        Update::Primitive {address: Address::of(BUNDLER, vec![BUNDLER_WET_KEY]),
+            old: FieldValue::Float32(0.0), new: FieldValue::Float32(-12.0)}
+    ], &engine.registry).expect("set dry and wet");
+    assert_eq!(mix_of(&engine), (-6.0, -12.0), "both reach the mix live");
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert!(!bundler_of(unit).mix_automated(), "no track, no override");
+}
+
+fn render_bundler_live(engine: &mut Engine) -> (f32, f32) {
+    let dc = shared_audio_buffer();
+    {
+        let mut buffer = dc.borrow_mut();
+        for index in 0..engine_env::RENDER_QUANTUM {
+            buffer.left[index] = 1.0;
+            buffer.right[index] = -0.5;
+        }
+    }
+    let output = {
+        let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+        let bundler = bundler_of(unit);
+        bundler.set_audio_source(dc);
+        bundler.mix_output.clone()
+    };
+    let block = abi::Block {index: 0, flags: abi::BlockFlags::create(true, false, false, false),
+        p0: 0.0, p1: 1.0, anchor: 0.0, anchor_frame: 0, s0: 0, s1: engine_env::RENDER_QUANTUM as u32, bpm: 120.0};
+    for _ in 0..16 {
+        engine.context.process(&engine_env::process_info::ProcessInfo {blocks: &[block]});
+    }
+    let out = output.borrow();
+    (out.left[7], out.right[7])
+}
+
+#[test]
+fn an_empty_bundler_passes_its_input_untouched() {
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(bundler_box(Some(Address::of(UNIT, vec![UNIT_AUDIO_KEY])), f32::NEG_INFINITY));
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let (left, right) = render_bundler_live(&mut engine);
+    assert!((left - 1.0).abs() < 1e-6 && (right + 0.5).abs() < 1e-6, "got {left} / {right}");
+}
+
+#[test]
+fn removing_a_bundler_leaks_nothing() {
+    let mut reference = engine_with_devices();
+    reference.graph = bundler_graph(false, f32::NEG_INFINITY);
+    let mut reference_unit = reference.build_unit(UNIT);
+    reference.reconcile_one(&mut reference_unit);
+    let mut engine = engine_with_devices();
+    engine.graph = bundler_graph(true, f32::NEG_INFINITY);
+    let mut unit = engine.build_unit(UNIT);
+    engine.reconcile_one(&mut unit);
+    assert!(engine.context.debug_counts()[0] > reference.context.debug_counts()[0]);
+    let detach = Update::Pointer {
+        address: Address::of(BUNDLER, vec![HOST_KEY]),
+        old: Some(Address::of(UNIT, vec![UNIT_AUDIO_KEY])),
+        new: None
+    };
+    engine.graph.transaction(&[detach], &engine.registry).expect("detach the bundler");
+    engine.reconcile_one(&mut unit);
+    assert_eq!(engine.context.debug_counts()[0], reference.context.debug_counts()[0], "every node is gone");
+    assert_eq!(engine.graph.subscription_count(), reference.graph.subscription_count(), "and every subscription");
+}
+
+#[test]
+fn a_bundler_nests_inside_a_composite_entry() {
+    let mut engine = engine_with_composite();
+    // Entry A of the composite holds the bundler, the bundler holds BUNDLED_A.
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(graph_box(COMP, "TestComposite", &[
+        (HOST_KEY, FieldValue::Pointer(Some(Address::of(UNIT, vec![UNIT_AUDIO_KEY])))),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(0)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true)),
+        (ENTRIES_FIELD, FieldValue::Hook),
+        (INPUT_TAP_FIELD, FieldValue::Hook),
+        (DRY_KEY, FieldValue::Float32(f32::NEG_INFINITY)),
+        (WET_KEY, FieldValue::Float32(0.0))
+    ]));
+    boxes.push(entry_box(ENTRY_A, 0, "A"));
+    boxes.push(bundler_box(Some(Address::of(ENTRY_A, vec![ENTRY_CHAIN_FIELD])), f32::NEG_INFINITY));
+    boxes.push(bundled_effect(BUNDLED_A, Some(Address::of(BUNDLER, vec![BUNDLER_CHAIN_FIELD])), 0));
+    engine.graph = BoxGraph::from_boxes(boxes);
+    let mut unit = engine.build_unit(UNIT);
+    engine.reconcile_one(&mut unit);
+    let mut visited = 0;
+    match unit.wired.as_mut().expect("wired") {
+        Wired::Leaf(chain) => for member in &mut chain.audio {
+            visit_member_params(member, &mut |_| visited += 1);
+        },
+        _ => panic!("expected a leaf chain")
+    }
+    assert_eq!(visited, 1, "the param visit reaches the effect inside the bundler inside the composite");
+    assert_eq!(composite_of(&unit).entry_chain_len(ENTRY_A), Some(1), "the bundler is one member of entry A");
+}
+
+// ---- MIDI FX Bundler ----
+
+const MIDI_BUNDLER: Uuid = [50u8; 16];
+const MIDI_BUNDLER_INNER: Uuid = [51u8; 16];
+const MIDI_FX_FIRST: Uuid = [52u8; 16];
+const MIDI_FX_SECOND: Uuid = [53u8; 16];
+const MIDI_FX_AFTER: Uuid = [54u8; 16];
+const MIDI_FX_JOINER: Uuid = [55u8; 16];
+const MIDI_BUNDLER_CHAIN_FIELD: u16 = 10;
+
+fn midi_effect(uuid: Uuid, host: Option<Address>, index: i32) -> GraphBox {
+    graph_box(uuid, "TestMidiEffect", &[
+        (HOST_KEY, FieldValue::Pointer(host)),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(index)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true))
+    ])
+}
+
+fn midi_bundler(uuid: Uuid, host: Address, index: i32) -> GraphBox {
+    graph_box(uuid, crate::fx_bundler::MIDI_FX_BUNDLER_BOX_TYPE, &[
+        (HOST_KEY, FieldValue::Pointer(Some(host))),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(index)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true)),
+        (MIDI_BUNDLER_CHAIN_FIELD, FieldValue::Hook)
+    ])
+}
+
+// unit midi chain: [bundler(first, nested bundler(second)), after]; MIDI_FX_JOINER exists unattached
+fn midi_bundler_engine() -> Engine {
+    let mut engine = engine_with_devices();
+    engine.devices.push(stub_device(abi::DEVICE_KIND_MIDI_EFFECT));
+    engine.device_box_types.push(("TestMidiEffect".to_string(), 2));
+    let chain = |uuid: Uuid| Address::of(uuid, vec![MIDI_BUNDLER_CHAIN_FIELD]);
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(midi_bundler(MIDI_BUNDLER, Address::of(UNIT, vec![UNIT_MIDI_KEY]), 0));
+    boxes.push(midi_effect(MIDI_FX_FIRST, Some(chain(MIDI_BUNDLER)), 0));
+    boxes.push(midi_bundler(MIDI_BUNDLER_INNER, chain(MIDI_BUNDLER), 1));
+    boxes.push(midi_effect(MIDI_FX_SECOND, Some(chain(MIDI_BUNDLER_INNER)), 0));
+    boxes.push(midi_effect(MIDI_FX_AFTER, Some(Address::of(UNIT, vec![UNIT_MIDI_KEY])), 1));
+    boxes.push(midi_effect(MIDI_FX_JOINER, None, 1));
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    engine
+}
+
+fn pulled(engine: &Engine) -> Vec<Uuid> {
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    match unit.wired.as_ref().expect("wired") {
+        Wired::Leaf(chain) => match &chain.instrument.proc {
+            ProcHandle::Instrument(instrument) => instrument.borrow().pulled_midi_effects(),
+            _ => panic!("expected an instrument")
+        },
+        _ => panic!("expected a leaf chain")
+    }
+}
+
+#[test]
+fn a_midi_bundler_folds_its_effects_into_the_pull_chain_in_order() {
+    let engine = midi_bundler_engine();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_FIRST, MIDI_FX_SECOND, MIDI_FX_AFTER],
+        "bundled effects (nested included) pull at the bundler's position");
+}
+
+#[test]
+fn disabling_a_midi_bundler_or_a_member_drops_them_from_the_pull_chain() {
+    let mut engine = midi_bundler_engine();
+    set_bool(&mut engine, MIDI_BUNDLER_INNER, DEVICE_ENABLED_KEY, true, false);
+    engine.reconcile_units();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_FIRST, MIDI_FX_AFTER], "the disabled nested bundler is skipped");
+    set_bool(&mut engine, MIDI_BUNDLER, DEVICE_ENABLED_KEY, true, false);
+    engine.reconcile_units();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_AFTER], "the disabled bundler takes its whole chain out");
+    set_bool(&mut engine, MIDI_BUNDLER, DEVICE_ENABLED_KEY, false, true);
+    set_bool(&mut engine, MIDI_BUNDLER_INNER, DEVICE_ENABLED_KEY, false, true);
+    engine.reconcile_units();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_FIRST, MIDI_FX_SECOND, MIDI_FX_AFTER]);
+}
+
+#[test]
+fn an_effect_joining_a_nested_midi_bundler_reaches_the_pull_chain() {
+    let mut engine = midi_bundler_engine();
+    engine.graph.transaction(&[Update::Pointer {
+        address: Address::of(MIDI_FX_JOINER, vec![HOST_KEY]),
+        old: None,
+        new: Some(Address::of(MIDI_BUNDLER_INNER, vec![MIDI_BUNDLER_CHAIN_FIELD]))
+    }], &engine.registry).expect("connect the joiner");
+    engine.reconcile_units();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_FIRST, MIDI_FX_SECOND, MIDI_FX_JOINER, MIDI_FX_AFTER]);
+}
+
+#[test]
+fn removing_a_midi_bundler_leaks_no_subscription() {
+    let mut engine = midi_bundler_engine();
+    let mut reference = engine_with_devices();
+    reference.devices.push(stub_device(abi::DEVICE_KIND_MIDI_EFFECT));
+    reference.device_box_types.push(("TestMidiEffect".to_string(), 2));
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(midi_effect(MIDI_FX_AFTER, Some(Address::of(UNIT, vec![UNIT_MIDI_KEY])), 1));
+    reference.graph = BoxGraph::from_boxes(boxes);
+    reference.unit_changes.borrow_mut().added.push(UNIT);
+    reference.reconcile_units();
+    engine.graph.transaction(&[Update::Pointer {
+        address: Address::of(MIDI_BUNDLER, vec![HOST_KEY]),
+        old: Some(Address::of(UNIT, vec![UNIT_MIDI_KEY])),
+        new: None
+    }], &engine.registry).expect("detach the bundler");
+    engine.reconcile_units();
+    assert_eq!(pulled(&engine), vec![MIDI_FX_AFTER]);
+    assert_eq!(engine.graph.subscription_count(), reference.graph.subscription_count(), "every subscription is gone");
+}
+
+const NESTED_BUNDLER: Uuid = [43u8; 16];
+
+#[test]
+fn automating_the_wet_of_a_nested_bundler_installs_its_curve() {
+    let mut engine = engine_with_devices();
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(bundler_box(Some(Address::of(UNIT, vec![UNIT_AUDIO_KEY])), f32::NEG_INFINITY));
+    boxes.push(graph_box(NESTED_BUNDLER, crate::fx_bundler::AUDIO_FX_BUNDLER_BOX_TYPE, &[
+        (HOST_KEY, FieldValue::Pointer(Some(Address::of(BUNDLER, vec![BUNDLER_CHAIN_FIELD])))),
+        (EFFECT_INDEX_KEY, FieldValue::Int32(0)),
+        (DEVICE_ENABLED_KEY, FieldValue::Boolean(true)),
+        (BUNDLER_CHAIN_FIELD, FieldValue::Hook),
+        (BUNDLER_INPUT_TAP_FIELD, FieldValue::Hook),
+        (BUNDLER_DRY_KEY, FieldValue::Float32(f32::NEG_INFINITY)),
+        (BUNDLER_WET_KEY, FieldValue::Float32(0.0))
+    ]));
+    boxes.push(graph_box(WET_TRACK, "TrackBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(UNIT, vec![UNIT_TRACKS_KEY])))),
+        (2, FieldValue::Pointer(None)),
+        (TRACK_TYPE_KEY, FieldValue::Int32(2)),
+        (TRACK_REGIONS_KEY, FieldValue::Hook),
+        (super::TRACK_CLIPS_KEY, FieldValue::Hook),
+        (TRACK_ENABLED_KEY, FieldValue::Boolean(true))
+    ]));
+    boxes.push(graph_box(WET_REGION, "ValueRegionBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(WET_TRACK, vec![TRACK_REGIONS_KEY])))),
+        (2, FieldValue::Pointer(Some(Address::of(WET_COLLECTION, vec![2])))),
+        (10, FieldValue::Int32(0)), (11, FieldValue::Int32(3840)),
+        (12, FieldValue::Int32(0)), (13, FieldValue::Int32(3840))
+    ]));
+    boxes.push(graph_box(WET_COLLECTION, "ValueEventCollectionBox", &[(1, FieldValue::Hook), (2, FieldValue::Hook)]));
+    boxes.push(graph_box(WET_EVENT, "ValueEventBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(WET_COLLECTION, vec![1])))),
+        (10, FieldValue::Int32(0)), (13, FieldValue::Float32(0.25))
+    ]));
+    engine.graph = BoxGraph::from_boxes(boxes);
+    let mut unit = engine.build_unit(UNIT);
+    engine.reconcile_one(&mut unit);
+    let nested_automated = |unit: &AudioUnitBinding| bundler_of(unit).nested(NESTED_BUNDLER).expect("nested").mix_automated();
+    assert!(!nested_automated(&unit));
+    engine.graph.transaction(&[Update::Pointer {
+        address: Address::of(WET_TRACK, vec![2]),
+        old: None,
+        new: Some(Address::of(NESTED_BUNDLER, vec![BUNDLER_WET_KEY]))
+    }], &engine.registry).expect("aim the track at the nested mix");
+    engine.reconcile_one(&mut unit);
+    assert!(nested_automated(&unit), "the nested bundler re-observed its mix with no reload");
+}
+
+// ---- FX Bundler macros ----
+
+const MACRO: Uuid = [150u8; 16];
+const MAPPING: Uuid = [151u8; 16];
+const MACRO_DEV: Uuid = [152u8; 16];
+const MACRO_ROOT: Uuid = [153u8; 16];
+const MACRO_LFO: Uuid = [154u8; 16];
+const MACRO_ASSIGN: Uuid = [155u8; 16];
+const MACRO_DEV_PATH: u16 = 11;
+const MACRO_VALUE_KEY: u16 = 5;
+
+fn macro_box(bundler: Option<Address>, value: f32) -> GraphBox {
+    graph_box(MACRO, "FxBundlerMacroBox", &[
+        (1, FieldValue::Pointer(bundler)), (2, FieldValue::Hook), (3, FieldValue::Int32(0)),
+        (MACRO_VALUE_KEY, FieldValue::Float32(value)), (6, FieldValue::Boolean(false))
+    ])
+}
+
+fn mapping_fields(min: f32, max: f32) -> Fields {
+    Fields::from([
+        (1, FieldValue::Pointer(Some(Address::of(MACRO, vec![2])))),
+        (2, FieldValue::Pointer(Some(Address::of(MACRO_DEV, vec![MACRO_DEV_PATH])))),
+        (3, FieldValue::Float32(min)), (4, FieldValue::Float32(max)), (5, FieldValue::Int32(0))
+    ])
+}
+
+fn mapping_box(min: f32, max: f32) -> GraphBox {
+    GraphBox {creation_index: 0, uuid: MAPPING, name: alloc::string::String::from("FxBundlerMappingBox"), fields: mapping_fields(min, max)}
+}
+
+fn macro_lfo_boxes() -> Vec<GraphBox> {
+    vec![
+        graph_box(MACRO_ROOT, "RootBox", &[(11, FieldValue::Hook)]),
+        // a square LFO at one bar, +1 over its first half
+        graph_box(MACRO_LFO, "LfoModulatorBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(MACRO_ROOT, vec![11])))),
+            (2, FieldValue::Hook), (4, FieldValue::Boolean(true)), (7, FieldValue::Boolean(true)),
+            (10, FieldValue::Int32(crate::modulation::SHAPE_SQUARE)), (11, FieldValue::Int32(4)),
+            (12, FieldValue::Float32(0.0)), (13, FieldValue::Float32(0.0)), (8, FieldValue::Float32(1.0))
+        ]),
+        graph_box(MACRO_ASSIGN, "ModulationBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(MACRO_LFO, vec![2])))),
+            (2, FieldValue::Pointer(Some(Address::of(MACRO, vec![MACRO_VALUE_KEY])))),
+            (3, FieldValue::Float32(0.5)), (4, FieldValue::Boolean(true))
+        ])
+    ]
+}
+
+fn macro_sum(engine: &mut Engine, position: f64) -> f32 {
+    let invalidate: Rc<dyn Fn()> = Rc::new(|| {});
+    let (handles, ..) = engine.observe_params(MACRO_DEV, &[alloc::vec![MACRO_DEV_PATH]], &invalidate);
+    engine.modulators.borrow().anchor(0.0, position);
+    handles[0].resolve(position).2
+}
+
+#[test]
+fn a_macro_mapping_offsets_its_parameter_from_min_to_max() {
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![graph_box(MACRO_DEV, "RevampDeviceBox", &[]),
+        macro_box(None, 0.5), mapping_box(0.1, 0.5)]);
+    engine.observe_macro_mappings();
+    assert!((macro_sum(&mut engine, 0.0) - 0.3).abs() < 1.0e-6, "halfway between min and max");
+    engine.graph.transaction(&[Update::Primitive {address: Address::of(MACRO, vec![MACRO_VALUE_KEY]),
+        old: FieldValue::Float32(0.5), new: FieldValue::Float32(1.0)}], &engine.registry).expect("turn the macro up");
+    assert!((macro_sum(&mut engine, 0.0) - 0.5).abs() < 1.0e-6, "max at full");
+    engine.graph.transaction(&[
+        Update::Primitive {address: Address::of(MAPPING, vec![3]), old: FieldValue::Float32(0.1), new: FieldValue::Float32(0.4)},
+        Update::Primitive {address: Address::of(MAPPING, vec![4]), old: FieldValue::Float32(0.5), new: FieldValue::Float32(-0.2)}
+    ], &engine.registry).expect("reverse the range");
+    assert!((macro_sum(&mut engine, 0.0) + 0.2).abs() < 1.0e-6, "a reversed range turns the parameter down");
+    engine.graph.transaction(&[Update::Primitive {address: Address::of(MAPPING, vec![4]),
+        old: FieldValue::Float32(-0.2), new: FieldValue::Float32(0.0)}], &engine.registry).expect("zero offset");
+    engine.graph.transaction(&[Update::Primitive {address: Address::of(MAPPING, vec![3]),
+        old: FieldValue::Float32(0.4), new: FieldValue::Float32(0.0)}], &engine.registry).expect("zero offset");
+    assert!(macro_sum(&mut engine, 0.0).is_nan(), "a zero offset leaves the parameter unmodulated");
+}
+
+#[test]
+fn a_project_without_mappings_skips_the_scan_and_counts_a_new_one() {
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![graph_box(MACRO_DEV, "RevampDeviceBox", &[]), macro_box(None, 1.0)]);
+    engine.observe_macro_mappings();
+    assert_eq!(engine.macro_mappings.get(), 0);
+    assert!(macro_sum(&mut engine, 0.0).is_nan());
+    let mut writer = boxgraph::bytes::ByteWriter::new();
+    boxgraph::field::write_fields(&mut writer, &mapping_fields(0.0, 0.25));
+    engine.graph.transaction(&[Update::New {uuid: MAPPING, name: alloc::string::String::from("FxBundlerMappingBox"),
+        settings: writer.into_bytes()}], &engine.registry).expect("create a mapping");
+    assert_eq!(engine.macro_mappings.get(), 1, "a created mapping is counted");
+    assert!((macro_sum(&mut engine, 0.0) - 0.25).abs() < 1.0e-6, "and reaches its parameter on the next bind");
+    let mut writer = boxgraph::bytes::ByteWriter::new();
+    boxgraph::field::write_fields(&mut writer, &mapping_fields(0.0, 0.25));
+    engine.graph.transaction(&[Update::Delete {uuid: MAPPING, name: alloc::string::String::from("FxBundlerMappingBox"),
+        settings: writer.into_bytes()}], &engine.registry).expect("delete the mapping");
+    assert_eq!(engine.macro_mappings.get(), 0, "a deleted mapping is uncounted");
+    assert!(macro_sum(&mut engine, 0.0).is_nan(), "and its parameter is unmodulated again");
+}
+
+#[test]
+fn a_modulated_macro_moves_its_mapped_parameters() {
+    let mut engine = engine_with_devices();
+    let mut boxes = vec![graph_box(MACRO_DEV, "RevampDeviceBox", &[]), macro_box(None, 0.0), mapping_box(0.0, 0.8)];
+    boxes.extend(macro_lfo_boxes());
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.observe_modulators();
+    engine.observe_macro_mappings();
+    assert!((macro_sum(&mut engine, 0.0) - 0.4).abs() < 1.0e-6, "the LFO lifts the macro to 0.5, the offset to 0.4");
+    assert!(macro_sum(&mut engine, 3840.0 * 0.75).is_nan(), "its low half clamps the macro to 0, no offset");
+}
+
+#[test]
+fn a_modulated_macro_without_mappings_still_moves_its_knob() {
+    let mut engine = engine_with_devices();
+    let mut boxes = bundler_unit_boxes();
+    boxes.push(bundler_box(Some(Address::of(UNIT, vec![UNIT_AUDIO_KEY])), f32::NEG_INFINITY));
+    boxes.push(macro_box(Some(Address::of(BUNDLER, vec![BUNDLER_MACROS_FIELD])), 0.0));
+    boxes.extend(macro_lfo_boxes());
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.observe_modulators();
+    engine.observe_macro_mappings();
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let live = engine.macro_knobs.borrow().iter().filter(|knob| knob.upgrade().is_some()).count();
+    assert_eq!(live, 1, "the bundler binds its modulated macro");
+    let slot = engine.broadcasts.live_slot(MACRO, &[MACRO_VALUE_KEY], crate::broadcast::PACKAGE_FLOAT_ARRAY)
+        .expect("the macro knob has a broadcast");
+    slot.borrow_mut()[1] = -9.0;
+    engine.advance_modulation();
+    assert!((slot.borrow()[1] - 0.5).abs() < 1.0e-6, "the knob receives the modulation, got {}", slot.borrow()[1]);
+    let removed = engine.audio_units.iter().position(|binding| binding.unit == UNIT).expect("unit");
+    let unit = engine.audio_units.remove(removed);
+    engine.teardown_unit(unit);
+    engine.advance_modulation();
+    assert!(engine.macro_knobs.borrow().is_empty(), "a torn down bundler leaves no knob behind");
+}
+
+#[test]
+fn an_outer_macro_moves_an_inner_macro_and_through_it_the_inner_device() {
+    const OUTER_MACRO: Uuid = [156u8; 16];
+    const OUTER_MAPPING: Uuid = [157u8; 16];
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(MACRO_DEV, "RevampDeviceBox", &[]),
+        macro_box(None, 0.0),
+        mapping_box(0.0, 0.8),
+        graph_box(OUTER_MACRO, "FxBundlerMacroBox", &[
+            (1, FieldValue::Pointer(None)), (2, FieldValue::Hook), (3, FieldValue::Int32(0)),
+            (MACRO_VALUE_KEY, FieldValue::Float32(1.0)), (6, FieldValue::Boolean(false))
+        ]),
+        graph_box(OUTER_MAPPING, "FxBundlerMappingBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(OUTER_MACRO, vec![2])))),
+            (2, FieldValue::Pointer(Some(Address::of(MACRO, vec![MACRO_VALUE_KEY])))),
+            (3, FieldValue::Float32(0.0)), (4, FieldValue::Float32(0.5)), (5, FieldValue::Int32(0))
+        ])
+    ]);
+    engine.observe_macro_mappings();
+    assert!((macro_sum(&mut engine, 0.0) - 0.4).abs() < 1.0e-6, "the outer macro lifts the inner one to 0.5, its offset to 0.4");
+    engine.graph.transaction(&[Update::Primitive {address: Address::of(OUTER_MACRO, vec![MACRO_VALUE_KEY]),
+        old: FieldValue::Float32(1.0), new: FieldValue::Float32(0.0)}], &engine.registry).expect("turn the outer macro down");
+    assert!(macro_sum(&mut engine, 0.0).is_nan(), "with both macros at 0 the device is untouched");
+}
+
+// a loop cannot be built in the UI, but a crafted project or preset may carry one: binding must still end
+#[test]
+fn a_macro_mapping_loop_from_raw_data_binds_without_recursing_forever() {
+    const OTHER: Uuid = [158u8; 16];
+    const BACK: Uuid = [159u8; 16];
+    let macro_mapping = |uuid: Uuid, from: Uuid, to: Uuid| graph_box(uuid, "FxBundlerMappingBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(from, vec![2])))),
+        (2, FieldValue::Pointer(Some(Address::of(to, vec![MACRO_VALUE_KEY])))),
+        (3, FieldValue::Float32(0.0)), (4, FieldValue::Float32(0.5)), (5, FieldValue::Int32(0))
+    ]);
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(MACRO_DEV, "RevampDeviceBox", &[]),
+        macro_box(None, 1.0),
+        mapping_box(0.0, 0.5),
+        graph_box(OTHER, "FxBundlerMacroBox", &[
+            (1, FieldValue::Pointer(None)), (2, FieldValue::Hook), (3, FieldValue::Int32(1)),
+            (MACRO_VALUE_KEY, FieldValue::Float32(0.0)), (6, FieldValue::Boolean(false))
+        ]),
+        macro_mapping([160u8; 16], MACRO, MACRO),
+        macro_mapping(BACK, MACRO, OTHER),
+        macro_mapping([161u8; 16], OTHER, MACRO)
+    ]);
+    engine.observe_macro_mappings();
+    let sum = macro_sum(&mut engine, 0.0);
+    assert!(sum.is_finite() && sum >= 0.5 - 1.0e-6, "the loop is cut and the device still moves, got {sum}");
+    assert!(engine.binding_macros.is_empty(), "nothing is left on the binding stack");
+    let invalidate: Rc<dyn Fn()> = Rc::new(|| {});
+    let (knobs, ..) = engine.observe_params(MACRO, &[alloc::vec![MACRO_VALUE_KEY]], &invalidate);
+    assert!(knobs[0].resolve(0.0).2.is_finite(), "binding from the macro's own knob ends as well");
+    assert!(engine.binding_macros.is_empty());
+}
+
+// Devices on demand (plans/opendaw-plugins.md, step 1): a unit whose device modules are not linked yet stays silent
+// and asks the host for each missing box type once. When the host links them, every unit rewires and plays.
+#[test]
+fn a_unit_waits_for_its_devices_and_rewires_when_they_are_linked() {
+    let mut engine = engine_with_devices();
+    let table = core::mem::take(&mut engine.device_box_types);
+    engine.graph = unit_graph();
+    engine.unit_changes.borrow_mut().added.push(UNIT);
+    engine.reconcile_units();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert!(unit.wired.is_none(), "an instrument without a linked device is silent");
+    assert_eq!(engine.take_device_request(), Some("TestInstrument".to_string()));
+    assert_eq!(engine.take_device_request(), None, "the effects are not visited without an instrument");
+    engine.reconcile_units();
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), None, "a box type is requested only once");
+    engine.device_box_types.push(table[0].clone());
+    engine.devices_linked();
+    assert_eq!(engine.take_device_request(), Some("TestEffect".to_string()), "the effect is met once the instrument plays");
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 0, "the effect waits for its device");
+    engine.device_box_types.push(table[1].clone());
+    engine.devices_linked();
+    let unit = engine.audio_units.iter().find(|binding| binding.unit == UNIT).expect("unit");
+    assert_eq!(leaf_nodes(unit).1.len(), 1, "the linked effect joins the chain");
+    assert_eq!(engine.take_device_request(), None);
+}
+
+// Plugin box schemas (plans/opendaw-plugins.md, step 3): a box type the generated registry does not know is refused,
+// once its schema is registered the box is read and its value observed; another schema under that name is refused.
+#[test]
+fn a_registered_box_schema_lets_its_boxes_in() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [91u8; 16];
+    let mut engine = engine_with_devices();
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    let create = |engine: &mut Engine| {
+        let mut fields = Fields::new();
+        fields.insert(10u16, FieldValue::Float32(-6.0));
+        let mut writer = boxgraph::bytes::ByteWriter::new();
+        boxgraph::field::write_fields(&mut writer, &fields);
+        engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+            settings: writer.into_bytes()}], &engine.registry)
+    };
+    assert!(create(&mut engine).is_err(), "an unknown box type is refused");
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema), 0, "the same schema again is fine");
+    create(&mut engine).expect("a registered box type is read");
+    let gain = engine.graph.find_box(&GAIN).expect("the box is in the graph");
+    assert_eq!(gain.fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "other fields under a known name");
+}
+
+// A project opened while its plugin was missing registered the placeholder's fields, the plugin installed later replaces them.
+#[test]
+fn a_plugin_schema_replaces_its_placeholder() {
+    use boxgraph::field::{FieldType, Fields, Schema};
+    const GAIN: Uuid = [92u8; 16];
+    let mut engine = engine_with_devices();
+    let placeholder = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32)]);
+    let schema = Schema::from([(1u16, FieldType::Pointer), (2u16, FieldType::Int32), (10u16, FieldType::Float32)]);
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder.clone()), 0);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), schema.clone()), 0, "the plugin's schema replaces the placeholder");
+    assert_eq!(engine.register_placeholder_schema("TestGainDeviceBox".to_string(), placeholder), 0, "a late placeholder keeps the schema");
+    let mut fields = Fields::new();
+    fields.insert(10u16, FieldValue::Float32(-6.0));
+    let mut writer = boxgraph::bytes::ByteWriter::new();
+    boxgraph::field::write_fields(&mut writer, &fields);
+    engine.graph.transaction(&[Update::New {uuid: GAIN, name: alloc::string::String::from("TestGainDeviceBox"),
+        settings: writer.into_bytes()}], &engine.registry).expect("a box of the plugin's schema is read");
+    assert_eq!(engine.graph.find_box(&GAIN).expect("the box").fields.get(&10), Some(&FieldValue::Float32(-6.0)));
+    let other = Schema::from([(10u16, FieldType::Int32)]);
+    assert_eq!(engine.register_box_schema("TestGainDeviceBox".to_string(), other), 2, "a replaced placeholder is no placeholder anymore");
+}
+
+// A device module asking for more than the limits is refused instead of aborting the engine.
+#[test]
+fn oversized_device_requests_are_refused() {
+    let mut engine = engine_with_devices();
+    assert_eq!(engine.device_alloc(usize::MAX), 0);
+    assert_ne!(engine.device_alloc(256 * 1024), 0);
+    let count = engine.devices.len();
+    assert_eq!(engine.device_register(0, u32::MAX, abi::DEVICE_KIND_AUDIO_EFFECT, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), u32::MAX);
+    assert_eq!(engine.devices.len(), count);
+}
+
+// A box type whose device failed to load is asked for again once the host forgot the request.
+#[test]
+fn a_forgotten_device_request_is_asked_again() {
+    let engine = engine_with_devices();
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+    assert_eq!(engine.take_device_request(), None, "asked for once");
+    engine.forget_device_request("MissingDeviceBox");
+    assert!(engine.device_for_type("MissingDeviceBox").is_none());
+    assert_eq!(engine.take_device_request().as_deref(), Some("MissingDeviceBox"));
+}
+
+fn lfo_engine(rate_sync: i32, rate_absolute: f32, extra: Vec<GraphBox>) -> (Engine, Rc<crate::modulation::ModulatorState>) {
+    const ROOT: Uuid = [150u8; 16];
+    const LFO: Uuid = [151u8; 16];
+    let mut engine = engine_with_devices();
+    let mut boxes = extra;
+    boxes.extend(vec![
+        graph_box(ROOT, "RootBox", &[(11, FieldValue::Hook)]),
+        graph_box(LFO, "LfoModulatorBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(ROOT, vec![11])))),
+            (2, FieldValue::Hook), (4, FieldValue::Boolean(true)), (7, FieldValue::Boolean(true)),
+            (10, FieldValue::Int32(crate::modulation::SHAPE_SAW_UP)), (11, FieldValue::Int32(rate_sync)),
+            (12, FieldValue::Float32(rate_absolute)), (13, FieldValue::Float32(0.0)), (8, FieldValue::Float32(1.0))
+        ])
+    ]);
+    engine.graph = BoxGraph::from_boxes(boxes);
+    engine.observe_modulators();
+    engine.sync_modulators();
+    let state = engine.modulators.borrow().resolve(&LFO).expect("the lfo is observed");
+    (engine, state)
+}
+
+fn render_quantum_for_test(engine: &mut Engine) {
+    let mut output = [0.0f32; crate::RENDER_QUANTUM * 2];
+    let mut analysis = [0.0f32; crate::RENDER_QUANTUM * 2];
+    let mut state = alloc::vec![0u8; crate::ENGINE_STATE_LEN];
+    engine.render(&mut output, &mut analysis, &mut state);
+}
+
+// #630: a Free LFO read the phase of the time spent stopped for the first quantum after play.
+#[test]
+fn a_free_lfo_starts_on_the_song_position_after_a_stop() {
+    let (mut reference, reference_lfo) = lfo_engine(0, 2.0, vec![]);
+    let (mut engine, lfo) = lfo_engine(0, 2.0, vec![]);
+    reference.play();
+    engine.play();
+    for _ in 0..64 {render_quantum_for_test(&mut engine)}
+    engine.transport.stop(true);
+    for _ in 0..47 {render_quantum_for_test(&mut engine)}
+    engine.play();
+    for quantum in 0..8 {
+        render_quantum_for_test(&mut reference);
+        render_quantum_for_test(&mut engine);
+        let (expected, actual) = (reference_lfo.value_at(), lfo.value_at());
+        assert!((expected - actual).abs() < 1.0e-5, "quantum {quantum} after play: {actual}, a render from 0 reads {expected}");
+    }
+}
+
+// #632: under tempo automation a Sync LFO advanced by the stored bpm instead of the automated tempo.
+#[test]
+fn a_sync_lfo_follows_the_tempo_automation() {
+    use bindings::value_collection::ValueCollection;
+    const TEMPO_COLLECTION: Uuid = [152u8; 16];
+    const SLOW: Uuid = [153u8; 16];
+    const FAST: Uuid = [154u8; 16];
+    const QUARTER: f64 = 960.0;
+    let (mut engine, lfo) = lfo_engine(6, 0.0, vec![
+        graph_box(TEMPO_COLLECTION, "ValueEventCollectionBox", &[(1, FieldValue::Hook), (2, FieldValue::Hook)]),
+        graph_box(SLOW, "ValueEventBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(TEMPO_COLLECTION, vec![1])))),
+            (10, FieldValue::Int32(0)), (13, FieldValue::Float32(187.5))]),
+        graph_box(FAST, "ValueEventBox", &[
+            (1, FieldValue::Pointer(Some(Address::of(TEMPO_COLLECTION, vec![1])))),
+            (10, FieldValue::Int32(3840)), (13, FieldValue::Float32(240.0))])
+    ]);
+    engine.controls.bpm.set(187.5);
+    engine.controls.tempo_automation_enabled.set(true);
+    engine.tempo = Some(ValueCollection::observe(&mut engine.graph, TEMPO_COLLECTION));
+    engine.play();
+    for quantum in 0..2000 {
+        let position = engine.transport.position();
+        render_quantum_for_test(&mut engine);
+        let expected = 2.0 * (position / QUARTER).rem_euclid(1.0) - 1.0;
+        let actual = lfo.value_at() as f64;
+        let distance = (expected - actual).abs().min(2.0 - (expected - actual).abs());
+        assert!(distance < 1.0e-3, "quantum {quantum} at pulse {position}: {actual}, the beat's saw reads {expected}");
+    }
+    assert!(engine.transport.position() > 3840.0 * 3.0, "the render passed the tempo step");
 }

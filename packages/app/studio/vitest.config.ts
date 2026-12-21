@@ -8,6 +8,7 @@ export default defineConfig({
         alias: {"@": fileURLToPath(new URL("./src", import.meta.url))}
     },
     test: {
+        setupFiles: ["vitest.setup.ts"],
         globals: true,
         environment: "node",
         include: ["src/**/*.test.ts"]

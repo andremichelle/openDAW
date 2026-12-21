@@ -1,5 +1,7 @@
 # Drum Editor
 
+**Status (2026-12-11):** not started. `NoteMapping`, `NoteEventsPainter` and `DrumRowList` do not exist, the note editor still has only the piano roll (`ui/timeline/editors/notes/pitch/`). Plan commit 3d762de77.
+
 A note editor variant for instruments that map pitches to sounds (Playfield first). Rows show sound names instead of a piano roll. Notes are painted as rounded rects. Everything else (selection, modifiers, property lane, clipboard, step recording, menus, shortcuts) is the existing note editor.
 
 ## Current state

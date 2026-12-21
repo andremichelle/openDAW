@@ -2,24 +2,25 @@
 // edge, marks a sidechain tap as an ordering-only edge, and reports zero latency without look-ahead.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {CompressorDeviceBox} from "@opendaw/studio-boxes"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {readSignalGraph} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, PointerField} from "@opendaw/lib-box"
 
 describe("signal graph report", () => {
     it("lists processors, owners and a sidechain as an ordering edge", async () => {
         const holder: { unit: Uint8Array, compressor: Uint8Array } = {unit: new Uint8Array(), compressor: new Uint8Array()}
         const source: BoxGraph = buildEffectProject(0.5, (graph: BoxGraph, unit: AudioUnitBox) => {
-            const compressor = CompressorDeviceBox.create(graph, UUID.generate(), box => {
+            const compressor = PluginDevices.createEffect(graph, "CompressorDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.lookahead.setValue(false)
+                DeviceFields.typed(box, "lookahead", BooleanField).setValue(false)
             })
-            compressor.sideChain.refer(unit)
+            DeviceFields.typed(compressor, "sideChain", PointerField).refer(unit)
             holder.unit = unit.address.uuid
             holder.compressor = compressor.address.uuid
             return compressor

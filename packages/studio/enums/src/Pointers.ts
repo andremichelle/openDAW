@@ -81,4 +81,7 @@ export enum Pointers {
     NoteEventChance,
     NoteEventGroup,
     NoteEventRepeat,
+    FxBundlerMacro,
+    FxBundlerMapping,
+    MacroMapping,
 }

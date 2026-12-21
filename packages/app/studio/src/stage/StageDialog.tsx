@@ -6,8 +6,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectProfile} from "@opendaw/studio-core"
 import {Dialog} from "@/ui/components/Dialog"
-import {Button} from "@/ui/components/Button"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Button, Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {openManual} from "@/ui/manuals"
@@ -23,7 +22,7 @@ export namespace StageDialog {
         lifecycle: Lifecycle, model: MutableObservableValue<boolean>, text: string
     }) => (
         <div className="toggle">
-            <Checkbox lifecycle={lifecycle} model={model} appearance={{color: Colors.black}}>
+            <Checkbox lifecycle={lifecycle} model={model}>
                 <Icon symbol={IconSymbol.Checkbox}/>
             </Checkbox>
             <span onclick={() => model.setValue(!model.getValue())}>{text}</span>

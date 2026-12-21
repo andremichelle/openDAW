@@ -5,11 +5,12 @@
 import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
-import {DelayDeviceBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import {decodeSteps, readCommits, stepForward} from "./helpers/sync-log"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {asDefined} from "@opendaw/lib-std"
 
 const ODSL = path.resolve(__dirname, "./fixtures/odsl/test.odsl")
 
@@ -28,16 +29,16 @@ describe("editing one parameter touches no other plugin", () => {
         engine.play()
         for (let q = 0; q < 64; q++) {engine.render()}
 
-        const delay = source.boxes().find((box): box is DelayDeviceBox => box instanceof DelayDeviceBox)
+        const delay = source.boxes().find((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "DelayDeviceBox"))
         expect(delay).toBeDefined()
 
         // Change ONE parameter (feedback). This sets the unit's automation-dirty flag, which re-binds the unit's
         // automation. It must push ONLY the changed feedback parameter — not the delay's other 12 params, and
         // not the instrument's params (before the fix it re-pushed every parameter in the unit via fresh handles).
-        const before = delay!.feedback.getValue()
+        const before = DeviceFields.typed(asDefined(delay, "delay"), "feedback", Float32Field).getValue()
         const p0 = pushes()
         source.beginTransaction()
-        delay!.feedback.setValue(before < 0.5 ? 0.7 : 0.3)
+        DeviceFields.typed(asDefined(delay, "delay"), "feedback", Float32Field).setValue(before < 0.5 ? 0.7 : 0.3)
         source.endTransaction()
         await sync.settle()
         for (let q = 0; q < 16; q++) {engine.render()}

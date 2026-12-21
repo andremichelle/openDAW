@@ -1,5 +1,8 @@
 import css from "./AudioUnitsTimeline.sass?inline"
-import {asInstanceOf, DefaultObservableValue, int, isInstanceOf, isNotNull, Lifecycle, Option, UUID} from "@opendaw/lib-std"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {
+    asInstanceOf, DefaultObservableValue, Errors, int, isInstanceOf, isNotNull, Lifecycle, Option, RuntimeNotifier, UUID
+} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {Scroller} from "@/ui/components/Scroller.tsx"
@@ -20,7 +23,8 @@ import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {ExtraSpace} from "./Constants.ts"
 import {HeadersArea} from "@/ui/timeline/tracks/audio-unit/headers/HeadersArea"
 import {AudioUnitsClipboard, ClipboardManager} from "@opendaw/studio-core"
-import {AudioUnitBox, InstrumentCompositeCellBox, PlayfieldDeviceBox, SamplerDeviceBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, InstrumentCompositeCellBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
+import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {installAutoScroll} from "@/ui/AutoScroll"
@@ -28,7 +32,7 @@ import {Config} from "@/ui/timeline/Config"
 import {UnitInsertion} from "./UnitInsertion"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
-import {SoundfontToSampler} from "@/ui/browse/SoundfontToSampler"
+import {SoundfontImport} from "@/ui/browse/SoundfontImport"
 import {CreateTrackButtons} from "@/ui/browse/CreateTrackButtons"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
@@ -38,6 +42,12 @@ const className = Html.adoptStyleSheet(css, "AudioUnitsTimeline")
 type Construct = {
     lifecycle: Lifecycle
     service: StudioService
+}
+
+const presetFailed = (reason: unknown): void => {
+    if (Errors.isAbort(reason)) {return}
+    console.warn(reason)
+    RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
 }
 
 export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
@@ -151,15 +161,15 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
                 } else if (dragData.type === "preset") {
                     if (dragData.category === "audio-unit") {
                         PresetApplication.createNewAudioUnitFromRack(service, dragData.uuid, dragData.source, api.insertionBefore(anchor))
-                            .catch(console.warn)
+                            .catch(presetFailed)
                     } else if (isNotNull(dragData.device)) {
                         PresetApplication.createNewAudioUnitFromInstrument(
-                            service, dragData.uuid, dragData.device, dragData.source, api.insertionBefore(anchor)).catch(console.warn)
+                            service, dragData.uuid, dragData.device, dragData.source, api.insertionBefore(anchor)).catch(presetFailed)
                     }
                 } else if (dragData.type === "soundfont") {
-                    SoundfontToSampler.run(service, dragData.soundfont, Option.None, project => asInstanceOf(project.api
-                        .createInstrumentAt(InstrumentFactories.Sampler, project.api.insertionBefore(anchor)).instrumentBox,
-                        SamplerDeviceBox)).catch(console.warn)
+                    SoundfontImport.run(service, dragData.soundfont, Option.None, (project, factory) => asInstanceOf(project.api
+                        .createInstrumentAt(factory, project.api.insertionBefore(anchor)).instrumentBox,
+                        InstrumentDeviceSchemaBox)).catch(console.warn)
                 } else if (dragData.type === "script") {
                     SpotlightCreate.script(service, dragData.script, Option.wrap(project => {
                         return Option.wrap(project.api.createInstrumentAt(
@@ -245,7 +255,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
             if (event.target instanceof Element && isNotNull(event.target.closest("button"))) {return}
             service.project.audioUnitSelection.deselectAll()
         }, {capture: true}),
-        Events.subscribe(element, "wheel",(event: WheelEvent) => scrollModel.position += event.deltaY, {passive: false}),
+        Events.subscribe(element, "wheel",(event: WheelEvent) => scrollModel.position += WheelScrolling.y(event), {passive: false}),
         scrollModel.subscribe(() => scrollContainer.scrollTop = scrollModel.position),
         Events.subscribe(scrollContainer, "scroll", () => scrollModel.position = scrollContainer.scrollTop),
         installAutoScroll(scrollContainer, (_deltaX, deltaY) => scrollModel.position += deltaY,

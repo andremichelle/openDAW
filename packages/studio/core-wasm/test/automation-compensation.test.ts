@@ -12,15 +12,15 @@ import {
     AuxSendBox,
     MacroModulatorBox,
     ModulationBox,
-    StereoToolDeviceBox,
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, TrackType} from "@opendaw/studio-adapters"
+import {InterpolationFieldAdapter, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {AudioSendRouting} from "@opendaw/studio-enums"
 import {build, busUnit, impulseUnit, peaks, registerWerkstatt, Skeleton, start, werkstattDelay} from "./helpers/compensation-harness"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const DELAY = 1000
 const SWITCH = 10 // pulses, frame 250 at 120 bpm
@@ -76,13 +76,13 @@ const expectCompensated = async (scene: Scene) => {
     expect(await render(0, scene)).toEqual([])
 }
 
-const stereoTool = (source: BoxGraph, unit: AudioUnitBox): StereoToolDeviceBox =>
-    StereoToolDeviceBox.create(source, UUID.generate(), box => {
+const stereoTool = (source: BoxGraph, unit: AudioUnitBox): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(1)
-        box.volume.setValue(0.0)
-        box.panning.setValue(0.0)
-        box.stereo.setValue(0.0)
+        DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
     })
 
 describe("automation and modulation behind delay compensation", () => {
@@ -93,7 +93,7 @@ describe("automation and modulation behind delay compensation", () => {
     it("a device parameter after a latent device follows its audio", async () => {
         await expectCompensated(({boxGraph}, unit) => {
             const tool = stereoTool(boxGraph, unit)
-            step(boxGraph, tool.volume, unit.tracks, 0.75, 0.0)
+            step(boxGraph, DeviceFields.typed(tool, "volume", Float32Field), unit.tracks, 0.75, 0.0)
         })
     }, 60000)
 
@@ -116,7 +116,7 @@ describe("automation and modulation behind delay compensation", () => {
     it("a modulator reads its value from when the audio was rendered", async () => {
         await expectCompensated(({boxGraph, mandatoryBoxes: {rootBox}}, unit) => {
             const tool = stereoTool(boxGraph, unit)
-            tool.volume.setValue(0.0)
+            DeviceFields.typed(tool, "volume", Float32Field).setValue(0.0)
             const macro = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {
                 box.collection.refer(rootBox.modulators)
                 box.label.setValue("Macro")
@@ -124,7 +124,7 @@ describe("automation and modulation behind delay compensation", () => {
             })
             ModulationBox.create(boxGraph, UUID.generate(), box => {
                 box.source.refer(macro.assignments)
-                box.target.refer(tool.volume)
+                box.target.refer(DeviceFields.typed(tool, "volume", Float32Field))
                 box.depth.setValue(-1.0)
             })
             step(boxGraph, macro.value, macro.tracks, 0.0, 1.0)

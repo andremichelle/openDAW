@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-hat",
+    "key": "OpenDrumHat",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Hat",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Hi-Hat",
+    "description": "Closed and open hi-hats from six square oscillators, a new hit chokes the ringing one",
+    "manual": "manuals/devices/instruments/opendrum-hat",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumHatDeviceBox",
+    "module": "device_opendrum_hat.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

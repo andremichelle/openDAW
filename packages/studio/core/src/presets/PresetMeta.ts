@@ -11,6 +11,8 @@ type PresetCommon = {
     hasTimeline?: boolean
     tags?: ReadonlyArray<string>
     author?: string
+    // the author's page, for a preset from the openDAW Community: the author's name links to it
+    authorUrl?: string
     license?: string
     credits?: string
     folder?: string
@@ -66,6 +68,6 @@ export type PresetMeta =
     | AudioEffectChainPresetMeta
     | MidiEffectChainPresetMeta
 
-export type PresetSource = "stock" | "user"
+export type PresetSource = "stock" | "user" | "community"
 
 export type PresetEntry = PresetMeta & { source: PresetSource }

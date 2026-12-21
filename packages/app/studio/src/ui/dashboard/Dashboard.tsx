@@ -13,6 +13,8 @@ import {SampleProviders} from "@/ui/dashboard/SampleProviders"
 import {HelpFeedback} from "@/ui/dashboard/HelpFeedback"
 import {Links} from "@/ui/dashboard/Links"
 import {ScrollFade} from "@/ui/components/ScrollFade"
+import {installScrollbars} from "@/ui/components/Scrollbars"
+import {CommunityPanel} from "@/ui/dashboard/CommunityPanel"
 
 const className = Html.adoptStyleSheet(css, "Dashboard")
 
@@ -23,7 +25,8 @@ type Construct = {
 
 export const Dashboard = ({lifecycle, service}: Construct) => (
     <div className={className}>
-        <div className="scroll" onInit={scroll => ScrollFade.install(lifecycle, scroll)}>
+        <div className="scroll" onInit={scroll => ScrollFade.install(lifecycle, scroll)}
+             onConnect={scroll => lifecycle.own(installScrollbars(scroll, {autoHide: false}))}>
             <div className="intro">
                 <header className="hero">
                     <h1>openDAW</h1>
@@ -33,24 +36,25 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
             </div>
             <div className="main">
                 <div className="panel">
-                    <Resources lifecycle={lifecycle} service={service}/>
-                </div>
-                <div className="rail">
-                    <div className="column">
-                        <HelpFeedback/>
-                        <Backup service={service}/>
+                    <div className="work">
+                        <Resources lifecycle={lifecycle} service={service}/>
                     </div>
-                    <div className="column">
-                        <Links/>
-                        <SampleProviders/>
-                    </div>
-                    <div className="column">
-                        <Sponsors/>
+                    <div className="people">
                         <Contributors/>
+                        <Sponsors/>
                     </div>
+                </div>
+                <div className="panel">
+                    <CommunityPanel lifecycle={lifecycle} service={service}/>
                 </div>
             </div>
             <IntroTiles/>
+            <div className="rail">
+                <div className="column"><HelpFeedback/></div>
+                <div className="column"><Backup lifecycle={lifecycle} service={service}/></div>
+                <div className="column"><Links/></div>
+                <div className="column"><SampleProviders/></div>
+            </div>
         </div>
     </div>
 )

@@ -507,6 +507,12 @@ export const IconLibrary = () => (
                 <path
                     d="M12.4142 5H21C21.5523 5 22 5.44772 22 6V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H10.4142L12.4142 5ZM12 13C13.3807 13 14.5 11.8807 14.5 10.5C14.5 9.11929 13.3807 8 12 8C10.6193 8 9.5 9.11929 9.5 10.5C9.5 11.8807 10.6193 13 12 13ZM8 18H16C16 15.7909 14.2091 14 12 14C9.79086 14 8 15.7909 8 18Z"/>
             </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.CommunityFolder)}
+                    viewBox="0 0 24 24"
+                    fill="currentColor">
+                <path fill-rule="evenodd"
+                      d="M12.4142 5H21C21.5523 5 22 5.44772 22 6V20C22 20.5523 21.5523 21 21 21H3C2.44772 21 2 20.5523 2 20V4C2 3.44772 2.44772 3 3 3H10.4142L12.4142 5ZM11.536 9.0492A2.5 2.5 0 1 0 11.536 11.9508A3.3 3.3 0 0 1 11.536 9.0492ZM5.5 18A4 4 0 0 1 11.296 14.4259A4.8 4.8 0 0 0 9.7 18ZM12 10.5A2.5 2.5 0 1 0 17 10.5A2.5 2.5 0 1 0 12 10.5ZM10.5 18H18.5A4 4 0 0 0 10.5 18Z"/>
+            </symbol>
             <symbol id={IconSymbol.toName(IconSymbol.CloudFolder)}
                     viewBox="0 0 24 24"
                     fill="currentColor">
@@ -1074,6 +1080,9 @@ export const IconLibrary = () => (
                     stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="8" cy="8" r="3"/>
                 <path d="M4 2.5a6.5 6.5 0 0 0 0 11M12 2.5a6.5 6.5 0 0 1 0 11"/>
+            </symbol>
+            <symbol id={IconSymbol.toName(IconSymbol.Bell)} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 17H22V19H2V17H4V10C4 5.58172 7.58172 2 12 2C16.4183 2 20 5.58172 20 10V17ZM9 21H15V23H9V21Z"/>
             </symbol>
         </defs>
     </symbol>

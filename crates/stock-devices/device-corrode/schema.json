@@ -1,0 +1,151 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "CorrodeDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "mode",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Noise",
+                            "Wide Noise",
+                            "Sine"
+                        ],
+                        "description": "0 = Noise, 1 = Wide Noise (independent noise per channel), 2 = Sine (default 0)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "frequency",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 948.683,
+                    "constraints": {
+                        "min": 50,
+                        "max": 18000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Freq",
+                        "format": "frequency",
+                        "description": "Sine frequency or noise band centre in Hz (50 to 18000, default 948.7, the centre of the range)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "width",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0.08,
+                        "max": 10,
+                        "scaling": "exponential"
+                    },
+                    "unit": "oct",
+                    "parameter": {
+                        "name": "Width",
+                        "fractionDigits": 2,
+                        "description": "Noise bandwidth in octaves (0.08 to 10, default 1), no effect in Sine mode"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "amount",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 50,
+                    "constraints": {
+                        "min": 0,
+                        "max": 100,
+                        "scaling": "linear"
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Amount",
+                        "description": "Modulation depth (0 to 100, default 50)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

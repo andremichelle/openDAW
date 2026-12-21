@@ -3,7 +3,7 @@ class Processor {
     noteOn(pitch, velocity, cent, id) {
         this.voices.push({
             id, velocity,
-            freq: 440 * Math.pow(2, (pitch - 69 + cent / 100) / 12),
+            freq: baseFrequency * Math.pow(2, (pitch - 69 + cent / 100) / 12),
             phase: 0, gain: 0, gate: true, fadeRate: 0.002
         })
     }

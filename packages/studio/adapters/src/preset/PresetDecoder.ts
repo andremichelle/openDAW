@@ -1,3 +1,4 @@
+import {PluginResolver} from "../plugins/PluginResolver"
 import {
     asDefined,
     asInstanceOf,
@@ -19,12 +20,14 @@ import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {
     AudioBusBox,
     AudioFileBox,
+    AudioFxBundlerBox,
     AudioUnitBox,
     BoxIO,
     BoxVisitor,
     CaptureAudioBox,
     CaptureMidiBox,
     InstrumentCompositeCellBox,
+    MidiFxBundlerBox,
     SoundfontFileBox,
     TrackBox
 } from "@opendaw/studio-boxes"
@@ -54,6 +57,7 @@ export namespace PresetDecoder {
         }
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         try {
+            PluginResolver.resolveOffline(bytes.slice(8))
             sourceBoxGraph.fromArrayBuffer(bytes.slice(8), false)
         } catch (reason) {
             console.warn(reason)
@@ -122,7 +126,10 @@ export namespace PresetDecoder {
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {return false}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {return false}
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const decoded = tryCatch(() => sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false))
+        const decoded = tryCatch(() => {
+            PluginResolver.resolveOffline(arrayBuffer.slice(8))
+            sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false)
+        })
         if (decoded.status === "failure") {return false}
         for (const box of sourceBoxGraph.boxes()) {
             if (isInstanceOf(box, TrackBox)) {return true}
@@ -259,7 +266,10 @@ export namespace PresetDecoder {
                 `Unsupported preset version ${version} (this build supports ${PresetHeader.FORMAT_VERSION}).`)
         }
         const sourceGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const loaded = tryCatch(() => sourceGraph.fromArrayBuffer(bytes.slice(8), false))
+        const loaded = tryCatch(() => {
+            PluginResolver.resolveOffline(bytes.slice(8))
+            sourceGraph.fromArrayBuffer(bytes.slice(8), false)
+        })
         if (loaded.status === "failure") {
             return Attempts.err(`Failed to decode preset: ${String(loaded.error)}`)
         }
@@ -285,6 +295,33 @@ export namespace PresetDecoder {
             : sourceAudioUnit.midiEffects
         const effects = IndexedBox.collectIndexedBoxes(sourceField)
         if (effects.length === 0) {return Attempts.err("Preset contains no effects of the requested kind")}
+        if (effects.length > 1) {
+            // a chain preset arrives as one FX Bundler holding the chain
+            IndexedBox.collectIndexedBoxes(targetField)
+                .filter(box => box.index.getValue() >= insertIndex)
+                .forEach(box => box.index.setValue(box.index.getValue() + 1))
+            const graph = targetField.box.graph
+            const chain: Field<EffectPointerType> = kind === PresetHeader.ChainKind.Audio
+                ? AudioFxBundlerBox.create(graph, UUID.generate(), box => {
+                    box.host.targetAddress = Option.wrap(targetField.address)
+                    box.index.setValue(insertIndex)
+                    box.label.setValue("FX Bundler")
+                }).audioEffects
+                : MidiFxBundlerBox.create(graph, UUID.generate(), box => {
+                    box.host.targetAddress = Option.wrap(targetField.address)
+                    box.index.setValue(insertIndex)
+                    box.label.setValue("FX Bundler")
+                }).midiEffects
+            return insertEffects(sourceAudioUnit, effects, chain, 0, kind)
+        }
+        return insertEffects(sourceAudioUnit, effects, targetField, insertIndex, kind)
+    }
+
+    const insertEffects = (sourceAudioUnit: AudioUnitBox,
+                           effects: ReadonlyArray<IndexedBox>,
+                           targetField: Field<EffectPointerType>,
+                           insertIndex: int,
+                           kind: PresetHeader.ChainKind): Attempt<void, string> => {
         const targetFieldAddress = targetField.address
         const hostPointerType: Pointers = kind === PresetHeader.ChainKind.Audio
             ? Pointers.AudioEffectHost

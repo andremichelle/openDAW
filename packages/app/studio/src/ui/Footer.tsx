@@ -1,13 +1,18 @@
 import css from "./Footer.sass?inline"
 import {createElement, Frag, LocalLink, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, isNotNull, Lifecycle, Nullable, Terminator, TimeSpan} from "@opendaw/lib-std"
+import {isDefined, isNotNull, isNull, Lifecycle, Nullable, Option, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityStatus} from "@/community/CommunityStatus"
+import {PublishProject} from "@/community/PublishProject"
+import {MenuToggle} from "@/ui/components/MenuToggle"
+import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
 import {FooterLabel} from "@/service/FooterLabel"
-import {ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
-import {Colors} from "@opendaw/studio-enums"
+import {MenuItem, ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
+import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioData} from "@opendaw/lib-dsp"
 import {FooterItem} from "@/ui/FooterItem"
 import {EngineAddresses} from "@opendaw/studio-adapters"
@@ -38,10 +43,67 @@ const dismissibleWarning = (anchor: HTMLElement, message: string, href: string, 
     return {show, hide}
 }
 
+const disconnectCommunity = async (): Promise<void> => {
+    const connection = CommunityConnection.current.unwrapOrNull()
+    if (isNull(connection)) {return}
+    const name = CommunityStatus.current.mapOr(status => status.displayName, `@${connection.handle}`)
+    const approved = await RuntimeNotifier.approve({
+        headline: "Disconnect?",
+        message: `This browser stops publishing to the openDAW Community as ${name}, and the connection is removed from the community's Settings.`,
+        approveText: "Disconnect"
+    })
+    if (!approved) {return}
+    const revoked = await CommunityStatus.revoke(connection)
+    CommunityConnection.disconnect()
+    if (!revoked) {
+        await RuntimeNotifier.info({
+            headline: "Disconnected",
+            message: "This browser is disconnected, but the openDAW Community could not be reached. Remove the connection in the community's Settings → Publishing."
+        })
+    }
+}
+
+// saves the open project first (a new one asks for a name), as Project Info's Community button does
+const publishOpenProject = async (service: StudioService): Promise<void> => {
+    await service.projectProfileService.save()
+    const saved = service.projectProfileService.getValue()
+        .flatMap(profile => profile.saved() && !profile.hasUnsavedChanges() ? Option.wrap(profile) : Option.None)
+    if (saved.isEmpty()) {return}
+    return PublishProject.run(saved.unwrap())
+}
+
 export const Footer = ({lifecycle, service}: Construct) => {
     const {audioContext, buildInfo, engine, projectProfileService} = service
     return (
         <footer className={className}>
+            <FooterItem title="Community" className="community" onInit={({component, value}) => {
+                const name: HTMLElement = <span/>
+                const bell: SVGSVGElement = <Icon symbol={IconSymbol.Bell} className="bell hidden"/>
+                replaceChildren(value, name, bell)
+                const update = () => {
+                    const unread = CommunityStatus.current.mapOr(status => status.unread, 0)
+                    name.textContent = CommunityStatus.current.mapOr(status => status.displayName,
+                        CommunityConnection.current.mapOr(connection => `@${connection.handle}`, ""))
+                    bell.classList.toggle("hidden", unread === 0)
+                    component.title = `${unread === 0 ? "" : `${unread} new notification${unread === 1 ? "" : "s"}. `}Click for your openDAW Community menu`
+                    component.classList.toggle("hidden", CommunityConnection.current.isEmpty())
+                }
+                lifecycle.ownAll(
+                    CommunityStatus.start(),
+                    CommunityConnection.current.catchupAndSubscribe(update),
+                    CommunityStatus.current.catchupAndSubscribe(update),
+                    // one dropdown (founder, 2026-12-12): the profile, publishing the open project (so a member who
+                    // forgot where it lives finds it here), and disconnecting, apart below a line
+                    MenuToggle.install(component, MenuItem.root().setRuntimeChildrenProcedure(parent =>
+                        CommunityConnection.current.ifSome(connection => parent.addMenuItem(
+                            MenuItem.default({label: "Open my profile"})
+                                .setTriggerProcedure(() => window.open(CommunityStatus.profileUrl(connection),
+                                    "_blank", "noopener")),
+                            MenuItem.default({label: "Publish this project", hidden: !service.hasProfile})
+                                .setTriggerProcedure(() => void publishOpenProject(service)),
+                            MenuItem.default({label: "Disconnect studio", separatorBefore: true})
+                                .setTriggerProcedure(() => void disconnectCommunity())))), {vertical: "up"}))
+            }}/>
             <FooterItem title="Online" onInit={({value}) => {
                 const updateOnline = () => value.textContent = navigator.onLine ? "Yes" : "No"
                 lifecycle.ownAll(

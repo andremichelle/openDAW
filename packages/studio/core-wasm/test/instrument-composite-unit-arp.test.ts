@@ -3,14 +3,30 @@
 // so the rising edges per channel count the arp steps that layer received. The arp is stateful, so two layers
 // pulling ONE shared instance over the same window corrupt each other.
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {BoxGraph} from "@opendaw/lib-box"
+import {Option, UUID} from "@opendaw/lib-std"
+import {BoxGraph, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 import {Interpolation} from "@opendaw/lib-dsp"
 import {
-    ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, BoxIO, InstrumentCompositeBox, InstrumentCompositeCellBox,
-    NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    BoxIO,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {
+    InterpolationFieldAdapter,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -64,26 +80,26 @@ const countSteps = async (layers: ReadonlyArray<string>, arp: boolean = true, au
             createApparat(source, cell.instrument, layer)
             cells.push(cell)
             if (layerArp) {
-                ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+                PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
                     box.host.refer(cell.midiEffects)
-                    box.rateIndex.setValue(9)
-                    box.gate.setValue(0.5)
+                    DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+                    DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
                 })
             }
         })
     }
     if (arp) {
-        const arpeggio = ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+        const arpeggio = PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
-            box.rateIndex.setValue(9)
-            box.gate.setValue(0.5)
+            DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+            DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
         })
         if (automatedRate !== undefined) {
             const rateTrack = TrackBox.create(source, UUID.generate(), box => {
                 box.type.setValue(TrackType.Value)
                 box.enabled.setValue(true)
                 box.index.setValue(1)
-                box.target.refer(arpeggio.rateIndex)
+                box.target.targetAddress = Option.wrap(DeviceFields.typed(arpeggio, "rateIndex", Int32Field).address)
                 box.tracks.refer(unit.tracks)
             })
             const rateEvents = ValueEventCollectionBox.create(source, UUID.generate())
@@ -154,11 +170,11 @@ const countSteps = async (layers: ReadonlyArray<string>, arp: boolean = true, au
         for (let quantum = 0; quantum < 50; quantum++) {engine.render()}
         source.beginTransaction()
         const hosts = cells.length === 0 ? [unit.midiEffects] : cells.map(cell => cell.midiEffects)
-        hosts.forEach(host => ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+        hosts.forEach(host => PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(host)
             box.index.setValue(0)
-            box.rateIndex.setValue(9)
-            box.gate.setValue(0.5)
+            DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+            DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
         }))
         source.endTransaction()
         await sync.settle()

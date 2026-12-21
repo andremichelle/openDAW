@@ -88,6 +88,8 @@ pub struct NoteSequencer {
     random: Decisions,
     next_id: u64,
     truncate_at_region_end: Rc<Cell<bool>>,
+    pass: u32, // backward jumps since playback started (loop area, marker repeats), new chance rolls in every pass
+    last_to: f64,
     chase_notes: Rc<Cell<bool>>,
     was_reading: bool
 }
@@ -105,6 +107,8 @@ impl NoteSequencer {
             random: Decisions {random: HostRandom::new(), winners: Vec::with_capacity(256), members: Vec::with_capacity(256)},
             next_id: 0,
             truncate_at_region_end: Rc::new(Cell::new(false)),
+            pass: 0,
+            last_to: f64::NAN,
             chase_notes: Rc::new(Cell::new(true)),
             was_reading: false
         }
@@ -195,8 +199,15 @@ impl NoteEventSource for NoteSequencer {
             }
         }
         if !read {
+            self.pass = 0;
+            self.last_to = f64::NAN;
             return;
         }
+        if discontinuous && from < self.last_to {
+            self.pass = self.pass.wrapping_add(1);
+        }
+        self.last_to = to;
+        self.random.random.set_cycle(self.pass);
         let truncate = self.truncate_at_region_end.get();
         let Self {source, retainer, random, next_id, clips, clip_read, ..} = self;
         random.winners.clear();

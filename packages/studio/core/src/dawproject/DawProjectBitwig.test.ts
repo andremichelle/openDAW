@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import * as fs from "node:fs"
 import * as path from "node:path"
 import {asDefined, asInstanceOf, Class, isInstanceOf, Option} from "@opendaw/lib-std"
-import {Box} from "@opendaw/lib-box"
+import {Box, EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {ClapPreset, FileReferenceSchema} from "@opendaw/lib-dawproject"
 import {PPQN} from "@opendaw/lib-dsp"
 import {
@@ -11,12 +11,10 @@ import {
     AudioUnitBox,
     NoteClipBox,
     NoteRegionBox,
-    RevampDeviceBox,
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox,
-    VaporisateurDeviceBox,
     WarpMarkerBox,
     WclapInstrumentBox,
     WclapParameterBox
@@ -27,6 +25,7 @@ import {DawProjectImport} from "./DawProjectImporter"
 import {DawProjectExporter} from "./DawProjectExporter"
 import {Xml} from "@opendaw/lib-xml"
 import {silentSamples, testFiles, validate} from "./DawProject.test-helper"
+import {RevampBands} from "../RevampBands"
 
 const importFile = async (file: string, options: DawProjectImport.Options = {}) => {
     const decoded = await DawProject.decode(fs.readFileSync(path.join(testFiles, file)))
@@ -109,17 +108,19 @@ describe("importing Bitwig Studio projects", () => {
 
     it("turns the Bitwig EQ into Revamp", async () => {
         const {skeleton} = await importFile("eq.dawproject")
-        const [revamp] = boxesOf(skeleton, RevampDeviceBox)
-        expect(revamp.lowBell.gain.getValue()).toBeCloseTo(-9.0)
-        expect(revamp.midBell.gain.getValue()).toBeCloseTo(12.0)
-        expect(revamp.highShelf.gain.getValue()).toBeCloseTo(6.0)
-        expect(revamp.highPass.enabled.getValue()).toBe(true)
+        const [revamp] = boxesOf(skeleton, EffectDeviceSchemaBox)
+        expect(revamp.name).toBe(RevampBands.BoxType)
+        const bands = RevampBands.of(revamp)
+        expect(bands.lowBell.gain.getValue()).toBeCloseTo(-9.0)
+        expect(bands.midBell.gain.getValue()).toBeCloseTo(12.0)
+        expect(bands.highShelf.gain.getValue()).toBeCloseTo(6.0)
+        expect(bands.highPass.enabled.getValue()).toBe(true)
     })
 
     it("replaces a CLAP plugin with an instrument when no WebCLAP is known (#563)", async () => {
         const {skeleton, issues} = await importFile("bitwig-clap.dawproject")
         expect(boxesOf(skeleton, WclapInstrumentBox)).toHaveLength(0)
-        expect(boxesOf(skeleton, VaporisateurDeviceBox)).toHaveLength(3)
+        expect(boxesOf(skeleton, InstrumentDeviceSchemaBox)).toHaveLength(3)
         expect(issues).toContain("'Surge XT' on 'Surge XT \"Kick - Classic\"' is not available in openDAW and was replaced.")
     })
 

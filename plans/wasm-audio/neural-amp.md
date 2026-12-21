@@ -1,5 +1,7 @@
 # NeuralAmp in the WASM engine (Tone3000 / NAM)
 
+**Status (2026-12-11):** done. The bridge (`packages/studio/core-wasm/src/nam-bridge.ts`, `nam-loader.ts`) and `crates/stock-devices/device-neural-amp` shipped, the device now ships as a stock plugin (`@opendaw/stock-plugins`) and no longer sits in `DEVICE_CRATES`. `engine-processor.ts` is `processor.ts`, the TS engine parity test is gone with the TS engine. The device-removal leak is closed (`host_nam_release`).
+
 The last portable stock device. Decision (2026-07-03): do NOT port NeuralAmpModelerCore to Rust. The engine
 BRIDGES to the existing `@opendaw/nam-wasm` module (our own package, v1.2.0 = vendored NeuralAmpModelerCore
 0.5.3, the latest A2-capable core: `wavenet/a2_fast`, FiLM, gating activations, slimmable), the exact module
@@ -60,7 +62,7 @@ return 0 / no-op so the crate builds + unit-tests off-target.
   engine memory (re-derived every call — the SAB can grow) and returns 1. One JS hop per chunk.
 - `host_nam_reset(handle)` — `_nam_reset` per instance (transport stop).
 
-Known gap (same as the script bridge): devices have no `terminate` export, so a REMOVED device's bridge
+Known gap, CLOSED (devices have a `terminate` export and `host_nam_release` frees the entry): devices had no `terminate` export, so a REMOVED device's bridge
 entry (two nam instances holding the model) leaks until reload. Bounded to one pair per removed device by
 the uuid keying. A future device `terminate` export fixes both bridges.
 

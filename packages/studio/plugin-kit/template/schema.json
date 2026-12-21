@@ -1,0 +1,23 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "__ID__:__KEY__DeviceBox",
+            "fields": {
+                "1": {"type": "pointer", "name": "host", "pointerType": "AudioEffectHost", "mandatory": true},
+                "2": {"type": "int32", "name": "index", "constraints": "index", "unit": ""},
+                "3": {"type": "string", "name": "label"},
+                "4": {"type": "boolean", "name": "enabled", "value": true},
+                "5": {"type": "boolean", "name": "minimized", "value": false},
+                "10": {
+                    "type": "float32", "name": "gain",
+                    "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                    "value": 0, "constraints": {"min": -24, "max": 24, "scaling": "linear"}, "unit": "dB",
+                    "parameter": {"unit": "db", "fractionDigits": 1, "anchor": 0.5, "description": "Gain in dB (-24 to 24, default 0)"}
+                }
+            }
+        },
+        "pointerRules": {"accepts": ["Device", "Selection", "MetaData", "SideChain"], "mandatory": false},
+        "tags": {"type": "device", "device-type": "audio-effect"}
+    }
+]

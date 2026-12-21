@@ -14,7 +14,7 @@ import {
 import {createElement, Group, JsxValue} from "@opendaw/lib-jsx"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
-import {ClipboardManager, DevicesClipboard, EffectFactories, MenuItem} from "@opendaw/studio-core"
+import {ClipboardManager, DevicesClipboard, EffectFactories, MenuItem, PresetSource} from "@opendaw/studio-core"
 import {DeviceBoxAdapter, DeviceHost, Devices, DeviceType, InstrumentFactories} from "@opendaw/studio-adapters"
 import {StudioService} from "@/service/StudioService"
 import {DebugMenus} from "@/ui/menu/debug.ts"
@@ -177,7 +177,7 @@ export const DeviceEditor =
                             category, deviceKey, lifecycle)
                         const button: HTMLButtonElement = (
                             <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => {
-                                let prevSource: "" | "user" | "stock" = ""
+                                let prevSource: "" | PresetSource = ""
                                 const presets = service.presets.presetsFor(category, deviceKey)
                                 if (presets.length === 0) {
                                     parent.addMenuItem(MenuItem.default({
@@ -191,13 +191,13 @@ export const DeviceEditor =
                                         color
                                     }))
                                     presets.forEach(entry => {
-                                        const separatorBefore = prevSource === "user" && entry.source === "stock"
+                                        const separatorBefore = prevSource !== "" && prevSource !== entry.source
                                         prevSource = entry.source
                                         parent.addMenuItem(MenuItem.default({
                                             label: entry.name,
-                                            icon: entry.source === "user"
-                                                ? IconSymbol.UserFolder
-                                                : IconSymbol.CloudFolder,
+                                            icon: entry.source === "user" ? IconSymbol.UserFolder
+                                                : entry.source === "community" ? IconSymbol.CommunityFolder
+                                                    : IconSymbol.CloudFolder,
                                             separatorBefore
                                         }).setTriggerProcedure(() =>
                                             service.presets.applyPresetTo(adapter, entry).catch(console.warn)))

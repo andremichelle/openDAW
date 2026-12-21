@@ -7,18 +7,12 @@ import {describe, expect, it} from "vitest"
 import {existsSync} from "node:fs"
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
-import {
-    AudioFileBox,
-    AudioUnitBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    DattorroReverbDeviceBox,
-    DelayDeviceBox,
-    ReverbDeviceBox
-} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox} from "@opendaw/studio-boxes"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {GUARD_ENGINE_WASM, loadFullEngine, useEngineWasm} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, BooleanField, PointerField} from "@opendaw/lib-box"
 
 const RATE = 48000
 
@@ -128,28 +122,28 @@ const fileFor = (graph: BoxGraph, ir: Ir, name: string): AudioFileBox =>
         box.fileName.setValue(name)
     })
 
-const insertConvolver = (graph: BoxGraph, unit: AudioUnitBox, file: AudioFileBox, index = 0): ConvolverDeviceBox =>
-    ConvolverDeviceBox.create(graph, UUID.generate(), box => {
+const insertConvolver = (graph: BoxGraph, unit: AudioUnitBox, file: AudioFileBox, index = 0): EffectDeviceSchemaBox =>
+    PluginDevices.createEffect(graph, "ConvolverDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(index)
-        box.file.refer(file)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
 
-const currentFile = (device: ConvolverDeviceBox): Box => device.file.targetVertex.unwrap().box
+const currentFile = (device: EffectDeviceSchemaBox): Box => DeviceFields.typed(device, "file", PointerField).targetVertex.unwrap().box
 
-const swapFile = (graph: BoxGraph, device: ConvolverDeviceBox, ir: Ir): void => {
+const swapFile = (graph: BoxGraph, device: EffectDeviceSchemaBox, ir: Ir): void => {
     const previous = currentFile(device)
-    device.file.refer(fileFor(graph, ir, "swap"))
+    DeviceFields.typed(device, "file", PointerField).refer(fileFor(graph, ir, "swap"))
     previous.delete()
 }
 
-const deleteConvolver = (device: ConvolverDeviceBox): void => {
+const deleteConvolver = (device: EffectDeviceSchemaBox): void => {
     const file = currentFile(device)
     device.delete()
     file.delete()
 }
 
-type Effect = ConvolverDeviceBox | DelayDeviceBox | CompressorDeviceBox | ReverbDeviceBox | DattorroReverbDeviceBox
+type Effect = EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox | EffectDeviceSchemaBox
 
 const LOAD_STEPS = [0, 1, 2, 3, 5, 8, 13, 21, 34, 64]
 
@@ -242,9 +236,9 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
                 const device = await test.edit(() => insertConvolver(test.graph, test.unit, fileFor(test.graph, ir, "ir")))
                 test.deliverAll(ir)
                 test.render(3)
-                await test.edit(() => device.reverse.setValue(true))
+                await test.edit(() => DeviceFields.typed(device, "reverse", BooleanField).setValue(true))
                 test.render(2)
-                await test.edit(() => device.normalize.setValue(false))
+                await test.edit(() => DeviceFields.typed(device, "normalize", BooleanField).setValue(false))
                 test.render(steps)
                 await test.edit(() => deleteConvolver(device))
                 test.render(4)
@@ -262,15 +256,15 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
         const pick = <T>(values: ReadonlyArray<T>): T => values[Math.floor(random() * values.length)]
         const irs = IRS.map(({ir}) => ir())
         const devices: Array<Effect> = []
-        const convolvers = (): Array<ConvolverDeviceBox> =>
-            devices.filter((device): device is ConvolverDeviceBox => device instanceof ConvolverDeviceBox)
+        const convolvers = (): Array<EffectDeviceSchemaBox> =>
+            devices.filter((device): device is EffectDeviceSchemaBox => (device instanceof EffectDeviceSchemaBox && device.name === "ConvolverDeviceBox"))
         const reindex = (): void => devices.forEach((device, index) => device.index.setValue(index))
         const creators: ReadonlyArray<(index: number) => Effect> = [
             index => insertConvolver(test.graph, test.unit, fileFor(test.graph, pick(irs), "ir"), index),
-            index => DelayDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
-            index => CompressorDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
-            index => ReverbDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
-            index => DattorroReverbDeviceBox.create(test.graph, UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)})
+            index => PluginDevices.createEffect(test.graph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
+            index => PluginDevices.createEffect(test.graph, "CompressorDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
+            index => PluginDevices.createEffect(test.graph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)}),
+            index => PluginDevices.createEffect(test.graph, "DattorroReverbDeviceBox", UUID.generate(), box => {box.host.refer(test.unit.audioEffects); box.index.setValue(index)})
         ]
         let deliveries = 0
         for (let step = 0; step < 400; step++) {
@@ -283,7 +277,7 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
             } else if (action < 0.55) {
                 const victim = devices.splice(Math.floor(random() * devices.length), 1)[0]
                 await test.edit(() => {
-                    if (victim instanceof ConvolverDeviceBox) {deleteConvolver(victim)} else {victim.delete()}
+                    if ((victim instanceof EffectDeviceSchemaBox && victim.name === "ConvolverDeviceBox")) {deleteConvolver(victim)} else {victim.delete()}
                     reindex()
                 })
             } else if (action < 0.75 && convolvers().length > 0) {
@@ -292,8 +286,8 @@ describe.skipIf(process.env.OPENDAW_HEAP_GUARD !== "1" || !existsSync(GUARD_ENGI
             } else if (action < 0.85 && convolvers().length > 0) {
                 const device = pick(convolvers())
                 await test.edit(() => random() < 0.5
-                    ? device.reverse.setValue(!device.reverse.getValue())
-                    : device.normalize.setValue(!device.normalize.getValue()))
+                    ? DeviceFields.typed(device, "reverse", BooleanField).setValue(!DeviceFields.typed(device, "reverse", BooleanField).getValue())
+                    : DeviceFields.typed(device, "normalize", BooleanField).setValue(!DeviceFields.typed(device, "normalize", BooleanField).getValue()))
             } else if (devices.length > 1) {
                 const [moved] = devices.splice(Math.floor(random() * devices.length), 1)
                 devices.splice(Math.floor(random() * (devices.length + 1)), 0, moved)

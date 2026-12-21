@@ -90,6 +90,30 @@ impl<const FFT: usize, const BINS: usize, const TABLE: usize, const SPEC: usize>
         self.ready = parts;
     }
 
+    /// The partitions an IR of `frames` takes on this level.
+    pub fn parts_for(&self, frames: usize) -> usize {
+        frames.saturating_sub(self.d0).div_ceil(self.b).min(self.max_parts())
+    }
+
+    /// The loaded spectra in one block, re then im (`parts * BINS` per channel), returns the floats written.
+    pub fn export_spectra(&self, out: &mut [f32]) -> usize {
+        let length = 2 * self.parts * BINS;
+        out[..length].copy_from_slice(&self.ir_re[..length]);
+        out[length..2 * length].copy_from_slice(&self.ir_im[..length]);
+        2 * length
+    }
+
+    /// Takes the spectra of an IR of `frames` transformed elsewhere (`export_spectra`), the input history keeps
+    /// sounding. The caller checked the length (`parts_for`). Returns the floats read.
+    pub fn import_spectra(&mut self, frames: usize, data: &[f32]) -> usize {
+        self.begin_ir(frames);
+        let length = 2 * self.parts * BINS;
+        self.ir_re[..length].copy_from_slice(&data[..length]);
+        self.ir_im[..length].copy_from_slice(&data[length..2 * length]);
+        self.ready = self.parts;
+        2 * length
+    }
+
     // FDL ring rotated to age order (slot 0 = newest), channel 1 moved to its new base, grown slots zeroed.
     fn repack(&mut self, parts: usize) {
         let old = self.parts;
@@ -227,6 +251,26 @@ pub fn spectral_mac(acc_re: &mut [f32], acc_im: &mut [f32], x_re: &[f32], x_im: 
         let hi = h_im[index];
         acc_re[index] += xr * hr - xi * hi;
         acc_im[index] += xr * hi + xi * hr;
+    }
+}
+
+// A loaded IR as one block of floats (`Convolver::export_ir`): a header (version, frames, gain as bits), the head
+// taps of both channels, then each level's spectra. A worker transforms an IR into it, the device takes it whole.
+pub const IR_HEADER: usize = 8;
+pub const IR_FLOATS: usize = IR_HEADER + 2 * HEAD + 2 * (L1_SPEC + L2_SPEC + L3_SPEC);
+const IR_VERSION: u32 = 1;
+
+/// The job a device hands its worker to transform an IR: this header (u32 words), then the left plane, then the
+/// right plane when there are two channels.
+pub mod ir_job {
+    pub const HEADER_WORDS: usize = 8;
+    pub const VERSION: u32 = 1;
+    pub const FORMAT_F32: u32 = 0;
+    pub const FORMAT_I16: u32 = 1;
+
+    /// version, frames, channels, format, normalize, reverse, ratio (f32 bits), zero
+    pub fn header(frames: u32, stereo: bool, format: u32, normalize: bool, reverse: bool, ratio: f32) -> [u32; HEADER_WORDS] {
+        [VERSION, frames, if stereo { 2 } else { 1 }, format, normalize as u32, reverse as u32, ratio.to_bits(), 0]
     }
 }
 
@@ -504,6 +548,67 @@ impl Convolver {
 
     pub fn loading(&self) -> bool {
         self.loader.active
+    }
+
+    /// `begin_load` and every `load_step` at once, for a worker that is not bound to a render block.
+    pub fn load_now<T: Pcm>(&mut self, ir_left: &[T], ir_right: &[T], stereo: bool, normalize: bool, reverse: bool, ratio: f32) {
+        self.begin_load(ir_left, ir_right, stereo, normalize, reverse, ratio);
+        while self.load_step(ir_left, ir_right, 1 << 16) {}
+    }
+
+    /// The loaded IR as one block (`IR_FLOATS` at most), returns the floats written.
+    pub fn export_ir(&self, out: &mut [f32]) -> usize {
+        let frames = if self.loaded { self.loader.frames } else { 0 };
+        out[..IR_HEADER].fill(0.0);
+        out[0] = f32::from_bits(IR_VERSION);
+        out[1] = f32::from_bits(frames as u32);
+        out[2] = if self.loader.normalize { self.peak_gain() } else { 1.0 };
+        let mut offset = IR_HEADER;
+        for channel in 0..2 {
+            out[offset..offset + HEAD].copy_from_slice(&self.head_taps[channel]);
+            offset += HEAD;
+        }
+        offset += self.l1.export_spectra(&mut out[offset..]);
+        offset += self.l2.export_spectra(&mut out[offset..]);
+        offset += self.l3.export_spectra(&mut out[offset..]);
+        offset
+    }
+
+    /// Takes an IR transformed elsewhere (`export_ir`) in one go, the old one's tail keeps sounding. The gain follows
+    /// the rules of a load (a drop at once, a rise once the old IR has drained). False leaves everything as it was.
+    pub fn import_ir(&mut self, data: &[f32]) -> bool {
+        if data.len() < IR_HEADER + 2 * HEAD || data[0].to_bits() != IR_VERSION {
+            return false;
+        }
+        let frames = data[1].to_bits() as usize;
+        let gain = data[2];
+        let spectra = 2 * (self.l1.parts_for(frames) * 2 * L1_BINS + self.l2.parts_for(frames) * 2 * L2_BINS
+            + self.l3.parts_for(frames) * 2 * L3_BINS);
+        if frames > MAX_IR_FRAMES || !gain.is_finite() || data.len() != IR_HEADER + 2 * HEAD + spectra {
+            return false;
+        }
+        if frames == 0 {
+            self.unload();
+            return true;
+        }
+        self.loader.active = false;
+        let mut offset = IR_HEADER;
+        for channel in 0..2 {
+            self.head_taps[channel].copy_from_slice(&data[offset..offset + HEAD]);
+            offset += HEAD;
+        }
+        offset += self.l1.import_spectra(frames, &data[offset..]);
+        offset += self.l2.import_spectra(frames, &data[offset..]);
+        self.l3.import_spectra(frames, &data[offset..]);
+        self.gain_pending_active = false;
+        if self.loaded {
+            self.retarget_gain(gain);
+        } else {
+            self.ir_gain = gain;
+            self.ir_gain_target = gain;
+        }
+        self.loaded = true;
+        true
     }
 
     /// Drop the IR entirely (unbound pointer): dry-only until the next `begin_load`.

@@ -1,0 +1,378 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "OpenDrumPercDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "tune",
+                    "value": 120,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 20,
+                        "max": 8000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Tune",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Tune in Hz (20 to 8000)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "ratio",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.25,
+                        "max": 16,
+                        "scaling": "exponential"
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Ratio",
+                        "fractionDigits": 2,
+                        "description": "Ratio (0.25 to 16)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "index",
+                    "value": 0.2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Index",
+                        "description": "Index (0.0 to 1.0)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "bite",
+                    "value": 0.03,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.001,
+                        "max": 2,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Bite",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Bite in seconds (0.001 to 2)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "pitch",
+                    "value": 48,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -48,
+                        "max": 48,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch",
+                        "description": "Pitch in semitones (-48 to 48)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "sweep",
+                    "value": 0.02,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.0005,
+                        "max": 2,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Sweep",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Sweep in seconds (0.0005 to 2)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "decay",
+                    "value": 0.2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.005,
+                        "max": 4,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Decay",
+                        "unitPrefix": true,
+                        "fractionDigits": 1,
+                        "description": "Decay in seconds (0.005 to 4)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "curve",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Curve",
+                        "anchor": 0.5,
+                        "description": "Curve (-1.0 to 1.0)"
+                    }
+                },
+                "18": {
+                    "type": "float32",
+                    "name": "noise",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Noise",
+                        "description": "Noise (0.0 to 1.0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "drive",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 36,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Drive",
+                        "description": "Drive in dB (0 to 36)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "velocity",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Velocity",
+                        "description": "Velocity (0.0 to 1.0)"
+                    }
+                },
+                "22": {
+                    "type": "int32",
+                    "name": "play",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 3
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mode",
+                        "labels": [
+                            "Mono",
+                            "Poly",
+                            "Gate"
+                        ],
+                        "description": "Mode (0-2): Mono, Poly, Gate"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "panning",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Pan",
+                        "anchor": 0.5,
+                        "description": "Pan (-1.0 to 1.0, default 0.0)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

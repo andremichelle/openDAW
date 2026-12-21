@@ -1,5 +1,7 @@
 # WASM Audio Engine (#261)
 
+**Status (2026-12-11):** done, issue closed. The WASM engine is the only engine, the TypeScript engine was removed (bcc5adbaa). Plan step 1 is done, the README status line is current. Remaining work is tracked in `plans/wasm-audio/memory-ceiling.md`, `composite-unification.md` and `sdk-packaging.md`. `plans/wasm-audio/remaining-gaps.md` was never written.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — this is a tracking issue for an effort already largely built and shipped as the default engine; remaining work is finishing/hardening, not a from-scratch build.
 **Type:** feature (tracking issue)
 **Scope:** large
@@ -8,6 +10,7 @@
 Tracking issue pointing at the design docs in `plans/wasm-audio/`. Goal: replace the real-time DSP core of the TS audio engine with a WebAssembly (Rust) module running in the AudioWorklet, for performance headroom and numerical robustness, without changing observable behavior versus the TS engine.
 
 ## Current behaviour / relevant code
+The text below describes the state before the TypeScript engine was removed (bcc5adbaa). NeuralAmp is a plugin now, Modular is not ported to the WASM engine.
 `plans/wasm-audio/README.md` is the index; it references `packages/lib/dsp` (~74 files, the TS DSP behavioral reference), `packages/studio/core-processors` (the real-time TS path being mirrored), `packages/studio/core-workers` (offline render engine), and the Rust implementation in `crates/`. Status line in the README itself: **"planning — all docs drafted"** for the numbered design docs (01-language through 09-rollout, all decided/drafted), but that line is stale relative to actual progress — per this session's project memory, the WASM engine has been **the default engine since 2026-07-06** (`packages/app/studio/src/wasm-engine`, `packages/studio/core-wasm`), not merely planned.
 
 Actual state, cross-referenced from project memory (accumulated across many prior sessions in this repo):
@@ -22,7 +25,7 @@ Actual state, cross-referenced from project memory (accumulated across many prio
 ## Plan
 This is a tracking issue, not an actionable unit of work in itself. Recommended handling:
 
-1. **Update `plans/wasm-audio/README.md`'s status line** — it currently reads "planning — all docs drafted," which understates reality (engine is shipped and default). Replace with a status reflecting "core shipped as default engine; remaining work: NeuralAmp/Modular port, SDK packaging, hardening gaps below."
+1. ~~**Update `plans/wasm-audio/README.md`'s status line** — it currently reads "planning — all docs drafted," which understates reality (engine is shipped and default). Replace with a status reflecting "core shipped as default engine; remaining work: NeuralAmp/Modular port, SDK packaging, hardening gaps below."~~
 2. **Point this GitHub issue at the gap list**, not the design docs, since the design phase is done. The actionable remaining backlog is what's in `project_wasm_feature_gaps` and `project_wasm_production_readiness` (both openDAW-session memory files, not yet promoted into `plans/wasm-audio/*.md`) — consider writing those up as `plans/wasm-audio/remaining-gaps.md` so the tracking issue has a durable, in-repo target instead of only living in session memory.
 3. Treat `sdk-packaging.md` (already in `plans/wasm-audio/`) as the next concrete milestone — it is marked "planned" and is the last item before the WASM engine can be consumed outside the studio app itself (e.g. by `opendaw-headless`).
 

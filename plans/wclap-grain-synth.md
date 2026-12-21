@@ -1,7 +1,9 @@
 # WebCLAP grain synth: Xenon
 
+**Status (2026-12-11):** partly done: phases 0 to 7 shipped in opendaw-commons (`wclaps/xenon`, 5323edd) and tested in openDAW (4e118cd71). Left: presets, the name search before publishing. The sample now lives in the project through `opendaw.samples/1` (b462be8f8, 1737ac3 in commons), not only in the state.
+
 A granular instrument as a WebCLAP plugin that lives in openDAW's device panel (`opendaw:device-panel`,
-`opendaw.device-panel/1`, see `plans/wclap-device-panel.md`). The sample is the centre of the interface: a glowing
+`opendaw.device-panel/1`, see `plans/done/wclap-device-panel.md`). The sample is the centre of the interface: a glowing
 waveform that reacts to every playing grain and takes a dropped audio file. Everything else is reduced to numbers,
 small labels and coloured dots: no outlines, no panels, no boxes.
 
@@ -120,4 +122,4 @@ window sizes, parameters, upload and peaks, grains while a note is held, the 128
 filter, key tracking, state round trip with sample and modulation, clear, oversized uploads, page edits). 128
 grains with motion and filters render at about 10 times realtime.
 
-Not done: presets, a check in the studio (the page was only rendered headless with simulated plugin messages).
+Not done: presets, the name search. Later: with openDAW's `opendaw.samples/1` the state keeps only the sample's name and the audio sits in the project (up to 10 minutes, mixed to mono), other hosts embed the sample as before.

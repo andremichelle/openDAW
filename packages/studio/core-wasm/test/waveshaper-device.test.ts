@@ -6,10 +6,11 @@
 // render proves the dry path (the raw ~0.2 sine, unclipped) differs.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WaveshaperDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
 import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {createWaveshaper} from "./helpers/waveshaper-box"
 
 // A clean sine synth (peak ~0.2), so the Waveshaper has a finite, known input.
 const SYNTH = `class Processor {
@@ -43,14 +44,8 @@ const build = (mix: number) => {
         box.code.setValue("// @apparat js 1 1\n" + SYNTH)
     })
     apparatUuid = UUID.toString(apparat.address.uuid)
-    WaveshaperDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.audioEffects)
-        box.index.setValue(0)
-        box.equation.setValue("hardclip")
-        box.inputGain.setValue(40.0)  // +40 dB (x100) drives the ~0.2 sine well past the clip threshold
-        box.outputGain.setValue(0.0)  // unity
-        box.mix.setValue(mix)
-    })
+    // +40 dB (x100) drives the ~0.2 sine well past the clip threshold, unity output
+    createWaveshaper(source, unit.audioEffects, {equation: "hardclip", inputGain: 40.0, outputGain: 0.0, mix})
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
         box.enabled.setValue(true)

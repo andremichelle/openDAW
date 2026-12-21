@@ -1,12 +1,14 @@
 # Script Storage: a local library per script
 
+**Status (2026-12-11):** not started: no `@storage`, `ScriptDataStorage` or `storage-id` field exists on next-release (only the plan commit 88d259855).
+
 Status: DRAFT 2026-10-21, nothing implemented. Issue [#487](https://github.com/andremichelle/openDAW/issues/487).
 
 Goal: a scriptable device (Werkstatt, Apparat, Spielwerk) stores data outside the project, such as patterns,
 drawn waveforms or snapshots, and loads it again in any project that runs the same script. The data lives in
 OPFS, belongs to the script alone and can be saved to and loaded from a file.
 
-Builds on [script-views.md](script-views.md): the API lives in the view, the processor only ever sees data that
+Builds on [script-views.md](done/script-views.md): the API lives in the view, the processor only ever sees data that
 arrived through `@collection` or `@buffer`.
 
 ## 1. Decisions (2026-10-21)

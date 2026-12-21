@@ -2,40 +2,42 @@
 // measured onset shift, updated on a runtime toggle), Fold its oversampling group delay, Autotune its PSOLA buffer.
 import {describe, expect, it} from "vitest"
 import {isDefined, UUID} from "@opendaw/lib-std"
-import {AutotuneDeviceBox, CompressorDeviceBox, FoldDeviceBox, MaximizerDeviceBox} from "@opendaw/studio-boxes"
+import {createFold} from "./helpers/fold-box"
 import type {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {Box, BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, leftChannel} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {readSignalGraph} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 type Device = { box: Box, setLookahead: (on: boolean) => void }
 
 const compressor = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): Device => {
-    const box = CompressorDeviceBox.create(source, UUID.generate(), box => {
+    const box = PluginDevices.createEffect(source, "CompressorDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.lookahead.setValue(lookahead)
-        box.threshold.setValue(0.0)
-        box.ratio.setValue(1.0)
-        box.knee.setValue(0.0)
-        box.inputgain.setValue(0.0)
-        box.makeup.setValue(0.0)
-        box.automakeup.setValue(false)
-        box.mix.setValue(1.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "ratio", Float32Field).setValue(1.0)
+        DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
     })
-    return {box, setLookahead: on => box.lookahead.setValue(on)}
+    return {box, setLookahead: on => DeviceFields.typed(box, "lookahead", BooleanField).setValue(on)}
 }
 
 const maximizer = (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean): Device => {
-    const box = MaximizerDeviceBox.create(source, UUID.generate(), box => {
+    const box = PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.lookahead.setValue(lookahead)
-        box.threshold.setValue(0.0)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(0.0)
     })
-    return {box, setLookahead: on => box.lookahead.setValue(on)}
+    return {box, setLookahead: on => DeviceFields.typed(box, "lookahead", BooleanField).setValue(on)}
 }
 
 const run = async (create: (source: BoxGraph, unit: AudioUnitBox, lookahead: boolean) => Device, lookahead: boolean) => {
@@ -168,19 +170,14 @@ describe("measured device latencies", () => {
     for (const factor of [0, 1, 2]) {
         it(`Fold oversampling index ${factor} reports the measured group delay`, async () => {
             const dry = await renderWith(noise)
-            const fold = await renderWith(noise, (graph, unit) => FoldDeviceBox.create(graph, UUID.generate(), box => {
-                box.host.refer(unit.audioEffects)
-                box.index.setValue(0)
-                box.overSampling.setValue(factor)
-                box.drive.setValue(0)
-                box.volume.setValue(0)
-            }))
+            const fold = await renderWith(noise, (graph, unit) =>
+                createFold(graph, unit.audioEffects, {drive: 0, overSampling: factor, volume: 0}))
             expect(fold.latency).toBe(bestLag(dry.signal, fold.signal, 128, 4096))
         }, 30000)
     }
     it("Autotune reports the PSOLA buffer, the envelope lags it by less than one period", async () => {
         const dry = await renderWith(modulatedTone)
-        const tuned = await renderWith(modulatedTone, (graph, unit) => AutotuneDeviceBox.create(graph, UUID.generate(), box => {
+        const tuned = await renderWith(modulatedTone, (graph, unit) => PluginDevices.createEffect(graph, "AutotuneDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         }))

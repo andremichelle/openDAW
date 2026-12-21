@@ -3,12 +3,20 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {
-    ApparatDeviceBox, AudioUnitBox, GrooveShuffleBox, InstrumentCompositeBox, InstrumentCompositeCellBox,
-    NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ZeitgeistDeviceBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    GrooveShuffleBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const SAMPLE_RATE = 48000
 const SAMPLES_PER_PULSE = SAMPLE_RATE / (120.0 / 60.0 * 960.0)
@@ -53,9 +61,9 @@ describe("instrument composite with a Zeitgeist inside one layer", () => {
             box.duration.setValue(480)
             box.amount.setValue(0.6)
         })
-        ZeitgeistDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createEffect(source, "ZeitgeistDeviceBox", UUID.generate(), box => {
             box.host.refer(cells[0].midiEffects)
-            box.groove.refer(grooveBox)
+            DeviceFields.typed(box, "groove", PointerField).refer(grooveBox)
             box.index.setValue(0)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {

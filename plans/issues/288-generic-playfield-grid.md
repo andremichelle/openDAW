@@ -1,5 +1,7 @@
 # Convert Playfield into a generic one-shot grid (#288)
 
+**Status (2026-12-11):** done, issue closed (b7bbf0c86, d7417ce3b, 2026-11-11). Every Playfield pad is a cell with its own MIDI effects, instrument and audio effects, new pads play with Nano, and an empty pad has an instrument button (`plans/done/playfield-nano.md`). The per pad sample shaping lives in Nano (#85).
+
 **Doability:** ⭐⭐ (2/5). Clear direction, but it is a real architectural refactor of a device that is currently sample-only end to end, not a config toggle.
 **Type:** feature / large refactor
 **Scope:** large
@@ -9,6 +11,7 @@
 Let any device (Apparat, Vaporisateur, etc.) be inserted into a Playfield pad instead of only a sample, so pads can trigger generative/synthesized sounds. As a follow-on, port Playfield's per-pad sample-shaping features (start/end, pitch, gate, attack/release, mono/poly, mute/solo/exclude) into the Nano sampler so Nano keeps "vanilla" single-sample behaviour at parity with what Playfield had. Related to #174 and #85.
 
 ## Current behaviour / relevant code
+The text below describes the code before the pads became composite cells. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 
 Playfield's pad model is a `PlayfieldSampleBox`, one per pad, and it is **hard-wired to a sample file**:
 

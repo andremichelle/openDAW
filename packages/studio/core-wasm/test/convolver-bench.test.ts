@@ -4,11 +4,13 @@
 // Node runs the same SIMD128 wasm as the worklet, so these numbers transfer.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const BUDGET_US = (128 / 48000) * 1e6
 
@@ -19,13 +21,13 @@ const project = (): BoxGraph =>
             fileBox.endInSeconds.setValue(16.0)
             fileBox.fileName.setValue("bench-ir")
         })
-        return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.wet.setValue(0.0)
-            box.dry.setValue(0.0)
-            box.normalize.setValue(true)
-            box.file.refer(file)
+            DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "dry", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "normalize", BooleanField).setValue(true)
+            DeviceFields.typed(box, "file", PointerField).refer(file)
         })
     })
 

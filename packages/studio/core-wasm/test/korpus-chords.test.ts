@@ -3,10 +3,11 @@
 // its predecessor's pitches (the stale-chord bug). The windows below pin the fix.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, KorpusDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const SAMPLE_RATE = 48_000
 
@@ -35,14 +36,14 @@ describe("korpus wind chord transitions", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        KorpusDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createInstrument(source, "KorpusDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
-            box.exciter.setValue(4)
-            box.intensity.setValue(0.6)
-            box.position.setValue(0.35)
-            box.objectA.setValue(1)
-            box.dampingA.setValue(0.65)
-            box.vibrato.setValue(0.25)
+            DeviceFields.typed(box, "exciter", Int32Field).setValue(4)
+            DeviceFields.typed(box, "intensity", Float32Field).setValue(0.6)
+            DeviceFields.typed(box, "position", Float32Field).setValue(0.35)
+            DeviceFields.typed(box, "objectA", Int32Field).setValue(1)
+            DeviceFields.typed(box, "dampingA", Float32Field).setValue(0.65)
+            DeviceFields.typed(box, "vibrato", Float32Field).setValue(0.25)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes)

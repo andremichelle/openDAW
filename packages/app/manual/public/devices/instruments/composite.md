@@ -31,11 +31,11 @@ Each row in the list is one layer. From left to right a row shows:
 
 **Number**
 
-The layer's position in the list. The layers play in parallel, so reordering them does not change the sound.
+The layer's position in the list. Drag it onto another layer to reorder the layers. They play in parallel, so the order does not change the sound.
 
 **Icons**
 
-The layer's whole chain in order: MIDI effects in orange, the instrument in green, audio effects in blue.
+The layer's whole chain in one line: MIDI effects in orange, the instrument in green, audio effects in blue. Click an icon to enter the layer with that device selected.
 
 **Peak meter**
 
@@ -83,7 +83,7 @@ Every instrument that plays notes can be a layer, including Playfield and anothe
 
 ## 4. Editing a Layer
 
-Click a layer to enter it. The device panel then shows that layer on its own: the layer's head at the far left, then its MIDI effects, its instrument and its audio effects.
+Click a layer's device line to enter it, or click one of its icons to enter it with that device selected. The device panel then shows that layer on its own: the layer's head at the far left, then its MIDI effects, its instrument and its audio effects.
 
 The head shows the composite's name, the layer's gain, pan, mute and solo, a **back** arrow, and one number per layer. Click a number to jump straight to that layer. Click the arrow to return to the composite.
 
@@ -95,13 +95,21 @@ Deleting the instrument leaves an empty layer behind. Click the **+** in its ins
 
 ## 5. Drag & Drop
 
-**An effect onto a layer**
+**An effect onto a layer's line**
 
-Appends it to that layer's chain. Drag the effect out of another chain. A MIDI effect needs an instrument in the layer.
+Goes in at the red marker, a MIDI effect always before the instrument, an audio effect after it. A MIDI effect needs an instrument in the layer.
 
-**A layer by its icons onto another layer**
+**An effect onto a layer outside its line**
 
-Reorders the layers.
+Appends it to that layer's chain.
+
+**An icon out of a line**
+
+Moves that effect into another layer, onto any chain in the device panel, or into an FX Bundler. Hold Alt to copy it instead. The instrument stays in its layer.
+
+**A layer by its number**
+
+Moves it to the gap the red line shows.
 
 ---
 

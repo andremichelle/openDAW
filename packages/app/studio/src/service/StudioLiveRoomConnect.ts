@@ -1,7 +1,7 @@
 import {Errors, isDefined, Option, Optional, panic, Progress, RuntimeNotifier, Terminator, TimeSpan, UUID} from "@opendaw/lib-std"
 import {Promises, Wait} from "@opendaw/lib-runtime"
-import {SampleStorage, SoundfontStorage, WclapStorage, Workers, YService} from "@opendaw/studio-core"
-import {P2PSession, type SignalingSocket} from "@opendaw/studio-p2p"
+import {PluginStorage, PluginTravel, SampleStorage, SoundfontStorage, WclapStorage, Workers, YService} from "@opendaw/studio-core"
+import {ChainedPluginProvider, P2PSession, type SignalingSocket} from "@opendaw/studio-p2p"
 import {StudioService} from "@/service/StudioService"
 import {showConnectRoomDialog} from "@/service/StudioLiveRoomDialog.tsx"
 import {RoomAwareness, writeIdentity} from "@/service/RoomAwareness"
@@ -43,6 +43,46 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
     const sourceProfile = service.projectProfileService.getValue()
     const sourceCover = sourceProfile.flatMap(profile => profile.cover)
     const sourceCoverId = sourceProfile.mapOr(profile => profile.coverId, "")
+    // peers serve the room's plugins while the room's project is built, a missing plugin installs without asking
+    const chainedPluginProvider = new ChainedPluginProvider()
+    const p2pSession = new P2PSession({
+        chainedSampleProvider: service.chainedSampleProvider,
+        chainedSoundfontProvider: service.chainedSoundfontProvider,
+        chainedWclapProvider: service.chainedWclapProvider,
+        chainedPluginProvider,
+        createSocket: url => new WebSocket(url) as SignalingSocket,
+        localPeerId: UUID.toString(UUID.generate()),
+        assetReader: {
+            hasSample: async uuid => {
+                const path = `${SampleStorage.Folder}/${UUID.toString(uuid)}`
+                const [audio, meta] = await Promise.all([
+                    Workers.Opfs.exists(`${path}/audio.wav`),
+                    Workers.Opfs.exists(`${path}/meta.json`)
+                ])
+                return audio && meta
+            },
+            hasSoundfont: uuid => Workers.Opfs.exists(`${SoundfontStorage.Folder}/${UUID.toString(uuid)}`),
+            hasWclap: uuid => WclapStorage.exists(UUID.toString(uuid)),
+            readWclap: uuid => WclapStorage.loadId(UUID.toString(uuid)),
+            hasPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => id.nonEmpty()),
+            readPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => PluginStorage.read(id.unwrap("idOfAsset"))),
+            hasCover: async uuid => service.projectProfileService.getValue()
+                .mapOr(profile => profile.coverId === UUID.toString(uuid) && profile.cover.nonEmpty(), false),
+            readSample: async uuid => {
+                const path = `${SampleStorage.Folder}/${UUID.toString(uuid)}`
+                const [wavBytes, metaBytes] = await Promise.all([
+                    SampleStorage.get().readAudio(uuid),
+                    Workers.Opfs.read(`${path}/meta.json`)
+                ])
+                return [wavBytes.buffer as ArrayBuffer, JSON.parse(new TextDecoder().decode(metaBytes))]
+            },
+            readSoundfont: uuid => SoundfontStorage.get().load(uuid),
+            readCover: async uuid => service.projectProfileService.getValue()
+                .flatMap(profile => profile.coverId === UUID.toString(uuid) ? profile.cover : Option.None)
+                .unwrapOrElse(() => panic(`No cover for ${UUID.toString(uuid)}`))
+        }
+    }, roomName, LiveServerUrl)
+    PluginTravel.installRemote(id => PluginTravel.assetIdOf(id).then(uuid => chainedPluginProvider.fetch(uuid, Progress.Empty)))
     const {status, value: roomResult, error} = await Promises.tryCatch(
         YService.getOrCreateRoom(sourceProfile.map(profile => profile.project), service, roomName))
     if (status === "resolved") {
@@ -55,41 +95,8 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
             removeAwarenessStates(provider.awareness, [provider.awareness.clientID], "pagehide")
         }
         window.addEventListener("pagehide", pagehideHandler)
-        const p2pSession = new P2PSession({
-            chainedSampleProvider: service.chainedSampleProvider,
-            chainedSoundfontProvider: service.chainedSoundfontProvider,
-            chainedWclapProvider: service.chainedWclapProvider,
-            createSocket: url => new WebSocket(url) as SignalingSocket,
-            localPeerId: UUID.toString(UUID.generate()),
-            assetReader: {
-                hasSample: async uuid => {
-                    const path = `${SampleStorage.Folder}/${UUID.toString(uuid)}`
-                    const [audio, meta] = await Promise.all([
-                        Workers.Opfs.exists(`${path}/audio.wav`),
-                        Workers.Opfs.exists(`${path}/meta.json`)
-                    ])
-                    return audio && meta
-                },
-                hasSoundfont: uuid => Workers.Opfs.exists(`${SoundfontStorage.Folder}/${UUID.toString(uuid)}`),
-                hasWclap: uuid => WclapStorage.exists(UUID.toString(uuid)),
-                readWclap: uuid => WclapStorage.loadId(UUID.toString(uuid)),
-                hasCover: async uuid => service.projectProfileService.getValue()
-                    .mapOr(profile => profile.coverId === UUID.toString(uuid) && profile.cover.nonEmpty(), false),
-                readSample: async uuid => {
-                    const path = `${SampleStorage.Folder}/${UUID.toString(uuid)}`
-                    const [wavBytes, metaBytes] = await Promise.all([
-                        SampleStorage.get().readAudio(uuid),
-                        Workers.Opfs.read(`${path}/meta.json`)
-                    ])
-                    return [wavBytes.buffer as ArrayBuffer, JSON.parse(new TextDecoder().decode(metaBytes))]
-                },
-                readSoundfont: uuid => SoundfontStorage.get().load(uuid),
-                readCover: async uuid => service.projectProfileService.getValue()
-                    .flatMap(profile => profile.coverId === UUID.toString(uuid) ? profile.cover : Option.None)
-                    .unwrapOrElse(() => panic(`No cover for ${UUID.toString(uuid)}`))
-            }
-        }, roomName, LiveServerUrl)
         project.own(p2pSession)
+        project.own({terminate: () => PluginTravel.installRemote(undefined)})
         const terminator = new Terminator()
         project.own(terminator)
         terminator.own({terminate: () => heartbeat.finalize()})
@@ -153,6 +160,8 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
         terminator.own({terminate: () => service.followService.clear()})
         await Wait.timeSpan(TimeSpan.seconds(1))
     } else {
+        PluginTravel.installRemote(undefined)
+        p2pSession.terminate()
         reportRoomResult(sessionId, classifyConnectError(error))
         console.warn(error)
         RuntimeNotifier.notify({message: "Could not connect to room.", icon: "Warning"})

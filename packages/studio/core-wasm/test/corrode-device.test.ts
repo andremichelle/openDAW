@@ -3,10 +3,11 @@
 // Amount 100 the delay modulation puts phase-modulation sidebands at the modulator frequency plus and minus the tone.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, CorrodeDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const SYNTH = `class Processor {
     voices = []
@@ -39,12 +40,12 @@ const build = (mode: number, frequency: number, amount: number) => {
         box.code.setValue("// @apparat js 1 1\n" + SYNTH)
     })
     apparatUuid = UUID.toString(apparat.address.uuid)
-    CorrodeDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "CorrodeDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.mode.setValue(mode)
-        box.frequency.setValue(frequency)
-        box.amount.setValue(amount)
+        DeviceFields.typed(box, "mode", Int32Field).setValue(mode)
+        DeviceFields.typed(box, "frequency", Float32Field).setValue(frequency)
+        DeviceFields.typed(box, "amount", Float32Field).setValue(amount)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

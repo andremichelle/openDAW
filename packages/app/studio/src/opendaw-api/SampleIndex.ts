@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {Sample} from "@opendaw/studio-adapters"
 
 // The folder tree published to assets.opendaw.studio/samples/index.json. It is the only source of structure:
@@ -33,12 +33,15 @@ export namespace SampleIndex {
         folders: z.array(folderSchema)
     })
 
-    export const asSample = (entry: SampleIndexEntry): Sample => ({...entry, origin: "openDAW"})
+    export const withOrigin = (origin: Sample["origin"]) => (entry: SampleIndexEntry): Sample => ({...entry, origin})
 
-    export const flatten = (index: SampleIndex): ReadonlyArray<Sample> => {
+    export const asSample = withOrigin("openDAW")
+
+    export const flatten = (index: SampleIndex, origin: Sample["origin"] = "openDAW"): ReadonlyArray<Sample> => {
         const samples: Array<Sample> = []
+        const toSample = withOrigin(origin)
         const collect = (folder: SampleIndexFolder): void => {
-            folder.samples?.forEach(entry => samples.push(asSample(entry)))
+            folder.samples?.forEach(entry => samples.push(toSample(entry)))
             folder.folders?.forEach(collect)
         }
         index.folders.forEach(collect)

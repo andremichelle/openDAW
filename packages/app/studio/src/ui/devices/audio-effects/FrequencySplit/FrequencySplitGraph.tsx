@@ -6,13 +6,13 @@ import {FrequencySplitBoxAdapter} from "@opendaw/studio-adapters"
 import {LinearScale, LogScale, Project} from "@opendaw/studio-core"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Surface} from "@/ui/surface/Surface"
-import {plotSpectrum} from "@/ui/devices/audio-effects/Revamp/Renderer.ts"
+import {SpectrumPlot} from "@/ui/devices/SpectrumPlot"
 
 const className = Html.adoptStyleSheet(css, "FrequencySplitGraph")
 
 const spectrumScale = new LinearScale(-60.0, -3.0)
 
-export const GAP = 0.06
+export const GAP = FrequencySplitBoxAdapter.CROSSOVER_GAP
 
 const xAxis = new LogScale(20.0, 20_000.0)
 const FREQ_UNITS = [20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000] as const
@@ -32,7 +32,7 @@ export const FrequencySplitGraph = ({lifecycle, editing, project, adapter}: Cons
     const axis: SVGSVGElement = <svg className="axis"/>
     const element: HTMLElement = <div className={className}>{axis}{plot}</div>
     lifecycle.own(project.liveStreamReceiver.subscribeFloats(adapter.spectrum, values =>
-        plotSpectrum(spectrumContext, xAxis, spectrumScale, values, project.engine.sampleRate)))
+        SpectrumPlot.plot(spectrumContext, xAxis, spectrumScale, values, project.engine.sampleRate)))
     const rebuildLifecycle = lifecycle.own(new Terminator())
     const boundsOf = (index: number, count: number): [number, number] => [
         (index > 0 ? adapter.crossover[index - 1].getUnitValue() : 0.0) + GAP,

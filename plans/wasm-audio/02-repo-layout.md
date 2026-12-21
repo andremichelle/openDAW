@@ -1,5 +1,7 @@
 # 02 — Source layout / repo
 
+**Status (2026-12-11):** done. The cargo workspace is `crates/`, the engine crate is `crates/engine`, the TS wrapper is `packages/studio/core-wasm` (`@opendaw/studio-core-wasm`). Built wasm is not committed, the studio build produces it (`npm run build`, turbo).
+
 ## Decision: in the monorepo
 
 The Rust/WASM engine lives in this repo, not a separate one.
@@ -19,10 +21,10 @@ Keep Rust **out of `packages/`** (that dir is an npm-workspace glob; a cargo cra
 two toolchains). Use a separate top-level cargo workspace:
 
 - `crates/` — Rust cargo workspace.
-  - `crates/audio-engine/` — the engine crate; may split into sub-crates (dsp primitives, graph,
-    voices…) later.
-- A thin **TS wrapper package** holds the build output (`.wasm` + bindings) and is what
-  `packages/studio/core-processors` imports (a loader + typed surface).
+  - `crates/engine/` — the engine crate, next to `dsp`, `math`, `abi`, `boxgraph`, `engine-env`,
+    `voicing` and one crate per device under `crates/stock-devices/`.
+- A thin **TS wrapper package**, `packages/studio/core-wasm`, holds the build output (`.wasm` +
+  loader + typed surface) and is what the studio imports through `EngineVariant`.
 - Build: `cargo → wasm` runs as a pre-step before vite; output lands in the TS wrapper.
 - CI: add the Rust toolchain; run native `cargo test` (fast) + wasm parity tests.
 

@@ -14,7 +14,7 @@ use engine_env::note_content_source::{NoteContentSource, NoteTrackAccess};
 use engine_env::note_sequencer::NoteSequencer;
 use value::event::EventCollection;
 use std::cell::Cell;
-use engine_env::host_random::hash_unit;
+use engine_env::host_random::{hash_cycle_unit, hash_unit};
 use value::note::{NoteEvent, NoteGroup};
 
 const PINNED: [f64; 2] = [0.09899374104691572, 0.7709830454521617];
@@ -63,16 +63,9 @@ fn sequencer(region: NoteRegion, notes: &[NoteEvent]) -> NoteSequencer {
 }
 
 fn pull(sequencer: &mut NoteSequencer, from: f64, to: f64) -> Vec<Event> {
-    pull_with(sequencer, from, to, READ)
-}
-
-const READ: u32 = BlockFlags::TRANSPORTING | BlockFlags::PLAYING;
-const JUMP: u32 = READ | BlockFlags::DISCONTINUOUS;
-const PAUSED: u32 = 0;
-
-fn pull_with(sequencer: &mut NoteSequencer, from: f64, to: f64, flags: u32) -> Vec<Event> {
     let mut events = Vec::new();
-    sequencer.process_notes(from, to, BlockFlags(flags), &mut |event| events.push(event));
+    let flags = BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING);
+    sequencer.process_notes(from, to, flags, &mut |event| events.push(event));
     events
 }
 
@@ -182,6 +175,80 @@ fn the_seed_changes_the_pattern() {
     seeded.bind_seed(Rc::new(Cell::new(4711)));
     let other = kept_positions(&mut seeded, 0.0);
     assert_ne!(zero, other);
+}
+
+fn pull_flags(sequencer: &mut NoteSequencer, from: f64, to: f64, flags: u32) -> Vec<Event> {
+    let mut events = Vec::new();
+    sequencer.process_notes(from, to, BlockFlags(flags), &mut |event| events.push(event));
+    events
+}
+
+const PLAY: u32 = BlockFlags::TRANSPORTING | BlockFlags::PLAYING;
+const JUMP: u32 = PLAY | BlockFlags::DISCONTINUOUS;
+const PAUSED: u32 = 0;
+
+// plays [from, to) in blocks of `block` pulses, the first block flagged as a jump
+fn kept_after_jump(sequencer: &mut NoteSequencer, from: f64, to: f64, block: f64) -> Vec<f64> {
+    let mut kept = Vec::new();
+    let mut position = from;
+    while position < to {
+        let flags = if position == from {JUMP} else {PLAY};
+        for event in pull_flags(sequencer, position, (position + block).min(to), flags) {
+            if let Event::NoteStart {position, ..} = event {
+                kept.push(position)
+            }
+        }
+        position += block;
+    }
+    kept
+}
+
+#[test]
+fn every_pass_of_a_loop_area_rolls_anew() {
+    let (region, notes) = chance_region();
+    let unlooped = kept_positions(&mut sequencer(region, &notes), 0.0);
+    let (region, notes) = chance_region();
+    let mut looped = sequencer(region, &notes);
+    let first = kept_positions(&mut looped, 0.0);
+    let second = kept_after_jump(&mut looped, 0.0, 9600.0, 64.0);
+    let third = kept_after_jump(&mut looped, 0.0, 9600.0, 64.0);
+    assert_eq!(first, unlooped, "the first pass plays like an unlooped playback");
+    assert_ne!(first, second, "the second pass rolls anew");
+    assert_ne!(second, third, "the third pass rolls anew");
+    assert!(second.len() > 20 && second.len() < 76, "chance 50 keeps about half: {}", second.len());
+    let (region, notes) = chance_region();
+    let mut other = sequencer(region, &notes);
+    kept_after_jump(&mut other, 0.0, 9600.0, 128.0);
+    assert_eq!(kept_after_jump(&mut other, 0.0, 9600.0, 100.0), second, "the same pass keeps the same notes at any block size");
+}
+
+#[test]
+fn a_forward_jump_keeps_the_rolls_and_a_stop_starts_over() {
+    let (region, notes) = chance_region();
+    let unlooped = kept_positions(&mut sequencer(region, &notes), 0.0);
+    let (region, notes) = chance_region();
+    let mut jumped = sequencer(region, &notes);
+    let mut kept = kept_after_jump(&mut jumped, 0.0, 4800.0, 64.0);
+    kept.extend(kept_after_jump(&mut jumped, 6400.0, 9600.0, 64.0));
+    let expected: Vec<f64> = unlooped.iter().copied().filter(|position| *position < 4800.0 || *position >= 6400.0).collect();
+    assert_eq!(kept, expected, "a forward jump plays the notes an unlooped playback plays there");
+    kept_after_jump(&mut jumped, 0.0, 9600.0, 64.0);
+    pull_flags(&mut jumped, 9600.0, 9664.0, 0);
+    assert_eq!(kept_after_jump(&mut jumped, 0.0, 9600.0, 64.0), unlooped, "a stop starts the passes over");
+}
+
+#[test]
+fn a_group_decides_anew_in_every_pass_of_a_loop_area() {
+    let region = NoteRegion {position: 0.0, duration: 100.0, loop_offset: 0.0, loop_duration: 100.0, mute: false, groove: None};
+    let mut looped = sequencer(region, &grouped_notes(false, 50.0));
+    let mut played = 0;
+    for _ in 0..200 {
+        let events = pull_flags(&mut looped, 0.0, 100.0, JUMP);
+        let count = [60, 64, 67].iter().filter(|pitch| !starts_of(&events, **pitch).is_empty()).count();
+        assert!(count == 0 || count == 3, "{count} of 3 members played");
+        if count == 3 {played += 1}
+    }
+    assert!(played > 60 && played < 140, "chance 50 plays about half of the passes: {played}");
 }
 
 fn starts_of(events: &[Event], key: u8) -> Vec<f64> {
@@ -422,6 +489,8 @@ fn the_hash_is_pinned() {
     // Changing these values changes which notes play in every project.
     assert_eq!(hash_unit(0, 0.0, 0, 0), PINNED[0]);
     assert_eq!(hash_unit(4711, 960.0, 12345, 1), PINNED[1]);
+    assert_eq!(hash_cycle_unit(4711, 960.0, 12345, 1, 0), PINNED[1], "the first pass keeps the values");
+    assert_ne!(hash_cycle_unit(4711, 960.0, 12345, 1, 1), PINNED[1]);
 }
 
 #[test]
@@ -679,7 +748,7 @@ fn note_ons(events: &[Event]) -> Vec<(f64, f64, u8)> {
 fn play_from_pause_inside_a_note_chases_without_a_discontinuous_flag() {
     let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
     assert_eq!(note_ons(&pull(&mut sequencer, 0.0, 100.0)), vec![(0.0, 400.0, 60)]);
-    let paused = pull_with(&mut sequencer, 100.0, 110.0, PAUSED);
+    let paused = pull_flags(&mut sequencer, 100.0, 110.0, PAUSED);
     assert!(matches!(paused[..], [Event::NoteComplete {position, ..}] if position == 100.0), "{paused:?}");
     assert_eq!(note_ons(&pull(&mut sequencer, 100.0, 110.0)), vec![(100.0, 300.0, 60)]);
 }
@@ -688,7 +757,7 @@ fn play_from_pause_inside_a_note_chases_without_a_discontinuous_flag() {
 fn a_seek_into_a_note_completes_the_held_note_before_chasing_it() {
     let mut sequencer = sequencer(long_region(), &[NoteEvent::new(0.0, 400.0, 60, 0.0, 1.0)]);
     let Event::NoteStart {id: held, ..} = pull(&mut sequencer, 0.0, 100.0)[0] else {panic!("expected a note-on")};
-    let events = pull_with(&mut sequencer, 200.0, 210.0, JUMP);
+    let events = pull_flags(&mut sequencer, 200.0, 210.0, JUMP);
     assert_eq!(events.len(), 2, "{events:?}");
     assert_eq!(events[0], Event::NoteComplete {id: held, position: 200.0, pitch: 60});
     assert!(matches!(events[1], Event::NoteStart {id, position, duration, ..} if id != held && position == 200.0 && duration == 200.0),
@@ -765,8 +834,8 @@ fn ratchet_notes_play_the_same_with_chasing_on_and_off() {
     let mut on = sequencer(region, &[note]);
     let mut off = sequencer(region, &[note]);
     off.set_chase_notes(false);
-    for (from, flags) in [(50.0, READ), (60.0, READ), (100.0, PAUSED), (100.0, READ), (30.0, JUMP), (250.0, JUMP), (260.0, READ)] {
-        assert_eq!(pull_with(&mut on, from, from + 10.0, flags), pull_with(&mut off, from, from + 10.0, flags), "block at {from}");
+    for (from, flags) in [(50.0, PLAY), (60.0, PLAY), (100.0, PAUSED), (100.0, PLAY), (30.0, JUMP), (250.0, JUMP), (260.0, PLAY)] {
+        assert_eq!(pull_flags(&mut on, from, from + 10.0, flags), pull_flags(&mut off, from, from + 10.0, flags), "block at {from}");
     }
 }
 
@@ -777,8 +846,8 @@ fn with_chasing_off_a_note_started_before_the_playhead_stays_silent() {
     for region in [long_region(), looped, NoteRegion {groove: Some(GROOVE), ..long_region()}] {
         let mut sequencer = sequencer(region, &notes);
         sequencer.set_chase_notes(false);
-        for (from, flags) in [(200.0, READ), (210.0, PAUSED), (210.0, READ), (320.0, JUMP)] {
-            let starts = note_ons(&pull_with(&mut sequencer, from, from + 1.0, flags));
+        for (from, flags) in [(200.0, PLAY), (210.0, PAUSED), (210.0, PLAY), (320.0, JUMP)] {
+            let starts = note_ons(&pull_flags(&mut sequencer, from, from + 1.0, flags));
             assert!(starts.is_empty(), "block at {from}: {starts:?}");
         }
     }

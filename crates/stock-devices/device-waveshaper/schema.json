@@ -1,0 +1,40 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "WaveshaperDeviceBox",
+            "fields": {
+                "1": {"type": "pointer", "name": "host", "pointerType": "AudioEffectHost", "mandatory": true},
+                "2": {"type": "int32", "name": "index", "constraints": "index", "unit": ""},
+                "3": {"type": "string", "name": "label"},
+                "4": {"type": "boolean", "name": "enabled", "value": true},
+                "5": {"type": "boolean", "name": "minimized", "value": false},
+                "10": {
+                    "type": "string", "name": "equation", "value": "hardclip",
+                    "values": ["hardclip", "cubicSoft", "tanh", "sigmoid", "arctan", "asymmetric"],
+                    "description": "Transfer function (default \"hardclip\")"
+                },
+                "11": {
+                    "type": "float32", "name": "input-gain",
+                    "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                    "value": 0, "constraints": {"min": 0, "max": 40, "scaling": "linear"}, "unit": "dB",
+                    "parameter": {"name": "Input", "unit": "db", "fractionDigits": 2, "description": "Input gain in dB (0 to 40, default 0)"}
+                },
+                "12": {
+                    "type": "float32", "name": "output-gain",
+                    "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                    "value": 0, "constraints": {"min": -24, "max": 24, "scaling": "linear"}, "unit": "dB",
+                    "parameter": {"name": "Output", "unit": "db", "fractionDigits": 2, "description": "Output gain in dB (-24 to 24, default 0)"}
+                },
+                "13": {
+                    "type": "float32", "name": "mix",
+                    "pointerRules": {"accepts": ["Modulation", "Automation", "MIDIControl", "MacroMapping"], "mandatory": false},
+                    "value": 1, "constraints": "unipolar", "unit": "%",
+                    "parameter": {"name": "Mix", "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"}
+                }
+            }
+        },
+        "pointerRules": {"accepts": ["Device", "Selection", "MetaData", "SideChain"], "mandatory": false},
+        "tags": {"type": "device", "device-type": "audio-effect"}
+    }
+]

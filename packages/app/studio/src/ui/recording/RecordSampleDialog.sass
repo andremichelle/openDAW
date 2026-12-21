@@ -1,0 +1,104 @@
+component
+  padding: 1em 0
+  display: grid
+  grid-template-columns: auto 1fr
+  column-gap: 1em
+  row-gap: 0.5em
+  align-items: center
+
+  > label
+    opacity: 0.5
+
+  > div.input
+    display: grid
+    grid-template-columns: minmax(0, 1fr) auto
+    column-gap: 0.5em
+    min-width: 0
+
+    label
+      font-size: 1em
+
+  > div.display
+    grid-column: 1 / -1
+    position: relative
+    height: 6em
+    border-radius: 2px
+    background-color: rgba(black, 0.25)
+
+    > canvas
+      width: 100%
+      height: 100%
+      display: block
+
+      &.edge
+        cursor: ew-resize
+
+    > div.hint
+      position: absolute
+      inset: 0
+      display: flex
+      align-items: center
+      justify-content: center
+      text-align: center
+      padding: 0 1em
+      opacity: 0.6
+      pointer-events: none
+
+  > div.transport
+    grid-column: 1 / -1
+    display: grid
+    grid-template-columns: 5em 5em 1fr
+    column-gap: 0.5em
+    align-items: center
+
+    > span.time
+      justify-self: end
+      font-variant-numeric: tabular-nums
+      opacity: 0.6
+
+  > div.controls
+    grid-column: 1 / -1
+    display: grid
+    grid-template-columns: auto auto auto 1fr auto auto
+    column-gap: 1em
+    align-items: center
+
+    > .normalize
+      grid-column: 5
+
+    > [data-class="button"]
+      min-width: 0
+
+      > label
+        min-width: 0
+        padding: 0
+
+  > div.transport, > div.controls
+    > [data-class="button"] > label, > [data-class="checkbox"] > label
+      column-gap: 0.25em
+
+    > :first-child > label
+      padding-left: 0
+
+    div.icons
+      display: grid
+      flex: 0 0 auto
+      grid-template-columns: max-content
+
+      > svg
+        grid-area: 1 / 1
+
+      > svg:last-child
+        visibility: hidden
+
+      &.active > svg:first-child
+        visibility: hidden
+
+      &.active > svg:last-child
+        visibility: visible
+
+    .record div.icons
+      margin-left: -0.09375em
+
+      > svg:first-child
+        color: var(--color-red)

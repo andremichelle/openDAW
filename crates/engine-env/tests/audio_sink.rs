@@ -142,3 +142,23 @@ fn the_tap_and_the_output_are_distinct_buffers() {
     let sink = sink(&Rc::new(SendParams::new()), Rc::new(StripAutomation::new()));
     assert!(!Rc::ptr_eq(&sink.tap_output(), &sink.audio_output()), "the bus sums the tap by identity, never the chain output");
 }
+
+#[test]
+fn a_silent_sink_fades_its_tap_out_and_back_to_an_exact_copy() {
+    // #625: a unit silenced by another unit's solo feeds its target bus nothing, de-clicked
+    let (mut sink, params) = sink_with_input(0.0);
+    sink.process(&ProcessInfo {blocks: &[]});
+    params.silent.set(true);
+    sink.process(&ProcessInfo {blocks: &[]});
+    {
+        let tap = sink.tap_output();
+        let tap = tap.borrow();
+        assert!(tap.left[RENDER_QUANTUM - 1] > 0.0 && tap.left[RENDER_QUANTUM - 1] < (RENDER_QUANTUM - 1) as f32, "ramps down, no click");
+    }
+    for _ in 0..200 {sink.process(&ProcessInfo {blocks: &[]});}
+    assert!(is_silent(&sink.tap_output()), "settles at silence");
+    assert!(is_ramp(&sink.audio_output()), "the chain output keeps its pass level, the strip silences it");
+    params.silent.set(false);
+    for _ in 0..200 {sink.process(&ProcessInfo {blocks: &[]});}
+    assert!(is_ramp(&sink.tap_output()), "back to the exact copy once the solo ends");
+}

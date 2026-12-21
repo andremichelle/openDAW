@@ -1,5 +1,7 @@
 # PWA + Deployment Plan
 
+**Status (2026-12-11):** not started. No root `sw.js`, no `manifest.webmanifest`, no `vite-plugin-pwa` in `packages/app/studio`. `public/wclap-sw.js` is the WebCLAP bundle service worker, not an app worker. The update poll and the passive `UpdateMessage` banner are unchanged.
+
 Turn `@opendaw/app-studio` into an installable, offline-capable PWA with a **consent-gated** update flow. Brief, issue-focused.
 
 ## Current facts (must integrate with)

@@ -5,12 +5,19 @@
 import {describe, expect, it} from "vitest"
 import {int, UUID} from "@opendaw/lib-std"
 import {
-    ApparatDeviceBox, AudioUnitBox, GrooveFunctionBox, GrooveOffsetBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox,
-    ZeitgeistDeviceBox
+    ApparatDeviceBox,
+    AudioUnitBox,
+    GrooveFunctionBox,
+    GrooveOffsetBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const SAMPLES_PER_PULSE = 25 // 48k, 120 bpm, 960 per quarter
 const STEP = 240
@@ -99,9 +106,9 @@ const build = async ({offset, loop, bars, power}: Setup, code: string) => {
             box.amount.setValue(power.amount)
             box.duration.setValue(power.duration)
         })
-    ZeitgeistDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "ZeitgeistDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.groove.refer(groove)
+        DeviceFields.typed(box, "groove", PointerField).refer(groove)
         box.index.setValue(0)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {

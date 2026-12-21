@@ -1,0 +1,223 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "AutotuneDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "key",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 11
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Key",
+                        "labels": [
+                            "C",
+                            "C#",
+                            "D",
+                            "D#",
+                            "E",
+                            "F",
+                            "F#",
+                            "G",
+                            "G#",
+                            "A",
+                            "A#",
+                            "B"
+                        ],
+                        "script": "scaleKey",
+                        "description": "Key (0-11): C, C#, D, D#, E, F, F#, G, G#, A, A#, B (default 0)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "scale",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Scale",
+                        "labels": [
+                            "Chrom",
+                            "Major",
+                            "Minor",
+                            "MajPent",
+                            "MinPent",
+                            "Blues",
+                            "Dorian",
+                            "Mixo"
+                        ],
+                        "description": "Scale (0-7): Chromatic, Major, Minor, Major Pentatonic, Minor Pentatonic, Blues, Dorian, Mixolydian (default 1)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "amount",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Amount",
+                        "description": "Correction amount (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "retune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.5,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Retune",
+                        "description": "Retune speed (0.0 to 1.0, default 0.5)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "shift",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Shift",
+                        "fractionDigits": 0,
+                        "description": "Pitch shift in semitones (-12 to 12, default 0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "smooth",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0.6,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Smooth",
+                        "description": "Smoothing (0.0 to 1.0, default 0.6)"
+                    }
+                },
+                "16": {
+                    "type": "boolean",
+                    "name": "follow",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Follow",
+                        "description": "Uses the key of the project's key track instead of scaleKey and scale (default false)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

@@ -1,16 +1,17 @@
-// End-to-end Soundfont playback in the wasm engine: a SoundfontDeviceBox whose `file` points at a SoundfontFileBox
+// End-to-end Soundfont playback in the wasm engine: a InstrumentDeviceSchemaBox whose `file` points at a SoundfontFileBox
 // is fed a SIMPLIFIED blob (built here with `encodeSoundfont`, exactly as the main thread would from a parsed
 // .sf2), then a held note is rendered. Exercises the whole new pipeline: observe_soundfont -> the engine's
 // SoundfontResource request/allocate/ready handshake -> soundfont_changed -> the device's region selection +
 // voice DSP. A DC sample makes the steady-state level exactly checkable.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontDeviceBox, SoundfontFileBox, TrackBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontFileBox, TrackBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {encodeSoundfont} from "../src/soundfont-simplify"
+import {InstrumentDeviceSchemaBox, DeviceFields, Int32Field, PointerField} from "@opendaw/lib-box"
 
 const DC = 0.5
 const FRAMES = 48000
@@ -33,8 +34,8 @@ const build = (presetIndex: number) => {
     })
     unit.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
     const file = SoundfontFileBox.create(source, UUID.generate(), box => box.fileName.setValue("test.sf2"))
-    SoundfontDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.input); box.file.refer(file); box.presetIndex.setValue(presetIndex)
+    PluginDevices.createInstrument(source, "SoundfontDeviceBox", UUID.generate(), box => {
+        box.host.refer(unit.input); DeviceFields.typed(box, "file", PointerField).refer(file); DeviceFields.typed(box, "presetIndex", Int32Field).setValue(presetIndex)
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0)

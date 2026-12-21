@@ -1,4 +1,4 @@
-import {Arrays, Circle, clamp, Geom, isDefined, Lifecycle, ObservableValue, ValueMapping} from "@opendaw/lib-std"
+import {Arrays, Circle, clamp, Geom, isDefined, Lifecycle, ObservableValue, Provider, ValueMapping} from "@opendaw/lib-std"
 import {createElement, Frag} from "@opendaw/lib-jsx"
 import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {AudioUnitTracks} from "@opendaw/studio-adapters"
@@ -28,11 +28,11 @@ const tapeReelHub = (): SVGPathElement => (
 export type Construct = {
     lifecycle: Lifecycle
     position: ObservableValue<ppqn>
-    durationInPulses: ObservableValue<ppqn>
+    total: Provider<ppqn>
     tracks: AudioUnitTracks
 }
 
-export const Tape = ({lifecycle, position, durationInPulses, tracks}: Construct) => {
+export const Tape = ({lifecycle, position, total, tracks}: Construct) => {
     const reelHubs: ReadonlyArray<SVGGraphicsElement> = [tapeReelHub(), tapeReelHub()]
     const reelElements: ReadonlyArray<SVGCircleElement> = reels.map(reel =>
         (<circle cx={reel.x} cy={reel.y} r={0} fill="rgba(0,0,0,0.08)" stroke={Colors.dark}/>))
@@ -55,10 +55,9 @@ export const Tape = ({lifecycle, position, durationInPulses, tracks}: Construct)
     let delta = 0.0
     const observer = (owner: ObservableValue<number>) => {
         const position = owner.getValue()
-        const total = durationInPulses.getValue()
         const elapsed = position - lastTime
         delta += elapsed
-        const ratio = clamp(delta / total, 0.0, 1.0)
+        const ratio = clamp(delta / total(), 0.0, 1.0)
         const ratios = [1.0 - ratio, ratio]
         for (let i = 0; i < 2; i++) {
             const reel = reels[i]

@@ -1,10 +1,6 @@
 # Time-base: seconds vs ppqn
 
-STATUS 2026-09-21: sections 5.1 (box-level reader) and the load-check move are DROPPED. The overlap rule never
-needs a conversion (a seconds region is skipped, a musical one is already ppqn), so one box-level check
-`RegionOverlap` in studio-adapters serves all sites. Done, uncommitted: 3.1, the exporter of 3.2, 5.2. The engine
-already cuts a seconds region at its successor (`crates/value/tests/region.rs`). Still open: constant-bpm
-migrations (3.2), `loopOffset` unit (3.3), single `time-base` writer (5.4), float64 (5.6), raw-read guard test.
+**Status (2026-12-11):** partly done. 3.1, the exporter of 3.2 and 5.2 shipped in 2c2506987 (`RegionOverlap` in studio-adapters, engine cut pinned in `crates/value/tests/region.rs`). Sections 5.1 (box-level reader) and the load-check move are DROPPED: the overlap rule never needs a conversion (a seconds region is skipped, a musical one is already ppqn), so one box-level check serves all sites. Still open: constant-bpm migrations (3.2, both still take one `bpm`), `loopOffset` unit (3.3), single `time-base` writer (5.4, `timeBase.setValue` is still called from many sites), float64 (5.6, no `float64` in lib-box), raw-read guard test.
 
 Analysis after live 1140. Scope: how openDAW stores, converts and compares time values that can be either
 musical (ppqn) or absolute (seconds), what other DAWs do, and a design that closes the whole defect class
@@ -234,8 +230,8 @@ Each step is green on its own and none changes behaviour for a valid project.
 
 1. `AudioRegionTime` reader + adapter delegates to it. Pure refactor. Parity test against the current adapter
    getters over a tempo-automated project.
-2. `RegionOverlap.find` + switch the six sites. Tests: every row of 3.1 as a failing case first (false delete on
-   load, `return false` short-circuit, `fits` stacking onto a seconds region).
+2. ~~`RegionOverlap.find` + switch the six sites. Tests: every row of 3.1 as a failing case first (false delete on
+   load, `return false` short-circuit, `fits` stacking onto a seconds region).~~
 3. Fix the exporter and the two constant-bpm migrations through the reader.
 4. `switchTimeBase` single writer with postcondition. The four 1140 tests move under it unchanged.
 5. `loopOffset` invariant + migration + contract marker.

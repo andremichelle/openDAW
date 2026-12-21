@@ -1,0 +1,24 @@
+{
+    "id": "opendaw.tidal",
+    "key": "Tidal",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Tidal",
+    "icon": "Tidal",
+    "brief": "Tremolo & Autopan",
+    "description": "Shape rhythm and space through volume and pan",
+    "manual": "manuals/devices/audio/tidal",
+    "tags": [
+        "modulation",
+        "tremolo",
+        "panning"
+    ],
+    "boxType": "TidalDeviceBox",
+    "module": "device_tidal.wasm",
+    "editor": "editor.js",
+    "script": "script.js",
+    "migrate": "migrate.js",
+    "create": {
+        "depth": 0.75
+    }
+}

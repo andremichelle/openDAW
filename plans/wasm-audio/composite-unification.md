@@ -1,6 +1,8 @@
 # Composite unification: fold Playfield into the cell-based composite
 
-Status: planned, to do soon. Backward compatible (deprecate, never strip; migrate on load).
+**Status (2026-12-11):** partly done, by a different route (`b7bbf0c86`, 2026-11-11, "Playfield pads play with Nano"). Playfield pads are now `InstrumentCompositeCellBox` cells holding a Nano, listed in `PlayfieldDeviceBox.pads` (field 11), the cell carries `index` (5), `gain`, `mute`, `solo`, `pan`, `exclude` and `key` (40 to 45). `PlayfieldDeviceBox` stayed as a registered composite spec (option B, `COMPOSITES` in `engine-modules.ts`), it was not merged into `InstrumentCompositeBox` and routing comes from the cell `key`, not from the instrument. `migratePlayfieldDeviceBox` (adapters) turns old slots into pads on load. Left: the device-declared chain exports and the two `DeviceReg` fields (`midi_effects_field`, `audio_effects_field`) are still in the engine and `device_register`, the legacy `device_playfield_sample` module and the `PlayfieldSampleBox` schema (slot box, chain fields not deprecated) are still shipped, `build_cell` was never split out by that name.
+
+Backward compatible (deprecate, never strip; migrate on load).
 
 ## Why
 
@@ -121,12 +123,12 @@ cells and their slot instruments. This is the bulk of the work and is independen
    cells the whole time (temporary spec or exports bridge it).
 2. Schema: add the slot `host` field, deprecate the slot chains + `device` attach (and `PlayfieldDeviceBox`
    under A). Regenerate boxes + registry + the `all-boxes.od` fixture.
-3. Migration: `migratePlayfieldDeviceBox`, tested against `public/projects/playfield.od`.
-4. UI: rewire the Playfield editor.
+3. ~~Migration: `migratePlayfieldDeviceBox`, tested against `public/projects/playfield.od`.~~ Shipped in `b7bbf0c86` (`MigratePlayfieldDeviceBox.test.ts`).
+4. ~~UI: rewire the Playfield editor.~~ Shipped in `b7bbf0c86`.
 
 ## Open questions
 
-- A vs B (one box type with device-declared routing, vs a thin `PlayfieldDeviceBox` spec).
+- ~~A vs B (one box type with device-declared routing, vs a thin `PlayfieldDeviceBox` spec).~~ B, with the routing key on the cell.
 - Whether swapping the slot's `device` (Sample) attach for a `host` (InstrumentHost) attach migrates cleanly,
   or a fresh slot-instrument box type is cleaner than evolving `PlayfieldSampleBox`.
 - Confirm the choke still reads index / exclude from the slot now nested one level inside a cell (it does, same

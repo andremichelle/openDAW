@@ -10,6 +10,7 @@ import {
     MacroModulatorBox,
     MarkerBox,
     MIDIOutputParameterBox,
+    FxBundlerMacroBox,
     ModulationBox,
     NoteEventBox,
     NoteEventGroupBox,
@@ -33,6 +34,7 @@ import {SendImpl} from "./Sends"
 import {GrooveImpls} from "./Grooves"
 import {ModulationImpl, ModulatorImpls} from "./Modulators"
 import {TrackImpls} from "./timeline/Tracks"
+import {FxBundlerMacroImpl} from "./devices/FxBundlerMacros"
 import {MarkerImpl} from "./timeline/Markers"
 import {NoteEventImpl, NoteGroupImpl, ValueEventImpl} from "./timeline/Events"
 
@@ -42,7 +44,7 @@ export namespace Facades {
 
     export const parentBox = (box: Box): Nullable<Box> => {
         const pointer = pointerNamed(box, "host") ?? pointerNamed(box, "device") ?? pointerNamed(box, "composite")
-            ?? pointerNamed(box, "audio-unit") ?? pointerNamed(box, "owner")
+            ?? pointerNamed(box, "audio-unit") ?? pointerNamed(box, "owner") ?? pointerNamed(box, "bundler")
         if (!isDefined(pointer)) {return null}
         return pointer.targetVertex.mapOr(vertex => vertex.box, null)
     }
@@ -82,6 +84,7 @@ export namespace Facades {
             return ModulatorImpls.wrap(context, box)
         }
         if (box instanceof ModulationBox) {return ModulationImpl.wrap(context, box)}
+        if (box instanceof FxBundlerMacroBox) {return FxBundlerMacroImpl.wrap(context, box)}
         if (box instanceof TrackBox) {return TrackImpls.wrap(context, box)}
         if (box instanceof MarkerBox) {return MarkerImpl.wrap(context, box)}
         if (box instanceof NoteEventBox) {return NoteEventImpl.wrap(context, box)}

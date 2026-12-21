@@ -3,7 +3,7 @@ import {Lifecycle} from "@opendaw/lib-std"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
 import {Icon} from "@/ui/components/Icon.tsx"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Html} from "@opendaw/lib-dom"
 
@@ -15,8 +15,8 @@ type Construct = {
 }
 
 export const SnapSelector = ({lifecycle, snapping}: Construct) => {
-    const snappingName = Inject.value(snapping.unit.name)
-    lifecycle.own(snapping.subscribe(snapping => {snappingName.value = snapping.unit.name}))
+    const snappingName: HTMLSpanElement = <span>{snapping.unit.name}</span>
+    lifecycle.own(snapping.subscribe(snapping => {snappingName.textContent = snapping.unit.name}))
     return (
         <div className={className}>
             <label>Snap</label>

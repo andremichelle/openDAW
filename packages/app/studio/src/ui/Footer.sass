@@ -10,8 +10,19 @@ component
   color: var(--color-dark)
   background-color: var(--color-footer-background)
 
-  > div.agent.connected > .value
+  > div.agent.connected > .value, > div.community > .value
     color: var(--color-green)
+
+  > div.community
+    cursor: pointer
+
+    > .value
+      display: flex
+      align-items: center
+      column-gap: 0.5em
+
+      > svg.bell
+        color: var(--color-orange)
 
   > div.storage
     &.warning

@@ -4,10 +4,8 @@ import {
     AudioFileBox,
     CaptureMidiBox,
     InstrumentCompositeCellBox,
-    NanoDeviceBox,
     PlayfieldDeviceBox,
-    PlayfieldSampleBox,
-    StereoToolDeviceBox
+    PlayfieldSampleBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {DeviceBoxUtils} from "../DeviceBox"
@@ -16,6 +14,8 @@ import {AudioUnitFactory} from "../factories/AudioUnitFactory"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PlayfieldPads} from "../devices/instruments/Playfield/PlayfieldPads"
+import {PluginDevices} from "../plugins/PluginDevices"
+import {EffectDeviceSchemaBox, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 
 // #265: Saving a Playfield as an instrument preset dropped effects placed in sample slots.
 // The instrument-preset path excludes the audio-unit effect chain, but the predicate excluded
@@ -36,8 +36,8 @@ describe("PresetEncoder (Playfield slot effects, #265)", () => {
                 box.device.refer(playfield.samples); box.file.refer(file); box.index.setValue(0)
             }).audioEffects
             : PlayfieldPads.create(boxGraph, playfield, file, 0).audioEffects
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(audioEffects))
-        StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(audioEffects))
+        PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => box.host.refer(unit.audioEffects))
         boxGraph.endTransaction()
         return PresetEncoder.encode(unit, {
             excludeEffect: box => DeviceBoxUtils.isChainEffectOf(box, unit)
@@ -49,10 +49,10 @@ describe("PresetEncoder (Playfield slot effects, #265)", () => {
         target.boxGraph.beginTransaction()
         PresetDecoder.decode(presetBytes, target)
         target.boxGraph.endTransaction()
-        const effects = target.boxGraph.boxes().filter(box => box instanceof StereoToolDeviceBox)
+        const effects = target.boxGraph.boxes().filter(box => (box instanceof EffectDeviceSchemaBox && box.name === "StereoToolDeviceBox"))
         expect(effects.length).toBe(1)
         expect(target.boxGraph.boxes().some(box => box instanceof PlayfieldSampleBox)).toBe(false)
-        expect(target.boxGraph.boxes().filter(box => box instanceof NanoDeviceBox)).toHaveLength(1)
+        expect(target.boxGraph.boxes().filter(box => (box instanceof InstrumentDeviceSchemaBox && box.name === "NanoDeviceBox"))).toHaveLength(1)
         return effects[0].host.targetVertex.unwrap().box
     }
 

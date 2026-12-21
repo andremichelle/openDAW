@@ -2,7 +2,7 @@
 //!
 //! The voice is a transcription of the ar-303 v3 reference model at tag `final` (52 constants,
 //! calibrated against the reference over 49 A/B pairs) and is gated by a sample-for-sample parity test
-//! against that model. See `plans/device-cubed.md`.
+//! against that model. See `plans/done/device-cubed.md`.
 //!
 //! Heap-free, like the other stock devices: per-instance state lives in the engine-assigned state
 //! block. The one exception is the wavetable bank, which is ~160 KB, IDENTICAL for every instance,

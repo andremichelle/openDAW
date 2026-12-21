@@ -3,6 +3,38 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.60](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.59...@opendaw/studio-p2p@0.0.60) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.59](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.58...@opendaw/studio-p2p@0.0.59) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.58](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.57...@opendaw/studio-p2p@0.0.58) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.57](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.56...@opendaw/studio-p2p@0.0.57) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.56](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.55...@opendaw/studio-p2p@0.0.56) (2026-12-11)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.55](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.54...@opendaw/studio-p2p@0.0.55) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.54](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.53...@opendaw/studio-p2p@0.0.54) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
+## [0.0.53](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.52...@opendaw/studio-p2p@0.0.53) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-p2p
+
 ## [0.0.52](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-p2p@0.0.51...@opendaw/studio-p2p@0.0.52) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-p2p

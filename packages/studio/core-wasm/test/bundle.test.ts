@@ -5,11 +5,12 @@ import {describe, expect, it} from "vitest"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {UUID} from "@opendaw/lib-std"
-import {WavFile} from "@opendaw/lib-dsp"
+import {AudioData, WavFile} from "@opendaw/lib-dsp"
 import {ProjectSkeleton} from "@opendaw/studio-adapters"
-import {AudioFileBox, RevampDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import JSZip from "jszip"
 import {decodeBundle} from "./helpers/bundle"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 describe("bundle decode", () => {
     it("extracts the project box graph and the sample assets from an .odb", async () => {
@@ -21,8 +22,9 @@ describe("bundle decode", () => {
         const sampleUuid = audioFile.address.uuid
 
         // A 0.1 s mono 48k ramp as the sample.
-        const frames = [Float32Array.from({length: 4800}, (_v, i) => (i % 100) / 100 - 0.5)]
-        const wav = WavFile.encodeFloats({frames, numberOfFrames: 4800, numberOfChannels: 1, sampleRate: 48000})
+        const audio = AudioData.create(48000, 4800, 1)
+        audio.frames[0].set(Array.from({length: 4800}, (_v, i) => (i % 100) / 100 - 0.5))
+        const wav = WavFile.encodeFloats(audio)
 
         const zip = new JSZip()
         zip.file("version", "1")
@@ -36,13 +38,13 @@ describe("bundle decode", () => {
         expect(bundle.version).toBe("1")
         expect(bundle.uuid).not.toBeNull()
         // The project box graph decoded (it is the multi-Revamp sunset project).
-        expect(bundle.boxGraph.boxes().some(box => box instanceof RevampDeviceBox)).toBe(true)
+        expect(bundle.boxGraph.boxes().some(box => (box instanceof EffectDeviceSchemaBox && box.name === "RevampDeviceBox"))).toBe(true)
         // The one sample was extracted, keyed by the AudioFileBox uuid, and its bytes round-trip.
         expect(bundle.samples.length).toBe(1)
         expect(UUID.toString(bundle.samples[0].uuid)).toBe(UUID.toString(sampleUuid))
         const decoded = WavFile.decodeFloats(bundle.samples[0].wav)
         expect(decoded.numberOfFrames).toBe(4800)
-        expect(decoded.frames[0][10]).toBeCloseTo(frames[0][10], 3)
+        expect(decoded.frames[0][10]).toBeCloseTo(audio.frames[0][10], 3)
     }, 30000)
 
     it("rejects an unknown bundle version", async () => {

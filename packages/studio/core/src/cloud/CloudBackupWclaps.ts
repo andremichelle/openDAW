@@ -1,7 +1,8 @@
-import {Errors, isDefined, panic, Procedure, Progress, tryCatch} from "@opendaw/lib-std"
+import {Errors, isDefined, panic, Procedure, Progress} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {CloudHandler} from "./CloudHandler"
 import {WclapStorage} from "../wclap/WclapStorage"
+import {TimedCatalog} from "./TimedCatalog"
 
 // a bundle lives when its storage time is later than its deletion time
 export class CloudBackupWclaps {
@@ -16,15 +17,15 @@ export class CloudBackupWclaps {
         const ids = await WclapStorage.list()
         const local = new Map(await Promise.all(ids.map(async id => [id, await WclapStorage.storedAt(id)] as const)))
         const [catalog, remoteTombstones, localTombstones] = await Promise.all([
-            CloudBackupWclaps.#downloadText(cloudHandler, CloudBackupWclaps.RemoteCatalogPath).then(parseCatalog),
+            CloudBackupWclaps.#downloadText(cloudHandler, CloudBackupWclaps.RemoteCatalogPath).then(TimedCatalog.parseCatalog),
             CloudBackupWclaps.#downloadText(cloudHandler, CloudBackupWclaps.RemoteTombstonesPath).then(WclapStorage.parseTombstones),
             WclapStorage.tombstones()
         ])
         const tombstones = WclapStorage.mergeTombstones(localTombstones, remoteTombstones)
-        if (!sameTombstones(tombstones, localTombstones)) {await WclapStorage.writeTombstones(tombstones)}
-        if (!sameTombstones(tombstones, remoteTombstones)) {
+        if (!TimedCatalog.same(tombstones, localTombstones)) {await WclapStorage.writeTombstones(tombstones)}
+        if (!TimedCatalog.same(tombstones, remoteTombstones)) {
             log("Syncing WebCLAP deletions...")
-            await cloudHandler.upload(CloudBackupWclaps.RemoteTombstonesPath, encodeJson(tombstones))
+            await cloudHandler.upload(CloudBackupWclaps.RemoteTombstonesPath, TimedCatalog.encodeJson(tombstones))
         }
         return new CloudBackupWclaps(cloudHandler, local, catalog, tombstones, log).#start(progress)
     }
@@ -62,7 +63,7 @@ export class CloudBackupWclaps {
         await this.#upload(uploadProgress)
         await this.#download(downloadProgress)
         if (JSON.stringify(Object.fromEntries(this.#catalog)) !== catalogBefore) {
-            await this.#cloudHandler.upload(CloudBackupWclaps.RemoteCatalogPath, encodeJson(Object.fromEntries(this.#catalog)))
+            await this.#cloudHandler.upload(CloudBackupWclaps.RemoteCatalogPath, TimedCatalog.encodeJson(Object.fromEntries(this.#catalog)))
         }
     }
 
@@ -123,20 +124,4 @@ export class CloudBackupWclaps {
         }))
         progress(1.0)
     }
-}
-
-const encodeJson = (value: unknown): ArrayBuffer => new TextEncoder().encode(JSON.stringify(value, null, 2)).buffer as ArrayBuffer
-
-const sameTombstones = (a: WclapStorage.Tombstones, b: WclapStorage.Tombstones): boolean =>
-    Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([id, time]) => b[id] === time)
-
-// id -> storage time, a plain id array (the format before deletions existed) counts as stored at 0
-const parseCatalog = (text: string): Map<string, number> => {
-    const parsed = tryCatch(() => JSON.parse(text) as unknown)
-    if (parsed.status === "failure" || typeof parsed.value !== "object" || parsed.value === null) {return new Map()}
-    if (Array.isArray(parsed.value)) {
-        return new Map(parsed.value.filter((id): id is string => typeof id === "string").map(id => [id, 0]))
-    }
-    return new Map(Object.entries(parsed.value)
-        .filter((entry): entry is [string, number] => typeof entry[1] === "number"))
 }

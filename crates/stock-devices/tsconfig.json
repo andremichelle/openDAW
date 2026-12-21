@@ -1,0 +1,11 @@
+{
+  "extends": "../../packages/studio/stock-plugins/tsconfig.json",
+  "include": [
+    "../../packages/studio/stock-plugins/src/sass.d.ts",
+    "*/editor/**/*",
+    "*/script/**/*",
+    "*/migrate/**/*",
+    "*/import/**/*",
+    "*/*/editor/**/*"
+  ]
+}

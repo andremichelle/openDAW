@@ -1,7 +1,13 @@
+import {CommunityLink} from "@/community/CommunityLink"
+import {CommunityTemplateAPI} from "@/community/CommunityTemplateAPI"
+import {CommunityTemplateIndex} from "@/community/CommunityTemplateIndex"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityTemplateShare} from "@/community/CommunityTemplateShare"
 import {
     DefaultObservableValue,
     Errors,
     MutableObservableOption,
+    Nullable,
     Observer,
     Option,
     RuntimeNotifier,
@@ -15,6 +21,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {Files} from "@opendaw/lib-dom"
 import {
     FilePickerAcceptTypes,
+    PluginLoader,
     Project,
     ProjectBundle,
     ProjectEnv,
@@ -31,6 +38,12 @@ import {ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@ope
 import {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {WclapMissing} from "@/service/WclapMissing"
+
+// a project that cannot open says why, the console keeps the stack
+const reportOpenFailure = async (headline: string, error: unknown): Promise<void> => {
+    console.warn(error)
+    await RuntimeNotifier.info({headline, message: error instanceof Error ? error.message : String(error)})
+}
 
 export class ProjectProfileService {
     readonly #profile: MutableObservableOption<ProjectProfile>
@@ -114,10 +127,17 @@ export class ProjectProfileService {
 
     async saveAsTemplate(): Promise<void> {
         return this.#profile.ifSome(async profile => {
-            const {status, value: name} = await Promises.tryCatch(
-                ProjectDialogs.showTemplateNameDialog(profile.meta.name))
+            const connection = CommunityConnection.current.unwrapOrNull()
+            const {status, value: choice} = await Promises.tryCatch(
+                ProjectDialogs.showTemplateNameDialog(profile.meta.name, connection !== null))
             if (status === "rejected") {return}
-            const {status: saveStatus, error} = await Promises.tryCatch(TemplateStorage.saveAsTemplate(profile, name))
+            // Save to Community sends it to the community alone, nothing kept here (founder, 2026-12-11)
+            if (choice.share && connection !== null) {
+                await CommunityTemplateShare.share(profile, choice.name, connection)
+                return
+            }
+            const {status: saveStatus, error} =
+                await Promises.tryCatch(TemplateStorage.saveAsTemplate(profile, choice.name))
             if (saveStatus === "rejected") {
                 console.warn(error)
                 RuntimeNotifier.notify({message: "Could not save template.", icon: "Warning"})
@@ -134,8 +154,7 @@ export class ProjectProfileService {
                 .then(buffer => Project.loadAnyVersion(this.#env, buffer))
                 .then(template => template.copyWithNewIdentities()))
         if (status === "rejected") {
-            console.warn(error)
-            RuntimeNotifier.notify({message: "Could not open template.", icon: "Warning"})
+            await reportOpenFailure("Could not open template", error)
             return
         }
         await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
@@ -143,6 +162,30 @@ export class ProjectProfileService {
         await WclapMissing.resolve(project.boxGraph)
         const cover = await TemplateStorage.loadCover(uuid)
         this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
+    }
+
+    // A template from the openDAW Community (its plans/23-project-templates.md): a bundle with its own sounds (founder,
+    // 2026-12-11), which go into this studio's libraries; opened as a local template is, new identities for its boxes
+    // and a new project id, saved as a new project
+    async openCommunityTemplate(entry: CommunityTemplateIndex.Entry, connection: Nullable<CommunityLink.Connection>) {
+        if (!await this.approveLosingChanges()) {return}
+        const api = CommunityTemplateAPI.get()
+        const {status, value: project, error} = await Promises.tryCatch(
+            api.load(entry, connection)
+                .then(buffer => ProjectBundle.decode(this.#env, buffer))
+                .then(template => template.project.copyWithNewIdentities()))
+        if (status === "rejected") {
+            await reportOpenFailure("Could not open template", error)
+            return
+        }
+        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
+        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
+        await WclapMissing.resolve(project.boxGraph)
+        const meta = ProjectMeta.init(entry.name)
+        meta.description = entry.description
+        meta.tags = [...entry.tags]
+        // a template has no cover (the community's plans/23)
+        this.#setProfile(UUID.generate(), project, meta, Option.None)
     }
 
     async load(uuid: UUID.Bytes, meta: ProjectMeta) {
@@ -158,8 +201,7 @@ export class ProjectProfileService {
                     return Project.loadAnyVersion(this.#env, buffer)
                 }))
         if (status === "rejected") {
-            console.warn(error)
-            RuntimeNotifier.notify({message: "Could not load project.", icon: "Warning"})
+            await reportOpenFailure("Could not load project", error)
             return
         }
         trace("decoded and migrated")
@@ -214,10 +256,7 @@ export class ProjectProfileService {
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
             this.#profile.wrap(profile)
         } catch (error) {
-            if (!Errors.isAbort(error)) {
-                console.warn(error)
-                RuntimeNotifier.notify({message: "Could not load project.", icon: "Warning"})
-            }
+            if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}
         }
     }
 
@@ -257,6 +296,7 @@ export class ProjectProfileService {
                 boxGraph.debugBoxes()
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
+                await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
                 await ProjectMigration.migrate(this.#env, skeleton)
                 boxGraph.verifyPointers()
                 const project = Project.fromSkeleton(this.#env, skeleton, false)

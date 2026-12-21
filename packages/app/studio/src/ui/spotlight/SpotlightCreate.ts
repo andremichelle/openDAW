@@ -15,6 +15,7 @@ import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import {ScriptCompilers} from "@/ui/devices/ScriptCompilers"
 
 export namespace SpotlightCreate {
@@ -30,6 +31,7 @@ export namespace SpotlightCreate {
         const run = () => service.hasProfile ? action(service.project) : Promise.resolve()
         const start = service.hasProfile ? Promise.resolve() : service.newProject()
         start.then(run).catch((reason: unknown) => {
+            if (Errors.isAbort(reason)) {return}
             console.warn(reason)
             RuntimeNotifier.notify({message: "Could not create it.", icon: "Warning"})
         })
@@ -54,7 +56,8 @@ export namespace SpotlightCreate {
 
     export const effect = (service: StudioService, factory: EffectFactory): void =>
         withProject(service, async project => effectField(project, factory.type).ifSome(field =>
-            project.editing.modify(() => factory.create(project, field, field.pointerHub.incoming().length))))
+            PluginActions.after([factory.boxName], () =>
+                project.editing.modify(() => factory.create(project, field, field.pointerHub.incoming().length)))))
 
     export const preset = (service: StudioService, entry: PresetEntry): void =>
         withProject(service, async project => {

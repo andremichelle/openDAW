@@ -1,35 +1,20 @@
 import {Option, UUID} from "@opendaw/lib-std"
 import {AudioUnitType, IconSymbol} from "@opendaw/studio-enums"
-import {AudioUnitFactory, InstrumentFactories, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {AudioUnitFactory, InstrumentFactories, PluginDevices, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
 import {
     AudioFileBox,
     AudioRegionBox,
     AudioUnitBox,
-    CompressorDeviceBox,
-    ConvolverDeviceBox,
-    CrusherDeviceBox,
-    CorrodeDeviceBox,
-    DattorroReverbDeviceBox,
-    DelayDeviceBox,
-    FoldDeviceBox,
-    GateDeviceBox,
-    MaximizerDeviceBox,
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    RevampDeviceBox,
-    ReverbDeviceBox,
-    StereoToolDeviceBox,
-    TidalDeviceBox,
     TrackBox,
     ValueEventCollectionBox,
-    VocoderDeviceBox,
-    WaveshaperDeviceBox,
     CaptureAudioBox,
     CaptureMidiBox
 } from "@opendaw/studio-boxes"
 import {AudioData, PPQN, TimeBase} from "@opendaw/lib-dsp"
-import {BoxGraph} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, PointerField, Int32Field} from "@opendaw/lib-box"
 import {Project, OfflineEngineRenderer, DefaultSampleLoader} from "@opendaw/studio-core"
 import type {Peaks} from "@opendaw/lib-fusion"
 import {StudioService} from "@/service/StudioService"
@@ -48,7 +33,7 @@ const impulseResponses = [0.05, 0.5, 2, 8].map(seconds => ({seconds, uuid: UUID.
 const audioEffects: ReadonlyArray<DeviceSpec> = [
     {
         name: "Compressor",
-        addToUnit: (boxGraph, unit) => CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
@@ -57,101 +42,101 @@ const audioEffects: ReadonlyArray<DeviceSpec> = [
         name: `Convolver ${seconds}s`,
         addToUnit: (boxGraph, unit) => {
             const irFileBox = AudioFileBox.create(boxGraph, uuid, box => box.endInSeconds.setValue(seconds))
-            ConvolverDeviceBox.create(boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(boxGraph, "ConvolverDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.file.refer(irFileBox)
+                DeviceFields.typed(box, "file", PointerField).refer(irFileBox)
             })
         }
     })),
     {
         name: "Corrode",
-        addToUnit: (boxGraph, unit) => CorrodeDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "CorrodeDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Crusher",
-        addToUnit: (boxGraph, unit) => CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Dattorro Reverb",
-        addToUnit: (boxGraph, unit) => DattorroReverbDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "DattorroReverbDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Delay",
-        addToUnit: (boxGraph, unit) => DelayDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.version.setValue(1)
+            DeviceFields.typed(box, "version", Int32Field).setValue(1)
         })
     },
     {
         name: "Fold",
-        addToUnit: (boxGraph, unit) => FoldDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "FoldDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Gate",
-        addToUnit: (boxGraph, unit) => GateDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "GateDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Maximizer",
-        addToUnit: (boxGraph, unit) => MaximizerDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "MaximizerDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Reverb (FreeVerb)",
-        addToUnit: (boxGraph, unit) => ReverbDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "ReverbDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Revamp (EQ)",
-        addToUnit: (boxGraph, unit) => RevampDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Stereo Tool",
-        addToUnit: (boxGraph, unit) => StereoToolDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Tidal",
-        addToUnit: (boxGraph, unit) => TidalDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "TidalDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Vocoder",
-        addToUnit: (boxGraph, unit) => VocoderDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "VocoderDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })
     },
     {
         name: "Waveshaper",
-        addToUnit: (boxGraph, unit) => WaveshaperDeviceBox.create(boxGraph, UUID.generate(), box => {
+        addToUnit: (boxGraph, unit) => PluginDevices.createEffect(boxGraph, "WaveshaperDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
         })

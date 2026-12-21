@@ -1,7 +1,9 @@
 # Open questions
 
+**Status (2026-12-11):** mostly answered. Open: exclude / choke ownership, the registry size levers, a shadow-compare mode (obsolete, the TS engine is gone).
+
 Consolidated from the plan docs, grouped by what resolves them. Source doc in brackets. Status reflects
-the shipping engine as of 2026-07-07; ✅ = verified done in code, not just planned.
+the shipping engine as of 2026-12-11; ✅ = verified done in code, not just planned.
 
 ## 🟢 Settled by the composition spike (step 2 ✅)
 
@@ -15,9 +17,9 @@ shared memory, no collision) and measured **~250 ns/block (Node) / ~500 ns/block
 
 Since resolved in the shipping engine:
 
-- **✅ `SharedArrayBuffer`-backed memory** — `createEngineMemory()` is
-  `new WebAssembly.Memory({initial: 256, maximum: 65536, shared: true})`; the main thread writes
-  `AudioData` straight into the engine's shared memory (no foreign-SAB copy). [05, 06]
+- **✅ Memory sharing, reversed 2026-07-28 (`84f763642`)** — `createEngineMemory()` is
+  `new WebAssembly.Memory({initial: 256})`, non-shared and created inside the worklet. The worklet copies
+  delivered `AudioData` into its heap, nothing on the main thread writes into it. [05, 06, memory-systems]
 - **✅ Dynamic dispatch** — `boot.ts` instantiates the engine against a shared `Table`
   (`__indirect_function_table`) and `linkDevice`s each device module into it, so runtime-loadable
   multiple devices dispatch by `call_indirect`. [05, device-plugins]
@@ -33,9 +35,10 @@ Since resolved in the shipping engine:
   Werkstatt / Apparat / Spielwerk ship on it. [scriptable-devices]
 - **Decided — custom C-ABI (shipping).** The engine uses the custom offset-ABI, kept WIT-shaped; a
   WASM Component Model migration stays a possible later swap, not blocking. [device-plugins]
-- **Open (Phase B, deferred by design):** isolation model for untrusted / third-party devices, the
-  device-package format (wasm + UI bundle + manifest), and studio discovery/loading of external
-  plugins. Stock devices are compiled-in today; nothing third-party loads yet. [device-plugins, 06]
+- **✅ Device packages and loading (Phase B, shipped 2026-12)** — openDAW Plugins (`.odplug`, a manifest with
+  schema, DSP wasm and editors, `@opendaw/stock-plugins`) load at runtime, and every stock effect and most
+  instruments are plugins. Third-party isolation is WebCLAP (sandboxed WASI module via `wclap-bridge.ts`).
+  A native openDAW plugin runs in the engine's memory, trusted. [device-plugins, 06]
 
 ## 🟡 Composite devices (Playfield)
 
@@ -47,7 +50,7 @@ fx chains with device-declared host keys).
   set recomputes on any mute / solo / membership change. [playfield-composite]
 - **✅ Sidechain through a composite** — flattening registers each child + per-child fx node in the one
   global graph by box UUID; exercised by `sidechain-device-tap`. [playfield-composite, device-processing]
-- **Open — exclude / choke ownership.** The choke `index_key` / `exclude_key` still come from the
+- **Open — exclude / choke ownership (still open 2026-12-11).** The choke `index_key` / `exclude_key` still come from the
   JS-registered `CompositeSpec`, while the per-child fx host keys are declared by the child DEVICE.
   Move the exclude / filter-index roles onto device-declared keys too (one source of truth). A cleanup,
   not a gap. [playfield-composite]
@@ -76,9 +79,8 @@ fx chains with device-declared host keys).
 
 ## ⚪ Rollout
 
-- **✅ Flip-default — done.** The WASM engine is the default; TS is opt-out only (localhost + dev
-  toggle), with no runtime fallback (TS is being retired). [09, diary 18]
+- **✅ Flip-default — done.** The WASM engine became the default on 2026-07-06 and the TS engine
+  and its toggle were removed on 2026-07-16 (`bcc5adbaa`). [09, diary 18]
 - **✅ Capability-gating** — `testFeatures` hard-gates on SIMD (plus the existing checks) at boot; with
   no TS fallback, per-device gating is moot. [09]
-- **Open (optional):** a live WASM-vs-TS shadow-compare mode; the `/performance` A/B page already
-  covers offline comparison. [09]
+- **Obsolete:** a live WASM-vs-TS shadow-compare mode, the TS engine and the A/B page are removed. [09]

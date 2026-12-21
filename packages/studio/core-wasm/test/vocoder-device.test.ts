@@ -5,25 +5,26 @@
 // bandCount all reach the device.)
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {VocoderDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field, Int32Field, StringField} from "@opendaw/lib-box"
 
 const vocoder = (mix: number, source: string) =>
-    buildEffectProject(0.3, (root, unit) => VocoderDeviceBox.create(root, UUID.generate(), box => {
+    buildEffectProject(0.3, (root, unit) => PluginDevices.createEffect(root, "VocoderDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.carrierMinFreq.setValue(100.0)
-        box.carrierMaxFreq.setValue(12000.0)
-        box.modulatorMinFreq.setValue(100.0)
-        box.modulatorMaxFreq.setValue(12000.0)
-        box.qEnd.setValue(2.0)
-        box.qStart.setValue(20.0)
-        box.envAttack.setValue(5.0)
-        box.envRelease.setValue(30.0)
-        box.gain.setValue(0.0)
-        box.mix.setValue(mix)
-        box.bandCount.setValue(16)
-        box.modulatorSource.setValue(source)
+        DeviceFields.typed(box, "carrierMinFreq", Float32Field).setValue(100.0)
+        DeviceFields.typed(box, "carrierMaxFreq", Float32Field).setValue(12000.0)
+        DeviceFields.typed(box, "modulatorMinFreq", Float32Field).setValue(100.0)
+        DeviceFields.typed(box, "modulatorMaxFreq", Float32Field).setValue(12000.0)
+        DeviceFields.typed(box, "qEnd", Float32Field).setValue(2.0)
+        DeviceFields.typed(box, "qStart", Float32Field).setValue(20.0)
+        DeviceFields.typed(box, "envAttack", Float32Field).setValue(5.0)
+        DeviceFields.typed(box, "envRelease", Float32Field).setValue(30.0)
+        DeviceFields.typed(box, "gain", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "mix", Float32Field).setValue(mix)
+        DeviceFields.typed(box, "bandCount", Int32Field).setValue(16)
+        DeviceFields.typed(box, "modulatorSource", StringField).setValue(source)
     }))
 
 const maxDiff = (a: Float32Array, b: Float32Array): number => {

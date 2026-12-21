@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.32](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-inference@0.0.31...@opendaw/lib-inference@0.0.32) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/lib-inference
+
+## [0.0.31](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-inference@0.0.30...@opendaw/lib-inference@0.0.31) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lib-inference
+
+## [0.0.30](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-inference@0.0.29...@opendaw/lib-inference@0.0.30) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/lib-inference
+
+## [0.0.29](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-inference@0.0.28...@opendaw/lib-inference@0.0.29) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/lib-inference
+
 ## [0.0.28](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-inference@0.0.27...@opendaw/lib-inference@0.0.28) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/lib-inference

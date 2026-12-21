@@ -33,8 +33,8 @@ export class ValueTooltip extends AbstractTooltip<ValueData> {
     constructor(layers: Layers) {super(layers)}
 
     protected createElement(): HTMLElement {return (<div className={ValueTooltip.#CLASS_NAME}/>)}
-    protected showDelayInFrames(): number {return 30}
-    protected hideDelayInFrames(): number {return 20}
+    protected showDelayInMs(): number {return 500}
+    protected hideDelayInMs(): number {return 333}
 
     update({value, unit}: ValueData): void {
         this.element.setAttribute("unit", unit)

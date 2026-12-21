@@ -13,6 +13,9 @@ import {
     UUID
 } from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
+import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 import {Files} from "@opendaw/lib-dom"
 import {Box, IndexedBox} from "@opendaw/lib-box"
 import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader} from "@opendaw/studio-adapters"
@@ -38,6 +41,7 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
+import {PluginActions} from "@/ui/plugins/PluginActions"
 import type {StudioService} from "@/service/StudioService"
 
 export type PresetCategoryKey = "instrument" | "audio-effect" | "midi-effect"
@@ -80,8 +84,13 @@ const cursorKeyFor = (adapter: DeviceBoxAdapter): string => {
 type PresetIdentity = string
 const identityOf = (entry: PresetEntry): PresetIdentity => `${entry.source}:${entry.uuid}`
 
+// the order of the sources in a device's preset pager
+const SourceOrder: Record<PresetEntry["source"], number> = {user: 0, stock: 1, community: 2}
+
 export class PresetService {
     readonly #cloudIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
+    // the presets members shared on the openDAW Community, while this studio is connected to it
+    readonly #communityIndex = new DefaultObservableValue<ReadonlyArray<PresetMeta>>([])
     readonly #cloudReady: Promise<void>
     readonly #cursors = new Map<string, PresetIdentity>()
 
@@ -90,7 +99,20 @@ export class PresetService {
         this.#cloudReady = OpenPresetAPI.get().list().then(
             value => {this.#cloudIndex.setValue(value)},
             reason => {console.warn("OpenPresetAPI.list failed", reason)})
+        CommunityConnection.current.catchupAndSubscribe(() => this.refreshCommunity())
     }
+
+    // asks the community again (the list is a minute old at most): connected with the token, else anonymously (founder,
+    // 2026-12-17: every studio shows what members shared)
+    refreshCommunity(): void {
+        const connection = CommunityConnection.current.unwrapOrNull()
+        CommunityPresetAPI.get().list(connection).then(presets => {
+            if (CommunityConnection.current.unwrapOrNull()?.token === connection?.token) {this.#communityIndex.setValue(presets)}
+        })
+    }
+
+    // Live observable of the community's presets.
+    get communityIndex(): ObservableValue<ReadonlyArray<PresetMeta>> {return this.#communityIndex}
 
     get project(): Project {return this.service.project}
 
@@ -107,7 +129,8 @@ export class PresetService {
     presets(): ReadonlyArray<PresetEntry> {
         const user = this.userIndex.getValue().map(meta => ({...meta, source: "user"} as PresetEntry))
         const cloud = this.#cloudIndex.getValue().map(meta => ({...meta, source: "stock"} as PresetEntry))
-        return [...user, ...cloud]
+        const community = this.#communityIndex.getValue().map(meta => ({...meta, source: "community"} as PresetEntry))
+        return [...user, ...cloud, ...community]
     }
 
     // Presets matching a single device (category + device key), ordered for a stable pager.
@@ -120,7 +143,7 @@ export class PresetService {
         return this.presets()
             .filter(entry => entry.category === category && deviceKeyOf(entry) === deviceKey)
             .toSorted((a, b) => {
-                if (a.source !== b.source) {return a.source === "user" ? -1 : 1}
+                if (a.source !== b.source) {return SourceOrder[a.source] - SourceOrder[b.source]}
                 return a.name.localeCompare(b.name)
             })
     }
@@ -139,7 +162,8 @@ export class PresetService {
         const update = () => signal.setValue(this.hasPresetsFor(category, deviceKey))
         lifecycle.ownAll(
             this.userIndex.subscribe(update),
-            this.#cloudIndex.subscribe(update)
+            this.#cloudIndex.subscribe(update),
+            this.#communityIndex.subscribe(update)
         )
         return signal
     }
@@ -302,7 +326,8 @@ export class PresetService {
                 return
             }
             const field = DeviceHost.chainFieldOf(deviceHost, accepts).unwrap(`${accepts} chain`)
-            this.project.editing.modify(() => factory.create(this.project, field, field.pointerHub.incoming().length))
+            PluginActions.after([factory.boxName], () =>
+                this.project.editing.modify(() => factory.create(this.project, field, field.pointerHub.incoming().length)))
         })
     }
 
@@ -357,7 +382,7 @@ export class PresetService {
                 created: now,
                 modified: now
             } satisfies MidiEffectPresetMeta
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async saveAsChainPreset(kind: PresetHeader.ChainKind, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -396,7 +421,7 @@ export class PresetService {
                 created: now,
                 modified: now
             } satisfies MidiEffectChainPresetMeta
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async saveAsInstrumentPreset(deviceKey: InstrumentFactories.Keys,
@@ -439,7 +464,7 @@ export class PresetService {
                     excludeEffect: (box: Box) => DeviceBoxUtils.isChainEffectOf(box, audioUnitBox)
                 }
                 : {includeTimeline: dialog.value.includeTimeline}
-        await PresetStorage.save(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
+        await this.#saveNew(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
     }
 
     async saveAsRackPreset(instrumentUuid: UUID.String,
@@ -483,7 +508,7 @@ export class PresetService {
                 excludeEffect: (box: Box) =>
                     DeviceBoxUtils.isChainEffectOf(box, audioUnitBox) && !keep.has(UUID.toString(box.address.uuid))
             })
-        await PresetStorage.save(meta, bytes)
+        await this.#saveNew(meta, bytes)
     }
 
     async overwriteEffectPreset(entry: PresetEntry, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -620,6 +645,46 @@ export class PresetService {
         if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
     }
 
+    // a preset made by one of the save-as methods: stored, and told to Share on the Community… when it waits for one
+    #onSaved: Nullable<(meta: PresetMeta, bytes: ArrayBufferLike) => void> = null
+
+    async #saveNew(meta: PresetMeta, bytes: ArrayBufferLike): Promise<void> {
+        await PresetStorage.save(meta, bytes)
+        this.#onSaved?.(meta, bytes)
+    }
+
+    // Share '…' on the Community… in a device's Preset menu (founder, 2026-12-09): the usual save dialog, then the
+    // new preset straight to the community, without looking for it in the Device Browser
+    async saveAndShareOnCommunity(save: () => Promise<void>): Promise<void> {
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (connection === null) {return}
+        const saved: Array<{ meta: PresetMeta, bytes: ArrayBufferLike }> = []
+        this.#onSaved = (meta, bytes) => saved.push({meta, bytes})
+        try {
+            await save()
+        } finally {
+            this.#onSaved = null
+        }
+        const shared = saved.at(0)
+        if (shared === undefined) {return}
+        await CommunityPresetShare.share(shared.meta, shared.bytes as ArrayBuffer, connection)
+    }
+
+    // to the openDAW Community this studio is connected to: checked here, a draft there (plans/21-presets.md)
+    async sharePresetOnCommunity(entry: PresetEntry): Promise<void> {
+        if (entry.source !== "user") {return}
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (connection === null) {return}
+        const loaded = await Promises.tryCatch(PresetStorage.load(UUID.parse(entry.uuid)))
+        if (loaded.status === "rejected") {
+            console.warn(loaded.error)
+            RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
+            return
+        }
+        const {source: _source, ...meta} = entry
+        await CommunityPresetShare.share(meta, loaded.value, connection)
+    }
+
     async duplicatePreset(entry: PresetEntry): Promise<void> {
         if (entry.source !== "user") {return}
         const loaded = await Promises.tryCatch(PresetStorage.load(UUID.parse(entry.uuid)))
@@ -739,7 +804,7 @@ export class PresetService {
             modified: now,
             hasTimeline: false
         }
-        await PresetStorage.save(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
+        await this.#saveNew(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
     }
 
     #audioUnitBoxForInstrumentUuid(uuid: UUID.String): Nullable<AudioUnitBox> {
@@ -761,6 +826,7 @@ export class PresetService {
             const result = await Promises.tryCatch(
                 PresetApplication.createNewAudioUnitFromRack(this.service, entry.uuid, entry.source))
             if (result.status === "rejected") {
+                if (Errors.isAbort(result.error)) {return}
                 console.warn(result.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
             }
@@ -771,6 +837,7 @@ export class PresetService {
                 PresetApplication.createNewAudioUnitFromInstrument(
                     this.service, entry.uuid, entry.device, entry.source))
             if (result.status === "rejected") {
+                if (Errors.isAbort(result.error)) {return}
                 console.warn(result.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
             }
@@ -780,6 +847,7 @@ export class PresetService {
             || entry.category === "audio-effect-chain" || entry.category === "midi-effect-chain") {
             const loaded = await Promises.tryCatch(PresetApplication.loadBytes(entry.uuid, entry.source))
             if (loaded.status === "rejected") {
+                if (Errors.isAbort(loaded.error)) {return}
                 console.warn(loaded.error)
                 RuntimeNotifier.notify({message: "Cannot load preset.", icon: "Warning"})
                 return

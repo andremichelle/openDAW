@@ -1,10 +1,12 @@
 # Formular — Scripting DSP Device with Spectrum Analyser
 
+**Status (2026-12-11):** not started. No Formular code exists. Werkstatt itself ships as a stock device.
+
 ## Concept
 
 An educational device where students write DSP code and see the frequency/harmonic response in a connected spectrum analyser. Inspired by Plugin Doctor's static response analysis.
 
-Built on top of the [Werkstatt](werkstatt.md) — same Processor class contract, same parameter system, same worklet integration. Formular adds an onboard analyser that runs measurement signals through the user's code and visualises the results.
+Built on top of the [Werkstatt](done/werkstatt.md) — same Processor class contract, same parameter system, same worklet integration. Formular adds an onboard analyser that runs measurement signals through the user's code and visualises the results.
 
 ## Analysis Techniques
 

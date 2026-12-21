@@ -26,14 +26,15 @@ import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {PointerField} from "@opendaw/lib-box"
 import {WclapParameterBox} from "@opendaw/studio-boxes"
 import {
-    EffectFactories, FilePickerAcceptTypes, MenuItem, WclapBundles, WclapGuis, WclapStates, WclapStorage
+    EffectFactories, FilePickerAcceptTypes, MenuItem, WclapBundles, WclapGuis, WclapParameters, WclapStates,
+    WclapStorage
 } from "@opendaw/studio-core"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
 import {MenuItems} from "@/ui/devices/menu-items.ts"
 import {parameterContextItems} from "@/ui/menu/automation.ts"
 import {DevicePeakMeter} from "@/ui/devices/panel/DevicePeakMeter.tsx"
 import {DeviceMidiMeter} from "@/ui/devices/panel/DeviceMidiMeter.tsx"
-import {Button} from "@/ui/components/Button.tsx"
+import {Button} from "@opendaw/plugin-ui"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
 import {Layers} from "@/ui/surface/Layers.tsx"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
@@ -46,6 +47,7 @@ import {WclapNames} from "@/service/WclapNames"
 import {WclapCatalog, WclapIndexFolder} from "@/opendaw-api"
 import {ParameterTree, WclapParameterTree} from "@/ui/devices/audio-effects/WclapParameterTree"
 import {populateSidechainMenu} from "@/ui/devices/SidechainButton"
+import {PluginProjectQueries} from "@/ui/plugins/PluginProjectQueries"
 
 const className = Html.adoptStyleSheet(css, "WclapDeviceEditor")
 
@@ -281,20 +283,35 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
         ...parameterContextItems(editing, midiLearning, adapter.deviceHost().audioUnitBoxAdapter().tracks, parameter)
     ]
     const populateParameters = (parent: MenuItem): void => {
-        const entries = parametersField.pointerHub.incoming().flatMap(({box}) => {
+        const visible = parametersField.pointerHub.incoming().flatMap(({box}) => {
             const paramBox = asInstanceOf(box, WclapParameterBox)
             const parameter = parameterOf(paramBox)
             const hidden = (paramBox.flags.getValue() & 4) !== 0 // CLAP_PARAM_IS_HIDDEN
-            return isDefined(parameter) && !hidden
-                ? [{module: paramBox.module.getValue(), name: paramBox.label.getValue(), value: parameter}] : []
+            return isDefined(parameter) && !hidden ? [{paramBox, parameter}] : []
         })
-        const populate = (parent: MenuItem, tree: ParameterTree<AutomatableParameterFieldAdapter>): void => {
-            parent.addMenuItem(...tree.groups.map(({label, tree: child}) =>
-                MenuItem.default({label}).setRuntimeChildrenProcedure(sub => populate(sub, child))))
-            parent.addMenuItem(...tree.items.map(({label, value}) => MenuItem.default({label})
-                .setRuntimeChildrenProcedure(leaf => leaf.addMenuItem(...parameterItems(value)))))
+        const recents = WclapParameters.recentOf(uuidString).flatMap(clapId =>
+            visible.filter(({paramBox}) => (paramBox.clapId.getValue() >>> 0) === clapId))
+        if (recents.length > 0) {
+            const unit = adapter.deviceHost().audioUnitBoxAdapter()
+            parent.addMenuItem(MenuItem.header({label: "Last touched", icon: IconSymbol.WebClap, color: Colors.green}))
+            parent.addMenuItem(...recents.map(({paramBox, parameter}) => {
+                const automated = PluginProjectQueries.isAutomated(unit, parameter)
+                return MenuItem.default({label: paramBox.label.getValue(), checked: automated})
+                    .setTriggerProcedure(() => PluginProjectQueries.automate(project, unit, parameter, !automated))
+            }))
         }
-        populate(parent, WclapParameterTree.build(entries))
+        const entries = visible.map(({paramBox, parameter}) =>
+            ({module: paramBox.module.getValue(), name: paramBox.label.getValue(), value: parameter}))
+        const populate = (parent: MenuItem, tree: ParameterTree<AutomatableParameterFieldAdapter>, separated: boolean): void => {
+            const groups = tree.groups.map(({label, tree: child}) =>
+                MenuItem.default({label}).setRuntimeChildrenProcedure(sub => populate(sub, child, false)))
+            const items = tree.items.map(({label, value}) => MenuItem.default({label})
+                .setRuntimeChildrenProcedure(leaf => leaf.addMenuItem(...parameterItems(value))))
+            const first = groups.at(0) ?? items.at(0)
+            if (separated && isDefined(first)) {first.addSeparatorBefore()}
+            parent.addMenuItem(...groups, ...items)
+        }
+        populate(parent, WclapParameterTree.build(entries), recents.length > 0)
     }
     const parametersMenu = MenuItem.root().setRuntimeChildrenProcedure(populateParameters)
     const byLabel = (a: { label: string }, b: { label: string }): number =>

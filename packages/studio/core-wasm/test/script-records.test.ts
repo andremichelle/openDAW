@@ -4,8 +4,8 @@
 // `@collection` never gets a `data` property.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, ScriptBufferBox, ScriptBufferChunkBox, ScriptRecordBox, ScriptValueBox, VaporisateurDeviceBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioUnitBox, ScriptBufferBox, ScriptBufferChunkBox, ScriptRecordBox, ScriptValueBox, WerkstattDeviceBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {BoxGraph} from "@opendaw/lib-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -47,7 +47,7 @@ const setup = async (code: string, values: ReadonlyArray<number>) => {
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+    PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
     const device = WerkstattDeviceBox.create(source, UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)

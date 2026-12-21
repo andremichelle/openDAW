@@ -1,5 +1,7 @@
 # Request - FM (PM) Style Synthesizer (#138)
 
+**Status (2026-12-11):** partly done, issue closed with Neon (CZ-101 phase distortion, `plans/done/neon.md`). Tubular (017593cc9) is a six operator DX7 compatible FM instrument. A freeform Sytrus style routing matrix was not built. No `FMDevice`.
+
 **Doability:** ⭐⭐ (2/5). Large new instrument, no unknowns block it but the operator/algorithm design needs a maintainer decision before coding starts.
 **Type:** feature
 **Scope:** large
@@ -9,6 +11,7 @@
 A new FM/PM synthesizer instrument. Reporter wants Operator-style UI, Sytrus-style routing (freeform operator-to-operator modulation matrix), multiple modulators, and waveshaping. Acceptance criteria implied: a playable polyphonic instrument device with operators, adjustable modulation routing, and per-operator envelopes.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Vaporisateur is a plugin (`crates/stock-devices/device-vaporisateur`). `plans/done/waveshaper-device.md` is now `plans/done/waveshaper-device.md`.
 
 No FM/PM device exists. The closest template is Vaporisateur, a subtractive synth:
 - Schema: `packages/studio/forge-boxes/src/schema/devices/instruments/VaporisateurDeviceBox.ts` (uses `DeviceFactory.createInstrument`, an `ArrayField` of oscillator objects at key 40, a nested LFO object at key 30)
@@ -19,7 +22,7 @@ No FM/PM device exists. The closest template is Vaporisateur, a subtractive synt
 
 `VaporisateurVoice.ts` currently shares a single `Adsr` (see #149 below) between VCA and filter envelope, which is exactly the kind of coupling an FM device must avoid per-operator from day one.
 
-`Waveshaper` namespace already exists in `@opendaw/lib-dsp` (6 equations: hardclip, cubicSoft, tanh, sigmoid, arctan, asymmetric), documented in `plans/waveshaper-device.md`. This is reusable for FM feedback/output waveshaping instead of inventing new curves.
+`Waveshaper` namespace already exists in `@opendaw/lib-dsp` (6 equations: hardclip, cubicSoft, tanh, sigmoid, arctan, asymmetric), documented in `plans/done/waveshaper-device.md`. This is reusable for FM feedback/output waveshaping instead of inventing new curves.
 
 No modulation-matrix infrastructure exists anywhere in the codebase (see #139's writeup) — an FM operator matrix is self-contained per-voice DSP, it does not need or benefit from the cross-device modulation-routing infra in #139, keep them independent.
 

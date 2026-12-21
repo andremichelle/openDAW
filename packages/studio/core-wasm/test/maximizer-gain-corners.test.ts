@@ -3,8 +3,9 @@
 // A fourth difference is close to zero for a smooth low tone and spikes on a slope corner.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {MaximizerDeviceBox} from "@opendaw/studio-boxes"
 import {allFinite, buildEffectProject, leftChannel, peakOf, renderEffect} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 // A 60 Hz sine whose level swells at 3 Hz: the peak hold expires between cycles and new peaks restart the attack.
 const SWELLING_TONE = `class Processor {
@@ -34,11 +35,11 @@ const fourthDifferencePeak = (signal: Float32Array, from: number): number => {
 }
 
 const render = (lookahead: boolean, threshold: number): Promise<Float32Array> => renderEffect(
-    buildEffectProject(0.0, (source, unit) => MaximizerDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(0.0, (source, unit) => PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.threshold.setValue(threshold)
-        box.lookahead.setValue(lookahead)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(threshold)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(lookahead)
     }), SWELLING_TONE), 750)
 
 const toneOf = (expression: string): string => `class Processor {
@@ -66,11 +67,11 @@ describe("maximizer holds every peak in the look-ahead", () => {
         "(Math.sin(2 * Math.PI * 100 * t) + Math.sin(2 * Math.PI * 103 * t)) * 0.15"]
     it.each(expressions)("%s is not clamped", async expression => {
         const left = leftChannel(await renderEffect(buildEffectProject(0.0, (source, unit) =>
-            MaximizerDeviceBox.create(source, UUID.generate(), box => {
+            PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.threshold.setValue(-24.0)
-                box.lookahead.setValue(true)
+                DeviceFields.typed(box, "threshold", Float32Field).setValue(-24.0)
+                DeviceFields.typed(box, "lookahead", BooleanField).setValue(true)
             }), toneOf(expression)), 750))
         const clamped = left.subarray(9600).reduce((count, sample) => Math.abs(sample) >= 1.0 ? count + 1 : count, 0)
         expect(clamped).toBe(0)

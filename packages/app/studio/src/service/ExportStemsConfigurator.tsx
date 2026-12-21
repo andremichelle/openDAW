@@ -1,7 +1,7 @@
 import css from "./ExportStemsConfigurator.sass?inline"
 import {Html} from "@opendaw/lib-dom"
 import {createElement, Frag} from "@opendaw/lib-jsx"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {DefaultObservableValue, Lifecycle} from "@opendaw/lib-std"
 import {ColorCodes, ExportConfiguration, ExportStemConfiguration} from "@opendaw/studio-adapters"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"

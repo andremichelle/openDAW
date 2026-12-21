@@ -3,7 +3,7 @@ import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 import {Optional, Procedure} from "@opendaw/lib-std"
 
 export namespace ColorMenu {
-    const Colors: ReadonlyArray<{ label: string, hue: number }> = [
+    export const Colors: ReadonlyArray<{ label: string, hue: number }> = [
         {label: "Blue", hue: ColorCodes.forTrackType(TrackType.Audio)},
         {label: "Orange", hue: ColorCodes.forTrackType(TrackType.Notes)},
         {label: "Green", hue: ColorCodes.forTrackType(TrackType.Value)},

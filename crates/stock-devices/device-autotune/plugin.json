@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.autotune",
+    "key": "Autotune",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Autotune",
+    "icon": "Note",
+    "brief": "Pitch Correction",
+    "description": "Shifts the signal towards the nearest note of a key and scale",
+    "manual": "manuals/devices/audio/autotune",
+    "tags": [
+        "pitch",
+        "vocal"
+    ],
+    "boxType": "AutotuneDeviceBox",
+    "module": "device_autotune.wasm",
+    "editor": "editor.js"
+}

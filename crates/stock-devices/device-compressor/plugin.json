@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.compressor",
+    "key": "Compressor",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Compressor",
+    "icon": "Compressor",
+    "brief": "Compressor",
+    "description": "Reduces the dynamic range by attenuating signals above a threshold",
+    "manual": "manuals/devices/audio/compressor",
+    "tags": [
+        "dynamics",
+        "mixing"
+    ],
+    "boxType": "CompressorDeviceBox",
+    "module": "device_compressor.wasm",
+    "editor": "editor.js"
+}

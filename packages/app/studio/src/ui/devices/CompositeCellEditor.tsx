@@ -11,6 +11,7 @@ import {
     AudioEffectCompositeCellBoxAdapter,
     CompositeCell,
     DeviceHost,
+    FxBundler,
     InstrumentCompositeCellBoxAdapter,
     NoteLifeCycle
 } from "@opendaw/studio-adapters"
@@ -43,14 +44,18 @@ export const CompositeCellEditor = ({lifecycle, service, host}: Construct) => {
             lifecycle.ownAll(
                 TextScroller.install(element),
                 Events.subscribeDblDwn(element, async event => {
-                    if (cell.isEmpty()) {return}
-                    const {labelField} = cell.unwrap().compositeDevice()
+                    const labelField = cell.match({
+                        none: () => FxBundler.isBundler(host) ? Option.wrap(host.labelField) : Option.None,
+                        some: entry => Option.wrap(entry.compositeDevice().labelField)
+                    })
+                    if (labelField.isEmpty()) {return}
+                    const field = labelField.unwrap()
                     const {status, error, value} = await Promises.tryCatch(Surface.get(element)
-                        .requestFloatingTextInput(event, labelField.getValue()))
+                        .requestFloatingTextInput(event, field.getValue()))
                     if (status === "rejected") {
                         if (!Errors.isAbort(error)) {return panic(error)}
                     } else {
-                        editing.modify(() => labelField.setValue(value))
+                        editing.modify(() => field.setValue(value))
                     }
                 })
             )
@@ -58,11 +63,16 @@ export const CompositeCellEditor = ({lifecycle, service, host}: Construct) => {
     )
     const menu: HTMLElement = (
         <MenuButton root={MenuItem.root().setRuntimeChildrenProcedure(parent => {
-            cell.match({
-                none: () => MenuItems.forAudioUnitInput(parent, service, host),
-                some: entry => MenuItems.forCompositeCell(parent, host, entry.compositeDevice())
-            })
-            parent.addMenuItem(DebugMenus.debugBox(cell.mapOr<Box>(entry => entry.box, host.audioUnitBoxAdapter().box)))
+            if (FxBundler.isBundler(host)) {
+                MenuItems.forEffectDevice(parent, service, host.deviceHost(), host)
+            } else {
+                cell.match({
+                    none: () => MenuItems.forAudioUnitInput(parent, service, host),
+                    some: entry => MenuItems.forCompositeCell(parent, host, entry.compositeDevice())
+                })
+            }
+            parent.addMenuItem(DebugMenus.debugBox(cell.mapOr<Box>(entry => entry.box,
+                FxBundler.isBundler(host) ? host.box : host.audioUnitBoxAdapter().box)))
         })} style={{minWidth: "0", fontSize: "0.75em", marginLeft: "auto"}}
                     appearance={{color: Colors.cream, activeColor: Colors.bright}}>
             <Icon symbol={IconSymbol.Menu}/>
@@ -120,7 +130,13 @@ export const CompositeCellEditor = ({lifecycle, service, host}: Construct) => {
         }))
     )
     cell.match({
-        none: () => {name.textContent = host.label},
+        none: () => {
+            if (FxBundler.isBundler(host)) {
+                lifecycle.own(host.labelField.catchupAndSubscribe(field => name.textContent = field.getValue()))
+            } else {
+                name.textContent = host.label
+            }
+        },
         some: entry => {
             const named = entry instanceof AudioEffectCompositeCellBoxAdapter && entry.compositeDevice().entriesFixed
             const labelOf = (sibling: CompositeCell): string => named && sibling instanceof AudioEffectCompositeCellBoxAdapter

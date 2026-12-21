@@ -15,10 +15,11 @@ import {
 } from "@opendaw/lib-std"
 import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ColorCodes, NoteSignal, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
+import {NoteSignal, TrackType, TransportAnchor} from "@opendaw/studio-adapters"
 import {Project} from "../project"
 import {ContextClock} from "../io"
 import {Capture} from "./Capture"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {RecordTrack} from "./RecordTrack"
 import {TakePolicy} from "./TakePolicy"
 import {TransportLog} from "./TransportLog"
@@ -110,7 +111,7 @@ export namespace RecordMidi {
                 box.position.setValue(position)
                 box.duration.setValue(duration)
                 box.loopDuration.setValue(duration)
-                box.hue.setValue(ColorCodes.forTrackType(TrackType.Notes))
+                box.hue.setValue(RegionColorDefaults.forTrack(trackBox))
                 box.label.setValue(`Take ${takeCount}`)
             })
             capture.addRecordedRegion(regionBox)
@@ -140,6 +141,15 @@ export namespace RecordMidi {
                 activeNotes.set(pitch, {event, take, time})
             }
             pendingNotes.clear()
+        }
+
+        // keys pressed before the first downbeat was heard and still held once it is
+        const flushHeldPendingNotes = (time: number): void => {
+            const first = laps.at(0)
+            if (!isDefined(first) || pendingNotes.size === 0 || time < first.from) {return}
+            const {take, from} = first
+            if (!take.regionBox.isAttached() || !take.collection.isAttached()) {return}
+            editing.modify(() => flushPendingNotes(take, from), false)
         }
 
         const openFirstTake = (): void => {
@@ -172,6 +182,7 @@ export namespace RecordMidi {
 
         const handleSignal = (signal: NoteSignal): void => {
             const time = timeOf(NoteSignal.isAudition(signal) ? undefined : signal.timeStamp)
+            flushHeldPendingNotes(time)
             const lap = lapAt(time)
             if (NoteSignal.isOn(signal)) {
                 const {pitch, velocity} = signal
@@ -186,6 +197,7 @@ export namespace RecordMidi {
                     return
                 }
                 const {regionBox, collection} = take
+                if (!regionBox.isAttached() || !collection.isAttached()) {return}
                 editing.modify(() => {
                     const notePosition = writePosition - regionBox.position.getValue()
                     if (notePosition < -PPQN.SemiQuaver) {return}
@@ -235,6 +247,7 @@ export namespace RecordMidi {
                 if (!isRecording.getValue()) {return}
                 openFirstTake()
                 const time = timeOf(undefined)
+                flushHeldPendingNotes(time)
                 lapAt(time).ifSome(({take: {regionBox, collection}}) => editing.modify(() => {
                     if (regionBox.isAttached() && collection.isAttached()) {
                         growTake(regionBox, transport.positionAt(time).unwrap())

@@ -4,7 +4,7 @@ import {MonacoFactory} from "@/monaco/factory"
 import {Await, createElement, PageContext, PageFactory, RouteLocation} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {ThreeDots} from "@/ui/spinner/ThreeDots"
-import {Button} from "@/ui/components/Button"
+import {Button} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {EditorLoadFailure} from "@/ui/components/EditorLoadFailure"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -17,6 +17,9 @@ import {FilePickerAcceptTypes, MenuItem, ScriptMeta, ScriptStorage} from "@opend
 import {dynamicImportWithRetry} from "@/ui/components/dynamicImportWithRetry"
 import {Dialogs} from "@/ui/components/dialogs"
 import {ScriptDialogs} from "@/script/ScriptDialogs"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
+import {CommunityScriptShare} from "@/community/CommunityScriptShare"
 import {ScriptSession} from "./code-editor/ScriptSession"
 import {ScriptTemplates} from "./code-editor/StockScripts"
 import {StudioScriptHost} from "@/script/StudioScriptHost"
@@ -136,6 +139,36 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                         if (status === "rejected") {return}
                         await newScript(value.source, value.name)
                     }
+                    // the openDAW Community's project scripts, in every studio, connected or not (founder, 2026-12-17)
+                    const openConnected = async (): Promise<void> => {
+                        const connection = CommunityConnection.current.unwrapOrNull()
+                        const {status, value} = await Promises.tryCatch(CommunityScriptDialog.show({connection, kind: "project"}))
+                        if (status === "rejected") {return}
+                        await newScript(value.source, value.name)
+                    }
+                    const communityButton: HTMLElement = (
+                        <Button lifecycle={lifecycle}
+                                onClick={() => openConnected().finally()}
+                                appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
+                            <span>Community Scripts</span>
+                        </Button>
+                    )
+                    // sharing only while this studio is connected
+                    const shareButton: HTMLElement = (
+                        <div style={{display: "contents"}}>
+                            <Button lifecycle={lifecycle}
+                                    onClick={() => {
+                                        const connection = CommunityConnection.current.unwrapOrNull()
+                                        if (connection === null) {return}
+                                        CommunityScriptShare.share("project", model.getValue(), scriptName(), connection).finally()
+                                    }}
+                                    appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Share this script on the openDAW Community"}}>
+                                <span>Share on Community</span>
+                            </Button>
+                        </div>
+                    )
+                    lifecycle.own(CommunityConnection.current.catchupAndSubscribe(connection =>
+                        shareButton.style.display = connection.nonEmpty() ? "contents" : "none"))
                     const store = async (uuid: UUID.Bytes, meta: ScriptMeta): Promise<boolean> => {
                         const source = model.getValue()
                         const {status, error} = await Promises.tryCatch(storage.save(uuid, meta, source))
@@ -263,9 +296,11 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                                 </Button>
                                 <Button lifecycle={lifecycle}
                                         onClick={() => openCommunity().finally()}
-                                        appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse scripts shared by the community"}}>
-                                    <span>Community Scripts</span>
+                                        appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts of the openDAW commons"}}>
+                                    <span>Commons Scripts</span>
                                 </Button>
+                                {communityButton}
+                                {shareButton}
                                 {title}
                             </header>
                             {container}

@@ -10,6 +10,8 @@ const CloudDropped = "22222222-2222-4222-8222-222222222222"
 const Community = "33333333-3333-4333-8333-333333333333"
 const CommunityDropped = "44444444-4444-4444-8444-444444444444"
 const Unknown = "55555555-5555-4555-8555-555555555555"
+const Site = "66666666-6666-4666-8666-666666666666"
+const SiteDropped = "77777777-7777-4777-8777-777777777777"
 
 const entry = (uuid: string, supersedes: ReadonlyArray<string>) => ({
     uuid, name: uuid, size: 4, url: "", credits: "", license: "MIT",
@@ -23,10 +25,15 @@ const routes: Record<string, string> = {
     [`${OpenWclapAPI.FileRoot}/${Cloud}.wclap`]: "cloud",
     [`${OpenWclapAPI.FileRoot}/${CloudDropped}.wclap`]: "cloud-dropped",
     [`${CommunityAPI.FileRoot}/wclaps/${Community}.wclap`]: "community",
-    [`${CommunityAPI.FileRoot}/wclaps/${CommunityDropped}.wclap`]: "community-dropped"
+    [`${CommunityAPI.FileRoot}/wclaps/${CommunityDropped}.wclap`]: "community-dropped",
+    // the plugins members upload on the openDAW Community: the same folder name, merged into the Commons' folder
+    [CommunityAPI.SiteWclapsIndexFile]: JSON.stringify({version: 1, folders: [{name: "Community", wclaps: [entry(Site, [SiteDropped])]}]}),
+    [`${CommunityAPI.SiteRoot}/wclaps/${Site}.wclap`]: "site",
+    [`${CommunityAPI.SiteRoot}/wclaps/${SiteDropped}.wclap`]: "site-dropped"
 }
 
 const requested: Array<string> = []
+const inits: Map<string, RequestInit | undefined> = new Map()
 const hooks: { onRequest: (url: string) => void } = {onRequest: () => {}}
 
 const text = async (archive: Promise<ArrayBuffer>): Promise<string> => new TextDecoder().decode(await archive)
@@ -36,6 +43,7 @@ describe("WclapCatalog.load", () => {
         vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {
             const url = input.split("?")[0]
             requested.push(url)
+            inits.set(url, init)
             hooks.onRequest(url)
             init?.signal?.throwIfAborted()
             const body = routes[url]
@@ -46,6 +54,16 @@ describe("WclapCatalog.load", () => {
     it("loads listed builds from where they are published", async () => {
         expect(await text(WclapCatalog.get().load(Cloud))).toBe("cloud")
         expect(await text(WclapCatalog.get().load(Community))).toBe("community")
+    })
+    it("lists the site's plugins in the Commons' Community folder, and loads them from the site without credentials", async () => {
+        const {community} = await WclapCatalog.get().trees()
+        expect(community.folders.map(folder => folder.name)).toEqual(["Community"])
+        expect(community.folders[0].wclaps?.map(each => each.uuid)).toEqual([Community, Site])
+        expect(await text(WclapCatalog.get().load(Site))).toBe("site")
+        expect(await text(WclapCatalog.get().load(SiteDropped))).toBe("site-dropped")
+        const init = inits.get(`${CommunityAPI.SiteRoot}/wclaps/${Site}.wclap`)
+        expect(init?.credentials).toBe("omit")
+        expect(init?.headers).toBeUndefined()
     })
     it("loads a superseded cloud build that left the index", async () => {
         expect(await text(WclapCatalog.get().load(CloudDropped))).toBe("cloud-dropped")
@@ -58,7 +76,8 @@ describe("WclapCatalog.load", () => {
         await expect(WclapCatalog.get().load(Unknown)).rejects.toThrow("HTTP 404")
         expect(requested.filter(url => url.includes(Unknown))).toEqual([
             `${OpenWclapAPI.FileRoot}/${Unknown}.wclap`,
-            `${CommunityAPI.FileRoot}/wclaps/${Unknown}.wclap`
+            `${CommunityAPI.FileRoot}/wclaps/${Unknown}.wclap`,
+            `${CommunityAPI.SiteRoot}/wclaps/${Unknown}.wclap`
         ])
     })
     it("a cancelled download rejects as aborted, without retries or asking the other server", async () => {

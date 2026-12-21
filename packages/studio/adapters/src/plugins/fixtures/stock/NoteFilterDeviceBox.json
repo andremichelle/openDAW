@@ -1,0 +1,769 @@
+{
+    "note": "NoteFilterDeviceBox as the generated class and its adapter wrote it before the device became a plugin (scripts/move-stock-device.ts)",
+    "kind": "midi-effect",
+    "device": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+    "automated": "10",
+    "checksum": "b04aca432ba7fb6f303b30c20d7aca905a2e9b6bd3a1f597ce4c2eb0cd73e0dc",
+    "defaults": {
+        "uuid": "4d5e6f7a-8b9c-4dae-9f1a-3b4c5d6e7f80",
+        "bytes": "464c4453000a0001000000010000020000000400000000000300000004000000000004000000010100050000000100000a0000000400000000000b000000040000007f000c0000000100000d0000000400000000000e000000040000003c",
+        "checksum": "5340334b0a01010104000c000402000e000400000e000403000f0004003c0000"
+    },
+    "edited": {
+        "uuid": "5e6f7a8b-9cad-4ebf-8a2b-4c5d6e7f8091",
+        "bytes": "464c4453000a000100000001000002000000040000000200030000001e0000000d006c006100620065006c002000660069007800740075007200650004000000010000050000000101000a0000000400000001000b0000000400000000000c0000000101000d0000000400000001000e000000040000003d",
+        "checksum": "5e44254767006700650a6c04200368046d00790b7404773e721e6504000d0001"
+    },
+    "parameters": [
+        {
+            "keys": "10",
+            "name": "Min",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "C-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 6,
+                    "back": 0.047244094488188976,
+                    "text": {
+                        "value": "F#-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 6
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 13,
+                    "back": 0.10236220472440945,
+                    "text": {
+                        "value": "C#-1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 13
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 32,
+                    "back": 0.25196850393700787,
+                    "text": {
+                        "value": "G#0",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 32
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 42,
+                    "back": 0.33070866141732286,
+                    "text": {
+                        "value": "F#1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 42
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 64,
+                    "back": 0.5039370078740157,
+                    "text": {
+                        "value": "E3",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 64
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 85,
+                    "back": 0.6692913385826772,
+                    "text": {
+                        "value": "C#5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 85
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 95,
+                    "back": 0.7480314960629921,
+                    "text": {
+                        "value": "B5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 95
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 114,
+                    "back": 0.8976377952755905,
+                    "text": {
+                        "value": "F#7",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 114
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 121,
+                    "back": 0.952755905511811,
+                    "text": {
+                        "value": "C#8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 121
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 127,
+                    "back": 1,
+                    "text": {
+                        "value": "G8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 127
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "11",
+            "name": "Max",
+            "anchor": 1,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "C-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 6,
+                    "back": 0.047244094488188976,
+                    "text": {
+                        "value": "F#-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 6
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 13,
+                    "back": 0.10236220472440945,
+                    "text": {
+                        "value": "C#-1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 13
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 32,
+                    "back": 0.25196850393700787,
+                    "text": {
+                        "value": "G#0",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 32
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 42,
+                    "back": 0.33070866141732286,
+                    "text": {
+                        "value": "F#1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 42
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 64,
+                    "back": 0.5039370078740157,
+                    "text": {
+                        "value": "E3",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 64
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 85,
+                    "back": 0.6692913385826772,
+                    "text": {
+                        "value": "C#5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 85
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 95,
+                    "back": 0.7480314960629921,
+                    "text": {
+                        "value": "B5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 95
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 114,
+                    "back": 0.8976377952755905,
+                    "text": {
+                        "value": "F#7",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 114
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 121,
+                    "back": 0.952755905511811,
+                    "text": {
+                        "value": "C#8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 121
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 127,
+                    "back": 1,
+                    "text": {
+                        "value": "G8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 127
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "12",
+            "name": "Set",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "13",
+            "name": "Semitones",
+            "anchor": 0.5,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": -127,
+                    "back": 0,
+                    "text": {
+                        "value": "-127",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -127
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": -114,
+                    "back": 0.051181102362204724,
+                    "text": {
+                        "value": "-114",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -114
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": -102,
+                    "back": 0.0984251968503937,
+                    "text": {
+                        "value": "-102",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -102
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": -63,
+                    "back": 0.25196850393700787,
+                    "text": {
+                        "value": "-63",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -63
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": -42,
+                    "back": 0.3346456692913386,
+                    "text": {
+                        "value": "-42",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": -42
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 0,
+                    "back": 0.5,
+                    "text": {
+                        "value": "0",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 42,
+                    "back": 0.6653543307086615,
+                    "text": {
+                        "value": "42",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 42
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 64,
+                    "back": 0.7519685039370079,
+                    "text": {
+                        "value": "64",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 64
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 102,
+                    "back": 0.9015748031496063,
+                    "text": {
+                        "value": "102",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 102
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 114,
+                    "back": 0.9488188976377953,
+                    "text": {
+                        "value": "114",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 114
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 127,
+                    "back": 1,
+                    "text": {
+                        "value": "127",
+                        "unit": "st"
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 127
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "14",
+            "name": "Key",
+            "anchor": 0.47244094488188976,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "C-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 6,
+                    "back": 0.047244094488188976,
+                    "text": {
+                        "value": "F#-2",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 6
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 13,
+                    "back": 0.10236220472440945,
+                    "text": {
+                        "value": "C#-1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 13
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 32,
+                    "back": 0.25196850393700787,
+                    "text": {
+                        "value": "G#0",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 32
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 42,
+                    "back": 0.33070866141732286,
+                    "text": {
+                        "value": "F#1",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 42
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 64,
+                    "back": 0.5039370078740157,
+                    "text": {
+                        "value": "E3",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 64
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 85,
+                    "back": 0.6692913385826772,
+                    "text": {
+                        "value": "C#5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 85
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 95,
+                    "back": 0.7480314960629921,
+                    "text": {
+                        "value": "B5",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 95
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 114,
+                    "back": 0.8976377952755905,
+                    "text": {
+                        "value": "F#7",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 114
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 121,
+                    "back": 0.952755905511811,
+                    "text": {
+                        "value": "C#8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 121
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 127,
+                    "back": 1,
+                    "text": {
+                        "value": "G8",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 127
+                    }
+                }
+            ]
+        }
+    ]
+}

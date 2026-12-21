@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.stereo-tool",
+    "key": "StereoTool",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Stereo Tool",
+    "icon": "Stereo",
+    "brief": "Stereo Imaging",
+    "description": "Computes a stereo transformation matrix with volume, panning, phase inversion and stereo width",
+    "manual": "manuals/devices/audio/stereotool",
+    "tags": [
+        "stereo",
+        "panning",
+        "mixing"
+    ],
+    "boxType": "StereoToolDeviceBox",
+    "module": "device_stereo_tool.wasm",
+    "editor": "editor.js"
+}

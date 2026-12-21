@@ -9,15 +9,16 @@ import {Dialogs} from "@/ui/components/dialogs"
 import {SampleBrowser} from "@/ui/browse/SampleBrowser"
 import {SoundfontBrowser} from "@/ui/browse/SoundfontBrowser"
 import {WclapBrowser} from "@/ui/browse/WclapBrowser"
+import {PluginBrowser} from "@/ui/browse/PluginBrowser"
 import {StudioService} from "@/service/StudioService"
-import {RadioGroup} from "@/ui/components/RadioGroup"
+import {RadioGroup} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 import {DemoProjectsList} from "@/ui/dashboard/DemoProjectsList"
 import {WclapUpdateNotice} from "@/ui/dashboard/WclapUpdateNotice"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
-const enum Scope { Projects, Templates, Demos, Samples, Soundfonts, WebClap }
+const enum Scope { Projects, Templates, Demos, Samples, Soundfonts, WebClap, Plugins }
 
 type Construct = {
     lifecycle: Lifecycle
@@ -42,7 +43,8 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.WebClap, element: (
                                 <h3 className="webclap">WebCLAP<WclapUpdateNotice
                                     lifecycle={lifecycle} service={service}/></h3>
-                                )}
+                                )},
+                            {value: Scope.Plugins, element: (<h3>odPlug</h3>)}
                         ]}/>
             <div className="content" onInit={element => {
                 const scopeLifeCycle = lifecycle.own(new Terminator())
@@ -87,6 +89,18 @@ export const Resources = ({lifecycle, service}: Construct) => {
                                                              message: "Could not open template.", icon: "Warning"
                                                          })
                                                      }
+                                                 }}
+                                                 selectCommunity={async ([entry, connection]) => {
+                                                     const handler = Dialogs.processMonolog("Loading...")
+                                                     const {status, error} = await Promises.tryCatch(
+                                                         service.projectProfileService.openCommunityTemplate(entry, connection))
+                                                     handler.close()
+                                                     if (status === "rejected") {
+                                                         console.warn(error)
+                                                         RuntimeNotifier.notify({
+                                                             message: "Could not open template.", icon: "Warning"
+                                                         })
+                                                     }
                                                  }}/>
                             ))
                             break
@@ -108,6 +122,11 @@ export const Resources = ({lifecycle, service}: Construct) => {
                         case Scope.WebClap:
                             replaceChildren(element, (
                                 <WclapBrowser lifecycle={scopeLifeCycle} service={service}/>
+                            ))
+                            break
+                        case Scope.Plugins:
+                            replaceChildren(element, (
+                                <PluginBrowser lifecycle={scopeLifeCycle}/>
                             ))
                             break
                     }

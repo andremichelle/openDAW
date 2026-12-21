@@ -1,6 +1,8 @@
 # WCLAP (WebCLAP) hosting in openDAW
 
-**Status 2026-10-04**: implemented on branch `webclap` (effect + instrument, webview GUI in a floating
+**Status (2026-12-11):** partly done: the hosting shipped and is on PROD (effect, instrument and MIDI effect, webview window, device panel, state, parameters, automation, modulation, OPFS bundles, cloud and community catalogue, cloud backup, `.odb`, live rooms, plugin delay compensation df8c72f90). Left: blocker 2 (no watchdog, load and describe on the audio thread), `Add from URL`, tuning note expressions, an offline render ready signal. Canvas GUI tiers and model B stay dropped on purpose. The 2026-10-04 review below is a history, most of its items are fixed. Boxes today: `WclapDeviceBox`, `WclapInstrumentBox`, `WclapMidiEffectBox`, `WclapParameterBox`, `WclapSampleBox`, the state is field 14 `plugin-state` (`plans/done/wclap-state-bytes.md`).
+
+**Older status 2026-10-04**: implemented on branch `webclap` (effect + instrument, webview GUI in a floating
 window, state, parameters, automation, modulation, OPFS bundles, cloud backup, `.odb`). NOT production ready,
 see "PROD readiness review (2026-10-04)" at the end. The GUI was re-scoped on 2026-09-30 to the webview
 iframe (tier 3) in its own window, the canvas tiers below are the long-term direction, not the current state.
@@ -77,7 +79,7 @@ imports, the JS bridge marshals into the plugin memory. Per 128-frame chunk two 
 
 ### Box model
 
-- `WclapAudioEffectBox` (`DeviceFactory.createAudioEffect`) and `WclapInstrumentBox`, fields:
+- `WclapDeviceBox` (was `WclapAudioEffectBox`, `DeviceFactory.createAudioEffect`) and `WclapInstrumentBox`, fields (shipped: `url`, `clap-id`, `state` legacy base64, `parameters`, `plugin-state` bytes, `samples`, no `plugin` and no `latency` field):
   `plugin` (string uuid), `clapId` (string), `url` (string), `state` (`bytes`, the `clap_plugin_state`
   blob), `parameters` (field accepting `Pointers.Parameter`, the Werkstatt pattern),
   `latency` (int32, reported by the plugin).
@@ -291,7 +293,7 @@ included, so they are unlinted. No browser check in this review.
 
 ### Blockers
 
-1. IN PROGRESS 2026-10-06. Code ready: `VITE_WCLAP_ORIGIN=https://opendaw-plugins.studio` in the
+1. DONE (`VITE_WCLAP_ORIGIN` is set in `deploy.yml`, plugin pages run on opendaw-plugins.studio). Was IN PROGRESS 2026-10-06. Code ready: `VITE_WCLAP_ORIGIN=https://opendaw-plugins.studio` in the
    `deploy.yml` build step (declared in `turbo.json` `globalEnv`, else turbo filters it), and the root
    `.htaccess` (`deploy/run.ts`) answers 403 on that host for anything but `wclap-frame.html`, `wclap-sw.js`
    and `wclap/` inside a release folder. Release paths are versioned (`BASE_URL` = `/<env>/releases/<uuid>/`),
@@ -377,8 +379,8 @@ included, so they are unlinted. No browser check in this review.
 Re-scoped on purpose: canvas GUI tiers 1/2 (webview window instead), generic knob editor (Parameters menu
 instead), model B shared-memory threading.
 
-Missing:
-- `clap.latency`, the `latency` field and delay compensation
+Missing (2026-12-11: `clap.latency` and delay compensation shipped, df8c72f90, as host-read value without a box field; the plugin browser is the dashboard WclapBrowser with the catalogue, the missing plugin is `WclapMissing`; bundle presets arrive through the plugin's own window and `clap.preset-load` status unverified):
+- ~~`clap.latency`, the `latency` field and delay compensation~~
 - plugin browser (`WclapService`, `WclapBrowser`, `BrowseScope.Plugins`), `FactoryCatalog.plugins()`
   `index.json`, "Add from URL...", drag onto a track
 - bundle presets (`clap.preset-load`)

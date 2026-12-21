@@ -2,8 +2,8 @@
 // engine must deliver every value under the NEW index, or the bridge maps it to the wrong label.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, VaporisateurDeviceBox, WerkstattDeviceBox, WerkstattParameterBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioFileBox, AudioUnitBox, WerkstattDeviceBox, WerkstattParameterBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -27,7 +27,7 @@ describe("script params after a reorder", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         const device = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
@@ -86,7 +86,7 @@ describe("script params after a reorder", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         const device = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)

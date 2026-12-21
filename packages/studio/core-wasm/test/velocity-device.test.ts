@@ -4,7 +4,8 @@
 // happens if the device is wired and its magnet params applied.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, VelocityDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {createVelocity} from "./helpers/velocity-box"
 import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
@@ -42,15 +43,7 @@ const build = (magnetPosition: number, magnetStrength: number) => {
         box.code.setValue("// @apparat js 1 1\n" + SYNTH)
     })
     apparatUuid = UUID.toString(apparat.address.uuid)
-    VelocityDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.midiEffects)
-        box.index.setValue(0)
-        box.magnetPosition.setValue(magnetPosition)
-        box.magnetStrength.setValue(magnetStrength)
-        box.randomAmount.setValue(0.0)
-        box.offset.setValue(0.0)
-        box.mix.setValue(1.0)
-    })
+    createVelocity(source, unit.midiEffects, {magnetPosition, magnetStrength, randomAmount: 0.0, offset: 0.0, mix: 1.0})
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
         box.enabled.setValue(true)

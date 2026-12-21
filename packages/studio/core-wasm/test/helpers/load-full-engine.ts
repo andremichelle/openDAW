@@ -6,13 +6,16 @@ import type {LiveStreamBroadcaster} from "@opendaw/lib-fusion"
 import * as path from "node:path"
 import {readFileSync} from "node:fs"
 import {createRequire} from "node:module"
-import {UUID} from "@opendaw/lib-std"
+import {UUID, isDefined} from "@opendaw/lib-std"
 import {ScriptBridges, ScriptEngine} from "../../src/script-bridge"
 import {NamBridges} from "../../src/nam-bridge"
 import {WclapBridges, WclapHostCallbacks} from "../../src/wclap/wclap-bridge"
 import {linkDevice, registerComposite, registerEffectComposite} from "../../src/device-linker"
-import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS} from "../../src/engine-modules"
+import {COMPOSITES, CompositeSpec, EFFECT_COMPOSITES, DEVICES as DEVICE_URLS, pluginDevices} from "../../src/engine-modules"
 import {EngineExports, withUnsignedPointers} from "../../src/engine-exports"
+import {JobBridges} from "../../src/job-bridge"
+import {WasmProtocol, WasmRuntime} from "@opendaw/lib-wasm-worker"
+import {PluginCatalogue} from "@opendaw/studio-adapters"
 
 const DIST = path.resolve(__dirname, "../../dist")
 
@@ -26,8 +29,18 @@ export const useEngineWasm = (file: string): void => {engineWasmPath = file}
 // ONE device/composite list for every context: the production tables from engine-modules, with the vite
 // URL mapped to the dist/ file name. The former local copies had already drifted (wrong composite cell
 // field keys), which is exactly why they are gone.
-const DEVICES: ReadonlyArray<{file: string, boxType: string}> =
-    DEVICE_URLS.map(({url, boxType}) => ({file: url.slice(1), boxType}))
+// the stock plugins' modules, built by @opendaw/stock-plugins
+export const PLUGINS_DIST = path.resolve(__dirname, "../../../stock-plugins/dist/plugins")
+
+// every device module as an absolute file: this package's build and the stock plugins' build
+export const DEVICE_FILES: ReadonlyArray<{file: string, boxType: string}> = [
+    ...DEVICE_URLS.map(({url, boxType}) => ({file: path.join(DIST, url.slice(1)), boxType})),
+    ...pluginDevices().map(({url, boxType}) => ({file: path.join(PLUGINS_DIST, url.slice(1)), boxType}))
+]
+
+// a device module's file by its name (`device_fold.wasm`), wherever it is built
+export const deviceModuleFile = (name: string): string =>
+    DEVICE_FILES.find(({file}) => path.basename(file) === name)?.file ?? path.join(DIST, "wasm", "plugins", name)
 
 export type FullEngine = {
     engine: any
@@ -35,6 +48,8 @@ export type FullEngine = {
     namBridges: NamBridges
     scriptBridges: ScriptBridges
     wclapBridges: WclapBridges
+    // the worker jobs of device plugins, served in-process from the built worker modules when `jobs` is on
+    jobBridges: JobBridges
     deviceBuilds(): number
     // Feed a synthetic sample to every load the engine has queued (on seeing an AudioFileBox), so sample-based
     // devices (a Playfield slot) are AUDIBLE in tests. Returns how many it satisfied. The real loader fetches +
@@ -42,6 +57,8 @@ export type FullEngine = {
     // it after building the project (and again after any edit that adds a sample).
     drainSamples(): number
     drainSoundfonts(build: (uuid: string) => ArrayBuffer): number
+    // links a device module after boot, as the worklet does for a device loaded on demand
+    link(module: WebAssembly.Module, boxType: string): void
 }
 
 export const loadFullEngine = async (sampleRate = 48000,
@@ -49,7 +66,9 @@ export const loadFullEngine = async (sampleRate = 48000,
                                      broadcaster: () => LiveStreamBroadcaster | null = () => null,
                                      wclap: Partial<WclapHostCallbacks> = {},
                                      extraDevices: ReadonlyArray<{file: string, boxType: string}> = [],
-                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES): Promise<FullEngine> => {
+                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES,
+                                     onDemand: ReadonlySet<string> = new Set(),
+                                     jobs = false): Promise<FullEngine> => {
     const memory = new WebAssembly.Memory({initial: 256})
     const table = new WebAssembly.Table({initial: 512, element: "anyfunc"})
     const engineModule = await WebAssembly.compile(readFileSync(engineWasmPath))
@@ -80,10 +99,29 @@ export const loadFullEngine = async (sampleRate = 48000,
     })
     wclapBridges.attachEngine(engine) // as instantiateWasmEngine does: the bridge resolves the slots' samples
     const bridgeImports = {...scriptBridges.imports(), ...namBridges.imports(), ...wclapBridges.imports()}
+    // a plugin worker in this thread: the worker module from dist runs in a WasmRuntime behind a channel
+    const jobBridges: JobBridges = new JobBridges(memory, (boxType, index) => {
+        // a stock plugin with a schema brings its workers in its own folder, as its package serves them
+        const url = PluginCatalogue.byBoxType(boxType).mapOr(({id, schema, workers}) =>
+            isDefined(schema) && isDefined(workers?.[index]) ? path.join(PLUGINS_DIST, id, workers[index]) : null, null)
+        if (url === null) {
+            setTimeout(() => jobBridges.failed(boxType, index, "the plugin has no such worker"))
+            return
+        }
+        const module = new WebAssembly.Module(readFileSync(url))
+        const channel = new MessageChannel()
+        const listeners: Array<(message: WasmProtocol.ToWorker) => void> = []
+        new WasmRuntime({post: (message, transfer) => channel.port1.postMessage(message, transfer), listen: listener => listeners.push(listener)})
+        channel.port1.onmessage = (event: MessageEvent<WasmProtocol.ToWorker>) => listeners.forEach(listener => listener(event.data))
+        listeners.forEach(listener => listener({type: "init", module}))
+        setTimeout(() => jobBridges.connected(boxType, index, channel.port2))
+    }, message => console.warn(message))
+    jobBridges.attachEngine(engine)
+    const importsFor = (boxType: string) => jobs ? {...bridgeImports, ...jobBridges.importsFor(boxType)} : bridgeImports
 
-    for (const {file, boxType} of [...DEVICES.map(({file, boxType}) => ({file: path.join(DIST, file), boxType})), ...extraDevices]) {
+    for (const {file, boxType} of [...DEVICE_FILES.filter(({boxType}) => !onDemand.has(boxType)), ...extraDevices]) {
         const module = await WebAssembly.compile(readFileSync(file))
-        linkDevice(engine, memory, table, module, boxType, sampleRate, bridgeImports)
+        linkDevice(engine, memory, table, module, boxType, sampleRate, importsFor(boxType))
     }
     for (const composite of composites) {
         registerComposite(engine, memory, composite)
@@ -127,5 +165,7 @@ export const loadFullEngine = async (sampleRate = 48000,
         }
         return satisfied
     }
-    return {engine, memory, namBridges, scriptBridges, wclapBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts}
+    const link = (module: WebAssembly.Module, boxType: string): void =>
+        linkDevice(engine, memory, table, module, boxType, sampleRate, importsFor(boxType))
+    return {engine, memory, namBridges, scriptBridges, wclapBridges, jobBridges, deviceBuilds: () => engine.device_build_count() >>> 0, drainSamples, drainSoundfonts, link}
 }

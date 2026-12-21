@@ -106,10 +106,12 @@ export namespace PresetEncoder {
         })
         if (effects.length > 0) {
             const sourceGraph = effects[0].graph
+            const strayMacro = TransferUtils.excludeStrayMacros(effects)
             const excludeBox = (box: Box): boolean =>
                 TransferUtils.shouldExclude(box)
                 || TransferUtils.excludeTimelinePredicate(box)
                 || box instanceof AudioUnitBox
+                || strayMacro(box)
             const effectSet = new Set<Box>(effects)
             const dependencies = TransferUtils.withModulators([...effects, ...sourceGraph.dependenciesOf(effects, {
                 alwaysFollowMandatory: true,

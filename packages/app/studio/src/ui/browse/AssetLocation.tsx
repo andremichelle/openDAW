@@ -1,1 +1,1 @@
-export const enum AssetLocation {OpenDAW, Local}
+export const enum AssetLocation {OpenDAW, Local, Community}

@@ -1,0 +1,15 @@
+{
+    "id": "opendaw.werkstatt",
+    "key": "Werkstatt",
+    "kind": "audio-effect",
+    "name": "Werkstatt",
+    "icon": "Code",
+    "brief": "Scriptable FX",
+    "description": "User-scripted DSP processor",
+    "manual": "manuals/devices/audio/werkstatt",
+    "tags": [
+        "script"
+    ],
+    "boxType": "WerkstattDeviceBox",
+    "module": "device_werkstatt.wasm"
+}

@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-clap",
+    "key": "OpenDrumClap",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Clap",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Clap",
+    "description": "A synthesized hand clap, a burst of hands and the room after it",
+    "manual": "manuals/devices/instruments/opendrum-clap",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumClapDeviceBox",
+    "module": "device_opendrum_clap.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

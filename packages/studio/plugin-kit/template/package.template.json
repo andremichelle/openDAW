@@ -1,0 +1,14 @@
+{
+  "name": "__CRATE__",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "opendaw-plugin build",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@opendaw/plugin-kit": "^__KIT_VERSION__",
+    "typescript": "^5.9.2"
+  }
+}

@@ -1,6 +1,6 @@
 import {ByteArrayInput, EmptyProcedure, isDefined, Optional, Option, Progress, tryCatch, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginResolver, PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {ProjectMeta, ProjectPaths, TemplatePaths, WclapBoxes, WclapStates, WclapStorage, Workers} from "@opendaw/studio-core"
 import {BoxGraph} from "@opendaw/lib-box"
@@ -149,7 +149,10 @@ export namespace WclapUpdates {
         const header = new ByteArrayInput(buffer)
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN || header.readInt() !== PresetHeader.FORMAT_VERSION) {return 0}
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        const decoded = tryCatch(() => graph.fromArrayBuffer(buffer.slice(8), false))
+        const decoded = tryCatch(() => {
+            PluginResolver.resolveOffline(buffer.slice(8))
+            graph.fromArrayBuffer(buffer.slice(8), false)
+        })
         if (decoded.status === "failure") {
             console.warn(`WclapUpdates: could not decode ${path}`, decoded.error)
             return 0

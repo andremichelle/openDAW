@@ -12,8 +12,9 @@ export namespace WheelScaling {
     // magnitude (decaying between gestures) and express any event as a fraction of it.
     const calibration = {quantum: 0.0, time: 0.0}
 
-    export const pixelsOf = (event: WheelEvent): number =>
-        event.deltaY * (DeltaModeToPixels.at(event.deltaMode) ?? 1.0)
+    export const pixels = (delta: number, deltaMode: number): number => delta * (DeltaModeToPixels.at(deltaMode) ?? 1.0)
+
+    export const pixelsOf = (event: WheelEvent): number => pixels(event.deltaY, event.deltaMode)
 
     export const scaleOf = (event: WheelEvent): number => {
         const delta = pixelsOf(event)

@@ -82,10 +82,11 @@ The timed kinds all share the same pair of rate controls, and they add together.
 - **Free** runs in Hz, independent of the tempo
 
 Both keep running while the transport is stopped, and both re-align to the song position when you pause,
-resume, locate or hit a loop jump. Between those they free-run, so a loop does not re-phase them and a long
-modulator drifts across repeats instead of repeating with them.
+resume, locate or hit a loop jump. So every pass of a loop starts on the same phase, and a modulator longer
+than the loop repeats with it.
 
-**Phase** offsets where the shape starts.
+**Phase** offsets where the shape starts: on an LFO by a share of its cycle, on Steps by a share of the pattern,
+on Random by a share of one step.
 
 ---
 
@@ -115,8 +116,9 @@ A drawn sequence of up to 64 steps.
   whole way
 - **Mode** folds the step order: Forward, Backward, Ping-Pong, Alternate or Random
 
-Random reorders per cycle rather than running an endless stream, so it replays identically from the same
-position. The display cannot draw a per-cycle order, so it shows a forward pass.
+Random picks a step at random for every position, so a step can repeat within a cycle and another can be left out.
+The pick depends only on the position, so it replays identically. The display cannot draw the random picks, so it
+shows a forward pass.
 
 ---
 
@@ -128,7 +130,7 @@ Noise on a rate grid, drawn from the **Seed** rather than a running generator, s
 the same sequence and an offline render matches what you heard. **Reseed** picks a new one.
 
 - **Loop** repeats the sequence after that many steps. At 0 it never repeats
-- **Levels** quantises the output to that many values. At 0 it stays continuous
+- **Levels** quantises the output to that many values. At 0 and 1 it stays continuous
 - **Smooth** glides between steps, exactly as on the Steps modulator
 
 ---

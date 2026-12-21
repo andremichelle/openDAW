@@ -1,15 +1,24 @@
-import {DefaultObservableValue, DefaultParameter, Option, Parameter, RuntimeNotifier, StringMapping, Terminator, ValueMapping} from "@opendaw/lib-std"
+import {
+    asInstanceOf,
+    DefaultObservableValue,
+    DefaultParameter,
+    Option,
+    Parameter,
+    RuntimeNotifier,
+    StringMapping,
+    Terminator,
+    ValueMapping
+} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitBoxAdapter} from "@opendaw/studio-adapters"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {RevampDeviceBox} from "@opendaw/studio-boxes"
-import {AutoEq, EffectFactories, OfflineEngineRenderer} from "@opendaw/studio-core"
+import {AutoEq, EffectFactories, OfflineEngineRenderer, RevampBands} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {Dialog} from "@/ui/components/Dialog"
-import {Knob} from "@/ui/components/Knob"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging"
+import {Knob, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {Surface} from "@/ui/surface/Surface"
+import {EffectDeviceSchemaBox} from "@opendaw/lib-box"
 
 const INVERSE_SQRT_2 = Math.SQRT1_2
 const TILT_MIN = -3.0 // darker (roll off the highs)
@@ -29,7 +38,7 @@ export namespace AutoEqAction {
         // replace this device's settings instead of stacking a second correction on top of the first.
         const source = project.copy()
         existing.ifSome(box => source.boxGraph.findBox(box.address.uuid).ifSome(vertex =>
-            source.editing.modify(() => (vertex.box as RevampDeviceBox).enabled.setValue(false))))
+            source.editing.modify(() => asInstanceOf(vertex.box, EffectDeviceSchemaBox).enabled.setValue(false))))
         const progress = new DefaultObservableValue(0.0)
         const abortController = new AbortController()
         const handler = RuntimeNotifier.progress({
@@ -48,35 +57,36 @@ export namespace AutoEqAction {
             // Corrective EQ must sit at the FRONT of the master chain, before any Maximizer/limiter: placed
             // after it, the EQ's boosts push the already-ceilinged signal past 0 dBFS and clip.
             const box = existing.unwrapOrElse(() =>
-                project.api.insertEffect(field, EffectFactories.Revamp, 0) as RevampDeviceBox)
+                asInstanceOf(project.api.insertEffect(field, EffectFactories.Revamp, 0), EffectDeviceSchemaBox))
             project.api.moveEffects(field, [box], 0)
             apply(box, result)
         })
     }
 
-    const findExisting = (outputUnit: AudioUnitBoxAdapter): Option<RevampDeviceBox> => {
+    const findExisting = (outputUnit: AudioUnitBoxAdapter): Option<EffectDeviceSchemaBox> => {
         const collection = outputUnit.audioEffects
         if (collection.isEmpty()) {return Option.None}
         for (const adapter of collection.unwrap().adapters()) {
             const box = adapter.box
-            if (box instanceof RevampDeviceBox && box.label.getValue() === LABEL) {return Option.wrap(box)}
+            if (box instanceof EffectDeviceSchemaBox && box.name === RevampBands.BoxType && box.label.getValue() === LABEL) {return Option.wrap(box)}
         }
         return Option.None
     }
 
-    const apply = (box: RevampDeviceBox, result: AutoEq.Result): void => {
+    const apply = (box: EffectDeviceSchemaBox, result: AutoEq.Result): void => {
+        const bands = RevampBands.of(box)
         box.label.setValue(LABEL)
         box.enabled.setValue(true)
-        box.highPass.enabled.setValue(false)
-        box.lowPass.enabled.setValue(false)
-        box.lowShelf.enabled.setValue(true)
-        box.lowShelf.frequency.setValue(result.lowShelf.frequency)
-        box.lowShelf.gain.setValue(result.lowShelf.gainDb)
-        box.highShelf.enabled.setValue(true)
-        box.highShelf.frequency.setValue(result.highShelf.frequency)
-        box.highShelf.gain.setValue(result.highShelf.gainDb)
+        bands.highPass.enabled.setValue(false)
+        bands.lowPass.enabled.setValue(false)
+        bands.lowShelf.enabled.setValue(true)
+        bands.lowShelf.frequency.setValue(result.lowShelf.frequency)
+        bands.lowShelf.gain.setValue(result.lowShelf.gainDb)
+        bands.highShelf.enabled.setValue(true)
+        bands.highShelf.frequency.setValue(result.highShelf.frequency)
+        bands.highShelf.gain.setValue(result.highShelf.gainDb)
         for (const [bell, band] of [
-            [box.lowBell, result.lowBell], [box.midBell, result.midBell], [box.highBell, result.highBell]
+            [bands.lowBell, result.lowBell], [bands.midBell, result.midBell], [bands.highBell, result.highBell]
         ] as const) {
             bell.enabled.setValue(true)
             bell.frequency.setValue(band.frequency)

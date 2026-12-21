@@ -1,5 +1,7 @@
 # Stereo Tool / DC remove button (#91)
 
+**Status (2026-12-11):** obsolete, issue closed. Solved by a Werkstatt preset (DC Blocker), the maintainer decided Stereo Tool is the wrong place. No `dc-remove` field exists in `device-stereo-tool`.
+
 **Doability:** ⭐⭐⭐⭐⭐ (5/5) — one new boolean field, one existing biquad call, both engines already share the exact filter primitive.
 **Type:** feature
 **Scope:** small
@@ -8,6 +10,7 @@
 Add a "DC remove" toggle button to the Stereo Tool device that engages a low cut around 1-2 Hz to strip DC offset, without audibly affecting the signal.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. Stereo Tool is a plugin (`crates/stock-devices/device-stereo-tool`).
 - Schema: `packages/studio/forge-boxes/src/schema/devices/audio-effects/StereoToolDeviceBox.ts:7-29` — fields `volume`, `panning`, `stereo`, `invert-l`/`invert-r`/`swap` (booleans, field keys 13/14/15), `panning-mixing` (int32 enum). No filter stage exists on this device today.
 - Adapter: `packages/studio/adapters/src/devices/audio-effects/StereoToolDeviceBoxAdapter.ts:54-70` wraps `invertL`/`invertR`/`swap` as `parametric.createParameter(box.invertL, ValueMapping.bool, StringMapping.bool, "Invert Left")` — the exact pattern a new `dcRemove` parameter follows.
 - Processor: `packages/studio/core-processors/src/devices/audio-effects/StereoToolDeviceProcessor.ts` — uses `StereoMatrix`/`Ramp.stereoMatrix(sampleRate)` (line 16-24) for gain/pan/width, no per-sample filter stage. `processAudio` calls `this.#matrix.update(...)` then processes frames (lines 84-95).

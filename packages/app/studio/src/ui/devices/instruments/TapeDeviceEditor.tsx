@@ -1,4 +1,5 @@
 import css from "./TapeDeviceEditor.sass?inline"
+import {TimelineExtent} from "@/ui/timeline/TimelineExtent"
 import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {DeviceEditor} from "@/ui/devices/DeviceEditor.tsx"
@@ -21,7 +22,7 @@ type Construct = {
 
 export const TapeDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Construct) => {
     const {project} = service
-    const {engine: {position}, timelineBox: {durationInPulses}} = project
+    const {engine: {position}} = project
     const tracks: AudioUnitTracks = deviceHost.audioUnitBoxAdapter().tracks
     return (
         <DeviceEditor lifecycle={lifecycle}
@@ -34,7 +35,7 @@ export const TapeDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Cons
                               <div className="content">
                                   <Tape lifecycle={lifecycle}
                                         position={position}
-                                        durationInPulses={durationInPulses}
+                                        total={() => TimelineExtent.baseOf(project)}
                                         tracks={tracks}/>
                                   <Timeline lifecycle={lifecycle}
                                             position={position}

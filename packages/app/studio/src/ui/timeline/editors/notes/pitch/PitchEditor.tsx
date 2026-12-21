@@ -1,4 +1,5 @@
 import css from "./PitchEditor.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {
     byte,
@@ -214,7 +215,7 @@ export const PitchEditor = ({
             if (event.ctrlKey || event.shiftKey || event.altKey) {return}
             event.preventDefault()
             if (WheelAxis.of(event) === "horizontal") {return}
-            positioner.scrollModel.moveBy(event.deltaY)
+            positioner.scrollModel.moveBy(WheelScrolling.y(event))
         }, {passive: false}),
         Events.subscribeDblDwn(canvas, event => {
             const target = capturing.captureEvent(event)

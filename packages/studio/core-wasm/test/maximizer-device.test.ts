@@ -4,15 +4,16 @@
 // is wired and its threshold param + lookahead field applied.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {MaximizerDeviceBox} from "@opendaw/studio-boxes"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
 const maximizer = (gain: number, threshold: number) =>
-    buildEffectProject(gain, (source, unit) => MaximizerDeviceBox.create(source, UUID.generate(), box => {
+    buildEffectProject(gain, (source, unit) => PluginDevices.createEffect(source, "MaximizerDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.threshold.setValue(threshold)
-        box.lookahead.setValue(true)
+        DeviceFields.typed(box, "threshold", Float32Field).setValue(threshold)
+        DeviceFields.typed(box, "lookahead", BooleanField).setValue(true)
     }))
 
 describe("maximizer device", () => {

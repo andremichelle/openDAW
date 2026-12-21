@@ -4,15 +4,21 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {
-    AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SoundfontDeviceBox,
-    SoundfontFileBox, TrackBox
+    AudioUnitBox,
+    CaptureMidiBox,
+    NoteEventBox,
+    NoteEventCollectionBox,
+    NoteRegionBox,
+    SoundfontFileBox,
+    TrackBox
 } from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {encodeSoundfont} from "../src/soundfont-simplify"
+import {InstrumentDeviceSchemaBox, DeviceFields, Int32Field, PointerField} from "@opendaw/lib-box"
 
 const FRAMES = 48000
 
@@ -24,7 +30,7 @@ const blob = (frames: number, presets: number): ArrayBuffer => encodeSoundfont({
     }])
 })
 
-type Unit = {unit: AudioUnitBox, device: SoundfontDeviceBox, track: TrackBox}
+type Unit = {unit: AudioUnitBox, device: InstrumentDeviceSchemaBox, track: TrackBox}
 
 const createUnit = (source: BoxGraph<BoxIO.TypeMap>, index: number, file?: SoundfontFileBox): Unit => {
     const {rootBox, primaryAudioBusBox} = mandatory(source)
@@ -32,9 +38,9 @@ const createUnit = (source: BoxGraph<BoxIO.TypeMap>, index: number, file?: Sound
         box.collection.refer(rootBox.audioUnits); box.output.refer(primaryAudioBusBox.input); box.index.setValue(index)
     })
     unit.capture.refer(CaptureMidiBox.create(source, UUID.generate()))
-    const device = SoundfontDeviceBox.create(source, UUID.generate(), box => {
+    const device = PluginDevices.createInstrument(source, "SoundfontDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        if (file !== undefined) {box.file.refer(file)}
+        if (file !== undefined) {DeviceFields.typed(box, "file", PointerField).refer(file)}
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0)
@@ -94,7 +100,7 @@ const run = async ({deliverFirst, renderBeforeDeliver, regionWithNote, sameFileU
     source.beginTransaction()
     const fileB = SoundfontFileBox.create(source, sameFileUuid ? fileUuidA : UUID.generate(),
         box => box.fileName.setValue("b.sf2"))
-    second.device.file.refer(fileB)
+    DeviceFields.typed(second.device, "file", PointerField).refer(fileB)
     source.endTransaction()
     await sync.settle()
     if (renderBeforeDeliver) {render(20)}
@@ -106,7 +112,7 @@ const run = async ({deliverFirst, renderBeforeDeliver, regionWithNote, sameFileU
     await sync.settle()
     render(100)
     source.beginTransaction()
-    second.device.presetIndex.setValue(3)
+    DeviceFields.typed(second.device, "presetIndex", Int32Field).setValue(3)
     source.endTransaction()
     await sync.settle()
     render(100)

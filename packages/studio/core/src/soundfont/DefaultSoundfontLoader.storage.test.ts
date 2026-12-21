@@ -61,3 +61,27 @@ describe("DefaultSoundfontLoader when the cache write fails", () => {
         expect(await settled(manager, UUID.generate())).toEqual({type: "error", reason: "Failed to fetch", cause: error})
     })
 })
+
+// opendaw.community's Live Preview (2026-12-10): a soundfont of a published project is for that visit only
+describe("DefaultSoundfontLoader without storage", () => {
+    beforeEach(() => {
+        const reader = (bytes: ArrayBuffer) => ({bytes: new Uint8Array(bytes)})
+        vi.spyOn(ExternalLib, "Soundfont").mockImplementation(async () =>
+            ({status: "resolved", value: reader}) as unknown as Awaited<ReturnType<typeof ExternalLib.Soundfont>>)
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it("keeps a fetched soundfont in memory and never reads or writes the storage", async () => {
+        const used = {load: 0, save: 0}
+        vi.spyOn(SoundfontStorage, "get").mockReturnValue({
+            load: async () => {used.load++; throw new DOMException("not stored", "NotFoundError")},
+            save: async () => {used.save++}
+        } as unknown as SoundfontStorage)
+        const file = new Uint8Array([5, 6, 7, 8]).buffer
+        const manager = new GlobalSoundfontLoaderManager({fetch: async () => [file, meta]}, {store: false})
+        const uuid = UUID.generate()
+        expect((await settled(manager, uuid)).type).toBe("loaded")
+        expect(used).toEqual({load: 0, save: 0})
+        expect((manager.getOrCreate(uuid) as DefaultSoundfontLoader).file.unwrap()).toBe(file)
+    })
+})

@@ -3,19 +3,12 @@
 // back on itself (bounded, harmonically richer), which only happens if the device is wired and its drive param +
 // over-sampling field applied. A low-drive render is near pass-through. Every over-sampling factor stays finite.
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {FoldDeviceBox} from "@opendaw/studio-boxes"
+import {createFold} from "./helpers/fold-box"
 import {buildEffectProject, renderEffect, peakOf, allFinite} from "./helpers/effect-harness"
 
 // drive in dB, over-sampling index (0/1/2 -> 2x/4x/8x)
 const fold = (drive: number, overSampling: number) =>
-    buildEffectProject(0.3, (source, unit) => FoldDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.audioEffects)
-        box.index.setValue(0)
-        box.drive.setValue(drive)
-        box.overSampling.setValue(overSampling)
-        box.volume.setValue(0.0)
-    }))
+    buildEffectProject(0.3, (source, unit) => createFold(source, unit.audioEffects, {drive, overSampling, volume: 0.0}))
 
 describe("fold device", () => {
     it("folds a driven signal into a bounded, richer waveform", async () => {

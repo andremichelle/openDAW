@@ -1,5 +1,7 @@
 # Groove Imprint
 
+**Status (2026-12-11):** not started. No Extract Groove menu entry, no imprint groove box or engine code exists.
+
 A groove taken from played material. The notes of a note region, or the transients of an audio region, are
 quantised to 1/16 in memory. The distance from each grid point to where the event really sits becomes that grid
 point's offset. Applied elsewhere, the groove shifts events by these offsets. Events between two grid points move by

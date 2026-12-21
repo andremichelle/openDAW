@@ -72,6 +72,12 @@ export class WasmRuntime {
         port.listen(message => this.#receive(message))
     }
 
+    // drops the module and its instance, a later call fails
+    terminate(): void {
+        this.#module = Option.None
+        this.#instance = Option.None
+    }
+
     #receive(message: WasmProtocol.ToWorker): void {
         if (message.type === "init") {
             this.#module = Option.wrap(message.module)

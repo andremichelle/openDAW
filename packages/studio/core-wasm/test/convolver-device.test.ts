@@ -5,11 +5,13 @@
 // is covered by crates/dsp tests; this proves the end-to-end chain.)
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, allFinite, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 type ConvolverSetup = {wet: number, dry: number, withFile: boolean, reverse?: boolean, normalize?: boolean}
 
@@ -20,15 +22,15 @@ const convolver = ({wet, dry, withFile, reverse = false, normalize = false}: Con
             fileBox.endInSeconds.setValue(0.5)
             fileBox.fileName.setValue("impulse-response")
         }) : null
-        return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.wet.setValue(wet)
-            box.dry.setValue(dry)
-            box.normalize.setValue(normalize)
-            box.reverse.setValue(reverse)
+            DeviceFields.typed(box, "wet", Float32Field).setValue(wet)
+            DeviceFields.typed(box, "dry", Float32Field).setValue(dry)
+            DeviceFields.typed(box, "normalize", BooleanField).setValue(normalize)
+            DeviceFields.typed(box, "reverse", BooleanField).setValue(reverse)
             if (file !== null) {
-                box.file.refer(file)
+                DeviceFields.typed(box, "file", PointerField).refer(file)
             }
         })
     })

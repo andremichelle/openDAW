@@ -1,0 +1,110 @@
+component
+  display: grid
+  grid-template-columns: 2.75em 1em repeat(5, 3.75em)
+  column-gap: 2px
+  row-gap: 2px
+  align-content: start
+  position: relative
+
+  > div.label
+    top: 2px
+    left: 2px
+    width: calc(100% - 4px)
+    height: calc(50% - 4px)
+    position: absolute
+    pointer-events: none
+    border-radius: 2px
+    background: color-mix(in srgb, var(--color) 7%, transparent)
+    z-index: 0
+
+    &.unisono-section
+      grid-row: 1 / 1
+      grid-column: 5 / -1
+      --color: var(--color-orange)
+
+    &.oscillator-section
+      grid-row: 2 / 2
+      grid-column: 3 / -2
+      --color: var(--color-blue)
+
+    &.filter-section
+      grid-row: 3 / 3
+      grid-column: 3 / -1
+      --color: var(--color-green)
+
+    &.lfo-section
+      grid-row: 4 / 4
+      grid-column: 3 / -1
+      --color: var(--color-purple)
+
+    &.env-section
+      grid-row: 5 / 5
+      grid-column: 3 / -2
+      --color: var(--color-yellow)
+
+  > div
+    > *:first-child
+      grid-column: 1
+      grid-row: span 1
+      position: relative
+
+    > header
+      padding: 2px
+      border-radius: 6px
+      outline: 0.5px solid hsl(from var(--display-grid) h s l / 0.08)
+      outline-offset: -1px
+      position: relative
+
+    > div
+      padding: 3px 0 0 0
+      display: grid
+      grid-template-rows: auto auto
+      row-gap: 1px
+      white-space: nowrap
+      justify-content: center
+
+      > h3
+        font-size: 9px
+        height: 12px
+        letter-spacing: 0.5px
+        text-align: center
+        color: var(--color-shadow)
+        z-index: 1
+
+  > div.group
+    display: contents
+
+  .small
+    font-size: 9px
+
+  header > canvas
+    top: 4px
+    left: 4px
+    width: calc(100% - 8px)
+    height: calc(100% - 8px)
+    position: absolute
+    border-radius: 3px
+    box-shadow: 0 0 4px 0 hsl(from var(--display-stroke) h s l / 0.04) inset, 0 0 1px 0 hsl(from var(--display-stroke) h s l / 0.04) inset
+
+  .oscillator-selector
+    padding: 1px 0 0 !important
+    align-items: center
+    row-gap: 1px
+    height: 100%
+    left: 2px
+    position: relative
+    font-family: Rubik, sans-serif
+
+    > span
+      font-size: 9px
+      line-height: 10px
+      text-align: center
+      width: 10px
+      height: 10px
+      border-radius: 2px
+      color: rgba(white, 0.25)
+      cursor: pointer
+
+      &.active
+        color: var(--color-blue)
+        outline: 0.5px rgba(white, 0.2) solid

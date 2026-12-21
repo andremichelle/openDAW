@@ -1,5 +1,7 @@
 # Strum Group
 
+**Status (2026-12-11):** not started. `NoteEventGroupBox` still has only `chance` and `mode`. The two open questions are unanswered.
+
 ## Goal
 
 The notes of a group that start together (a chord) are spread in time like a strummed guitar. Strum is a feature of the existing `NoteEventGroupBox`, next to chance and the Play All / Play One mode, so a chord is one group for everything it does together.

@@ -1,5 +1,7 @@
 # Region Resize Tool Behaviour (#29)
 
+**Status (2026-12-11):** partly done, issue closed. 47d44a810 (2026-09-24) changed the loop duration drag handling, no commit names the other two items, so items 1 and 2 are unverified.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — three unrelated sub-bugs bundled in one report; two have a located mechanism, one needs a repro session before a fix can be scoped.
 **Type:** bug
 **Scope:** medium

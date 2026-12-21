@@ -1,4 +1,5 @@
 import {Dragging, Events, Html} from "@opendaw/lib-dom"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {assert, Notifier, Observer, Option, Point, Subscription, Terminable, Terminator} from "@opendaw/lib-std"
 
 export class Camera implements Terminable {
@@ -63,7 +64,7 @@ export class Camera implements Terminable {
         }))
         if (window.matchMedia("(pointer: fine)").matches) {
             this.#terminator.own(Events.subscribe(this.#element, "wheel", event =>
-                this.set(this.#x + event.deltaX / this.#scale, this.#y + event.deltaY / this.#scale), {passive: true}))
+                this.set(this.#x + WheelScrolling.x(event) / this.#scale, this.#y + WheelScrolling.y(event) / this.#scale), {passive: true}))
         }
     }
 

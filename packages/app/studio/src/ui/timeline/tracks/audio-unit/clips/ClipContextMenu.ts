@@ -1,4 +1,4 @@
-import {AudioContentModifier, ContextMenu, ElementCapturing, MenuItem, NoteMidiExport, Project} from "@opendaw/studio-core"
+import {AudioContentModifier, ContextMenu, ElementCapturing, MenuItem, NoteMidiExport, Project, RegionColorDefaults} from "@opendaw/studio-core"
 import {AnyClipBoxAdapter, AudioClipBoxAdapter} from "@opendaw/studio-adapters"
 import {EmptyExec, Procedure, Selection, UUID} from "@opendaw/lib-std"
 import {Surface} from "@/ui/surface/Surface.tsx"
@@ -41,8 +41,11 @@ export const installClipContextMenu = ({element, project, selection, capturing, 
             const modify = <T extends AnyClipBoxAdapter>(procedure: Procedure<T>) =>
                 editing.modify(() => selection.selected().forEach(adapter => procedure(adapter as T)))
             collector.addItems(
-                ColorMenu.createPalette(hue => modify(adapter => adapter.box.hue.setValue(hue)),
-                    selection.selected().every(adapter => adapter.hue === clip.hue) ? clip.hue : undefined),
+                ColorMenu.createPalette(hue => editing.modify(() => {
+                    const selected = selection.selected().slice()
+                    selected.forEach(adapter => adapter.box.hue.setValue(hue))
+                    RegionColorDefaults.remember(selected, hue)
+                }), selection.selected().every(adapter => adapter.hue === clip.hue) ? clip.hue : undefined),
                 MenuItem.default({label: "Delete"})
                     .setTriggerProcedure(() => editing.modify(() =>
                         selection.selected().forEach(clip => clip.box.delete()))),

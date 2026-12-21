@@ -229,9 +229,10 @@ Your code must define a `class Processor` with a `process` method. Optionally im
 
 ### Globals
 
-| Variable     | Type     | Description                              |
-|--------------|----------|------------------------------------------|
-| `sampleRate` | `number` | Audio sample rate in Hz (e.g. 44100, 48000) |
+| Variable        | Type     | Description                                         |
+|-----------------|----------|-----------------------------------------------------|
+| `sampleRate`    | `number` | Audio sample rate in Hz (e.g. 44100, 48000)         |
+| `baseFrequency` | `number` | The project's tuning reference (A4) in Hz, 440 by default |
 
 ### Processor class
 

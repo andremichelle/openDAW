@@ -1,5 +1,7 @@
 # Note drawing tool upgrade (#58)
 
+**Status (2026-12-11):** done, issue closed (c6f56ef4f). `NoteDrawDefaults` remembers velocity and length, vertical drag sets velocity, a ghost note previews before the click, the audition follows the note.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — one of the four asks (audition sound) is already partly implemented; the other three (remembered defaults, ghost preview, vertical-drag velocity) are each small but touch the same hot-path class.
 **Type:** feature
 **Scope:** medium
@@ -11,6 +13,7 @@
 4. Drawing a note should produce a sound (audition).
 
 ## Current behaviour / relevant code
+Shipped in c6f56ef4f. The text below describes the code before that commit.
 The draw tool is Alt+drag on empty canvas in the Pitch/Note editor, wired in `packages/app/studio/src/ui/timeline/editors/notes/pitch/PitchEditor.tsx:117-133`:
 ```typescript
 Dragging.attach(canvas, event => {

@@ -1,5 +1,7 @@
 # Automation node placement behaviour (#275)
 
+**Status (2026-12-11):** done, issue closed (8f1cbdc49, 815297f05).
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — builds directly on #274's finding, but adds new interaction rules that need UX decisions.
 **Type:** bug, ux
 **Scope:** medium
@@ -12,6 +14,7 @@ Four concrete UX rules for placing automation nodes:
 4. A third click at the same position overwrites the node with the same rule as (3).
 
 ## Current behaviour / relevant code
+Built in 8f1cbdc49 (cursor aware placement) with a unit test in 815297f05. The text below describes the code before those commits.
 **Point 1** — already implemented: `packages/app/studio/src/ui/timeline/editors/value/ValueEditor.tsx:111-152`, dblclick creates via `ValueEventEditing.createOrMoveEvent`.
 
 **Point 2** — currently false: creation ignores `Snapping` entirely (see `plans/issues/274-automation-node-snapping-bug.md`). Fixing #274 gives grid-snap-by-default. The "hold shortcut to disable" part is new: today, no modifier key disables *time*-grid snapping anywhere in the value editor. The existing convention (`ValueEditorHeader.tsx:26`) is:

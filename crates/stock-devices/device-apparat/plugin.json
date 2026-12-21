@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.apparat",
+    "key": "Apparat",
+    "kind": "instrument",
+    "name": "Apparat",
+    "icon": "Code",
+    "brief": "Scriptable Instrument",
+    "description": "User-scripted instrument",
+    "manual": "manuals/devices/instruments/apparat",
+    "tags": [
+        "synth",
+        "script"
+    ],
+    "boxType": "ApparatDeviceBox",
+    "module": "device_apparat.wasm"
+}

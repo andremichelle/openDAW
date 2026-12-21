@@ -1,19 +1,13 @@
 import {describe, expect, it} from "vitest"
 import {isInstanceOf, UUID} from "@opendaw/lib-std"
-import {Box, Vertex} from "@opendaw/lib-box"
-import {
-    AudioUnitBox,
-    CaptureAudioBox,
-    CrusherDeviceBox,
-    ModulationBox,
-    StepsModulatorBox,
-    TapeDeviceBox
-} from "@opendaw/studio-boxes"
+import {Box, Vertex, EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
+import {AudioUnitBox, CaptureAudioBox, ModulationBox, StepsModulatorBox, TapeDeviceBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
 import {PresetHeader} from "./PresetHeader"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 // #385 sibling paths: presets copy a unit (or an effect chain) through the same dependency closure the
 // clipboard uses. A ModulationBox comes along with its modulated parameter, its project-level modulator did
@@ -21,7 +15,7 @@ import {PresetHeader} from "./PresetHeader"
 describe("presets carry the modulators of modulated parameters (#385)", () => {
     const empty = (): ProjectSkeleton => ProjectSkeleton.empty({createDefaultUser: false, createOutputMaximizer: false})
 
-    const createUnit = (skeleton: ProjectSkeleton): {audioUnit: AudioUnitBox, crusher: CrusherDeviceBox} => {
+    const createUnit = (skeleton: ProjectSkeleton): {audioUnit: AudioUnitBox, crusher: EffectDeviceSchemaBox} => {
         const {boxGraph, mandatoryBoxes: {rootBox, primaryAudioBusBox}} = skeleton
         boxGraph.beginTransaction()
         const audioUnit = AudioUnitBox.create(boxGraph, UUID.generate(), box => {
@@ -35,7 +29,7 @@ describe("presets carry the modulators of modulated parameters (#385)", () => {
             box.label.setValue("Tape")
             box.host.refer(audioUnit.input)
         })
-        const crusher = CrusherDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const crusher = PluginDevices.createEffect(boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
             box.label.setValue("Crusher")
             box.host.refer(audioUnit.audioEffects)
             box.index.setValue(0)
@@ -64,8 +58,8 @@ describe("presets carry the modulators of modulated parameters (#385)", () => {
         skeleton.mandatoryBoxes.rootBox.modulators.pointerHub.incoming().map(({box}) => box)
     const modulationsOf = (skeleton: ProjectSkeleton): ReadonlyArray<ModulationBox> =>
         skeleton.boxGraph.boxes().filter((box): box is ModulationBox => isInstanceOf(box, ModulationBox))
-    const crushersOf = (skeleton: ProjectSkeleton): ReadonlyArray<CrusherDeviceBox> =>
-        skeleton.boxGraph.boxes().filter((box): box is CrusherDeviceBox => isInstanceOf(box, CrusherDeviceBox))
+    const crushersOf = (skeleton: ProjectSkeleton): ReadonlyArray<EffectDeviceSchemaBox> =>
+        skeleton.boxGraph.boxes().filter((box): box is EffectDeviceSchemaBox => (box instanceof EffectDeviceSchemaBox && box.name === "CrusherDeviceBox"))
     const expectWired = (skeleton: ProjectSkeleton, modulationCount: number): void => {
         const modulators = modulatorsOf(skeleton)
         expect(modulators.length).toBe(1)
@@ -73,20 +67,20 @@ describe("presets carry the modulators of modulated parameters (#385)", () => {
         expect(modulations.length).toBe(modulationCount)
         modulations.forEach(modulation => {
             expect(modulation.source.targetVertex.unwrap().box).toBe(modulators[0])
-            expect(crushersOf(skeleton).map(crusher => crusher.crush)).toContain(modulation.target.targetVertex.unwrap())
+            expect(crushersOf(skeleton).map(crusher => DeviceFields.typed(crusher, "crush", Float32Field))).toContain(modulation.target.targetVertex.unwrap())
         })
     }
     const encodeModulatedUnit = (): {source: ProjectSkeleton, bytes: ArrayBuffer} => {
         const source = empty()
         const {audioUnit, crusher} = createUnit(source)
-        modulate(source, crusher.crush)
+        modulate(source, DeviceFields.typed(crusher, "crush", Float32Field))
         return {source, bytes: PresetEncoder.encode(audioUnit) as ArrayBuffer}
     }
 
     it("encode does not throw on a modulated parameter", () => {
         const source = empty()
         const {audioUnit, crusher} = createUnit(source)
-        modulate(source, crusher.crush)
+        modulate(source, DeviceFields.typed(crusher, "crush", Float32Field))
         expect(() => PresetEncoder.encode(audioUnit)).not.toThrow()
     })
 
@@ -123,7 +117,7 @@ describe("presets carry the modulators of modulated parameters (#385)", () => {
     it("encodeEffects/insertEffectChain carry the modulator of a modulated effect parameter", () => {
         const source = empty()
         const {crusher} = createUnit(source)
-        modulate(source, crusher.crush)
+        modulate(source, DeviceFields.typed(crusher, "crush", Float32Field))
         const bytes = PresetEncoder.encodeEffects([crusher], PresetHeader.ChainKind.Audio)
         const target = empty()
         const {audioUnit} = createUnit(target)

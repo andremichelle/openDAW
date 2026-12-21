@@ -5,10 +5,11 @@
 // per second than at 1/16 (240 pulses) — the OLD dummy device ignored rateIndex and always ran at 1/16.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const CODE = `class Processor {
     voices = []
@@ -33,10 +34,10 @@ const countSteps = async (rateIndex: number): Promise<number> => {
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + CODE)
     })
-    ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.rateIndex.setValue(rateIndex)
-        box.gate.setValue(0.5) // half-step gate, so each step is a pulse with a silent gap after it
+        DeviceFields.typed(box, "rateIndex", Int32Field).setValue(rateIndex)
+        DeviceFields.typed(box, "gate", Float32Field).setValue(0.5) // half-step gate, so each step is a pulse with a silent gap after it
     })
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)

@@ -1,5 +1,7 @@
 # Engine updates: surgical, TS-faithful reactive updates
 
+**Status (2026-12-11):** done. P0 to P4 shipped (2026-06-26 to 2026-06-28, see section 10 and 11), no `subscribe_all` remains in `crates/engine` and `crates/bindings`. C2 (enabled / bypass) is implemented since (`device_enabled` in `audio_unit/wiring.rs`).
+
 ## Goal & hard requirements
 
 The TS engine (`packages/studio/core-processors`, `packages/lib/box`) is highly optimised for runtime
@@ -198,7 +200,7 @@ primitive's single internal use, and ZERO whole-unit rebuilds on a chain edit.
   processor's termination dropping the edge and the registry entry; confirm the Rust registry/edge
   teardown does likewise, else add a registry-unregister → consumer-invalidate hook. Decide during P3/P4.
 - **C2 — enabled/bypass not implemented.** TS subscribes `enabledField`; the Rust engine has no bypass
-  yet. Not in scope here; do not add a `subscribe_all` for it. Note for a later plan.
+  yet. Not in scope here; do not add a `subscribe_all` for it. Note for a later plan. Implemented later (diary day 11), edge-only.
 - **C3 — `apply` ordering.** Collections needing an `apply` phase must be driven from the owner's
   reconcile in dependency order (member subs added before first read). Verify no read-before-apply gap.
 - **C4 — Address ordering correctness.** RESOLVED: `Address` already derives `Ord` (uuid, then field-keys

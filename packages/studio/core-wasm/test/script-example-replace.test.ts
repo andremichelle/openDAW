@@ -13,12 +13,18 @@ import {
     ModulationBox,
     SpielwerkDeviceBox,
     TrackBox,
-    VaporisateurDeviceBox,
     WerkstattDeviceBox,
     WerkstattParameterBox,
     WerkstattSidechainBox
 } from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler, ScriptDeclaration, ScriptRecords, TrackType} from "@opendaw/studio-adapters"
+import {
+    ProjectSkeleton,
+    ScriptCompiler,
+    ScriptDeclaration,
+    ScriptRecords,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -109,7 +115,7 @@ const createRig = async () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         return unit
     }).unwrap()
     const messages: Array<string> = []

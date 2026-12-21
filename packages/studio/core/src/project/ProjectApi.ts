@@ -13,6 +13,7 @@ import {
     Observer,
     Option,
     panic,
+    Provider,
     quantizeRound,
     Strings,
     Subscription,
@@ -25,6 +26,9 @@ import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
 import {
     AudioClipBox,
     AudioEffectCompositeBox,
+    FrequencySplitBox,
+    AudioFxBundlerBox,
+    MidiFxBundlerBox,
     AudioEffectCompositeCellBox,
     AudioRegionBox,
     AudioUnitBox,
@@ -54,11 +58,12 @@ import {
     AudioUnitFactory,
     AudioUnitGroups,
     CaptureBox,
-    ColorCodes,
     DeviceAccepts,
+    DeviceHost,
     Devices,
     DeviceBoxUtils,
     EffectPointerType,
+    FrequencySplitBoxAdapter,
     IndexedAdapterCollectionListener,
     InstrumentBox,
     InstrumentFactories,
@@ -80,8 +85,10 @@ import {
 import {Project} from "./Project"
 import {ProjectModulation} from "./ProjectModulation"
 import {EffectFactory} from "../EffectFactory"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {EffectFactories} from "../EffectFactories"
 import {EffectBox} from "../EffectBox"
+import {EffectChains} from "../EffectChains"
 import {AudioContentFactory} from "./audio"
 import {NoteMidiExport} from "./NoteMidiExport"
 import {AudioWavExport} from "./AudioWavExport"
@@ -369,6 +376,56 @@ export class ProjectApi {
         return Attempts.ok({cellBox, instrumentBox})
     }
 
+    createAudioCompositeLayer(composite: AudioEffectCompositeBox,
+                              atIndex: int = Number.MAX_SAFE_INTEGER): AudioEffectCompositeCellBox {
+        const layers = IndexedBox.collectIndexedBoxes(composite.entries)
+        const index = clamp(atIndex, 0, layers.length)
+        layers.slice(index).forEach((box, offset) => box.index.setValue(index + offset + 1))
+        return AudioEffectCompositeCellBox.create(this.#project.boxGraph, UUID.generate(), box => {
+            box.composite.refer(composite.entries)
+            box.index.setValue(index)
+        })
+    }
+
+    moveAudioCompositeLayer(composite: AudioEffectCompositeBox, fromIndex: int, toIndex: int): void {
+        const layers = IndexedBox.collectIndexedBoxes(composite.entries).slice()
+        if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= layers.length || toIndex >= layers.length) {return}
+        const [moved] = layers.splice(fromIndex, 1)
+        layers.splice(toIndex, 0, moved)
+        layers.forEach((box, index) => box.index.setValue(index))
+    }
+
+    // the layer's effects go with it, the layers of a split are fixed
+    deleteAudioCompositeLayer(cellBox: AudioEffectCompositeCellBox): void {
+        const composite = cellBox.composite.targetVertex.unwrap("composite.target").box
+        if (!isInstanceOf(composite, AudioEffectCompositeBox)) {return panic(`The layers of ${composite.name} are fixed`)}
+        const survivors = IndexedBox.collectIndexedBoxes(composite.entries).filter(box => box !== cellBox)
+        cellBox.delete()
+        survivors.forEach((box, index) => box.index.setValue(index))
+    }
+
+    // a new band splits the space above the highest crossover, a removed band takes its effects with it
+    setFrequencySplitBandCount(box: FrequencySplitBox, count: int): void {
+        const adapter = this.#project.boxAdapters.adapterFor(box, FrequencySplitBoxAdapter)
+        const {MIN_BANDS, MAX_BANDS, CROSSOVER_GAP} = FrequencySplitBoxAdapter
+        const target = clamp(Math.round(count), MIN_BANDS, MAX_BANDS)
+        const current = adapter.entries.adapters().length
+        if (target < current) {
+            adapter.entries.adapters()
+                .filter(entry => entry.indexField.getValue() >= target)
+                .forEach(entry => entry.box.delete())
+        }
+        Array.from({length: Math.max(0, target - current)}, (_, step) => current + step).forEach(index => {
+            const previousUnit = index > 1 ? adapter.crossover[index - 2].getUnitValue() : 0.0
+            adapter.crossover[index - 1]
+                .setUnitValue(clamp((previousUnit + 1.0) / 2.0, previousUnit + CROSSOVER_GAP, 1.0 - CROSSOVER_GAP))
+            AudioEffectCompositeCellBox.create(this.#project.boxGraph, UUID.generate(), cell => {
+                cell.composite.refer(box.entries)
+                cell.index.setValue(index)
+            })
+        })
+    }
+
     // re-hosts by pointer, nothing is copied: automation lanes keep their targets
     wrapEffectsIntoComposite(effects: ReadonlyArray<EffectBox>): Attempt<AudioEffectCompositeBox, string> {
         if (effects.length === 0) {return Attempts.err("No effects to wrap")}
@@ -385,6 +442,34 @@ export class ProjectApi {
         })
         this.moveEffects(cellBox.audioEffects, effects, 0)
         return Attempts.ok(composite)
+    }
+
+    // re-hosts by pointer, nothing is copied: automation lanes keep their targets
+    wrapEffectsIntoBundler(effects: ReadonlyArray<EffectBox>): Attempt<AudioFxBundlerBox | MidiFxBundlerBox, string> {
+        if (effects.length === 0) {return Attempts.err("No effects to wrap")}
+        const audio = effects[0].tags.deviceType === "audio-effect"
+        if (!effects.every(box => box.tags.deviceType === effects[0].tags.deviceType)) {
+            return Attempts.err("Audio and MIDI effects cannot be wrapped together")
+        }
+        const host = effects[0].host.targetVertex.unwrap("effect.host")
+        if (!effects.every(box => box.host.targetVertex.mapOr(vertex => vertex === host, false))) {
+            return Attempts.err("The effects are not in the same chain")
+        }
+        const chainField = DeviceHost.chainFieldOf(
+            this.#project.boxAdapters.adapterFor(effects[0], Devices.isEffect).deviceHost(), audio ? "audio" : "midi")
+        if (chainField.isEmpty()) {return Attempts.err("The effects have no host")}
+        const index = Math.min(...effects.map(box => box.index.getValue()))
+        const factory = audio ? EffectFactories.AudioNamed.AudioFxBundler : EffectFactories.MidiNamed.MidiFxBundler
+        const bundler = factory.create(this.#project, chainField.unwrap(), index)
+        if (bundler instanceof AudioFxBundlerBox) {
+            this.moveEffects(bundler.audioEffects, effects, 0)
+            return Attempts.ok(bundler)
+        }
+        if (bundler instanceof MidiFxBundlerBox) {
+            this.moveEffects(bundler.midiEffects, effects, 0)
+            return Attempts.ok(bundler)
+        }
+        return Attempts.err("Unknown bundler")
     }
 
     pasteAudioUnitAsLayer(composite: InstrumentCompositeBox, data: ArrayBufferLike,
@@ -454,17 +539,31 @@ export class ProjectApi {
         existing.forEach(box => {
             if (box.index.getValue() >= at) {box.index.setValue(box.index.getValue() + sorted.length)}
         })
+        const targetTracks: Provider<Field<Pointers.TrackCollection>> = () =>
+            this.#project.boxAdapters.adapterFor(targetField.box, Devices.isHost).audioUnitBoxAdapter().tracksField
         const copies = BoxGraphCopy.deserializeBoxes(data, boxGraph, {
             mapPointer: (pointer, address) => {
                 if (address.isEmpty()) {return Option.None}
                 if (pointer.pointerType === Pointers.MIDIEffectHost || pointer.pointerType === Pointers.AudioEffectHost) {
                     return Option.wrap(targetField.address)
                 }
+                // an automation lane of a copied effect joins the unit the copy lands in
+                if (pointer.pointerType === Pointers.TrackCollection) {return Option.wrap(targetTracks().address)}
                 return DevicesClipboard.mapModulationPointer(pointer, address, boxGraph)
             },
             keepUuid: DevicesClipboard.keepUuid,
             excludeBox: box => DevicesClipboard.excludeExistingModulator(box, boxGraph)
         })
+        const lanes = copies
+            .filter((box): box is TrackBox => isInstanceOf(box, TrackBox))
+            .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+        if (lanes.length > 0) {
+            const kept = targetTracks().pointerHub.filter(Pointers.TrackCollection)
+                .map(({box}) => box)
+                .filter((box): box is TrackBox => isInstanceOf(box, TrackBox) && !lanes.includes(box))
+                .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+            kept.concat(lanes).forEach((track, index) => track.index.setValue(index))
+        }
         const topLevel = copies
             .filter((box): box is EffectBox => DeviceBoxUtils.isEffectDeviceBox(box)
                 && box.host.targetVertex.mapOr(vertex => vertex === targetField, false))
@@ -474,7 +573,7 @@ export class ProjectApi {
     }
 
     moveEffects(targetField: Field<EffectPointerType>, boxes: ReadonlyArray<EffectBox>, insertIndex: int): void {
-        if (boxes.length === 0) {return}
+        if (boxes.length === 0 || EffectChains.wouldCycle(targetField, boxes)) {return}
         const movedSet = new Set<Box>(boxes)
         // The chains the boxes currently live in, captured BEFORE re-homing so they can be reindexed afterwards.
         const sourceFields = new Set<Field<EffectPointerType>>()
@@ -489,6 +588,7 @@ export class ProjectApi {
             if (field === targetField) {return}
             IndexedBox.collectIndexedBoxes(field).forEach((box, index) => box.index.setValue(index))
         })
+        EffectChains.removeStrayMappings(boxes)
     }
 
     createNoteTrack(audioUnitBox: AudioUnitBox, insertIndex: int = Number.MAX_SAFE_INTEGER): TrackBox {
@@ -581,7 +681,7 @@ export class ProjectApi {
         return NoteClipBox.create(boxGraph, UUID.generate(), box => {
             box.index.setValue(clipIndex)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrack(trackBox))
             box.mute.setValue(false)
             box.duration.setValue(PPQN.Bar)
             box.clips.refer(trackBox.clips)
@@ -661,7 +761,7 @@ export class ProjectApi {
         return ValueClipBox.create(boxGraph, UUID.generate(), box => {
             box.index.setValue(clipIndex)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrack(trackBox))
             box.mute.setValue(false)
             box.duration.setValue(PPQN.Bar)
             box.events.refer(events.owners)
@@ -681,7 +781,7 @@ export class ProjectApi {
         return NoteRegionBox.create(boxGraph, UUID.generate(), box => {
             box.position.setValue(position)
             box.label.setValue(name ?? "")
-            box.hue.setValue(hue ?? ColorCodes.forTrackType(trackBox.type.getValue()))
+            box.hue.setValue(hue ?? RegionColorDefaults.forTrack(trackBox))
             box.mute.setValue(mute ?? false)
             box.duration.setValue(duration)
             box.loopOffset.setValue(loopOffset ?? 0)
@@ -712,7 +812,7 @@ export class ProjectApi {
                     return Option.wrap(NoteRegionBox.create(boxGraph, UUID.generate(), box => {
                         box.position.setValue(startPosition)
                         box.label.setValue(name ?? "")
-                        box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+                        box.hue.setValue(hue ?? RegionColorDefaults.forTrack(trackBox))
                         box.mute.setValue(false)
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)
@@ -730,7 +830,7 @@ export class ProjectApi {
                     const region = ValueRegionBox.create(boxGraph, UUID.generate(), box => {
                         box.position.setValue(startPosition)
                         box.label.setValue(name ?? "")
-                        box.hue.setValue(hue ?? ColorCodes.forTrackType(type))
+                        box.hue.setValue(hue ?? RegionColorDefaults.forTrack(trackBox))
                         box.mute.setValue(false)
                         box.duration.setValue(duration)
                         box.loopDuration.setValue(duration)

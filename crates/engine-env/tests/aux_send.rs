@@ -56,3 +56,38 @@ fn automated_send_gain_retargets_at_the_update_clock_inside_the_quantum() {
     assert!(buffer.left[60] < 1.0 - 1.0e-3, "after the 10-pulse boundary the gain ramps down");
     assert!(buffer.left[127] < buffer.left[60], "and keeps falling across the rest of the quantum");
 }
+
+#[test]
+fn a_silent_send_fades_to_silence_and_back() {
+    // #625: a unit silenced by another unit's solo feeds no send, de-clicked like the strip
+    let params = Rc::new(SendParams::new());
+    let mut send = AuxSendProcessor::new(params.clone(), Rc::new(StripAutomation::new()), SR);
+    let input = shared_audio_buffer();
+    {
+        let mut buffer = input.borrow_mut();
+        for index in 0..RENDER_QUANTUM {
+            buffer.left[index] = 1.0;
+            buffer.right[index] = 1.0;
+        }
+    }
+    send.set_audio_source(input);
+    send.process(&ProcessInfo {blocks: &[]});
+    params.silent.set(true);
+    send.process(&ProcessInfo {blocks: &[]});
+    {
+        let output = send.audio_output();
+        let buffer = output.borrow();
+        assert!(buffer.left[0] > 0.9 && buffer.left[RENDER_QUANTUM - 1] < buffer.left[0], "ramps down, no click");
+    }
+    for _ in 0..200 {send.process(&ProcessInfo {blocks: &[]});}
+    {
+        let output = send.audio_output();
+        let buffer = output.borrow();
+        assert_eq!((buffer.left[RENDER_QUANTUM - 1], buffer.right[RENDER_QUANTUM - 1]), (0.0, 0.0), "settles at silence");
+    }
+    params.silent.set(false);
+    for _ in 0..200 {send.process(&ProcessInfo {blocks: &[]});}
+    let output = send.audio_output();
+    let buffer = output.borrow();
+    assert!((buffer.left[RENDER_QUANTUM - 1] - 1.0).abs() < 1.0e-6, "back to unity once the solo ends");
+}

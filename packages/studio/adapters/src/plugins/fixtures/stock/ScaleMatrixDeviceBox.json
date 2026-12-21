@@ -1,0 +1,469 @@
+{
+    "note": "ScaleMatrixDeviceBox as the generated class and its adapter wrote it before the device became a plugin (scripts/move-stock-device.ts)",
+    "kind": "midi-effect",
+    "device": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+    "automated": "10",
+    "checksum": "f849c24ab2fe9f58d9ce9148d1541256a31b1335703542715bb2312e5a40c01f",
+    "defaults": {
+        "uuid": "4d5e6f7a-8b9c-4dae-9f1a-3b4c5d6e7f80",
+        "bytes": "464c445300090001000000010000020000000400000000000300000004000000000004000000010100050000000100000a0000000400000000000b0000000400000000000c0000000100000d00000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "checksum": "53404c4b0901010104000c003002000e0004000000000003000f000400000000"
+    },
+    "edited": {
+        "uuid": "5e6f7a8b-9cad-4ebf-8a2b-4c5d6e7f8091",
+        "bytes": "464c44530009000100000001000002000000040000000200030000001e0000000d006c006100620065006c002000660069007800740075007200650004000000010000050000000101000a0000000400000001000b0000000400000001000c0000000101000d00000030000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "checksum": "5e44254764005300650a6c04200266046900790b74047703721e6504010d0001"
+    },
+    "parameters": [
+        {
+            "keys": "10",
+            "name": "Root",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "C",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 1,
+                    "back": 0.09090909090909091,
+                    "text": {
+                        "value": "C#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 1,
+                    "back": 0.09090909090909091,
+                    "text": {
+                        "value": "C#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 3,
+                    "back": 0.2727272727272727,
+                    "text": {
+                        "value": "D#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 3
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 4,
+                    "back": 0.36363636363636365,
+                    "text": {
+                        "value": "E",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 4
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 6,
+                    "back": 0.5454545454545454,
+                    "text": {
+                        "value": "F#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 6
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 7,
+                    "back": 0.6363636363636364,
+                    "text": {
+                        "value": "G",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 7
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 8,
+                    "back": 0.7272727272727273,
+                    "text": {
+                        "value": "G#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 8
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 10,
+                    "back": 0.9090909090909091,
+                    "text": {
+                        "value": "A#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 10,
+                    "back": 0.9090909090909091,
+                    "text": {
+                        "value": "A#",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 11,
+                    "back": 1,
+                    "text": {
+                        "value": "B",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 11
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "11",
+            "name": "Scale",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": 0,
+                    "back": 0,
+                    "text": {
+                        "value": "Major",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 0
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": 1,
+                    "back": 0.06666666666666667,
+                    "text": {
+                        "value": "Natural Minor",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 1
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": 2,
+                    "back": 0.13333333333333333,
+                    "text": {
+                        "value": "Harmonic Minor",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 2
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": 4,
+                    "back": 0.26666666666666666,
+                    "text": {
+                        "value": "Dorian",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 4
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": 5,
+                    "back": 0.3333333333333333,
+                    "text": {
+                        "value": "Phrygian",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 5
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": 8,
+                    "back": 0.5333333333333333,
+                    "text": {
+                        "value": "Locrian",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 8
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": 10,
+                    "back": 0.6666666666666666,
+                    "text": {
+                        "value": "Pentatonic Minor",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 10
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": 11,
+                    "back": 0.7333333333333333,
+                    "text": {
+                        "value": "Blues",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 11
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": 14,
+                    "back": 0.9333333333333333,
+                    "text": {
+                        "value": "Augmented",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 14
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": 14,
+                    "back": 0.9333333333333333,
+                    "text": {
+                        "value": "Augmented",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 14
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": 15,
+                    "back": 1,
+                    "text": {
+                        "value": "Custom",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": 15
+                    }
+                }
+            ]
+        },
+        {
+            "keys": "12",
+            "name": "Follow",
+            "anchor": 0,
+            "samples": [
+                {
+                    "unit": 0,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.05,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.1,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.25,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.333,
+                    "value": false,
+                    "back": 0,
+                    "text": {
+                        "value": "Off",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": false
+                    }
+                },
+                {
+                    "unit": 0.5,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.667,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.75,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.9,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 0.95,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                },
+                {
+                    "unit": 1,
+                    "value": true,
+                    "back": 1,
+                    "text": {
+                        "value": "On",
+                        "unit": ""
+                    },
+                    "parsed": {
+                        "type": "explicit",
+                        "value": true
+                    }
+                }
+            ]
+        }
+    ]
+}

@@ -8,6 +8,8 @@ if ((globalThis as any)[key]) {
 }
 
 export * from "./browser"
+export * from "./canvas-painter"
+export * from "./canvas-scale"
 export * from "./clipboard"
 export * from "./compression"
 export * from "./console-commands"

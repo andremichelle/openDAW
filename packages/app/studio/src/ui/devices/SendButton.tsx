@@ -4,7 +4,7 @@ import {Events} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AutomatableParameterFieldAdapter} from "@opendaw/studio-adapters"
 import {Icon} from "@/ui/components/Icon"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 
 type Construct = {

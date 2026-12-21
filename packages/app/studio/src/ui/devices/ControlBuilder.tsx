@@ -1,5 +1,5 @@
 import {AutomatableParameterFieldAdapter, DeviceBoxAdapter} from "@opendaw/studio-adapters"
-import {Column} from "@/ui/devices/Column.tsx"
+import {Column} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
 import {LKR} from "@/ui/devices/constants.ts"
 import {ParameterLabelKnob} from "@/ui/devices/ParameterLabelKnob.tsx"

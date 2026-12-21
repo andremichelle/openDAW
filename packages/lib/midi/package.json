@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/lib-midi",
-  "version": "0.0.84",
+  "version": "0.0.87",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -20,11 +20,11 @@
   "scripts": {
     "build": "tsc",
     "lint": "eslint \"**/*.ts\"",
-    "test": "echo \"No tests to run\""
+    "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dsp": "^0.0.103",
-    "@opendaw/lib-std": "^0.0.90"
+    "@opendaw/lib-dsp": "^0.0.106",
+    "@opendaw/lib-std": "^0.0.93"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

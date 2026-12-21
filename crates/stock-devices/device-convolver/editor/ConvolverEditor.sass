@@ -1,0 +1,27 @@
+component
+  display: grid
+  grid-template: repeat(3, 3.5em) / repeat(2, 3.5em)
+  row-gap: 0.25em
+  grid-auto-flow: column
+
+  > div.info
+    span.value
+      margin-top: 2px
+      background-color: rgba(white, 0.1)
+      border-radius: 2px
+      padding: 1px 2px
+      align-self: center
+      font-size: 0.5em
+      color: var(--color-gray)
+
+    &.warning span.value
+      color: var(--color-orange)
+
+  > div.toggles
+    grid-row: 3
+    display: flex
+    justify-content: center
+    align-items: center
+
+    [data-class="checkbox"]
+      margin-top: 2px

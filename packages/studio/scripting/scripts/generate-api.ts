@@ -7,13 +7,13 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 interface GeneratorOptions {
-    inputFile: string
+    inputFiles: ReadonlyArray<string>
     outputFile: string
     rootDir: string
 }
 
 export function generateFlattenedDeclarations(options: GeneratorOptions): void {
-    const { inputFile, outputFile, rootDir } = options
+    const { inputFiles, outputFile, rootDir } = options
 
     const visited = new Set<string>()
     const printed = new Set<string>()
@@ -494,7 +494,7 @@ export function generateFlattenedDeclarations(options: GeneratorOptions): void {
         return node
     }
 
-    processFile(path.resolve(rootDir, inputFile))
+    inputFiles.forEach(inputFile => processFile(path.resolve(rootDir, inputFile)))
 
     output.push('declare const openDAW: Api')
     output.push('declare const sampleRate: number')
@@ -521,7 +521,8 @@ const monorepoRoot = findMonorepoRoot(__dirname)
 const scriptDir = path.dirname(__filename)
 
 generateFlattenedDeclarations({
-    inputFile: path.resolve(scriptDir, '../src/Api.ts'),
+    // the generated declarations of the stock plugins (scripts/generate-plugin-api.ts) next to the hand-written API
+    inputFiles: [path.resolve(scriptDir, '../src/Api.ts'), path.resolve(scriptDir, '../src/PluginApi.ts')],
     outputFile: path.resolve(scriptDir, '../src/api.declaration.d.ts'),
     rootDir: monorepoRoot
 })

@@ -14,6 +14,7 @@ pub mod graph;
 pub mod updates;
 pub mod checksum;
 pub mod subscription;
+pub mod schema_codec;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Error {

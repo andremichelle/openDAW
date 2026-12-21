@@ -1,5 +1,7 @@
 # Dynamically load devices into the studio (#170)
 
+**Status (2026-12-11):** obsolete, issue closed. The goal (devices loaded at runtime, small boot) shipped as openDAW plugins (`plans/opendaw-plugins.md`, odPlug, stock devices in `crates/stock-devices/`). `plans/obsolete/loading-devices-at-runtime.md` is obsolete, the DeviceRegistry, `@opendaw/device-sdk` and `DeviceBoxRegistry` design was never built.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — large architectural refactor touching box-forge, three app packages and the AudioWorklet loading model; sizeable but a complete design already exists.
 **Type:** feature, refactoring
 **Scope:** large
@@ -8,14 +10,15 @@
 A system to load devices at runtime instead of compiling them in, so boot time stays small and third parties (eventually) can add custom devices in a sandbox. A device bundles Schema, Box, Adapter, Processor, Editor, Manual. Iteration 1: load the existing stock devices dynamically. Iteration 2: a separate openDAW Device SDK repo for external authors. Edge cases called out by the reporter: versioning/migration of saved projects, sandboxing against panics, UI restrictions for untrusted devices.
 
 ## Current behaviour / relevant code
-A full, detailed implementation plan for exactly this already exists at `plans/loading-devices-at-runtime.md` (drafted, not started) — do not re-derive the design, extend/execute it. Key facts it establishes:
+The text below describes the code before plugins. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
+A full, detailed implementation plan for exactly this already exists at `plans/obsolete/loading-devices-at-runtime.md` (drafted, not started) — do not re-derive the design, extend/execute it. Key facts it establishes:
 
 - Every device today is **statically compiled** into four hardcoded dispatch tables: `BoxAdapters.ts` (`packages/studio/adapters`), `DeviceProcessorFactory.ts` (`packages/studio/core-processors`), `DeviceEditorFactory.tsx` (`packages/app/studio/src/ui/devices`), and `EffectFactories.ts` (`packages/studio/core`) — each a `BoxVisitor` dispatch keyed by generated per-device visitor methods.
 - All device DSP runs as plain TS classes inside **one single AudioWorklet** (`EngineProcessor`, bundled via `packages/studio/core-processors/src/register.ts` → `core/dist/processors.js`, loaded once via `audioWorklet.addModule()`). `AudioWorkletGlobalScope` cannot `import()`/`fetch()`/`importScripts()` — the only way to inject code into it at runtime is additional `addModule()` calls from the main thread, and those share the global scope (hence the plan's `globalThis.openDAW` bridge for shared processor infra).
 - 26 devices total today (14 audio effects, 7 instruments, 5 MIDI effects) — full inventory in the plan.
 
 ## Plan
-Follow `plans/loading-devices-at-runtime.md` phases as written:
+Follow `plans/obsolete/loading-devices-at-runtime.md` phases as written:
 
 1. **Phase 1 (decouple, steps 1-5)** — purely additive until step 4: add `visitRuntimeDeviceBox` to the generated `BoxVisitor` (box-forge change), a `DeviceBoxRegistry` (`packages/studio/boxes/src/DeviceBoxRegistry.ts`) and `DeviceRegistry`/`DeviceDescriptor` (`packages/studio/core/src`), register all existing devices behind it, then switch every device box's `accept()` to route through the shared visitor entry, then delete the now-dead per-device dispatch code.
 2. **Phase 2 (build pipeline, steps 6-7)** — new `@opendaw/device-sdk` (UI/adapters/processor re-exports), `@opendaw/device-forge` (schema → generated real Box subclasses + `manifest.json`, mirroring today's `box-forge`), `@opendaw/device-bundle` (esbuild, three bundles per device: `adapter.js`/`editor.js` for main-thread `import()`, `processor.js` for `audioWorklet.addModule()`), and a `DeviceLoader` that reads `devices.json` and wires everything at boot before project load.
