@@ -19,14 +19,20 @@ import {CloudBackupProjects} from "./CloudBackupProjects"
 import {CloudBackupTemplates} from "./CloudBackupTemplates"
 import {CloudBackupSoundfonts} from "./CloudBackupSoundfonts"
 import {CloudBackupWclaps} from "./CloudBackupWclaps"
+import {CloudBackupPlugins} from "./CloudBackupPlugins"
 import {CloudBackupPresets} from "./CloudBackupPresets"
 import {CloudBackupScripts} from "./CloudBackupScripts"
 import {ProjectSignals} from "../project"
 
 export namespace CloudBackup {
-    export const labelOf = (service: CloudService): string => service === "CustomServer" ? "Custom Server" : service
+    export const labelOf = (service: CloudService): string =>
+        service === "CustomServer" ? "Custom Server" : service === "Community" ? "openDAW Community" : service
 
-    const messageOf = (service: CloudService): string => service === "CustomServer"
+    const messageOf = (service: CloudService): string => service === "Community"
+        ? `Keep a backup of your projects, samples, presets and more on the openDAW Community, in your account's space.
+
+            Only you can read it. It uses this studio's connection to your community account.`
+        : service === "CustomServer"
         ? `Keep a backup of your projects, samples, presets and more on your own webspace, the same way as with Dropbox or Google Drive.
 
             All you need is a hosting package with PHP and HTTPS, which most providers include. openDAW creates a small server file for you, you upload it once and you are ready.
@@ -41,7 +47,8 @@ export namespace CloudBackup {
     export const backup = async (cloudAuthManager: CloudAuthManager, service: CloudService) => {
         const DialogMessage = messageOf(service)
         const approved = await RuntimeNotifier.approve({
-            headline: service === "CustomServer" ? "Back up to your own server" : "openDAW and your data",
+            headline: service === "CustomServer" ? "Back up to your own server"
+                : service === "Community" ? "Back up to the Community" : "openDAW and your data",
             message: DialogMessage,
             approveText: "Sync",
             cancelText: "Cancel"
@@ -98,8 +105,8 @@ export namespace CloudBackup {
             if (signal.aborted) {throw Errors.AbortError}
             notification.message = text
         }
-        const [progressSamples, progressProjects, progressTemplates, progressSoundfonts, progressPresets, progressScripts, progressWclaps] =
-            Progress.split(progress => progressValue.setValue(progress), 7)
+        const [progressSamples, progressProjects, progressTemplates, progressSoundfonts, progressPresets, progressScripts, progressWclaps, progressPlugins] =
+            Progress.split(progress => progressValue.setValue(progress), 8)
         const lockPath = "lock.json"
         type Lock = { id: string, created: string }
         let canReleaseLock = false
@@ -140,6 +147,7 @@ export namespace CloudBackup {
             await untilAborted(CloudBackupPresets.start(cloudHandler, progressPresets, log))
             await untilAborted(CloudBackupScripts.start(cloudHandler, progressScripts, log))
             await untilAborted(CloudBackupWclaps.start(cloudHandler, progressWclaps, log))
+            await untilAborted(CloudBackupPlugins.start(cloudHandler, progressPlugins, log))
         } finally {
             if (canReleaseLock) {
                 await cloudHandler.delete(lockPath)

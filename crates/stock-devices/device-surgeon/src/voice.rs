@@ -81,6 +81,7 @@ pub struct Voice {
     feedback_state: [f32; 2],
     pitch: f32,
     target_pitch: f32,
+    base_frequency: f32,
     glide_factor: f32,
     strike_envelope: HitEnvelope,
     gate_envelope: HitEnvelope,
@@ -98,6 +99,7 @@ impl Voice {
     /// `sample_rate` is the rate `next` runs at (the oversampled rate). Call on a zeroed voice.
     pub fn init(&mut self, sample_rate: f32) {
         self.sample_rate = sample_rate;
+        self.base_frequency = 440.0;
         self.glide_factor = 1.0;
         self.settle = 1.0 - libm::expf(-1.0 / (SETTLE * sample_rate));
     }
@@ -123,6 +125,7 @@ impl Voice {
         let sliding = slide > 0 && self.started;
         self.held += 1;
         self.target_pitch = pitch;
+        self.base_frequency = abi::base_frequency();
         self.slide_remaining = if sliding {slide} else {0};
         self.started = true;
         if legato {return;}
@@ -174,7 +177,7 @@ impl Voice {
         } else {
             self.pitch += (self.target_pitch - self.pitch) * self.glide_factor;
         }
-        let frequency = 440.0 * libm::exp2f((self.pitch - 69.0) / 12.0);
+        let frequency = self.base_frequency * libm::exp2f((self.pitch - 69.0) / 12.0);
         let step = frequency / self.sample_rate;
         let gate = self.gate_envelope.next();
         if self.gate_envelope.is_idle() {self.sounding = false;}

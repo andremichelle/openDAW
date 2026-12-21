@@ -1,5 +1,7 @@
 # Device processing pattern (AudioProcessor / NoteProcessor)
 
+**Status (2026-12-11):** done. `crates/engine-env` holds the shared types, graph, `EngineContext` (a struct, not a trait) and the processor bases. The device templates are the `Instrument`, `AudioEffect` and `MidiEffect` traits in `crates/abi/src/lib.rs`, the dynamic wrapper shipped (PIC modules through `call_indirect`). The note side is pull based as planned.
+
 How a device's DSP is written and how it is driven per block. The goal is that a device author writes
 only the DSP (what happens to one contiguous run of samples, and what happens on one event) and never
 re-implements the block / event bookkeeping. This mirrors the TS base classes `AbstractProcessor` and

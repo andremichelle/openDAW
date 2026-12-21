@@ -13,8 +13,8 @@ import {
 import {deferNextFrame, Html} from "@opendaw/lib-dom"
 import {TimeCodeInput} from "@/ui/components/TimeCodeInput.tsx"
 import {PropertyParameters} from "@/ui/timeline/editors/notes/property/PropertyParameters.ts"
-import {NumberInput} from "@/ui/components/NumberInput.tsx"
-import {createElement, Inject} from "@opendaw/lib-jsx"
+import {DigitDragging, NumberInput} from "@opendaw/plugin-ui"
+import {createElement} from "@opendaw/lib-jsx"
 import {MidiKeys} from "@opendaw/lib-dsp"
 import {NoteEventBoxAdapter, NoteEventCollectionBoxAdapter} from "@opendaw/studio-adapters"
 import {IconSymbol} from "@opendaw/studio-enums"
@@ -22,7 +22,6 @@ import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
 import {NoteModifier} from "@/ui/timeline/editors/notes/NoteModifier.ts"
 import {NoteModifyStrategies, NoteModifyStrategy} from "@/ui/timeline/editors/notes/NoteModifyStrategies.ts"
 import {Icon} from "@/ui/components/Icon.tsx"
-import {DigitDragging} from "@/ui/components/DigitDragging.ts"
 
 const className = Html.adoptStyleSheet(css, "PropertyTable")
 
@@ -58,7 +57,7 @@ export const PropertyTable = ({lifecycle, selection, modifyContext, editing, row
             editing.mark()
         }
     }
-    const numberCell = (key: NotePropertyKey, icon: IconSymbol, unit: string | Inject.Value<string>,
+    const numberCell = (key: NotePropertyKey, icon: IconSymbol, unit: string | HTMLSpanElement,
                         {raw, read}: Pick<PropertyCell, "raw" | "read">,
                         stepped: boolean, connect: boolean): PropertyCell => {
         const {parameter} = PropertyParameters[key]
@@ -102,8 +101,8 @@ export const PropertyTable = ({lifecycle, selection, modifyContext, editing, row
             }
             case "pitch": {
                 const {parameter} = PropertyParameters.pitch
-                const pitchString = Inject.value(MidiKeys.toFullString(parameter.getValue()))
-                lifecycle.own(parameter.subscribe(owner => pitchString.value = MidiKeys.toFullString(owner.getValue())))
+                const pitchString: HTMLSpanElement = <span/>
+                lifecycle.own(parameter.catchupAndSubscribe(owner => pitchString.textContent = MidiKeys.toFullString(owner.getValue())))
                 return numberCell(key, IconSymbol.Piano, pitchString, {
                     raw: adapter => adapter.pitch,
                     read: (strategy, adapter) => strategy.readPitch(adapter)

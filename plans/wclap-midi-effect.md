@@ -1,5 +1,7 @@
 # WebCLAP MIDI effects
 
+**Status (2026-12-11):** partly done: phases 1 to 5 shipped (ab2ed5577, in main and next-release, SDK f86d78067), phase 6 docs shipped without the JUCE MIDI out (6.6), phase 7 host side is on PROD. Left: JUCE kit MIDI out, Blossom bundle in the catalogue, the open hanging note decision.
+
 openDAW hosts WebCLAP instruments and audio effects, not MIDI effects. Blossom by Althemi (a real time MIDI
 harmonizer, melody in, counterpoint and harmony voices out, eight preset banks, animated skins) shall run as a
 WebCLAP MIDI effect in the device panel. Its developer ports it herself, we never see the source. So we build a
@@ -20,12 +22,12 @@ and instructions in open-webclap. She sends back the bundle.
 5. **The site uses the published SDK** (`site/package.json`, studio-core 0.2.9, core-wasm 0.0.20). Host work in
    openDAW reaches the test page only with an SDK release.
 6. **Device panel is done.** Feature `opendaw:device-panel`, extension `opendaw.device-panel/1`, 176px surface,
-   `?panel` URI, `request_show` opens the big window (`plans/wclap-device-panel.md`, WetChorus as demo).
+   `?panel` URI, `request_show` opens the big window (`plans/done/wclap-device-panel.md`, WetChorus as demo).
 7. **The site can already import** an external bundle (Import, 2f62081), and `?local` loads `build/<port>/`.
 
 ## Phases
 
-### 1. Test plugin `ports/note-lab` (open-webclap)
+### ~~1. Test plugin `ports/note-lab` (open-webclap)~~
 
 1. Plain CLAP in C++, no JUCE, built like WetChorus (emcc, `wasi_shim.cpp`, `pack-wclap.py`), MIT.
 2. Features `note-effect`, `opendaw:device-panel`. One input and one output note port (CLAP and MIDI dialects),
@@ -47,14 +49,14 @@ and instructions in open-webclap. She sends back the bundle.
 9. Node check script: load, feed a chord, compare the out events with the expected offsets per mode, measure
    bytes per page message and bytes per history step.
 
-### 2. Test host: note effects (open-webclap `test-host/`)
+### ~~2. Test host: note effects (open-webclap `test-host/`)
 
 1. Read `note-effect`, hand out events of type NOTE_ON, NOTE_OFF, NOTE_CHOKE and MIDI to the page.
 2. Out notes play a small polyphonic sine in the worklet, or go to a Web MIDI output picked in a select.
 3. Inputs as today: on screen keyboard, computer keys, Web MIDI in.
 4. A note monitor: in and out events with offsets. This gives a first proof without any openDAW release.
 
-### 3. openDAW host (built 2026-10-29, node tests green, not seen in the browser)
+### ~~3. openDAW host~~ (shipped in ab2ed5577, built 2026-10-29, node tests green)
 
 1. `WclapMidiEffectBox` (forge-boxes `midi-effects`) with the field keys of `WclapDeviceBox`, so `WclapLink`,
    `WclapParameters` and `WclapStates` serve it unchanged. `WclapBoxes.is` in studio-core names all three boxes.
@@ -75,12 +77,12 @@ and instructions in open-webclap. She sends back the bundle.
 8. Node tests `core-wasm/test/wclap-midi-effect.test.ts`: Thru, Harmony, Echo across quanta, two composite layers,
    all within a sample. `duration` is only read by scripts, plugin notes carry 0 like live notes.
 
-### 4. SDK release (published 2026-10-29, f86d78067, site bumped to studio-core 0.2.12)
+### ~~4. SDK release~~ (published 2026-10-29, f86d78067, site bumped to studio-core 0.2.12)
 
 1. Publish the studio packages with the new box and factory, additive only (SDK consumers).
 2. Bump the site's dependencies.
 
-### 5. Site page for MIDI effects (open-webclap `site/`, 1097812)
+### ~~5. Site page for MIDI effects~~ (open-webclap `site/`, 1097812)
 
 1. Plugin kind `midi-effect` in `plugins.ts`, the session builds a track: notes, the WebCLAP MIDI effect, then an
    instrument.
@@ -89,7 +91,7 @@ and instructions in open-webclap. She sends back the bundle.
 4. The device panel view shown as in the studio, plus the big window and the message log.
 5. Note-lab listed on the site and in the catalogue as the reference.
 
-### 6. Porting kit for her (open-webclap `docs/porting-a-midi-effect.md`, 2026-10-29)
+### 6. Porting kit for her (open-webclap `docs/porting-a-midi-effect.md`, 2026-10-29, items 1 to 5 shipped, 6 open: the JUCE kit has no MIDI out)
 
 1. `docs/porting-a-midi-effect.md`: clone, emsdk, build note-lab, `npm run dev`, `?local`, Import of her own
    bundle, where logs show, the node check.
@@ -108,7 +110,7 @@ and instructions in open-webclap. She sends back the bundle.
 
 ### 7. Deploy
 
-1. openDAW PROD with the host side, then her bundle in the catalogue through the admin app.
+1. ~~openDAW PROD with the host side~~, then her bundle in the catalogue through the admin app.
 
 ## Decided
 

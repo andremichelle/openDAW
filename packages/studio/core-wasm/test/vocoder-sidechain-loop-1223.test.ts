@@ -4,12 +4,13 @@
 // the loop that overflows is silenced and reset instead. A device outside any loop still fails the engine.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {RevampDeviceBox, VocoderDeviceBox} from "@opendaw/studio-boxes"
 import type {EngineNotice} from "@opendaw/studio-adapters"
 import {buildEffectProject, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {takeNotices, takeReportMessage} from "../src/engine-exports"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, Float32Field, PointerField, StringField} from "@opendaw/lib-box"
 
 const QUANTA = 750 // ~2 s at 48 kHz, the time the restarted engine took to fail
 
@@ -24,17 +25,17 @@ type Rendered = {
 const render = async (revampIndex: number, vocoderIndex: number, gainDb: number): Promise<Rendered> => {
     let vocoder = "", revamp = ""
     const source = buildEffectProject(0.3, (graph, unit) => {
-        const revampBox = RevampDeviceBox.create(graph, UUID.generate(), box => {
+        const revampBox = PluginDevices.createEffect(graph, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(revampIndex)
         })
         revamp = UUID.toString(revampBox.address.uuid)
-        const vocoderBox = VocoderDeviceBox.create(graph, UUID.generate(), box => {
+        const vocoderBox = PluginDevices.createEffect(graph, "VocoderDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(vocoderIndex)
-            box.gain.setValue(gainDb)
-            box.modulatorSource.setValue("external")
-            box.sideChain.refer(revampBox)
+            DeviceFields.typed(box, "gain", Float32Field).setValue(gainDb)
+            DeviceFields.typed(box, "modulatorSource", StringField).setValue("external")
+            DeviceFields.typed(box, "sideChain", PointerField).refer(revampBox)
         })
         vocoder = UUID.toString(vocoderBox.address.uuid)
         return vocoderBox

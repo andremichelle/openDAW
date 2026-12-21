@@ -1,26 +1,24 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
-    GrooveBox, Grooves, InstrumentFactories, NoteRegionBoxAdapter, ProjectSkeleton, ValueRegionBoxAdapter, ZeitgeistDeviceBoxAdapter
+    GrooveBox, Grooves, InstrumentFactories, NoteRegionBoxAdapter, ProjectSkeleton, ValueRegionBoxAdapter, PluginMidiEffectAdapter,
+    PluginBoxes
 } from "@opendaw/studio-adapters"
 import {
-    CubedDeviceBox,
     GrooveFunctionBox,
     GrooveOffsetBox,
     NoteEventBox,
     NoteEventCollectionBox,
-    SurgeonDeviceBox,
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox,
     GrooveRandomBox,
     GrooveShuffleBox,
     GrooveStackBox,
-    GrooveStackEntryBox,
-    ZeitgeistDeviceBox
+    GrooveStackEntryBox
 } from "@opendaw/studio-boxes"
 import {EffectFactories} from "../EffectFactories"
-import {Field} from "@opendaw/lib-box"
+import {Field, EffectDeviceSchemaBox, DeviceFields, PointerField, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {migrateGrooveCollection} from "./migration/MigrateGrooveCollection"
 import {migrateZeitgeistDeviceBox} from "./migration/MigrateZeitgeistDeviceBox"
@@ -65,12 +63,12 @@ const labels = (project: Project): ReadonlyArray<string> =>
 const indices = (project: Project): ReadonlyArray<number> =>
     project.rootBoxAdapter.grooves.adapters().map(adapter => adapter.indexField.getValue())
 
-const createZeitgeist = (project: Project): ZeitgeistDeviceBox => project.editing.modify(() => {
+const createZeitgeist = (project: Project): EffectDeviceSchemaBox => project.editing.modify(() => {
     const {audioUnitBox} = project.api.createAnyInstrument(InstrumentFactories.Vaporisateur)
-    return project.api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Zeitgeist) as ZeitgeistDeviceBox
+    return project.api.insertEffect(audioUnitBox.midiEffects, EffectFactories.MidiNamed.Zeitgeist) as EffectDeviceSchemaBox
 }).unwrap()
 
-const targetOf = (zeitgeist: ZeitgeistDeviceBox) => zeitgeist.groove.targetVertex.map(vertex => vertex.box)
+const targetOf = (zeitgeist: EffectDeviceSchemaBox) => DeviceFields.typed(zeitgeist, "groove", PointerField).targetVertex.map(vertex => vertex.box)
 
 describe("Grooves", () => {
     it("a new project lists the global shuffle first", async () => {
@@ -90,12 +88,13 @@ describe("Grooves", () => {
     it("a Zeitgeist without a groove has an adapter and no groove", async () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
-        project.editing.modify(() => zeitgeist.groove.defer())
-        const adapter = project.boxAdapters.adapterFor(zeitgeist, ZeitgeistDeviceBoxAdapter)
-        expect(adapter.groove().isEmpty()).toBe(true)
+        const groove = DeviceFields.typed(zeitgeist, "groove", PointerField)
+        project.editing.modify(() => groove.defer())
+        expect(project.boxAdapters.adapterFor(zeitgeist, PluginMidiEffectAdapter).box).toBe(zeitgeist)
+        expect(groove.isEmpty()).toBe(true)
         const seen: Array<boolean> = []
-        const subscription = adapter.catchupAndSubscribeGroove(groove => seen.push(groove.nonEmpty()))
-        project.editing.modify(() => zeitgeist.groove.refer(Grooves.globalGroove(project)))
+        const subscription = groove.catchupAndSubscribe(pointer => seen.push(pointer.nonEmpty()))
+        project.editing.modify(() => groove.refer(Grooves.globalGroove(project)))
         subscription.terminate()
         expect(seen).toEqual([false, true])
     })
@@ -116,7 +115,7 @@ describe("Grooves", () => {
         project.editing.modify(() => {
             groove.amount.setValue(0.8)
             groove.duration.setValue(960)
-            zeitgeist.groove.refer(groove)
+            DeviceFields.typed(zeitgeist, "groove", PointerField).refer(groove)
         })
         const replaced = project.editing.modify(() => Grooves.replace(project, groove, "random")).unwrap()
         expect(replaced).toBeInstanceOf(GrooveRandomBox)
@@ -152,7 +151,7 @@ describe("Grooves", () => {
         const second = createZeitgeist(project)
         const global = Grooves.globalGroove(project) as GrooveShuffleBox
         project.editing.modify(() => global.amount.setValue(0.7))
-        const copy = project.editing.modify(() => Grooves.makeUnique(project, global, first.groove)).unwrap()
+        const copy = project.editing.modify(() => Grooves.makeUnique(project, global, DeviceFields.typed(first, "groove", PointerField))).unwrap()
         expect(targetOf(first).unwrap()).toBe(copy)
         expect(targetOf(second).unwrap()).toBe(global)
         expect((copy as GrooveShuffleBox).amount.getValue()).toBeCloseTo(0.7)
@@ -163,7 +162,7 @@ describe("Grooves", () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
-        project.editing.modify(() => zeitgeist.groove.refer(groove))
+        project.editing.modify(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(groove))
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "fallback"))
         expect(targetOf(zeitgeist).unwrap()).toBe(Grooves.globalGroove(project))
         expect(labels(project)).toEqual(["Global Shuffle"])
@@ -187,25 +186,26 @@ describe("Grooves", () => {
         const project = await createProject()
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
         const cubed = project.editing.modify(() =>
-            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Cubed).instrumentBox, CubedDeviceBox)).unwrap()
-        expect(cubed.groove.isEmpty()).toBe(true)
-        project.editing.modify(() => cubed.groove.refer(groove))
+            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Cubed).instrumentBox, InstrumentDeviceSchemaBox)).unwrap()
+        expect(DeviceFields.typed(cubed, "groove", PointerField).isEmpty()).toBe(true)
+        project.editing.modify(() => DeviceFields.typed(cubed, "groove", PointerField).refer(groove))
         expect(Grooves.users(groove).length).toBe(1)
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "fallback"))
-        expect(cubed.groove.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(cubed, "groove", PointerField).isEmpty()).toBe(true)
     })
     it("a new Surgeon plays straight and deleting a pattern's groove with fallback leaves it without one", async () => {
         const project = await createProject()
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
         const surgeon = project.editing.modify(() =>
-            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Surgeon).instrumentBox, SurgeonDeviceBox)).unwrap()
-        const patterns = surgeon.patterns.fields()
-        expect(patterns.every(pattern => pattern.groove.isEmpty())).toBe(true)
-        project.editing.modify(() => [patterns[0], patterns[5]].forEach(pattern => pattern.groove.refer(groove)))
+            asInstanceOf(project.api.createAnyInstrument(InstrumentFactories.Surgeon).instrumentBox, InstrumentDeviceSchemaBox)).unwrap()
+        const patterns = Array.from({length: 8}, (_, index) =>
+            asInstanceOf(PluginBoxes.fieldAt(surgeon, `patterns.${index}.groove`), PointerField))
+        expect(patterns.every(pattern => pattern.isEmpty())).toBe(true)
+        project.editing.modify(() => [patterns[0], patterns[5]].forEach(pattern => pattern.refer(groove)))
         expect(Grooves.users(groove).length).toBe(2)
         expect(Grooves.users(groove).every(pointer => pointer.box === surgeon)).toBe(true)
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "fallback"))
-        expect(patterns.every(pattern => pattern.groove.isEmpty())).toBe(true)
+        expect(patterns.every(pattern => pattern.isEmpty())).toBe(true)
     })
     it("flattening keeps a groove only when every region shares it", async () => {
         const project = await createProject()
@@ -303,10 +303,10 @@ describe("Grooves", () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
-        project.editing.modify(() => zeitgeist.groove.refer(groove))
+        project.editing.modify(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(groove))
         project.editing.modify(() => Grooves.deleteAll(project, [groove], "remove"))
         expect(zeitgeist.isAttached()).toBe(true)
-        expect(zeitgeist.groove.targetAddress.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(zeitgeist, "groove", PointerField).targetAddress.isEmpty()).toBe(true)
     })
     it("grooves created in one edit get their own index and label", async () => {
         const project = await createProject()
@@ -519,10 +519,10 @@ describe("Grooves", () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
         const groove = project.editing.modify(() => Grooves.create(project, "random")).unwrap()
-        project.editing.modify(() => zeitgeist.groove.refer(groove))
+        project.editing.modify(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(groove))
         const host = zeitgeist.host.targetVertex.unwrap() as Field<Pointers.MIDIEffectHost>
         const copies = project.editing.modify(() =>
-            project.api.copyEffects(host, [zeitgeist], 1)).unwrap() as ReadonlyArray<ZeitgeistDeviceBox>
+            project.api.copyEffects(host, [zeitgeist], 1)).unwrap() as ReadonlyArray<EffectDeviceSchemaBox>
         expect(copies.length).toBe(1)
         expect(targetOf(copies[0]).unwrap()).toBe(groove)
         expect(labels(project)).toEqual(["Global Shuffle", "Random"])
@@ -531,7 +531,7 @@ describe("Grooves", () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
         const groove = project.editing.modify(() => Grooves.create(project, "power")).unwrap()
-        project.editing.modify(() => zeitgeist.groove.refer(groove))
+        project.editing.modify(() => DeviceFields.typed(zeitgeist, "groove", PointerField).refer(groove))
         project.editing.modify(() => Grooves.replace(project, groove, "random"))
         project.editing.undo()
         const restored = targetOf(zeitgeist).unwrap()
@@ -585,10 +585,10 @@ describe("groove list migration", () => {
         const project = await createProject()
         const zeitgeist = createZeitgeist(project)
         const global = Grooves.globalGroove(project)
-        project.editing.modify(() => zeitgeist.groove.defer())
+        project.editing.modify(() => DeviceFields.typed(zeitgeist, "groove", PointerField).defer())
         project.editing.modify(() => migrateZeitgeistDeviceBox(project.boxGraph, zeitgeist, global, false), false)
-        expect(zeitgeist.groove.targetAddress.isEmpty()).toBe(true)
+        expect(DeviceFields.typed(zeitgeist, "groove", PointerField).targetAddress.isEmpty()).toBe(true)
         migrateZeitgeistDeviceBox(project.boxGraph, zeitgeist, global, true)
-        expect(zeitgeist.groove.targetVertex.unwrap().box).toBe(global)
+        expect(DeviceFields.typed(zeitgeist, "groove", PointerField).targetVertex.unwrap().box).toBe(global)
     })
 })

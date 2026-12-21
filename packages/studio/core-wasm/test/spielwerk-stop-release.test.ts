@@ -3,8 +3,8 @@
 // due: the Arpeggio kept the notes as held keys and went on arpeggiating them while stopped.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, SpielwerkDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, SpielwerkDeviceBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -51,7 +51,7 @@ const run = async (withArpeggio: boolean) => {
         box.code.setValue("// @spielwerk js 1 1\n// @no-pass\n" + CHORDS)
     })
     if (withArpeggio) {
-        ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+        PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.midiEffects)
             box.index.setValue(1)
         })

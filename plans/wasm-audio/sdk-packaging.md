@@ -4,6 +4,8 @@ Make the WASM engine consumable by any SDK app the way the TS engine is today: `
 self-hosted URLs, no studio-app code, no relative source imports. Complements [09-rollout](09-rollout.md)
 (flag/exposure) — this is about **where the engine lives and how a host configures it**.
 
+**Status (2026-12-11):** done (2026-07-06). `plugins.json` was never built, since 2026-12 the stock plugins are listed by the `PluginCatalogue` manifests (`pluginDevices()` in `engine-modules.ts`) and the package is at 0.3.5.
+
 ## STATUS: implemented (2026-07-06)
 
 `packages/studio/core-wasm` = `@opendaw/studio-core-wasm`. dist ships `index.js` (main-thread API),
@@ -11,7 +13,7 @@ self-hosted URLs, no studio-app code, no relative source imports. Complements [0
 `wasm/engine.wasm` + `wasm/plugins/*.wasm` (built by the package's own `build-wasm.sh`, wasm-opt'ed).
 `WasmEngine.install({processorUrl, offlineWorkerUrl, wasmUrl})` as planned. The studio consumes the
 published surface (`?url` asset imports + the vite plugin copies `dist/wasm` under `/wasm-engine/`);
-`app/wasm` stays the dev harness and deep-imports the package **src** (fast Rust loop, no dist staleness).
+`app/wasm` stayed the dev harness until it was removed (`72a65b5aa`, 2026-08-28).
 The SDK meta-package re-lists it; `studio/sdk/README.md` documents the boot. `test/dist-smoke.test.ts`
 is the consumer smoke test (dist-only resolution, device-table-vs-built-plugins drift, scope-shim order,
 engine compile). Deviations from the proposal: **no `plugins.json`** — the DEVICES/COMPOSITES table stays

@@ -7,6 +7,7 @@ import {SampleLoaderState, SampleMetaData} from "@opendaw/studio-adapters"
 const storage = vi.hoisted(() => ({
     saveError: null as unknown,
     saved: 0,
+    loads: 0,
     gate: Promise.resolve() as Promise<void>
 }))
 
@@ -29,7 +30,14 @@ vi.mock("../Workers", async () => {
 vi.mock("./SampleStorage", () => ({
     SampleStorage: {
         get: () => ({
-            load: async () => {throw new DOMException("not stored", "NotFoundError")},
+            load: async () => {
+                storage.loads++
+                throw new DOMException("not stored", "NotFoundError")
+            },
+            loadStored: async () => {
+                storage.loads++
+                throw new DOMException("not stored", "NotFoundError")
+            },
             save: async () => {
                 storage.saved++
                 await storage.gate
@@ -64,6 +72,7 @@ describe("GlobalSampleLoaderManager when the cache write fails", () => {
     beforeEach(() => {
         storage.saveError = null
         storage.saved = 0
+        storage.loads = 0
         storage.gate = Promise.resolve()
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.spyOn(console, "debug").mockImplementation(() => {})
@@ -129,5 +138,29 @@ describe("GlobalSampleLoaderManager when the cache write fails", () => {
         expect((rejection as Error).message).toBe("Failed to fetch")
         expect((rejection as Error).cause).toBe(error)
         expect(storage.saved).toBe(0)
+    })
+})
+
+// opendaw.community's Live Preview (2026-12-10) plays published projects on its site: their samples are for that
+// visit only and must not fill the visitor's browser storage
+describe("GlobalSampleLoaderManager without storage", () => {
+    beforeEach(() => {
+        storage.saveError = null
+        storage.saved = 0
+        storage.loads = 0
+        storage.gate = Promise.resolve()
+        vi.spyOn(console, "debug").mockImplementation(() => {})
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it("keeps a fetched sample in memory and never reads or writes the storage", async () => {
+        const data = audio()
+        const manager = new GlobalSampleLoaderManager({fetch: async () => [data, meta]}, {store: false, retain: "while-used"})
+        const uuid = UUID.generate()
+        expect((await settled(manager, uuid)).type).toBe("loaded")
+        expect(storage.loads).toBe(0)
+        expect(storage.saved).toBe(0)
+        expect(manager.retain).toBe("always")
+        expect(manager.getOrCreate(uuid).data.unwrap()).toBe(data)
     })
 })

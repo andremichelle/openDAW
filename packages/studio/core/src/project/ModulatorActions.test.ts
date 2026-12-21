@@ -1,8 +1,16 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {ModulationBoxAdapter, ModulatorBox, ModulatorBoxAdapter, Modulators, TrackType} from "@opendaw/studio-adapters"
-import {AudioUnitBox, CaptureMidiBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
+import {
+    ModulationBoxAdapter,
+    ModulatorBox,
+    ModulatorBoxAdapter,
+    Modulators,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
+import {AudioUnitBox, CaptureMidiBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 // jsdom lacks the Web Audio worklet globals that EngineWorklet extends at module-eval time, so a
 // static import of Project would throw on load. Stub it, then import Project dynamically below.
@@ -195,12 +203,12 @@ describe("modulator actions", () => {
                     box.capture.refer(capture)
                     box.index.setValue(1)
                 })
-                return VaporisateurDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+                return PluginDevices.createInstrument(project.boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
                     box.host.refer(unit.input)
                     box.label.setValue("Vaporisateur")
                 })
             }).unwrap("no device")
-            const cutoff = project.parameterFieldAdapters.get(device.cutoff.address)
+            const cutoff = project.parameterFieldAdapters.get(DeviceFields.typed(device, "cutoff", Float32Field).address)
             project.editing.modify(() => Modulators.assign(project, boxes[0], cutoff.modulationTarget))
             const assignment = project.boxAdapters
                 .adapterFor(boxes[0].assignments.pointerHub.incoming()[0].box, ModulationBoxAdapter)
@@ -226,12 +234,12 @@ describe("modulator actions", () => {
                     box.capture.refer(capture)
                     box.index.setValue(1)
                 })
-                return VaporisateurDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+                return PluginDevices.createInstrument(project.boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => {
                     box.host.refer(unit.input)
                     box.label.setValue("Vaporisateur")
                 })
             }).unwrap("no device")
-            const cutoff = project.parameterFieldAdapters.get(device.cutoff.address)
+            const cutoff = project.parameterFieldAdapters.get(DeviceFields.typed(device, "cutoff", Float32Field).address)
             const driven = project.editing.modify(() =>
                 Modulators.assign(project, boxes[0], cutoff.modulationTarget)).unwrap("no assignment")
             const depth = project.boxAdapters.adapterFor(driven, ModulationBoxAdapter).namedParameter.depth

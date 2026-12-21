@@ -1,5 +1,7 @@
 # Effect Composite
 
+**Status (2026-12-11):** done for the audio side (FX Composite, Stereo Split, Mid/Side Split, Frequency Split on next-release, 3ca49ce09 and later). The MIDI composite was built, found broken and removed (see plans/midi-composite.md). Entries also got pan and send (ad913af7f). Manuals exist, the sidechain input picker is scoped, e2e tests exist (composite-audio, composite-sidechain-tap).
+
 Effect Composite is virtually identical to a CompositeDeviceBox except it is made to house FX plugins.
 
 input > effect stack (parallel) > output
@@ -215,13 +217,13 @@ Studio UI (`packages/app/studio/src/ui/devices`):
 
 ## Phases (each gated on green tests before the next)
 
-1. Schemas + pointers + codegen: forge-boxes schemas, Pointers additions, regenerate boxes (TS) and studio-boxes registry (Rust). Gate: builds + box tests.
-2. Adapters + presets + clipboard: adapters, DeviceHost relaxation, PresetEncoder/Decoder + tests, clipboard tests.
-3. Engine audio composite (broadcast): registration seam, binding, distributor / entry strip / dry-wet processors, params + automation, sidechain input tap, full cargo test layer.
-4. Engine note composite: tee / merge, binding reuse, cargo tests.
-5. Stereo split: distributor strategy, factory cells, cargo tests.
-6. UI: editors, panel navigation + back control, drag and drop, sidechain picker scoping.
-7. End-to-end: app/wasm render tests (parallel sum parity, automation, sidechain tap survives plugin replacement), manual pass in the studio, wasm build via npm run build-wasm.
+1. ~~Schemas + pointers + codegen: forge-boxes schemas, Pointers additions, regenerate boxes (TS) and studio-boxes registry (Rust). Gate: builds + box tests.~~
+2. ~~Adapters + presets + clipboard: adapters, DeviceHost relaxation, PresetEncoder/Decoder + tests, clipboard tests.~~
+3. ~~Engine audio composite (broadcast): registration seam, binding, distributor / entry strip / dry-wet processors, params + automation, sidechain input tap, full cargo test layer.~~
+4. ~~Engine note composite: tee / merge, binding reuse, cargo tests.~~ Abandoned: removed again, see plans/midi-composite.md.
+5. ~~Stereo split: distributor strategy, factory cells, cargo tests.~~
+6. ~~UI: editors, panel navigation + back control, drag and drop, sidechain picker scoping.~~
+7. ~~End-to-end: app/wasm render tests (parallel sum parity, automation, sidechain tap survives plugin replacement), manual pass in the studio, wasm build via npm run build-wasm.~~
 
 ## Implementation notes (discovered while building, binding for later phases)
 
@@ -292,7 +294,7 @@ parallel threads — unguarded access SEGFAULTS (it did). `crate::pull_lock()` i
 
 ## Flagged / open points
 
-- Final UI labels for the three devices (working: "FX Composite", "Note Composite", "Stereo Split").
+- Final UI labels for the three devices (shipped: "FX Composite", "Stereo Split", "Mid/Side Split", "Frequency Split", no Note Composite).
 - Extra entries on StereoCompositeBox beyond two read branch 0 (robustness rule, revisit if generic N-branch splits arrive).
 - Manual pages: `DeviceManualUrls` now points at manuals/devices/audio/effect-composite, .../audio/stereo-composite and .../midi/note-composite. Those pages do not exist yet.
 
@@ -315,7 +317,7 @@ parallel threads — unguarded access SEGFAULTS (it did). `crate::pull_lock()` i
 - GOTCHA: in studio/core use `npm run build` as the authoritative typecheck — it caught a `toStrictEqual(value, message)` arity error in a test that both `npx tsc --noEmit` and vitest (which transpiles without checking) let through.
 - Phase 4 (midi composite) DONE: `crates/engine/src/midi_composite.rs` — `NoteTee` (pulls the upstream ONCE per window and replays it to every branch) + `NoteMerge` (pulls every branch, merges by position, stable by entry index; a SILENT branch is still pulled and only discarded). `PullLink` gained `Tee` / `Merge`; `ProcHandle` gained `MidiComposite`; `MidiCompositeBinding` (in effect_composite.rs) reconciles entries per member and `build_link` folds the composite into any pull chain — including nested inside another midi composite. All FOUR midi chain builders + both pull-chain folds go through `take_or_build_midi_member`. 5 tests in midi_composite.rs, mutation-checked (defeating the tee cache advances a stateful upstream 3x instead of 1x). engine 119/119.
 - Phase 6 (UI) MOSTLY DONE: `AudioEffectCompositeDeviceEditor` (dry/wet + entry list; serves the stereo split too, via `entriesFixed`), `MidiCompositeDeviceEditor`, the shared `CompositeEntryList` (per-entry gain knob / mute / solo / enter / add), and `CompositeCellEditor` — the way BACK out of an entered entry, rendered in the instrument slot because a composite entry hosts no instrument (keyed off `DeviceHost.hostsInstrument`). `DevicePanel.getContext` resolves both cell box types; `DeviceEditorFactory` dispatches all three composites.
-- Phase 3 / 6 REMAINING (the honest gaps):
+- Phase 3 / 6 REMAINING (the honest gaps): (2026-12-11: 1, 2 and 4 are done, 3 not verified)
   1. Sidechain picker scoping (UI). The ENGINE seam is done and tested (the tap is registered at the composite's `input` vertex and `resolve_one_sidechain` resolves a full address first), but `SidechainButton` does not yet OFFER "<composite> input". It needs the device's `deviceHost` threaded in (it currently takes only `sideChain` + `rootBoxAdapter` + `editing`) and an ancestor walk collecting each enclosing entry's `compositeDevice().inputField.address` — `AudioEffectCompositeCellBoxAdapter.compositeDevice()` exists for exactly this. Until then a nested sidechain can be pointed at the tap only programmatically.
   2. End-to-end wasm tests (phase 7): the dry/wet math, and the sidechain input tap surviving an upstream plugin swap. Native engine tests CANNOT cover a real sidechain — `call_device_init` is a no-op there, so no device ever declares a sidechain path. Needs app/wasm with a real compressor inside a composite.
   3. Drag-and-drop of an effect directly ONTO a composite editor (dropping into an entry's chain works today by entering the entry first).

@@ -1,5 +1,7 @@
 # LiveStreamBroadcaster in the WASM engine (UI telemetry)
 
+**Status (2026-12-11):** done. Phases 1 to 5 shipped: broadcast table, peaks, parameter unit values (the table reuses the parameter slot), device telemetry (`abi::bind_broadcast`, not the planned `host_broadcast_floats`), spectrum and waveform (`processor.ts`, `dsp/analyser.rs`).
+
 The engine's UI telemetry channel: level meters, knob animation during automation, device telemetry
 (gain reduction, spectra, play positions). Analysis date 2026-07-03; the WASM engine currently produces
 NONE of it (the studio UI would show dead meters with the wasm engine swapped in).
@@ -27,7 +29,7 @@ TS producers (~12 call sites in core-processors):
 
 ## The architectural decision: do NOT port the protocol
 
-The wasm engine's linear memory already IS a SharedArrayBuffer, and `broadcastFloats` captures a live
+The wasm engine's linear memory was a SharedArrayBuffer when this was written (non-shared since 2026-07-28, the views are plain views over the worklet's own memory and are re-registered when a grow replaces the buffer, the broadcaster copies them into its own SAB at each flush), and `broadcastFloats` captures a live
 `Float32Array` view it re-reads at every flush. So the JS `LiveStreamBroadcaster` / `LiveStreamReceiver`
 pair stays byte-for-byte untouched (frozen contract, the studio UI keeps working unchanged), and the
 WORKLET WRAPPER registers packages whose views point directly into wasm memory. Rust only produces
@@ -43,7 +45,7 @@ registrations + `sweep()` in `audio_unit.rs`, the worklet bridge in `engine-proc
 (`#syncBroadcasts` + `flush`), and the `/live-meters` demo page (rows = audio units, columns = devices).
 Note activity deviates from TS (a monotonic counter at `.append(1)` / the midi-fx address instead of the
 128-bit `Bits` set). Tests: `broadcast.rs` unit test + `test/live-broadcast.test.ts` end to end.
-Phases 3 (param unit values), 4 (device telemetry ABI), 5 (spectra) remain.
+~~Phases 3 (param unit values), 4 (device telemetry ABI), 5 (spectra) remain.~~ Phases 3 to 5 shipped later.
 
 ## Phases
 

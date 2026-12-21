@@ -1,5 +1,7 @@
 # Sample disposal: free PCM on AudioFileBox delete + live heap stats
 
+**Status (2026-12-11):** done. The delete name is resolved from the graph in `apply_updates` (`crates/engine/src/lib.rs`), `packages/studio/core-wasm/test/sample-disposal.test.ts` pins it, the heap stats are broadcast (`EngineAddresses.HEAP`, footer "Memory"), and the dead-handle write guard shipped (`boot-dead-handle-guard.test.ts`). Paths below that name `packages/app/wasm` and `engine-processor.ts` are now `packages/studio/core-wasm` and `processor.ts`.
+
 ## Symptom
 
 Scrubbing a Sync Log backward never reclaims sample memory. Once the 808 set loads, the engine's

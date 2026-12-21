@@ -1,5 +1,7 @@
 # Selecting a MIDI clip should select its track (#289)
 
+**Status (2026-12-11):** done, issue closed (a8f5840db).
+
 **Doability:** ⭐⭐⭐⭐⭐ (5/5) — small, isolated change with an exact existing pattern to mirror in the same file family.
 **Type:** ux
 **Scope:** small
@@ -8,8 +10,9 @@
 Clicking a clip (MIDI or otherwise) in the clip launcher should also select the track/audio-unit that owns it, so the device panel switches to that track — matching what already happens when clicking a track header.
 
 ## Current behaviour / relevant code
+Fixed in a8f5840db. The text below describes the code before that commit.
 Two independent "current selection" concepts exist:
-- `project.timelineFocus` (`packages/studio/core/src/ui/timeline/TimelineFocus.ts`) — tracks focused track/region, used for copy/paste anchoring. Already wired into region clicks: `RegionsArea.tsx:116-131` calls `timelineFocus.focusRegion(target.region)` / `timelineFocus.focusTrack(target.track.trackBoxAdapter)` on `pointerdown`.
+- `project.timelineFocus` (`packages/studio/core/src/ui/timeline/TimelineFocus.ts`, removed in 55aaac96a when tracks became selectable like files) — tracks focused track/region, used for copy/paste anchoring. Already wired into region clicks: `RegionsArea.tsx:116-131` calls `timelineFocus.focusRegion(target.region)` / `timelineFocus.focusTrack(target.track.trackBoxAdapter)` on `pointerdown`.
 - `project.userEditingManager.audioUnit` — the observable that actually drives which track's devices the Device Panel shows (`DevicePanel.tsx:106,202,215`). This is what needs to change for the device panel to switch.
 
 `TrackHeader.tsx:100-104` sets both on header click:

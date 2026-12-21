@@ -3,6 +3,32 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.1.8](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.7...@opendaw/manual@0.1.8) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/manual
+
+## [0.1.7](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.6...@opendaw/manual@0.1.7) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/manual
+
+## [0.1.6](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.5...@opendaw/manual@0.1.6) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/manual
+
+## [0.1.5](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.4...@opendaw/manual@0.1.5) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/manual
+
+## [0.1.4](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.3...@opendaw/manual@0.1.4) (2026-12-09)
+
+### Bug Fixes
+
+- links to the plugin docs point to dev.opendaw.studio, where the plugin system is deployed ([644a7f6](https://github.com/andremichelle/openDAW/commit/644a7f601c84d175d0fbb1b29e26712b47fa1c9c))
+
+## [0.1.3](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.2...@opendaw/manual@0.1.3) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/manual
+
 ## [0.1.2](https://github.com/andremichelle/openDAW/compare/@opendaw/manual@0.1.1...@opendaw/manual@0.1.2) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/manual

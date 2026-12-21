@@ -11,7 +11,8 @@ from a seed, lets them drift over time and switches between eight stored pattern
 
 ## 0. Overview
 
-_Surgeon_ takes no notes from its track. While the transport plays, it plays its own loop:
+While the transport plays, _Surgeon_ plays its own loop (with the patterns Off it plays the notes of its track
+instead, see §1):
 
 1. A **pitch loop** makes the notes: pitches, rests, ties and slides.
 2. Four **lanes** (A to D) run next to it. Each is a loop of values with its own length.

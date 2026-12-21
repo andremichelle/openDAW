@@ -145,7 +145,7 @@ Use plain TypeScript — no custom language, no parser, no WASM compiler. The st
 
 openDAW does NOT use separate AudioWorkletNodes per device. All device processors are plain TypeScript classes running inside a **single EngineProcessor** (AudioWorklet). They are instantiated by `DeviceProcessorFactory` and called during the engine's processing loop. We cannot create new AudioWorkletNodes — that would break the engine's audio graph, buffer management, and processing order.
 
-See `plans/loading-devices-at-runtime.md` for the full runtime device loading architecture.
+See `plans/obsolete/loading-devices-at-runtime.md` for the full runtime device loading architecture.
 
 #### Loading User Code into the Worklet
 

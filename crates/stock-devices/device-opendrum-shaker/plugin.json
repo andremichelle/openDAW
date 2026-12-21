@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-shaker",
+    "key": "OpenDrumShaker",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Shaker",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Shaker",
+    "description": "Maracas, shakers and cabasas from filtered noise that swells in and fades",
+    "manual": "manuals/devices/instruments/opendrum-shaker",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumShakerDeviceBox",
+    "module": "device_opendrum_shaker.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

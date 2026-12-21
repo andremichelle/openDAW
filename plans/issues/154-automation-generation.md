@@ -1,5 +1,7 @@
 # Automation generation (#154)
 
+**Status (2026-12-11):** obsolete, issue closed. The maintainer pointed to the scripting engine for generated curves. No generator exists in `packages/app/studio/src/ui/timeline/editors/value`.
+
 **Doability:** ⭐☆☆☆☆ (1/5) — biggest scope in the batch: new generator engine, new interactive UI with live preview, several open design questions.
 **Type:** feature
 **Scope:** large

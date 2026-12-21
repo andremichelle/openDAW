@@ -1,0 +1,10 @@
+{
+  "extends": "@opendaw/typescript-config/vite.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src",
+    "../plugin-ui/src/vite-env.d.ts"
+  ]
+}

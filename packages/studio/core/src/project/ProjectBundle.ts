@@ -1,4 +1,4 @@
-import {asDefined, Exec, isDefined, Option, panic, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {asDefined, Exec, isAbsent, isDefined, Option, panic, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {AudioFileBox, SoundfontFileBox} from "@opendaw/studio-boxes"
 import {SampleLoader, SoundfontLoader} from "@opendaw/studio-adapters"
 import {Promises} from "@opendaw/lib-runtime"
@@ -15,6 +15,7 @@ import {SamplePeaks} from "@opendaw/lib-fusion"
 import {WavFile} from "@opendaw/lib-dsp"
 import {ExternalLib} from "../ExternalLib"
 import {WclapBoxes, WclapStorage} from "../wclap"
+import {PluginStorage, PluginTravel} from "../plugins"
 
 export namespace ProjectBundle {
     export const encode = async ({uuid, project, meta, cover}: ProjectProfile,
@@ -37,12 +38,18 @@ export namespace ProjectBundle {
         const soundfontFileBoxes = project.boxGraph.boxes().filter(box => box instanceof SoundfontFileBox)
         const wclaps = asDefined(zip.folder(WclapStorage.Folder), "Could not create folder wclap")
         // locally imported WebCLAP bundles (`opfs:` urls) travel with the project, public urls are re-fetched
-        const wclapIds = Array.from(new Set(project.boxGraph.boxes()
+        const localWclapBoxes = project.boxGraph.boxes()
             .filter(WclapBoxes.is)
-            .map(box => box.url.getValue())
-            .filter(WclapStorage.isLocal)
-            .map(WclapStorage.idOf)))
+            .filter(box => WclapStorage.isLocal(box.url.getValue()))
+        const wclapIds = Array.from(new Set(localWclapBoxes.map(box => WclapStorage.idOf(box.url.getValue()))))
+        const wclapPlugins = (id: string) => Array.from(new Map(localWclapBoxes
+            .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
+            .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
         const missingWclaps: Array<string> = []
+        const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
+        const pluginArchives = await PluginTravel.archivesOf(pluginIds)
+        // a bundle without plugins has no plugins folder, as before plugins travelled
+        pluginIds.forEach((id, index) => zip.file(`${PluginStorage.Folder}/${id}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
                 const archive = await Promises.tryCatch(WclapStorage.load(WclapStorage.urlOf(id)))
@@ -52,6 +59,8 @@ export namespace ProjectBundle {
                 }
                 const folder = asDefined(wclaps.folder(id), "Could not create folder for wclap bundle")
                 folder.file(WclapStorage.FileName, archive.value, {binary: true})
+                // names for readers of the bundle (the community lists them), openDAW itself ignores the file
+                folder.file(WclapStorage.MetaFileName, JSON.stringify({plugins: wclapPlugins(id)}))
             }),
             ...audioFileBoxes
                 .map(async ({address: {uuid}}, index) => {
@@ -86,7 +95,8 @@ export namespace ProjectBundle {
 
     export const decode = async (env: ProjectEnv,
                                  arrayBuffer: ArrayBuffer,
-                                 openProfileUUID?: UUID.Bytes): Promise<ProjectProfile> => {
+                                 openProfileUUID?: UUID.Bytes,
+                                 remixOf?: string): Promise<ProjectProfile> => {
         const {status, value: JSZip, error} = await ExternalLib.JSZip()
         if (status === "rejected") {
             console.warn(error)
@@ -99,7 +109,7 @@ export namespace ProjectBundle {
         }
         const bundleUUID = UUID.validateBytes(await asDefined(zip.file("uuid")).async("uint8array"))
         console.debug(UUID.toString(bundleUUID), openProfileUUID ? UUID.toString(openProfileUUID) : "none")
-        if (isDefined(openProfileUUID) && UUID.equals(openProfileUUID, bundleUUID)) {
+        if (isAbsent(remixOf) && isDefined(openProfileUUID) && UUID.equals(openProfileUUID, bundleUUID)) {
             return panic("Project is already open")
         }
         console.debug("loading samples...")
@@ -109,6 +119,11 @@ export namespace ProjectBundle {
                 if (present) {return}
                 await Workers.Opfs.write(`${root}/${path}`, new Uint8Array(await file.async("arraybuffer")))
             })
+        const pluginArchives: Array<Promise<ArrayBuffer>> = []
+        zip.folder(PluginStorage.Folder)?.forEach((path, file) => {
+            if (!file.dir && path.endsWith(PluginStorage.Extension)) {pluginArchives.push(file.async("arraybuffer"))}
+        })
+        await PluginTravel.install(await Promise.all(pluginArchives), true)
         const samples = zip.folder("samples")
         if (isDefined(samples)) {
             samples.forEach((path, file) => {
@@ -139,7 +154,10 @@ export namespace ProjectBundle {
         const meta = ProjectMeta.fromJSON(JSON.parse(await asDefined(zip.file(ProjectPaths.ProjectMetaFile)).async("text")))
         const coverFile = zip.file(ProjectPaths.ProjectCoverFile)
         const cover: Option<ArrayBuffer> = Option.wrap(await coverFile?.async("arraybuffer"))
-        return new ProjectProfile(bundleUUID, project, meta, cover)
+        if (isAbsent(remixOf)) {return new ProjectProfile(bundleUUID, project, meta, cover)}
+        meta.remixOf = remixOf
+        delete meta.radioToken
+        return new ProjectProfile(UUID.generate(), project, meta, cover)
     }
 
     const pipeSampleLoaderInto = async (loader: SampleLoader, zip: JSZip): Promise<void> => {

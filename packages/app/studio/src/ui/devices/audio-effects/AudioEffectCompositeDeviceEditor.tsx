@@ -53,11 +53,10 @@ export const AudioEffectCompositeDeviceEditor = ({lifecycle, service, adapter, d
                                                   watch={update => adapter.entries.subscribe({
                                                       onAdd: update, onRemove: update, onReorder: update
                                                   })}
-                                                  footer={footer}/>
+                                                  footer={footer}
+                                                  gaps={adapter.entriesFixed ? Option.None
+                                                      : Option.wrap(AudioCompositeEntryDnD.gaps(project, adapter))}/>
                           )
-                          if (!adapter.entriesFixed) {
-                              lifecycle.own(AudioCompositeEntryDnD.installAppendTarget({element: list, project, composite: adapter}))
-                          }
                           return (
                           <div className={className}>
                               {list}

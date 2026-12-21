@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.94](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-runtime@0.0.93...@opendaw/lib-runtime@0.0.94) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lib-runtime
+
+## [0.0.93](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-runtime@0.0.92...@opendaw/lib-runtime@0.0.93) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/lib-runtime
+
+## [0.0.92](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-runtime@0.0.91...@opendaw/lib-runtime@0.0.92) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/lib-runtime
+
 ## [0.0.91](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-runtime@0.0.91-beta.1...@opendaw/lib-runtime@0.0.91) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/lib-runtime

@@ -1,0 +1,10 @@
+{
+    "extends": "@opendaw/typescript-config/base.json",
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist",
+        "lib": ["ES2022"],
+        "types": ["node"]
+    },
+    "include": ["src"]
+}

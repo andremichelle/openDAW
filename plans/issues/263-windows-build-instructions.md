@@ -1,5 +1,7 @@
 # Provide Windows Building Instructions (#263)
 
+**Status (2026-12-11):** obsolete, issue closed. The maintainer answered that it works after installing Node.js. The README has no Windows section, and `cert` and `clean` in the root `package.json` still call bash.
+
 **Doability:** ⭐⭐⭐⭐⭐ (5/5) — documentation-only, the blocking points are already identified.
 **Type:** documentation
 **Scope:** small

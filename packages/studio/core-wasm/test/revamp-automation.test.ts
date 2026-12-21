@@ -3,12 +3,13 @@
 // when the cutoff is below it and passes when above, so the output must grow LOUDER over the sweep. If automation
 // on the Revamp param does not reach the device, the output would not change over time.
 import {describe, expect, it} from "vitest"
-import {UUID, ValueMapping} from "@opendaw/lib-std"
+import {Option, UUID, ValueMapping} from "@opendaw/lib-std"
 import {Interpolation} from "@opendaw/lib-dsp"
-import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, RevampDeviceBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox} from "@opendaw/studio-boxes"
+import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {RevampBands} from "../../core/src/RevampBands"
 
 // A 440 Hz sine (pitch 69).
 const SYNTH = `class Processor {
@@ -41,13 +42,13 @@ describe("revamp automation", () => {
             box.host.refer(unit.input)
             box.code.setValue("// @apparat js 1 1\n" + SYNTH)
         })
-        const revamp = RevampDeviceBox.create(source, UUID.generate(), box => {
+        const revamp = PluginDevices.createEffect(source, "RevampDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.lowPass.enabled.setValue(true)
-            box.lowPass.order.setValue(1)
-            box.lowPass.q.setValue(0.707)
-            box.lowPass.frequency.setValue(200.0) // starting cutoff (overwritten by automation)
+            RevampBands.of(box).lowPass.enabled.setValue(true)
+            RevampBands.of(box).lowPass.order.setValue(1)
+            RevampBands.of(box).lowPass.q.setValue(0.707)
+            RevampBands.of(box).lowPass.frequency.setValue(200.0) // starting cutoff (overwritten by automation)
         })
         // Note track.
         const noteTrack = TrackBox.create(source, UUID.generate(), box => {
@@ -73,13 +74,13 @@ describe("revamp automation", () => {
             box.duration.setValue(100_000)
             box.loopDuration.setValue(100_000)
         })
-        // Automate revamp.lowPass.frequency: a Value track targeting that field, sweeping unit 0.25 -> 0.75.
+        // Automate RevampBands.of(revamp).lowPass.frequency: a Value track targeting that field, sweeping unit 0.25 -> 0.75.
         const lowUnit = 0.25, highUnit = 0.75
         const freqTrack = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Value)
             box.enabled.setValue(true)
             box.index.setValue(1)
-            box.target.refer(revamp.lowPass.frequency)
+            box.target.targetAddress = Option.wrap(RevampBands.of(revamp).lowPass.frequency.address)
             box.tracks.refer(unit.tracks)
         })
         // PPQN = 960; at 120 BPM the 200-quantum render spans ~1024 pulses, so keep the sweep well inside that.

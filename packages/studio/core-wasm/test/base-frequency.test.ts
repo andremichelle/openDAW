@@ -6,11 +6,12 @@
 // RootBox.baseFrequency to 432 (synced into the running engine) shifts the fundamental by 432/440 for the
 // NEXT note (a running voice is not retuned, mirroring the TS voicing strategies).
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, VaporisateurDeviceBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {asInstanceOf, UUID} from "@opendaw/lib-std"
+import {AudioUnitBox, CaptureMidiBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, TrackType, PluginDevices, PluginBoxes} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 
 const SAMPLE_RATE = 48000
 
@@ -36,17 +37,16 @@ describe("base frequency (RootBox.baseFrequency -> wasm engine -> device tuning)
         // volume -Inf dB = silent; cutoff/resonance/times 0, which the device's exponential mappings send to
         // -Inf/NaN), so set an oscillator + a wide-open, resonance-free filter and a fast envelope. A SINE
         // osc gives clean zero crossings for the pitch estimate.
-        const vaporisateur = VaporisateurDeviceBox.create(source, UUID.generate(), box => {
+        const vaporisateur = PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.input)
-            const oscA = box.oscillators.fields()[0]
-            oscA.waveform.setValue(0) // Sine
-            oscA.volume.setValue(0) // 0 dB, full
-            box.cutoff.setValue(20000) // wide open
-            box.resonance.setValue(0.5)
-            box.attack.setValue(0.005)
-            box.decay.setValue(0.1)
-            box.sustain.setValue(1.0)
-            box.release.setValue(0.05)
+            asInstanceOf(PluginBoxes.fieldAt(box, "oscillators.0.waveform"), Int32Field).setValue(0) // Sine
+            asInstanceOf(PluginBoxes.fieldAt(box, "oscillators.0.volume"), Float32Field).setValue(0) // 0 dB, full
+            DeviceFields.typed(box, "cutoff", Float32Field).setValue(20000) // wide open
+            DeviceFields.typed(box, "resonance", Float32Field).setValue(0.5)
+            DeviceFields.typed(box, "attack", Float32Field).setValue(0.005)
+            DeviceFields.typed(box, "decay", Float32Field).setValue(0.1)
+            DeviceFields.typed(box, "sustain", Float32Field).setValue(1.0)
+            DeviceFields.typed(box, "release", Float32Field).setValue(0.05)
         })
         const track = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Notes); box.enabled.setValue(true); box.index.setValue(0)

@@ -3,9 +3,8 @@ import {Lifecycle} from "@opendaw/lib-std"
 import {StudioService} from "@/service/StudioService.ts"
 import {SnapSelector} from "@/ui/timeline/SnapSelector.tsx"
 import {createElement} from "@opendaw/lib-jsx"
-import {FlexSpacer} from "@/ui/components/FlexSpacer.tsx"
+import {Checkbox, FlexSpacer, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon.tsx"
-import {Checkbox} from "@/ui/components/Checkbox.tsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Html} from "@opendaw/lib-dom"
 import {MenuButton} from "@/ui/components/MenuButton"
@@ -13,7 +12,6 @@ import {MenuItem} from "@opendaw/studio-core"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"
 import {CreateTrack} from "@/ui/browse/CreateTrackButtons"
-import {RadioGroup} from "@/ui/components/RadioGroup"
 
 const className = Html.adoptStyleSheet(css, "TimelineHeader")
 

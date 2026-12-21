@@ -1,4 +1,5 @@
 import css from "./MixerDeviceList.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {DefaultObservableValue, int, Lifecycle, ObservableValue, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
@@ -131,7 +132,7 @@ export const MixerDeviceList = ({lifecycle, service, unit, kind, collapsed}: Con
         Events.subscribe(element, "wheel", (event: WheelEvent) => {
             if (!scrollModel.scrollable() || event.deltaY === 0) {return}
             event.preventDefault()
-            scrollModel.moveBy(event.deltaY)
+            scrollModel.moveBy(WheelScrolling.y(event))
         }, {passive: false}),
         DragAndDrop.installTarget(element, {
             drag: (event: DragEvent, dragData: AnyDragData): boolean => {

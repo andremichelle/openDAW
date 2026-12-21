@@ -1,27 +1,17 @@
 import {describe, expect, it} from "vitest"
-import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
-    DeviceHost,
-    Devices,
-    AudioEffectCompositeBoxAdapter,
-    FrequencySplitBoxAdapter,
-    MidSideCompositeBoxAdapter,
-    StereoCompositeBoxAdapter,
-    AudioEffectCompositeCellBoxAdapter,
-    InstrumentFactories,
-    ProjectSkeleton
+    DeviceHost, Devices, AudioEffectCompositeBoxAdapter, FrequencySplitBoxAdapter, MidSideCompositeBoxAdapter, StereoCompositeBoxAdapter, AudioEffectCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, PluginDevices
 } from "@opendaw/studio-adapters"
 import {
-    CrusherDeviceBox,
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
     FrequencySplitBox,
     MidSideCompositeBox,
-    PitchDeviceBox,
-    StereoCompositeBox,
-    StereoToolDeviceBox
+    StereoCompositeBox
 } from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
+import {EffectDeviceSchemaBox, IndexedBox} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -66,7 +56,7 @@ describe("Composite adapters", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(1)
             })
-            const nested = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nested = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })
@@ -139,11 +129,11 @@ describe("Composite adapters", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(0)
             })
-            const crusher = CrusherDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const crusher = PluginDevices.createEffect(project.boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.host.refer(chain)
                 box.index.setValue(1)
             })
-            const stereoTool = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const stereoTool = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(chain)
                 box.index.setValue(2)
             })
@@ -172,11 +162,11 @@ describe("Composite adapters", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(0)
             })
-            const nestedA = CrusherDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nestedA = PluginDevices.createEffect(project.boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(0)
             })
-            const nestedB = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nestedB = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(1)
             })
@@ -223,7 +213,7 @@ describe("Composite adapters", () => {
                 box.composite.refer(composite.entries)
                 box.index.setValue(0)
             })
-            const crusher = CrusherDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const crusher = PluginDevices.createEffect(project.boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.host.refer(entry.audioEffects)
                 box.index.setValue(0)
             })
@@ -370,7 +360,7 @@ describe("Deleting a composite entry", () => {
             const entryA = make(0, -1.0)
             make(1, -2.0)
             make(2, -3.0)
-            const nestedInA = StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const nestedInA = PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })
@@ -419,7 +409,7 @@ describe("Deleting an entry while the list re-renders", () => {
             const entryA = make(0, -1.0)
             make(1, -2.0)
             make(2, -3.0)
-            StereoToolDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(entryA.audioEffects)
                 box.index.setValue(0)
             })
@@ -462,18 +452,18 @@ describe("Composite input-tap scoping", () => {
                 box.index.setValue(0)
             })
             // A compressor INSIDE the composite (in the entry's chain), and one OUTSIDE (on the unit chain).
-            const inside = CrusherDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const inside = PluginDevices.createEffect(project.boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.host.refer(entry.audioEffects)
                 box.index.setValue(0)
             })
-            const outside = CrusherDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const outside = PluginDevices.createEffect(project.boxGraph, "CrusherDeviceBox", UUID.generate(), box => {
                 box.host.refer(product.audioUnitBox.audioEffects)
                 box.index.setValue(1)
             })
             return {composite, inside, outside}
         }).unwrap()
         // Mirror SidechainButton's walk: follow the device's host chain collecting enclosing composites.
-        const enclosing = (deviceBox: CrusherDeviceBox) => {
+        const enclosing = (deviceBox: EffectDeviceSchemaBox) => {
             const result: Array<string> = []
             let host = project.boxAdapters.adapterFor(deviceBox, Devices.isEffect).deviceHost()
             while (host instanceof AudioEffectCompositeCellBoxAdapter) {
@@ -538,6 +528,69 @@ describe("Composite entry back-navigation", () => {
         userEditingManager.audioUnit.edit(backTargetOf(innerEntry))
         expect(userEditingManager.audioUnit.get().unwrap().box.address.toString(), "nested backs out to its parent entry")
             .toStrictEqual(outerEntry.address.toString())
+        project.terminate()
+    })
+})
+
+describe("Audio composite layer calls", () => {
+    const setup = async () => {
+        const {Project} = await import("./Project")
+        const {EffectFactories} = await import("../EffectFactories")
+        const project = Project.fromSkeleton(createEnv(),
+            ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
+        const {audioUnitBox} = project.editing.modify(() =>
+            project.api.createAnyInstrument(InstrumentFactories.Vaporisateur)).unwrap()
+        return {project, EffectFactories, audioUnitBox}
+    }
+
+    it("adds, moves and deletes layers of an FX Composite with unique indices", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const composite = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.AudioEffectComposite.create(project, audioUnitBox.audioEffects, 0)).unwrap(), AudioEffectCompositeBox)
+        const [first, second, third] = project.editing.modify(() => {
+            const first = project.api.createAudioCompositeLayer(composite)
+            const third = project.api.createAudioCompositeLayer(composite)
+            const second = project.api.createAudioCompositeLayer(composite, 1)
+            return [first, second, third]
+        }).unwrap()
+        const order = () => IndexedBox.collectIndexedBoxes(composite.entries).map(box => box.address.uuid)
+        expect(order()).toStrictEqual([first, second, third].map(box => box.address.uuid))
+        project.editing.modify(() => project.api.moveAudioCompositeLayer(composite, 0, 2))
+        expect(order()).toStrictEqual([second, third, first].map(box => box.address.uuid))
+        const effect = project.editing.modify(() =>
+            project.api.insertEffect(third.audioEffects, EffectFactories.AudioNamed.StereoComposite)).unwrap()
+        project.editing.modify(() => project.api.deleteAudioCompositeLayer(third))
+        expect(order()).toStrictEqual([second, first].map(box => box.address.uuid))
+        expect(IndexedBox.collectIndexedBoxes(composite.entries).map(box => box.index.getValue())).toStrictEqual([0, 1])
+        expect(effect.isAttached(), "the layer's effects go with it").toBe(false)
+        project.editing.undo()
+        expect(order(), "one undo step brings the layer back").toStrictEqual([second, third, first].map(box => box.address.uuid))
+        project.terminate()
+    })
+
+    it("refuses to delete a layer of a split", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const split = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.StereoComposite.create(project, audioUnitBox.audioEffects, 0)).unwrap(), StereoCompositeBox)
+        const [left] = IndexedBox.collectIndexedBoxes(split.entries, AudioEffectCompositeCellBox)
+        expect(() => project.editing.modify(() => project.api.deleteAudioCompositeLayer(left))).toThrow()
+        project.terminate()
+    })
+
+    it("sets the Frequency Split band count within 2 to 4, crossovers ascending", async () => {
+        const {project, EffectFactories, audioUnitBox} = await setup()
+        const box = asInstanceOf(project.editing.modify(() =>
+            EffectFactories.FrequencySplit.create(project, audioUnitBox.audioEffects, 0)).unwrap(), FrequencySplitBox)
+        const adapter = project.boxAdapters.adapterFor(box, FrequencySplitBoxAdapter)
+        const bands = () => adapter.entries.adapters().map(entry => entry.indexField.getValue())
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 1))
+        expect(bands(), "at least two bands").toStrictEqual([0, 1])
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 9))
+        expect(bands(), "at most four bands").toStrictEqual([0, 1, 2, 3])
+        const units = adapter.crossover.map(crossover => crossover.getUnitValue())
+        expect(units[0] < units[1] && units[1] < units[2], `ascending: ${units}`).toBe(true)
+        project.editing.modify(() => project.api.setFrequencySplitBandCount(box, 3))
+        expect(bands()).toStrictEqual([0, 1, 2])
         project.terminate()
     })
 })

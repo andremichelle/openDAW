@@ -1,8 +1,9 @@
-import {describe, expect, it} from "vitest"
-import {createFixture} from "./Fixture"
+import {beforeAll, describe, expect, it} from "vitest"
+import {createFixture, installStockScripts} from "./Fixture"
 import {Instruments} from "../Api"
 
 describe("Audio units", () => {
+    beforeAll(installStockScripts)
     it("creates instrument units with a default track and unique names", () => {
         const {project} = createFixture()
         const vapo = project.addInstrumentUnit("Vaporisateur")

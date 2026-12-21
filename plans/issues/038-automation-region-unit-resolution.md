@@ -1,5 +1,7 @@
 # Automation Region Editor - Specify Automation Region Unit and Resolution (#38)
 
+**Status (2026-12-11):** partly done, issue closed. Steps shipped as a per track setting (da1558fed, 8b7585c76, `TrackBox` field, Steps in `ValueEditorHeader`): 0 is continuous, 2 is on/off, N equal steps. Not built: a per region setting, unit display override, value axis grid.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — large design surface; several sub-asks already exist for free, but the persisted per-region config is a new schema feature.
 **Type:** feature
 **Scope:** large

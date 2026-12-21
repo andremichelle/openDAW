@@ -79,8 +79,10 @@ export class CloudBackupSamples {
             async () => {
                 progress((index + 1) / length)
                 this.#log(`Uploading sample '${sample.name}'`)
-                const arrayBuffer = await SampleStorage.get().load(UUID.parse(sample.uuid))
-                    .then(([data]) => WavFile.encodeFloats(data))
+                // the stored file as it is (16 bit stays 16 bit): the same bytes a published bundle holds, so a
+                // server that keeps each file once keeps it once; the download decodes either
+                const arrayBuffer = await SampleStorage.get().readAudio(UUID.parse(sample.uuid))
+                    .then(bytes => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer)
                 const path = CloudBackupSamples.pathFor(sample.uuid)
                 await Promises.approvedRetry(() => this.#cloudHandler.upload(path, arrayBuffer), error => ({
                     headline: "Upload failed",

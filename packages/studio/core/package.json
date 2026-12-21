@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core",
-  "version": "0.4.1",
+  "version": "0.5.11",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -37,19 +37,21 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.107",
-    "@opendaw/lib-dawproject": "^0.0.88",
-    "@opendaw/lib-dom": "^0.0.97",
-    "@opendaw/lib-dsp": "^0.0.103",
-    "@opendaw/lib-fusion": "^0.0.117",
-    "@opendaw/lib-midi": "^0.0.84",
-    "@opendaw/lib-runtime": "^0.0.91",
-    "@opendaw/lib-std": "^0.0.90",
+    "@opendaw/lib-box": "^0.0.111",
+    "@opendaw/lib-dawproject": "^0.0.91",
+    "@opendaw/lib-dom": "^0.0.100",
+    "@opendaw/lib-dsp": "^0.0.106",
+    "@opendaw/lib-fusion": "^0.0.121",
+    "@opendaw/lib-midi": "^0.0.87",
+    "@opendaw/lib-runtime": "^0.0.94",
+    "@opendaw/lib-std": "^0.0.93",
+    "@opendaw/lib-xml": "^0.0.79",
     "@opendaw/nam-wasm": "^1.2.0",
-    "@opendaw/studio-adapters": "^0.5.1",
-    "@opendaw/studio-boxes": "^0.0.126",
-    "@opendaw/studio-enums": "^0.1.16",
+    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/studio-boxes": "^0.0.131",
+    "@opendaw/studio-enums": "^0.2.2",
     "dropbox": "^10.34.0",
+    "jszip": "^3.10.1",
     "mediabunny": "^1.0.3",
     "spessasynth_core": "4.4.10",
     "y-websocket": "^1.4.5",
@@ -64,9 +66,9 @@
     "@ffmpeg/ffmpeg": "^0.12.15",
     "@ffmpeg/util": "^0.12.2",
     "@opendaw/eslint-config": "^0.0.28",
-    "@opendaw/studio-core-processors": "^0.0.156",
-    "@opendaw/studio-core-workers": "^0.0.145",
-    "@opendaw/studio-forge-boxes": "^0.3.1",
+    "@opendaw/studio-core-processors": "^0.0.164",
+    "@opendaw/studio-core-workers": "^0.0.153",
+    "@opendaw/studio-forge-boxes": "^0.3.6",
     "@opendaw/typescript-config": "^0.0.32"
   },
   "gitHead": "8350421e29d38c9f31e88def06e1f2e6d174acff"

@@ -1,0 +1,18 @@
+component
+  display: contents
+
+  > iframe
+    display: block
+    border: none
+    height: 192px
+    width: 0
+    background: transparent
+
+  &.window > iframe
+    width: 100%
+    height: 100%
+
+  > div.failed
+    padding: 0.5em
+    font-size: 0.75em
+    opacity: 0.5

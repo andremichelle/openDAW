@@ -1,5 +1,7 @@
 # Device browser: non-modal
 
+**Status (2026-12-11):** not started. `DeviceDialog.tsx` still calls `dialog.showModal()`. Plan commit dc2b612bf.
+
 Goal: keep the device browser open while editing the auditioned device's parameters in the device panel.
 
 ## Current state

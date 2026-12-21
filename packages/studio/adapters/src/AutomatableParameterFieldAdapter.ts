@@ -34,7 +34,8 @@ const ExternalControlTypes = [
     Pointers.Automation,
     Pointers.Modulation,
     Pointers.MIDIControl,
-    Pointers.ParameterController] as const
+    Pointers.ParameterController,
+    Pointers.MacroMapping] as const
 
 export class AutomatableParameterFieldAdapter<T extends PrimitiveValues = any> implements Parameter<T>, Terminable {
     readonly #context: BoxAdaptersContext
@@ -260,6 +261,7 @@ const mapPointerToControlSource = (pointer: PointerTypes): ControlSource => {
         case Pointers.Automation:
             return "automated"
         case Pointers.Modulation:
+        case Pointers.MacroMapping:
             return "modulated"
         case Pointers.MIDIControl:
             return "midi"

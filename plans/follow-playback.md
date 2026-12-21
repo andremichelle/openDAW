@@ -1,5 +1,7 @@
 # Follow Playback in Live Rooms
 
+**Status (2026-12-11):** partly done. Phases 1 to 3 shipped on next-release (fd05d5bb6), phase 4 tested on two tabs, the test on two machines is open.
+
 Issue #325. Supersedes the design in PR #326 (Gabriel Vigliensoni), keeps its anchor idea.
 
 ## Goal
@@ -118,22 +120,22 @@ captures before calling the engine).
 
 ## Phases
 
-1. Gate in `EngineFacade` with tests (locked calls ignored, lock handle works, release restores). DONE: `TransportLock`
-   in Engine.ts, `lockTransport` and `transportLocked` on the facade, `stopRecording` and `panic` stay open as safety
-   exits, `RecordingSession.start` refuses while locked so no capture gets armed. The follow service must end a
-   running recording before it locks.
-2. `FollowService` with messages, chain resolution and position math, tests for the math (tempo automation, loop
-   wrap, chain and loop detection) with a fake signaling. DONE in `app/studio/src/follow`: `FollowTypes`,
-   `FollowMath`, `FollowService` (host and channel injected), `StudioFollowHost` (engine anchors, tempo map, loop
-   area, measured start delay). Clients are addressed by their awareness client id. `CallSignaling` became the
-   generic `service/RoomSignaling` shared by call and follow. Any change of the chain's end ends following: a
-   middle person's update and a departure can arrive in either order, this rule gives the same result for both.
-3. UI: dropdown, icons, disabled transport. DONE: `FollowService` created per room in `StudioLiveRoomConnect`
-   (own `RoomSignaling` on `follow:<room>`), `service.followService`. Name dropdown in `RoomStatus` ("Follow
-   <name>'s Playback", "Stop Following" on the followed name and on the own name while following), metronome icon on
-   the followed person, headphone icon on followers. Record, play and stop dim while locked. The loop toggle stays
-   active: the loop area is shared project data, not engine transport. Ruler, markers, clip launch and shortcuts are
-   silenced by the gate without their own disabled look. Manual and privacy page updated.
+1. ~~Gate in `EngineFacade` with tests (locked calls ignored, lock handle works, release restores). DONE: `TransportLock`~~
+   ~~in Engine.ts, `lockTransport` and `transportLocked` on the facade, `stopRecording` and `panic` stay open as safety~~
+   ~~exits, `RecordingSession.start` refuses while locked so no capture gets armed. The follow service must end a~~
+   ~~running recording before it locks.~~
+2. ~~`FollowService` with messages, chain resolution and position math, tests for the math (tempo automation, loop~~
+   ~~wrap, chain and loop detection) with a fake signaling. DONE in `app/studio/src/follow`: `FollowTypes`,~~
+   ~~`FollowMath`, `FollowService` (host and channel injected), `StudioFollowHost` (engine anchors, tempo map, loop~~
+   ~~area, measured start delay). Clients are addressed by their awareness client id. `CallSignaling` became the~~
+   ~~generic `service/RoomSignaling` shared by call and follow. Any change of the chain's end ends following: a~~
+   ~~middle person's update and a departure can arrive in either order, this rule gives the same result for both.~~
+3. ~~UI: dropdown, icons, disabled transport. DONE: `FollowService` created per room in `StudioLiveRoomConnect`~~
+   ~~(own `RoomSignaling` on `follow:<room>`), `service.followService`. Name dropdown in `RoomStatus` ("Follow~~
+   ~~<name>'s Playback", "Stop Following" on the followed name and on the own name while following), metronome icon on~~
+   ~~the followed person, headphone icon on followers. Record, play and stop dim while locked. The loop toggle stays~~
+   ~~active: the loop area is shared project data, not engine transport. Ruler, markers, clip launch and shortcuts are~~
+   ~~silenced by the gate without their own disabled look. Manual and privacy page updated.~~
 4. Two tabs on localhost, then two machines. Two tabs DONE (Chrome): follow, lock (record/play/stop dimmed, own
    play ignored), play/stop/pause forwarded, Stop Following, leader leaving. Found and fixed: the studio and the
    project each own an `EngineFacade` on the same worklet, the host locks both. Default start delay is one render
@@ -148,4 +150,4 @@ captures before calling the engine).
 1. Recording while followed: does a follower hear the leader's count-in? First version: count-in is not forwarded,
    followers start at the recording start position.
 2. Leader seeks while stopped: forward the new position so followers see the same cursor, or only forward on play.
-   First version: only on play.
+   Decided in phase 4: seeks while stopped are forwarded.

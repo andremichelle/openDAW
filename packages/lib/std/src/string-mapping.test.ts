@@ -122,4 +122,14 @@ describe("withDisplayUnit", () => {
         expect(type("440", "Hz")).toEqual({type: "explicit", value: 440})
         expect(type("440Hz", "kHz")).toEqual({type: "explicit", value: 440})
     })
+
+    it("reads a switch the way it prints it, in any case", () => {
+        expect(StringMapping.bool.y(StringMapping.bool.x(true).value)).toEqual({type: "explicit", value: true})
+        expect(StringMapping.bool.y(" ON ")).toEqual({type: "explicit", value: true})
+        expect(StringMapping.bool.y("Off")).toEqual({type: "explicit", value: false})
+        const named = StringMapping.boolValues("Mono", "Poly")
+        expect(named.y("poly")).toEqual({type: "explicit", value: true})
+        expect(named.y("On")).toEqual({type: "explicit", value: true})
+        expect(named.y("Mono")).toEqual({type: "explicit", value: false})
+    })
 })

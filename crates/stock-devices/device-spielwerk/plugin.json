@@ -1,0 +1,16 @@
+{
+    "id": "opendaw.spielwerk",
+    "key": "Spielwerk",
+    "kind": "midi-effect",
+    "name": "Spielwerk",
+    "icon": "Code",
+    "brief": "Scriptable FX",
+    "description": "User-scripted MIDI effect processor",
+    "manual": "manuals/devices/midi/spielwerk",
+    "tags": [
+        "script",
+        "utility"
+    ],
+    "boxType": "SpielwerkDeviceBox",
+    "module": "device_spielwerk.wasm"
+}

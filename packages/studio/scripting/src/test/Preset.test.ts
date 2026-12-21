@@ -1,10 +1,10 @@
-import {describe, expect, it} from "vitest"
+import {beforeAll, describe, expect, it} from "vitest"
 import {ByteArrayInput, Option} from "@opendaw/lib-std"
 import {BoxGraph} from "@opendaw/lib-box"
 import {PPQN} from "@opendaw/lib-dsp"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {PresetHeader} from "@opendaw/studio-adapters"
-import {createFixture, sample} from "./Fixture"
+import {createFixture, installStockScripts, sample} from "./Fixture"
 
 const boxNamesOf = (bytes: ArrayBuffer): ReadonlyArray<string> => {
     const header = new ByteArrayInput(bytes.slice(0, 8))
@@ -16,6 +16,7 @@ const boxNamesOf = (bytes: ArrayBuffer): ReadonlyArray<string> => {
 }
 
 describe("encodePreset", () => {
+    beforeAll(installStockScripts)
     it("holds the instrument only by default", () => {
         const {project} = createFixture()
         const synth = project.addInstrumentUnit("Vaporisateur", {label: "Lead"}, {cutoff: 1234})

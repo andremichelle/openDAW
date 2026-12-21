@@ -1,5 +1,7 @@
 # 04 — Architecture & the TS↔WASM boundary
 
+**Status (2026-12-11):** done. The engine mirrors the box graph one way via `SyncSource` and an incremental update stream, the open question on sync is answered (incremental, see `open-questions.md`).
+
 ## Shared contract: the box graph
 
 The serialized **box graph** is the single source of truth (the project). Two *independent* readers:
@@ -49,8 +51,8 @@ Net: one data model, two interpretations. Neither side owns the other.
 
 ## Open questions
 
-1. **Box sync mechanism** — one-way, read-only (main → engine). Still to decide: full project
-   (re)load vs incremental deltas applied to the Rust-side graph. → memory/boundary detail (05).
+1. ~~**Box sync mechanism** — one-way, read-only (main → engine). Still to decide: full project
+   (re)load vs incremental deltas applied to the Rust-side graph.~~ Decided and shipped: full dump on load, then incremental transactions.
 
 (Plugin extensibility = **decided: runtime-loadable device WASM from the start** — see
 `device-plugins.md`.)

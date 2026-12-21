@@ -1,4 +1,4 @@
-import {UUID} from "@opendaw/lib-std"
+import {isDefined, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {SampleMetaData, SoundfontMetaData} from "@opendaw/studio-adapters"
 import {AssetSignaling, type SignalingMessage} from "./AssetSignaling"
@@ -16,6 +16,9 @@ export type AssetReader = {
     readonly readSoundfont: (uuid: UUID.Bytes) => Promise<[ArrayBuffer, SoundfontMetaData]>
     readonly readCover: (uuid: UUID.Bytes) => Promise<ArrayBuffer>
     readonly readWclap: (uuid: UUID.Bytes) => Promise<ArrayBuffer>
+    // absent in a reader that serves no plugins
+    readonly hasPlugin?: (uuid: UUID.Bytes) => Promise<boolean>
+    readonly readPlugin?: (uuid: UUID.Bytes) => Promise<ArrayBuffer>
 }
 
 export class AssetServer {
@@ -69,6 +72,9 @@ export class AssetServer {
                     have.push(asset.uuid)
                 } else if (asset.assetType === "wclap" && await this.#assetReader.hasWclap(uuid)) {
                     console.debug("[P2P:Server] have wclap", asset.uuid)
+                    have.push(asset.uuid)
+                } else if (asset.assetType === "plugin" && await (this.#assetReader.hasPlugin?.(uuid) ?? false)) {
+                    console.debug("[P2P:Server] have plugin", asset.uuid)
                     have.push(asset.uuid)
                 } else {
                     console.debug("[P2P:Server] do NOT have", asset.assetType, asset.uuid)
@@ -169,6 +175,10 @@ export class AssetServer {
         if (assetType === "wclap") {
             console.debug("[P2P:Server] reading wclap bundle from OPFS...")
             return this.#assetReader.readWclap(uuid)
+        }
+        if (assetType === "plugin") {
+            const read = this.#assetReader.readPlugin
+            return isDefined(read) ? read(uuid) : Promise.reject(new Error(`No plugin ${UUID.toString(uuid)} is served`))
         }
         console.debug("[P2P:Server] reading cover...")
         return this.#assetReader.readCover(uuid)

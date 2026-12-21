@@ -1,0 +1,23 @@
+{
+  "name": "@opendaw/plugin-docs",
+  "version": "0.0.9",
+  "private": true,
+  "type": "module",
+  "license": "LGPL-3.0-or-later",
+  "scripts": {
+    "build": "tsc --noEmit && tsx scripts/check.ts && tsx scripts/write-formats.ts && typedoc && node ../scripting/scripts/docs-postprocess.mjs ../docs/plugins /docs/plugins/ --keep-semicolons --split-params && tsx scripts/build.ts"
+  },
+  "devDependencies": {
+    "@clean-jsdoc-theme/typedoc": "^5.1.1",
+    "@opendaw/lib-box": "^0.0.111",
+    "@opendaw/lib-dom": "^0.0.100",
+    "@opendaw/lib-dsp": "^0.0.106",
+    "@opendaw/lib-jsx": "^0.0.102",
+    "@opendaw/lib-std": "^0.0.93",
+    "@opendaw/plugin-ui": "^0.0.9",
+    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/studio-enums": "^0.2.2",
+    "@opendaw/typescript-config": "^0.0.32",
+    "typedoc": "^0.28.20"
+  }
+}

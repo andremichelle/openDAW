@@ -1,5 +1,7 @@
 # 07 — Testing & parity harness
 
+**Status (2026-12-11):** done for what remains valid, the TS reference is gone. The TS engine and its 22 TS-vs-wasm parity tests were removed in `bcc5adbaa` (2026-07-16). The suite is now native `cargo test` plus `packages/studio/core-wasm/test` (vitest, renders the real wasm engine headless, golden and determinism checks, `*-slow.test.ts` and `*-bench.test.ts` split out). Read "the TS engine" below as "the historical reference".
+
 Correctness is verified by **tests, not code review** (we don't read the Rust/WASM). The current TS
 engine is the behavioral **reference**; the harness proves the Rust engine matches it. This is the
 load-bearing doc of the whole project.

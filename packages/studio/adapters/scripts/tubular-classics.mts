@@ -3,7 +3,7 @@
 // cartridges and refreshes its index entry.
 //   npx tsx packages/studio/adapters/scripts/tubular-classics.mts
 import {readFileSync, writeFileSync} from "fs"
-import {Dx7Sysex} from "../src/devices/instruments/Tubular/Dx7Sysex"
+import {Dx7Sysex} from "../../../../crates/stock-devices/device-tubular/editor/Dx7Sysex"
 
 const OUT_DIR = `${import.meta.dirname}/../../../app/studio/public/tubular`
 const FILE = "Tubular_Classics.syx"

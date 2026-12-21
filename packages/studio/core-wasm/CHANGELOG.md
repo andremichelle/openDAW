@@ -3,6 +3,50 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.11](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.10...@opendaw/studio-core-wasm@0.3.11) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.10](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.9...@opendaw/studio-core-wasm@0.3.10) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.9](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.8...@opendaw/studio-core-wasm@0.3.9) (2026-12-17)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.8](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.7...@opendaw/studio-core-wasm@0.3.8) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.7](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.6...@opendaw/studio-core-wasm@0.3.7) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.6](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.5...@opendaw/studio-core-wasm@0.3.6) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.5](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.4...@opendaw/studio-core-wasm@0.3.5) (2026-12-11)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.4](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.3...@opendaw/studio-core-wasm@0.3.4) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.3](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.2...@opendaw/studio-core-wasm@0.3.3) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.2](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.1...@opendaw/studio-core-wasm@0.3.2) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
+## [0.3.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.2.1...@opendaw/studio-core-wasm@0.3.1) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
 ## [0.2.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.2.0...@opendaw/studio-core-wasm@0.2.1) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-core-wasm

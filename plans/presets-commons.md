@@ -1,8 +1,10 @@
 # Presets in opendaw-commons
 
 All stock presets move from `assets.opendaw.studio/presets` into opendaw-commons, next to scripts and WebCLAPs.
-Users contribute presets by pull request. Extracted from `plans/sampler-library.md` (#255), whose VCSL presets are
+Users contribute presets by pull request. Extracted from `plans/done/sampler-library.md` (#255), whose VCSL presets are
 the first new content.
+
+**Status (2026-12-11):** partly done. Phases 1, 3, 4 and 6 shipped, phase 2 except the folder tree in the preset browser (the info card shows the folder), phase 5 admin teardown is still listed in `UPDATE.md` for after the PROD deploy. Launch 1.1 moved `dev/presets/*` into `presets/` (commons 26dc4f4, 100 stock presets). Studio reads commons since fd8f95be3.
 
 ## DEV and PROD
 
@@ -19,14 +21,14 @@ before PROD can read it. No `minApi` gate for presets.
 
 ## History
 
-Presets were part of `plans/community-repo.md` (`presets/<slug>/meta.json + preset.odp`) and were dropped from
+Presets were part of `plans/done/community-repo.md` (`presets/<slug>/meta.json + preset.odp`) and were dropped from
 commons on 2026-10-22, because the tools would need studio-core and studio-boxes. They come back on the published
 SDK. The validation and deploy rules of that plan (asset reference check, indices uploaded last) apply
 unchanged.
 
 ## Phases
 
-### 1. Presets in opendaw-commons
+### ~~1. Presets in opendaw-commons~~
 
 1. Layout `presets/<folder>/<name>/meta.json + preset.odp`, staging `dev/presets/<folder>/<name>/`. `<folder>` is
    the device in lowercase with hyphens (`dattorro-reverb`), `racks`, `audio-effect-chains` or `midi-effect-chains`.
@@ -56,11 +58,11 @@ unchanged.
 4. The info card shows Author and License for presets (`DeviceCatalog.presetEntry` shows only Device and Timeline
    today). A preset playing CC-BY-SA samples says that songs using it fall under CC-BY-SA.
 
-### 3. Upload route
+### ~~3. Upload route~~
 
 1. The access key upload (`PresetService`, `TubularAudition`) is replaced by the pull request route.
 
-### 4. User contributions
+### ~~4. User contributions~~
 
 1. **Save for Community…** on a user preset saves its `preset.odp`, the user writes `meta.json` on GitHub.
 2. Manual page like `/manuals/community-scripts`, step by step.
@@ -74,7 +76,7 @@ The admin is not used for presets since the copy in phase 1.
 2. `api.opendaw.studio/presets/upload.php` goes.
 3. `presets/index.json` and the `<uuid>.odp` files stay on the server, frozen. Nothing writes to them any more.
 
-### 6. Download size
+### ~~6. Download size~~
 
 A preset with big samples (a multi-sampled instrument) loads tens of MB. The Device Browser shows the size and asks
 before loading, like it does for soundfonts and WebCLAPs.
@@ -90,14 +92,14 @@ before loading, like it does for soundfonts and WebCLAPs.
 
 ## Related plans
 
-1. `plans/sampler-library.md`: VCSL and mridangam Sampler presets, generated into commons after phase 1.
-2. `plans/device-browser-dialog.md`: stock presets carry their tags from commons, user presets get a tags field.
+1. `plans/done/sampler-library.md`: VCSL and mridangam Sampler presets, generated into commons after phase 1.
+2. `plans/done/device-browser-dialog.md`: stock presets carry their tags from commons, user presets get a tags field.
 3. `plans/preset-folders.md`: folders for user presets only, stock presets stay flat. Commons folders change the
    second half, the browser shows stock folders from phase 2.
-4. `plans/browser-tabs.md`, `plans/spotlight.md`: list `PresetService.presets()`, so commons presets appear there
+4. `plans/obsolete/browser-tabs.md`, `plans/spotlight.md`: list `PresetService.presets()`, so commons presets appear there
    without own work.
 5. `plans/tauri.md` phase 2: offline download of the cloud presets reads the commons index instead.
-6. `plans/opfs-storage-page.md`: user presets only, not affected.
+6. `plans/done/opfs-storage-page.md`: user presets only, not affected.
 
 ## Decided
 

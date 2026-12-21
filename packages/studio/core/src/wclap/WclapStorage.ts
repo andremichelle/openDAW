@@ -1,5 +1,6 @@
 import {isDefined, Optional, tryCatch, UUID} from "@opendaw/lib-std"
 import {Workers} from "../Workers"
+import {TimedCatalog} from "../cloud/TimedCatalog"
 
 // Locally imported bundles live in OPFS `wclap/<sha256>/bundle.tar.gz`, addressed by an `opfs:<sha256>` url.
 // An imported bare `.wasm` is stored as is under the same name, see WclapBundles.
@@ -19,7 +20,7 @@ export namespace WclapStorage {
     export const TombstonesPath = `${Folder}/tombstones.json`
 
     // deletion time per id, a bundle stored later than its deletion is alive again
-    export type Tombstones = Record<string, number>
+    export type Tombstones = TimedCatalog.Tombstones
 
     export const store = async (archive: ArrayBuffer): Promise<string> => {
         const url = await urlFor(archive)
@@ -46,21 +47,13 @@ export namespace WclapStorage {
     // drops the local copy only, for a deletion that happened on another device
     export const discard = (id: string): Promise<void> => Workers.Opfs.delete(`${Folder}/${id}`)
 
-    export const tombstones = (): Promise<Tombstones> => Workers.Opfs.read(TombstonesPath)
-        .then(bytes => parseTombstones(new TextDecoder().decode(bytes)), () => ({}))
+    export const tombstones = (): Promise<Tombstones> => TimedCatalog.read(TombstonesPath)
 
-    export const writeTombstones = (value: Tombstones): Promise<void> =>
-        Workers.Opfs.write(TombstonesPath, new TextEncoder().encode(JSON.stringify(value)))
+    export const writeTombstones = (value: Tombstones): Promise<void> => TimedCatalog.write(TombstonesPath, value)
 
-    export const mergeTombstones = (a: Tombstones, b: Tombstones): Tombstones =>
-        Object.fromEntries(Array.from(new Set([...Object.keys(a), ...Object.keys(b)]))
-            .map(id => [id, Math.max(a[id] ?? 0, b[id] ?? 0)]))
+    export const mergeTombstones = TimedCatalog.merge
 
-    export const parseTombstones = (text: string): Tombstones => {
-        const parsed = tryCatch(() => JSON.parse(text) as unknown)
-        if (parsed.status === "failure" || typeof parsed.value !== "object" || parsed.value === null || Array.isArray(parsed.value)) {return {}}
-        return Object.fromEntries(Object.entries(parsed.value).filter(([, time]) => typeof time === "number"))
-    }
+    export const parseTombstones = TimedCatalog.parse
 
     export const exists = (id: string): Promise<boolean> => Workers.Opfs.exists(pathOf(id))
 

@@ -224,6 +224,7 @@ export class EngineFacade implements Engine {
     subscribeTransportAnchors(observer: Observer<ReadonlyArray<TransportAnchor>>): Subscription {
         return this.#transportAnchors.subscribe(observer)
     }
+    /** @deprecated never notifies, read played notes with a NoteStreamReceiver bound to the audio unit's address */
     subscribeNotes(observer: Observer<NoteSignal>): Subscription {
         return this.#worklet.unwrap("No worklet to subscribeNotes").subscribeNotes(observer)
     }

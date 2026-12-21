@@ -1,3 +1,2 @@
 export * from "./capturing"
-export * from "./painter"
-export * from "./scale"
+export {CanvasPainter, CanvasUnitPainter, LinearScale, LogScale, type Scale} from "@opendaw/lib-dom"

@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.pitch",
+    "key": "Pitch",
+    "version": "1.0.0",
+    "kind": "midi-effect",
+    "name": "Pitch",
+    "icon": "Note",
+    "brief": "Pitch Transformer",
+    "description": "Shifts the pitch of incoming notes",
+    "manual": "manuals/devices/midi/pitch",
+    "tags": [
+        "pitch",
+        "transpose"
+    ],
+    "boxType": "PitchDeviceBox",
+    "module": "device_pitch.wasm",
+    "editor": "editor.js"
+}

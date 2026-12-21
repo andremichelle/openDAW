@@ -1,10 +1,11 @@
 // Arpeggio following the project's chord track in the full engine. The instrument is an Apparat script that outputs
 // DC pitch / 1000 per held voice, so the rendered level tells which key sounds (0 = nothing sounds).
 import {describe, expect, it} from "vitest"
+import {DeviceFields, Int32Field, BooleanField} from "@opendaw/lib-box"
 import {isDefined, UUID} from "@opendaw/lib-std"
 import {Harmony} from "@opendaw/lib-dsp"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox, ChordEventBox, KeyEventBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox, ChordEventBox, KeyEventBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -40,10 +41,10 @@ const createScene = async ({follow, chords, keyRoot}: Settings) => {
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    const arpeggio = ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+    const arpeggio = PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.rateIndex.setValue(RATE_QUARTER)
-        box.followChords.setValue(follow ?? true)
+        DeviceFields.typed(box, "rateIndex", Int32Field).setValue(RATE_QUARTER)
+        DeviceFields.typed(box, "followChords", BooleanField).setValue(follow ?? true)
     })
     if (isDefined(keyRoot)) {
         KeyEventBox.create(source, UUID.generate(), box => {

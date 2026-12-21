@@ -1,5 +1,7 @@
 # Device Copy & Paste — Carrying Automation
 
+**Status (2026-12-11):** partly done: the crash fix and automation travelling with the device are shipped (3112afbed) with tests in `DevicesClipboardHandler.test.ts`. Left: collision handling when the target already automates the same parameter, the pre-commit fallback for an unresolvable `TrackBox.target`, and the empty automation track test. `copy-and-paste.md` no longer exists in `plans/`.
+
 > **Status**: PARTIALLY IMPLEMENTED. See the index in `copy-and-paste.md`
 > for sibling plans.
 >

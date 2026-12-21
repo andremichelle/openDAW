@@ -3,7 +3,7 @@ import {Html} from "@opendaw/lib-dom"
 import {Lifecycle, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 const className = Html.adoptStyleSheet(css, "SoundCloudOptions")

@@ -58,8 +58,9 @@ as the hardware does.
 
 ### 1.5 Env Mod
 
-How far the envelope pushes the cutoff. At 0% the filter stays where **Cutoff** sets it and the sound is static. Turning
-it up opens the filter on every note and gives the classic downward sweep as the envelope falls.
+How far the envelope pushes the cutoff. At 0% a small sweep remains, as on the original unit: the filter opens a little
+on every note and closes as the envelope falls. Turning it up opens the filter further and gives the classic downward
+sweep.
 
 ### 1.6 Decay
 

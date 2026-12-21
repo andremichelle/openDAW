@@ -1,0 +1,158 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "ScaleMatrixDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "MIDIEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "root",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 11
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Root",
+                        "labels": [
+                            "C",
+                            "C#",
+                            "D",
+                            "D#",
+                            "E",
+                            "F",
+                            "F#",
+                            "G",
+                            "G#",
+                            "A",
+                            "A#",
+                            "B"
+                        ],
+                        "description": "Root pitch class (0 to 11, 0 = C, default 0)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "scale",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "length": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Scale",
+                        "labels": [
+                            "Major",
+                            "Natural Minor",
+                            "Harmonic Minor",
+                            "Melodic Minor",
+                            "Dorian",
+                            "Phrygian",
+                            "Lydian",
+                            "Mixolydian",
+                            "Locrian",
+                            "Pentatonic Major",
+                            "Pentatonic Minor",
+                            "Blues",
+                            "Whole Tone",
+                            "Diminished",
+                            "Augmented",
+                            "Custom"
+                        ],
+                        "description": "Scale (0 to 15, default 0): Major, Natural Minor, Harmonic Minor, Melodic Minor, Dorian, Phrygian, Lydian, Mixolydian, Locrian, Pentatonic Major, Pentatonic Minor, Blues, Whole Tone, Diminished, Augmented, 15 Custom"
+                    }
+                },
+                "12": {
+                    "type": "boolean",
+                    "name": "follow",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Follow",
+                        "description": "Uses the key of the project's key track at the note's position instead of root and scale (default false)"
+                    }
+                },
+                "13": {
+                    "type": "array",
+                    "name": "custom",
+                    "length": 12,
+                    "element": {
+                        "type": "int32",
+                        "value": 0,
+                        "constraints": {
+                            "min": -6,
+                            "max": 12
+                        },
+                        "unit": "st"
+                    },
+                    "description": "The custom grid, used when scale is 15: per note above the root its offset in semitones (-6 to 11), 12 mutes it"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "midi-effect"
+        }
+    }
+]

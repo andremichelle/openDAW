@@ -14,7 +14,7 @@
 // model delivery; until it is ready `host_nam_process` reports not-loaded and the device passes through,
 // mirroring the TS processor while its wasm fetch is in flight.
 
-import {isDefined, Nullable, UUID} from "@opendaw/lib-std"
+import {EmptyProcedure, isDefined, Nullable, Procedure, UUID} from "@opendaw/lib-std"
 import {createNamModule, EmscriptenModule, NamWasmModule} from "@opendaw/nam-wasm"
 
 // One NeuralAmp device's JS-side state, keyed by the handle `host_nam_create` returned. `instances` mirrors
@@ -40,6 +40,7 @@ export class NamBridges {
     readonly #memory: WebAssembly.Memory
     readonly #fetchWasm: () => Promise<ArrayBuffer>
     readonly #sampleRate: number
+    readonly #track: Procedure<Promise<unknown>>
     readonly #bridges = new Map<number, Bridge>()
     readonly #byUuid = new Map<string, number>()
     #nextHandle = 1
@@ -48,10 +49,14 @@ export class NamBridges {
     #loading = false
     #failed = false
 
-    constructor(memory: WebAssembly.Memory, fetchWasm: () => Promise<ArrayBuffer>, sampleRate: number) {
+    constructor(memory: WebAssembly.Memory,
+                fetchWasm: () => Promise<ArrayBuffer>,
+                sampleRate: number,
+                track: Procedure<Promise<unknown>> = EmptyProcedure) {
         this.#memory = memory
         this.#fetchWasm = fetchWasm
         this.#sampleRate = sampleRate
+        this.#track = track
     }
 
     /// Resolves once no module fetch/instantiation is in flight (models are applied synchronously when it
@@ -174,7 +179,7 @@ export class NamBridges {
     #ensureModule(): void {
         if (this.#loading || this.#failed || isDefined(this.#module)) {return}
         this.#loading = true
-        this.#fetchWasm()
+        this.#track(this.#fetchWasm()
             .then(wasmBinary => createNamModule({wasmBinary, locateFile: () => ""}))
             .then(emscripten => {
                 this.#emscripten = emscripten
@@ -190,7 +195,7 @@ export class NamBridges {
                 this.#loading = false
                 this.#failed = true
                 console.error("Failed to load NAM WASM:", error)
-            })
+            }))
     }
 
     // Mirror the TS `#applyModel`: ensure the instances match the mono flag, then load the cached JSON into

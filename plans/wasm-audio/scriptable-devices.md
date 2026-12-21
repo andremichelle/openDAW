@@ -1,5 +1,7 @@
 # Scriptable devices (JavaScript DSP backend)
 
+**Status (2026-12-11):** done. Werkstatt, Apparat and Spielwerk run on the script bridge (`packages/studio/core-wasm/src/script-bridge.ts`, `crates/engine/src/script_device.rs`, the `script_*` ABI). The embedded JS engine alternative stays rejected. Both open items are settled by the shipped bridge.
+
 ## Need
 
 Some devices (code-editor / Werkstatt scripts) run **user JavaScript** as their DSP. The Rust engine

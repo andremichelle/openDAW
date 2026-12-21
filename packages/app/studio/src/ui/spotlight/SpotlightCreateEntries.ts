@@ -37,7 +37,7 @@ export namespace SpotlightCreateEntries {
         })
         const presets = service.presets.presets().flatMap((entry: PresetEntry): ReadonlyArray<Owned> => {
             const group = entry.source === "user" ? Group.UserPreset : Group.StockPreset
-            const source = entry.source === "user" ? "User" : "Stock"
+            const source = entry.source === "user" ? "User" : entry.source === "community" ? "Community" : "Stock"
             switch (entry.category) {
                 case "instrument":
                 case "audio-unit": {
@@ -94,7 +94,7 @@ export namespace SpotlightCreateEntries {
         const owned = [...presets, ...scriptEntries]
         const childrenOf = (factory: DeviceFactory): ReadonlyArray<SpotlightEntry> =>
             owned.filter(({owner}) => owner.contains(factory)).map(({entry}) => entry)
-        const instruments = InstrumentFactories.Sorted.map(([, factory]) => create(`Create ${factory.defaultName}`,
+        const instruments = InstrumentFactories.sorted().map(([, factory]) => create(`Create ${factory.defaultName}`,
             [factory.defaultName, factory.briefDescription], [], factory.defaultIcon, "Instrument", Group.Device,
             Option.None, () => SpotlightCreate.instrument(service, factory), childrenOf(factory)))
         const effects = [...EffectFactories.AudioList, ...EffectFactories.MidiList].map(factory => create(

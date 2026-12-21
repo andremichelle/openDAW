@@ -3,6 +3,50 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.199](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.198...@opendaw/lab@0.0.199) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.198](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.197...@opendaw/lab@0.0.198) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.197](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.196...@opendaw/lab@0.0.197) (2026-12-17)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.196](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.195...@opendaw/lab@0.0.196) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.195](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.194...@opendaw/lab@0.0.195) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.194](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.193...@opendaw/lab@0.0.194) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.193](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.192...@opendaw/lab@0.0.193) (2026-12-11)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.192](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.191...@opendaw/lab@0.0.192) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.191](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.190...@opendaw/lab@0.0.191) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.190](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.189...@opendaw/lab@0.0.190) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/lab
+
+## [0.0.189](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.188...@opendaw/lab@0.0.189) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/lab
+
 ## [0.0.188](https://github.com/andremichelle/openDAW/compare/@opendaw/lab@0.0.187...@opendaw/lab@0.0.188) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/lab

@@ -1,5 +1,7 @@
 # Clipping/click when toggling compressor lookahead or AutoMakeUp (#79)
 
+**Status (2026-12-11):** done, issue closed (aa355fd00). Lookahead and auto makeup toggles are smoothed in `device-compressor/src/lib.rs`, covered by `compressor-lookahead-click.test.ts`.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — root cause is pinpointed to two specific instant-switch discontinuities in one file; fix pattern (a `Ramp`) already exists and is used elsewhere in the same processor, just needs porting to both toggles and mirroring into Rust.
 **Type:** bug
 **Scope:** medium
@@ -8,6 +10,7 @@
 Toggling the compressor's "lookahead" or "AutoMakeUp" buttons during playback produces an audible click/near-clip. Reporter has a repro project and video. Needs fixing in both engines (TS and WASM).
 
 ## Current behaviour / relevant code
+Fixed in aa355fd00. The text below describes the code before that commit. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 Two independent discontinuities in `packages/studio/core-processors/src/devices/audio-effects/CompressorDeviceProcessor.ts`:
 
 **1. Lookahead: frozen ring buffers create a stale-vs-live jump.**
@@ -38,7 +41,7 @@ return this.#automakeup ? this.#smoothedAutoMakeup.getState() : 0.0
 
 **Rust mirror — identical bug, confirmed cross-engine:** `crates/stock-devices/device-compressor/src/lib.rs` — automakeup snap at line 230 (`if state.automakeup {state.smoothed_auto_makeup.get_state()} else {0.0}`), lookahead bypass at lines 232-235, `state.lookahead` set instantly in `parameter_changed` (line 141). Same `dsp::ctagdrc::DelayLine`/`LookAhead` port, same frozen-buffer behavior.
 
-**Existing tests:** `packages/app/wasm/test/compressor-device.test.ts` sets `lookahead`/`automakeup` once before rendering (lines 14-15) — no mid-playback toggle test exists. Harness `packages/app/wasm/test/helpers/effect-harness.ts`'s `renderEffect(source, quanta)` loops `engine.render()` with a fixed config and doesn't currently expose mutating a param mid-loop.
+**Existing tests:** `packages/studio/core-wasm/test/compressor-device.test.ts` sets `lookahead`/`automakeup` once before rendering (lines 14-15) — no mid-playback toggle test exists. Harness `packages/studio/core-wasm/test/helpers/effect-harness.ts`'s `renderEffect(source, quanta)` loops `engine.render()` with a fixed config and doesn't currently expose mutating a param mid-loop.
 
 ## Plan
 1. **AutoMakeup fix**: replace the instant `this.#automakeup ? state : 0.0` branch with a smoothed target — either (a) always feed `this.#automakeup ? state : 0.0` as a *target* into a small additional `Ramp` (separate from the analysis `SmoothingFilter`, which must keep running continuously so its state doesn't itself jump) and apply the ramped value to the output gain, mirroring exactly how `#smoothInputGain`/`Ramp` already works in this file; or (b) keep `SmoothingFilter` always contributing but scale its contribution by a smoothly-ramped 0→1/1→0 blend factor on toggle. Prefer (a) since it reuses the existing `Ramp` primitive with minimal new code.

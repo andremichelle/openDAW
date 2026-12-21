@@ -1,10 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {AudioUnitGroups, ProjectSkeleton, InstrumentFactories, ScriptCompiler} from "@opendaw/studio-adapters"
-import {ApparatDeviceBox, StereoToolDeviceBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv, Project} from "@opendaw/studio-core"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -90,8 +91,8 @@ describe("track groups on the real WASM engine", () => {
         await sync.settle()
         const {EffectFactories} = await import("@opendaw/studio-core")
         project.editing.modify(() => {
-            const effect = project.api.insertEffect(outer.audioEffects, EffectFactories.AudioNamed.StereoTool) as StereoToolDeviceBox
-            effect.volume.setValue(-6)
+            const effect = project.api.insertEffect(outer.audioEffects, EffectFactories.AudioNamed.StereoTool) as EffectDeviceSchemaBox
+            DeviceFields.typed(effect, "volume", Float32Field).setValue(-6)
         })
         await sync.settle()
         const processed = capture()
@@ -138,8 +139,8 @@ describe("track groups on the real WASM engine", () => {
         project.editing.modify(() => {outer.mute.setValue(false); outer.solo.setValue(false)})
         const {EffectFactories} = await import("@opendaw/studio-core")
         const effect = project.editing.modify(() => project.api.insertEffect(outer.audioEffects,
-            EffectFactories.AudioNamed.StereoTool) as StereoToolDeviceBox).unwrap()
-        project.editing.modify(() => effect.volume.setValue(-6))
+            EffectFactories.AudioNamed.StereoTool) as EffectDeviceSchemaBox).unwrap()
+        project.editing.modify(() => DeviceFields.typed(effect, "volume", Float32Field).setValue(-6))
         const processed = await render(project)
         expect(peak(processed) / peak(baseline)).toBeCloseTo(Math.pow(10, -6 / 20), 4)
         // Use the same pointer edit as the output menu: hierarchy and processing must agree.

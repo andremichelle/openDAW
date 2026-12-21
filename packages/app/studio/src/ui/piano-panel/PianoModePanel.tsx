@@ -14,11 +14,9 @@ import {
     Terminable,
     Terminator
 } from "@opendaw/lib-std"
-import {NumberInput} from "@/ui/components/NumberInput.tsx"
-import {Checkbox} from "@/ui/components/Checkbox.tsx"
+import {Checkbox, NumberInput, RadioGroup} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {AudioUnitBoxAdapter, RootBoxAdapter, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
-import {RadioGroup} from "@/ui/components/RadioGroup.tsx"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {PPQN} from "@opendaw/lib-dsp"

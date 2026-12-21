@@ -58,8 +58,11 @@ pub(crate) fn refresh_member(member: &Member, position: f64) {
     if let Some(params) = &member.params {
         refresh_params(&params.handles, params.reg, params.state_ptr, position);
     }
-    if let ProcHandle::EffectComposite(binding) = &member.proc {
-        binding.refresh_params_at(position);
+    match &member.proc {
+        ProcHandle::EffectComposite(binding) => binding.refresh_params_at(position),
+        ProcHandle::FxBundler(binding) => binding.refresh_params_at(position),
+        ProcHandle::MidiFxBundler(binding) => binding.refresh_params_at(position),
+        _ => {}
     }
 }
 
@@ -732,15 +735,16 @@ impl Engine {
         const TARGET_KEY: u16 = 2;
         const DEPTH_KEY: u16 = 3;
         const ENABLED_KEY: u16 = 4;
+        let mut bound: Vec<crate::modulation::BoundTerm> = Vec::new();
+        self.bind_macro_mappings(box_uuid, path, subs, collections, invalidate, &mut bound);
         if self.modulators.borrow().is_empty() {
-            return None;
+            return if bound.is_empty() {None} else {Some(Rc::from(bound))};
         }
         let assignments: Vec<Uuid> = self.graph.find_all_by_name("ModulationBox").iter()
             .map(|assignment| assignment.uuid)
             .filter(|uuid| self.graph.target_of(&Address::of(*uuid, vec![TARGET_KEY]))
                 .is_some_and(|target| target.uuid == box_uuid && target.field_keys.as_slice() == path))
             .collect();
-        let mut bound = Vec::new();
         for uuid in assignments {
             let source = self.graph.target_of(&Address::of(uuid, vec![SOURCE_KEY]))
                 .and_then(|address| self.modulators.borrow().resolve(&address.uuid));
@@ -771,9 +775,67 @@ impl Engine {
                     enabled_invalidate();
                 }
             }));
-            bound.push(BoundModulation {modulator, depth, depth_handle, enabled});
+            bound.push(BoundModulation {modulator, depth, depth_handle, enabled}.into());
         }
         if bound.is_empty() {None} else {Some(Rc::from(bound))}
+    }
+
+    // WASM CONTRACT: FxBundlerMappingBox keys macro 1, target 2, min 3, max 4, FxBundlerMacroBox value 5
+    fn bind_macro_mappings(&mut self, box_uuid: Uuid, path: &[u16], subs: &mut Vec<SubscriptionId>,
+                           collections: &mut Vec<ValueCollection>, invalidate: &Rc<dyn Fn()>,
+                           bound: &mut Vec<crate::modulation::BoundTerm>) {
+        const MACRO_KEY: u16 = 1;
+        const TARGET_KEY: u16 = 2;
+        const MIN_KEY: u16 = 3;
+        const MAX_KEY: u16 = 4;
+        const VALUE_KEY: u16 = 5;
+        if self.macro_mappings.get() == 0 {
+            return;
+        }
+        let mappings: Vec<Uuid> = self.graph.find_all_by_name("FxBundlerMappingBox").iter()
+            .map(|mapping| mapping.uuid)
+            .filter(|uuid| self.graph.target_of(&Address::of(*uuid, vec![TARGET_KEY]))
+                .is_some_and(|target| target.uuid == box_uuid && target.field_keys.as_slice() == path))
+            .collect();
+        for uuid in mappings {
+            let macro_invalidate = invalidate.clone();
+            subs.push(self.graph.subscribe_vertex(Propagation::This, Address::of(uuid, vec![MACRO_KEY]),
+                Box::new(move |_graph, _update| macro_invalidate())));
+            let macro_uuid = match self.graph.target_of(&Address::of(uuid, vec![MACRO_KEY])) {
+                Some(address) => address.uuid,
+                None => continue // mid-transaction, the re-bind follows
+            };
+            if macro_uuid == box_uuid || self.binding_macros.contains(&macro_uuid) {
+                continue;
+            }
+            self.binding_macros.push(macro_uuid);
+            let (value_handle, mut value_subs, mut value_collections, _armed) =
+                self.observe_param(macro_uuid, &[VALUE_KEY], 0, invalidate);
+            self.binding_macros.pop();
+            subs.append(&mut value_subs);
+            collections.append(&mut value_collections);
+            let value = value_handle.field.clone();
+            let value_handle = if value_handle.track.is_some() || value_handle.modulation.is_some() {
+                Some(value_handle)
+            } else {
+                None
+            };
+            let mut range = |key: u16| -> Rc<core::cell::Cell<f32>> {
+                let cell = Rc::new(core::cell::Cell::new(0.0f32));
+                let target = cell.clone();
+                let signal = current_params_signal().unwrap_or_else(|| invalidate.clone());
+                subs.push(self.graph.catchup_and_subscribe(Address::of(uuid, vec![key]), move |value| {
+                    if let Some(value) = value.as_float32() {
+                        target.set(value);
+                        signal();
+                    }
+                }));
+                cell
+            };
+            let min = range(MIN_KEY);
+            let max = range(MAX_KEY);
+            bound.push(crate::modulation::BoundTerm::Mapping(crate::modulation::BoundMapping {value, value_handle, min, max}));
+        }
     }
 
     /// Unsubscribe each device's field observers and terminate its curve collections (a rewire / teardown).
@@ -787,6 +849,7 @@ impl Engine {
                 self.field_overrides.remove(&params.device_uuid);
             }
             call_device_terminate(params.reg.terminate_index, params.state_ptr);
+            crate::release_jobs_of(params.state_ptr);
             for sub in params.field_subs {
                 self.graph.unsubscribe(sub);
             }
@@ -895,7 +958,8 @@ impl Engine {
                 }
             }
             Wired::Composite(composite) => {
-                composite.binding.for_each_params(&mut |params| self.rebind_one(params, &invalidate, position));
+                // a container in a slot or cell chain re-observes its own parameters too
+                composite.binding.for_each_member(&mut |member| self.rebind_member(member, &invalidate, position));
                 composite.binding.for_each_midi_out(&mut |device| self.rebind_midi_out_cc(device, &invalidate));
                 self.rebind_composite_strips(&mut composite.binding, &invalidate);
                 for member in &mut composite.audio {
@@ -943,13 +1007,23 @@ impl Engine {
         if let Some(params) = &mut member.params {
             self.rebind_one(params, invalidate, position);
         }
-        // Its entries' devices re-bind exactly like a leaf chain's, one level down. `binding` borrows
-        // `member`, never `self`, so the visitor may take `self` (the composite unit does the same).
-        if let ProcHandle::EffectComposite(binding) = &mut member.proc {
-            binding.for_each_params(&mut |params| self.rebind_one(params, invalidate, position));
-            // The composite's OWN parameters (dry / wet, and each entry's gain / mute / solo) are not device
-            // params, so the visitor above never reaches them — re-observe them here.
-            self.rebind_effect_composite_params(binding, invalidate);
+        // The members inside re-bind like any chain's, one level down, so a container nested anywhere re-observes
+        // its own parameters too. `binding` borrows `member`, never `self`, so the visitor may take `self`.
+        match &mut member.proc {
+            ProcHandle::EffectComposite(binding) => {
+                binding.for_each_member(&mut |inner| self.rebind_member(inner, invalidate, position));
+                // dry / wet and each entry's gain / mute / solo are no device params
+                self.rebind_effect_composite_params(binding, invalidate);
+            }
+            ProcHandle::FxBundler(binding) => {
+                binding.for_each_member(&mut |inner| self.rebind_member(inner, invalidate, position));
+                self.rebind_fx_bundler_params(binding, invalidate);
+            }
+            ProcHandle::MidiFxBundler(binding) => {
+                binding.for_each_member(&mut |inner| self.rebind_member(inner, invalidate, position));
+                self.rebind_midi_fx_bundler_params(binding, invalidate);
+            }
+            _ => {}
         }
     }
 

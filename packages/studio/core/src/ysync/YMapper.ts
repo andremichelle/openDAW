@@ -7,7 +7,9 @@ import {
     Fields,
     ObjectField,
     PointerField,
+    PlaceholderBox,
     PrimitiveField,
+    RawField,
     Vertex
 } from "@opendaw/lib-box"
 import * as Y from "yjs"
@@ -19,11 +21,23 @@ import {
     isInstanceOf,
     isNotUndefined,
     isUndefined,
+    ByteArrayInput,
     JSONValue,
+    Option,
     UUID
 } from "@opendaw/lib-std"
 
 export namespace YMapper {
+    // a field written as its serialized bytes: a placeholder's field nobody can read until the plugin loads
+    const RawKey = "$raw"
+    const rawMap = (payload: Readonly<Int8Array>): Y.Map<unknown> =>
+        new Y.Map<unknown>([[RawKey, new Uint8Array(payload.buffer, payload.byteOffset, payload.byteLength).slice()]])
+    const rawOf = (value: unknown): Option<Int8Array> => {
+        if (!isInstanceOf(value, Y.Map)) {return Option.None}
+        const bytes = value.get(RawKey)
+        return bytes instanceof Uint8Array ? Option.wrap(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength).slice()) : Option.None
+    }
+
     export const createBoxMap = (box: Box, generation: YBytes.Generation): Y.Map<unknown> => {
         const map = new Y.Map()
         map.set("name", box.name)
@@ -36,6 +50,15 @@ export namespace YMapper {
             const record = vertex.record()
             map.forEach((value, key) => {
                 const field = record[key]
+                const raw = rawOf(value)
+                if (raw.nonEmpty()) {
+                    if (vertex instanceof PlaceholderBox && (isUndefined(field) || field instanceof RawField)) {
+                        vertex.setRaw(Number(key), raw.unwrap())
+                    } else if (isDefined(field)) {
+                        field.read(new ByteArrayInput(raw.unwrap().buffer))
+                    }
+                    return
+                }
                 if (isUndefined(field)) {return}
                 field.accept({
                     visitArrayField: <FIELD extends Field>(field: ArrayField<FIELD>) => {
@@ -87,6 +110,10 @@ export namespace YMapper {
 
     const createDeepMap = (struct: Readonly<Record<string, Field>>, generation: YBytes.Generation): Y.Map<unknown> => Object.entries(struct)
         .reduce((map, [key, field]) => {
+            if (field instanceof RawField) {
+                map.set(key, rawMap(field.payload))
+                return map
+            }
             field.accept({
                 visitPrimitiveField: (field: PrimitiveField): unknown => map.set(key,
                     field instanceof ByteArrayField && !field.deprecated

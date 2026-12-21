@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {PrimitiveType, UpdateTask} from "@opendaw/lib-box"
+import {PrimitiveType, UpdateTask, EffectDeviceSchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {UpdateHistory} from "../src/sync/update-history"
 
@@ -10,7 +10,7 @@ describe("UpdateHistory", () => {
     const device = UUID.generate()
     const file = UUID.generate()
     const dump: Array<Task> = [
-        {type: "new", name: "ConvolverDeviceBox", uuid: device, buffer: new ArrayBuffer(0)},
+        {type: "new", name: "WerkstattDeviceBox", uuid: device, buffer: new ArrayBuffer(0)},
         {type: "new", name: "AudioFileBox", uuid: file, buffer: new ArrayBuffer(0)}
     ]
 
@@ -28,9 +28,9 @@ describe("UpdateHistory", () => {
         const [d, f] = [device, file].map(uuid => UUID.toString(uuid).slice(0, 8))
         expect(entries).toEqual([
             "#0 full dump of 2 ops",
-            `#1 primitive ConvolverDeviceBox:${d}/14 (boolean)`,
-            `#1 pointer ConvolverDeviceBox:${d}/10 -> AudioFileBox:${f}`,
-            `#1 delete ConvolverDeviceBox:${d}`,
+            `#1 primitive WerkstattDeviceBox:${d}/14 (boolean)`,
+            `#1 pointer WerkstattDeviceBox:${d}/10 -> AudioFileBox:${f}`,
+            `#1 delete WerkstattDeviceBox:${d}`,
             `#1 delete AudioFileBox:${f}`,
             `#2 delete unknown box:${d}`
         ])
@@ -47,7 +47,7 @@ describe("UpdateHistory", () => {
         expect(entries.slice(1)).toEqual([
             `sample AudioFileBox:${f} requested`,
             `sample AudioFileBox:${f} delivered 96000 frames, 2 ch, 48000 Hz`,
-            `sample ConvolverDeviceBox:${d} failed`
+            `sample WerkstattDeviceBox:${d} failed`
         ])
     })
 

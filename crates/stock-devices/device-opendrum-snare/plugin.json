@@ -1,0 +1,21 @@
+{
+    "id": "opendaw.opendrum-snare",
+    "key": "OpenDrumSnare",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "openDrum Snare",
+    "icon": "OpenDrum",
+    "brief": "Synthesized Snare",
+    "description": "A synthesized snare drum, two tuned bodies and a band of noise for the wires",
+    "manual": "manuals/devices/instruments/opendrum-snare",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "OpenDrumSnareDeviceBox",
+    "module": "device_opendrum_snare.wasm",
+    "editor": "editor.js",
+    "editorWorkers": [
+        "opendrum_wasm.wasm"
+    ]
+}

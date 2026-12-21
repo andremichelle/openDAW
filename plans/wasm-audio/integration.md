@@ -1,5 +1,7 @@
 # Integration — a separate WASM test app
 
+**Status (2026-12-11):** obsolete. The test app `packages/app/wasm/` and its deploy (`deploy-wasm.yml`) were removed in `72a65b5aa` (2026-08-28). The engine runs in the studio through `packages/studio/core-wasm` (`WasmEngine.install`), tests run headless in `packages/studio/core-wasm/test`. The three communication phases (load and play, back-channel, live sync) all shipped, `SyncSource` feeds the worklet directly.
+
 ## Decision
 
 A fresh app at **`packages/app/wasm/`** (sibling to `packages/app/studio/`) hosts the new engine and

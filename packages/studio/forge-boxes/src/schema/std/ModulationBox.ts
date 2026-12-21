@@ -1,5 +1,5 @@
 import {Pointers} from "@opendaw/studio-enums"
-import {BipolarConstraints, IndexConstraints, ParameterPointerRules} from "./Defaults"
+import {AssignmentDepthPointerRules, BipolarConstraints, IndexConstraints} from "./Defaults"
 import {BoxSchema} from "@opendaw/lib-box-forge"
 
 // Both pointers are mandatory, so deleting either end takes the assignment with it.
@@ -11,7 +11,7 @@ export const ModulationBox: BoxSchema<Pointers> = {
             1: {type: "pointer", name: "source", pointerType: Pointers.ModulatorSource, mandatory: true},
             2: {type: "pointer", name: "target", pointerType: Pointers.Modulation, mandatory: true},
             3: {
-                type: "float32", name: "depth", pointerRules: ParameterPointerRules,
+                type: "float32", name: "depth", pointerRules: AssignmentDepthPointerRules,
                 value: 0.0, ...BipolarConstraints
             },
             4: {type: "boolean", name: "enabled", value: true},

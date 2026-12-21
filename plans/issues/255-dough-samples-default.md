@@ -1,5 +1,7 @@
 # Implement dough-samples to Default openDAW Samples (#255)
 
+**Status (2026-12-11):** partly done, issue closed. The VCSL part shipped as 27 Sampler presets and a VCSL sample folder (`plans/done/sampler-library.md`, 358617e66), published through opendaw-commons. The mridangam preset, the Salamander piano and the drum machine subset were not made.
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — no frontend code change needed, but the work is content curation + backend/infra outside this repo, gated on mixed sample licensing
 **Type:** content
 **Scope:** medium

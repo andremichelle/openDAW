@@ -1,5 +1,7 @@
 # Request - Instrument/FX Layer device (#141)
 
+**Status (2026-12-11):** done, issue closed. Shipped as the Instrument Composite and the FX Composite (`plans/done/instrument-composite.md`, e0c609fb7 to 40ab271ca), not as an `InstrumentRackDeviceBox`. Key and velocity splits are done with MIDI effects in a layer's own chain, macros with the macro modulator and FX Bundler macros.
+
 **Doability:** ⭐ (1/5). Requires a new nested-device-graph container, the current track/device-host model is fundamentally one-instrument-per-track.
 **Type:** feature
 **Scope:** large
@@ -9,6 +11,7 @@
 An Ableton/Bitwig-style Instrument/FX rack: layer multiple independent fx chains (or instrument+fx chains) in parallel on the same track, with split processing by key/velocity/note-range, and macro controls exposed at the rack level.
 
 ## Current behaviour / relevant code
+The text below describes the code before the composites. The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate.
 
 The audio-unit (track) model is strictly **one instrument slot + one linear MIDI-effect chain + one linear audio-effect chain** per track. See `DeviceHost` interface, `packages/studio/adapters/src/DeviceAdapter.ts:57-72`:
 

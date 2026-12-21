@@ -1,10 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {ApparatDeviceBox, CompressorDeviceBox, WerkstattDeviceBox, WerkstattSidechainBox} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, WerkstattDeviceBox, WerkstattSidechainBox} from "@opendaw/studio-boxes"
 import {EffectFactories} from "./EffectFactories"
 import type {ProjectEnv} from "./project/ProjectEnv"
 import type {Project} from "./project/Project"
+import {EffectDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -90,8 +91,8 @@ describe("AudioUnitFreeze.hasSidechainDependents", () => {
 
     it("still sees a Compressor sidechain", async () => {
         const {project, sourceAdapter, tone, consumerUnit} = await setup()
-        project.editing.modify(() => asInstanceOf(project.api.insertEffect(consumerUnit.audioEffects,
-            EffectFactories.AudioNamed.Compressor), CompressorDeviceBox).sideChain.refer(tone))
+        project.editing.modify(() => DeviceFields.typed(asInstanceOf(project.api.insertEffect(consumerUnit.audioEffects,
+            EffectFactories.AudioNamed.Compressor), EffectDeviceSchemaBox), "sideChain", PointerField).refer(tone))
         expect(project.audioUnitFreeze.hasSidechainDependents(sourceAdapter)).toBe(true)
     })
 })

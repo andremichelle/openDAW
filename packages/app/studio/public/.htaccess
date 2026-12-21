@@ -40,6 +40,11 @@ RewriteRule ^(.*)$ $1.br [QSA,L]
     Header set Expires "0"
 </Files>
 
+# Plugin files carry no version in their names, revalidate them so a deploy never mixes old and new
+<If "%{REQUEST_URI} =~ m#/plugins/#">
+    Header set Cache-Control "no-cache"
+</If>
+
 # Cache versioned files forever (they have UUID in filename)
 <FilesMatch "\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(js|css|ttf)$">
     Header set Cache-Control "public, max-age=31536000, immutable"

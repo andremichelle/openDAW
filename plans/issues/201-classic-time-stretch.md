@@ -1,5 +1,7 @@
 # Classic time-stretch mode (#201)
 
+**Status (2026-12-11):** not started, issue open. `TransientPlayMode` is still Once, Repeat, Pingpong, no Classic voice. The sequencer now lives only in Rust (`crates/engine/src/time_stretch.rs`).
+
 **Doability:** ⭐⭐⭐☆☆ (3/5) — extends a well-structured existing voice-per-transient architecture with one new voice type, but decoupling "repeat rate" from transient-boundary timing is a real new timing model, not a copy-paste.
 **Type:** feature
 **Scope:** medium
@@ -8,6 +10,7 @@
 Keep the existing time-stretch controls, and add a "classic" mode where, instead of looping the same segment on every repeat, each successive repeat advances the read position forward (through the source audio) so the repeated transient progresses rather than freezing on one loop point. Also add a way to speed up/slow down how often repeats happen, both tempo-synced and free-running in Hz.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. The TypeScript `TimeStretchSequencer.ts` and its voices are gone, `crates/engine/src/time_stretch.rs` is the only implementation.
 - The existing time-stretch is a per-region feature (not a chain device): `packages/studio/boxes/src/AudioTimeStretchBox.ts:30-34` — fields `warpMarkers` (pointer), `transientPlayMode` (int32, default `2`), `playbackRate` (float32, 0.5-2.0). Enum: `packages/studio/enums/src/TransientPlayMode.ts:1` — `enum TransientPlayMode { Once, Repeat, Pingpong }`.
 - Adapter: `packages/studio/adapters/src/audio/AudioTimeStretchBoxAdapter.ts:49-59` exposes `playbackRate` and `transientPlayMode`.
 - Core algorithm: `packages/studio/core-processors/src/devices/instruments/Tape/TimeStretchSequencer.ts` — a transient-aligned granular sequencer. On each block it locates the current transient segment via `EventCollection.floorLastIndex`, and at each transient boundary (`#handleTransientBoundary`) spawns a new `Voice` reading `[startSamples, endSamples)` at `effectivePlaybackRate`. Three voice types, one file each: `OnceVoice.ts` (play once, stop), `RepeatVoice.ts` (loops `[start+margin, end-margin]` with a crossfade — this is the "sustained segment loops in place, re-triggering the same audio" behavior the issue wants replaced by "classic" mode), `PingpongVoice.ts` (bounces forward/back with an equal-power crossfade). Dispatch is in `#createVoice`.

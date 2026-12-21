@@ -52,7 +52,7 @@ Each layer has its own small channel strip, matching a track header:
 
 ## 3. Editing a Layer
 
-Click the device icons of a layer to enter it. The device panel then shows that layer's chain on its own, with the composite's name as a **back** button in the header. Add, remove, reorder and edit devices inside the layer like any other effect chain, then click the back button to return.
+Click the device line of a layer to enter it, or click one of its icons to enter it with that device selected. The device panel then shows that layer's chain on its own, with the composite's name as a **back** button in the header. Add, remove, reorder and edit devices inside the layer like any other effect chain, then click the back button to return.
 
 ---
 
@@ -70,8 +70,9 @@ Level of the recombined layer outputs, in decibels. By default Wet is at 0 dB.
 
 ## 6. Drag & Drop
 
-1. **An existing effect onto a layer**: moves that effect into the Mid or Side chain. A drop never creates a new layer.
-2. **An effect onto the back button (inside a layer)**: moves the effect out of the layer and onto the parent chain, next to the composite.
+- **An effect onto a layer's line** goes in at the red marker. Drag it from the device browser, from any chain or from another line.
+- **An icon out of a line** moves that effect: into another layer, onto any chain in the device panel, or into an FX Bundler. Hold Alt to copy it instead.
+- **An effect onto a layer outside its line** adds it at the end of that layer's chain. The layers are fixed, so a drop never creates a new one.
 
 ---
 

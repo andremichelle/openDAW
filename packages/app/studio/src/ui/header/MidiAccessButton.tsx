@@ -2,7 +2,7 @@ import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {MidiDevices} from "@opendaw/studio-core"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 
 type Construct = {

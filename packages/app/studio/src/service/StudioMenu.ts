@@ -8,10 +8,11 @@ import {StudioService} from "@/service/StudioService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {VideoRenderer} from "@/video/VideoRenderer"
 import {createDebugMenu} from "@/service/DebugMenu"
-import {connectRoom} from "@/service/StudioLiveRoomConnect"
+import {LiveRooms} from "@/service/LiveRooms"
 import {AgentConnectDialog} from "@/script/AgentConnectDialog"
 import {NeuralDemux} from "@/service/NeuralDemux.tsx"
 import {NextcloudDialogs} from "@/project/NextcloudDialogs"
+import {CommunityConnection} from "@/community/CommunityConnection"
 import {openManual} from "@/ui/manuals"
 import {ScreenRecorder} from "@/service/ScreenRecorder"
 
@@ -111,7 +112,7 @@ export const populateStudioMenu = (service: StudioService) => {
                         label: "Join Live Room...",
                         icon: IconSymbol.Connected,
                         separatorBefore: true
-                    }).setTriggerProcedure(() => connectRoom(service)),
+                    }).setTriggerProcedure(() => LiveRooms.connect(service)),
                     service.agentConnection.state.getValue() === "off"
                         ? MenuItem.default({label: "Connect Agent...", icon: IconSymbol.Robot})
                             .setTriggerProcedure(() => AgentConnectDialog.show(service.agentConnection))
@@ -129,6 +130,13 @@ export const populateStudioMenu = (service: StudioService) => {
                         icon: IconSymbol.CloudFolder,
                         separatorBefore: true
                     }).setRuntimeChildrenProcedure(parent => {
+                        // over this studio's connection to the community, while there is one
+                        CommunityConnection.current.ifSome(() => parent.addMenuItem(
+                            MenuItem.default({
+                                label: "openDAW Community",
+                                icon: IconSymbol.OpenDAW
+                            }).setTriggerProcedure(() =>
+                                CloudBackup.backup(service.cloudAuthManager, "Community").catch(EmptyExec))))
                         parent.addMenuItem(
                             MenuItem.default({
                                 label: "Custom Server",

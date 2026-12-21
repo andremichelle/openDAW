@@ -26,6 +26,7 @@ import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider, T
 import {populateStudioMenu} from "@/service/StudioMenu"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
+import {TimelineExtent} from "@/ui/timeline/TimelineExtent"
 import {PanelContents} from "@/ui/workspace/PanelContents.tsx"
 import {createPanelFactory} from "@/ui/workspace/PanelFactory.tsx"
 import {Spotlight} from "@/ui/spotlight/Spotlight"
@@ -50,7 +51,6 @@ import {FooterLabel} from "@/service/FooterLabel"
 import {PPQN} from "@opendaw/lib-dsp"
 import {AnimationFrame, Browser, ConsoleCommands, Dragging, Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
-import {DawProjectClaps} from "./DawProjectClaps"
 import {ExportConfiguration, InstrumentFactories, SampleLoader} from "@opendaw/studio-adapters"
 import {Address} from "@opendaw/lib-box"
 import {
@@ -60,7 +60,6 @@ import {
     AudioMaterialAnalyzer,
     AudioWorklets,
     CloudAuthManager,
-    DawProjectService,
     EngineFacade,
     EngineWorklet,
     ExternalLib,
@@ -96,7 +95,7 @@ import {CompositeOverviewState} from "@/ui/composite-overview/CompositeOverviewS
 import {RoomAwareness} from "@/service/RoomAwareness"
 import {MidiAccessOnLoad} from "@/service/MidiAccessOnLoad"
 import {ArmedCaptures} from "@/service/ArmedCaptures"
-import {ChatService} from "@/chat/ChatService"
+import type {ChatService} from "@/chat/ChatService"
 import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
 import {AgentConnection} from "@/script/AgentConnection"
@@ -310,8 +309,9 @@ export class StudioService implements ProjectEnv {
     }
 
     async importDawproject() {
-        (await DawProjectService.importDawproject(this.sampleService, {resolveClap: DawProjectClaps.resolve}))
-            .ifSome(skeleton => this.#projectProfileService
+        const {DawProjects} = await Promises.guardedRetry(() => import("@/service/DawProjects"), (_reason, count) => count < 10)
+        const imported = await DawProjects.importSkeleton(this.sampleService)
+        imported.ifSome(skeleton => this.#projectProfileService
                 .setProject(Project.fromSkeleton(this, skeleton), "Dawproject"))
     }
 
@@ -322,7 +322,8 @@ export class StudioService implements ProjectEnv {
             approveText: "Export"
         })
         if (!approved) {return}
-        return this.#projectProfileService.getValue().ifSome(profile => DawProjectService.exportDawproject(profile))
+        const {DawProjects} = await Promises.guardedRetry(() => import("@/service/DawProjects"), (_reason, count) => count < 10)
+        return this.#projectProfileService.getValue().ifSome(profile => DawProjects.exportProfile(profile))
     }
 
     async importPreset() {await this.presets.loadBundleFromDisk()}
@@ -530,7 +531,7 @@ export class StudioService implements ProjectEnv {
                 const profile = optProfile.unwrap()
                 const {project, meta} = profile
                 console.debug(`switch to %c${meta.name}%c`, "color: hsl(25, 69%, 63%)", "color: inherit")
-                const {timelineBox, timelineBoxAdapter, userEditingManager} = project
+                const {timelineBoxAdapter, userEditingManager} = project
                 range.showUnitInterval(0, PPQN.fromSignature(9, 1))
                 this.#shadertoyState = Option.wrap(lifeTime.own(new ShadertoyState(project)))
                 //
@@ -634,7 +635,7 @@ export class StudioService implements ProjectEnv {
                     TrackGrouping.deselectHiddenTracks(project),
                     userEditingManager.timeline.catchupAndSubscribe(option => option
                         .ifSome(() => AnimationFrame.once(() => this.panelLayout.showIfAvailable(PanelType.ContentEditor)))),
-                    timelineBox.durationInPulses.catchupAndSubscribe(owner => range.maxUnits = owner.getValue() + PPQN.Bar)
+                    TimelineExtent.install(project, range)
                 )
                 this.#navigation.onProjectOpened()
                 ArmedCaptures.restore(project)

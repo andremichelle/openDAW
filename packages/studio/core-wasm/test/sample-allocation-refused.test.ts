@@ -4,13 +4,15 @@
 // failure is logged. Drives the worklet's own load path (`drainResourceRequests`) on the real engine.wasm.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {AudioData} from "@opendaw/lib-dsp"
 import type {EngineToClient} from "@opendaw/studio-adapters"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {drainResourceRequests} from "../src/boot"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 // 2 x 0x1FFFFFE0 frames x 4 bytes is just under 4 GiB: a valid u32 byte length that wasm32 can never hold
 const HugeFrames = 0x1FFFFFE0
@@ -21,10 +23,10 @@ const project = () => buildEffectProject(0.3, (source, unit) => {
         fileBox.endInSeconds.setValue(4.0)
         fileBox.fileName.setValue("huge.wav")
     })
-    return ConvolverDeviceBox.create(source, UUID.generate(), box => {
+    return PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(0)
-        box.file.refer(file)
+        DeviceFields.typed(box, "file", PointerField).refer(file)
     })
 })
 

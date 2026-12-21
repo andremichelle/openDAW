@@ -1,4 +1,4 @@
-//! openDrum Perc as a device: the Perc engine of `crates/opendrum` behind the shared openDrum device glue.
+//! openDrum Perc as a device: the Perc engine of `crates/stock-devices/opendrum/opendrum` behind the shared openDrum device glue.
 
 #![cfg_attr(target_family = "wasm", no_std)]
 

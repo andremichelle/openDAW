@@ -1,14 +1,13 @@
 import css from "./AudioCompositeEntry.sass?inline"
-import {Lifecycle, Terminable} from "@opendaw/lib-std"
+import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter} from "@opendaw/studio-adapters"
-import {EffectFactories} from "@opendaw/studio-core"
 import {Icon} from "@/ui/components/Icon"
 import {EntryPeakMeter} from "@/ui/devices/EntryPeakMeter"
 import {CompositeCellStrip} from "@/ui/devices/CompositeCellStrip"
-import {CompositeRows} from "@/ui/devices/CompositeRows"
+import {DeviceLine} from "@/ui/devices/DeviceLine"
 import {InstrumentCompositeLayerDnD} from "@/ui/devices/InstrumentCompositeLayerDnD"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {StudioService} from "@/service/StudioService"
@@ -24,25 +23,16 @@ type Construct = {
 
 export const InstrumentCompositeLayer = ({lifecycle, service, composite, layer}: Construct) => {
     const {project} = service
-    const {editing, userEditingManager, api} = project
+    const {editing, api} = project
     const getIndex = () => layer.indexField.getValue()
     const remove: HTMLElement = <Icon symbol={IconSymbol.Close} className="remove"/>
-    const iconsElement: HTMLElement = <div className="icons"/>
-    const rebuildIcons = () => {
-        Html.empty(iconsElement)
-        layer.midiEffects.ifSome(collection => collection.adapters().forEach(effect => iconsElement.appendChild(
-            <Icon symbol={CompositeRows.effectIcon(effect.box, EffectFactories.MidiNamed)} className="midi-effect"/>)))
-        if (layer.inputAdapter.nonEmpty()) {
-            iconsElement.appendChild(<Icon symbol={layer.input.icon} className="instrument"/>)
-        }
-        layer.audioEffects.ifSome(collection => collection.adapters().forEach(effect => iconsElement.appendChild(
-            <Icon symbol={CompositeRows.effectIcon(effect.box, EffectFactories.AudioNamed)} className="audio-effect"/>)))
-    }
     const indexLabel: HTMLElement = <div className="index"/>
+    const line: HTMLElement = <DeviceLine lifecycle={lifecycle} project={project} host={layer} opens={layer.box}
+                                          instrument={layer.input} layout="line"/>
     const element: HTMLElement = (
         <div className={className} data-composite-row="">
             {indexLabel}
-            {iconsElement}
+            {line}
             <EntryPeakMeter lifecycle={lifecycle} receiver={project.liveStreamReceiver} address={layer.address}/>
             <CompositeCellStrip lifecycle={lifecycle} project={project} cell={layer} noun="layer"/>
             {remove}
@@ -50,18 +40,10 @@ export const InstrumentCompositeLayer = ({lifecycle, service, composite, layer}:
     )
     lifecycle.ownAll(
         layer.indexField.catchupAndSubscribe(field => indexLabel.textContent = String(field.getValue() + 1)),
-        layer.input.iconValue.catchupAndSubscribe(rebuildIcons),
-        layer.midiEffects.mapOr(collection => collection.subscribe({
-            onAdd: rebuildIcons, onRemove: rebuildIcons, onReorder: rebuildIcons
-        }), Terminable.Empty),
-        layer.audioEffects.mapOr(collection => collection.subscribe({
-            onAdd: rebuildIcons, onRemove: rebuildIcons, onReorder: rebuildIcons
-        }), Terminable.Empty),
         TextTooltip.default(element, () => layer.label),
-        Events.subscribe(iconsElement, "click", () => userEditingManager.audioUnit.edit(layer.box)),
-        InstrumentCompositeLayerDnD.installTarget({element, project, composite, layer, getIndex}),
+        InstrumentCompositeLayerDnD.installTarget({element, project, layer, line}),
         InstrumentCompositeLayerDnD.installHandle({
-            handle: iconsElement, classReceiver: element, composite, uuid: layer.uuid, getIndex
+            handle: indexLabel, classReceiver: element, composite, uuid: layer.uuid, getIndex
         }),
         TextTooltip.default(remove, () => "Delete layer"),
         Events.subscribe(remove, "click", () => {

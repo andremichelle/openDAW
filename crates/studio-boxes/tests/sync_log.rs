@@ -3,12 +3,13 @@
 //! uuids"), loads the Init project, and replays every update through the live-mirror transaction
 //! API — exercising the real recorded update stream end to end.
 
+mod common;
+
 use std::fs;
 use std::path::Path;
 use boxgraph::bytes::ByteReader;
 use boxgraph::graph::BoxGraph;
 use boxgraph::updates;
-use studio_boxes::registry;
 
 const MAGIC_OPEN: i32 = 0x4F50_454E;
 const COMMIT_INIT: i32 = 0;
@@ -60,7 +61,7 @@ fn replays_recorded_sync_log() {
         assert_eq!(pair[1].prev_hash, pair[0].this_hash, "broken commit hash chain");
     }
 
-    let registry = registry();
+    let registry = common::registry_with_plugins(); // the recording holds devices that became plugins
     let mut graph = BoxGraph::from_bytes(&box_graph_chunk(&commits[0].payload), &registry)
         .expect("load Init project");
     let initial_boxes = graph.box_count();

@@ -1,11 +1,11 @@
 import {createElement, PageContext, PageFactory, RouteLocation} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
-import {connectRoom} from "@/service/StudioLiveRoomConnect"
+import {LiveRooms} from "@/service/LiveRooms"
 
 export const JoinRoomPage: PageFactory<StudioService> = ({service, path}: PageContext<StudioService>) => {
     const roomName = path.replace(/^\/join\//, "").trim()
     if (roomName.length > 0) {
-        connectRoom(service, roomName)
+        LiveRooms.connect(service, roomName)
             .catch(() => RouteLocation.get().replaceWith("/"))
     } else {
         queueMicrotask(() => RouteLocation.get().replaceWith("/"))

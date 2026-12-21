@@ -1,5 +1,7 @@
 # WebCLAP plugin versioning
 
+**Status (2026-12-11):** partly done: edge 2 gap, edge 13 and implementation 1 (dropped builds resolve, `WclapCatalog.load`) shipped. Left: implementation 2 (server side, not verifiable in this repo), 3 (`state-url`), 4 (publish checks), 5 (update all devices), the tests for 3 and 4.
+
 A WebCLAP device names its bundle by `url = opfs:<sha256 of the archive>` (`WclapStorage.urlFor`). Every build is
 its own id, so a project pins the exact build it was made with. This plan collects how builds move today, every edge
 case found, and the rules that make versioning conclusive. Trigger: the WebCLAP storage and data exchange audit
@@ -36,7 +38,7 @@ case found, and the rules that make versioning conclusive. Trigger: the WebCLAP 
    Narrow (a save due within one message round trip of the undo, or the window closing). Fixed: the bridge sends the
    saving instance's url and clapId, `WclapStates.storeFrom` drops a save the device no longer names (also covers a
    switch to another plugin of the same bundle). Tests "WebCLAP late saves".
-3. **Old build gone locally, file still on the server.** BROKEN. `restoreFromCloud` and the remote both go through
+3. **Old build gone locally, file still on the server.** Fixed by implementation 1 (`WclapCatalog.load` tries both servers for an id outside the index, tests in `WclapCatalog.test.ts`). Was BROKEN: `restoreFromCloud` and the remote both go through
    `WclapCatalog.find(id)`, which only knows current index entries. `f7cd1180.wclap` answers 200 but a v1 ProTracker
    project on a new machine, after "Delete unused", after OPFS eviction or after a tombstone purge gets "Missing
    Plugin". Admin replaces will produce the same for every cloud plugin.
@@ -83,9 +85,9 @@ case found, and the rules that make versioning conclusive. Trigger: the WebCLAP 
 
 ## Implementation
 
-1. **Resolve dropped builds (rule 2, fixes edge 3 and 10).** `WclapCatalog.load(uuid)` and the boot remote try
+1. ~~**Resolve dropped builds (rule 2, fixes edge 3 and 10).** `WclapCatalog.load(uuid)` and the boot remote try
    `OpenWclapAPI.FileRoot/<id>.wclap`, then `CommunityAPI.FileRoot/wclaps/<id>.wclap` when the id is in no index.
-   `WclapMissing.restoreFromCloud` uses it, the hash check already guards it. No index change.
+   `WclapMissing.restoreFromCloud` uses it, the hash check already guards it. No index change.~~ Done in `WclapCatalog.load` (`packages/app/studio/src/opendaw-api/WclapCatalog.ts`), it asks the cloud, then the community.
 2. **Never delete published files (rule 2, fixes edge 4).** Admin `delete-asset.php` for a wclap that was ever
    published only removes the row and keeps the file, or refuses while the entry is in some `supersedes` list.
    Commons deploy already uploads only, add a test that it never removes `wclaps/*.wclap`.

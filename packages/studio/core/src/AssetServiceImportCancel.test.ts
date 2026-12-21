@@ -2,14 +2,15 @@ import {beforeEach, describe, expect, it, vi} from "vitest"
 import {Errors, isDefined, RuntimeNotification, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Wait} from "@opendaw/lib-runtime"
-import {AudioUnitBox, SoundfontDeviceBox, SoundfontFileBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox, SoundfontFileBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
-import {ProjectSkeleton, Soundfont} from "@opendaw/studio-adapters"
+import {ProjectSkeleton, Soundfont, PluginDevices} from "@opendaw/studio-adapters"
 import {AssetService} from "./AssetService"
 import {FilePickerAcceptTypes} from "./FilePickerAcceptTypes"
 import {ExternalLib} from "./ExternalLib"
 import {SoundfontStorage} from "./soundfont/SoundfontStorage"
 import {SoundfontService} from "./soundfont/SoundfontService"
+import {DeviceFields, PointerField} from "@opendaw/lib-box"
 
 // Issue 520: declining the large-soundfont prompt still parsed, stored and announced the soundfont.
 // A cancelled import must leave no side effects and must not be reported as a failure.
@@ -163,8 +164,8 @@ describe("AssetService with a cancelled import (issue 520)", () => {
             box.index.setValue(1)
         })
         const fileBox = SoundfontFileBox.create(boxGraph, UUID.generate(), box => box.fileName.setValue("missing.sf2"))
-        SoundfontDeviceBox.create(boxGraph, UUID.generate(), box => {
-            box.file.refer(fileBox)
+        PluginDevices.createInstrument(boxGraph, "SoundfontDeviceBox", UUID.generate(), box => {
+            DeviceFields.typed(box, "file", PointerField).refer(fileBox)
             box.host.refer(audioUnitBox.input)
         })
         boxGraph.endTransaction()

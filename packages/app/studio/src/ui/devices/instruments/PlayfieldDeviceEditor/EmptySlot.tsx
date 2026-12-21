@@ -1,6 +1,6 @@
 import css from "./EmptySlot.sass?inline"
 import {Events, Html} from "@opendaw/lib-dom"
-import {int, Lifecycle, ObservableValue, Option} from "@opendaw/lib-std"
+import {EmptyExec, int, Lifecycle, ObservableValue, Option} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {SampleSelector} from "@/ui/devices/SampleSelector"
@@ -40,7 +40,12 @@ export const EmptySlot = (
             <Icon symbol={IconSymbol.Piano}/>
         </div>
     )
-    const buttons: HTMLElement = <div className="buttons">{browseButton}{instrumentButton}</div>
+    const recordButton: HTMLElement = (
+        <div>
+            <Icon symbol={IconSymbol.Microphone}/>
+        </div>
+    )
+    const buttons: HTMLElement = <div className="buttons">{browseButton}{recordButton}{instrumentButton}</div>
     const element: HTMLElement = (
         <div className={className} data-slot-index={octave.getValue() * 12 + semitone}>
             <header/>
@@ -66,6 +71,8 @@ export const EmptySlot = (
         sampleSelector.configureBrowseClick(browseButton),
         TextTooltip.default(browseButton, () => "Browse sample"),
         TextTooltip.default(instrumentButton, () => "Choose instrument"),
+        TextTooltip.default(recordButton, () => "Record sample"),
+        Events.subscribe(recordButton, "click", () => sampleSelector.record().then(EmptyExec, console.warn)),
         Events.subscribe(instrumentButton, "click", () => DeviceDialog.open(service, {
             type: "new-pad", host: adapter.deviceHost(), playfield: adapter.box, key: octave.getValue() * 12 + semitone
         })),

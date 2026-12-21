@@ -9,6 +9,7 @@ export type ProjectMeta = {
     modified: string
     notepad?: string
     radioToken?: string
+    remixOf?: string
 } & JSONValue
 
 export namespace ProjectMeta {

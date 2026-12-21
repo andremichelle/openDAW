@@ -100,6 +100,7 @@ import {
 import {DawProject} from "./DawProject"
 import {BuiltinDevices} from "./BuiltinDevices"
 import {DawProjectIds} from "./DawProjectIds"
+import {RegionColorDefaults} from "../RegionColorDefaults"
 import {DawProjectExporter} from "./DawProjectExporter"
 import {DeviceState} from "./DeviceState"
 import {WclapBoxes} from "../wclap/WclapBoxes"
@@ -542,7 +543,7 @@ export namespace DawProjectImport {
             return TrackType.Undefined
         }
         const hueOf = (color: Optional<string>, type: TrackType): int =>
-            isDefined(color) && /^#[0-9a-fA-F]{6}$/.test(color) ? DawProjectExporter.colorToHue(color) : ColorCodes.forTrackType(type)
+            isDefined(color) && /^#[0-9a-fA-F]{6}$/.test(color) ? DawProjectExporter.colorToHue(color) : RegionColorDefaults.forTrackType(type)
         const noteCollectionOf = (clip: ClipSchema, inline: Optional<TimelineSchema>, shift: number): Optional<NoteEventCollectionBox> => {
             const content = isDefined(clip.reference) ? contentById.get(clip.reference) : inline
             if (!isInstanceOf(content, NotesSchema)) {
@@ -822,7 +823,7 @@ export namespace DawProjectImport {
                     box.position.setValue(0)
                     box.duration.setValue(duration)
                     box.loopDuration.setValue(duration)
-                    box.hue.setValue(ColorCodes.forTrackType(TrackType.Value))
+                    box.hue.setValue(RegionColorDefaults.forTrackType(TrackType.Value))
                     box.events.refer(collection.owners)
                     box.regions.refer(track.regions)
                 })

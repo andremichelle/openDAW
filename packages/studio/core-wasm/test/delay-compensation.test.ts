@@ -2,25 +2,22 @@
 // single-sample impulse per instrument at the same position; a Compressor with look-ahead (240 frames at 48 kHz)
 // sits on one path. Uncompensated the master shows two impulses 240 frames apart, compensated a single one.
 import {describe, expect, it} from "vitest"
-import {UUID} from "@opendaw/lib-std"
+import {UUID, asDefined} from "@opendaw/lib-std"
 import {
     AudioEffectCompositeBox,
     AudioEffectCompositeCellBox,
     AudioUnitBox,
     AuxSendBox,
-    CompressorDeviceBox,
-    DelayDeviceBox,
     MidSideCompositeBox,
-    ReverbDeviceBox,
-    StereoToolDeviceBox,
     WerkstattDeviceBox
 } from "@opendaw/studio-boxes"
-import {ScriptCompiler} from "@opendaw/studio-adapters"
+import {ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {leftChannel} from "./helpers/effect-harness"
 import {build, busUnit, delayScript, impulseUnit, neutralCompressor, peaks, registerWerkstatt, start} from "./helpers/compensation-harness"
 import {readSignalGraph, settleCompensation} from "../src/engine-exports"
+import {DeviceFields, Float32Field, EffectDeviceSchemaBox, BooleanField, PointerField} from "@opendaw/lib-box"
 
 describe("plugin delay compensation", () => {
     it("aligns two tracks at the master when one has look-ahead", async () => {
@@ -90,12 +87,12 @@ describe("plugin delay compensation", () => {
     it("aligns the mid entry of a mid/side split with a latent side entry (hard left impulse feeds both)", async () => {
         const source = build((skeleton, scripts) => {
             const unit = impulseUnit(skeleton, 1, scripts)
-            StereoToolDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(skeleton.boxGraph, "StereoToolDeviceBox", UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
                 box.index.setValue(0)
-                box.volume.setValue(0.0)
-                box.panning.setValue(-1.0)
-                box.stereo.setValue(0.0)
+                DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+                DeviceFields.typed(box, "panning", Float32Field).setValue(-1.0)
+                DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
             })
             const composite = MidSideCompositeBox.create(skeleton.boxGraph, UUID.generate(), box => {
                 box.host.refer(unit.audioEffects)
@@ -115,7 +112,7 @@ describe("plugin delay compensation", () => {
     }, 30000)
 
     it("re-aligns when look-ahead is switched off at runtime", async () => {
-        const holder: { compressor?: CompressorDeviceBox } = {}
+        const holder: { compressor?: EffectDeviceSchemaBox } = {}
         const source = build((skeleton, scripts) => {
             impulseUnit(skeleton, 1, scripts)
             const latent = impulseUnit(skeleton, 2, scripts)
@@ -123,20 +120,20 @@ describe("plugin delay compensation", () => {
         })
         const {sync, play, idle} = await start(source)
         expect(peaks(play(8))).toEqual([[240, 1]])
-        source.beginTransaction(); holder.compressor!.lookahead.setValue(false); source.endTransaction()
+        source.beginTransaction(); DeviceFields.typed(asDefined(holder.compressor, "holder.compressor"), "lookahead", BooleanField).setValue(false); source.endTransaction()
         await sync.settle()
         idle(16)
         expect(peaks(play(8))).toEqual([[0, 1]])
     }, 30000)
 
     it("delays the main input of a compressor whose sidechain arrives late", async () => {
-        const holder: { ducker?: CompressorDeviceBox } = {}
+        const holder: { ducker?: EffectDeviceSchemaBox } = {}
         const source = build((skeleton, scripts) => {
             const kick = impulseUnit(skeleton, 1, scripts)
             neutralCompressor(skeleton.boxGraph, kick.audioEffects, true)
             const bass = impulseUnit(skeleton, 2, scripts)
             holder.ducker = neutralCompressor(skeleton.boxGraph, bass.audioEffects, false)
-            holder.ducker.sideChain.refer(kick)
+            DeviceFields.typed(holder.ducker, "sideChain", PointerField).refer(kick)
         })
         const {engine, memory, play} = await start(source)
         expect(peaks(play(8))).toEqual([[240, 1]])
@@ -260,8 +257,8 @@ describe("plugin delay compensation", () => {
     it("settling leaves a project without latency bit-identical", async () => {
         const project = () => build((skeleton, scripts) => {
             const unit = impulseUnit(skeleton, 1, scripts)
-            DelayDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(1)})
-            ReverbDeviceBox.create(skeleton.boxGraph, UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(2)})
+            PluginDevices.createEffect(skeleton.boxGraph, "DelayDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(1)})
+            PluginDevices.createEffect(skeleton.boxGraph, "ReverbDeviceBox", UUID.generate(), box => {box.host.refer(unit.audioEffects); box.index.setValue(2)})
         })
         const render = async (settled: boolean) => {
             const {engine, memory} = await loadFullEngine()

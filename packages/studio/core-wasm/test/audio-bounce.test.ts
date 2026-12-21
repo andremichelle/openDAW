@@ -4,18 +4,11 @@ import {describe, expect, it} from "vitest"
 import {asInstanceOf, int, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {AudioData, dbToGain, PPQN, ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton, ScriptCompiler, TrackBoxAdapter, UnionAdapterTypes} from "@opendaw/studio-adapters"
-import {
-    ApparatDeviceBox,
-    AudioUnitBox,
-    DelayDeviceBox,
-    NoteEventBox,
-    NoteEventCollectionBox,
-    NoteRegionBox,
-    TrackBox
-} from "@opendaw/studio-boxes"
+import {ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
 import type {AudioBounce as Bounce, Project as ProjectType, ProjectEnv} from "@opendaw/studio-core"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {EffectDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
     Reflect.set(globalThis, "AudioWorkletNode", class {})
@@ -68,7 +61,7 @@ const createEnv = (): ProjectEnv => ({
     soundfontManager: undefined, sampleService: undefined, soundfontService: undefined
 }) as unknown as ProjectEnv
 
-type Scene = { project: ProjectType, unit: AudioUnitBox, track: TrackBox, delay: DelayDeviceBox }
+type Scene = { project: ProjectType, unit: AudioUnitBox, track: TrackBox, delay: EffectDeviceSchemaBox }
 
 const addUnit = (project: ProjectType): Omit<Scene, "project"> =>
     project.editing.modify(() => {
@@ -79,7 +72,7 @@ const addUnit = (project: ProjectType): Omit<Scene, "project"> =>
             {headerTag: "apparat", registryName: "apparatProcessors", functionName: "apparat"},
             UUID.toString(apparat.address.uuid), 1, Synth))()
         const delayBox = asInstanceOf(project.api.insertEffect(audioUnitBox.audioEffects,
-            EffectFactories.AudioNamed.Delay), DelayDeviceBox)
+            EffectFactories.AudioNamed.Delay), EffectDeviceSchemaBox)
         return {unit: audioUnitBox, track: trackBox, delay: delayBox}
     }).unwrap("unit")
 
@@ -249,7 +242,7 @@ describe("AudioBounce render", () => {
     it("an endless feedback is capped at the maximum tail", async () => {
         const scene = createScene()
         const region = addRegion(scene, scene.track, 0, Bar)
-        scene.project.editing.modify(() => scene.delay.feedback.setValue(1.0))
+        scene.project.editing.modify(() => DeviceFields.typed(scene.delay, "feedback", Float32Field).setValue(1.0))
         const audio = await bounce(scene.project, jobOf(scene, [region]), {tap: "pre-fader", tail: true})
         expect(audio.numberOfFrames).toBe(BarFrames + AudioBounce.MaxTailSeconds * SampleRate)
     }, 120_000)
@@ -393,7 +386,7 @@ const unitsOf = (project: ProjectType, tracks: ReadonlyArray<TrackBox>) =>
 const rangeOf = (project: ProjectType, tracks: ReadonlyArray<TrackBox>, start: ppqn, end: ppqn, preRoll: ppqn = 0): Bounce.Range =>
     ({units: unitsOf(project, tracks), tracks: tracks.map(track => trackAdapter(project, track)), start, end, preRoll})
 
-const muteDelay = (project: ProjectType, delay: DelayDeviceBox): void => {
+const muteDelay = (project: ProjectType, delay: EffectDeviceSchemaBox): void => {
     project.editing.modify(() => delay.enabled.setValue(false))
 }
 

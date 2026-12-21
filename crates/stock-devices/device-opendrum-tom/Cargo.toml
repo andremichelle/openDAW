@@ -8,5 +8,5 @@ publish = false
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
-opendrum = {path = "../../opendrum"}
-opendrum-device = {path = "../../opendrum-device"}
+opendrum = {path = "../opendrum/opendrum"}
+opendrum-device = {path = "../opendrum/opendrum-device"}

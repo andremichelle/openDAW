@@ -3,6 +3,58 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.1.10](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.9...@opendaw/studio-sdk@0.1.10) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.9](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.8...@opendaw/studio-sdk@0.1.9) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.8](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.7...@opendaw/studio-sdk@0.1.8) (2026-12-17)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.7](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.6...@opendaw/studio-sdk@0.1.7) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.6](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.5...@opendaw/studio-sdk@0.1.6) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.5](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.4...@opendaw/studio-sdk@0.1.5) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.4](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.3...@opendaw/studio-sdk@0.1.4) (2026-12-11)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.3](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.2...@opendaw/studio-sdk@0.1.3) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.2](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.1...@opendaw/studio-sdk@0.1.2) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-sdk
+
+## [0.1.1](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.1.0...@opendaw/studio-sdk@0.1.1) (2026-12-09)
+
+### Bug Fixes
+
+- links to the plugin docs point to dev.opendaw.studio, where the plugin system is deployed ([644a7f6](https://github.com/andremichelle/opendaw/commit/644a7f601c84d175d0fbb1b29e26712b47fa1c9c))
+
+# [0.1.0](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.0.192...@opendaw/studio-sdk@0.1.0) (2026-12-09)
+
+### Features
+
+- **sdk:** the stock devices are plugins, MIGRATION.md and README.md name 0.1.0 ([3447871](https://github.com/andremichelle/opendaw/commit/3447871d7b1c5f0a662989c0b534cc895e322f1f))
+
+### BREAKING CHANGES
+
+- **sdk:** Every stock device is a plugin now, in the same format as a third-party plugin. Its generated box class and adapter class are removed (142 box exports, 88 adapter exports). Fields are read and written by name with `DeviceFields.typed` and `PluginBoxes.fieldAt`, parameters come from `SchemaParameters` on `PluginAudioEffectAdapter`, `PluginMidiEffectAdapter` and `PluginInstrumentAdapter`, devices are told apart by `box.name`, and manual links come from `PluginCatalogue`. `InstrumentFactories.Sorted` is `InstrumentFactories.sorted()`, `PlayfieldPads` and `migrateAutomation` changed their signatures. Projects, presets and automation load unchanged. [MIGRATION.md](https://github.com/andremichelle/openDAW/blob/main/packages/studio/sdk/MIGRATION.md) lists every removed export and what replaces it.
+
 ## [0.0.192](https://github.com/andremichelle/opendaw/compare/@opendaw/studio-sdk@0.0.191...@opendaw/studio-sdk@0.0.192) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-sdk

@@ -1,5 +1,7 @@
 # Can we get Playfield like controls over the sample for the Tape Device? (#174)
 
+**Status (2026-12-11):** done via Option A, issue closed. Nano got start and end, reverse via the audio Reverse feature (#562), Mono/Poly (see #85). Tape itself is unchanged, Option B was not built.
+
 **Doability:** ⭐⭐ (2/5). The two devices solve different problems (region/warp playback vs. note-triggered one-shot playback), the request as literally stated doesn't map cleanly onto Tape's current architecture, needs a maintainer decision on which device actually gets the feature.
 **Type:** feature
 **Scope:** medium, pending scope clarification
@@ -9,6 +11,7 @@
 Reporter wants Start/End sample controls on the Tape device (to cut up and reverse samples), like Playfield has, and possibly a mono/poly voice "self-cutting" option. They note Playfield already gives this kind of control but "loses midi-note pitch" in the process.
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. The Tape processor is no longer in `packages/studio/core-processors`.
 
 Investigated Tape's actual architecture, and it is **not a note-triggered instrument** despite being tagged `deviceType: "instrument"`:
 

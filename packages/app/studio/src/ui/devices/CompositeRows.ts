@@ -5,7 +5,7 @@ import {EffectBox, EffectFactory, Project} from "@opendaw/studio-core"
 
 export namespace CompositeRows {
     export type Zone = "before" | "onto" | "after"
-    export type Mark = "insert-before" | "insert-after" | "drop-target"
+    export type Mark = "drop-target"
 
     export const effectIcon = (box: Box, factories: Record<string, EffectFactory>): IconSymbol => {
         const factory: Optional<EffectFactory> = factories[box.name.replace(/DeviceBox$/, "").replace(/Box$/, "")]
@@ -19,10 +19,6 @@ export namespace CompositeRows {
             some: box => [box]
         })).filter((box): box is EffectBox => box.tags.deviceType === deviceType)
 
-    // rows carry data-composite-row: over one, the row's own target decides, not the list's append target
-    export const overRow = (event: DragEvent): boolean =>
-        event.target instanceof Element && isDefined(event.target.closest("[data-composite-row]"))
-
     export const zoneOf = (event: DragEvent, element: HTMLElement): Zone => {
         const rect = element.getBoundingClientRect()
         const fraction = (event.clientY - rect.top) / rect.height
@@ -30,8 +26,6 @@ export namespace CompositeRows {
     }
 
     export const mark = (element: HTMLElement, active: Nullable<Mark>): void => {
-        element.classList.toggle("insert-before", active === "insert-before")
-        element.classList.toggle("insert-after", active === "insert-after")
         element.classList.toggle("drop-target", active === "drop-target")
     }
 }

@@ -1,7 +1,7 @@
 import {Icon} from "@/ui/components/Icon.tsx"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
-import {Button} from "@/ui/components/Button.tsx"
+import {Button} from "@opendaw/plugin-ui"
 import {DefaultObservableValue, Lifecycle, Option, Terminator} from "@opendaw/lib-std"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ProjectProfile} from "@opendaw/studio-core"

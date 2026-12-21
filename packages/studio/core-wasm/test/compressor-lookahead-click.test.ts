@@ -5,27 +5,28 @@
 import {describe, expect, it} from "vitest"
 import {Option, UUID} from "@opendaw/lib-std"
 import {RenderQuantum} from "@opendaw/lib-dsp"
-import {CompressorDeviceBox} from "@opendaw/studio-boxes"
 import {allFinite, buildEffectProject, leftChannel, maxStep, renderEffectToggling} from "./helpers/effect-harness"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, BooleanField, Float32Field} from "@opendaw/lib-box"
 
-const compressorProject = (initialLookahead: boolean): { source: ReturnType<typeof buildEffectProject>, box: CompressorDeviceBox } => {
-    let captured: Option<CompressorDeviceBox> = Option.None
+const compressorProject = (initialLookahead: boolean): { source: ReturnType<typeof buildEffectProject>, box: EffectDeviceSchemaBox } => {
+    let captured: Option<EffectDeviceSchemaBox> = Option.None
     const source = buildEffectProject(0.8, (src, unit) => {
-        const box = CompressorDeviceBox.create(src, UUID.generate(), box => {
+        const box = PluginDevices.createEffect(src, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.lookahead.setValue(initialLookahead)
-            box.automakeup.setValue(false)
-            box.autoattack.setValue(false)
-            box.autorelease.setValue(false)
-            box.inputgain.setValue(0.0)
-            box.threshold.setValue(-30.0)
-            box.ratio.setValue(8.0)
-            box.knee.setValue(0.0)
-            box.attack.setValue(1.0)
-            box.release.setValue(50.0)
-            box.makeup.setValue(0.0)
-            box.mix.setValue(1.0)
+            DeviceFields.typed(box, "lookahead", BooleanField).setValue(initialLookahead)
+            DeviceFields.typed(box, "automakeup", BooleanField).setValue(false)
+            DeviceFields.typed(box, "autoattack", BooleanField).setValue(false)
+            DeviceFields.typed(box, "autorelease", BooleanField).setValue(false)
+            DeviceFields.typed(box, "inputgain", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "threshold", Float32Field).setValue(-30.0)
+            DeviceFields.typed(box, "ratio", Float32Field).setValue(8.0)
+            DeviceFields.typed(box, "knee", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "attack", Float32Field).setValue(1.0)
+            DeviceFields.typed(box, "release", Float32Field).setValue(50.0)
+            DeviceFields.typed(box, "makeup", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "mix", Float32Field).setValue(1.0)
         })
         captured = Option.wrap(box)
         return box
@@ -46,11 +47,11 @@ describe("compressor lookahead toggle", () => {
 
     it("does not click when lookahead is switched ON during playback", async () => {
         const {source, box} = compressorProject(false)
-        assertContinuous(await renderEffectToggling(source, () => box.lookahead.setValue(true), {quanta: 48, toggleAt}))
+        assertContinuous(await renderEffectToggling(source, () => DeviceFields.typed(box, "lookahead", BooleanField).setValue(true), {quanta: 48, toggleAt}))
     }, 30000)
 
     it("does not click when lookahead is switched OFF during playback", async () => {
         const {source, box} = compressorProject(true)
-        assertContinuous(await renderEffectToggling(source, () => box.lookahead.setValue(false), {quanta: 48, toggleAt}))
+        assertContinuous(await renderEffectToggling(source, () => DeviceFields.typed(box, "lookahead", BooleanField).setValue(false), {quanta: 48, toggleAt}))
     }, 30000)
 })

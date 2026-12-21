@@ -1,6 +1,6 @@
 import css from "./GenericModuleView.sass?inline"
 import {ifDefined, Lifecycle, Option, UUID} from "@opendaw/lib-std"
-import {appendChildren, createElement, Frag, Inject, JsxValue} from "@opendaw/lib-jsx"
+import {appendChildren, createElement, Frag, JsxValue} from "@opendaw/lib-jsx"
 import {
     AutomatableParameterFieldAdapter,
     Direction,
@@ -13,9 +13,7 @@ import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {ConnectorView} from "@/ui/modular/ConnectorView.tsx"
 import {ModularEnvironment} from "@/ui/modular/ModularEnvironment.ts"
 import {PrimitiveType} from "@opendaw/lib-box"
-import {Checkbox} from "@/ui/components/Checkbox.tsx"
-import {ParameterLabel} from "@/ui/components/ParameterLabel.tsx"
-import {RelativeUnitValueDragging} from "@/ui/wrapper/RelativeUnitValueDragging.tsx"
+import {Checkbox, ParameterLabel, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {DeviceInterfaceKnobBox} from "@opendaw/studio-boxes"
 import {Events, Html} from "@opendaw/lib-dom"
@@ -33,13 +31,13 @@ export const GenericModuleView = ({lifecycle, environment, adapter}: Construct) 
     const {selection, project} = environment
     const {editing, midiLearning} = project
     const {x, y, label, collapsed} = adapter.attributes
-    const nameValue = Inject.value(label.getValue())
-    lifecycle.own(label.subscribe(owner => nameValue.value = owner.getValue()))
+    const nameLabel: HTMLLabelElement = <label/>
+    lifecycle.own(label.catchupAndSubscribe(owner => nameLabel.textContent = owner.getValue()))
     const headerPinInput: Element = (<div className="header-pin"/>)
     const headerPinOutput: Element = (<div className="header-pin"/>)
     const header = <header data-movable>
         {headerPinInput}
-        <label>{nameValue}</label>
+        {nameLabel}
         <MenuButton root={MenuItem.root()
             .setRuntimeChildrenProcedure(parent => parent
                 .addMenuItem(MenuItem.default({label: "Collapse", checked: collapsed.getValue()})

@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.vocoder",
+    "key": "Vocoder",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Vocoder",
+    "icon": "Vocoder",
+    "brief": "Vocoder",
+    "description": "Classic analysis/synthesis vocoder with independent carrier and modulator ranges",
+    "manual": "manuals/devices/audio/vocoder",
+    "tags": [
+        "vocal",
+        "modulation"
+    ],
+    "boxType": "VocoderDeviceBox",
+    "module": "device_vocoder.wasm",
+    "editor": "editor.js"
+}

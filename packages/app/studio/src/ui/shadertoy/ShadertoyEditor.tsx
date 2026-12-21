@@ -18,13 +18,12 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {ShadertoyBox} from "@opendaw/studio-boxes"
 import {StudioService} from "@/service/StudioService"
 import {ThreeDots} from "@/ui/spinner/ThreeDots"
-import {Button} from "@/ui/components/Button"
+import {Button, Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {EditorLoadFailure} from "@/ui/components/EditorLoadFailure"
 import {dynamicImportWithRetry} from "@/ui/components/dynamicImportWithRetry"
 import Example from "./example.glsl?raw"
 import {ShadertoyRunner} from "@/ui/shadertoy/ShadertoyRunner"
-import {Checkbox} from "@/ui/components/Checkbox"
 
 const className = Html.adoptStyleSheet(css, "ShadertoyEditor")
 

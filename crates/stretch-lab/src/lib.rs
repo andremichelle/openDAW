@@ -1,4 +1,4 @@
-//! stretch-lab: the self-judging harness for the time-stretch v2 work (`plans/stretch/README.md`).
+//! stretch-lab: the self-judging harness for the time-stretch v2 work (`plans/obsolete/stretch/README.md`).
 //! std, native-only — never built for wasm, never a dependency of shipped code. It renders a corpus
 //! (synthetic probes with parametric ideals + real fixtures) through the FROZEN baseline engine and
 //! the `stretch` crate, measures both with deterministic homebrew metrics, and gates every change:

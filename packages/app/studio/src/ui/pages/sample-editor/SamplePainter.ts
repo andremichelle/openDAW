@@ -21,9 +21,10 @@ export namespace SamplePainter {
     }>
 
     export const formatTime = (seconds: number, step: number = 0.001): string => {
-        const minutes = Math.floor(seconds / 60)
         const digits = step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log10(step)))
-        const rest = (seconds - minutes * 60).toFixed(digits).padStart(digits === 0 ? 2 : digits + 3, "0")
+        const rounded = Number(seconds.toFixed(digits))
+        const minutes = Math.floor(rounded / 60)
+        const rest = (rounded - minutes * 60).toFixed(digits).padStart(digits === 0 ? 2 : digits + 3, "0")
         return `${minutes}:${rest}`
     }
 

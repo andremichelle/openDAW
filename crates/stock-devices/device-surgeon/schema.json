@@ -1,0 +1,3051 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "SurgeonDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "tune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 146.83,
+                    "constraints": {
+                        "min": 20,
+                        "max": 2000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Tune",
+                        "description": "Centre pitch in Hz (20 to 2000)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "volume",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": -3,
+                    "constraints": {
+                        "min": -72,
+                        "mid": -12,
+                        "max": 0,
+                        "scaling": "decibel"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (up to 0)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "slot",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -1,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Pattern",
+                        "fractionDigits": 0,
+                        "labels": [
+                            "Off",
+                            "1",
+                            "2",
+                            "3",
+                            "4",
+                            "5",
+                            "6",
+                            "7",
+                            "8"
+                        ],
+                        "description": "The pattern that plays (0 to 7), -1 is off. A change takes over at the next bar"
+                    }
+                },
+                "13": {
+                    "type": "int32",
+                    "name": "pattern",
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "description": "The selected pattern (0 to 7), the one the live values are. Change it with `select`",
+                    "script": false
+                },
+                "20": {
+                    "type": "object",
+                    "name": "live",
+                    "class": {
+                        "name": "SurgeonSound",
+                        "fields": {
+                            "1": {
+                                "name": "rate",
+                                "type": "int32",
+                                "value": 1,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 2
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Rate",
+                                    "labels": [
+                                        "1/8",
+                                        "1/16",
+                                        "1/32"
+                                    ]
+                                }
+                            },
+                            "2": {
+                                "name": "steps",
+                                "type": "int32",
+                                "value": 7,
+                                "constraints": {
+                                    "min": 1,
+                                    "max": 32
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Steps"
+                                }
+                            },
+                            "3": {
+                                "name": "seed",
+                                "type": "int32",
+                                "value": 1,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99999
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Seed"
+                                }
+                            },
+                            "4": {
+                                "name": "mutate",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Mutate"
+                                }
+                            },
+                            "5": {
+                                "name": "range",
+                                "type": "float32",
+                                "value": 13,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 36,
+                                    "scaling": "linear"
+                                },
+                                "unit": "st",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Range",
+                                    "format": "octaves",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "6": {
+                                "name": "density",
+                                "type": "float32",
+                                "value": 0.8,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Density"
+                                }
+                            },
+                            "7": {
+                                "name": "tie",
+                                "type": "float32",
+                                "value": 0.25,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Tie"
+                                }
+                            },
+                            "8": {
+                                "name": "slide",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Slide"
+                                }
+                            },
+                            "9": {
+                                "name": "accent",
+                                "type": "float32",
+                                "value": 0.6,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Accent"
+                                }
+                            },
+                            "10": {
+                                "name": "lane-a-steps",
+                                "type": "int32",
+                                "value": 5,
+                                "constraints": {
+                                    "min": 1,
+                                    "max": 32
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "A Steps"
+                                }
+                            },
+                            "11": {
+                                "name": "lane-a-seed",
+                                "type": "int32",
+                                "value": 21,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99999
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "A Seed"
+                                }
+                            },
+                            "12": {
+                                "name": "lane-a-mutate",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "A Mutate"
+                                }
+                            },
+                            "13": {
+                                "name": "lane-b-steps",
+                                "type": "int32",
+                                "value": 9,
+                                "constraints": {
+                                    "min": 1,
+                                    "max": 32
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "B Steps"
+                                }
+                            },
+                            "14": {
+                                "name": "lane-b-seed",
+                                "type": "int32",
+                                "value": 22,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99999
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "B Seed"
+                                }
+                            },
+                            "15": {
+                                "name": "lane-b-mutate",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "B Mutate"
+                                }
+                            },
+                            "16": {
+                                "name": "lane-c-steps",
+                                "type": "int32",
+                                "value": 4,
+                                "constraints": {
+                                    "min": 1,
+                                    "max": 32
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "C Steps"
+                                }
+                            },
+                            "17": {
+                                "name": "lane-c-seed",
+                                "type": "int32",
+                                "value": 23,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99999
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "C Seed"
+                                }
+                            },
+                            "18": {
+                                "name": "lane-c-mutate",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "C Mutate"
+                                }
+                            },
+                            "19": {
+                                "name": "lane-d-steps",
+                                "type": "int32",
+                                "value": 11,
+                                "constraints": {
+                                    "min": 1,
+                                    "max": 32
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "D Steps"
+                                }
+                            },
+                            "20": {
+                                "name": "lane-d-seed",
+                                "type": "int32",
+                                "value": 24,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99999
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "D Seed"
+                                }
+                            },
+                            "21": {
+                                "name": "lane-d-mutate",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "D Mutate"
+                                }
+                            },
+                            "22": {
+                                "name": "restart",
+                                "type": "int32",
+                                "value": 0,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 256
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Restart",
+                                    "off": 0
+                                }
+                            },
+                            "23": {
+                                "name": "offset",
+                                "type": "int32",
+                                "value": 0,
+                                "constraints": {
+                                    "min": -128,
+                                    "max": 128
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Offset"
+                                }
+                            },
+                            "30": {
+                                "name": "first-ratio",
+                                "type": "float32",
+                                "value": 2.41,
+                                "constraints": {
+                                    "min": 0.25,
+                                    "max": 8,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 1",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "31": {
+                                "name": "feedback",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Feedback"
+                                }
+                            },
+                            "32": {
+                                "name": "second-ratio",
+                                "type": "float32",
+                                "value": 5.19,
+                                "constraints": {
+                                    "min": 0.25,
+                                    "max": 16,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 2",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "33": {
+                                "name": "second-depth",
+                                "type": "float32",
+                                "value": 0.6,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 1.5,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth 2",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "34": {
+                                "name": "wave",
+                                "type": "int32",
+                                "value": 2,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 3
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Wave",
+                                    "labels": [
+                                        "Sine",
+                                        "Half",
+                                        "Rect",
+                                        "Burst"
+                                    ]
+                                }
+                            },
+                            "35": {
+                                "name": "depth",
+                                "type": "float32",
+                                "value": 0.6,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 4,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "36": {
+                                "name": "strike",
+                                "type": "float32",
+                                "value": 1,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 8,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "37": {
+                                "name": "strike-decay",
+                                "type": "float32",
+                                "value": 0.14,
+                                "constraints": {
+                                    "min": 0.02,
+                                    "max": 1,
+                                    "scaling": "exponential"
+                                },
+                                "unit": "s",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike Dec",
+                                    "fractionDigits": 3
+                                }
+                            },
+                            "38": {
+                                "name": "fold",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold"
+                                }
+                            },
+                            "39": {
+                                "name": "fold-place",
+                                "type": "int32",
+                                "value": 0,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 1
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold Place",
+                                    "labels": [
+                                        "Before",
+                                        "After"
+                                    ]
+                                }
+                            },
+                            "40": {
+                                "name": "length",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Length"
+                                }
+                            },
+                            "41": {
+                                "name": "held",
+                                "type": "float32",
+                                "value": 0.08,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Held"
+                                }
+                            },
+                            "42": {
+                                "name": "sine-gain",
+                                "type": "float32",
+                                "value": 0.6,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 1.5,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Gain",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "43": {
+                                "name": "sine-pitch",
+                                "type": "int32",
+                                "value": 0,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 1
+                                },
+                                "unit": "",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Pitch",
+                                    "labels": [
+                                        "-1 oct",
+                                        "Pitch"
+                                    ]
+                                }
+                            },
+                            "44": {
+                                "name": "glide",
+                                "type": "float32",
+                                "value": 0.04,
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 0.3,
+                                    "scaling": "linear"
+                                },
+                                "unit": "s",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Glide",
+                                    "fractionDigits": 2
+                                }
+                            },
+                            "45": {
+                                "name": "velocity",
+                                "type": "float32",
+                                "value": 0.7,
+                                "constraints": "unipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Velocity"
+                                }
+                            },
+                            "100": {
+                                "name": "first-ratio-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 1 A"
+                                }
+                            },
+                            "101": {
+                                "name": "first-ratio-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 1 B"
+                                }
+                            },
+                            "102": {
+                                "name": "first-ratio-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 1 C"
+                                }
+                            },
+                            "103": {
+                                "name": "first-ratio-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 1 D"
+                                }
+                            },
+                            "104": {
+                                "name": "feedback-a",
+                                "type": "float32",
+                                "value": 0.8,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Feedback A"
+                                }
+                            },
+                            "105": {
+                                "name": "feedback-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Feedback B"
+                                }
+                            },
+                            "106": {
+                                "name": "feedback-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Feedback C"
+                                }
+                            },
+                            "107": {
+                                "name": "feedback-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Feedback D"
+                                }
+                            },
+                            "108": {
+                                "name": "second-ratio-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 2 A"
+                                }
+                            },
+                            "109": {
+                                "name": "second-ratio-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 2 B"
+                                }
+                            },
+                            "110": {
+                                "name": "second-ratio-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 2 C"
+                                }
+                            },
+                            "111": {
+                                "name": "second-ratio-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Ratio 2 D"
+                                }
+                            },
+                            "112": {
+                                "name": "second-depth-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth 2 A"
+                                }
+                            },
+                            "113": {
+                                "name": "second-depth-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth 2 B"
+                                }
+                            },
+                            "114": {
+                                "name": "second-depth-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth 2 C"
+                                }
+                            },
+                            "115": {
+                                "name": "second-depth-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth 2 D"
+                                }
+                            },
+                            "116": {
+                                "name": "wave-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Wave A"
+                                }
+                            },
+                            "117": {
+                                "name": "wave-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Wave B"
+                                }
+                            },
+                            "118": {
+                                "name": "wave-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Wave C"
+                                }
+                            },
+                            "119": {
+                                "name": "wave-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Wave D"
+                                }
+                            },
+                            "120": {
+                                "name": "depth-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth A"
+                                }
+                            },
+                            "121": {
+                                "name": "depth-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth B"
+                                }
+                            },
+                            "122": {
+                                "name": "depth-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth C"
+                                }
+                            },
+                            "123": {
+                                "name": "depth-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Depth D"
+                                }
+                            },
+                            "124": {
+                                "name": "strike-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike A"
+                                }
+                            },
+                            "125": {
+                                "name": "strike-b",
+                                "type": "float32",
+                                "value": 0.75,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike B"
+                                }
+                            },
+                            "126": {
+                                "name": "strike-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike C"
+                                }
+                            },
+                            "127": {
+                                "name": "strike-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike D"
+                                }
+                            },
+                            "128": {
+                                "name": "strike-decay-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike Dec A"
+                                }
+                            },
+                            "129": {
+                                "name": "strike-decay-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike Dec B"
+                                }
+                            },
+                            "130": {
+                                "name": "strike-decay-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike Dec C"
+                                }
+                            },
+                            "131": {
+                                "name": "strike-decay-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Strike Dec D"
+                                }
+                            },
+                            "132": {
+                                "name": "fold-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold A"
+                                }
+                            },
+                            "133": {
+                                "name": "fold-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold B"
+                                }
+                            },
+                            "134": {
+                                "name": "fold-c",
+                                "type": "float32",
+                                "value": 0.5,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold C"
+                                }
+                            },
+                            "135": {
+                                "name": "fold-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold D"
+                                }
+                            },
+                            "136": {
+                                "name": "fold-place-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold Place A"
+                                }
+                            },
+                            "137": {
+                                "name": "fold-place-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold Place B"
+                                }
+                            },
+                            "138": {
+                                "name": "fold-place-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold Place C"
+                                }
+                            },
+                            "139": {
+                                "name": "fold-place-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Fold Place D"
+                                }
+                            },
+                            "140": {
+                                "name": "length-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Length A"
+                                }
+                            },
+                            "141": {
+                                "name": "length-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Length B"
+                                }
+                            },
+                            "142": {
+                                "name": "length-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Length C"
+                                }
+                            },
+                            "143": {
+                                "name": "length-d",
+                                "type": "float32",
+                                "value": 1,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Length D"
+                                }
+                            },
+                            "144": {
+                                "name": "held-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Held A"
+                                }
+                            },
+                            "145": {
+                                "name": "held-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Held B"
+                                }
+                            },
+                            "146": {
+                                "name": "held-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Held C"
+                                }
+                            },
+                            "147": {
+                                "name": "held-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Held D"
+                                }
+                            },
+                            "148": {
+                                "name": "sine-gain-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Gain A"
+                                }
+                            },
+                            "149": {
+                                "name": "sine-gain-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Gain B"
+                                }
+                            },
+                            "150": {
+                                "name": "sine-gain-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Gain C"
+                                }
+                            },
+                            "151": {
+                                "name": "sine-gain-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Gain D"
+                                }
+                            },
+                            "152": {
+                                "name": "sine-pitch-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Pitch A"
+                                }
+                            },
+                            "153": {
+                                "name": "sine-pitch-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Pitch B"
+                                }
+                            },
+                            "154": {
+                                "name": "sine-pitch-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Pitch C"
+                                }
+                            },
+                            "155": {
+                                "name": "sine-pitch-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Sine Pitch D"
+                                }
+                            },
+                            "156": {
+                                "name": "glide-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Glide A"
+                                }
+                            },
+                            "157": {
+                                "name": "glide-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Glide B"
+                                }
+                            },
+                            "158": {
+                                "name": "glide-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Glide C"
+                                }
+                            },
+                            "159": {
+                                "name": "glide-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Glide D"
+                                }
+                            },
+                            "160": {
+                                "name": "velocity-a",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Velocity A"
+                                }
+                            },
+                            "161": {
+                                "name": "velocity-b",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Velocity B"
+                                }
+                            },
+                            "162": {
+                                "name": "velocity-c",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Velocity C"
+                                }
+                            },
+                            "163": {
+                                "name": "velocity-d",
+                                "type": "float32",
+                                "value": 0,
+                                "constraints": "bipolar",
+                                "unit": "%",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "parameter": {
+                                    "name": "Velocity D"
+                                }
+                            }
+                        }
+                    },
+                    "description": "The editor's controls, the values of the selected pattern"
+                },
+                "30": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 8,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "SurgeonPattern",
+                            "fields": {
+                                "1": {
+                                    "name": "rate",
+                                    "type": "int32",
+                                    "value": 1,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 2
+                                    },
+                                    "unit": ""
+                                },
+                                "2": {
+                                    "name": "steps",
+                                    "type": "int32",
+                                    "value": 7,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "3": {
+                                    "name": "seed",
+                                    "type": "int32",
+                                    "value": 1,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99999
+                                    },
+                                    "unit": ""
+                                },
+                                "4": {
+                                    "name": "mutate",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "5": {
+                                    "name": "range",
+                                    "type": "float32",
+                                    "value": 13,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 36,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": "st"
+                                },
+                                "6": {
+                                    "name": "density",
+                                    "type": "float32",
+                                    "value": 0.8,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "7": {
+                                    "name": "tie",
+                                    "type": "float32",
+                                    "value": 0.25,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "8": {
+                                    "name": "slide",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "9": {
+                                    "name": "accent",
+                                    "type": "float32",
+                                    "value": 0.6,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "10": {
+                                    "name": "lane-a-steps",
+                                    "type": "int32",
+                                    "value": 5,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "11": {
+                                    "name": "lane-a-seed",
+                                    "type": "int32",
+                                    "value": 21,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99999
+                                    },
+                                    "unit": ""
+                                },
+                                "12": {
+                                    "name": "lane-a-mutate",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "13": {
+                                    "name": "lane-b-steps",
+                                    "type": "int32",
+                                    "value": 9,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "14": {
+                                    "name": "lane-b-seed",
+                                    "type": "int32",
+                                    "value": 22,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99999
+                                    },
+                                    "unit": ""
+                                },
+                                "15": {
+                                    "name": "lane-b-mutate",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "16": {
+                                    "name": "lane-c-steps",
+                                    "type": "int32",
+                                    "value": 4,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "17": {
+                                    "name": "lane-c-seed",
+                                    "type": "int32",
+                                    "value": 23,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99999
+                                    },
+                                    "unit": ""
+                                },
+                                "18": {
+                                    "name": "lane-c-mutate",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "19": {
+                                    "name": "lane-d-steps",
+                                    "type": "int32",
+                                    "value": 11,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "20": {
+                                    "name": "lane-d-seed",
+                                    "type": "int32",
+                                    "value": 24,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99999
+                                    },
+                                    "unit": ""
+                                },
+                                "21": {
+                                    "name": "lane-d-mutate",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "22": {
+                                    "name": "restart",
+                                    "type": "int32",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 256
+                                    },
+                                    "unit": ""
+                                },
+                                "23": {
+                                    "name": "offset",
+                                    "type": "int32",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": -128,
+                                        "max": 128
+                                    },
+                                    "unit": ""
+                                },
+                                "25": {
+                                    "type": "pointer",
+                                    "name": "groove",
+                                    "pointerType": "Groove",
+                                    "mandatory": false,
+                                    "fallback": false
+                                },
+                                "30": {
+                                    "name": "first-ratio",
+                                    "type": "float32",
+                                    "value": 2.41,
+                                    "constraints": {
+                                        "min": 0.25,
+                                        "max": 8,
+                                        "scaling": "exponential"
+                                    },
+                                    "unit": ""
+                                },
+                                "31": {
+                                    "name": "feedback",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "32": {
+                                    "name": "second-ratio",
+                                    "type": "float32",
+                                    "value": 5.19,
+                                    "constraints": {
+                                        "min": 0.25,
+                                        "max": 16,
+                                        "scaling": "exponential"
+                                    },
+                                    "unit": ""
+                                },
+                                "33": {
+                                    "name": "second-depth",
+                                    "type": "float32",
+                                    "value": 0.6,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 1.5,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "34": {
+                                    "name": "wave",
+                                    "type": "int32",
+                                    "value": 2,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 3
+                                    },
+                                    "unit": ""
+                                },
+                                "35": {
+                                    "name": "depth",
+                                    "type": "float32",
+                                    "value": 0.6,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 4,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "36": {
+                                    "name": "strike",
+                                    "type": "float32",
+                                    "value": 1,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 8,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "37": {
+                                    "name": "strike-decay",
+                                    "type": "float32",
+                                    "value": 0.14,
+                                    "constraints": {
+                                        "min": 0.02,
+                                        "max": 1,
+                                        "scaling": "exponential"
+                                    },
+                                    "unit": "s"
+                                },
+                                "38": {
+                                    "name": "fold",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "39": {
+                                    "name": "fold-place",
+                                    "type": "int32",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 1
+                                    },
+                                    "unit": ""
+                                },
+                                "40": {
+                                    "name": "length",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "41": {
+                                    "name": "held",
+                                    "type": "float32",
+                                    "value": 0.08,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "42": {
+                                    "name": "sine-gain",
+                                    "type": "float32",
+                                    "value": 0.6,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 1.5,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "43": {
+                                    "name": "sine-pitch",
+                                    "type": "int32",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 1
+                                    },
+                                    "unit": ""
+                                },
+                                "44": {
+                                    "name": "glide",
+                                    "type": "float32",
+                                    "value": 0.04,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 0.3,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": "s"
+                                },
+                                "45": {
+                                    "name": "velocity",
+                                    "type": "float32",
+                                    "value": 0.7,
+                                    "constraints": "unipolar",
+                                    "unit": "%"
+                                },
+                                "100": {
+                                    "name": "first-ratio-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "101": {
+                                    "name": "first-ratio-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "102": {
+                                    "name": "first-ratio-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "103": {
+                                    "name": "first-ratio-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "104": {
+                                    "name": "feedback-a",
+                                    "type": "float32",
+                                    "value": 0.8,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "105": {
+                                    "name": "feedback-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "106": {
+                                    "name": "feedback-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "107": {
+                                    "name": "feedback-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "108": {
+                                    "name": "second-ratio-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "109": {
+                                    "name": "second-ratio-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "110": {
+                                    "name": "second-ratio-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "111": {
+                                    "name": "second-ratio-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "112": {
+                                    "name": "second-depth-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "113": {
+                                    "name": "second-depth-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "114": {
+                                    "name": "second-depth-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "115": {
+                                    "name": "second-depth-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "116": {
+                                    "name": "wave-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "117": {
+                                    "name": "wave-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "118": {
+                                    "name": "wave-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "119": {
+                                    "name": "wave-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "120": {
+                                    "name": "depth-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "121": {
+                                    "name": "depth-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "122": {
+                                    "name": "depth-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "123": {
+                                    "name": "depth-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "124": {
+                                    "name": "strike-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "125": {
+                                    "name": "strike-b",
+                                    "type": "float32",
+                                    "value": 0.75,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "126": {
+                                    "name": "strike-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "127": {
+                                    "name": "strike-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "128": {
+                                    "name": "strike-decay-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "129": {
+                                    "name": "strike-decay-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "130": {
+                                    "name": "strike-decay-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "131": {
+                                    "name": "strike-decay-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "132": {
+                                    "name": "fold-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "133": {
+                                    "name": "fold-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "134": {
+                                    "name": "fold-c",
+                                    "type": "float32",
+                                    "value": 0.5,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "135": {
+                                    "name": "fold-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "136": {
+                                    "name": "fold-place-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "137": {
+                                    "name": "fold-place-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "138": {
+                                    "name": "fold-place-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "139": {
+                                    "name": "fold-place-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "140": {
+                                    "name": "length-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "141": {
+                                    "name": "length-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "142": {
+                                    "name": "length-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "143": {
+                                    "name": "length-d",
+                                    "type": "float32",
+                                    "value": 1,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "144": {
+                                    "name": "held-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "145": {
+                                    "name": "held-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "146": {
+                                    "name": "held-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "147": {
+                                    "name": "held-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "148": {
+                                    "name": "sine-gain-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "149": {
+                                    "name": "sine-gain-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "150": {
+                                    "name": "sine-gain-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "151": {
+                                    "name": "sine-gain-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "152": {
+                                    "name": "sine-pitch-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "153": {
+                                    "name": "sine-pitch-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "154": {
+                                    "name": "sine-pitch-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "155": {
+                                    "name": "sine-pitch-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "156": {
+                                    "name": "glide-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "157": {
+                                    "name": "glide-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "158": {
+                                    "name": "glide-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "159": {
+                                    "name": "glide-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "160": {
+                                    "name": "velocity-a",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "161": {
+                                    "name": "velocity-b",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "162": {
+                                    "name": "velocity-c",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                },
+                                "163": {
+                                    "name": "velocity-d",
+                                    "type": "float32",
+                                    "value": 0,
+                                    "constraints": "bipolar",
+                                    "unit": "%"
+                                }
+                            }
+                        }
+                    },
+                    "description": "The eight patterns"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

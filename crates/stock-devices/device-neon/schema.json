@@ -1,0 +1,671 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "NeonDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "int32",
+                    "name": "line-select",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "length": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Line",
+                        "labels": [
+                            "1",
+                            "2",
+                            "1+1'",
+                            "1+2'"
+                        ],
+                        "description": "Line select (0-3): 1, 2, 1+1', 1+2'"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "modulation",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "length": 3
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Mod",
+                        "labels": [
+                            "Off",
+                            "Ring",
+                            "Noise"
+                        ],
+                        "description": "Modulation (0-2): Off, Ring, Noise"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "octave",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -3,
+                        "max": 3
+                    },
+                    "unit": "oct",
+                    "parameter": {
+                        "name": "Octave",
+                        "anchor": 0.5,
+                        "description": "Octave (-3 to 3)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "detune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -4800,
+                        "max": 4800,
+                        "scaling": "linear"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Detune",
+                        "anchor": 0.5,
+                        "fractionDigits": 0,
+                        "description": "Detune of the primed line in cents (-4800 to 4800)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "glide-time",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Glide time",
+                        "fractionDigits": 1,
+                        "description": "Glide time (0.0 to 1.0)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "tune",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -1200,
+                        "max": 1200,
+                        "scaling": "linear"
+                    },
+                    "unit": "ct",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "fractionDigits": 0,
+                        "description": "Master tune in cents (-1200 to 1200)"
+                    }
+                },
+                "17": {
+                    "type": "int32",
+                    "name": "voicing-mode",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Play Mode",
+                        "anchor": 0.5,
+                        "labels": [
+                            "mono",
+                            "poly"
+                        ],
+                        "description": "Monophonic or polyphonic"
+                    }
+                },
+                "20": {
+                    "type": "object",
+                    "name": "vibrato",
+                    "class": {
+                        "name": "NeonVibrato",
+                        "fields": {
+                            "1": {
+                                "type": "int32",
+                                "name": "wave",
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "value": 0,
+                                "constraints": {
+                                    "length": 4
+                                },
+                                "unit": "",
+                                "parameter": {
+                                    "name": "Vib. Wave",
+                                    "labels": [
+                                        "Triangle",
+                                        "Saw Up",
+                                        "Saw Down",
+                                        "Square"
+                                    ]
+                                }
+                            },
+                            "2": {
+                                "type": "float32",
+                                "name": "delay",
+                                "value": 0,
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "parameter": {
+                                    "name": "Vib. Delay",
+                                    "fractionDigits": 0
+                                }
+                            },
+                            "3": {
+                                "type": "float32",
+                                "name": "rate",
+                                "value": 0,
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "parameter": {
+                                    "name": "Vib. Rate",
+                                    "fractionDigits": 0
+                                }
+                            },
+                            "4": {
+                                "type": "float32",
+                                "name": "depth",
+                                "value": 0,
+                                "pointerRules": {
+                                    "accepts": [
+                                        "Modulation",
+                                        "Automation",
+                                        "MIDIControl",
+                                        "MacroMapping"
+                                    ],
+                                    "mandatory": false
+                                },
+                                "constraints": {
+                                    "min": 0,
+                                    "max": 99,
+                                    "scaling": "linear"
+                                },
+                                "unit": "",
+                                "parameter": {
+                                    "name": "Vib. Depth",
+                                    "fractionDigits": 0
+                                }
+                            }
+                        }
+                    }
+                },
+                "30": {
+                    "type": "array",
+                    "name": "lines",
+                    "length": 2,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "NeonLine",
+                            "fields": {
+                                "1": {
+                                    "type": "int32",
+                                    "name": "wave1",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": 0,
+                                    "constraints": {
+                                        "length": 8
+                                    },
+                                    "unit": "",
+                                    "parameter": {
+                                        "name": "Wave 1",
+                                        "labels": [
+                                            "Saw",
+                                            "Square",
+                                            "Pulse",
+                                            "Double Sine",
+                                            "Saw-Pulse",
+                                            "Res. Saw",
+                                            "Res. Triangle",
+                                            "Res. Trapezoid"
+                                        ]
+                                    }
+                                },
+                                "2": {
+                                    "type": "int32",
+                                    "name": "wave2",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": 0,
+                                    "constraints": {
+                                        "length": 9
+                                    },
+                                    "unit": "",
+                                    "parameter": {
+                                        "name": "Wave 2",
+                                        "labels": [
+                                            "Off",
+                                            "Saw",
+                                            "Square",
+                                            "Pulse",
+                                            "Double Sine",
+                                            "Saw-Pulse",
+                                            "Res. Saw",
+                                            "Res. Triangle",
+                                            "Res. Trapezoid"
+                                        ]
+                                    }
+                                },
+                                "3": {
+                                    "type": "float32",
+                                    "name": "dcw-key-follow",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 9,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": "",
+                                    "parameter": {
+                                        "name": "DCW Key Follow"
+                                    }
+                                },
+                                "4": {
+                                    "type": "float32",
+                                    "name": "dca-key-follow",
+                                    "pointerRules": {
+                                        "accepts": [
+                                            "Modulation",
+                                            "Automation",
+                                            "MIDIControl",
+                                            "MacroMapping"
+                                        ],
+                                        "mandatory": false
+                                    },
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 9,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": "",
+                                    "parameter": {
+                                        "name": "DCA Key Follow"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "Two lines"
+                },
+                "40": {
+                    "type": "array",
+                    "name": "envelopes",
+                    "length": 6,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "NeonEnvelope",
+                            "fields": {
+                                "1": {
+                                    "type": "float32",
+                                    "name": "rate1",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "2": {
+                                    "type": "float32",
+                                    "name": "rate2",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "3": {
+                                    "type": "float32",
+                                    "name": "rate3",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "4": {
+                                    "type": "float32",
+                                    "name": "rate4",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "5": {
+                                    "type": "float32",
+                                    "name": "rate5",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "6": {
+                                    "type": "float32",
+                                    "name": "rate6",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "7": {
+                                    "type": "float32",
+                                    "name": "rate7",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "8": {
+                                    "type": "float32",
+                                    "name": "rate8",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "11": {
+                                    "type": "float32",
+                                    "name": "level1",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "12": {
+                                    "type": "float32",
+                                    "name": "level2",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "13": {
+                                    "type": "float32",
+                                    "name": "level3",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "14": {
+                                    "type": "float32",
+                                    "name": "level4",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "15": {
+                                    "type": "float32",
+                                    "name": "level5",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "16": {
+                                    "type": "float32",
+                                    "name": "level6",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "17": {
+                                    "type": "float32",
+                                    "name": "level7",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "18": {
+                                    "type": "float32",
+                                    "name": "level8",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 99,
+                                        "scaling": "linear"
+                                    },
+                                    "unit": ""
+                                },
+                                "20": {
+                                    "type": "int32",
+                                    "name": "sustain",
+                                    "value": 0,
+                                    "constraints": {
+                                        "min": 0,
+                                        "max": 8
+                                    },
+                                    "unit": ""
+                                },
+                                "21": {
+                                    "type": "int32",
+                                    "name": "end",
+                                    "value": 1,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 8
+                                    },
+                                    "unit": ""
+                                }
+                            }
+                        }
+                    },
+                    "description": "Six envelopes in fixed order: line1 pitch, line1 DCW, line1 DCA, line2 pitch, line2 DCW, line2 DCA"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

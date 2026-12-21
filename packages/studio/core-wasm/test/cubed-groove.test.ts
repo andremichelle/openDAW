@@ -2,14 +2,26 @@
 // onset is countable: an offset groove moves every onset by the offset, a zero offset plays exactly as no groove.
 // The oscillator runs freely, so a moved note starts at another phase and only its onset can be compared.
 import {describe, expect, it} from "vitest"
-import {int, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, int, UUID} from "@opendaw/lib-std"
 import {Interpolation} from "@opendaw/lib-dsp"
 import {
-    AudioUnitBox, CubedDeviceBox, GrooveOffsetBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
+    AudioUnitBox,
+    GrooveOffsetBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {
+    InterpolationFieldAdapter,
+    PluginBoxes,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {DeviceFields, Float32Field, Int32Field, PointerField} from "@opendaw/lib-box"
 
 const SAMPLES_PER_PULSE = 25 // 48k, 120 bpm, 960 per quarter
 const BAR = 3840
@@ -28,20 +40,20 @@ const render = async (offset: int | null, bars: int, automated?: Switch): Promis
         box.output.refer(primaryAudioBusBox.input)
         box.index.setValue(1)
     })
-    const cubed = CubedDeviceBox.create(source, UUID.generate(), box => {
+    const cubed = PluginDevices.createInstrument(source, "CubedDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.decay.setValue(0.0)
-        box.cutoff.setValue(0.6)
+        DeviceFields.typed(box, "decay", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "cutoff", Float32Field).setValue(0.6)
     })
-    const pattern = cubed.patterns.fields()[automated === undefined ? 0 : 1]
-    pattern.length.setValue(16)
-    pattern.steps.fields()[0].setValue(72 | GATE)
+    const pattern = automated === undefined ? 0 : 1
+    asInstanceOf(PluginBoxes.fieldAt(cubed, `patterns.${pattern}.length`), Int32Field).setValue(16)
+    asInstanceOf(PluginBoxes.fieldAt(cubed, `patterns.${pattern}.steps.0`), Int32Field).setValue(72 | GATE)
     if (automated !== undefined) {
         const lane = TrackBox.create(source, UUID.generate(), box => {
             box.type.setValue(TrackType.Value)
             box.enabled.setValue(true)
             box.index.setValue(1)
-            box.target.refer(cubed.patternIndex)
+            box.target.refer(DeviceFields.typed(cubed, "patternIndex", Int32Field))
             box.tracks.refer(unit.tracks)
         })
         const curve = ValueEventCollectionBox.create(source, UUID.generate())
@@ -67,7 +79,7 @@ const render = async (offset: int | null, bars: int, automated?: Switch): Promis
             box.index.setValue(1)
             box.offset.setValue(offset)
         })
-        cubed.groove.refer(groove)
+        DeviceFields.typed(cubed, "groove", PointerField).refer(groove)
     }
     source.endTransaction()
     const {engine, memory} = await loadFullEngine()

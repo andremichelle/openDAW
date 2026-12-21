@@ -1,5 +1,7 @@
 # Clip view issues (#185)
 
+**Status (2026-12-11):** not started, issue open. The `ClipsHeader.tsx` resizer still sets `clips.count` without an upper bound. f302d1d97 (2026-10-10) added smooth horizontal scrolling of the clip layout, its effect on item 1 is unverified.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — both root causes are pinned to exact lines; fixes are bound-checking, not architectural.
 **Type:** ux
 **Scope:** small

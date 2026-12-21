@@ -1,5 +1,7 @@
 # WASM Audio Engine
 
+**Status (2026-12-11):** done and shipped. The WASM engine is the only engine, the TS engine was removed on 2026-07-16 (`bcc5adbaa`). Open work lives in `memory-ceiling.md` (fallible device state), `composite-unification.md` and Modular (not ported).
+
 Replace the real-time DSP core of the TS audio engine with a WebAssembly module running in the
 AudioWorklet, for performance headroom and numerical robustness.
 
@@ -33,19 +35,19 @@ WASM core is free to restructure; it just has to produce the same audio.
 1. [Language choice](01-language.md) — **decided: Rust**
 2. [Source layout / repo](02-repo-layout.md) — **decided: monorepo, `crates/`**
 3. [Threading model](03-threading.md) — **decided: single-threaded**
-4. [Architecture & TS↔WASM boundary](04-architecture.md) — **drafted** (2 open questions)
+4. [Architecture & TS↔WASM boundary](04-architecture.md) — **done**
    - [Device contract (UI ↔ engine)](device-contract.md)
-   - [Device plugins (runtime-loadable WASM)](device-plugins.md) — **decided: from the start**
-   - [Device processing pattern (AudioProcessor / NoteProcessor)](device-processing.md) — **draft, discussing**
-   - [Processor infrastructure port map (TS → Rust)](processor-port-map.md) — **draft, discussing**
-   - [Scriptable devices (JS DSP backend)](scriptable-devices.md)
-   - [LiveStreamBroadcaster (UI telemetry: meters / knobs / spectra)](live-broadcaster.md) — **planned**
-5. [Memory & module composition](05-memory.md) — **drafted** (needs a spike)
-6. [Build toolchain & integration](06-build.md) — **drafted**
-7. [Testing & parity harness](07-testing.md) — **drafted**
-   - [Integration — separate WASM test app](integration.md) — `packages/app/wasm/`, studio untouched
-8. [Port order](08-port-order.md) — **drafted**
-9. [Rollout / fallback / retirement](09-rollout.md) — **drafted**
-   - [SDK packaging & configurable plugin path](sdk-packaging.md) — publish the engine as `@opendaw/studio-core-wasm`, manifest-driven plugin URLs — **planned**
+   - [Device plugins (runtime-loadable WASM)](device-plugins.md) — **done: from the start**
+   - [Device processing pattern (AudioProcessor / NoteProcessor)](device-processing.md) — **done**
+   - [Processor infrastructure port map (TS → Rust)](processor-port-map.md) — **done**
+   - [Scriptable devices (JS DSP backend)](scriptable-devices.md) — **done**
+   - [LiveStreamBroadcaster (UI telemetry: meters / knobs / spectra)](live-broadcaster.md) — **done**
+5. [Memory & module composition](05-memory.md) — **done** (memory is non-shared since 2026-07-28)
+6. [Build toolchain & integration](06-build.md) — **done**
+7. [Testing & parity harness](07-testing.md) — **done** (TS reference removed)
+   - [Integration — separate WASM test app](integration.md) — **obsolete**, `packages/app/wasm/` was removed
+8. [Port order](08-port-order.md) — **done**, except Modular
+9. [Rollout / fallback / retirement](09-rollout.md) — **done**
+   - [SDK packaging & configurable plugin path](sdk-packaging.md) — publish the engine as `@opendaw/studio-core-wasm` — **done**
 
-Status: **planning — all docs drafted.**
+Status: **shipped.** Further docs in this folder: `audio-path.md`, `build-order.md`, `engine-updates.md`, `memory-ceiling.md`, `memory-systems.md`, `neural-amp.md`, `sample-disposal.md`, `time-stretch-v2.md` (superseded), `diary.md` (historical log).

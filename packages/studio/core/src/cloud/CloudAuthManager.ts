@@ -13,8 +13,10 @@ type ClientIds = {
 }
 
 export class CloudAuthManager {
-    static create(clientIds: ClientIds, customServer?: Provider<Promise<CloudHandler>>): CloudAuthManager {
-        return new CloudAuthManager(clientIds, customServer)
+    // customServer asks for a server and its token; community uses the studio's connection to the openDAW Community
+    static create(clientIds: ClientIds, customServer?: Provider<Promise<CloudHandler>>,
+                  community?: Provider<Promise<CloudHandler>>): CloudAuthManager {
+        return new CloudAuthManager(clientIds, customServer, community)
     }
 
     static async #createCodes(): Promise<{ codeVerifier: string; codeChallenge: string }> {
@@ -36,14 +38,17 @@ export class CloudAuthManager {
 
     readonly #clientIds: ClientIds
     readonly #customServer: Optional<Provider<Promise<CloudHandler>>>
+    readonly #community: Optional<Provider<Promise<CloudHandler>>>
 
     readonly #memoizedHandlers = new Map<CloudService, () => Promise<CloudHandler>>()
 
     #memoizedSoundCloud: Provider<Promise<SoundCloudApi>>
 
-    private constructor(clientIds: ClientIds, customServer: Optional<Provider<Promise<CloudHandler>>>) {
+    private constructor(clientIds: ClientIds, customServer: Optional<Provider<Promise<CloudHandler>>>,
+                        community: Optional<Provider<Promise<CloudHandler>>>) {
         this.#clientIds = clientIds
         this.#customServer = customServer
+        this.#community = community
         this.#memoizedSoundCloud = this.#createSoundCloudMemo()
     }
 
@@ -73,6 +78,10 @@ export class CloudAuthManager {
                 }
                 case "CustomServer": {
                     return Promises.memoizeAsync(asDefined(this.#customServer, "No custom server connector"), TimeSpan.hours(1))
+                }
+                case "Community": {
+                    // asked each time: the connection can change or end in another tab
+                    return asDefined(this.#community, "No community connector")
                 }
                 default:
                     return panic(`Unsupported service: ${service}`)

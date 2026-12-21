@@ -5,8 +5,8 @@
 // with that PCM assigned. Covers issue #353 (Werkstatt accepted @sample but never injected it).
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, AudioUnitBox, VaporisateurDeviceBox, WerkstattDeviceBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {AudioFileBox, AudioUnitBox, WerkstattDeviceBox, WerkstattSampleBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton, ScriptCompiler, PluginDevices} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {maxDiff} from "./helpers/render-harness"
@@ -35,7 +35,7 @@ describe("werkstatt sample parity", () => {
             box.output.refer(primaryAudioBusBox.input)
             box.index.setValue(1)
         })
-        VaporisateurDeviceBox.create(source, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(source, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         const werkstatt = WerkstattDeviceBox.create(source, UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)

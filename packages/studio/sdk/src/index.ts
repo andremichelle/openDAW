@@ -1,4 +1,6 @@
 export {OPENDAW_SDK_VERSION} from "./version"
+// the runtime files under one served folder: workers, engine and stock plugins in one call
+export {SdkAssets} from "./SdkAssets"
 
 // Sample import, and the tempo detection it runs on the way in. `BpmDetector` is the seam every host
 // implements or picks from: `Unknown` never guesses, `fromDuration` infers a tempo from the length alone,

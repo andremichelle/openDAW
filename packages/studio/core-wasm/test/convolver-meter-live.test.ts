@@ -4,11 +4,12 @@
 // engine and watches the UNIT-strip FLOAT_ARRAY slot across a live insert.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {ConvolverDeviceBox, AudioUnitBox} from "@opendaw/studio-boxes"
+import {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject, peakOf} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
 
 type Sub = {uuid: string, keys: ReadonlyArray<number>, packageType: number, ptr: number, values: Float32Array}
 
@@ -84,7 +85,7 @@ describe("convolver live insert vs strip meter broadcast", () => {
         for (let q = 0; q < quanta; q++) {
             if (q === insertAt) {
                 source.beginTransaction()
-                ConvolverDeviceBox.create(source, UUID.generate(), box => {
+                PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
                     box.host.refer(unitBox!.audioEffects)
                     box.index.setValue(0)
                 })

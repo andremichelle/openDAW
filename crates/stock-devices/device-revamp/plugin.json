@@ -1,0 +1,102 @@
+{
+    "id": "opendaw.revamp",
+    "key": "Revamp",
+    "version": "1.0.0",
+    "kind": "audio-effect",
+    "name": "Revamp",
+    "icon": "EQ",
+    "brief": "Graphical EQ",
+    "description": "Shapes the frequency balance of the sound",
+    "manual": "manuals/devices/audio/revamp",
+    "tags": [
+        "eq",
+        "filter",
+        "mixing"
+    ],
+    "boxType": "RevampDeviceBox",
+    "module": "device_revamp.wasm",
+    "editor": "editor.js",
+    "migrate": "migrate.js",
+    "create": {
+        "highPass.frequency": {
+            "type": "init",
+            "value": 40.0
+        },
+        "highPass.order": {
+            "type": "init",
+            "value": 1
+        },
+        "highPass.q": {
+            "type": "init",
+            "value": 0.7071067811865476
+        },
+        "highPass.enabled": {
+            "type": "init",
+            "value": true
+        },
+        "lowShelf.frequency": {
+            "type": "init",
+            "value": 80.0
+        },
+        "lowShelf.gain": {
+            "type": "init",
+            "value": 6
+        },
+        "lowBell.frequency": {
+            "type": "init",
+            "value": 120.0
+        },
+        "lowBell.gain": {
+            "type": "init",
+            "value": 6
+        },
+        "lowBell.q": {
+            "type": "init",
+            "value": 0.7071067811865476
+        },
+        "midBell.frequency": {
+            "type": "init",
+            "value": 640.0
+        },
+        "midBell.q": {
+            "type": "init",
+            "value": 0.7071067811865476
+        },
+        "midBell.gain": {
+            "type": "init",
+            "value": 6
+        },
+        "highBell.frequency": {
+            "type": "init",
+            "value": 3600.0
+        },
+        "highBell.q": {
+            "type": "init",
+            "value": 0.7071067811865476
+        },
+        "highBell.gain": {
+            "type": "init",
+            "value": 6
+        },
+        "highShelf.frequency": {
+            "type": "init",
+            "value": 10000.0
+        },
+        "highShelf.gain": {
+            "type": "init",
+            "value": 6
+        },
+        "lowPass.frequency": {
+            "type": "init",
+            "value": 15000.0
+        },
+        "lowPass.order": {
+            "type": "init",
+            "value": 1
+        },
+        "lowPass.q": {
+            "type": "init",
+            "value": 0.7071067811865476
+        }
+    }
+}

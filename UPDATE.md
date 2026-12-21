@@ -6,7 +6,7 @@ Each entry names the plan it comes from.
 ## Before the deploy
 
 1. Publish the SDK packages from the release state, so `latest` knows every box of the release.
-2. Sampler library (`plans/sampler-library.md`): add the `Multi Samples` entries to `samples/index.json` from the
+2. Sampler library (`plans/done/sampler-library.md`): add the `Multi Samples` entries to `samples/index.json` from the
    upload results file.
 
 ## With the deploy

@@ -14,7 +14,7 @@ use engine_env::note_content_source::{NoteContentSource, NoteTrackAccess};
 use engine_env::note_sequencer::NoteSequencer;
 use value::event::EventCollection;
 use std::cell::Cell;
-use engine_env::host_random::hash_unit;
+use engine_env::host_random::{hash_cycle_unit, hash_unit};
 use value::note::{NoteEvent, NoteGroup};
 
 const PINNED: [f64; 2] = [0.09899374104691572, 0.7709830454521617];
@@ -172,6 +172,79 @@ fn the_seed_changes_the_pattern() {
     seeded.bind_seed(Rc::new(Cell::new(4711)));
     let other = kept_positions(&mut seeded, 0.0);
     assert_ne!(zero, other);
+}
+
+fn pull_flags(sequencer: &mut NoteSequencer, from: f64, to: f64, flags: u32) -> Vec<Event> {
+    let mut events = Vec::new();
+    sequencer.process_notes(from, to, BlockFlags(flags), &mut |event| events.push(event));
+    events
+}
+
+const PLAY: u32 = BlockFlags::TRANSPORTING | BlockFlags::PLAYING;
+const JUMP: u32 = PLAY | BlockFlags::DISCONTINUOUS;
+
+// plays [from, to) in blocks of `block` pulses, the first block flagged as a jump
+fn kept_after_jump(sequencer: &mut NoteSequencer, from: f64, to: f64, block: f64) -> Vec<f64> {
+    let mut kept = Vec::new();
+    let mut position = from;
+    while position < to {
+        let flags = if position == from {JUMP} else {PLAY};
+        for event in pull_flags(sequencer, position, (position + block).min(to), flags) {
+            if let Event::NoteStart {position, ..} = event {
+                kept.push(position)
+            }
+        }
+        position += block;
+    }
+    kept
+}
+
+#[test]
+fn every_pass_of_a_loop_area_rolls_anew() {
+    let (region, notes) = chance_region();
+    let unlooped = kept_positions(&mut sequencer(region, &notes), 0.0);
+    let (region, notes) = chance_region();
+    let mut looped = sequencer(region, &notes);
+    let first = kept_positions(&mut looped, 0.0);
+    let second = kept_after_jump(&mut looped, 0.0, 9600.0, 64.0);
+    let third = kept_after_jump(&mut looped, 0.0, 9600.0, 64.0);
+    assert_eq!(first, unlooped, "the first pass plays like an unlooped playback");
+    assert_ne!(first, second, "the second pass rolls anew");
+    assert_ne!(second, third, "the third pass rolls anew");
+    assert!(second.len() > 20 && second.len() < 76, "chance 50 keeps about half: {}", second.len());
+    let (region, notes) = chance_region();
+    let mut other = sequencer(region, &notes);
+    kept_after_jump(&mut other, 0.0, 9600.0, 128.0);
+    assert_eq!(kept_after_jump(&mut other, 0.0, 9600.0, 100.0), second, "the same pass keeps the same notes at any block size");
+}
+
+#[test]
+fn a_forward_jump_keeps_the_rolls_and_a_stop_starts_over() {
+    let (region, notes) = chance_region();
+    let unlooped = kept_positions(&mut sequencer(region, &notes), 0.0);
+    let (region, notes) = chance_region();
+    let mut jumped = sequencer(region, &notes);
+    let mut kept = kept_after_jump(&mut jumped, 0.0, 4800.0, 64.0);
+    kept.extend(kept_after_jump(&mut jumped, 6400.0, 9600.0, 64.0));
+    let expected: Vec<f64> = unlooped.iter().copied().filter(|position| *position < 4800.0 || *position >= 6400.0).collect();
+    assert_eq!(kept, expected, "a forward jump plays the notes an unlooped playback plays there");
+    kept_after_jump(&mut jumped, 0.0, 9600.0, 64.0);
+    pull_flags(&mut jumped, 9600.0, 9664.0, 0);
+    assert_eq!(kept_after_jump(&mut jumped, 0.0, 9600.0, 64.0), unlooped, "a stop starts the passes over");
+}
+
+#[test]
+fn a_group_decides_anew_in_every_pass_of_a_loop_area() {
+    let region = NoteRegion {position: 0.0, duration: 100.0, loop_offset: 0.0, loop_duration: 100.0, mute: false, groove: None};
+    let mut looped = sequencer(region, &grouped_notes(false, 50.0));
+    let mut played = 0;
+    for _ in 0..200 {
+        let events = pull_flags(&mut looped, 0.0, 100.0, JUMP);
+        let count = [60, 64, 67].iter().filter(|pitch| !starts_of(&events, **pitch).is_empty()).count();
+        assert!(count == 0 || count == 3, "{count} of 3 members played");
+        if count == 3 {played += 1}
+    }
+    assert!(played > 60 && played < 140, "chance 50 plays about half of the passes: {played}");
 }
 
 fn starts_of(events: &[Event], key: u8) -> Vec<f64> {
@@ -412,6 +485,8 @@ fn the_hash_is_pinned() {
     // Changing these values changes which notes play in every project.
     assert_eq!(hash_unit(0, 0.0, 0, 0), PINNED[0]);
     assert_eq!(hash_unit(4711, 960.0, 12345, 1), PINNED[1]);
+    assert_eq!(hash_cycle_unit(4711, 960.0, 12345, 1, 0), PINNED[1], "the first pass keeps the values");
+    assert_ne!(hash_cycle_unit(4711, 960.0, 12345, 1, 1), PINNED[1]);
 }
 
 #[test]

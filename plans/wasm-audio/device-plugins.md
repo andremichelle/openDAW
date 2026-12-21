@@ -1,5 +1,7 @@
 # Device plugins — runtime-loadable WASM
 
+**Status (2026-12-11):** done. Phase A shipped 2026-06-19 (PIC side modules, custom C-ABI in `crates/abi`, one shared table). Phase B shipped 2026-12 as openDAW Plugins (`.odplug` with schema, DSP wasm and editors, `@opendaw/stock-plugins`, `plugin-kit`) and WebCLAP for third-party code. The engine memory is non-shared since 2026-07-28, the "shared linear memory" wording below means one memory for engine and devices.
+
 ## Goal
 
 Each device is its own WASM module, loaded at runtime, so devices are extendable without rebuilding

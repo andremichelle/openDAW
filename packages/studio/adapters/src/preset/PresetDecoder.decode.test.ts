@@ -9,8 +9,7 @@ import {
     CaptureMidiBox,
     RootBox,
     TrackBox,
-    ValueEventCollectionBox,
-    VaporisateurDeviceBox
+    ValueEventCollectionBox
 } from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
@@ -18,6 +17,7 @@ import {AudioUnitFactory} from "../factories/AudioUnitFactory"
 import {TrackType} from "../timeline/TrackType"
 import {PresetEncoder} from "./PresetEncoder"
 import {PresetDecoder} from "./PresetDecoder"
+import {PluginDevices} from "../plugins/PluginDevices"
 
 // #1008-1010: the panic's diagnostic shows the output unit's `collection` pointing at a SECOND RootBox
 // (collectionEdge=<otherRoot>/20), with identical UUIDs across projects — i.e. an import grafts a preset's
@@ -29,7 +29,7 @@ describe("PresetDecoder.decode (rack import)", () => {
         boxGraph.beginTransaction()
         const capture = CaptureMidiBox.create(boxGraph, UUID.generate())
         const unit = AudioUnitFactory.create(source, AudioUnitType.Instrument, Option.wrap(capture))
-        VaporisateurDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(unit.input))
+        PluginDevices.createInstrument(boxGraph, "VaporisateurDeviceBox", UUID.generate(), box => box.host.refer(unit.input))
         const track = TrackBox.create(boxGraph, UUID.generate(), box => {
             box.type.setValue(TrackType.Audio); box.tracks.refer(unit.tracks); box.target.refer(unit); box.index.setValue(0)
         })

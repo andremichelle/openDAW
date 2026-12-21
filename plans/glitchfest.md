@@ -1,5 +1,7 @@
 # Glitchfest
 
+**Status (2026-12-11):** partly done. All phases are built, the plugin lives in opendaw-commons `wclaps/glitchfest`, the site entry in open-webclap and the bridge test (29 cases) in core-wasm. Left: the browser check of phase 3 and the studio check of phase 4.
+
 A glitch audio effect for the WebCLAP site and the openDAW device panel. Rows of effects, a pattern grid where drawn
 blocks switch an effect on for their span. Inspired by the row-and-block idea of audiotool's Rasselbock, not a clone.
 
@@ -57,10 +59,10 @@ sounds crossfades from it in 5 ms (no click where patterns meet).
 
 ## Phases
 
-1. **Phase 0** layout preview, blue blocks chosen. Done.
-2. **Phase 1** plugin in opendaw-commons/wclaps/glitchfest (C++ like Xenon), pattern state, transport sync,
-   pattern sequence. Done.
-3. **Phase 2** all twelve effects, Prob, Ramp. Done.
+1. ~~**Phase 0** layout preview, blue blocks chosen. Done.~~
+2. ~~**Phase 1** plugin in opendaw-commons/wclaps/glitchfest (C++ like Xenon), pattern state, transport sync,~~
+   ~~pattern sequence. Done.~~
+3. ~~**Phase 2** all twelve effects, Prob, Ramp. Done.~~
 4. **Phase 3** page: grid drawing, block move, cells, Dice, playhead, open-webclap site entry and
    scripts/build-glitchfest.sh. Done, browser check open.
 5. **Phase 4** openDAW bridge tests against test/assets/glitchfest.wasm (29 cases). Done, studio check open.

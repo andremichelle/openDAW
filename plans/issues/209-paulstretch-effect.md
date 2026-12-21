@@ -1,5 +1,7 @@
 # Paulstretch Effect (#209)
 
+**Status (2026-12-11):** not started, issue open. No Paulstretch code anywhere. `crates/stretch` now has an STFT and FFT (`fft.rs`, `stft.rs`, `spectral.rs`) that could be reused.
+
 **Doability:** ⭐⭐☆☆☆ (2/5) — TS FFT/windowing primitives are directly reusable, but Paulstretch's huge analysis windows and inherent processing latency don't fit openDAW's real-time chain-device model without an architectural decision, and the Rust FFT needs generalizing either way.
 **Type:** feature
 **Scope:** large
@@ -8,6 +10,7 @@
 Integrate the Paulstretch algorithm: extreme time-stretching (10x-1000x+) that avoids the rhythmic/granular artifacts of normal time-stretch, by taking large FFT windows, randomizing per-bin phase while keeping magnitude, and overlap-adding at a much slower hop rate than the analysis rate. Used for ambient/drone sound design (as in Audacity's built-in Paulstretch).
 
 ## Current behaviour / relevant code
+The TypeScript engine is removed (bcc5adbaa). Processors and voices named below live in Rust now, under `crates/stock-devices/device-<name>/src/`, schema, editor and plugin.json in the same crate. The TypeScript `TimeStretchSequencer.ts` is gone, the Rust FFT is no longer fixed size only (`crates/stretch/src/fft.rs`).
 - Reusable FFT: `packages/lib/dsp/src/fft.ts` — `class FFT(n: int)`, arbitrary power-of-2 size, in-place radix-2 transform. Reusable windowing: `packages/lib/dsp/src/window.ts` — `Window.create(type, n)` (Hanning/Hamming/Blackman/Bartlett/BlackmanHarris). Both are already combined for spectral analysis in `packages/lib/dsp/src/AudioAnalyser.ts` — confirming the primitives compose correctly, though that class does forward analysis only (no phase manipulation or inverse resynthesis today).
 - No existing "render effect"/offline destructive processing framework was found in the timeline UI (checked for reverse/normalize-style per-region destructive operations) — openDAW's effects model is exclusively real-time chain devices (`AudioEffectHost`), not offline/destructive region processing. This matters because classic Paulstretch (as in Audacity) is normally an **offline, non-real-time render** given the scale of stretch factors and window sizes involved.
 - Rust/WASM FFT: `crates/dsp/src/analyser.rs` is fixed-size (`NUM_BINS=512`/`FFT_SIZE=1024`) and built for continuous spectrum-analysis broadcasting, not large-window one-shot resynthesis. No general-purpose FFT crate is present (`grep -rn "rustfft"` across `crates/*/Cargo.toml` is empty) — matches the same gap noted for #188's HQ mode.

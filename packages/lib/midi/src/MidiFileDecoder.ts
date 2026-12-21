@@ -8,7 +8,6 @@ export class MidiFileDecoder {
     readonly input: ByteArrayInput
 
     #suppressWarnings: boolean = false
-    #sysMode: boolean = false
 
     constructor(input: ByteArrayInput) {this.input = input}
 
@@ -84,18 +83,10 @@ export class MidiFileDecoder {
     }
 
     skipSysEx(value: int): void {
-        if (0xf0 === value) {
-            if (this.#sysMode) {throw new Error("System message already in progress")}
-            this.input.skip(this.readVarLen() - 1)
-            this.#sysMode = true
-        } else if (0xf7 === value) {
-            if (!this.#sysMode) {
-                this.input.skip(this.readVarLen() - 1)
-                this.#sysMode = true
-            } else {
-                this.#sysMode = false
-            }
-        }
+        if (value !== 0xf0 && value !== 0xf7) {throw new Error(`Invalid SysEx status ${value}`)}
+        const length = this.readVarLen()
+        if (!this.input.available(length)) {throw new Error("Truncated SysEx message")}
+        this.input.skip(length)
     }
     skip(count: int): void {this.input.skip(count)}
     readByte(): byte {return this.input.readByte()}

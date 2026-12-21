@@ -117,6 +117,8 @@ export abstract class Box<P extends PointerTypes = PointerTypes, F extends Field
     }
 
     isBox(): this is Box {return true}
+    // a stand-in for a box whose schema is missing, pointers into it are kept until its plugin returns
+    isPlaceholder(): boolean {return false}
     asBox<T extends Box>(type: Class<T>): T {return asInstanceOf(this, type)}
     isField(): this is Field {return false}
     isAttached(): boolean {return this.#graph.findBox(this.address.uuid).mapOr(box => box === this, false)}

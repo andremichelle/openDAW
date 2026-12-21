@@ -73,7 +73,7 @@ export namespace StringMapping {
 
     export const bool = new class implements StringMapping<boolean> {
         y(x: string): ParseResult<boolean> {
-            switch (x.trim()) {
+            switch (x.trim().toLowerCase()) {
                 case "on":
                 case "yes":
                 case "true":
@@ -89,13 +89,13 @@ export namespace StringMapping {
 
     export const boolValues = (falseValue: string, trueValue: string) => new class implements StringMapping<boolean> {
         y(x: string): ParseResult<boolean> {
-            switch (x.trim()) {
-                case trueValue:
+            const text = x.trim().toLowerCase()
+            if (text === trueValue.toLowerCase()) {return {type: "explicit", value: true}}
+            switch (text) {
                 case "on":
                 case "yes":
                 case "true":
                     return {type: "explicit", value: true}
-                case falseValue:
                 default:
                     return {type: "explicit", value: false}
             }

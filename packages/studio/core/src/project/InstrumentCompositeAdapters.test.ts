@@ -2,14 +2,20 @@ import {describe, expect, it} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {
     AudioEffectCompositeCellBoxAdapter, AudioUnitBoxAdapter, DeviceHost, Devices,
-    InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType
-} from "@opendaw/studio-adapters"
+    InstrumentCompositeBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {
-    ApparatDeviceBox, AudioEffectCompositeBox, AudioEffectCompositeCellBox, AudioUnitBox, DelayDeviceBox, InstrumentCompositeBox,
-    InstrumentCompositeCellBox, NanoDeviceBox, NoteClipBox, NoteEventCollectionBox, PitchDeviceBox, TrackBox,
+    ApparatDeviceBox,
+    AudioEffectCompositeBox,
+    AudioEffectCompositeCellBox,
+    AudioUnitBox,
+    InstrumentCompositeBox,
+    InstrumentCompositeCellBox,
+    NoteClipBox,
+    NoteEventCollectionBox,
+    TrackBox,
     WerkstattParameterBox
 } from "@opendaw/studio-boxes"
-import {Box} from "@opendaw/lib-box"
+import {Box, InstrumentDeviceSchemaBox, DeviceFields, Float32Field} from "@opendaw/lib-box"
 import {DevicesClipboard} from "../ui/clipboard/types/DevicesClipboardHandler"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
@@ -40,10 +46,10 @@ const createProject = async (): Promise<Project> => {
     return Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
 }
 
-const lane = (project: Project, audioUnitBox: AudioUnitBox, nano: NanoDeviceBox): TrackBox =>
+const lane = (project: Project, audioUnitBox: AudioUnitBox, nano: InstrumentDeviceSchemaBox): TrackBox =>
     TrackBox.create(project.boxGraph, UUID.generate(), box => {
         box.tracks.refer(audioUnitBox.tracks)
-        box.target.refer(nano.volume)
+        box.target.refer(DeviceFields.typed(nano, "volume", Float32Field))
         box.type.setValue(TrackType.Value)
         box.index.setValue(1)
     })
@@ -97,7 +103,7 @@ describe("Instrument Composite adapters", () => {
         const {composite, cellBox, delay} = project.editing.modify(() => {
             const composite = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite).instrumentBox as InstrumentCompositeBox
             const {cellBox} = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(cellBox.audioEffects)
                 box.index.setValue(0)
             })
@@ -135,7 +141,7 @@ describe("Instrument Composite adapters", () => {
             const first = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
             project.api.createCompositeLayer(composite, InstrumentFactories.Nano).result()
             project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.audioEffects)
                 box.index.setValue(0)
             })
@@ -252,10 +258,10 @@ describe("Instrument Composite adapters", () => {
         const project = await createProject()
         const {plain, composed, target} = project.editing.modify(() => {
             const plain = project.api.createAnyInstrument(InstrumentFactories.Nano)
-            lane(project, plain.audioUnitBox, plain.instrumentBox as NanoDeviceBox)
+            lane(project, plain.audioUnitBox, plain.instrumentBox as InstrumentDeviceSchemaBox)
             const composed = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite)
             const target = project.api.createCompositeLayer(composed.instrumentBox as InstrumentCompositeBox, InstrumentFactories.Nano).result()
-            lane(project, composed.audioUnitBox, target.instrumentBox as NanoDeviceBox)
+            lane(project, composed.audioUnitBox, target.instrumentBox as InstrumentDeviceSchemaBox)
             return {plain, composed, target}
         }).unwrap()
         const tracksOf = (audioUnitBox: AudioUnitBox) => audioUnitBox.tracks.pointerHub.incoming()
@@ -358,11 +364,11 @@ describe("Instrument Composite adapters", () => {
             first.instrumentBox.label.setValue("Stack")
             first.cellBox.gain.setValue(-9.0)
             project.api.createCompositeLayer(first.instrumentBox, InstrumentFactories.Nano).result()
-            DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.audioEffects)
                 box.index.setValue(0)
             })
-            PitchDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            PluginDevices.createEffect(project.boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                 box.host.refer(first.cellBox.midiEffects)
                 box.index.setValue(0)
             })
@@ -397,11 +403,11 @@ describe("Instrument Composite adapters", () => {
             const {instrumentBox, audioUnitBox} = project.api.createAnyInstrument(InstrumentFactories.InstrumentComposite)
             const composite = instrumentBox as InstrumentCompositeBox
             const {cellBox: cell, instrumentBox: synth} = project.api.createCompositeLayer(composite, InstrumentFactories.Vaporisateur).result()
-            const pitch = PitchDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const pitch = PluginDevices.createEffect(project.boxGraph, "PitchDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.midiEffects)
                 box.index.setValue(0)
             })
-            const delay = DelayDeviceBox.create(project.boxGraph, UUID.generate(), box => {
+            const delay = PluginDevices.createEffect(project.boxGraph, "DelayDeviceBox", UUID.generate(), box => {
                 box.host.refer(cell.audioEffects)
                 box.index.setValue(0)
             })

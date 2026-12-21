@@ -1,5 +1,7 @@
 # Plug-in Delay Compensation (#482, also #355, #357)
 
+**Status (2026-12-11):** partly done: shipped in df8c72f90 (2026-10-20), phases 0 to 3, 5 and 6 are done, phase 4 except the playhead display. Left: the playhead display minus total PDC, phase 7 (monitoring), a WCLAP with `clap.latency` tested against a real bundle.
+
 ## Problem
 
 A device that buffers before it renders (Compressor and Maximizer with look-ahead, 5 ms each) delays its own path,
@@ -56,7 +58,7 @@ Junctions in the engine today:
 
 A project without latent devices computes zero everywhere, holds no delay line and renders bit-identical.
 
-## Status (2026-10-20)
+## Status (2026-10-20, as written then)
 
 1. Done: phases 0, 1, 2, 3, 4 (metronome, recording placement, MIDI out, offline trim, stems, freeze via stems), 5, 6.
    Phase 5 reads automation and modulators through a playhead history (`playhead_history.rs`): a processor whose
@@ -73,7 +75,7 @@ A project without latent devices computes zero everywhere, holds no delay line a
 
 ## Phases
 
-### Phase 0: signal graph page
+### ~~Phase 0: signal graph page~~
 
 1. A new studio page (like the Graph page, the project stays loaded in the background) that draws the engine's
    live signal graph instead of the box graph.
@@ -82,7 +84,7 @@ A project without latent devices computes zero everywhere, holds no delay line a
 3. Processors are labelled with their name and reported latency, compensation delays are drawn on the edges.
 4. Before Phase 1 every latency reads 0. The page doubles as the audit of every `register_edge` site (Phase 3.1).
 
-### Phase 1: report latency
+### ~~Phase 1: report latency~~
 
 1. ABI: new host import `host_set_latency(frames: u32)`, callable from `init` and `parameter_changed`.
    `device_register` keeps its signature. WASM CONTRACT marker in `abi` and `engine/src/lib.rs`.
@@ -104,9 +106,9 @@ Measured (impulse onset and cross-correlation, defaults, 48 kHz):
 4. Zero: Convolver, Crusher, Dattorro Reverb, Delay, Gate, Revamp, Reverb, Stereo Tool, Tidal, Waveshaper.
    Vocoder needs a carrier and Neural Amp a model, both not measured yet.
 
-### Phase 2: junction delays
+### ~~Phase 2: junction delays~~
 
-1. `engine-env/compensation_delay.rs`: stereo ring buffer, length set outside render. Buffers are sized in
+1. `engine-env/compensation.rs`: stereo ring buffer, length set outside render. Buffers are sized in
    reconcile, never in `process` (allocator rule). A length change crossfades old and new read taps over the
    same window the Compressor uses for its toggle, so a latency change does not click.
 2. `AudioBusProcessor::add_audio_source(buffer, node)`: every source carries its producing `NodeId`, the bus
@@ -115,7 +117,7 @@ Measured (impulse onset and cross-correlation, defaults, 48 kHz):
 3. `DryWetMixProcessor`: optional dry delay.
 4. `SidechainPort`: optional delay on the resolved source buffer.
 
-### Phase 3: the compensation pass
+### ~~Phase 3: the compensation pass~~
 
 1. `EngineContext` distinguishes data edges from ordering-only edges. Audit every `register_edge` site (about 30)
    and register sidechain edges with a new `register_order_edge`, so a sidechain never raises the consumer's arrival.
@@ -126,7 +128,7 @@ Measured (impulse onset and cross-correlation, defaults, 48 kHz):
    Mute and solo do not change compensation (static, like every DAW).
 4. Engine exports `arrival(master)` as total PDC frames in the engine state for the main thread.
 
-### Phase 4: timeline alignment
+### Phase 4: timeline alignment (all but the playhead done)
 
 1. Playhead and position display subtract total PDC, exactly like `outputLatency` today.
 2. Recording: `RecordAudio` and `RecordMidi` add total PDC to the take offset (the player heard the mix that late).
@@ -136,13 +138,13 @@ Measured (impulse onset and cross-correlation, defaults, 48 kHz):
    Stem taps sit BEFORE the bus junctions, so each stem is delayed by `total - arrival(tap)` first.
 5. Freeze (`frozen.rs`): the frozen buffer is trimmed by the unit's own chain latency, a frozen unit reports 0.
 
-### Phase 5: automation alignment
+### ~~Phase 5: automation alignment~~
 
 1. Parameter automation and modulation of a node are evaluated at `position - arrival(input of node)` (converted
    through the tempo map), so automation behind a latent device lands on its audio. Channel strips and sends
    included. Only nodes with non-zero upstream arrival change, zero-latency projects stay bit-identical.
 
-### Phase 6: hosted and scripted latency
+### ~~Phase 6: hosted and scripted latency~~
 
 1. WCLAP: query `clap.latency` after `activate`, forward through the device's `host_set_latency`. Handle
    `host_latency.changed()` and `request_restart()` (deactivate, re-query, reactivate) on the main side.

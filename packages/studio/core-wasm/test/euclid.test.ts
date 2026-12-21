@@ -2,9 +2,11 @@
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 import {
-    ApparatDeviceBox, AudioUnitBox, EuclidDeviceBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox
+    ApparatDeviceBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox
 } from "@opendaw/studio-boxes"
-import {Euclid, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {DeviceFields, Int32Field} from "@opendaw/lib-box"
+import {ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {EuclidBox} from "./helpers/euclid-box"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -38,11 +40,8 @@ const createScene = async (lanes: ReadonlyArray<Lane>, held: number = 0, pattern
         box.host.refer(unit.input)
         box.code.setValue("// @apparat js 1 1\n" + INSTRUMENT)
     })
-    const device = EuclidDeviceBox.create(source, UUID.generate(), box => {
-        box.host.refer(unit.midiEffects)
-        box.pattern.setValue(pattern)
-    })
-    lanes.forEach(({note, pulses}) => Euclid.rhythmOf(Euclid.createLane(source, device, note), pattern).pulses.setValue(pulses))
+    const device = EuclidBox.create(source, unit.midiEffects, {pattern})
+    lanes.forEach(({note, pulses}) => EuclidBox.rhythm(EuclidBox.addLane(source, device, note), pattern, "pulses").setValue(pulses))
     const track = TrackBox.create(source, UUID.generate(), box => {
         box.type.setValue(TrackType.Notes)
         box.enabled.setValue(true)
@@ -115,12 +114,12 @@ describe("Euclid", () => {
         const scene = await createScene([{note: 60, pulses: 4}])
         const {source, device, sync} = scene
         source.beginTransaction()
-        Euclid.lanesOf(device).forEach(lane => Euclid.rhythmOf(lane, 1).pulses.setValue(16))
+        EuclidBox.lanesOf(device).forEach(lane => EuclidBox.rhythm(lane, 1, "pulses").setValue(16))
         source.endTransaction()
         await sync.settle()
         const first = scene.levels(at(2))
         source.beginTransaction()
-        device.pattern.setValue(1)
+        DeviceFields.typed(device, "pattern", Int32Field).setValue(1)
         source.endTransaction()
         await sync.settle()
         const levels = [...first, ...scene.levels(at(24, 0) - first.length)]

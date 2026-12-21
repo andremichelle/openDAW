@@ -1,4 +1,5 @@
 import css from "./SampleEditorPage.sass?inline"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {
     ByteArrayInput,
     DefaultObservableValue,
@@ -21,8 +22,7 @@ import {AudioDevices, CanvasPainter, MenuItem, Workers} from "@opendaw/studio-co
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {Surface} from "@/ui/surface/Surface"
-import {Button} from "@/ui/components/Button"
-import {Checkbox} from "@/ui/components/Checkbox"
+import {Button, Checkbox} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {BackButton} from "@/ui/pages/BackButton"
 import {MenuButton} from "@/ui/components/MenuButton"
@@ -30,7 +30,7 @@ import {SampleDocument} from "@/ui/pages/sample-editor/SampleDocument"
 import {SampleEdits} from "@/ui/pages/sample-editor/SampleEdits"
 import {SamplePainter} from "@/ui/pages/sample-editor/SamplePainter"
 import {SamplePlayer} from "@/ui/pages/sample-editor/SamplePlayer"
-import {SampleRecorder} from "@/ui/pages/sample-editor/SampleRecorder"
+import {SampleRecorder} from "@/ui/recording/SampleRecorder"
 import {SampleViewport} from "@/ui/pages/sample-editor/SampleViewport"
 
 const className = Html.adoptStyleSheet(css, "SampleEditorPage")
@@ -379,7 +379,7 @@ export const SampleEditorPage: PageFactory<StudioService> = ({lifecycle, service
             Events.subscribe(element, "wheel", (event: WheelEvent) => {
                 event.preventDefault()
                 if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-                    viewport.scrollBy(event.deltaX)
+                    viewport.scrollBy(WheelScrolling.x(event))
                 } else {
                     viewport.zoom(Math.exp(event.deltaY * 0.01), event.clientX - element.getBoundingClientRect().left)
                 }

@@ -19,6 +19,7 @@ import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {ParameterAdapterSet} from "../ParameterAdapterSet"
 import {AutomatableParameterFieldAdapter} from "../AutomatableParameterFieldAdapter"
 import {GrooveAdapter, GrooveKind} from "./GrooveBoxAdapter"
+import {GrooveMappings} from "./GrooveMappings"
 import {GrooveDurations} from "./GrooveDurations"
 
 type CellGrooveBox = GrooveShuffleBox | GrooveFunctionBox | GrooveRandomBox
@@ -44,8 +45,8 @@ export abstract class CellGrooveBoxAdapter<BOX extends CellGrooveBox> implements
         this.#box = box
         this.parametric = this.terminator.own(new ParameterAdapterSet(context))
         this.#notifier = this.terminator.own(new Notifier<GrooveAdapter>())
-        this.#amount = this.parametric.createParameter(box.amount,
-            ValueMapping.unipolar(), StringMapping.percent({fractionDigits: 0}), "Amount", 0.5)
+        this.#amount = this.parametric.createParameter(box.amount, GrooveMappings.Amount.valueMapping,
+            GrooveMappings.Amount.stringMapping, GrooveMappings.Amount.name, GrooveMappings.Amount.anchor)
         this.#duration = this.parametric.createParameter(box.duration,
             ValueMapping.values(GrooveDurations.PPQNs),
             StringMapping.values("", GrooveDurations.PPQNs, GrooveDurations.Labels), "Duration")

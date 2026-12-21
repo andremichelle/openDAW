@@ -1,9 +1,13 @@
-import {z} from "zod"
+import * as z from "zod"
 import {ColorSchemes, DefaultColorScheme} from "@opendaw/studio-enums"
+import {ColorCodes, TrackType} from "@opendaw/studio-adapters"
 
 export const FpsOptions = [24, 25, 29.97, 30] as const
 export const OverlappingRegionsBehaviourOptions = ["clip", "push-existing", "keep-existing"] as const
 export const WclapZoomOptions = [50, 75, 100, 125] as const
+export const RegionStyleOptions = ["classic", "modern"] as const
+
+const regionHue = (type: TrackType) => z.number().int().min(0).max(360).catch(ColorCodes.forTrackType(type))
 
 const nearestWclapZoom = (input: unknown): typeof WclapZoomOptions[number] => typeof input === "number"
     ? WclapZoomOptions.reduce((best, value) => Math.abs(value - input) < Math.abs(best - input) ? value : best)
@@ -32,7 +36,8 @@ export const StudioSettingsSchema = z.object({
         "key": z.boolean().catch(false),
         "chords": z.boolean().catch(false),
         "clips": z.boolean(),
-        "follow-cursor": z.boolean()
+        "follow-cursor": z.boolean(),
+        "region-style": z.enum(RegionStyleOptions).catch("classic")
     }).default({
         "markers": true,
         "tempo": false,
@@ -40,7 +45,17 @@ export const StudioSettingsSchema = z.object({
         "key": false,
         "chords": false,
         "clips": true,
-        "follow-cursor": false
+        "follow-cursor": false,
+        "region-style": "classic"
+    }),
+    "region-colors": z.object({
+        "audio": regionHue(TrackType.Audio),
+        "notes": regionHue(TrackType.Notes),
+        "automation": regionHue(TrackType.Value)
+    }).default({
+        "audio": ColorCodes.forTrackType(TrackType.Audio),
+        "notes": ColorCodes.forTrackType(TrackType.Notes),
+        "automation": ColorCodes.forTrackType(TrackType.Value)
     }),
     "appearance": z.object({
         "color-scheme": z.enum(ColorSchemes).catch(DefaultColorScheme),
@@ -70,11 +85,13 @@ export const StudioSettingsSchema = z.object({
     "pointer": z.object({
         "dragging-use-pointer-lock": z.boolean(),
         "modifying-controls-wheel": z.boolean(),
-        "wheel-zoom-speed": z.number().catch(100)
+        "wheel-zoom-speed": z.number().catch(100),
+        "wheel-scroll-speed": z.number().catch(100)
     }).default({
         "dragging-use-pointer-lock": false,
         "modifying-controls-wheel": false,
-        "wheel-zoom-speed": 100
+        "wheel-zoom-speed": 100,
+        "wheel-scroll-speed": 100
     }),
     "editing": z.object({
         "overlapping-regions-behaviour": z.enum(OverlappingRegionsBehaviourOptions),
@@ -99,14 +116,16 @@ export const StudioSettingsSchema = z.object({
         "footer-show-build-infos": z.boolean(),
         "show-cpu-stats": z.boolean(),
         "enable-beta-features": z.boolean(),
-        "enable-debug-menu": z.boolean()
+        "enable-debug-menu": z.boolean(),
+        "plugin-editors-in-frames": z.boolean().default(false)
     }).default({
         "footer-show-fps-meter": false,
         "footer-show-samples-memory": false,
         "footer-show-build-infos": false,
         "show-cpu-stats": false,
         "enable-beta-features": false,
-        "enable-debug-menu": false
+        "enable-debug-menu": false,
+        "plugin-editors-in-frames": false
     })
 })
 

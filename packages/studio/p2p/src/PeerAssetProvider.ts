@@ -9,9 +9,9 @@ import {TrafficMeter} from "./TrafficMeter"
 
 export const STALL_TIMEOUT_MS = 10_000
 export const MAX_RETRIES = 3
-export const WCLAP_DISCOVERY_TIMEOUT_MS = 5_000 // bundles have no cloud fallback, a request nobody answers must fail
+export const WCLAP_DISCOVERY_TIMEOUT_MS = 5_000 // bundles and plugins have no cloud fallback, a request nobody answers must fail
 
-type AssetType = "sample" | "soundfont" | "cover" | "wclap"
+type AssetType = "sample" | "soundfont" | "cover" | "wclap" | "plugin"
 
 type PendingRequest = {
     readonly uuid: UUID.Bytes
@@ -71,6 +71,11 @@ export class PeerAssetProvider {
         return this.#requestAsset(uuid, "wclap", progress)
     }
 
+    fetchPlugin(uuid: UUID.Bytes, progress: Progress.Handler): Promise<ArrayBuffer> {
+        console.debug("[P2P:Provider] fetchPlugin", UUID.toString(uuid))
+        return this.#requestAsset(uuid, "plugin", progress)
+    }
+
     #requestAsset(uuid: UUID.Bytes, assetType: AssetType, progress: Progress.Handler): Promise<ArrayBuffer> {
         const uuidString = UUID.toString(uuid)
         const {promise, resolve, reject} = Promise.withResolvers<ArrayBuffer>()
@@ -85,7 +90,7 @@ export class PeerAssetProvider {
     }
 
     #armDiscovery(pending: PendingRequest): void {
-        if (pending.assetType !== "wclap") {return}
+        if (pending.assetType !== "wclap" && pending.assetType !== "plugin") {return}
         this.#clearDiscovery(pending)
         pending.discoveryTimer = setTimeout(() => {
             pending.discoveryTimer = null

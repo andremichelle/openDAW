@@ -1,5 +1,7 @@
 # Working past the memory ceiling
 
+**Status (2026-12-11):** partly done. Done: the address-space ceiling (`84f763642`), the heap meter, fallible sample, soundfont, frozen and click allocations (`sample::try_filled`), the RMS meter shrink (`3f79e440d`). Not started, verified in code: fallible device state (`plugin_instrument.rs:90`, `plugin_audio_effect.rs:89` and `plugin_midi_effect.rs:27` still use `vec!`), the memory size in the trap message, the `EngineOOM` classification, the timeout on the offline `queryLoadingComplete` loop, Phases 2 to 5 (no "Out of memory" state, toast or admission control exists), the Dattorro and Freeverb rate-sized rings.
+
 > Companion: `memory-systems.md` evaluates REPLACEMENT memory-management systems (media arena + eviction,
 > shared media pool + streaming, consolidated multi-engine memory) with trade-offs and dry-run
 > implementations. This file covers the current system's ceiling/crash behaviour.

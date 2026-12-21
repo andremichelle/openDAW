@@ -1,4 +1,4 @@
-import {z} from "zod"
+import * as z from "zod"
 import {Option, RuntimeNotifier, tryCatch, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "./Workers"
@@ -24,14 +24,14 @@ export type ResourceStructure = {
 const FolderSchema: z.ZodType<ResourceStructureFolder> = z.lazy(() => z.object({
     name: z.string(),
     folders: z.array(FolderSchema).optional(),
-    uuids: z.array(UUID.zType(z)).optional()
+    uuids: z.array(UUID.zType({string: z.string})).optional()
 }))
 
 const StructureSchema = z.object({
     version: z.literal(1),
     updatedAt: z.string().optional(),
     folders: z.array(FolderSchema),
-    trash: z.array(z.object({uuid: UUID.zType(z), path: z.string()}))
+    trash: z.array(z.object({uuid: UUID.zType({string: z.string}), path: z.string()}))
 })
 
 export class StructureFile {

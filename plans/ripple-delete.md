@@ -1,5 +1,7 @@
 # Ripple Delete
 
+**Status (2026-12-11):** not started. No `RippleDelete`, no `ripple-delete` shortcut and no menu item in the code.
+
 Remove a time range from the arrangement and close the gap. Everything after the range moves left by its length.
 Requested on Instagram for podcast editing (cut an "uhm", a cough, a long pause, and keep all tracks in sync).
 

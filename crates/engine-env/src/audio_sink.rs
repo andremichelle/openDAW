@@ -29,6 +29,7 @@ pub struct AudioSinkProcessor {
     tap: SharedAudioBuffer,
     input: Option<SharedAudioBuffer>,
     gain: LinearRamp,
+    tap_gain: LinearRamp, // 0 while `SendParams.silent` (the unit is silenced by another unit's solo), else 1
     sample_rate: f32,
     processing: bool, // false until the first chunk, so the first target jumps (no ramp from 0)
     meter: Meter, // peaks/RMS of the tap, what the bus receives (a broadcast slot)
@@ -45,6 +46,7 @@ impl AudioSinkProcessor {
             tap: shared_audio_buffer(),
             input: None,
             gain: LinearRamp::linear(sample_rate),
+            tap_gain: LinearRamp::linear(sample_rate),
             sample_rate,
             processing: false,
             meter: Meter::new(sample_rate),
@@ -89,7 +91,23 @@ impl AudioSinkProcessor {
         crate::block::frame_of(block, position, self.sample_rate)
     }
 
-    /// The copy of the input the target bus sums (always the full signal, regardless of the pass level).
+    fn write_tap(&mut self, source: &AudioBuffer, tap: &mut AudioBuffer) {
+        self.tap_gain.set(if self.params.silent.get() { 0.0 } else { 1.0 }, self.processing);
+        if self.tap_gain.is_interpolating() {
+            for index in 0..RENDER_QUANTUM {
+                let gain = self.tap_gain.move_and_get();
+                tap.left[index] = source.left[index] * gain;
+                tap.right[index] = source.right[index] * gain;
+            }
+        } else if self.tap_gain.get() == 0.0 {
+            tap.clear_range(0, RENDER_QUANTUM);
+        } else {
+            tap.left.copy_from_slice(&source.left);
+            tap.right.copy_from_slice(&source.right);
+        }
+    }
+
+    /// The copy of the input the target bus sums (the full signal regardless of the pass level, silent while solo silences the unit).
     pub fn tap_output(&self) -> SharedAudioBuffer {
         self.tap.clone()
     }
@@ -147,8 +165,7 @@ impl Processor for AudioSinkProcessor {
             return;
         };
         let source = input.borrow();
-        tap.left.copy_from_slice(&source.left);
-        tap.right.copy_from_slice(&source.right);
+        self.write_tap(&source, &mut tap);
         self.meter.process(&tap.left, &tap.right);
         if self.automation.volume.borrow().is_none() {
             self.retarget(self.params.gain_db.get());

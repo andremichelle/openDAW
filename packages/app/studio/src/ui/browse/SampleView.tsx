@@ -2,7 +2,7 @@ import css from "./SampleView.sass?inline"
 import {createElement} from "@opendaw/lib-jsx"
 import {Arrays, EmptyExec, Exec, Lifecycle, Objects, Option, UUID} from "@opendaw/lib-std"
 import {SamplePlayback} from "@/service/SamplePlayback"
-import {Sample} from "@opendaw/studio-adapters"
+import {Sample, SampleOrigin} from "@opendaw/studio-adapters"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {SampleDialogs} from "@/ui/browse/SampleDialogs"
@@ -36,7 +36,7 @@ export const SampleView = ({
                            }: Construct) => {
     const {name, duration, bpm} = sample
     const isLocal = location === AssetLocation.Local
-    const isEditable = isLocal && sample.origin !== "openDAW"
+    const isEditable = isLocal && !SampleOrigin.isOnline(sample.origin)
     const editSample = async () => {
         const {status, value: meta} = await Promises.tryCatch(
             SampleDialogs.showEditSampleDialog(sample, service.sampleService.bpmDetector))

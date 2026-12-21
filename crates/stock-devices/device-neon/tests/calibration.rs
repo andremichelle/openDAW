@@ -1,4 +1,4 @@
-//! Regression tests pinning the VirtualCZ-measured calibration (see `plans/neon.md`): the wave maps,
+//! Regression tests pinning the VirtualCZ-measured calibration (see `plans/done/neon.md`): the wave maps,
 //! the DCA level curve and the envelope rate curve are asserted against the values measured from the
 //! headless VirtualCZ probe renders. If a curve change moves these, it must be a NEW measurement.
 

@@ -1,5 +1,7 @@
 # 06 — Build toolchain & integration
 
+**Status (2026-12-11):** done, except the size levers. `packages/studio/core-wasm/build-wasm.sh` builds the engine (stable) and the PIC device modules (nightly, build-std), wasm-opt runs in `deploy.yml` and locally. Not as planned: the toolchain is not pinned by `rust-toolchain.toml`, the built wasm is not committed (turbo builds it), CI runs `npm test` (`turbo run test test:rust`) and no `parity.yml` exists. Binary size is tracked in `plans/boot-size.md`, `engine.wasm` is 1.04 MB raw on 2026-12-11.
+
 ## Rust → wasm
 
 - Target **`wasm32-unknown-unknown`** (browser worklet, no WASI). The engine crate and **each device
@@ -81,7 +83,7 @@ glance. It is partly a misleading comparison and partly real, addressable bloat.
 
 ### Real, addressable bloat (the levers, in priority order)
 
-1. **`wasm-opt` is wired but not running here.** `build-wasm.sh` runs `wasm-opt -Oz` *only if binaryen
+1. ~~**`wasm-opt` is wired but not running here.**~~ Done 2026-07-06, binaryen is installed in `deploy.yml` and the build passes the feature flags Rust 1.82 emits. `build-wasm.sh` runs `wasm-opt -Oz` *only if binaryen
    is installed* — it is **not** on this machine, so the shipped module is **un-optimised by binaryen**
    (`public/engine.wasm` is byte-identical to the raw cargo output). `brew install binaryen` and expect
    roughly **10–20 %** off for free. Lowest-effort win; do this first and re-measure before anything else.
@@ -107,6 +109,6 @@ externalises. See the matching open question in `open-questions.md`.
 
 ## Open
 
-- wasm test runner choice (wasm-bindgen-test vs custom node harness).
-- Whether engine memory must be SAB-backed (→ shared-memory build features) — settle in `05` / spike.
-- Device-package bundling (wasm + UI + manifest) for runtime-loaded plugins.
+- ~~wasm test runner choice (wasm-bindgen-test vs custom node harness).~~ Custom node harness on vitest (`packages/studio/core-wasm/test`).
+- ~~Whether engine memory must be SAB-backed (→ shared-memory build features) — settle in `05` / spike.~~ No, non-shared since 84f763642.
+- ~~Device-package bundling (wasm + UI + manifest) for runtime-loaded plugins.~~ Shipped as openDAW Plugins (`.odplug`, `@opendaw/stock-plugins`, `plans/opendaw-plugins.md`).

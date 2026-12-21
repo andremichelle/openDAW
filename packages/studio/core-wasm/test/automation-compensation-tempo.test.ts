@@ -12,17 +12,23 @@ import {
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
-    StereoToolDeviceBox,
     TrackBox,
     ValueEventBox,
     ValueEventCollectionBox,
     ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {InterpolationFieldAdapter, ProjectSkeleton, ScriptCompiler, TrackType} from "@opendaw/studio-adapters"
+import {
+    InterpolationFieldAdapter,
+    ProjectSkeleton,
+    ScriptCompiler,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 import {leftChannel} from "./helpers/effect-harness"
 import {registerWerkstatt, werkstattDelay} from "./helpers/compensation-harness"
+import {DeviceFields, Float32Field} from "@opendaw/lib-box"
 
 const DC = `class Processor {
     on = false
@@ -113,15 +119,15 @@ const render = async (latent: boolean, target: Target): Promise<Float32Array> =>
         box.loopDuration.setValue(100_000)
     })
     if (latent) {werkstatts.push(werkstattDelay(source, unit.audioEffects, 0, DELAY, DELAY))}
-    const tool = StereoToolDeviceBox.create(source, UUID.generate(), box => {
+    const tool = PluginDevices.createEffect(source, "StereoToolDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.audioEffects)
         box.index.setValue(1)
-        box.volume.setValue(0.0)
-        box.panning.setValue(0.0)
-        box.stereo.setValue(0.0)
+        DeviceFields.typed(box, "volume", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "panning", Float32Field).setValue(0.0)
+        DeviceFields.typed(box, "stereo", Float32Field).setValue(0.0)
     })
     if (target === "device") {
-        automate(source, tool.volume, unit.tracks, [[0, 0.75, Interpolation.None], [SWITCH, 0.0, Interpolation.None]])
+        automate(source, DeviceFields.typed(tool, "volume", Float32Field), unit.tracks, [[0, 0.75, Interpolation.None], [SWITCH, 0.0, Interpolation.None]])
     } else {
         automate(source, unit.mute, unit.tracks, [[0, 0.0, Interpolation.None], [SWITCH, 1.0, Interpolation.None]])
     }

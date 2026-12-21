@@ -1,5 +1,7 @@
 # Light Contrast Theme Support (#92)
 
+**Status (2026-12-11):** not started, issue open. No light palette and no system theme switch. `plans/done/color-schemes.md` shipped the Classic, Modern and High Contrast dark schemes (2747af90a), `Colors.ts` now holds `ColorSchemes` with per scheme neutrals, `color-scheme: dark` is still fixed in `colors.sass`.
+
 **Doability:** ⭐⭐⭐⭐☆ (4/5) — the color system is already a single indirection point (one JS object driving all CSS vars), which is exactly the shape needed; main cost is designing/tuning an actual light palette, not plumbing.
 **Type:** feature
 **Scope:** medium

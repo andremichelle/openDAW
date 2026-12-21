@@ -1,5 +1,7 @@
 # Audio Region Editing (#413)
 
+**Status (2026-12-11):** not started. No range selection, no jump or splice markers (`WarpMarkerBox` has no `seconds-in`) and no warp marker guide lines in the audio region editor. Related but separate: the standalone Sample Editor (d965c8727) edits samples destructively, and the region `gain` field (key 17, ad2abc74c) is a plain manual gain, not the normalize action of phase 5 or the envelope of phase 6.
+
 The audio content editor becomes a sample editor for the region. Edits that only rearrange the source are non destructive and stored as markers. Edits that change the samples themselves create a new sample, always after a dialog the user approves.
 
 ## Rule

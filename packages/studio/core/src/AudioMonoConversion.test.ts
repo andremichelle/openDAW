@@ -2,9 +2,10 @@ import {describe, expect, it, vi} from "vitest"
 import {isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {AudioData, PPQN} from "@opendaw/lib-dsp"
 import {InstrumentFactories, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, NanoDeviceBox, TransientMarkerBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioRegionBox, TransientMarkerBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./project/ProjectEnv"
 import type {Project} from "./project/Project"
+import {InstrumentDeviceSchemaBox, DeviceFields, PointerField} from "@opendaw/lib-box"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
 
@@ -85,7 +86,7 @@ type Setup = {
     project: Project
     original: AudioFileBox
     regions: ReadonlyArray<AudioRegionBox>
-    nano: NanoDeviceBox
+    nano: InstrumentDeviceSchemaBox
 }
 
 const setup = async (): Promise<Setup> => {
@@ -107,8 +108,8 @@ const setup = async (): Promise<Setup> => {
             boxGraph, targetTrack: trackBox, audioFileBox: original, sample, position, name: "Vox"
         }))
         const {instrumentBox} = project.api.createInstrument(InstrumentFactories.Nano)
-        const nano = instrumentBox as NanoDeviceBox
-        nano.file.refer(original)
+        const nano = instrumentBox as InstrumentDeviceSchemaBox
+        DeviceFields.typed(nano, "file", PointerField).refer(original)
         return {original, regions, nano}
     }).unwrap("setup")
     return {project, original, regions, nano}
@@ -159,7 +160,7 @@ describe("AudioMonoConversion.replace", () => {
             AudioMonoConversion.replace(project, original, monoUuid, false)).unwrap("replace")
         expect(project.boxGraph.findBox(originalUuid).isEmpty()).toBe(true)
         regions.forEach(region => expect(fileOf(region).unwrap().address.toString()).toBe(mono.address.toString()))
-        expect(nano.file.targetVertex.unwrap().box.address.toString()).toBe(mono.address.toString())
+        expect(DeviceFields.typed(nano, "file", PointerField).targetVertex.unwrap().box.address.toString()).toBe(mono.address.toString())
         expect(mono.fileName.getValue()).toBe("Vox")
         expect(mono.endInSeconds.getValue()).toBe(2)
         const positions = mono.transientMarkers.pointerHub.incoming()
@@ -176,10 +177,10 @@ describe("AudioMonoConversion.replace", () => {
         project.editing.undo()
         expect(project.boxGraph.findBox(monoUuid).isEmpty()).toBe(true)
         regions.forEach(region => expect(fileOf(region).unwrap().address.toString()).toBe(originalAddress))
-        expect(nano.file.targetVertex.unwrap().box.address.toString()).toBe(originalAddress)
+        expect(DeviceFields.typed(nano, "file", PointerField).targetVertex.unwrap().box.address.toString()).toBe(originalAddress)
         project.editing.redo()
         regions.forEach(region => expect(UUID.equals(fileOf(region).unwrap().address.uuid, monoUuid)).toBe(true))
-        expect(UUID.equals(nano.file.targetVertex.unwrap().box.address.uuid, monoUuid)).toBe(true)
+        expect(UUID.equals(DeviceFields.typed(nano, "file", PointerField).targetVertex.unwrap().box.address.uuid, monoUuid)).toBe(true)
     })
 
     it("reuses a mono file that already exists in the project", async () => {
@@ -225,7 +226,7 @@ describe("SampleGarbage", () => {
         project.trackUserCreatedSample(original.address.uuid)
         project.editing.modify(() => {
             regions.forEach(region => region.delete())
-            nano.file.defer()
+            DeviceFields.typed(nano, "file", PointerField).defer()
             original.delete()
         })
         expect(await SampleGarbage.list()).toStrictEqual([id])
@@ -237,7 +238,7 @@ describe("SampleGarbage", () => {
         const {project, original, regions, nano} = await setup()
         project.editing.modify(() => {
             regions.forEach(region => region.delete())
-            nano.file.defer()
+            DeviceFields.typed(nano, "file", PointerField).defer()
             original.delete()
         })
         expect(await SampleGarbage.list()).toStrictEqual([])

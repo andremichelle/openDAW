@@ -1,6 +1,6 @@
 import {AnimationFrame} from "@opendaw/lib-dom"
 import {Layers} from "./Layers"
-import {int, Option, Provider, Terminable} from "@opendaw/lib-std"
+import {Option, Provider, Terminable} from "@opendaw/lib-std"
 
 export type ClientPosition = { clientX: number, clientY: number }
 
@@ -20,8 +20,8 @@ export abstract class AbstractTooltip<DATA extends ClientPosition> {
 
     protected abstract createElement(): HTMLElement
     protected abstract update(data: DATA): void
-    protected abstract showDelayInFrames(): int
-    protected abstract hideDelayInFrames(): int
+    protected abstract showDelayInMs(): number
+    protected abstract hideDelayInMs(): number
 
     show(provider: Provider<DATA>): void {
         this.#stopDelay.ifSome(delay => delay.terminate())
@@ -47,17 +47,19 @@ export abstract class AbstractTooltip<DATA extends ClientPosition> {
     }
 
     hide(): void {
+        if (!this.#element.isConnected) {
+            this.#stop()
+            return
+        }
         if (this.#stopDelay.isEmpty()) {
-            this.#stopDelay = Option.wrap(AnimationFrame.add((() => {
-                let frame = 0
-                return () => {
-                    if (++frame === this.hideDelayInFrames()) {
-                        this.#stopDelay.ifSome(delay => delay.terminate())
-                        this.#stopDelay = Option.None
-                        this.#stop()
-                    }
+            const start = performance.now()
+            this.#stopDelay = Option.wrap(AnimationFrame.add(() => {
+                if (performance.now() - start >= this.hideDelayInMs()) {
+                    this.#stopDelay.ifSome(delay => delay.terminate())
+                    this.#stopDelay = Option.None
+                    this.#stop()
                 }
-            })()))
+            }))
         }
     }
 
@@ -70,21 +72,20 @@ export abstract class AbstractTooltip<DATA extends ClientPosition> {
     }
 
     #startDeplayed(provider: Provider<DATA>): Terminable {
-        return AnimationFrame.add((() => {
-            let frame = 0
-            return () => {
-                if (++frame === this.showDelayInFrames()) {
-                    if (this.#layers.hasFlyout) {
-                        this.#stop()
-                    } else {
-                        this.#attach()
-                    }
+        const start = performance.now()
+        const state = {shown: false}
+        return AnimationFrame.add(() => {
+            if (!state.shown) {
+                if (performance.now() - start < this.showDelayInMs()) {return}
+                state.shown = true
+                if (this.#layers.hasFlyout) {
+                    this.#stop()
+                    return
                 }
-                if (frame >= this.showDelayInFrames()) {
-                    this.#update(provider())
-                }
+                this.#attach()
             }
-        })())
+            this.#update(provider())
+        })
     }
 
     #update(data: DATA): void {

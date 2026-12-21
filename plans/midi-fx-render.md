@@ -1,5 +1,7 @@
 # Render MIDI Effects into the Timeline
 
+**Status (2026-12-11):** not started. Only the plan exists (59ea922fc). No `NoteCapture`, `renderNotes`, `MidiEffectsRender` or menu item in the code.
+
 ## What it does
 
 1. "Render MIDI Effects" bakes what reaches the instrument when the unit plays in real time into one note region.

@@ -4,7 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {CanvasPainter} from "@opendaw/studio-core"
 import {LiveStreamReceiver} from "@opendaw/lib-fusion"
-import {DisplayPaint} from "@/ui/devices/DisplayPaint.ts"
+import {DisplayPaint} from "@opendaw/plugin-ui"
 import {LfoModulatorBoxAdapter, LfoShape} from "@opendaw/studio-adapters"
 
 const className = Html.adoptStyleSheet(css, "ShapeDisplay")

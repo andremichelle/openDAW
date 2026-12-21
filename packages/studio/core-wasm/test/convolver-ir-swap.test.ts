@@ -4,11 +4,13 @@
 // Also logs sample delivery (allocate + copy + ready) and per-quantum render times around the swap.
 import {describe, expect, it} from "vitest"
 import {UUID} from "@opendaw/lib-std"
-import {AudioFileBox, ConvolverDeviceBox} from "@opendaw/studio-boxes"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import type {BoxGraph} from "@opendaw/lib-box"
 import {buildEffectProject} from "./helpers/effect-harness"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {PluginDevices} from "@opendaw/studio-adapters"
+import {EffectDeviceSchemaBox, DeviceFields, BooleanField, Float32Field, PointerField} from "@opendaw/lib-box"
 
 const BUDGET_US = (128 / 48000) * 1e6
 const RATE = 48000
@@ -44,21 +46,21 @@ const NOISE_SYNTH = `class Processor {
     }
 }`
 
-const project = (seconds: number, normalize: boolean): {graph: BoxGraph, device: ConvolverDeviceBox} => {
-    let device: ConvolverDeviceBox | null = null
+const project = (seconds: number, normalize: boolean): {graph: BoxGraph, device: EffectDeviceSchemaBox} => {
+    let device: EffectDeviceSchemaBox | null = null
     const graph = buildEffectProject(0.3, (source, unit) => {
         const file = AudioFileBox.create(source, UUID.generate(), fileBox => {
             fileBox.startInSeconds.setValue(0.0)
             fileBox.endInSeconds.setValue(seconds)
             fileBox.fileName.setValue("ir-a")
         })
-        device = ConvolverDeviceBox.create(source, UUID.generate(), box => {
+        device = PluginDevices.createEffect(source, "ConvolverDeviceBox", UUID.generate(), box => {
             box.host.refer(unit.audioEffects)
             box.index.setValue(0)
-            box.wet.setValue(0.0)
-            box.dry.setValue(-96.0)
-            box.normalize.setValue(normalize)
-            box.file.refer(file)
+            DeviceFields.typed(box, "wet", Float32Field).setValue(0.0)
+            DeviceFields.typed(box, "dry", Float32Field).setValue(-96.0)
+            DeviceFields.typed(box, "normalize", BooleanField).setValue(normalize)
+            DeviceFields.typed(box, "file", PointerField).refer(file)
         })
         return device
     }, NOISE_SYNTH)
@@ -128,8 +130,8 @@ const measure = async (seconds: number, normalize: boolean): Promise<void> => {
             fileBox.endInSeconds.setValue(seconds)
             fileBox.fileName.setValue(`ir-${swap + 1}`)
         })
-        const previous = device.file.targetVertex.unwrap().box
-        device.file.refer(next)
+        const previous = DeviceFields.typed(device, "file", PointerField).targetVertex.unwrap().box
+        DeviceFields.typed(device, "file", PointerField).refer(next)
         previous.delete()
         graph.endTransaction()
         await sync.settle()

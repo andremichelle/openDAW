@@ -384,5 +384,50 @@ describe("RecordMidi", () => {
             noteOn(60)
             expect(notes()[0].position).toBeCloseTo(PPQN.Quarter, 6)
         })
+
+        // the engine reports the start when it renders the downbeat at 1.0, the speakers play it at 1.020
+        it("records a key pressed just before the downbeat was heard and held past it at the start of the take", async () => {
+            const {notes, at, begin, noteOn, noteOff} = await setup({outputLatency: 0.020})
+            begin(1.0, PPQN.Bar)
+            at(1.015)
+            noteOn(60)
+            at(1.020 + seconds(PPQN.Quarter))
+            noteOff(60)
+            expect(notes().map(({position, duration}) => [position, duration])).toEqual([[0, PPQN.Quarter]])
+        })
+
+        it("shows a key pressed just before the downbeat was heard once the downbeat is heard", async () => {
+            const {notes, at, tick, begin, noteOn} = await setup({outputLatency: 0.020})
+            begin(1.0, PPQN.Bar)
+            at(1.015)
+            noteOn(60)
+            at(1.025)
+            tick()
+            expect(notes().map(({position}) => position)).toEqual([0])
+        })
+
+        it("drops a key pressed after the start arrived and released before the downbeat was heard", async () => {
+            const {notes, at, tick, begin, noteOn, noteOff} = await setup({outputLatency: 0.020})
+            begin(1.0, PPQN.Bar)
+            at(1.008)
+            noteOn(60)
+            at(1.014)
+            noteOff(60)
+            at(1.025)
+            tick()
+            expect(notes().length).toBe(0)
+        })
+
+        it("writes nothing into a take that was removed while a key waited for the downbeat", async () => {
+            const {project, regions, at, tick, begin, noteOn} = await setup({outputLatency: 0.020})
+            begin(1.0, PPQN.Bar)
+            at(1.015)
+            noteOn(60)
+            project.editing.modify(() => regions()[0].box.delete())
+            at(1.025)
+            noteOn(62)
+            tick()
+            project.boxGraph.verifyPointers()
+        })
     })
 })

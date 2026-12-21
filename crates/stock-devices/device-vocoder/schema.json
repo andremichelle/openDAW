@@ -1,0 +1,324 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "VocoderDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "AudioEffectHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "int32",
+                    "name": "index",
+                    "constraints": "index",
+                    "unit": ""
+                },
+                "3": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "carrier-min-freq",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 100,
+                    "constraints": {
+                        "min": 20,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Carrier Min",
+                        "fractionDigits": 0,
+                        "description": "Lowest carrier band in Hz (20 to 20000, default 100)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "carrier-max-freq",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 12000,
+                    "constraints": {
+                        "min": 20,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Carrier Max",
+                        "fractionDigits": 0,
+                        "description": "Highest carrier band in Hz (20 to 20000, default 12000)"
+                    }
+                },
+                "12": {
+                    "type": "float32",
+                    "name": "modulator-min-freq",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 100,
+                    "constraints": {
+                        "min": 20,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Mod Min",
+                        "fractionDigits": 0,
+                        "description": "Lowest modulator band in Hz (20 to 20000, default 100)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "modulator-max-freq",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 12000,
+                    "constraints": {
+                        "min": 20,
+                        "max": 20000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Mod Max",
+                        "fractionDigits": 0,
+                        "description": "Highest modulator band in Hz (20 to 20000, default 12000)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "q-end",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 2,
+                    "constraints": {
+                        "min": 1,
+                        "max": 60,
+                        "scaling": "exponential"
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Q End",
+                        "description": "Filter Q at the highest band (1 to 60, default 2)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "q-start",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 20,
+                    "constraints": {
+                        "min": 1,
+                        "max": 60,
+                        "scaling": "exponential"
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Q Start",
+                        "description": "Filter Q at the lowest band (1 to 60, default 20)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "env-release",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 30,
+                    "constraints": {
+                        "min": 1,
+                        "max": 1000,
+                        "scaling": "exponential"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Release",
+                        "fractionDigits": 0,
+                        "description": "Envelope release in ms (1 to 1000, default 30)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "mix",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Mix",
+                        "description": "Dry/wet mix (0.0 to 1.0, default 1.0)"
+                    }
+                },
+                "18": {
+                    "type": "int32",
+                    "name": "band-count",
+                    "value": 16,
+                    "constraints": {
+                        "values": [
+                            8,
+                            12,
+                            16
+                        ]
+                    },
+                    "unit": "",
+                    "description": "Number of bands (8, 12 or 16, default 16)"
+                },
+                "19": {
+                    "type": "string",
+                    "name": "modulator-source",
+                    "value": "noise-pink",
+                    "values": [
+                        "noise-pink",
+                        "noise-white",
+                        "input"
+                    ],
+                    "description": "Modulator source when no sidechain is set (default \"noise-pink\")"
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "env-attack",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 5,
+                    "constraints": {
+                        "min": 0.1,
+                        "max": 100,
+                        "scaling": "exponential"
+                    },
+                    "unit": "ms",
+                    "parameter": {
+                        "name": "Attack",
+                        "description": "Envelope attack in ms (0.1 to 100, default 5)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "gain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": -20,
+                        "max": 20,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Gain",
+                        "unit": "db",
+                        "fractionDigits": 2,
+                        "description": "Output gain in dB (-20 to 20, default 0)"
+                    }
+                },
+                "30": {
+                    "type": "pointer",
+                    "name": "side-chain",
+                    "pointerType": "SideChain",
+                    "mandatory": false,
+                    "description": "External detection source (null = the effect listens to its own input)"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "audio-effect"
+        }
+    }
+]

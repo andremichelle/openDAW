@@ -8,20 +8,27 @@ import {
     GrooveStackBox,
     GrooveStackEntryBox,
     AudioUnitBox,
-    CubedDeviceBox,
-    GuitarDeviceBox,
     TrackBox,
     NoteClipBox,
     NoteRegionBox,
     RootBox,
-    SurgeonDeviceBox,
     ValueClipBox,
-    ValueRegionBox,
-    ZeitgeistDeviceBox
+    ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {Box, PointerField} from "@opendaw/lib-box"
+import {AnyField, Box, PointerField, PointerTypes, SchemaBox} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
-import {ByteArrayInput, int, isDefined, isInstanceOf, Nullable, Option, panic, Strings, UUID} from "@opendaw/lib-std"
+import {
+    ByteArrayInput,
+    int,
+    isDefined,
+    isInstanceOf,
+    Nullable,
+    Option,
+    Optional,
+    panic,
+    Strings,
+    UUID
+} from "@opendaw/lib-std"
 import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {GrooveAdapter, GrooveBox, GrooveKind, isGrooveBox} from "./GrooveBoxAdapter"
 import {GrooveFunctionType} from "./GrooveFunctionBoxAdapter"
@@ -141,6 +148,17 @@ export namespace Grooves {
 
     export type TimelineBox = NoteRegionBox | ValueRegionBox | NoteClipBox | ValueClipBox
 
+    // a groove pointer of a plugin whose schema leaves it empty when its groove goes (a pattern instrument's pattern)
+    export const fallsBackToNone = (pointer: PointerField): boolean => {
+        const {box} = pointer
+        if (!(box instanceof SchemaBox)) {return false}
+        const schema = Array.from(pointer.address.fieldKeys).reduce((owner: Optional<AnyField<PointerTypes>>, key, index) =>
+            index === 0 ? box.schema.class.fields[key]
+                : owner?.type === "object" ? owner.class.fields[key]
+                    : owner?.type === "array" ? owner.element : undefined, undefined)
+        return schema?.type === "pointer" && schema.fallback === false
+    }
+
     export const isTimelineBox = (box: Box): box is TimelineBox =>
         isInstanceOf(box, NoteRegionBox) || isInstanceOf(box, ValueRegionBox)
         || isInstanceOf(box, NoteClipBox) || isInstanceOf(box, ValueClipBox)
@@ -178,8 +196,7 @@ export namespace Grooves {
         if (doomed.size === 0) {return}
         const global = globalGroove(context)
         doomed.forEach(groove => users(groove).slice().forEach(pointer => {
-            if (mode === "fallback" && !isTimelineBox(pointer.box) && !isInstanceOf(pointer.box, CubedDeviceBox)
-                && !isInstanceOf(pointer.box, SurgeonDeviceBox) && !isInstanceOf(pointer.box, GuitarDeviceBox)) {
+            if (mode === "fallback" && !isTimelineBox(pointer.box) && !fallsBackToNone(pointer)) {
                 if (isInstanceOf(pointer.box, GrooveStackEntryBox)
                     && wouldContain(global, asGrooveBox(pointer.box.stack.targetVertex
                         .unwrap("Entry without stack").box))) {
@@ -262,7 +279,6 @@ export namespace Grooves {
             .sort((left, right) => left.index.getValue() - right.index.getValue())
 
     export type User =
-        | { type: "zeitgeist", box: ZeitgeistDeviceBox }
         | { type: "stack", box: GrooveStackBox, entry: GrooveStackEntryBox }
         | { type: "project", box: RootBox }
         | { type: "timeline", box: TimelineBox }
@@ -270,7 +286,6 @@ export namespace Grooves {
 
     export const userOf = (pointer: PointerField<Pointers.Groove>): User => {
         const box = pointer.box
-        if (isInstanceOf(box, ZeitgeistDeviceBox)) {return {type: "zeitgeist", box}}
         if (isInstanceOf(box, RootBox)) {return {type: "project", box}}
         if (isTimelineBox(box)) {return {type: "timeline", box}}
         if (isInstanceOf(box, GrooveStackEntryBox)) {

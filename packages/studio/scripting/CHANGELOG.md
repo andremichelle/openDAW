@@ -3,6 +3,40 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.1.6](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.5...@opendaw/studio-scripting@0.1.6) (2026-12-21)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+## [0.1.5](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.4...@opendaw/studio-scripting@0.1.5) (2026-12-18)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+## [0.1.4](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.3...@opendaw/studio-scripting@0.1.4) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+## [0.1.3](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.2...@opendaw/studio-scripting@0.1.3) (2026-12-16)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+## [0.1.2](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.1...@opendaw/studio-scripting@0.1.2) (2026-12-11)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+## [0.1.1](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.1.0...@opendaw/studio-scripting@0.1.1) (2026-12-10)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
+# [0.1.0](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.0.105...@opendaw/studio-scripting@0.1.0) (2026-12-09)
+
+### Features
+
+- **studio:** community samples as a sample source ([7b28446](https://github.com/andremichelle/openDAW/commit/7b284462ae652293b27b056a63a132d69a996bea))
+
+## [0.0.105](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.0.104...@opendaw/studio-scripting@0.0.105) (2026-12-09)
+
+**Note:** Version bump only for package @opendaw/studio-scripting
+
 ## [0.0.104](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-scripting@0.0.103...@opendaw/studio-scripting@0.0.104) (2026-11-30)
 
 **Note:** Version bump only for package @opendaw/studio-scripting

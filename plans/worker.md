@@ -1,5 +1,7 @@
 # Wasm services in a worker
 
+**Status (2026-12-11):** partly done: phases 1 to 3 shipped (the audio side as device plugin worker jobs, 2bcf8acfc, `host_job_submit` and `host_job_poll`, designed in `plans/opendaw-plugins.md` step 6). The openDrum display is now a plugin editor on `EditorWorkers`, not `OpenDrumSynth`. Left: phase 4 (move the shared worker's jobs over), the shared flag abort, the pool.
+
 Status: phases 1 and 2 built 2026-11-14 (`packages/lib/wasm-worker`, 12 tests; the openDrum preview renders through
 it). Decided 2026-11-14: a new worker of its own for this, the existing shared worker stays as it is.
 
@@ -164,7 +166,7 @@ The openDrum display.
    node for a bell), a click asks for the samples. One worker per editor, one render at a time: a
    change while it runs renders the current values when it is done (aborting starved the display under
    modulation). The display shows the controlled values (automation, modulation).
-3. Audio side: design note with the first device that needs it, then build.
+3. ~~Audio side: design note with the first device that needs it, then build.~~ Shipped as plugin worker jobs (2bcf8acfc).
 4. Later: refactor the existing shared worker (peaks, OPFS, transients, tempo, material, sample effects) into the
    new system.
 

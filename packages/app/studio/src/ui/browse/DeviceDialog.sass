@@ -209,6 +209,17 @@ component
       > span:nth-child(odd)
         color: var(--color-shadow)
 
+      // the author of a community preset: their profile on the community
+      > a
+        color: var(--color-blue)
+        text-decoration: none
+        overflow: hidden
+        text-overflow: ellipsis
+        white-space: nowrap
+
+        &:hover
+          text-decoration: underline
+
       > span:nth-child(even)
         color: var(--color-gray)
         overflow: hidden

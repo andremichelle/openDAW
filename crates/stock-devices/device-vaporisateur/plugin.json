@@ -1,0 +1,70 @@
+{
+    "id": "opendaw.vaporisateur",
+    "key": "Vaporisateur",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Vaporisateur",
+    "icon": "Vaporisateur",
+    "brief": "Subtractive Synth",
+    "description": "Classic subtractive synthesizer",
+    "manual": "manuals/devices/instruments/vaporisateur",
+    "tags": [
+        "synth",
+        "subtractive"
+    ],
+    "boxType": "VaporisateurDeviceBox",
+    "module": "device_vaporisateur.wasm",
+    "editor": "editor.js",
+    "migrate": "migrate.js",
+    "create": {
+        "cutoff": {
+            "type": "init",
+            "value": 8000.0
+        },
+        "resonance": {
+            "type": "init",
+            "value": 0.1
+        },
+        "attack": {
+            "type": "init",
+            "value": 0.005
+        },
+        "decay": {
+            "type": "init",
+            "value": 0.1
+        },
+        "sustain": {
+            "type": "init",
+            "value": 0.5
+        },
+        "release": {
+            "type": "init",
+            "value": 0.5
+        },
+        "voicingMode": {
+            "type": "init",
+            "value": 1
+        },
+        "lfo.rate": {
+            "type": "init",
+            "value": 1.0
+        },
+        "oscillators.0.waveform": {
+            "type": "init",
+            "value": 2
+        },
+        "oscillators.0.volume": {
+            "type": "init",
+            "value": -6.0
+        },
+        "oscillators.1.volume": {
+            "type": "init",
+            "value": "-Infinity"
+        },
+        "oscillators.1.waveform": {
+            "type": "init",
+            "value": 3
+        },
+        "version": 2
+    }
+}

@@ -1,5 +1,7 @@
 # Device contract (UI ↔ engine)
 
+**Status (2026-12-11):** partly done. Params ride box fields and the value mappings are parity-tested against the TS adapters (`packages/studio/core-wasm/test/param-mapping-parity.test.ts`). Telemetry has no manifest and no codegen, a device binds a slot with `abi::bind_broadcast(path, len)` and the editor reads it under the same field path. Transient commands go through the typed worklet protocol (`protocol.ts`), not a generated enum.
+
 A device is split: **UI in TS** (main thread), **DSP in Rust** (worklet). The contract between them
 is the top bug risk. Governing rule: **zero hand-synced state across the boundary** — ids, ranges,
 mappings, telemetry slots and buffer offsets come from **one declaration per concern**, and a

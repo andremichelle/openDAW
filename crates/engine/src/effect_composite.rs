@@ -125,12 +125,13 @@ impl EffectCompositeBinding {
     /// can re-bind automation across the whole cascade.
     pub(crate) fn for_each_params(&mut self, visit: &mut dyn FnMut(&mut DeviceParams)) {
         for entry in &mut self.members {
-            for member in &mut entry.audio {
-                if let Some(params) = &mut member.params { visit(params); }
-                if let ProcHandle::EffectComposite(nested) = &mut member.proc {
-                    nested.for_each_params(visit);
-                }
-            }
+            for member in &mut entry.audio { crate::audio_unit::visit_member_params(member, visit); }
+        }
+    }
+
+    pub(crate) fn for_each_member(&mut self, visit: &mut dyn FnMut(&mut Member)) {
+        for entry in &mut self.members {
+            for member in &mut entry.audio { visit(member); }
         }
     }
 
@@ -138,12 +139,7 @@ impl EffectCompositeBinding {
     /// unit can re-resolve sidechains across the whole cascade.
     pub(crate) fn for_each_sidechain(&mut self, visit: &mut dyn FnMut(&mut SidechainBinding)) {
         for entry in &mut self.members {
-            for member in &mut entry.audio {
-                if let Some(binding) = &mut member.sidechain { visit(binding); }
-                if let ProcHandle::EffectComposite(nested) = &mut member.proc {
-                    nested.for_each_sidechain(visit);
-                }
-            }
+            for member in &mut entry.audio { crate::audio_unit::visit_member_sidechains(member, visit); }
         }
     }
 
@@ -546,7 +542,7 @@ impl Engine {
     fn reconcile_one_entry(&mut self, binding: &mut EffectCompositeBinding, mut entry: CompositeEntry,
                            index: usize, spec: &EffectCompositeSpec, signal: &Rc<dyn Fn()>,
                            invalidate: &Rc<dyn Fn()>, rewire: &Rc<dyn Fn()>) -> CompositeEntry {
-        let dirty = entry.chain.take_dirty() | entry.effects_dirty.replace(false);
+        let dirty = entry.chain.take_dirty() | entry.effects_dirty.replace(false) | self.relinking;
         if dirty {
             let uuids = entry.chain.sorted();
             self.unwire_entry(binding, &mut entry);
@@ -670,6 +666,7 @@ impl Engine {
             match &member.proc {
                 ProcHandle::Audio(node) => node.borrow_mut().set_audio_source(output.clone()),
                 ProcHandle::EffectComposite(nested) => nested.set_audio_source(output.clone()),
+                ProcHandle::FxBundler(nested) => nested.set_audio_source(output.clone()),
                 ProcHandle::Sink(sink) => sink.proc.borrow_mut().set_audio_source(output.clone()),
                 _ => continue
             }
@@ -781,15 +778,22 @@ impl Engine {
         if name == SINK_BOX_TYPE {
             return Some(self.take_or_build_sink(pool, uuid, signal, invalidate, rewire));
         }
-        if let Some(device) = self.device_for_type(&name) {
-            if device.kind != DEVICE_KIND_AUDIO_EFFECT {
+        if name == crate::fx_bundler::AUDIO_FX_BUNDLER_BOX_TYPE {
+            return Some(self.take_or_build_fx_bundler(pool, uuid, signal, invalidate, rewire));
+        }
+        // a composite first: `device_for_type` asks the host for a module of any type it does not know, and a
+        // composite has none (the host logged "no device module for 'FrequencySplitBox'" for each one)
+        if let Some(spec) = self.effect_composite_for_type(&name) {
+            if spec.kind as u32 != DEVICE_KIND_AUDIO_EFFECT {
                 return None;
             }
-            return Some(self.take_or_build_audio(pool, uuid, device, signal, invalidate, rewire));
+            return Some(self.take_or_build_effect_composite(pool, uuid, &spec, signal, invalidate, rewire));
         }
-        let spec = self.effect_composite_for_type(&name)
-            .filter(|spec| spec.kind as u32 == DEVICE_KIND_AUDIO_EFFECT)?;
-        Some(self.take_or_build_effect_composite(pool, uuid, &spec, signal, invalidate, rewire))
+        let device = self.device_for_type(&name)?;
+        if device.kind != DEVICE_KIND_AUDIO_EFFECT {
+            return None;
+        }
+        Some(self.take_or_build_audio(pool, uuid, device, signal, invalidate, rewire))
     }
 
     /// Take a surviving effect-composite member from `pool` (reconciling its entries in place, so every
@@ -830,7 +834,7 @@ impl Engine {
 
 /// The re-wire signal an entry's members fire when their `enabled` toggles: mark THIS entry dirty + enqueue
 /// the unit, so the reconcile re-wires only this entry (bypass / restore the toggled effect), no sibling touched.
-fn entry_rewire(effects_dirty: &Rc<Cell<bool>>, rewire: &Rc<dyn Fn()>) -> Rc<dyn Fn()> {
+pub(crate) fn entry_rewire(effects_dirty: &Rc<Cell<bool>>, rewire: &Rc<dyn Fn()>) -> Rc<dyn Fn()> {
     let dirty = effects_dirty.clone();
     let rewire = rewire.clone();
     Rc::new(move || {

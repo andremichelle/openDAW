@@ -47,7 +47,7 @@ import {Pointers} from "@opendaw/studio-enums"
 import {DevicesClipboard, Project, ProjectProfile} from "@opendaw/studio-core"
 import {ShadertoyPreview} from "@/ui/devices/panel/ShadertoyPreview"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
-import {WheelScaling} from "@/ui/timeline/WheelScaling"
+import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {InsertButton} from "@/ui/devices/panel/InsertButton"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
@@ -130,6 +130,9 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             // A composite ENTRY is a host in its own right, but hosts no instrument: its signal comes from the
             // composite. The instrument slot shows the way back out instead (see `updateDom`).
             visitAudioEffectCompositeCellBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
+            // a bundler hosts its chain and no instrument, like a composite entry
+            visitAudioFxBundlerBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
+            visitMidiFxBundlerBox: (): Context => ({deviceHost, instrument: new MutableObservableOption()}),
             visitInstrumentCompositeCellBox: (box: InstrumentCompositeCellBox): Context => ({
                 deviceHost,
                 instrument: project.boxAdapters.adapterFor(box, InstrumentCompositeCellBoxAdapter).input.adapter()
@@ -395,10 +398,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             if (event.altKey) {
                 event.preventDefault()
                 event.stopPropagation()
-                scrollModel.moveBy(WheelScaling.pixelsOf(event))
+                scrollModel.moveBy(WheelScrolling.y(event))
                 return
             }
-            scrollModel.moveBy(event.deltaX)
+            scrollModel.moveBy(WheelScrolling.x(event))
         }, {passive: false}),
         installAutoScroll(devices, (deltaX, _deltaY) => scrollModel.position += deltaX,
             {padding: [0, 32, 0, 0], dragPadding: [0, 32, 0, 32]}),

@@ -79,6 +79,17 @@ impl TempoMap {
         self.seconds_to_ppqn(start_seconds + value) - self.seconds_to_ppqn(start_seconds)
     }
 
+    pub(crate) fn is_automated(&self) -> bool {self.curve.is_some()}
+
+    /// The pulses the transport advances in `seconds` from pulse `position`, walking the tempo grid from there.
+    pub(crate) fn pulses_after(&self, position: f64, seconds: f64) -> f64 {
+        let nominal = self.nominal_bpm;
+        match &self.curve {
+            None => seconds_to_pulses(seconds, nominal),
+            Some(curve) => advance_from(position, seconds, |at| curve.value_at(at, nominal)) - position
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn fixed(nominal_bpm: f32) -> Self {
         Self {curve: None, nominal_bpm}
@@ -105,8 +116,12 @@ fn integrate(from: f64, to: f64, bpm_at: impl Fn(f64) -> f32) -> f64 {
 /// Inverse grid walk (TS `TempoGridCursor.advance`): the pulse reached after `target` seconds from the origin,
 /// stepping the tempo grid and accumulating each cell's seconds until the target is met (then a partial step).
 fn advance(target: f64, bpm_at: impl Fn(f64) -> f32) -> f64 {
+    advance_from(0.0, target, bpm_at)
+}
+
+fn advance_from(from: f64, target: f64, bpm_at: impl Fn(f64) -> f32) -> f64 {
     let mut accumulated_seconds = 0.0;
-    let mut accumulated_ppqn = 0.0;
+    let mut accumulated_ppqn = from;
     while accumulated_seconds < target {
         let bpm = bpm_at(quantize_floor(accumulated_ppqn, TEMPO_CHANGE_GRID));
         let next_grid = quantize_ceil(accumulated_ppqn, TEMPO_CHANGE_GRID);

@@ -2,15 +2,42 @@
 // A switch drawn on a grid position belongs to the stroke of that grid position, wherever the groove moves the stroke.
 // One stroke per bar, silence before the switch, so the first sounding sample tells which stroke took the new value.
 import {describe, expect, it} from "vitest"
-import {int, UUID} from "@opendaw/lib-std"
+import {int, UUID, panic} from "@opendaw/lib-std"
 import {Guitar, Interpolation} from "@opendaw/lib-dsp"
 import {
-    AudioUnitBox, ChordEventBox, GrooveOffsetBox, GuitarDeviceBox, TrackBox, ValueEventBox, ValueEventCollectionBox,
+    AudioUnitBox,
+    ChordEventBox,
+    GrooveOffsetBox,
+    TrackBox,
+    ValueEventBox,
+    ValueEventCollectionBox,
     ValueRegionBox
 } from "@opendaw/studio-boxes"
-import {GuitarPatterns, InterpolationFieldAdapter, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {
+    InterpolationFieldAdapter,
+    PluginBoxes,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
+import {GuitarPatterns} from "../../../../crates/stock-devices/device-guitar/editor/GuitarPatterns"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
+import {
+    DeviceFields,
+    Int32Field,
+    PointerField,
+    Float32Field,
+    InstrumentDeviceSchemaBox,
+    PointerTypes,
+    PrimitiveField
+} from "@opendaw/lib-box"
+
+// a number field of Guitar's plugin box by its path
+const numberOf = (box: InstrumentDeviceSchemaBox) => (path: string): PrimitiveField<number, PointerTypes> => {
+    const field = PluginBoxes.fieldAt(box, path)
+    return field instanceof Int32Field || field instanceof Float32Field ? field : panic(`no number at ${path}`)
+}
 
 const SAMPLES_PER_PULSE = 25 // 48k, 120 bpm, 960 per quarter
 const BAR = 3840
@@ -40,16 +67,16 @@ const firstSound = async ({offset, step, switching}: Scene, bars: int): Promise<
         box.offset.setValue(offset)
     })
     const steps = Array.from({length: 16}, (_, index) => GuitarPatterns.parse(index === step ? "D" : ".")[0])
-    const guitar = GuitarDeviceBox.create(source, UUID.generate(), box => {
+    const guitar = PluginDevices.createInstrument(source, "GuitarDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.input)
-        box.groove.refer(groove)
-        box.shapes.getField(0).setValue(Guitar.packShape([-1, 3, 2, 0, 1, 0]))
-        GuitarPatterns.write(GuitarPatterns.slot(box, 0), switching === "slot" ? [] : steps, 16)
-        GuitarPatterns.write(GuitarPatterns.slot(box, 1), steps, 16)
-        box.chord.setValue(switching === "chord" ? 0 : 1)
+        DeviceFields.typed(box, "groove", PointerField).refer(groove)
+        numberOf(box)("shapes.0").setValue(Guitar.packShape([-1, 3, 2, 0, 1, 0]))
+        GuitarPatterns.write(GuitarPatterns.slot(numberOf(box), 0), switching === "slot" ? [] : steps, 16)
+        GuitarPatterns.write(GuitarPatterns.slot(numberOf(box), 1), steps, 16)
+        DeviceFields.typed(box, "chord", Int32Field).setValue(switching === "chord" ? 0 : 1)
     })
     if (switching === "chord-track") {
-        guitar.chord.setValue(0)
+        DeviceFields.typed(guitar, "chord", Int32Field).setValue(0)
         ChordEventBox.create(source, UUID.generate(), box => {
             box.track.refer(timelineBox.chordTrack.events)
             box.position.setValue(SWITCH)
@@ -61,7 +88,7 @@ const firstSound = async ({offset, step, switching}: Scene, bars: int): Promise<
             box.type.setValue(TrackType.Value)
             box.enabled.setValue(true)
             box.index.setValue(1)
-            box.target.refer(switching === "chord" ? guitar.chord : guitar.slot)
+            box.target.refer(switching === "chord" ? DeviceFields.typed(guitar, "chord", Int32Field) : DeviceFields.typed(guitar, "slot", Int32Field))
             box.tracks.refer(unit.tracks)
         })
         const curve = ValueEventCollectionBox.create(source, UUID.generate())

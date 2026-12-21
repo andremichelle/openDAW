@@ -1,5 +1,7 @@
 # 01 — Language choice
 
+**Status (2026-12-11):** done. Rust shipped, the engine and every stock device are crates under `crates/`.
+
 The single most consequential decision. The core runs in an **AudioWorklet** (real-time thread), so
 the hard constraint is **no GC pauses and no allocation on the audio callback** — a GC stall = audible
 dropout. Everything else (ecosystem, syntax) is secondary to that.

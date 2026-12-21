@@ -1,18 +1,22 @@
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {IndexedBox} from "@opendaw/lib-box"
-import {AudioUnitBoxAdapter, InstrumentFactories, NoteEventFeatures, ProjectSkeleton, TrackType} from "@opendaw/studio-adapters"
+import {IndexedBox, DeviceFields, PointerField, Float32Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
+import {
+    AudioUnitBoxAdapter,
+    InstrumentFactories,
+    NoteEventFeatures,
+    ProjectSkeleton,
+    TrackType,
+    PluginDevices
+} from "@opendaw/studio-adapters"
 import {
     AudioUnitBox,
-    CompressorDeviceBox,
-    DelayDeviceBox,
     InstrumentCompositeBox,
     NoteEventBox,
     NoteEventCollectionBox,
     NoteRegionBox,
     PlayfieldDeviceBox,
-    TrackBox,
-    VaporisateurDeviceBox
+    TrackBox
 } from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "./ProjectEnv"
 import type {Project} from "./Project"
@@ -46,7 +50,7 @@ const setup = async () => {
         cellBox.gain.setValue(-6)
         cellBox.pan.setValue(0.25)
         cellBox.mute.setValue(true)
-        const delay = DelayDeviceBox.create(boxGraph, UUID.generate(), box => box.host.refer(cellBox.audioEffects))
+        const delay = PluginDevices.createEffect(boxGraph, "DelayDeviceBox", UUID.generate(), box => box.host.refer(cellBox.audioEffects))
         const gainLane = TrackBox.create(boxGraph, UUID.generate(), box => {
             box.tracks.refer(audioUnitBox.tracks)
             box.target.refer(cellBox.gain)
@@ -55,7 +59,7 @@ const setup = async () => {
         })
         const delayLane = TrackBox.create(boxGraph, UUID.generate(), box => {
             box.tracks.refer(audioUnitBox.tracks)
-            box.target.refer(delay.feedback)
+            box.target.refer(DeviceFields.typed(delay, "feedback", Float32Field))
             box.type.setValue(TrackType.Value)
             box.index.setValue(2)
         })
@@ -76,9 +80,9 @@ const setup = async () => {
             box.duration.setValue(3840)
             box.loopDuration.setValue(1920)
         })
-        const compressor = CompressorDeviceBox.create(boxGraph, UUID.generate(), box => {
+        const compressor = PluginDevices.createEffect(boxGraph, "CompressorDeviceBox", UUID.generate(), box => {
             box.host.refer(audioUnitBox.audioEffects)
-            box.sideChain.refer(cellBox)
+            DeviceFields.typed(box, "sideChain", PointerField).refer(cellBox)
         })
         return {audioUnitBox, playfield, cellBox, delay, gainLane, delayLane, collection, region, compressor}
     }).unwrap()
@@ -97,13 +101,13 @@ describe("PlayfieldPadToUnit", () => {
         expect(units(project).indexOf(unit)).toBe(units(project).indexOf(audioUnitBox) + 1)
         expect(cellBox.isAttached()).toBe(false)
         expect(playfield.pads.pointerHub.incoming()).toHaveLength(0)
-        expect(isInstanceOf(unit.input.pointerHub.incoming()[0].box, VaporisateurDeviceBox)).toBe(true)
+        expect(isInstanceOf(unit.input.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true)
         expect(delay.host.targetVertex.unwrap().address.toString()).toBe(unit.audioEffects.address.toString())
         expect([unit.volume.getValue(), unit.panning.getValue(), unit.mute.getValue()]).toEqual([-6, 0.25, true])
         expect(gainLane.tracks.targetVertex.unwrap().box).toBe(unit)
         expect(gainLane.target.targetVertex.unwrap().address.toString()).toBe(unit.volume.address.toString())
         expect(delayLane.tracks.targetVertex.unwrap().box).toBe(unit)
-        expect(compressor.sideChain.targetVertex.unwrap().box).toBe(unit)
+        expect(DeviceFields.typed(compressor, "sideChain", PointerField).targetVertex.unwrap().box).toBe(unit)
         const pitches = (owner: NoteEventCollectionBox) => owner.events.pointerHub.incoming()
             .map(({box}) => asInstanceOf(box, NoteEventBox).pitch.getValue())
         expect(pitches(collection)).toEqual([36])
@@ -158,7 +162,7 @@ describe("PlayfieldPadToUnit", () => {
         const before = noteTracks().length
         const pad = editing.modify(() => api.pasteAudioUnitAsPad(playfield, 38, entry.data).result().cellBox).unwrap()
         expect(pad.index.getValue()).toBe(38)
-        expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, VaporisateurDeviceBox)).toBe(true)
+        expect(isInstanceOf(pad.instrument.pointerHub.incoming()[0].box, InstrumentDeviceSchemaBox)).toBe(true)
         expect(noteTracks()).toHaveLength(before + 1)
         const added = noteTracks().at(-1)
         const region = asInstanceOf(added?.regions.pointerHub.incoming()[0].box, NoteRegionBox)
