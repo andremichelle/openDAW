@@ -1,9 +1,9 @@
-import {panic, Terminable, UUID} from "@opendaw/lib-std"
+import {Option, Terminable, UUID} from "@opendaw/lib-std"
 import {BoxGraph, NewUpdate, PointerUpdate, PrimitiveUpdate, Vertex} from "@opendaw/lib-box"
 import {BoxIO, WarpMarkerBox} from "@opendaw/studio-boxes"
 
 // Two warp markers on one play-mode at the same position break its sorted collection, but only on the next sort,
-// far from the edit that made them. This fails at the end of that edit instead, so its stack names the cause.
+// far from the edit that made them. This rejects that edit instead: it rolls back whole and its stack names the cause.
 export namespace WarpMarkerGuard {
     export const install = (boxGraph: BoxGraph<BoxIO.TypeMap>): Terminable => {
         const touched = UUID.newSet<UUID.Bytes>(uuid => uuid)
@@ -16,31 +16,29 @@ export namespace WarpMarkerGuard {
                 }
             }
         })
-        const transactions = boxGraph.subscribeTransaction({
-            onBeginTransaction: () => {},
-            onEndTransaction: (rolledBack: boolean) => {
-                if (touched.isEmpty()) {return}
-                const uuids = touched.values().slice()
-                touched.clear()
-                if (rolledBack) {return}
-                const owners = new Map<string, Vertex>()
-                uuids.forEach(uuid => boxGraph.findBox(uuid).ifSome(box => {
-                    if (!(box instanceof WarpMarkerBox)) {return}
-                    box.owner.targetVertex.ifSome(owner => owners.set(owner.address.toString(), owner))
-                }))
-                owners.forEach(owner => {
-                    const positions = new Set<number>()
-                    owner.pointerHub.incoming().forEach(({box}) => {
-                        if (!(box instanceof WarpMarkerBox)) {return}
-                        const position = box.position.getValue()
-                        if (positions.has(position)) {
-                            panic(`Warp markers at the same position ${position} on ${owner.address.toString()}`)
-                        }
-                        positions.add(position)
-                    })
-                })
+        const validation = boxGraph.subscribeValidation(() => {
+            const owners = new Map<string, Vertex>()
+            touched.forEach(uuid => boxGraph.findBox(uuid).ifSome(box => {
+                if (!(box instanceof WarpMarkerBox)) {return}
+                box.owner.targetVertex.ifSome(owner => owners.set(owner.address.toString(), owner))
+            }))
+            for (const owner of owners.values()) {
+                const positions = new Set<number>()
+                for (const {box} of owner.pointerHub.incoming()) {
+                    if (!(box instanceof WarpMarkerBox)) {continue}
+                    const position = box.position.getValue()
+                    if (positions.has(position)) {
+                        return Option.wrap(new Error(`Warp markers at the same position ${position} on ${owner.address.toString()}`))
+                    }
+                    positions.add(position)
+                }
             }
+            return Option.None
         })
-        return Terminable.many(updates, transactions)
+        const transactions = boxGraph.subscribeTransaction({
+            onBeginTransaction: () => touched.clear(),
+            onEndTransaction: () => touched.clear()
+        })
+        return Terminable.many(updates, validation, transactions)
     }
 }

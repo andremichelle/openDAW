@@ -1,6 +1,9 @@
 import {Address, Box, BoxGraph, PointerField} from "@opendaw/lib-box"
 import {UUID} from "@opendaw/lib-std"
-import {AudioUnitBox, ValueEventBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {
+    AudioPitchStretchBox, AudioSignalsmithBox, AudioTimeStretchBox, AudioUnitBox, ValueEventBox, ValueEventCollectionBox,
+    WarpMarkerBox
+} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {AudioUnitCapture} from "../project/AudioUnitCapture"
 
@@ -32,6 +35,23 @@ export const isInstrumentWithoutCapture = (box: Box): box is AudioUnitBox =>
 // merge commits and crashes later on selection. Sorting breaks an exact (position, index) tie by uuid so every
 // client computes the identical repair; the semantic mirrors the load-time migrateValueEventCollection, so a
 // collection healed here and one loaded fresh converge.
+// two peers can each move a marker onto one position, keep the lowest uuid there (#642)
+const reconcileWarpMarkers = (playMode: AudioPitchStretchBox | AudioTimeStretchBox | AudioSignalsmithBox): boolean => {
+    const markers = playMode.warpMarkers.pointerHub.incoming()
+        .map(pointer => pointer.box)
+        .filter((box): box is WarpMarkerBox => box instanceof WarpMarkerBox)
+        .sort((a, b) => UUID.Comparator(a.address.uuid, b.address.uuid))
+    const positions = new Set<number>()
+    const duplicates = markers.filter(marker => {
+        const position = marker.position.getValue()
+        if (positions.has(position)) {return true}
+        positions.add(position)
+        return false
+    })
+    duplicates.forEach(marker => marker.delete())
+    return duplicates.length > 0
+}
+
 const reconcileValueEventCollection = (collectionBox: ValueEventCollectionBox): boolean => {
     const events = collectionBox.events.pointerHub.incoming()
         .map(pointer => pointer.box)
@@ -112,6 +132,14 @@ export const deterministicReconcile = (boxGraph: BoxGraph): boolean => {
                 changed = true
                 repairedAny = true
                 break // graph mutated: restart the scan from a fresh, ordered snapshot
+            }
+            // --- Duplicate warp markers: one marker per position on a play mode. ---
+            if (box instanceof AudioPitchStretchBox || box instanceof AudioTimeStretchBox || box instanceof AudioSignalsmithBox) {
+                if (reconcileWarpMarkers(box)) {
+                    changed = true
+                    repairedAny = true
+                    break // graph mutated: restart the scan from a fresh, ordered snapshot
+                }
             }
             // --- Duplicate value events: collapse the collection onto (position, index) uniqueness. ---
             if (box instanceof ValueEventCollectionBox) {

@@ -129,6 +129,7 @@ export class PointerField<P extends PointerTypes = PointerTypes> extends Field<U
         const oldValue = this.#targetAddress
         if ((oldValue.isEmpty() && newValue.isEmpty())
             || (newValue.nonEmpty() && oldValue.unwrapOrNull()?.equals(newValue.unwrap())) === true) {return}
+        this.graph.assertWritable()
         this.#targetAddress = newValue
         this.graph.onPointerAddressUpdated(this, oldValue, newValue)
     }
