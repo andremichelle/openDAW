@@ -118,47 +118,31 @@ fn a_grooved_clip_keeps_playing_after_the_playhead_jumped_back() {
 }
 
 #[test]
-fn a_launched_clip_chases_after_a_pause_and_its_groove_moves_the_chased_note() {
-    // the grooved note at 100 sounds from 130 to 530, like the straight note at 130
-    let run = |grooved: bool, position: f64| {
+fn a_launched_clip_chases_only_notes_starting_in_its_current_pass_and_not_when_it_starts() {
+    // launched from stop on the bar at 3840, inside the pass 3000 to 4000, then paused and resumed at 4050:
+    // the note at 200 still rings at the launch, the note at 900 rings into the next pass, the note at 40 of that
+    // pass is chased; GROOVE moves the grooved notes 30 later, onto the straight ones
+    let run = |grooved: bool, shift: f64| {
         let mut notes = EventCollection::new();
-        notes.add(NoteEvent::new(position, 400.0, 60, 0.0, 1.0));
+        for (position, duration) in [(40.0, 300.0), (200.0, 700.0), (900.0, 700.0)] {
+            notes.add(NoteEvent::new(position - shift, duration, 60, 0.0, 1.0));
+        }
         let clips = Rc::new(RefCell::new(ClipSequencer::new()));
         let mut sequencer = NoteSequencer::new(Box::new(Content {grooved, notes}), clips.clone());
         clips.borrow_mut().schedule_play(TRACK, CLIP);
         let read = BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING);
         let mut events = Vec::new();
-        for (from, flags) in (0..40).map(|block| (block as f64 * 5.0, read)).chain([(200.0, BlockFlags(0)), (200.0, read), (205.0, read)]) {
+        for (from, flags) in (0..42).map(|block| (3_840.0 + block as f64 * 5.0, read))
+            .chain([(4_050.0, BlockFlags(0)), (4_050.0, read), (4_055.0, read)]) {
             sequencer.process_notes(from, from + 5.0, flags, &mut |event| events.push(event));
         }
         events
     };
-    let grooved = run(true, 100.0);
-    assert_eq!(grooved, run(false, 130.0));
-    let starts: Vec<(f64, f64)> = grooved.iter().filter_map(|event| match event {
+    let straight = run(false, 0.0);
+    assert_eq!(run(true, 30.0), straight);
+    let starts: Vec<(f64, f64)> = straight.iter().filter_map(|event| match event {
         Event::NoteStart {position, duration, ..} => Some((*position, *duration)),
         _ => None
     }).collect();
-    assert_eq!(starts, vec![(130.0, 400.0), (200.0, 330.0)]);
-}
-
-#[test]
-fn a_launched_clip_chases_only_notes_starting_in_its_current_pass() {
-    // both notes sound from 900 to 1600, past the pass end at 1000: the sequencer does not know which earlier passes
-    // of a launched clip played, so neither the transport start at 0 nor the resume at 1500 chases them
-    for (grooved, position) in [(false, 900.0), (true, 870.0)] {
-        let mut notes = EventCollection::new();
-        notes.add(NoteEvent::new(position, 700.0, 60, 0.0, 1.0));
-        let clips = Rc::new(RefCell::new(ClipSequencer::new()));
-        let mut sequencer = NoteSequencer::new(Box::new(Content {grooved, notes}), clips.clone());
-        clips.borrow_mut().schedule_play(TRACK, CLIP);
-        let read = BlockFlags(BlockFlags::TRANSPORTING | BlockFlags::PLAYING);
-        let mut starts = Vec::new();
-        for (from, flags) in (0..300).map(|block| (block as f64 * 5.0, read)).chain([(1500.0, BlockFlags(0)), (1500.0, read)]) {
-            sequencer.process_notes(from, from + 5.0, flags, &mut |event| {
-                if let Event::NoteStart {position, duration, ..} = event {starts.push((position, duration))}
-            });
-        }
-        assert_eq!(starts, vec![(900.0, 700.0)], "grooved {grooved}");
-    }
+    assert_eq!(starts, vec![(3_900.0, 700.0), (4_040.0, 300.0), (4_050.0, 290.0)]);
 }

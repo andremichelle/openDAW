@@ -234,6 +234,7 @@ impl NoteEventSource for NoteSequencer {
                     // A launched clip: its collection cycles at the CLIP duration (TS `#processClip`).
                     Some(clip) => {
                         let Some((clip_duration, _)) = access.clip_info(&clip) else { return };
+                        let chase = chase && !section.started;
                         // the groove runs on the timeline grid the clip cycles on
                         let groove = access.clip_groove(&clip).map(|groove| Grooved {access, groove, origin: 0.0,
                             length: clip_duration, low: f64::NEG_INFINITY, high: f64::INFINITY, truncate});
