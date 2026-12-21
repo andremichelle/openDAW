@@ -30,6 +30,7 @@ export class MidiTrack {
                     controlEvents.add(channel, event)
                 }
             } else if (b < 0xf8) {
+                ticks += varLen
                 decoder.skipSysEx(b) // 0xF0....0xF7
             } else {
                 // 0xF8....0xFF
