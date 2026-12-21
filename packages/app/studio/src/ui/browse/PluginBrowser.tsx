@@ -56,12 +56,12 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
                 .setTriggerProcedure(() => PluginInstalls.remove(file)))))
         return element
     }
-    // a click installs it, or updates an older version; the installed version is shown before the shared one
+    // a click installs it, or updates an older version, nothing asked; the installed version is shown before the shared one
     const renderShared = (entry: OdplugIndexEntry): HTMLElement => {
         const installed = Option.wrap(PluginCatalogue.added.find(({id}) => id === entry.id))
         const current = installed.mapOr(({version}) => version === entry.version, false)
         const icon = installed.mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Waveform)
-        const action = installed.isEmpty() ? "Install Plugin…" : current ? "" : "Update Plugin…"
+        const action = installed.isEmpty() ? "Install Plugin" : current ? "" : "Update Plugin"
         const element: HTMLElement = (
             <div className={Html.buildClassList("entry", !current && "installable")}
                  title={current ? `${entry.description}\n\nInstalled` : entry.description}

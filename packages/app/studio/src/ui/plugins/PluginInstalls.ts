@@ -1,4 +1,4 @@
-import {DefaultObservableValue, Errors, isDefined, Notifier, Observer, Option, RuntimeNotifier, Subscription} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, isDefined, Notifier, Observer, Option, Progress, RuntimeNotifier, Subscription} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
@@ -58,46 +58,35 @@ export namespace PluginInstalls {
         })
     }
 
-    // an odPlug shared on the openDAW Community: the same warning, naming the plugin and who shared it; a newer version
-    // takes the place of the installed one
-    export const installFromCommunity = (entry: OdplugIndexEntry): Promise<void> => fetchAndInstall(entry).then(plugin => {
-        if (plugin.isEmpty()) {return}
-        return Dialogs.info({
-            headline: plugin.unwrap().update ? "Plugin Updated" : "Plugin Installed",
-            message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
-        })
-    }).catch(reason => Dialogs.info({
-        headline: "Plugin Not Installed", message: `${entry.name}: ${reasonOf(reason)}`
-    }))
-
-    // asks, downloads and installs; none when the member cancels
-    export const fetchAndInstall = async (entry: OdplugIndexEntry): Promise<Option<{ manifest: PluginManifest, update: boolean }>> => {
-        const installed = PluginCatalogue.added.find(({id}) => id === entry.id)
-        const update = isDefined(installed)
-        const approved = await Dialogs.approve({
-            headline: update ? "Update Plugin" : "Install Plugin",
-            message: `${entry.name} ${entry.version}${entry.vendor.length > 0 ? ` by ${entry.vendor}` : ""} adds its own devices `
-                + "to openDAW. Its code runs sandboxed, with no access to the internet or your other projects. It can change "
-                + "its own devices and open openDAW's file dialogs. Only install plugins from people you trust."
-                + (update ? `\n\nIt takes the place of version ${installed.version ?? "-"}.` : ""),
-            approveText: update ? "Update" : "Install", cancelText: "Cancel"
-        })
-        if (!approved) {return Option.None}
+    // an odPlug shared on the openDAW Community, installed at a click (founder, 2026-12-21: no warning for these); a newer
+    // version takes the place of the installed one
+    export const installFromCommunity = async (entry: OdplugIndexEntry): Promise<void> => {
+        const update = PluginCatalogue.added.some(({id}) => id === entry.id)
         const progress = new DefaultObservableValue(0.0)
         const abort = new AbortController()
         const dialog = RuntimeNotifier.progress({
             headline: "Downloading Plugin", message: entry.name, progress, cancel: () => abort.abort()
         })
-        const archive = await Promises.tryCatch(CommunityAPI.get().loadOdplug(entry, value => progress.setValue(value), abort.signal))
+        const installed = await Promises.tryCatch(fetchAndInstall(entry, value => progress.setValue(value), abort.signal))
         dialog.terminate()
-        if (archive.status === "rejected") {
-            if (Errors.isAbort(archive.error)) {return Option.None}
-            throw archive.error
+        if (installed.status === "rejected") {
+            if (Errors.isAbort(installed.error)) {return}
+            return Dialogs.info({headline: "Plugin Not Installed", message: `${entry.name}: ${reasonOf(installed.error)}`})
         }
-        const plugin = await Promises.tryCatch(PluginStorage.install(archive.value))
+        return Dialogs.info({
+            headline: update ? "Plugin Updated" : "Plugin Installed",
+            message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
+        })
+    }
+
+    // downloads and installs it, nothing asked (the device browser shows its own loading)
+    export const fetchAndInstall = async (entry: OdplugIndexEntry, progress: Progress.Handler = Progress.Empty,
+                                          signal?: AbortSignal): Promise<PluginManifest> => {
+        const archive = await CommunityAPI.get().loadOdplug(entry, progress, signal)
+        const plugin = await Promises.tryCatch(PluginStorage.install(archive))
         await refresh()
         if (plugin.status === "rejected") {throw plugin.error}
-        return Option.wrap({manifest: plugin.value.manifest, update})
+        return plugin.value.manifest
     }
 
     // the dialog listing the plugins that failed is not awaited, the studio starts behind it

@@ -1,4 +1,4 @@
-import {Arrays, asInstanceOf, Bytes, Errors, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
@@ -397,8 +397,8 @@ export namespace DeviceCatalog {
 
     const CommunityPluginKinds: Record<string, string> = {"instrument": "instrument", "audio-effect": "audio effect", "midi-effect": "MIDI effect"}
 
-    // an odPlug shared on the openDAW Community: picked (or loaded, above the auto load limit) it asks with the install
-    // warning, then installs it and places its device
+    // an odPlug shared on the openDAW Community: picked (or loaded, above the auto load limit) it is installed and its
+    // device placed, nothing asked (founder, 2026-12-21)
     const communityPluginEntry = (slot: DeviceSlot, plugin: OdplugIndexEntry): DeviceEntry => ({
         key: `community-plugin:${plugin.uuid}`, kind: "community-plugin", local: false, name: plugin.name,
         brief: plugin.description.length > 0 ? firstSentence(plugin.description) : plugin.vendor,
@@ -413,9 +413,7 @@ export namespace DeviceCatalog {
         tags: [], preset: Option.None, bundle: Option.None,
         download: Option.wrap({size: plugin.size, stored: () => Promise.resolve(false)}),
         prepare: async () => {
-            const installed = await PluginInstalls.fetchAndInstall(plugin)
-            if (installed.isEmpty()) {throw Errors.AbortError}
-            const stock = addedStockOf(slot, installed.unwrap().manifest)
+            const stock = addedStockOf(slot, await PluginInstalls.fetchAndInstall(plugin))
             if (stock.isEmpty()) {throw new Error(`${plugin.name} is installed, but this slot takes no ${CommunityPluginKinds[plugin.kind] ?? "such device"}.`)}
             const {boxNames, apply} = stock.unwrap()
             await PluginLoader.ensure(PluginLoader.idsOf(boxNames))
