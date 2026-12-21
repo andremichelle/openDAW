@@ -1,14 +1,19 @@
 import css from "./PluginBrowser.sass?inline"
-import {DefaultObservableValue, Lifecycle, StringComparator, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, Lifecycle, Option, StringComparator, Terminator} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
-import {PluginManifest} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
+import {RadioGroup} from "@opendaw/plugin-ui"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {OdplugIndex, OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
+import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {Icon} from "@/ui/components/Icon"
 import {SearchInput} from "@/ui/components/SearchInput"
 import {installScrollbars} from "@/ui/components/Scrollbars"
+import {ThreeDots} from "@/ui/spinner/ThreeDots.tsx"
 
 const className = Html.adoptStyleSheet(css, "PluginBrowser")
 
@@ -17,15 +22,22 @@ type Construct = {
 }
 
 const KindLabels: Readonly<Record<PluginManifest["kind"], string>> = {"instrument": "Instrument", "audio-effect": "Audio Effect", "midi-effect": "MIDI Effect"}
+const kindLabelOf = (kind: string): string => Reflect.get(KindLabels, kind) ?? "-"
 
-// the openDAW plugins installed from a file, removed from their context menu
+// the community's odPlugs or the installed ones, kept for the session
+const location = new DefaultObservableValue<AssetLocation>(AssetLocation.Community)
+
+// the odPlugs shared on the openDAW Community (installed with a click, updated the same way) and the ones installed
+// on this device (removed from their context menu)
 export const PluginBrowser = ({lifecycle}: Construct) => {
     const entries: HTMLElement = (
         <div className="scrollable" onConnect={scrollable => lifecycle.own(installScrollbars(scrollable))}/>
     )
     const rows = lifecycle.own(new Terminator())
     const filter = new DefaultObservableValue("")
-    const renderRow = ({file, id, manifest}: PluginInstalls.Kept): HTMLElement => {
+    const community: { index: Option<OdplugIndex> } = {index: Option.None}
+    const third: HTMLElement = <span>Id</span>
+    const renderKept = ({file, id, manifest}: PluginInstalls.Kept): HTMLElement => {
         const name = manifest.mapOr(({name}) => name, id)
         const icon = manifest.mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Waveform)
         const element: HTMLElement = (
@@ -44,36 +56,108 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
                 .setTriggerProcedure(() => PluginInstalls.remove(file)))))
         return element
     }
+    // a click installs it, or updates an older version; the installed version is shown before the shared one
+    const renderShared = (entry: OdplugIndexEntry): HTMLElement => {
+        const installed = Option.wrap(PluginCatalogue.added.find(({id}) => id === entry.id))
+        const current = installed.mapOr(({version}) => version === entry.version, false)
+        const icon = installed.mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Waveform)
+        const action = installed.isEmpty() ? "Install Plugin…" : current ? "" : "Update Plugin…"
+        const element: HTMLElement = (
+            <div className={Html.buildClassList("entry", !current && "installable")}
+                 title={current ? `${entry.description}\n\nInstalled` : entry.description}
+                 onclick={(event: MouseEvent) => {
+                     if (current || event.target instanceof HTMLAnchorElement) {return}
+                     PluginInstalls.installFromCommunity(entry).finally()
+                 }}>
+                <span className="name">
+                    <Icon symbol={icon}/>{entry.name}
+                </span>
+                <span>{kindLabelOf(entry.kind)}</span>
+                <span>{entry.url.length > 0
+                    ? <a href={entry.url} target="_blank" rel="noopener" title={entry.url}>{entry.vendor}</a>
+                    : entry.vendor}</span>
+                <span className="right">{installed.match({
+                    none: () => entry.version,
+                    some: ({version}) => current ? entry.version : `${version ?? "-"} → ${entry.version}`
+                })}</span>
+            </div>
+        )
+        rows.own(ContextMenu.subscribe(element, collector => collector.addItems(
+            MenuItem.header({label: entry.name, icon, color: Colors.blue}),
+            ...(action.length > 0 ? [MenuItem.default({label: action, icon: IconSymbol.Add})
+                .setTriggerProcedure(() => PluginInstalls.installFromCommunity(entry))] : []),
+            MenuItem.default({label: "Open Page", icon: IconSymbol.CommunityFolder, selectable: entry.url.length > 0})
+                .setTriggerProcedure(() => window.open(entry.url, "_blank", "noopener")))))
+        return element
+    }
     const install: HTMLElement = (
         <div className="install">
             <span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install openDAW Plugin...</span>
             <a className="empty-cta" href="/docs/plugins/" target="_blank" rel="noopener noreferrer">Plugin Docs</a>
         </div>
     )
+    const matches = (query: string, ...texts: ReadonlyArray<string>): boolean => texts.join(" ").toLowerCase().includes(query)
     const render = (): void => {
         rows.terminate()
         const query = filter.getValue().toLowerCase()
+        if (location.getValue() === AssetLocation.Community) {
+            third.textContent = "Vendor"
+            community.index.match({
+                none: () => replaceChildren(entries, <div><ThreeDots/></div>),
+                some: ({plugins}) => plugins.length === 0
+                    ? replaceChildren(entries, <div className="empty">No plugins shared on the openDAW Community yet.</div>, install)
+                    : replaceChildren(entries, ...plugins
+                        .filter(({name, vendor, id}) => matches(query, name, vendor, id))
+                        .toSorted((left, right) => StringComparator(left.name.toLowerCase(), right.name.toLowerCase()))
+                        .map(renderShared), install)
+            })
+            return
+        }
+        third.textContent = "Id"
         const kept = PluginInstalls.kept()
         if (kept.length === 0) {
             replaceChildren(entries, <div className="empty">No plugins installed.</div>, install)
             return
         }
         replaceChildren(entries, ...kept
-            .filter(({id, manifest}) => `${manifest.mapOr(({name}) => name, "")} ${id}`.toLowerCase().includes(query))
+            .filter(({id, manifest}) => matches(query, manifest.mapOr(({name}) => name, ""), id))
             .toSorted((left, right) => StringComparator(left.id, right.id))
-            .map(renderRow), install)
+            .map(renderKept), install)
     }
-    lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(render))
-    render()
+    // the community's list is fetched once a session (CommunityAPI keeps it), a failed fetch is tried again on click
+    const loads = {generation: 0}
+    const refresh = (): void => {
+        if (location.getValue() !== AssetLocation.Community || community.index.nonEmpty()) {return render()}
+        const generation = ++loads.generation
+        render()
+        CommunityAPI.get().odplugs().then(index => {
+            if (generation !== loads.generation) {return}
+            community.index = Option.wrap(index)
+            render()
+        }, reason => {
+            if (generation !== loads.generation) {return}
+            console.warn("Community odPlugs", reason)
+            rows.terminate()
+            replaceChildren(entries, <div className="error" onclick={refresh}>
+                The openDAW Community did not answer. Click to try again.
+            </div>, install)
+        })
+    }
+    lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(render), location.subscribe(refresh))
+    refresh()
     return (
         <div className={className}>
             <div className="filter">
-                <SearchInput lifecycle={lifecycle} model={filter}/>
+                <RadioGroup lifecycle={lifecycle} model={location} elements={[
+                    {value: AssetLocation.Community, element: <Icon symbol={IconSymbol.CommunityFolder}/>, tooltip: "openDAW plugins shared on the openDAW Community"},
+                    {value: AssetLocation.Local, element: <Icon symbol={IconSymbol.UserFolder}/>, tooltip: "openDAW plugins installed on this device"}
+                ]} appearance={{framed: true, landscape: true}}/>
+                <SearchInput lifecycle={lifecycle} model={filter} style={{gridColumn: "1 / -1"}}/>
             </div>
             <header>
                 <span>Plugins</span>
                 <span>Type</span>
-                <span>Id</span>
+                {third}
                 <span className="right">Version</span>
             </header>
             <div className="content">{entries}</div>

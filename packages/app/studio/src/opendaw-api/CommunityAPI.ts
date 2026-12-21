@@ -1,10 +1,11 @@
-import {Errors, Lazy, Option, Progress} from "@opendaw/lib-std"
+import {Errors, Lazy, Option, Progress, UUID} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {ScriptPreamble} from "@opendaw/studio-scripting"
 import {HttpStatus, retryTransient} from "./HttpRetry"
 import {OpenDAWHeaders} from "./OpenDAWHeaders"
 import {CommunityIndex, CommunityScript, CommunityScriptIndex, CommunityScriptTarget} from "./CommunityIndex"
 import {WclapIndex, WclapIndexFolder} from "./WclapIndex"
+import {OdplugIndex, OdplugIndexEntry} from "./OdplugIndex"
 import {CommunityLink} from "@/community/CommunityLink"
 
 export class CommunityAPI {
@@ -15,6 +16,7 @@ export class CommunityAPI {
     // asked anonymously, without openDAW's own credentials
     static readonly SiteRoot = `${import.meta.env.DEV ? CommunityLink.DevOrigin : CommunityLink.ReleaseOrigin}/api/studio`
     static readonly SiteWclapsIndexFile = `${CommunityAPI.SiteRoot}/wclaps/index.json`
+    static readonly SiteOdplugsIndexFile = `${CommunityAPI.SiteRoot}/odplugs/index.json`
     static readonly SiteRequest: RequestInit = {method: "GET", credentials: "omit"}
 
     // the Commons' folders and the site's as one tree: a folder of the same name is one folder (both say "Community")
@@ -51,6 +53,11 @@ export class CommunityAPI {
             .then(response => response.ok ? response.json() : Promise.reject(new HttpStatus(response.status))), 3)
             .then(json => WclapIndex.schema.parse(json)))
 
+    readonly #odplugs: () => Promise<OdplugIndex> = Promises.memoizeAsync(() =>
+        retryTransient(() => fetch(`${CommunityAPI.SiteOdplugsIndexFile}?v=${Date.now()}`, {...CommunityAPI.SiteRequest, cache: "no-cache"})
+            .then(response => response.ok ? response.json() : Promise.reject(new HttpStatus(response.status))), 3)
+            .then(json => OdplugIndex.schema.parse(json)))
+
     // which server lists a bundle (its build and the ones it superseded), from the indexes fetched so far
     readonly #onSite: Set<string> = new Set()
     // one unreachable server leaves the other's plugins listed; each index is kept once fetched, a failed one is asked
@@ -74,6 +81,18 @@ export class CommunityAPI {
         const fromSite = () => this.#download(`${CommunityAPI.SiteRoot}/wclaps/${uuid}.wclap`, CommunityAPI.SiteRequest, progress, signal)
         if (this.#onSite.has(uuid)) {return fromSite()}
         return fromCommons().catch(reason => Errors.isAbort(reason) ? Promise.reject(reason) : fromSite())
+    }
+
+    // the odPlugs members share on the openDAW Community; a failed fetch rejects, so the tab can say so and try again
+    odplugs(): Promise<OdplugIndex> {return this.#odplugs()}
+
+    // the .odplug of a listed version, its bytes checked against its id
+    async loadOdplug(entry: OdplugIndexEntry, progress: Progress.Handler = Progress.Empty, signal?: AbortSignal): Promise<ArrayBuffer> {
+        const archive = await this.#download(`${CommunityAPI.SiteRoot}/odplugs/${entry.uuid}.odplug`, CommunityAPI.SiteRequest, progress, signal)
+        if (UUID.toString(await UUID.sha256(archive)) !== entry.uuid.toLowerCase()) {
+            throw new Error(`The file of ${entry.name} arrived damaged. Try again.`)
+        }
+        return archive
     }
 
     #download(url: string, init: RequestInit, progress: Progress.Handler, signal?: AbortSignal): Promise<ArrayBuffer> {

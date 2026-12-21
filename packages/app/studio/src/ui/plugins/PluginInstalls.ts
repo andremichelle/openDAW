@@ -1,9 +1,11 @@
-import {Errors, isDefined, Notifier, Observer, Option, Subscription} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, isDefined, Notifier, Observer, Option, RuntimeNotifier, Subscription} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
 import {FilePickerAcceptTypes, PluginStorage} from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 
 // plugins from outside: installed from an .odplug after a warning, kept for the next start, removed by the user
 export namespace PluginInstalls {
@@ -53,6 +55,44 @@ export namespace PluginInstalls {
         return Dialogs.info({
             headline: "Plugin Installed",
             message: `${name}${isDefined(version) ? ` ${version}` : ""} is installed. You find it in the device browser.`
+        })
+    }
+
+    // an odPlug shared on the openDAW Community: the same warning, naming the plugin and who shared it; a newer version
+    // takes the place of the installed one
+    export const installFromCommunity = (entry: OdplugIndexEntry): Promise<void> => installEntry(entry).catch(reason => Dialogs.info({
+        headline: "Plugin Not Installed", message: `${entry.name}: ${reasonOf(reason)}`
+    }))
+
+    const installEntry = async (entry: OdplugIndexEntry): Promise<void> => {
+        const installed = PluginCatalogue.added.find(({id}) => id === entry.id)
+        const update = isDefined(installed)
+        const approved = await Dialogs.approve({
+            headline: update ? "Update Plugin" : "Install Plugin",
+            message: `${entry.name} ${entry.version}${entry.vendor.length > 0 ? ` by ${entry.vendor}` : ""} adds its own devices `
+                + "to openDAW. Its code runs sandboxed, with no access to the internet or your other projects. It can change "
+                + "its own devices and open openDAW's file dialogs. Only install plugins from people you trust."
+                + (update ? `\n\nIt takes the place of version ${installed.version ?? "-"}.` : ""),
+            approveText: update ? "Update" : "Install", cancelText: "Cancel"
+        })
+        if (!approved) {return}
+        const progress = new DefaultObservableValue(0.0)
+        const abort = new AbortController()
+        const dialog = RuntimeNotifier.progress({
+            headline: "Downloading Plugin", message: entry.name, progress, cancel: () => abort.abort()
+        })
+        const archive = await Promises.tryCatch(CommunityAPI.get().loadOdplug(entry, value => progress.setValue(value), abort.signal))
+        dialog.terminate()
+        if (archive.status === "rejected") {
+            if (Errors.isAbort(archive.error)) {return}
+            throw archive.error
+        }
+        const plugin = await Promises.tryCatch(PluginStorage.install(archive.value))
+        await refresh()
+        if (plugin.status === "rejected") {throw plugin.error}
+        return Dialogs.info({
+            headline: update ? "Plugin Updated" : "Plugin Installed",
+            message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
         })
     }
 
