@@ -2,7 +2,7 @@ import {afterEach, describe, expect, it} from "vitest"
 import {asInstanceOf, isDefined, Nullable, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {AnimationFrame} from "@opendaw/lib-dom"
 import {AudioBusFactory, AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {AudioUnitBox, AuxSendBox} from "@opendaw/studio-boxes"
+import {AudioBusBox, AudioUnitBox, AuxSendBox} from "@opendaw/studio-boxes"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import type {ProjectEnv} from "./project/ProjectEnv"
 
@@ -77,6 +77,58 @@ describe("Mixer solo with sends", () => {
         project.editing.modify(() => other.solo.setValue(false))
         flushFrame()
         expect([silent.get(sender), silent.get(fx), silent.get(other)]).toEqual([false, false, false])
+        project.terminate()
+    })
+
+    // #643: the members of a soloed group (routed into it, at any depth) keep their FX returns, a unit that only
+    // sends into the group stays audible but its other FX returns do not
+    it("keeps the FX returns of the members of a soloed bus", async () => {
+        AnimationFrame.start({
+            requestAnimationFrame: (callback: FrameRequestCallback) => {
+                frames.callback = callback
+                return 1
+            },
+            cancelAnimationFrame: () => {}
+        } as unknown as WindowProxy)
+        const {Project} = await import("./project/Project")
+        const project = Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
+        const [member, deep, sender, other] = project.editing.modify(() => [0, 1, 2, 3].map(() =>
+            project.api.createAnyInstrument(InstrumentFactories.Vaporisateur).audioUnitBox)).unwrap()
+        const [group, sub, fx, fxDeep, fxOther] = project.editing.modify(() => ["Group", "Sub", "FX", "FX Deep", "FX Other"]
+            .map(name => AudioBusFactory.create(project.skeleton, name, IconSymbol.Effects, AudioUnitType.Bus, Colors.green))).unwrap()
+        const unitOf = (bus: AudioBusBox) => asInstanceOf(bus.output.targetVertex.unwrap("bus output").box, AudioUnitBox)
+        project.editing.modify(() => {
+            member.output.refer(group.input)
+            unitOf(sub).output.refer(group.input)
+            deep.output.refer(sub.input)
+            const sends: ReadonlyArray<[AudioUnitBox, AudioBusBox, number]> =
+                [[member, fx, 0], [deep, fxDeep, 0], [sender, group, 0], [sender, fxOther, 1]]
+            sends.forEach(([unit, bus, index]) => AuxSendBox.create(project.boxGraph, UUID.generate(), box => {
+                box.audioUnit.refer(unit.auxSends)
+                box.targetBus.refer(bus.input)
+                box.index.setValue(index)
+            }))
+        })
+        const units = [unitOf(group), unitOf(sub), unitOf(fx), unitOf(fxDeep), unitOf(fxOther), member, deep, sender, other]
+        const silent = new Map<AudioUnitBox, boolean>()
+        for (const unit of units) {
+            const adapter = project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter)
+            project.mixer.registerChannelStrip(adapter, {silent: (value: boolean) => silent.set(unit, value)})
+        }
+        const solo = (unit: AudioUnitBox, value: boolean) => {
+            project.editing.modify(() => unit.solo.setValue(value))
+            flushFrame()
+            return units.map(unit => silent.get(unit) ?? false)
+        }
+        //                                      group  sub    fx     fxDeep fxOther member deep   sender other
+        expect(solo(unitOf(group), true)).toEqual([false, false, false, false, true, false, false, false, true])
+        solo(unitOf(group), false)
+        expect(solo(unitOf(sub), true)).toEqual([false, false, true, false, true, true, false, true, true])
+        solo(unitOf(sub), false)
+        expect(solo(member, true)).toEqual([false, true, false, true, true, false, true, true, true])
+        solo(member, false)
+        expect(solo(unitOf(fx), true)).toEqual([true, true, false, true, true, false, true, true, true])
+        expect(solo(unitOf(fx), false)).toEqual([false, false, false, false, false, false, false, false, false])
         project.terminate()
     })
 })

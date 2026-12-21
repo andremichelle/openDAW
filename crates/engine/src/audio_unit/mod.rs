@@ -938,10 +938,23 @@ impl Engine {
             .position(|(_, entry)| entry.bus.as_ref() == Some(bus));
         let has_solo = entries.iter().any(|(_, entry)| entry.solo);
         let mut virtual_solo = alloc::vec![false; entries.len()];
-        // visit OUTPUTS of every soloed unit: its output, sink and send bus owners stay audible; recurse while not soloed (TS).
-        let mut touched_outputs = alloc::vec![false; entries.len()];
+        // the members of a soloed bus (routed into it, at any depth) play as part of it, so they keep their FX returns (#643)
+        let mut member = alloc::vec![false; entries.len()];
         let mut stack: Vec<usize> = entries.iter().enumerate()
             .filter(|(_, (_, entry))| entry.solo).map(|(index, _)| index).collect();
+        while let Some(index) = stack.pop() {
+            let Some(bus) = entries[index].1.bus else { continue };
+            for feeder in 0..entries.len() {
+                if entries[feeder].1.routed == Some(bus) && !entries[feeder].1.solo && !member[feeder] {
+                    member[feeder] = true;
+                    stack.push(feeder);
+                }
+            }
+        }
+        // visit OUTPUTS of every soloed unit and member: its output, sink and send bus owners stay audible; recurse while not soloed (TS).
+        let mut touched_outputs = alloc::vec![false; entries.len()];
+        let mut stack: Vec<usize> = entries.iter().enumerate()
+            .filter(|(index, (_, entry))| entry.solo || member[*index]).map(|(index, _)| index).collect();
         while let Some(index) = stack.pop() {
             if touched_outputs[index] {
                 continue;

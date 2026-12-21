@@ -2511,6 +2511,102 @@ fn a_soloed_unit_keeps_the_bus_it_sends_to_audible() {
 }
 
 #[test]
+fn a_soloed_bus_keeps_the_fx_returns_of_its_members() {
+    // #643: the members of a soloed group (routed into it, at any depth) keep the FX buses they send to audible,
+    // a unit that only sends into the group stays audible but its other FX returns do not
+    use super::{UNIT_SOLO_KEY, UNIT_OUTPUT_KEY, BUS_ENABLED_KEY};
+    const GROUP: Uuid = [100u8; 16];
+    const GROUP_BUS: Uuid = [101u8; 16];
+    const SUB: Uuid = [102u8; 16];
+    const SUB_BUS: Uuid = [103u8; 16];
+    const FX: Uuid = [104u8; 16];
+    const FX_BUS: Uuid = [105u8; 16];
+    const FX_DEEP: Uuid = [106u8; 16];
+    const FX_DEEP_BUS: Uuid = [107u8; 16];
+    const FX_OTHER: Uuid = [108u8; 16];
+    const FX_OTHER_BUS: Uuid = [109u8; 16];
+    const MEMBER: Uuid = [110u8; 16];
+    const DEEP: Uuid = [111u8; 16];
+    const SENDER: Uuid = [112u8; 16];
+    const OTHER: Uuid = [113u8; 16];
+    let unit = |output: Option<Uuid>| {
+        let mut fields = alloc::vec![
+            (UNIT_TRACKS_KEY, FieldValue::Hook), (UNIT_MIDI_KEY, FieldValue::Hook),
+            (UNIT_INPUT_KEY, FieldValue::Hook), (UNIT_AUDIO_KEY, FieldValue::Hook),
+            (super::UNIT_AUX_SENDS_KEY, FieldValue::Hook), (UNIT_SOLO_KEY, FieldValue::Boolean(false))
+        ];
+        if let Some(bus) = output {fields.push((UNIT_OUTPUT_KEY, FieldValue::Pointer(Some(Address::of(bus, vec![6])))));}
+        fields
+    };
+    let bus = |uuid: Uuid, host: Uuid| graph_box(uuid, "AudioBusBox", &[
+        (HOST_KEY, FieldValue::Pointer(Some(Address::of(host, vec![UNIT_INPUT_KEY])))),
+        (6, FieldValue::Hook),
+        (BUS_ENABLED_KEY, FieldValue::Boolean(true))
+    ]);
+    let instrument = |uuid: Uuid, host: Uuid| graph_box(uuid, "TestInstrument",
+        &[(HOST_KEY, FieldValue::Pointer(Some(Address::of(host, vec![UNIT_INPUT_KEY]))))]);
+    let send = |uuid: Uuid, from: Uuid, to: Uuid, index: i32| graph_box(uuid, "AuxSendBox", &[
+        (1, FieldValue::Pointer(Some(Address::of(from, vec![super::UNIT_AUX_SENDS_KEY])))),
+        (super::SEND_TARGET_KEY, FieldValue::Pointer(Some(Address::of(to, vec![6])))),
+        (3, FieldValue::Int32(index)),
+        (super::SEND_ROUTING_KEY, FieldValue::Int32(super::SEND_ROUTING_POST)),
+        (super::SEND_GAIN_KEY, FieldValue::Float32(0.0)),
+        (super::SEND_PAN_KEY, FieldValue::Float32(0.0))
+    ]);
+    let mut engine = engine_with_devices();
+    engine.graph = BoxGraph::from_boxes(vec![
+        graph_box(GROUP, "AudioUnitBox", &unit(None)), bus(GROUP_BUS, GROUP),
+        graph_box(SUB, "AudioUnitBox", &unit(Some(GROUP_BUS))), bus(SUB_BUS, SUB),
+        graph_box(FX, "AudioUnitBox", &unit(None)), bus(FX_BUS, FX),
+        graph_box(FX_DEEP, "AudioUnitBox", &unit(None)), bus(FX_DEEP_BUS, FX_DEEP),
+        graph_box(FX_OTHER, "AudioUnitBox", &unit(None)), bus(FX_OTHER_BUS, FX_OTHER),
+        graph_box(MEMBER, "AudioUnitBox", &unit(Some(GROUP_BUS))), instrument([120u8; 16], MEMBER),
+        graph_box(DEEP, "AudioUnitBox", &unit(Some(SUB_BUS))), instrument([121u8; 16], DEEP),
+        graph_box(SENDER, "AudioUnitBox", &unit(None)), instrument([122u8; 16], SENDER),
+        graph_box(OTHER, "AudioUnitBox", &unit(None)), instrument([123u8; 16], OTHER),
+        send([130u8; 16], MEMBER, FX_BUS, 0),
+        send([131u8; 16], DEEP, FX_DEEP_BUS, 0),
+        send([132u8; 16], SENDER, GROUP_BUS, 0),
+        send([133u8; 16], SENDER, FX_OTHER_BUS, 1)
+    ]);
+    let units = [GROUP, SUB, FX, FX_DEEP, FX_OTHER, MEMBER, DEEP, SENDER, OTHER];
+    for uuid in units {
+        let mut unit = engine.build_unit(uuid);
+        engine.reconcile_one(&mut unit);
+        engine.audio_units.push(unit);
+    }
+    engine.resolve_outputs();
+    engine.resolve_sends();
+    let silent = |engine: &Engine| units.iter().map(|uuid| engine.audio_units.iter()
+        .find(|unit| unit.unit == *uuid).expect("unit").strip_params.forced_silent.get()).collect::<Vec<bool>>();
+    let set_solo = |engine: &mut Engine, uuid: Uuid, from: bool, to: bool| engine.graph.transaction(&[Update::Primitive {
+        address: Address::of(uuid, vec![UNIT_SOLO_KEY]),
+        old: FieldValue::Boolean(from), new: FieldValue::Boolean(to)
+    }], &engine.registry).expect("toggle solo");
+    //                      GROUP  SUB    FX     FX_DEEP FX_OTHER MEMBER DEEP   SENDER OTHER
+    set_solo(&mut engine, GROUP, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, false, false, false, true, false, false, false, true]);
+    set_solo(&mut engine, GROUP, true, false);
+    set_solo(&mut engine, SUB, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, false, true, false, true, true, false, true, true],
+        "a soloed sub group keeps only its own members' returns, and the group it feeds");
+    set_solo(&mut engine, SUB, true, false);
+    set_solo(&mut engine, MEMBER, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false, true, false, true, true, false, true, true, true], "a soloed member is unchanged");
+    set_solo(&mut engine, MEMBER, true, false);
+    set_solo(&mut engine, FX, false, true);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [true, true, false, true, true, false, true, true, true],
+        "a soloed FX bus keeps its senders, not their groups");
+    set_solo(&mut engine, FX, true, false);
+    engine.update_solo();
+    assert_eq!(silent(&engine), [false; 9]);
+}
+
+#[test]
 fn the_masters_own_solo_does_not_count() {
     // #625: the master has no solo of its own, soloed with a track it must not keep every other track audible
     use super::{UNIT_SOLO_KEY, UNIT_OUTPUT_KEY, BUS_ENABLED_KEY};
