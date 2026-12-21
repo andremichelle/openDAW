@@ -61,12 +61,11 @@ export namespace DeviceCatalog {
     export const DownloadThreshold = 500 * 1024
 
     // an unknown size (0) counts as large
-    // a community plugin is installed only after its warning: it always waits for Load
-    export const isLarge = (entry: DeviceEntry): boolean => entry.kind === "community-plugin" ||
+    export const isLarge = (entry: DeviceEntry): boolean =>
         entry.download.mapOr(({size}) => size === 0 || size >= DownloadThreshold, false)
 
     // above the auto load limit in MB a download waits for Load, 0 loads everything at once
-    export const exceedsLimit = (entry: DeviceEntry, limitMegabytes: number): boolean => entry.kind === "community-plugin" ||
+    export const exceedsLimit = (entry: DeviceEntry, limitMegabytes: number): boolean =>
         limitMegabytes > 0 && entry.download.mapOr(({size}) => size === 0 || size > limitMegabytes * 1024 * 1024, false)
 
     export type Sources = {
@@ -398,7 +397,8 @@ export namespace DeviceCatalog {
 
     const CommunityPluginKinds: Record<string, string> = {"instrument": "instrument", "audio-effect": "audio effect", "midi-effect": "MIDI effect"}
 
-    // an odPlug shared on the openDAW Community: Load asks, installs it and places its device
+    // an odPlug shared on the openDAW Community: picked (or loaded, above the auto load limit) it asks with the install
+    // warning, then installs it and places its device
     const communityPluginEntry = (slot: DeviceSlot, plugin: OdplugIndexEntry): DeviceEntry => ({
         key: `community-plugin:${plugin.uuid}`, kind: "community-plugin", local: false, name: plugin.name,
         brief: plugin.description.length > 0 ? firstSentence(plugin.description) : plugin.vendor,
