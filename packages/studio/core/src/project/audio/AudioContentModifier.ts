@@ -20,6 +20,7 @@ import {
 } from "@opendaw/studio-boxes"
 import {
     AudioContentBoxAdapter,
+    AudioFileBoxAdapter,
     AudioPlayMode,
     AudioRegionBoxAdapter,
     SampleLength,
@@ -83,31 +84,31 @@ export namespace AudioContentModifier {
         const audioAdapters = adapters.filter(adapter => adapter.asPlayModeTimeStretch.isEmpty())
         if (audioAdapters.length === 0) {return EmptyExec}
         const handler = RuntimeNotifier.progress({headline: "Detecting Transients..."})
-        const tasks = await Promise.all(audioAdapters.map(async adapter => {
-            if (adapter.file.transients.length() === 0) {
-                return {
-                    adapter,
-                    transients: await Workers.Transients.detect(await adapter.file.audioData)
-                }
-            }
-            return {adapter}
-        }))
+        const files = Array.from(new Set(audioAdapters.map(adapter => adapter.file)))
+            .filter(file => file.transients.length() === 0)
+        const detected = new Map(await Promise.all(files.map(async file =>
+            [file, await Workers.Transients.detect(await file.audioData)] as const)))
         handler.terminate()
-        return () => tasks.forEach(({adapter, transients}) => {
-            const optPrev: Option<AudioPlayMode> = adapter.observableOptPlayMode.map(mode => mode)
-            const boxGraph = adapter.box.graph
-            const timeStretch = AudioTimeStretchBox.create(boxGraph, UUID.generate())
-            adapter.box.playMode.refer(timeStretch)
-            const optMeasured = adoptWarpMarkers(optPrev, timeStretch, boxGraph, adapter)
-            if (isDefined(transients) && adapter.file.transients.length() === 0) {
-                const markersField = adapter.file.box.transientMarkers
-                transients.forEach(position => TransientMarkerBox.create(boxGraph, UUID.generate(), box => {
-                    box.owner.refer(markersField)
-                    box.position.setValue(position)
-                }))
-            }
-            switchTimeBaseToMusical(adapter, optMeasured)
-        })
+        return () => {
+            const written = new Set<AudioFileBoxAdapter>()
+            audioAdapters.forEach(adapter => {
+                const optPrev: Option<AudioPlayMode> = adapter.observableOptPlayMode.map(mode => mode)
+                const boxGraph = adapter.box.graph
+                const timeStretch = AudioTimeStretchBox.create(boxGraph, UUID.generate())
+                adapter.box.playMode.refer(timeStretch)
+                const optMeasured = adoptWarpMarkers(optPrev, timeStretch, boxGraph, adapter)
+                const {file} = adapter
+                const transients = detected.get(file)
+                if (isDefined(transients) && !written.has(file) && file.transients.length() === 0) {
+                    written.add(file)
+                    transients.forEach(position => TransientMarkerBox.create(boxGraph, UUID.generate(), box => {
+                        box.owner.refer(file.box.transientMarkers)
+                        box.position.setValue(position)
+                    }))
+                }
+                switchTimeBaseToMusical(adapter, optMeasured)
+            })
+        }
     }
 
     const warpPositionToSeconds = (warpMarkers: EventCollection<WarpMarkerBoxAdapter>, position: ppqn): seconds => {
