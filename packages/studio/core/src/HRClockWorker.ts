@@ -1,6 +1,6 @@
 import {int, isDefined, Lazy, Nullable, Terminable, VitalSigns} from "@opendaw/lib-std"
 
-// spins performance.now() into float64[0] while leased, burns one core
+// spins the epoch time into float64[0] while leased (burns one core), so a stopping and a new worker agree (#644)
 export class HRClockWorker {
     @Lazy
     static get(): HRClockWorker {return new HRClockWorker()}
@@ -13,7 +13,7 @@ export class HRClockWorker {
 
     private constructor() {
         this.sab = new SharedArrayBuffer(Float64Array.BYTES_PER_ELEMENT)
-        const code = `onmessage = (event) => {const now = new Float64Array(event.data); while (true) {now[0] = performance.now()}}`
+        const code = `onmessage = (event) => {const now = new Float64Array(event.data); while (true) {now[0] = performance.timeOrigin + performance.now()}}`
         this.#url = URL.createObjectURL(new Blob([code], {type: "application/javascript"}))
     }
 
