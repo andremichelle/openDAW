@@ -23,7 +23,7 @@ export class SoundfontStorage extends Storage<Soundfont, SoundfontMetaData, Soun
     async save({uuid, file, meta}: SoundfontStorage.NewSoundfont, cached: boolean = false): Promise<void> {
         const path = `${this.folder}/${UUID.toString(uuid)}`
         console.debug(`save soundfont '${path}'`)
-        return this.saveEntry(uuid, [["soundfont.sf2", new Uint8Array(file)]], meta, cached)
+        return this.saveEntry(uuid, [{type: "copy", name: "soundfont.sf2", bytes: new Uint8Array(file)}], meta, cached)
     }
 
     async load(uuid: UUID.Bytes): Promise<[ArrayBuffer, SoundfontMetaData]> {

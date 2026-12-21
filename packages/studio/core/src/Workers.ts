@@ -68,6 +68,9 @@ export class Workers {
             .sender<OpfsProtocol>(this.messenger.unwrap("Workers are not installed").channel("opfs"),
                 router => new class implements OpfsProtocol {
                     write(path: string, data: Uint8Array): Promise<void> {return watchOpfs("write", path, router.dispatchAndReturn(this.write, path, data))}
+                    hold(path: string, data: ArrayBuffer): Promise<void> {return router.dispatchAndReturn(this.hold, path, Communicator.makeTransferable(data))}
+                    writeHeld(path: string): Promise<void> {return watchOpfs("write", path, router.dispatchAndReturn(this.writeHeld, path))}
+                    release(path: string): Promise<void> {return router.dispatchAndReturn(this.release, path)}
                     read(path: string): Promise<Uint8Array> {return watchOpfs("read", path, router.dispatchAndReturn(this.read, path))}
                     exists(path: string): Promise<boolean> {return watchOpfs("exists", path, router.dispatchAndReturn(this.exists, path))}
                     delete(path: string): Promise<void> {return watchOpfs("delete", path, router.dispatchAndReturn(this.delete, path))}

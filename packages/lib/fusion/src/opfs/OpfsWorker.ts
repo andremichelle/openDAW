@@ -1,4 +1,4 @@
-import {Arrays, asDefined, EmptyProcedure, Errors, isNotUndefined, panic, Procedure, tryCatch} from "@opendaw/lib-std"
+import {Arrays, asDefined, EmptyProcedure, Errors, isNotUndefined, isUndefined, panic, Procedure, tryCatch} from "@opendaw/lib-std"
 import {Communicator, Messenger, Promises} from "@opendaw/lib-runtime"
 import {OpfsProtocol} from "./OpfsProtocol"
 
@@ -16,6 +16,17 @@ export namespace OpfsWorker {
         Communicator.executor(messenger.channel("opfs"), new class implements OpfsProtocol {
             readonly #locks = new Map<string, Promise<void>>()
             readonly #holders = new Map<string, LockHolder>()
+            readonly #held = new Map<string, Uint8Array>()
+
+            async hold(path: string, data: ArrayBuffer): Promise<void> {this.#held.set(path, new Uint8Array(data))}
+
+            async writeHeld(path: string): Promise<void> {
+                const data = this.#held.get(path)
+                if (isUndefined(data)) {return panic(`Nothing is held for '${path}'`)}
+                return this.write(path, data)
+            }
+
+            async release(path: string): Promise<void> {this.#held.delete(path)}
 
             async write(path: string, data: Uint8Array): Promise<void> {
                 await this.#acquireLock("write", path, async step => {

@@ -49,9 +49,12 @@ export class SampleStorage extends Storage<Sample, SampleMetaData, SampleStorage
             sampleRate: audio.sampleRate
         }
         const pcm: PcmData = this.format === "smallest" ? PcmData.smallest(floats) : {format: "float32", ...floats}
-        const data = new Uint8Array(pcm.format === "int16" ? WavFile.encodePcm(pcm) : WavFile.encodeFloats(floats))
+        const wav = pcm.format === "int16" ? WavFile.encodePcm(pcm) : WavFile.encodeFloats(floats)
         console.debug(`save sample '${path}'`)
-        await this.saveEntry(uuid, [["audio.wav", data], ["peaks.bin", new Uint8Array(peaks)]], meta, cached)
+        await this.saveEntry(uuid, [
+            {type: "hand-over", name: "audio.wav", buffer: wav},
+            {type: "copy", name: "peaks.bin", bytes: new Uint8Array(peaks)}
+        ], meta, cached)
         return pcm
     }
 

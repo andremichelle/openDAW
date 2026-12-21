@@ -5,12 +5,16 @@ import {AudioData} from "@opendaw/lib-dsp"
 // a disk with a budget: a write that does not fit leaves an empty file and throws, like OpfsWorker
 const disk = vi.hoisted(() => ({
     files: new Map<string, Uint8Array>(),
+    held: new Map<string, Uint8Array>(),
+    holds: [] as Array<string>,
     free: Number.POSITIVE_INFINITY,
     writes: [] as Array<string>,
     active: 0,
     maxActive: 0,
     reset() {
         this.files.clear()
+        this.held.clear()
+        this.holds.length = 0
         this.free = Number.POSITIVE_INFINITY
         this.writes.length = 0
         this.active = 0
@@ -18,27 +22,40 @@ const disk = vi.hoisted(() => ({
     }
 }))
 
+const write = vi.hoisted(() => async (path: string, bytes: Uint8Array) => {
+    // trash.json is housekeeping outside the save queue, only saves must never overlap
+    const counted = !path.endsWith("trash.json")
+    if (counted) {
+        disk.active++
+        disk.maxActive = Math.max(disk.maxActive, disk.active)
+    }
+    await new Promise(resolve => setTimeout(resolve, 1))
+    if (counted) {disk.active--}
+    disk.writes.push(path)
+    const previous = disk.files.get(path)?.length ?? 0
+    if (bytes.length - previous > disk.free) {
+        if (previous === 0) {disk.files.set(path, new Uint8Array(0))}
+        throw new DOMException("No space available for this operation", "QuotaExceededError")
+    }
+    disk.free -= bytes.length - previous
+    disk.files.set(path, bytes.slice())
+})
+
 vi.mock("./Workers", () => ({
     Workers: {
         Opfs: {
-            write: async (path: string, bytes: Uint8Array) => {
-                // trash.json is housekeeping outside the save queue, only saves must never overlap
-                const counted = !path.endsWith("trash.json")
-                if (counted) {
-                    disk.active++
-                    disk.maxActive = Math.max(disk.maxActive, disk.active)
-                }
-                await new Promise(resolve => setTimeout(resolve, 1))
-                if (counted) {disk.active--}
-                disk.writes.push(path)
-                const previous = disk.files.get(path)?.length ?? 0
-                if (bytes.length - previous > disk.free) {
-                    if (previous === 0) {disk.files.set(path, new Uint8Array(0))}
-                    throw new DOMException("No space available for this operation", "QuotaExceededError")
-                }
-                disk.free -= bytes.length - previous
-                disk.files.set(path, bytes.slice())
+            write,
+            // like a transfer to the worker: the caller's buffer is empty afterwards
+            hold: async (path: string, buffer: ArrayBuffer) => {
+                disk.holds.push(path)
+                disk.held.set(path, new Uint8Array(structuredClone(buffer, {transfer: [buffer]})))
             },
+            writeHeld: async (path: string) => {
+                const bytes = disk.held.get(path)
+                if (bytes === undefined) {throw new Error(`nothing held for ${path}`)}
+                return write(path, bytes)
+            },
+            release: async (path: string) => {disk.held.delete(path)},
             read: async (path: string) => {
                 const bytes = disk.files.get(path)
                 if (bytes === undefined) {throw new DOMException(`${path} not found`, "NotFoundError")}
@@ -225,6 +242,31 @@ describe("Storage saves", () => {
         expect(filesOf(entry.uuid)).toEqual(["audio.wav", "meta.json", "peaks.bin"])
         expect(disk.files.get(`${folderOf(entry.uuid)}/audio.wav`)?.length).toBe(44 + 1000 * 4)
         expect(JSON.parse(new TextDecoder().decode(disk.files.get(`${folderOf(entry.uuid)}/meta.json`)))).toEqual(entry.meta)
+    })
+
+    it("hands a sample's audio over once and writes it again from the worker after the handler made room", async () => {
+        const blocker = sample(2000)
+        await SampleStorage.get().save(blocker)
+        disk.holds.length = 0
+        const entry = sample(1000)
+        disk.free = 100
+        installed.push(OpfsQuota.install(async () => {
+            await SampleStorage.get().deleteItem(blocker.uuid)
+            return true
+        }))
+        await SampleStorage.get().save(entry)
+        const audioPath = `${folderOf(entry.uuid)}/audio.wav`
+        expect(disk.holds).toEqual([audioPath])
+        expect(disk.writes.filter(path => path === audioPath)).toHaveLength(2)
+        expect(disk.files.get(audioPath)?.length).toBe(44 + 1000 * 4)
+        expect(disk.held.size, "released after the save").toBe(0)
+    })
+
+    it("releases the held audio when a sample save fails for good", async () => {
+        const entry = sample(1000)
+        disk.free = 100
+        await expect(SampleStorage.get().save(entry)).rejects.toThrow()
+        expect(disk.held.size).toBe(0)
     })
 
     it("never runs two saves at once, even when they are started together", async () => {
