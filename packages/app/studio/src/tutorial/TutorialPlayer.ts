@@ -49,7 +49,7 @@ export namespace TutorialPlayer {
     class Run {
         readonly #service: StudioService
         readonly #tutorial: Tutorial
-        readonly #page: Option<string>
+        readonly #page: string
         readonly #project: Project
         readonly #terminator: Terminator
         readonly #state: TutorialState
@@ -67,7 +67,7 @@ export namespace TutorialPlayer {
 
         constructor(service: StudioService,
                     tutorial: Tutorial,
-                    page: Option<string>) {
+                    page: string) {
             this.#service = service
             this.#tutorial = tutorial
             this.#page = page
@@ -130,7 +130,7 @@ export namespace TutorialPlayer {
                 highlight: this.#highlight.map(highlight => ({...highlight, ring: Option.None})), reveal: Option.None
             }, {
                 headline: "Done", text: this.#tutorial.closing, closeLabel: "Close", hasNext: false, status: "",
-                likePage: this.#page.unwrapOrElse("")
+                likePage: this.#page
             })
         }
 

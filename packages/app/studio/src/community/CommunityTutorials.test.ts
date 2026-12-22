@@ -1,5 +1,5 @@
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import dubTechno from "@/tutorial/content/dub-techno.json"
+import dubTechno from "@/tutorial/fixtures/dub-techno.json"
 import {CommunityTutorialIndex} from "./CommunityTutorialIndex"
 import {CommunityLink} from "./CommunityLink"
 
@@ -55,13 +55,7 @@ describe("Tutorials from the community", () => {
         const loading = await modules.Tutorials.load(uuid)
         if (loading.type !== "loaded") {return expect.unreachable(loading.type)}
         expect(loading.tutorial).toEqual(dubTechno)
-        expect(loading.page.unwrap("page")).toBe(entry().page)
-    })
-
-    it("has no page to like for a built-in one", async () => {
-        const loading = await modules.Tutorials.load("dub-techno")
-        if (loading.type !== "loaded") {return expect.unreachable(loading.type)}
-        expect(loading.page.isEmpty()).toBe(true)
+        expect(loading.page).toBe(entry().page)
     })
 
     it("tells a missing one, one for a newer studio and a community out of reach apart", async () => {

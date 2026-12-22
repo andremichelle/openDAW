@@ -6,7 +6,7 @@ import {NoteEventBox, NoteEventCollectionBox} from "@opendaw/studio-boxes"
 import {AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
 import {TutorialAction} from "./Tutorial"
-import dubTechno from "./content/dub-techno.json"
+import dubTechno from "./fixtures/dub-techno.json"
 
 // studio-core extends browser classes when it loads
 const load = async () => {

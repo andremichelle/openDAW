@@ -10,8 +10,6 @@ import {LoopPreview} from "@/ui/dashboard/LoopPreview"
 import {TutorialEntry} from "@/ui/dashboard/TutorialEntry"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityTutorialAPI} from "@/community/CommunityTutorialAPI"
-import {TutorialDuration} from "@/tutorial/TutorialDuration"
-import {TutorialFile} from "@/tutorial/TutorialFile"
 import {Tutorials} from "@/tutorial/Tutorials"
 
 const className = Html.adoptStyleSheet(css, "TutorialsList")
@@ -24,21 +22,10 @@ type Construct = {
 export const TutorialsList = ({lifecycle, service}: Construct) => {
     const preview = lifecycle.own(new LoopPreview(service.audioContext))
     lifecycle.own(service.engine.isPlaying.subscribe(owner => {if (owner.getValue()) {preview.stop()}}))
-    const start = (slug: string): void => {
+    const start = (uuid: string): void => {
         preview.stop()
-        RouteLocation.get().navigateTo(Tutorials.pathOf(slug))
+        RouteLocation.get().navigateTo(Tutorials.pathOf(uuid))
     }
-    const builtIn: HTMLElement = (
-        <Await factory={() => Promise.all([...Tutorials.BuiltIn].map(async ([slug, load]) =>
-            ({slug, tutorial: TutorialFile.parse((await load()).default)})))}
-               loading={() => null}
-               failure={({reason}) => <div className="failure">{reason}</div>}
-               success={tutorials => tutorials.map(({slug, tutorial}) => (
-                   <TutorialEntry lifecycle={lifecycle} preview={preview} name={tutorial.name} author="openDAW"
-                                  description={tutorial.name} parts={tutorial.chapters.length}
-                                  minutes={TutorialDuration.minutesOf(tutorial)} start={() => start(slug)}/>
-               ))}/>
-    )
     const community: HTMLElement = <div className="community"/>
     const entries = lifecycle.own(new Terminator())
     lifecycle.own(CommunityConnection.current.catchupAndSubscribe(owner => {
@@ -63,7 +50,6 @@ export const TutorialsList = ({lifecycle, service}: Construct) => {
     return (
         <div className={className} onInit={element => ScrollFade.install(lifecycle, element)}
              onConnect={element => lifecycle.own(installScrollbars(element))}>
-            {builtIn}
             {community}
         </div>
     )

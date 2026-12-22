@@ -1,5 +1,5 @@
 import {beforeAll, describe, expect, it, vi} from "vitest"
-import dubTechno from "./content/dub-techno.json"
+import dubTechno from "./fixtures/dub-techno.json"
 
 // studio-core extends browser classes when it loads
 const load = async () => {

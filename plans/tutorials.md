@@ -45,32 +45,32 @@ Goal: a tutorial runs inside the studio. A voice explains, the control is highli
 ## Phases
 1. First iteration, for us only: Claude reads the history, story board, and the player with the speech API. Done when the tutorial of your dub techno loop is written, edited and can be followed from a blank project to the same loop, apart from the values the user chose in explore steps.
 2. It is built in this order and you try each part: ~~`get_history`~~, then the player with a hand-written tutorial, then the story board.
-   - The tutorial is a dub techno loop (`/tutorials/dub-techno`), written from the history of "Tutorial-1". It is a JSON file (`content/dub-techno.json`), checked by `TutorialFile.parse` before it starts. It has chapters with short steps and covers instruments, presets, effects, regions, notes, loops, values, choices, names and listening.
+   - The tutorial is a dub techno loop, written from the history of "Tutorial-1" and published on the community. It is a JSON file (a copy for the tests is `fixtures/dub-techno.json`), checked by `TutorialFile.parse` before it starts. It has chapters with short steps and covers instruments, presets, effects, regions, notes, loops, values, choices, names and listening.
    - The player reads the project all the time and shows the first step that is not fulfilled. After a wrong turn or an undo the card says how to repair it, there is no state of its own that could be wrong.
    - Still missing: voice, Back, Repeat, Skip, "I don't know how", "Show me", explore steps, moving the card, and continuing after the page was reloaded.
    - The studio needs a window about 740 pixels high to show timeline, editor and devices together. Below that the card asks for a taller window or to zoom out.
 3. Second iteration: ElevenLabs voice, "Show me" and the automatic run.
 4. Tutorials on the community, see below.
 
-## Tutorials on the community (built on both sides, not deployed)
+## Tutorials on the community (live since 2026-12-22, the studio side on DEV)
 1. ~~A tutorial is a new kind next to scripts, presets and templates, built the way templates are (`opendaw-community/plans/23-project-templates.md`): "Tutorials" in the sidebar with a list, a page per tutorial at `/@handle/tutorials/<name>`, likes, comments, report and hide.~~ See `opendaw-community/plans/39-tutorials.md`.
 2. ~~The page shows the name, a description, the estimated duration (`TutorialDuration`, calculated from the steps for a beginner, not measured yet), the parts, the instruments and effects used, and a player with the end result that can loop. "Start tutorial" opens the studio at `/tutorials/<id>`.~~
 3. ~~The preview is audio, rendered by the studio from the finished project between the loop markers. The end of the loop carries the tail of the last round, so it repeats without a gap.~~
-4. Upload: the agent has the tool `publish_tutorial` in the studio connection. It takes the tutorial file, checks it, checks that the open project is its end result, renders the preview from it and sends both with the connection the studio already has to the community. The answer is the address of a draft, which the member looks at and publishes.
+4. ~~Upload: the agent has the tool `publish_tutorial` in the studio connection. It takes the tutorial file, checks it, checks that the open project is its end result, renders the preview from it and sends both with the connection the studio already has to the community. The answer is the address of a draft, which the member looks at and publishes.~~
    - Uploads are limited to @andremichelle at first. Anyone else gets a refusal that says why.
 5. ~~The community checks the file again on upload and refuses unknown fields. The studio checks it once more before it starts.~~
 6. ~~The dashboard gets a "Tutorials" tab that lists all published tutorials for everyone, connected or not. It reads an index like the one for templates.~~
-7. Dub techno is the first one uploaded. After that the built-in copy goes.
+7. ~~Dub techno is the first one uploaded. After that the built-in copy goes.~~
    - What the studio expects from the community:
      - `POST /api/publish/chunk` as for a track: `mixdown` is the preview (FLAC, one round of the loop), `bundle` is JSON `{version: 1, tutorial, description, minutes, replaces?}`.
      - `POST /api/publish/tutorial/finish` answers `{url}`, the address of the draft.
      - `GET /api/publish/tutorials/index.json` answers `{version: 1, tutorials: [{uuid, name, description, author: {handle, displayName}, parts, minutes, page, file, preview, modified}]}`.
      - `file` and `preview` lie below `/api/publish/tutorials/` on the same address.
 8. ~~A tutorial can use an instrument or effect that an older studio does not have. The studio then says that it needs an update instead of starting.~~
-9. ~~The last card asks "Enjoyed this tutorial? Give it a like" and links to the tutorial's page. The built-in copy has no page, so it does not ask.~~
+9. ~~The last card asks "Enjoyed this tutorial? Give it a like" and links to the tutorial's page.~~
 
 ## Surviving UI changes
-1. The type check fails when a named control is removed from the list while the built-in tutorials still use it.
+1. The type check fails when a named control is removed from the list while the steps still use it.
 2. An automatic run plays every tutorial with "Show me" and reports the step that no longer works.
 3. If a control is missing for a user, the step still shows its text and can be skipped.
 
