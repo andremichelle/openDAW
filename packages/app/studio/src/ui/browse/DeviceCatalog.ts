@@ -1,4 +1,4 @@
-import {Arrays, asInstanceOf, Bytes, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
+import {Arrays, asInstanceOf, Bytes, Errors, int, isDefined, Option, Optional, Procedure, StringComparator, UUID} from "@opendaw/lib-std"
 import {Box, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
@@ -413,7 +413,9 @@ export namespace DeviceCatalog {
         tags: [], preset: Option.None, bundle: Option.None,
         download: Option.wrap({size: plugin.size, stored: () => Promise.resolve(false)}),
         prepare: async () => {
-            const stock = addedStockOf(slot, await PluginInstalls.fetchAndInstall(plugin))
+            const installation = await PluginInstalls.fetchAndInstall(plugin)
+            if (installation.type === "next-start") {return Errors.warn(PluginInstalls.nextStartMessage(installation.manifest))}
+            const stock = addedStockOf(slot, installation.plugin.manifest)
             if (stock.isEmpty()) {throw new Error(`${plugin.name} is installed, but this slot takes no ${CommunityPluginKinds[plugin.kind] ?? "such device"}.`)}
             const {boxNames, apply} = stock.unwrap()
             await PluginLoader.ensure(PluginLoader.idsOf(boxNames))
