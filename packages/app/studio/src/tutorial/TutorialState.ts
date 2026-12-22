@@ -1,12 +1,18 @@
 import {int, isDefined, isInstanceOf, Option} from "@opendaw/lib-std"
 import {Address, EffectDeviceSchemaBox} from "@opendaw/lib-box"
-import {AudioUnitBox, NoteRegionBox} from "@opendaw/studio-boxes"
-import {InstrumentBox, InstrumentFactories} from "@opendaw/studio-adapters"
+import {ppqn} from "@opendaw/lib-dsp"
+import {AudioRegionBox, AudioUnitBox, NoteRegionBox} from "@opendaw/studio-boxes"
+import {InstrumentBox} from "@opendaw/studio-adapters"
 import {Project} from "@opendaw/studio-core"
-import {Tutorial, TutorialAction, TutorialActionOf, TutorialNote} from "./Tutorial"
-import {NoteIssue, TutorialChecks} from "./TutorialChecks"
+import {
+    Tutorial, TutorialAction, TutorialActionOf, TutorialEffectAction, TutorialInstrumentAction, TutorialNote
+} from "./Tutorial"
+import {EffectChain, NoteIssue, TutorialChecks} from "./TutorialChecks"
 
 export type TutorialDevice = InstrumentBox | EffectDeviceSchemaBox
+
+// "loop" is the length it had when it was placed
+export type TutorialSample = { readonly unit: AudioUnitBox, readonly region: AudioRegionBox, readonly loop: ppqn }
 
 export type TutorialPosition = {
     readonly headline: string
@@ -17,6 +23,9 @@ export type TutorialPosition = {
     readonly step: int
     readonly steps: int
 }
+
+const isEffectAction = (action: TutorialAction): action is TutorialEffectAction =>
+    action.type === "add-effect" || action.type === "add-midi-effect"
 
 // what the project already has of a tutorial, the open step is the first one with a missing result
 export class TutorialState {
@@ -33,6 +42,7 @@ export class TutorialState {
     readonly #effects: Map<string, EffectDeviceSchemaBox>
     readonly #regions: Map<string, NoteRegionBox>
     readonly #regionOwners: Map<string, AudioUnitBox>
+    readonly #samples: Map<string, TutorialSample>
     // outlives a deletion, undo brings back a new box with the same id
     readonly #addresses: Map<string, Address>
     readonly #heard: Set<TutorialPosition>
@@ -46,6 +56,7 @@ export class TutorialState {
         this.#effects = new Map()
         this.#regions = new Map()
         this.#regionOwners = new Map()
+        this.#samples = new Map()
         this.#addresses = new Map()
         this.#heard = new Set()
     }
@@ -60,11 +71,12 @@ export class TutorialState {
     instrument(name: string): AudioUnitBox {return Option.wrap(this.#instruments.get(name)).unwrap("tutorial instrument")}
     unitOf(device: string): AudioUnitBox {
         const owner = this.#positions.map(({action}) => action)
-            .find(action => action.type === "add-effect" && action.as === device)
-        return this.instrument(isDefined(owner) && owner.type === "add-effect" ? owner.instrument : device)
+            .filter(isEffectAction).find(({as}) => as === device)
+        return this.instrument(isDefined(owner) ? owner.instrument : device)
     }
     region(name: string): NoteRegionBox {return Option.wrap(this.#regions.get(name)).unwrap("tutorial region")}
     regionOwner(name: string): AudioUnitBox {return Option.wrap(this.#regionOwners.get(name)).unwrap("tutorial region owner")}
+    sample(name: string): Option<TutorialSample> {return Option.wrap(this.#samples.get(name))}
     device(name: string): TutorialDevice {
         const effect = this.#effects.get(name)
         return isDefined(effect) ? effect : TutorialChecks.instrumentOf(this.instrument(name)).unwrap("tutorial device")
@@ -74,17 +86,17 @@ export class TutorialState {
         return Option.wrap(TutorialChecks.instrumentUnits(this.#project).find(unit => !this.#isTaken(unit)))
     }
 
-    strayEffect(instrument: string): Option<EffectDeviceSchemaBox> {
+    strayEffect(instrument: string, chain: EffectChain): Option<EffectDeviceSchemaBox> {
         const taken = [...this.#effects.values()]
-        return Option.wrap(TutorialChecks.effectsOf(this.instrument(instrument)).find(box => !taken.includes(box)))
+        return Option.wrap(TutorialChecks.effectsOf(this.instrument(instrument), chain).find(box => !taken.includes(box)))
     }
 
     // the effect that has to come before this one but does not
-    misorderedBefore(action: TutorialActionOf<"add-effect">): Option<EffectDeviceSchemaBox> {
+    misorderedBefore(action: TutorialEffectAction): Option<EffectDeviceSchemaBox> {
         const effect = this.#effects.get(action.as)
         if (!isDefined(effect)) {return Option.None}
         const names = this.#positions.flatMap(({action: other}) =>
-            other.type === "add-effect" && other.instrument === action.instrument ? [other.as] : [])
+            isEffectAction(other) && other.type === action.type && other.instrument === action.instrument ? [other.as] : [])
         return Option.wrap(names.slice(0, names.indexOf(action.as)).map(name => this.#effects.get(name))
             .find(other => isDefined(other) && other.index.getValue() > effect.index.getValue()))
     }
@@ -106,6 +118,25 @@ export class TutorialState {
         return this.#positions.some(({action}) => action.type === "loop-region" && action.region === region)
     }
 
+    // a later step may change the length of the region
+    hasOwnLength(region: string): boolean {
+        return this.#positions.some(({action}) => action.type === "region-length" && action.region === region)
+    }
+
+    // the repeated part is as long as when the region was made, or as a step asks for
+    isLoopIntact(name: string): boolean {
+        return this.sample(name).match({
+            none: () => {
+                const {position, loopDuration} = this.region(name)
+                const loop = loopDuration.getValue()
+                return loop === this.#project.timelineBoxAdapter.signatureTrack.barLengthAt(position.getValue())
+                    || this.#positions.some(({action}) =>
+                        action.type === "loop-region" && action.region === name && action.duration === loop)
+            },
+            some: ({region, loop}) => region.loopDuration.getValue() === loop
+        })
+    }
+
     markHeard(position: TutorialPosition): void {this.#heard.add(position)}
 
     #drawings(region: string): ReadonlyArray<TutorialActionOf<"draw-notes">> {
@@ -113,30 +144,57 @@ export class TutorialState {
     }
 
     // a finished project has only the names of the later steps
-    #hasFinalName(unit: AudioUnitBox, {as, instrument}: TutorialActionOf<"add-instrument">): boolean {
-        const names = this.#positions.flatMap(({action}) => action.type === "rename" && action.instrument === as ? [action.name] : [])
-        return TutorialChecks.instrumentOf(unit).mapOr(box => InstrumentFactories.keyOfBox(box) === instrument
-            && names.some(name => TutorialChecks.isNamed(box, name)), false)
+    #hasFinalName(unit: AudioUnitBox, action: TutorialInstrumentAction): boolean {
+        const names = this.#positions.flatMap(({action: other}) => other.type === "rename" && other.instrument === action.as ? [other.name] : [])
+        return TutorialChecks.isSameInstrument(unit, action) && TutorialChecks.instrumentOf(unit)
+            .mapOr(box => names.some(name => TutorialChecks.isNamed(box, name)), false)
     }
 
-    #isTaken(box: AudioUnitBox): boolean {return [...this.#instruments.values()].includes(box)}
+    #isTaken(box: AudioUnitBox): boolean {
+        return [...this.#instruments.values()].includes(box) || [...this.#samples.values()].some(({unit}) => unit === box)
+    }
 
-    #known({as, instrument}: TutorialActionOf<"add-instrument">): Option<AudioUnitBox> {
-        return Option.wrap(this.#addresses.get(as))
+    #known(action: TutorialInstrumentAction): Option<AudioUnitBox> {
+        return Option.wrap(this.#addresses.get(action.as))
             .flatMap(({uuid}) => this.#project.boxGraph.findBox(uuid))
-            .flatMap(box => isInstanceOf(box, AudioUnitBox) && TutorialChecks.instrumentOf(box)
-                .mapOr(device => InstrumentFactories.keyOfBox(device) === instrument, false) ? Option.wrap(box) : Option.None)
+            .flatMap(box => isInstanceOf(box, AudioUnitBox) && TutorialChecks.isSameInstrument(box, action)
+                ? Option.wrap(box) : Option.None)
     }
 
-    #knownEffect({as, instrument}: TutorialActionOf<"add-effect">): Option<EffectDeviceSchemaBox> {
-        return Option.wrap(this.#addresses.get(as)).flatMap(address => Option.wrap(
-            TutorialChecks.effectsOf(this.instrument(instrument)).find(box => box.address.equals(address))))
+    #knownEffect(action: TutorialEffectAction): Option<EffectDeviceSchemaBox> {
+        return Option.wrap(this.#addresses.get(action.as)).flatMap(address => Option.wrap(
+            TutorialChecks.effectsOf(this.instrument(action.instrument), TutorialChecks.chainOf(action)).find(box => box.address.equals(address))))
+    }
+
+    #placeSample({sample, bar, as}: TutorialActionOf<"place-sample">): boolean {
+        const start = TutorialChecks.barStart(this.#project.timelineBoxAdapter.signatureTrack, bar)
+        const others = [...this.#samples].filter(([name]) => name !== as).map(([_, {unit}]) => unit)
+        const placed = TutorialChecks.placedSamples(this.#project, sample)
+            .filter(({unit}) => !others.includes(unit) && ![...this.#instruments.values()].includes(unit))
+        const found = placed.find(({region}) => region.position.getValue() === start) ?? placed.at(0)
+        if (!isDefined(found)) {
+            this.#samples.delete(as)
+            return false
+        }
+        const {unit, region} = found
+        if (!this.sample(as).mapOr(known => known.region === region && known.unit === unit, false)) {
+            this.#samples.set(as, {unit, region, loop: region.loopDuration.getValue()})
+        }
+        return region.position.getValue() === start
+    }
+
+    #hasLength({region: name, bars}: TutorialActionOf<"region-length">): boolean {
+        const {signatureTrack} = this.#project.timelineBoxAdapter
+        const region = this.sample(name).mapOr<NoteRegionBox | AudioRegionBox>(({region}) => region, () => this.region(name))
+        const length = TutorialChecks.lengthOfBars(signatureTrack, region.position.getValue(), bars)
+        return this.isLoopIntact(name) && Math.abs(TutorialChecks.durationOf(this.#project, region) - length) < 1
     }
 
     #isDone(position: TutorialPosition, isBrowsing: boolean): boolean {
         const {action} = position
         switch (action.type) {
-            case "add-instrument": {
+            case "add-instrument":
+            case "add-plugin": {
                 const known = this.#known(action).unwrapOrUndefined()
                 if (isDefined(known)) {
                     this.#instruments.set(action.as, known)
@@ -152,7 +210,8 @@ export class TutorialState {
                 this.#addresses.set(action.as, found.address)
                 return true
             }
-            case "add-effect": {
+            case "add-effect":
+            case "add-midi-effect": {
                 const known = this.#knownEffect(action).unwrapOrUndefined()
                 if (isDefined(known)) {
                     this.#effects.set(action.as, known)
@@ -161,7 +220,7 @@ export class TutorialState {
                 this.#effects.delete(action.as)
                 if (isBrowsing) {return false}
                 const taken = [...this.#effects.values()]
-                const found = TutorialChecks.effectsOf(this.instrument(action.instrument))
+                const found = TutorialChecks.effectsOf(this.instrument(action.instrument), TutorialChecks.chainOf(action))
                     .find(box => !taken.includes(box) && TutorialChecks.isEffect(box, action.effect))
                 if (!isDefined(found)) {return false}
                 this.#effects.set(action.as, found)
@@ -178,9 +237,17 @@ export class TutorialState {
                 this.#regions.set(action.as, region)
                 this.#regionOwners.set(action.as, owner)
                 const duration = signatureTrack.barLengthAt(start)
-                return region.duration.getValue() === duration
-                    && (this.hasOwnLoop(action.as) || region.loopDuration.getValue() === duration)
+                return (this.hasOwnLength(action.as) || region.duration.getValue() === duration)
+                    && (this.hasOwnLength(action.as) || this.hasOwnLoop(action.as) || region.loopDuration.getValue() === duration)
             }
+            case "add-chord":
+                return TutorialChecks.chordIn(this.#project, action.bar).mapOr(chord =>
+                    TutorialChecks.fillsBar(chord, this.#project, action.bar) && TutorialChecks.isPlainChord(chord)
+                    && chord.box.degree.getValue() === action.degree, false)
+            case "place-sample":
+                return this.#placeSample(action)
+            case "region-length":
+                return this.#hasLength(action)
             case "draw-notes":
                 return this.issueOf(action).isEmpty()
             case "loop-region":
@@ -195,6 +262,8 @@ export class TutorialState {
             case "set-value":
             case "choose-value":
                 return TutorialChecks.isValue(this.#project, this.device(action.device), action.parameter, action.value)
+            case "choose-menu":
+                return TutorialChecks.menuFieldOf(this.device(action.device), action.field).getValue() === action.value
             case "rename":
                 return TutorialChecks.instrumentOf(this.instrument(action.instrument))
                     .mapOr(box => TutorialChecks.isNamed(box, action.name), false)

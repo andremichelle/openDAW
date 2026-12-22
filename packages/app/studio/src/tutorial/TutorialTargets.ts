@@ -1,4 +1,5 @@
-import {Lifecycle, MutableObservableOption, Option, Optional, Terminable} from "@opendaw/lib-std"
+import {AssetLocation} from "@/ui/browse/AssetLocation"
+import {Lifecycle, MutableObservableOption, MutableObservableValue, Option, Terminable} from "@opendaw/lib-std"
 import {Address} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
@@ -9,7 +10,8 @@ import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 
-export type DeviceBrowserItem = { readonly key: string, readonly preset: Optional<string> }
+// "plugin" is the CLAP id of a WebCLAP
+export type DeviceBrowserItem = { readonly key: string, readonly preset?: string, readonly plugin?: string }
 
 export type DeviceBrowserPlace =
     | { readonly type: "visible", readonly element: HTMLElement }
@@ -48,12 +50,18 @@ export type NoteEditorTarget = {
     readonly reader: NoteEventOwnerReader
 }
 
-export type LoopTarget = { readonly canvas: HTMLElement, readonly range: TimelineRange }
+export type TimelineTarget = { readonly canvas: HTMLElement, readonly range: TimelineRange }
 
 export type DevicePanelTarget = {
     readonly element: HTMLElement
-    // the button behind the last audio effect of the unit shown
-    insertAtEnd(): Option<HTMLElement>
+    // "audio" or "midi" with the id of the effect the button is behind, or "lead"
+    insertSlot(key: string): Option<HTMLElement>
+}
+
+export type SampleBrowserTarget = {
+    readonly list: HTMLElement
+    readonly search: HTMLElement
+    readonly location: MutableObservableValue<AssetLocation>
 }
 
 export type DeviceTarget = { readonly header: HTMLElement, readonly name: HTMLElement }
@@ -67,9 +75,13 @@ export namespace TutorialTargets {
     export const editorSnap = new MutableObservableOption<HTMLElement>()
     export const play = new MutableObservableOption<HTMLElement>()
     export const loopButton = new MutableObservableOption<HTMLElement>()
-    export const loopArea = new MutableObservableOption<LoopTarget>()
+    export const loopArea = new MutableObservableOption<TimelineTarget>()
     export const devicePanel = new MutableObservableOption<DevicePanelTarget>()
 
+    export const chordTrack = new MutableObservableOption<HTMLElement>()
+    export const sampleBrowser = new MutableObservableOption<SampleBrowserTarget>()
+
+    const samples = new Map<string, HTMLElement>()
     const controls = new Map<string, HTMLElement>()
     const devices = new Map<string, DeviceTarget>()
 
@@ -77,6 +89,13 @@ export namespace TutorialTargets {
         register(lifecycle, controls, parameter.toString(), element)
 
     export const controlOf = (parameter: Address): Option<HTMLElement> => Option.wrap(controls.get(parameter.toString()))
+
+    export const offerSample = (lifecycle: Lifecycle, uuid: string, element: HTMLElement): HTMLElement => {
+        register(lifecycle, samples, uuid, element)
+        return element
+    }
+
+    export const sampleOf = (uuid: string): Option<HTMLElement> => Option.wrap(samples.get(uuid))
 
     export const offerDevice = (lifecycle: Lifecycle, device: Address, target: DeviceTarget): void =>
         register(lifecycle, devices, device.toString(), target)

@@ -1,12 +1,13 @@
 import {RouteLocation} from "@opendaw/lib-jsx"
 import {isDefined, Option, panic, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
-import {AnimationFrame} from "@opendaw/lib-dom"
+import {AnimationFrame, Events} from "@opendaw/lib-dom"
 import {Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {Surface} from "@/ui/surface/Surface"
 import {CardLayout, centerCard, frameRect, placeCard, Rect, Size} from "@/ui/tour/TourPlacement"
 import {Tutorial} from "./Tutorial"
 import {TutorialCard, TutorialCardContent} from "./TutorialCard"
+import {TutorialMenuPlacement} from "./TutorialMenuPlacement"
 import {TutorialParameters} from "./TutorialParameters"
 import {TutorialSession} from "./TutorialSession"
 import {TutorialPosition, TutorialState} from "./TutorialState"
@@ -28,7 +29,26 @@ const Failures: Readonly<Record<Exclude<TutorialLoading["type"], "loaded">, stri
     outdated: "This tutorial needs a newer version of the studio. Reload the page to update."
 }
 
+export type TutorialStart =
+    | { readonly type: "started" }
+    | { readonly type: "mismatch", readonly error: unknown }
+    | { readonly type: "cancelled" }
+
 export namespace TutorialPlayer {
+    // in a new project, "page" is empty for a tutorial that is not on the community
+    export const start = async (service: StudioService, tutorial: Tutorial, page: string): Promise<TutorialStart> => {
+        const mismatch = TutorialParameters.findError(service, tutorial)
+        if (mismatch.nonEmpty()) {
+            console.warn(mismatch.unwrap())
+            return {type: "mismatch", error: mismatch.unwrap()}
+        }
+        if (!await service.newProject()) {return {type: "cancelled"}}
+        state.run.ifSome(run => run.finish())
+        state.run = Option.wrap(new Run(service, tutorial, page))
+        TutorialSession.active.setValue(true)
+        return {type: "started"}
+    }
+
     export const open = async (service: StudioService, slug: string): Promise<void> => {
         const loading = await Tutorials.load(slug)
         if (loading.type !== "loaded") {
@@ -36,20 +56,13 @@ export namespace TutorialPlayer {
             await RuntimeNotifier.info({headline: "Tutorial", message: Failures[loading.type]})
             return
         }
-        const mismatch = TutorialParameters.findError(service, loading.tutorial)
-        if (mismatch.nonEmpty()) {
-            console.warn(mismatch.unwrap())
+        const {type} = await start(service, loading.tutorial, loading.page)
+        if (type === "mismatch") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: "This tutorial does not work with this version of the studio."})
             return
         }
-        if (!await service.newProject()) {
-            RouteLocation.get().replaceWith("/create")
-            return
-        }
-        state.run.ifSome(run => run.finish())
-        state.run = Option.wrap(new Run(service, loading.tutorial, loading.page))
-        TutorialSession.active.setValue(true)
+        if (type === "cancelled") {RouteLocation.get().replaceWith("/create")}
     }
 
     const state: { run: Option<Run> } = {run: Option.None}
@@ -67,6 +80,7 @@ export namespace TutorialPlayer {
         #isFinished: boolean = false
         // the music played since the open step asked to listen
         #isHeard: boolean = false
+        #isPressed: boolean = false
         #card: Option<{ readonly card: TutorialCard, readonly parent: Element }> = Option.None
         #highlight: Option<TutorialHighlight> = Option.None
         #browser: Option<DeviceBrowserTarget> = Option.None
@@ -83,11 +97,18 @@ export namespace TutorialPlayer {
             this.#terminator = new Terminator()
             this.#state = new TutorialState(this.#project, tutorial)
             this.#stages = new TutorialStages(service, this.#state)
+            const {visible} = service.timeline.clips
+            const clipsVisible = visible.getValue()
             this.#terminator.ownAll(
                 service.projectProfileService.subscribe(optProfile => {
                     if (!optProfile.mapOr(({project}) => project === this.#project, false)) {this.finish()}
                 }),
-                AnimationFrame.add(() => this.#update())
+                AnimationFrame.add(() => this.#update()),
+                Events.subscribe(window, "pointerdown", () => {this.#isPressed = true}, {capture: true}),
+                Events.subscribe(window, "pointermove", ({buttons}) => {this.#isPressed &&= buttons !== 0}, {capture: true}),
+                Events.subscribe(window, "pointerup", () => {this.#isPressed = false}, {capture: true}),
+                Events.subscribe(window, "pointercancel", () => {this.#isPressed = false}, {capture: true}),
+                {terminate: () => visible.setValue(clipsVisible)}
             )
         }
 
@@ -101,7 +122,8 @@ export namespace TutorialPlayer {
         }
 
         #update(): void {
-            if (!state.run.contains(this)) {return}
+            // a step that changes the view while the user drags would move the target away
+            if (!state.run.contains(this) || this.#isPressed) {return}
             const {status, error} = tryCatch(() => this.#advance())
             if (status === "failure") {this.#fail(error).then()}
         }
@@ -117,7 +139,7 @@ export namespace TutorialPlayer {
 
         #advance(): void {
             this.#followBrowser()
-            const position = this.#isFinished ? Option.None : this.#state.find(TutorialTargets.deviceBrowser.nonEmpty())
+            const position = this.#isFinished ? Option.None : this.#findStep()
             if (!position.equals(this.#position)) {
                 this.#position = position
                 this.#isHeard = false
@@ -136,6 +158,16 @@ export namespace TutorialPlayer {
                     })
                 }
             })
+        }
+
+        // music that plays already is heard, only a step that is open waits for "Next"
+        #findStep(): Option<TutorialPosition> {
+            const position = this.#state.find(TutorialTargets.deviceBrowser.nonEmpty())
+            const isHeard = this.#service.engine.isPlaying.getValue() && !position.equals(this.#position)
+                && position.mapOr(({action}) => action.type === "listen", false)
+            if (!isHeard) {return position}
+            position.ifSome(position => this.#state.markHeard(position))
+            return this.#findStep()
         }
 
         // the next opening would pick the only match of a search that is still there
@@ -186,13 +218,17 @@ export namespace TutorialPlayer {
                 this.#revealed = key
                 run()
             })
-            const shown = JSON.stringify([content, hint, ring, around, viewport])
+            // reading the flyout of the surface would close the menu
+            const menu = Option.wrap(surface.owner.document.querySelector("nav[data-menu-group-id]"))
+                .map(element => element.getBoundingClientRect()).unwrapOrUndefined()
+            const shown = JSON.stringify([content, hint, ring, around, viewport, menu])
             if (shown === this.#shown) {return}
             this.#shown = shown
             card.update({...content, hint})
             const size = card.measure()
+            const layout = highlight.mapOr(target => placeBeside(target, size, viewport), () => centerCard(size, viewport))
             card.layout(
-                highlight.mapOr(target => placeBeside(target, size, viewport), () => centerCard(size, viewport)),
+                isDefined(menu) ? TutorialMenuPlacement.avoid(layout, size, menu, viewport) : layout,
                 isDefined(ring) ? frameRect(ring, TutorialStages.RingPadding, viewport) : undefined)
             const element = highlight.map(({element}) => element)
             if (dialog.nonEmpty() && !element.equals(this.#highlight.map(({element}) => element))) {

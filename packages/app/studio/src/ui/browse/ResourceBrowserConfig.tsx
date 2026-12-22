@@ -36,6 +36,7 @@ export type ResourceBrowserConfig<T> = {
     headers: ReadonlyArray<ResourceHeader>
     filterAction?: Func<{ lifecycle: Lifecycle, service: StudioService }, HTMLElement>
     footer?: (props: { lifecycle: Lifecycle, service: StudioService }) => HTMLElement | null
+    onCreate?: (list: HTMLElement, search: HTMLElement) => void
     onReload?: Exec
     onTerminate?: Exec
 }

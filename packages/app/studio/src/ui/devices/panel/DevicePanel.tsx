@@ -342,13 +342,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     updateDom.request()
     TutorialTargets.offer(lifecycle, TutorialTargets.devicePanel, {
         element: devices,
-        insertAtEnd: () => getCurrentDeviceHost().flatMap(host => host.audioEffects)
-            .map(chain => chain.adapters().at(-1))
-            .match({
-                none: () => Option.wrap(insertSlots.get("audio:lead")),
-                some: ({uuid}) => Option.wrap(insertSlots.get(`audio:${UUID.toString(uuid)}`))
-            })
-            .map(({element}) => element)
+        insertSlot: key => Option.wrap(insertSlots.get(key)).map(({element}) => element)
     })
     const getCurrentDeviceHost = (): Option<DeviceHost> => {
         const profile = service.projectProfileService.getValue()

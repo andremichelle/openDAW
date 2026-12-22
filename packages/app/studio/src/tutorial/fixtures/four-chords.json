@@ -1,0 +1,265 @@
+{
+    "version": 1,
+    "name": "A band from four chords",
+    "chapters": [
+        {
+            "headline": "Write four chords",
+            "steps": [
+                {
+                    "text": "Every instrument in this song plays from the chord track. A chord is a number from 1 to 7. The first one is 1, in this key that is C.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 1,
+                        "degree": 1
+                    }
+                },
+                {
+                    "text": "The second chord is number 4. It sounds more open than the first.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 2,
+                        "degree": 4
+                    }
+                },
+                {
+                    "text": "Number 5 wants to go back to number 1. That makes the listener wait.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 3,
+                        "degree": 5
+                    }
+                },
+                {
+                    "text": "Number 6 follows instead. It is a minor chord and a small surprise.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 4,
+                        "degree": 6
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Repeat the four chords",
+            "steps": [
+                {
+                    "text": "The loop repeats these four bars while you build the song.",
+                    "action": {
+                        "type": "loop-on"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Let a guitar strum the chords",
+            "steps": [
+                {
+                    "text": "The Guitar reads the chord track. It needs no notes.",
+                    "action": {
+                        "type": "add-instrument",
+                        "instrument": "Guitar",
+                        "as": "guitar"
+                    }
+                },
+                {
+                    "text": "Hear the guitar follow your four chords. Leave it playing.",
+                    "action": {
+                        "type": "listen"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Give the guitar another pattern",
+            "steps": [
+                {
+                    "text": "The pattern decides which strings are played and when. This one picks two strings at a time.",
+                    "action": {
+                        "type": "choose-menu",
+                        "device": "guitar",
+                        "field": "patterns.0.library",
+                        "value": 71,
+                        "menu": "the pattern name, \"Folk\" at first,",
+                        "choice": "\"Fingerstyle\", then \"Double Stops\""
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a drum loop",
+            "steps": [
+                {
+                    "text": "A finished drum loop gives the song its beat. It comes from the openDAW sample library.",
+                    "action": {
+                        "type": "place-sample",
+                        "sample": "f494a323-cc1b-c94e-f38d-1a6b5815f0a3",
+                        "name": "StraightUp 120 FullDrums",
+                        "bar": 1,
+                        "as": "drums"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a piano",
+            "steps": [
+                {
+                    "text": "coopiano is a piano. It is silent until something sends it notes.",
+                    "action": {
+                        "type": "add-plugin",
+                        "plugin": "com.peterc.coopiano",
+                        "name": "coopiano",
+                        "as": "piano"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Let the piano play the chords",
+            "steps": [
+                {
+                    "text": "The Arpeggio sends notes to the piano, one after the other. Effects for notes go to the left of the instrument.",
+                    "action": {
+                        "type": "add-midi-effect",
+                        "instrument": "piano",
+                        "effect": "Arpeggio",
+                        "as": "arpeggio"
+                    }
+                },
+                {
+                    "text": "\"Chords\" makes the Arpeggio play the chord track.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "arpeggio",
+                        "parameter": "followChords",
+                        "value": 1,
+                        "choice": "the checkbox \"Chords\""
+                    }
+                },
+                {
+                    "text": "Mode is the order of the notes. Thumb UpDown returns to the lowest note again and again.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "arpeggio",
+                        "parameter": "modeIndex",
+                        "value": 12,
+                        "choice": "the value of \"Mode\" and choose \"Thumb UpDown\""
+                    }
+                },
+                {
+                    "text": "With two octaves the pattern climbs higher before it turns around.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "arpeggio",
+                        "parameter": "numOctaves",
+                        "value": 2
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Move the piano one octave down",
+            "steps": [
+                {
+                    "text": "The Pitch effect moves all notes up or down. Add it behind the Arpeggio.",
+                    "action": {
+                        "type": "add-midi-effect",
+                        "instrument": "piano",
+                        "effect": "Pitch",
+                        "as": "pitch"
+                    }
+                },
+                {
+                    "text": "One octave lower the piano leaves room for the guitar.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "pitch",
+                        "parameter": "octaves",
+                        "value": -1
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Hear all three together",
+            "steps": [
+                {
+                    "text": "Guitar, drums and piano play the same four chords.",
+                    "action": {
+                        "type": "listen"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Write four more chords",
+            "steps": [
+                {
+                    "text": "Four more chords follow. They start like the first four.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 5,
+                        "degree": 1
+                    }
+                },
+                {
+                    "text": "Number 4 again.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 6,
+                        "degree": 4
+                    }
+                },
+                {
+                    "text": "Number 5 again.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 7,
+                        "degree": 5
+                    }
+                },
+                {
+                    "text": "This time number 2 ends the round. The second half gets its own colour.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 8,
+                        "degree": 2
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Make the loop and the drums longer",
+            "steps": [
+                {
+                    "text": "The loop has to cover all eight bars.",
+                    "action": {
+                        "type": "loop-bars",
+                        "bar": 1,
+                        "bars": 8
+                    }
+                },
+                {
+                    "text": "The drums stop after four bars. A longer region repeats them.",
+                    "action": {
+                        "type": "region-length",
+                        "region": "drums",
+                        "bars": 8
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Hear the whole song",
+            "steps": [
+                {
+                    "text": "Listen to all eight bars.",
+                    "action": {
+                        "type": "listen"
+                    }
+                }
+            ]
+        }
+    ],
+    "closing": "Four chords, then four more, and three instruments that follow them. Click a chord, press another number, and the guitar and the piano play it at once."
+}

@@ -258,7 +258,7 @@ describe("TutorialState", () => {
         const adapter = project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter)
         project.editing.modify(() => adapter.deleteTrack(adapter.tracks.values()[0]))
         expect(open()?.action).toMatchObject({type: "create-region", as: "chord"})
-        expect(modules.TutorialChecks.hasNoteTrack(unit)).toBe(false)
+        expect(modules.TutorialChecks.hasRegionTrack(unit)).toBe(false)
         project.editing.undo()
         expect(open()?.action).toMatchObject({type: "draw-notes", region: "chord"})
     })

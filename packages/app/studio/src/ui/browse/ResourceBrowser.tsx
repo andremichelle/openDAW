@@ -102,6 +102,7 @@ export const ResourceBrowser = <T, >({
     }, 500)
     const searchInput: HTMLElement = <SearchInput lifecycle={lifecycle} model={filter} style={{gridColumn: "1 / -1"}}/>
     const content: HTMLDivElement = <div className="content"/>
+    config.onCreate?.(entries, searchInput)
     const render = (): JsxValue => {
         config.onReload?.()
         entriesLifeSpan.terminate()

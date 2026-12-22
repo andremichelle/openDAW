@@ -18,8 +18,11 @@ export namespace DeviceDialogTutorial {
         readonly elementOf: Func<DeviceEntry, HTMLElement>
     }
 
-    const isItem = (entry: DeviceEntry, {key, preset}: DeviceBrowserItem): boolean => entry.deviceKey === key
-        && (isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device")
+    const isItem = (entry: DeviceEntry, {key, preset, plugin}: DeviceBrowserItem): boolean => {
+        if (entry.deviceKey !== key) {return false}
+        if (isDefined(plugin)) {return entry.kind === "wclap" && entry.key.endsWith(`:${plugin}`)}
+        return isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device"
+    }
 
     export const offer = (lifecycle: Lifecycle, {
         dialog, slot, list, search, ok, cancel, ready, available, visible, applied, toggles, tagList, filters, tagName,

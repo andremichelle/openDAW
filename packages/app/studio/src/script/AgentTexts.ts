@@ -63,6 +63,13 @@ export namespace AgentTexts {
             inputSchema: {type: "object", properties: {last: {type: "integer", minimum: 1}}}
         },
         {
+            name: "test_tutorial",
+            description: "Starts a tutorial in the studio so the user can play it before it is published, only when the user asks for it. " +
+                "It opens in a new project, the studio asks first when the open one has unsaved changes. Nothing is uploaded. " +
+                "tutorial is the tutorial file as JSON, a mistake in it is named with its place.",
+            inputSchema: {type: "object", properties: {tutorial: {type: "object"}}, required: ["tutorial"]}
+        },
+        {
             name: "publish_tutorial",
             description: "Sends a tutorial to the openDAW Community as a draft, only when the user asks for it. " +
                 "The open project has to be the end result of the tutorial, its loop is rendered as the preview. " +

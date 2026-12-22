@@ -27,10 +27,10 @@ export namespace LaneRect {
         Option.wrap(manager.tracks().find(({trackBoxAdapter, audioUnitBoxAdapter}) =>
             trackBoxAdapter.type === TrackType.Notes && audioUnitBoxAdapter.mapOr(({box}) => box === audioUnit, false)))
 
-    // the visible part of a time span on the first note lane of a unit
+    // the visible part of a time span on the lane of a unit
     export const of = (area: HTMLElement, scrollContainer: HTMLElement, manager: TracksManager, range: TimelineRange,
                        audioUnit: AudioUnitBox, position: ppqn, duration: ppqn): Option<Rect> => {
-        const track = noteTrackOf(manager, audioUnit).unwrapOrUndefined()
+        const track = trackOf(manager, audioUnit).unwrapOrUndefined()
         if (!isDefined(track)) {return Option.None}
         const {x, width} = area.getBoundingClientRect()
         const {y, height} = track.element.getBoundingClientRect()

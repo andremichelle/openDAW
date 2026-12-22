@@ -21,6 +21,7 @@ import {SampleIndex, SampleIndexFolder} from "@/opendaw-api/SampleIndex"
 import {ResourceBrowserConfig} from "@/ui/browse/ResourceBrowserConfig"
 import {ResourceFolder} from "@/ui/browse/ResourceFolder"
 import {LocalTree} from "@/ui/browse/LocalTree"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {StorageInspector} from "@/storage/StorageInspector"
 
 const className = Html.adoptStyleSheet(css, "Samples")
@@ -82,7 +83,7 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
         renderEntry: ({
                           lifecycle: entryLifecycle, service: entryService, selection, item, location: loc, tree,
                           refresh
-                      }) => (
+                      }) => TutorialTargets.offerSample(entryLifecycle, item.uuid, (
             <SampleView
                 lifecycle={entryLifecycle}
                 service={entryService}
@@ -93,7 +94,7 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
                 tree={tree}
                 refresh={refresh}
             />
-        ),
+        )),
         resolveEntryName: (sample: Sample) => sample.name,
         resolveEntryUuid: (sample: Sample) => sample.uuid,
         createSelection: (svc: StudioService, htmlSelection: HTMLSelection) => new SampleSelection(svc, htmlSelection),
@@ -131,6 +132,7 @@ export const SampleBrowser = ({lifecycle, service, background, fontSize}: Constr
                 <label>dB</label>
             </div>
         ),
+        onCreate: (list, search) => TutorialTargets.offer(lifecycle, TutorialTargets.sampleBrowser, {list, search, location}),
         onReload: () => {
             service.samplePlayback.eject()
             measure()

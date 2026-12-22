@@ -4,7 +4,7 @@ import {InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories} from "@opendaw/studio-core"
 import {Tutorial, TutorialAction, TutorialNote} from "./Tutorial"
 
-type Kind = "instrument" | "effect" | "region"
+type Kind = "instrument" | "effect" | "region" | "sample"
 type Made = { readonly name: string, readonly kind: Kind }
 type Needed = { readonly name: string, readonly kinds: ReadonlyArray<Kind> }
 
@@ -19,13 +19,21 @@ export namespace TutorialFile {
     const effect = z.custom<EffectFactories.AudioEffectKeys>(value =>
         typeof value === "string" && Object.hasOwn(EffectFactories.AudioNamed, value), "Unknown audio effect")
 
+    const midiEffect = z.custom<EffectFactories.MidiEffectKeys>(value =>
+        typeof value === "string" && Object.hasOwn(EffectFactories.MidiNamed, value), "Unknown MIDI effect")
+
     const note: z.ZodType<TutorialNote> = z.strictObject({
         pitch: z.int().min(0).max(127), position: z.int().min(0), duration: pulses
     })
 
     const action: z.ZodType<TutorialAction> = z.discriminatedUnion("type", [
         z.strictObject({type: z.literal("add-instrument"), instrument, preset: text.optional(), as: name}),
+        z.strictObject({type: z.literal("add-plugin"), plugin: text, name: text, as: name}),
         z.strictObject({type: z.literal("add-effect"), instrument: name, effect, as: name}),
+        z.strictObject({type: z.literal("add-midi-effect"), instrument: name, effect: midiEffect, as: name}),
+        z.strictObject({type: z.literal("add-chord"), bar, degree: z.int().min(1).max(7)}),
+        z.strictObject({type: z.literal("place-sample"), sample: z.guid().toLowerCase(), name: text, bar, as: name}),
+        z.strictObject({type: z.literal("region-length"), region: name, bars: bar}),
         z.strictObject({type: z.literal("create-region"), instrument: name, bar, as: name}),
         z.strictObject({type: z.literal("draw-notes"), region: name, sound: text.optional(), notes: z.array(note).min(1)}),
         z.strictObject({type: z.literal("loop-region"), region: name, duration: pulses}),
@@ -35,6 +43,9 @@ export namespace TutorialFile {
         z.strictObject({
             type: z.literal("choose-value"), device: name, parameter: path, value: z.number(), choice: text, page: text.optional()
         }),
+        z.strictObject({
+            type: z.literal("choose-menu"), device: name, field: path, value: z.int(), menu: text, choice: text
+        }),
         z.strictObject({type: z.literal("rename"), instrument: name, name: text}),
         z.strictObject({type: z.literal("listen")})
     ])
@@ -42,11 +53,15 @@ export namespace TutorialFile {
     const madeBy = (action: TutorialAction): Option<Made> => {
         switch (action.type) {
             case "add-instrument":
+            case "add-plugin":
                 return Option.wrap({name: action.as, kind: "instrument"})
             case "add-effect":
+            case "add-midi-effect":
                 return Option.wrap({name: action.as, kind: "effect"})
             case "create-region":
                 return Option.wrap({name: action.as, kind: "region"})
+            case "place-sample":
+                return Option.wrap({name: action.as, kind: "sample"})
             default:
                 return Option.None
         }
@@ -55,14 +70,18 @@ export namespace TutorialFile {
     const neededBy = (action: TutorialAction): Option<Needed> => {
         switch (action.type) {
             case "add-effect":
+            case "add-midi-effect":
             case "create-region":
             case "rename":
                 return Option.wrap({name: action.instrument, kinds: ["instrument"]})
             case "draw-notes":
             case "loop-region":
                 return Option.wrap({name: action.region, kinds: ["region"]})
+            case "region-length":
+                return Option.wrap({name: action.region, kinds: ["region", "sample"]})
             case "set-value":
             case "choose-value":
+            case "choose-menu":
                 return Option.wrap({name: action.device, kinds: ["instrument", "effect"]})
             default:
                 return Option.None

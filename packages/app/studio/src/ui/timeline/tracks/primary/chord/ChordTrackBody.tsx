@@ -7,6 +7,7 @@ import {ChordEventBox} from "@opendaw/studio-boxes"
 import {ChordEventBoxAdapter, ChordOverlaps} from "@opendaw/studio-adapters"
 import {ppqn} from "@opendaw/lib-dsp"
 import {StudioService} from "@/service/StudioService.ts"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {ChordRenderer} from "@/ui/timeline/tracks/primary/chord/ChordRenderer"
 import {ChordContextMenu} from "@/ui/timeline/tracks/primary/chord/ChordContextMenu"
 import {ChordPreview} from "@/ui/timeline/tracks/primary/chord/ChordPreview"
@@ -30,6 +31,7 @@ export const ChordTrackBody = ({lifecycle, service}: Construct) => {
     const {events} = chordTrack
     const canvas: HTMLCanvasElement = <canvas tabIndex={-1} style={{fontSize: "1.25em"}}/>
     const element: HTMLElement = <div className={className}>{canvas}</div>
+    TutorialTargets.offer(lifecycle, TutorialTargets.chordTrack, canvas)
     const selection = lifecycle.own(project.selection.createFilteredSelection(box => box instanceof ChordEventBox
         && box.track.targetVertex.contains(chordTrack.object.events), {
         fx: (adapter: ChordEventBoxAdapter) => adapter.box,

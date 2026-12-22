@@ -20,12 +20,24 @@ export namespace TutorialParameters {
                     const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Named[action.instrument])
                     units.set(action.as, audioUnitBox)
                     devices.set(action.as, instrumentBox)
+                } else if (action.type === "add-plugin") {
+                    const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Wclap)
+                    units.set(action.as, audioUnitBox)
+                    devices.set(action.as, instrumentBox)
+                } else if (action.type === "add-midi-effect") {
+                    const {midiEffects} = Option.wrap(units.get(action.instrument)).unwrap("tutorial instrument")
+                    devices.set(action.as, api.insertEffect(midiEffects, EffectFactories.MidiNamed[action.effect]))
                 } else if (action.type === "add-effect") {
                     const {audioEffects} = Option.wrap(units.get(action.instrument)).unwrap("tutorial instrument")
                     devices.set(action.as, api.insertEffect(audioEffects, EffectFactories.AudioNamed[action.effect]))
                 }
             }))
             actions.forEach(action => {
+                if (action.type === "choose-menu") {
+                    const device = devices.get(action.device)
+                    if (isDefined(device)) {TutorialChecks.menuFieldOf(device, action.field)}
+                    return
+                }
                 if (action.type !== "set-value" && action.type !== "choose-value") {return}
                 const device = devices.get(action.device)
                 if (isDefined(device)) {TutorialChecks.parameterOf(project, device, action.parameter)}

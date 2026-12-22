@@ -223,7 +223,7 @@ export class AgentConnection {
     }
 
     async #callTool(name: string, args: unknown): Promise<AgentToolResult> {
-        if (name !== "begin_task" && name !== "end_task" && !this.#cancelled && this.#task.isEmpty()) {
+        if (name !== "begin_task" && name !== "end_task" && name !== "test_tutorial" && !this.#cancelled && this.#task.isEmpty()) {
             this.#beginTask(AgentConnection.ReadingTitle)
         }
         switch (name) {
@@ -263,6 +263,8 @@ export class AgentConnection {
                         }, null, 2))
                     }
                 })
+            case "test_tutorial":
+                return this.#testTutorial(args)
             case "publish_tutorial":
                 return this.#publishTutorial(args)
             case "begin_task": {
@@ -285,6 +287,25 @@ export class AgentConnection {
                 return ok("ok")
             default:
                 return failure(`Unknown tool ${name}`)
+        }
+    }
+
+    // the dialog of a task would cover the tutorial
+    async #testTutorial(args: unknown): Promise<AgentToolResult> {
+        if (this.#cancelled) {return failure(AgentConnection.CancelledMessage)}
+        this.#endTask()
+        const {status, value: result, error} = await Promises.tryCatch(
+            Promise.all([import("@/tutorial/TutorialFile"), import("@/tutorial/TutorialPlayer")])
+                .then(([{TutorialFile}, {TutorialPlayer}]) =>
+                    TutorialPlayer.start(this.#service, TutorialFile.parse(argumentOf(args, "tutorial")), "")))
+        if (status === "rejected") {return failure(isInstanceOf(error, Error) ? error.message : String(error))}
+        switch (result.type) {
+            case "started":
+                return ok("The tutorial runs in a new project of the studio, the user plays it. Nothing was uploaded.")
+            case "mismatch":
+                return failure(`A step does not fit the devices of this studio: ${result.error}`)
+            case "cancelled":
+                return failure("The user kept the open project, the tutorial did not start.")
         }
     }
 

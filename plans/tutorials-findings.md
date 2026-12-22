@@ -7,6 +7,8 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 ## Rules for the text
 1. One step per result, with its musical goal, followed by how to do it.
 2. The headline fits every step below it. A step with another goal gets its own part.
+   - Listening after a change is a part of its own, "Hear all three together".
+   - Point at a menu by the name it shows, like "Folk", not by its neighbours.
    - Never ask for something that is already done, like pressing play while the music plays.
 3. No default values as if they had to be set.
 4. No remark about what the history does or does not hold.
@@ -19,6 +21,25 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 4. The new track goes right below the track being edited.
 5. A preset like "openDrum 808" is not in sight in the full list, the name has to be typed into the search field. A tag, the search text or one of the switches at the top left can hide an entry. (`ui/browse/DeviceDialog.tsx`)
 6. Delete a wrong track: the three dots of the track, then "Delete '...'". Delete a wrong device: the three dots in its header.
+
+## Find something in a list
+1. The search fields need only a few letters, the list gets shorter with every one. Teach that, never ask for the whole name.
+2. A search in the Device Browser selects the first match right away, Ok keeps it.
+3. A WebCLAP above the size of "Auto load up to" is only selected by a click. "Load" or Ok loads it. (`ui/browse/DeviceDialog.tsx`)
+
+## Place a sample from the library
+1. Drag it from the sample browser into the empty space below the last track. That makes a track with the sample as a region. (`ui/timeline/tracks/audio-unit/TimelineDragAndDrop.ts`)
+2. With the clips column open, a drop at its place makes a clip instead of a region. Close the column first.
+3. The region starts at the snap position left of the pointer, so it often misses the start of a bar and has to be dragged there.
+4. Samples in closed folders are only found by the search.
+
+## Write a chord
+1. Shift+C shows the chord track, it is hidden in a new project. (`ui/shortcuts/GlobalShortcuts.ts`)
+2. Double-click an empty bar: a chord on step 1 that fills the bar and is selected.
+3. The keys 1 to 7 set the step of the selected chord. A new chord is selected and has the focus, no click is needed. (`ui/shortcuts/ChordTrackShortcuts.ts`)
+
+## Change the length of a region
+1. Drag its right end at the very top, in the strip with the name. Further down the same edge changes the part that repeats.
 
 ## Add an effect
 1. The plus button behind the last device in the Devices panel opens the Device Browser for audio effects. (`ui/devices/panel/DevicePanel.tsx`)
