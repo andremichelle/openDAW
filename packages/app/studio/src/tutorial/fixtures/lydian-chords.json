@@ -248,7 +248,7 @@
                     "action": {
                         "type": "set-volume",
                         "track": "pad",
-                        "value": -3
+                        "value": -6
                     }
                 }
             ]
