@@ -1,8 +1,7 @@
 import css from "./AgentConnectDialog.sass?inline"
-import {DefaultObservableValue, isDefined, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, isDefined, MutableObservableOption, Terminator} from "@opendaw/lib-std"
 import {Browser, Clipboard, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
-import {Promises} from "@opendaw/lib-runtime"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Dialog} from "@/ui/components/Dialog"
 import {Button, RadioGroup} from "@opendaw/plugin-ui"
@@ -15,6 +14,9 @@ const className = Html.adoptStyleSheet(css, "AgentConnectDialog")
 
 export namespace AgentConnectDialog {
     const TokenTimeoutMillis = 5000
+    const Unreachable = Browser.isLocalHost()
+        ? "Relay not running: npm run dev -w agent-relay"
+        : "The openDAW server is not reachable."
     const Quiet = Browser.isWindows() ? ">$null 2>&1" : ">/dev/null 2>&1"
     const removeEverywhere = (name: string): string =>
         `claude mcp remove -s local ${name} ${Quiet}; claude mcp remove -s user ${name} ${Quiet};`
@@ -27,9 +29,10 @@ export namespace AgentConnectDialog {
         const lifecycle = new Terminator()
         const mode = new DefaultObservableValue<AgentRelayMode>(connection.mode.getValue())
         const noRenew = new DefaultObservableValue<boolean>(true)
+        const progress = new MutableObservableOption<string>()
         const copy = async (text: string, origin: Element) => {
-            const {status} = await Promises.tryCatch(Clipboard.writeText(text))
-            if (status === "resolved") {Surface.get(origin).toast("Command copied to clipboard", IconSymbol.Copy)}
+            const copied = await Clipboard.tryWriteText(text)
+            if (copied) {Surface.get(origin).toast("Command copied to clipboard", IconSymbol.Copy)}
         }
         const awaitToken = (): Promise<boolean> => new Promise(resolve => {
             const timer = window.setTimeout(() => {
@@ -64,21 +67,25 @@ export namespace AgentConnectDialog {
                 connection.connect("server")
             }
         }
-        const renewToken = async (origin: Element) => {
+        const renewToken = async () => {
+            progress.wrap("Connecting...")
             ensureServer()
             if (!await awaitConnected()) {
-                Surface.get(origin).toast("The openDAW server is not reachable", IconSymbol.Robot)
+                progress.wrap(Unreachable)
                 return
             }
+            progress.clear()
             connection.renew()
         }
         const copyServerCommand = async (origin: Element) => {
             if (connection.token.isEmpty()) {
+                progress.wrap("Connecting...")
                 ensureServer()
                 if (!await awaitToken()) {
-                    Surface.get(origin).toast("The openDAW server is not reachable", IconSymbol.Robot)
+                    progress.wrap(Unreachable)
                     return
                 }
+                progress.clear()
             }
             await connection.token.match({
                 none: () => Promise.resolve(),
@@ -93,18 +100,18 @@ export namespace AgentConnectDialog {
             <div className="panel">
                 <span className="note">Data passes through the openDAW server, nothing is stored.</span>
                 <label>Copy the command and run it once in your terminal</label>
+                {expiry}
                 <div className="buttons">
                     <Button lifecycle={lifecycle}
                             onClick={() => copyServerCommand(expiry).finally()}
                             appearance={{framed: true, tooltip: "Contains your personal token, keep it private"}}>
                         <span>Copy Command</span>
                     </Button>
-                    <Button lifecycle={lifecycle} disabled={noRenew} onClick={() => renewToken(expiry).finally()}
+                    <Button lifecycle={lifecycle} disabled={noRenew} onClick={() => renewToken().finally()}
                             appearance={{framed: true, tooltip: "Replace the token, the old command stops working"}}>
                         <span>New Token</span>
                     </Button>
                 </div>
-                {expiry}
             </div>
         )
         const localPanel: HTMLElement = (
@@ -125,15 +132,19 @@ export namespace AgentConnectDialog {
             const token = connection.token.unwrapOrNull()
             serverPanel.classList.toggle("inactive", !server)
             localPanel.classList.toggle("inactive", server)
-            expiry.textContent = isDefined(token)
+            expiry.textContent = progress.unwrapOrElse(() => isDefined(token)
                 ? `Your token is valid until ${new Date(token.expires).toLocaleDateString()}.`
-                : "Copy Command connects and creates your personal token."
+                : "Copy Command connects and creates your personal token.")
             noRenew.setValue(!isDefined(token))
         }
         lifecycle.ownAll(
             mode.subscribe(update),
             connection.token.subscribe(update),
-            connection.state.subscribe(update),
+            progress.subscribe(update),
+            connection.state.subscribe(owner => {
+                if (owner.getValue() === "connected") {progress.clear()}
+                update()
+            }),
             connection.mode.subscribe(update)
         )
         const dialog: HTMLDialogElement = (

@@ -52,6 +52,15 @@ export namespace AgentTexts {
                 "playhead and loop range (in PPQN, a quarter note is 960). Objects come as {type, uuid}, " +
                 "resolve them in a script with (await openDAW.getProject()).findByUuid(uuid).",
             inputSchema: {type: "object", properties: {}}
+        },
+        {
+            name: "get_history",
+            description: "Returns what was done in the open project since it was opened, by the user or by an agent, oldest first, one entry per step in plain words " +
+                "(parts lists the single actions of a step). Undone steps are not in it, and neither are playback, recording on or off, " +
+                "arming a track or which screen was open. complete is false when older steps could not be read. " +
+                "Pass last to get only the latest steps, total is the number of all. Use it when the user asks what they did or " +
+                "wants a tutorial of how they made this. Never invent a step, control or value that is not in it.",
+            inputSchema: {type: "object", properties: {last: {type: "integer", minimum: 1}}}
         }
     ]
 

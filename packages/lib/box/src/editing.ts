@@ -22,10 +22,16 @@ import {Box} from "./box"
 
 export {optimizeUpdates}
 
-class Modification {
+export interface EditingModification {
+    readonly updates: ReadonlyArray<Update>
+}
+
+class Modification implements EditingModification {
     readonly #updates: ReadonlyArray<Update>
 
     constructor(updates: ReadonlyArray<Update>) {this.#updates = updates}
+
+    get updates(): ReadonlyArray<Update> {return this.#updates}
 
     // boxes outside the history that point at a box this step created go with it, else it cannot be unstaged
     inverse(graph: BoxGraph, outsideHistory: Predicate<Box>, resolvedPointers: boolean = false): void {
@@ -85,6 +91,12 @@ export class BoxEditing implements Editing {
     }
 
     get graph(): BoxGraph {return this.#graph}
+
+    // the undo steps that are applied, the last one may still be open
+    get history(): ReadonlyArray<ReadonlyArray<EditingModification>> {
+        const applied = this.#marked.slice(0, this.#historyIndex)
+        return this.#pending.length === 0 ? applied : [...applied, this.#pending.slice()]
+    }
 
     subscribe(observer: Observer<void>): Subscription {
         return this.#notifier.subscribe(observer)
