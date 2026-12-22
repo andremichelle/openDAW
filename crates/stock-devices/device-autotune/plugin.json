@@ -1,7 +1,7 @@
 {
     "id": "opendaw.autotune",
     "key": "Autotune",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "audio-effect",
     "name": "Autotune",
     "icon": "Note",

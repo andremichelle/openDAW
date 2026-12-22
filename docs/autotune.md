@@ -27,6 +27,10 @@ how such a device is wired into openDAW's Rust→WASM engine architecture.
 - **Smooth** — damps the correction ratio for steady, S-curved note transitions
   without touching the sung vibrato.
 - **Shift** — manual transpose (−12…+12 st) composed after the snap.
+- **Formant** — independent vocal-tract formant shift (−12…+12 st) via grain resampling inside TD-PSOLA, preserving pitch while shifting spectral envelope brightness/depth.
+- **Humanize** — unipolar natural vibrato retention decoupled from `retune` speed so fast note snapping can still keep sung vibrato.
+- **Vibrato & Vib Rate** — synthetic voiced pitch LFO (0–100 %, up to ±1 st, 1–12 Hz) with a smooth attack/release envelope so hard-tuned or flat vocals can add expressive vibrato.
+- **Harmony & Interval** — secondary TD-PSOLA synthesis voice reusing the single analysis pass, blended equal-power with the lead at −12…+12 st relative to the corrected lead pitch.
 - **Near-zero onset note changes** — a sustained super-vibrato pitch move
   re-seeds the note decision within ~11 ms (one frame, ~5 ms, at full-hard
   Retune) instead of trailing the 120 ms pitch centre; attacks stay untouched,
@@ -331,17 +335,19 @@ correction  += (note_glide − correction) · smooth_α   // extra one-pole, τ 
   `TAU_SLOW = 0.5 s` at retune 0 (a slow, human portamento) down to
   `TAU_FAST = 0.002 s` at retune 1 (near-instant, the robotic hard-tune snap). The
   mapping is geometric: `τ = 0.5 · (0.002/0.5)^retune`.
-- **`smooth`** is an *extra* cascaded one-pole (`τ = max(smooth² · 0.300 s, 4 ms)`)
+- **`smooth`** is an *extra* cascaded one-pole (`τ = 4 ms + smooth² · (300 ms − 4 ms)`)
   that rounds note changes into an S-curve and damps detection jitter, so the shift
   ratio stays steady (no audible speeding up/down). It damps the *correction*; it
   does **not** remove sung vibrato. The 4 ms floor is a **declick guard**: even at
   smooth 0 a correction step (the one-frame note lock or a hard-mode engage) ramps
   over ~2 control frames instead of stepping — a raw step renders as adjacent PSOLA
-  grains at discontinuous spacing, an audible click on the attack. The floor stays
-  inside the ~20 ms onset-perception window, so the zero-onset feel is unchanged,
-  and the vibrato-flatten path sits outside this filter entirely.
+  grains at discontinuous spacing, an audible click on the attack. Interpolating
+  smoothly from the 4 ms floor removes the dead zone that `max(smooth² · 0.3, 0.004)`
+  otherwise left across `[0, 0.115]`. The floor stays inside the ~20 ms
+  onset-perception window, so the zero-onset feel is unchanged, and the
+  vibrato-flatten path sits outside this filter entirely.
 
-### 6.2 Flatten path — vibrato flattening (the hard-tune character)
+### 6.2 Flatten path — vibrato flattening & `humanize`
 
 The "robotic" auto-tune sound comes from **flattening the vibrato** onto the grid
 note. That must *not* go through the retune/smooth one-poles — they would low-pass
@@ -349,10 +355,17 @@ the ~5 Hz anti-vibrato modulation away. So the vibrato deviation is carried on i
 own path:
 
 ```
-deviation = clamp(folded − m_slow, −1.5, +1.5)   // FLATTEN_MAX_DEVIATION
-flatten   = hardness · deviation(delayed 1 frame) // hardness == the retune knob
+deviation        = clamp(folded − m_slow, −1.5, +1.5)   // FLATTEN_MAX_DEVIATION
+flatten_hardness = hardness · (1 − humanize)            // decoupled vibrato retention
+flatten          = flatten_hardness · settle · deviation(delayed 1 frame)
 ```
 
+- **`humanize`** scales the vibrato-flatten depth down independently of `retune`
+  glide speed (`flatten_hardness = hardness · (1 − humanize)`). At `humanize = 0`
+  behavior is unchanged; raising it lets fast note locking keep natural sung vibrato.
+- The `settle` fade (`1 − min(|note_target − correction| / 0.5, 1)`) measures the
+  gap against post-smooth `correction` rather than pre-smooth `note_glide`, so
+  vibrato flattening waits until a heavily smoothed note transition actually lands.
 - The deviation is **bounded to ±1.5 semitones** (`FLATTEN_MAX_DEVIATION`). This is
   the single most important guard in the correction: note changes and detector
   octave-wobble can swing `folded − m_slow` up to the ±6 fold limit; without the
@@ -365,16 +378,20 @@ flatten   = hardness · deviation(delayed 1 frame) // hardness == the retune kno
   swept 0–4 frames through core+PSOLA on a 5.5 Hz ±34 c vibrato: residual
   5.9/3.8/4.7/8.7/11.9 cents RMS — one frame wins.)
 
-### 6.3 Composition — amount, shift, octave clamp
+### 6.3 Composition — amount, shift, synthetic vibrato, octave clamp
 
 ```
-corrected = clamp(correction − flatten, −6, +6)      // octave clamp
-current_semitones = amount · corrected + shift        // depth + manual transpose
+corrected         = clamp(correction − flatten, −6, +6)      // octave clamp
+vibrato           = vibrato_depth · vibrato_env · sin(phase) // ±1 st peak, voiced-gated
+current_semitones = amount · corrected + vibrato + shift
 ```
 
 - **`amount`** is the correction depth, **square-law tapered** (`stored = knob²`) so
   the lower half of the knob gives fine control over light correction — where an
   in-tune voice actually sits — while 100 % still reaches full strength.
+- **`vibrato-depth` / `vibrato-rate`** add a sinusoidal pitch LFO (up to ±1 st,
+  1–12 Hz) gated by a 40 ms attack / 25 ms release voiced envelope so synthetic
+  vibrato enters cleanly on sustained notes without modulating unvoiced consonants.
 - **`shift`** is a manual transpose (−12..+12 st) added *after* the snap.
 
 ### 6.4 The period feed (why the shifter gets the *instant* pitch)
@@ -412,20 +429,27 @@ no doppler. That is exactly what pitch correction needs.
 2. **Synthesis grains** are emitted at spacing `period / ratio`. For each synthesis
    position, the **nearest analysis mark** supplies the source grain.
 3. Each grain is a **Hann-windowed** segment `2·period` long, overlap-added into the
-   output; a running `window_sum` normalises the overlap amplitude.
-4. A fixed **lookahead latency** of `2·MAX_PERIOD` samples (~26.7 ms at 48 kHz) lets
-   every synthesis grain see its full extent before output is read.
+   output; a running `window_sum` normalises the overlap amplitude. When **`formant`**
+   is non-zero, each grain is resampled at `2^(formant / 12)` inside a correspondingly
+   scaled Hann window (`half_out = clamp(round(period / formant_ratio), 4, MAX_PERIOD)`),
+   scaling the spectral envelope independently of the synthesis spacing (pitch). At
+   `formant = 0` the grain copy takes the original zero-interpolation fast path.
+4. When **`harmony-mix`** is non-zero, a second synthesis voice reuses the exact same
+   analysis marks at `lead_semitones + harmony_interval` and blends equal-power
+   (`cos` / `sin`) with the lead voice. At `harmony-mix = 0` the secondary voice resets
+   and incurs zero per-sample synthesis cost.
+5. A fixed **lookahead latency** of `2·MAX_PERIOD` samples (`1280` frames, ~26.7 ms
+   at 48 kHz) lets every synthesis grain see its full extent before output is read.
 
 Constants: `MAX_PERIOD = 640` (~75 Hz floor), `MIN_PERIOD = 40` (~1200 Hz),
-`MARKS = 64`, ratio clamped to `[0.5, 2.0]` (below 0.5, the 2P grains would leave
-gaps in the overlap-add).
+`MARKS = 64`, lead ratio clamped to `[0.5, 2.0]` (harmony voice clamped to `[0.35, 3.0]`
+for combined lead + octave intervals).
 
 ---
 
 ## 8. Parameters
 
-Defined in the box schema (`schema/devices/audio-effects/AutotuneDeviceBox.ts`) and
-consumed identically by both engines:
+Defined in `crates/stock-devices/device-autotune/schema.json`:
 
 | # | Name | Type | Range / mapping | Default | Unit | Role |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -435,6 +459,13 @@ consumed identically by both engines:
 | 13 | `retune` | float | 0–1 unipolar | 0.50 | % | natural→hard: glide speed **and** vibrato-flatten depth |
 | 14 | `shift` | float | −12…+12 linear | 0.0 | st | manual transpose, added after the snap |
 | 15 | `smooth` | float | 0–1 unipolar | 0.60 | % | damps the correction ratio (steadier), does not flatten vibrato |
+| 16 | `follow` | boolean | false / true | false | — | uses the project key track instead of key/scale |
+| 17 | `formant` | float | −12…+12 linear | 0.0 | st | independent vocal-tract formant shift via grain resampling |
+| 18 | `humanize` | float | 0–1 unipolar | 0.0 | % | preserves natural sung vibrato decoupled from retune speed |
+| 19 | `vibrato-depth` | float | 0–1 unipolar | 0.0 | % | synthetic voiced vibrato LFO depth (up to ±1 st) |
+| 20 | `vibrato-rate` | float | 1–12 linear | 5.5 | Hz | synthetic vibrato LFO rate |
+| 21 | `harmony-mix` | float | 0–1 unipolar | 0.0 | % | secondary PSOLA harmony voice equal-power mix |
+| 22 | `harmony-interval` | int32 | −12…+12 linear-integer | 12 | st | secondary harmony voice interval relative to corrected lead |
 
 **Tuner telemetry** is broadcast (not a parameter) at the device address
 `.append(0)` as three floats: `[detected_midi, target_note, voiced]`, updated every
