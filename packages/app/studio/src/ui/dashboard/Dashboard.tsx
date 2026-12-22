@@ -48,13 +48,13 @@ export const Dashboard = ({lifecycle, service}: Construct) => (
                     <CommunityPanel lifecycle={lifecycle} service={service}/>
                 </div>
             </div>
-            <IntroTiles/>
             <div className="rail">
                 <div className="column"><HelpFeedback/></div>
                 <div className="column"><Backup lifecycle={lifecycle} service={service}/></div>
                 <div className="column"><Links/></div>
                 <div className="column"><SampleProviders/></div>
             </div>
+            <IntroTiles/>
         </div>
     </div>
 )
