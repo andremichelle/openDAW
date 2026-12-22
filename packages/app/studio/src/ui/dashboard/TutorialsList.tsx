@@ -10,7 +10,7 @@ import {LoopPreview} from "@/ui/dashboard/LoopPreview"
 import {TutorialEntry} from "@/ui/dashboard/TutorialEntry"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityTutorialAPI} from "@/community/CommunityTutorialAPI"
-import {Tutorials} from "@/tutorial/Tutorials"
+import {TutorialRoute} from "@/tutorial/TutorialRoute"
 
 const className = Html.adoptStyleSheet(css, "TutorialsList")
 
@@ -24,7 +24,7 @@ export const TutorialsList = ({lifecycle, service}: Construct) => {
     lifecycle.own(service.engine.isPlaying.subscribe(owner => {if (owner.getValue()) {preview.stop()}}))
     const start = (uuid: string): void => {
         preview.stop()
-        RouteLocation.get().navigateTo(Tutorials.pathOf(uuid))
+        RouteLocation.get().navigateTo(TutorialRoute.of(uuid))
     }
     const community: HTMLElement = <div className="community"/>
     const entries = lifecycle.own(new Terminator())

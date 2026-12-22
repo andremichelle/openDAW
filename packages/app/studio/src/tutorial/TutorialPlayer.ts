@@ -1,5 +1,5 @@
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, Option, RuntimeNotifier, Terminator} from "@opendaw/lib-std"
+import {isDefined, Option, panic, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
 import {AnimationFrame} from "@opendaw/lib-dom"
 import {Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
@@ -7,6 +7,8 @@ import {Surface} from "@/ui/surface/Surface"
 import {CardLayout, centerCard, frameRect, placeCard, Rect, Size} from "@/ui/tour/TourPlacement"
 import {Tutorial} from "./Tutorial"
 import {TutorialCard, TutorialCardContent} from "./TutorialCard"
+import {TutorialParameters} from "./TutorialParameters"
+import {TutorialSession} from "./TutorialSession"
 import {TutorialPosition, TutorialState} from "./TutorialState"
 import {TutorialHighlight, TutorialStage, TutorialStages} from "./TutorialStages"
 import {DeviceBrowserTarget, TutorialTargets} from "./TutorialTargets"
@@ -27,13 +29,18 @@ const Failures: Readonly<Record<Exclude<TutorialLoading["type"], "loaded">, stri
 }
 
 export namespace TutorialPlayer {
-    export const isActive = (): boolean => state.run.nonEmpty()
-
     export const open = async (service: StudioService, slug: string): Promise<void> => {
         const loading = await Tutorials.load(slug)
         if (loading.type !== "loaded") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: Failures[loading.type]})
+            return
+        }
+        const mismatch = TutorialParameters.findError(service, loading.tutorial)
+        if (mismatch.nonEmpty()) {
+            console.warn(mismatch.unwrap())
+            RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
+            await RuntimeNotifier.info({headline: "Tutorial", message: "This tutorial does not work with this version of the studio."})
             return
         }
         if (!await service.newProject()) {
@@ -42,6 +49,7 @@ export namespace TutorialPlayer {
         }
         state.run.ifSome(run => run.finish())
         state.run = Option.wrap(new Run(service, loading.tutorial, loading.page))
+        TutorialSession.active.setValue(true)
     }
 
     const state: { run: Option<Run> } = {run: Option.None}
@@ -86,6 +94,7 @@ export namespace TutorialPlayer {
         finish(): void {
             if (!state.run.contains(this)) {return}
             state.run = Option.None
+            TutorialSession.active.setValue(false)
             this.#terminator.terminate()
             this.#card.ifSome(({card}) => card.remove())
             this.#card = Option.None
@@ -93,6 +102,20 @@ export namespace TutorialPlayer {
 
         #update(): void {
             if (!state.run.contains(this)) {return}
+            const {status, error} = tryCatch(() => this.#advance())
+            if (status === "failure") {this.#fail(error).then()}
+        }
+
+        // an error thrown in the frame loop would end the studio, a rejection is only reported
+        async #fail(error: unknown): Promise<void> {
+            this.finish()
+            RuntimeNotifier.info({
+                headline: "Tutorial", message: "The tutorial stopped because of an error. Your project stays open."
+            }).then()
+            return panic(error)
+        }
+
+        #advance(): void {
             this.#followBrowser()
             const position = this.#isFinished ? Option.None : this.#state.find(TutorialTargets.deviceBrowser.nonEmpty())
             if (!position.equals(this.#position)) {

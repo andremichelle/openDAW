@@ -13,10 +13,6 @@ export type TutorialLoading =
     | { readonly type: "outdated" }
 
 export namespace Tutorials {
-    export const Route = "/tutorials"
-
-    export const pathOf = (uuid: string): string => `${Route}/${uuid}`
-
     export const load = async (uuid: string): Promise<TutorialLoading> => {
         const connection = CommunityConnection.current.unwrapOrNull()
         const api = CommunityTutorialAPI.get()

@@ -20,7 +20,7 @@ import {ContextMenu, MenuItem, PresetEntry, StudioPreferences} from "@opendaw/st
 import {AudioUnitBoxAdapter, Devices, NoteLifeCycle, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {Dialog} from "@/ui/components/Dialog"
+import {Dialog, dialogButton} from "@/ui/components/Dialog"
 import {Button, Checkbox, NumberInput} from "@opendaw/plugin-ui"
 import {Icon} from "@/ui/components/Icon"
 import {SearchInput} from "@/ui/components/SearchInput"
@@ -35,7 +35,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
-import {DeviceBrowserItem, TutorialTargets} from "@/tutorial/TutorialTargets"
+import {DeviceDialogTutorial} from "@/ui/browse/DeviceDialogTutorial"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
@@ -155,9 +155,6 @@ const relevanceOf = (entry: DeviceEntry, query: string): int => {
     if (name.startsWith(lowered)) {return 0}
     return lowered.split(/\s+/).every(word => name.includes(word)) ? 1 : 2
 }
-
-const isItem = (entry: DeviceEntry, {key, preset}: DeviceBrowserItem): boolean => entry.deviceKey === key
-    && (isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device")
 
 const byRelevance = (query: string) => (left: DeviceEntry, right: DeviceEntry): int =>
     Number(right.kind === "device") - Number(left.kind === "device")
@@ -539,6 +536,10 @@ export namespace DeviceDialog {
             </div>
         )
         const footer = new MutableObservableOption<HTMLElement>()
+        const cancel = dialogButton(lifecycle, () => dialog.close(), {text: "Cancel", onClick: ({close}) => close()})
+        const ok = dialogButton(lifecycle, () => dialog.close(), {
+            text: "Ok", primary: true, onClick: () => {approve().catch(console.warn)}
+        })
         const dialog: HTMLDialogElement = (
             <Dialog headline={headlineOf(slot)}
                     footer={element => footer.wrap(element)}
@@ -551,15 +552,12 @@ export namespace DeviceDialog {
                             {autoLoadField}
                         </div>
                     }
-                    style={{width: "min(78em, 90vw)", minWidth: "min-content", height: "min(30em, 70vh)"}}
-                    buttons={[
-                        {text: "Cancel", onClick: () => dialog.close()},
-                        {text: "Ok", primary: true, onClick: () => {approve().catch(console.warn)}}
-                    ]}>
+                    style={{width: "min(78em, 90vw)", minWidth: "min-content", height: "min(30em, 70vh)"}}>
                 <div style={{height: "1em"}}/>
                 {content}
             </Dialog>
         )
+        footer.unwrap("footer").append(cancel, ok)
         lifecycle.ownAll(
             Events.subscribe(dialog, "keydown", onKeyDown),
             searchText.subscribe(render),
@@ -640,25 +638,9 @@ export namespace DeviceDialog {
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
-        const [cancel, ok] = Array.from(footer.unwrap("footer").children).slice(-2)
-        TutorialTargets.offer(lifecycle, TutorialTargets.deviceBrowser, {
-            dialog, slot, list, search, ok, cancel,
-            placeOf: item => {
-                if (!ready.value) {return {type: "loading"}}
-                const entry = available.find(other => isItem(other, item))
-                if (!isDefined(entry)) {return {type: "unknown"}}
-                if (visible.includes(entry)) {return {type: "visible", element: elementOf(entry)}}
-                if (!isVisible(entry)) {return {type: "hidden", by: "toggle", element: toggles}}
-                return DeviceTags.accepts(tagName.getValue(), entry.tags)
-                    ? {type: "hidden", by: "search", element: search}
-                    : {type: "hidden", by: "tag", element: tagList}
-            },
-            isPicked: item => audition.applied.mapOr(entry => isItem(entry, item), false),
-            showAll: () => {
-                Object.values(filter).forEach(model => model.setValue(true))
-                tagName.setValue("")
-                searchText.setValue("")
-            }
+        DeviceDialogTutorial.offer(lifecycle, {
+            dialog, slot, list, search, ok, cancel, ready, available, visible, applied: audition.applied, toggles, tagList,
+            filters: Object.values(filter), tagName, searchText, isVisible, elementOf
         })
         const last = known.get(category) ?? (category === "instrument" ? undefined : known.get("instrument"))
         if (isDefined(last)) {
