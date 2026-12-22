@@ -1,8 +1,9 @@
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {EmptyExec, Exec, isDefined, Option, panic, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
+import {isDefined, Option, panic, Provider, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
 import {AnimationFrame, Events} from "@opendaw/lib-dom"
 import {Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
+import {Dialogs} from "@/ui/components/dialogs"
 import {Surface} from "@/ui/surface/Surface"
 import {CardLayout, centerCard, frameRect, placeCard, Rect, Size} from "@/ui/tour/TourPlacement"
 import {Tutorial} from "./Tutorial"
@@ -39,7 +40,7 @@ export type TutorialStart =
 export namespace TutorialPlayer {
     // in a new project, "page" is empty for a tutorial that is not on the community
     export const start = async (service: StudioService, tutorial: Tutorial, page: string,
-                                onDone: Exec = EmptyExec): Promise<TutorialStart> => {
+                                onDone: Provider<Promise<void>> = () => Promise.resolve()): Promise<TutorialStart> => {
         const mismatch = TutorialParameters.findError(service, tutorial)
         if (mismatch.nonEmpty()) {
             console.warn(mismatch.unwrap())
@@ -61,7 +62,7 @@ export namespace TutorialPlayer {
             await RuntimeNotifier.info({headline: "Tutorial", message: Failures[loading.type]})
             return
         }
-        const {type} = await start(service, loading.tutorial, loading.page, () => Tutorials.reportDone(uuid).then())
+        const {type} = await start(service, loading.tutorial, loading.page, () => Tutorials.reportDone(uuid))
         if (type === "mismatch") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: "This tutorial does not work with this version of the studio."})
@@ -76,7 +77,7 @@ export namespace TutorialPlayer {
         readonly #service: StudioService
         readonly #tutorial: Tutorial
         readonly #page: string
-        readonly #onDone: Exec
+        readonly #onDone: Provider<Promise<void>>
         readonly #project: Project
         readonly #terminator: Terminator
         readonly #settings: TutorialSettings
@@ -85,6 +86,7 @@ export namespace TutorialPlayer {
 
         #position: Option<TutorialPosition> = Option.None
         #isFinished: boolean = false
+        #isReporting: boolean = false
         // the music played since the open step asked to listen
         #isHeard: boolean = false
         #isPressed: boolean = false
@@ -97,7 +99,7 @@ export namespace TutorialPlayer {
         constructor(service: StudioService,
                     tutorial: Tutorial,
                     page: string,
-                    onDone: Exec) {
+                    onDone: Provider<Promise<void>>) {
             this.#service = service
             this.#tutorial = tutorial
             this.#page = page
@@ -167,7 +169,7 @@ export namespace TutorialPlayer {
                     this.#isHeard ||= action.type === "listen" && isPlaying
                     const part = `Part ${chapter + 1} of ${chapters}`
                     this.#present(this.#stages.of(position), {
-                        headline, text, closeLabel: "Quit", hasNext: this.#isHeard, likePage: "",
+                        headline, text, closeLabel: "Quit", hasNext: this.#isHeard, isBusy: false, likePage: "",
                         status: steps > 1 ? `${part}, step ${step + 1} of ${steps}` : part
                     })
                 }
@@ -197,7 +199,8 @@ export namespace TutorialPlayer {
             if (!this.#isFinished) {
                 this.#isFinished = true
                 this.#settings.restore()
-                this.#onDone()
+                this.#isReporting = true
+                this.#onDone().finally(() => {this.#isReporting = false}).then()
             }
             this.#present({
                 hint: this.#service.engine.isPlaying.getValue() ? "Press the space bar to stop the music." : "Press the space bar to hear it again.",
@@ -205,16 +208,17 @@ export namespace TutorialPlayer {
                     ? Option.wrap({...highlight, ring: Option.None}) : Option.None), reveal: Option.None
             }, {
                 headline: "Done", text: this.#tutorial.closing, closeLabel: "Close", hasNext: false, status: "",
-                likePage: this.#page
+                isBusy: this.#isReporting, likePage: this.#page
             })
         }
 
         async #quit(origin: Element): Promise<void> {
-            const approved = this.#isFinished || await RuntimeNotifier.approve({
+            const approved = this.#isFinished || await Dialogs.approve({
                 headline: "Quit Tutorial?",
                 message: "Your project stays open. The tutorial starts from the beginning next time.",
                 approveText: "Quit",
                 cancelText: "Continue",
+                reverse: false,
                 origin
             })
             if (approved) {this.finish()}

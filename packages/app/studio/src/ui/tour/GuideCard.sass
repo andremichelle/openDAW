@@ -122,8 +122,26 @@ component
       column-gap: 0.5em
 
       &.plain
+        position: relative
         color: black
         background: none
+
+        > svg
+          display: none
+          position: absolute
+          inset: 0
+          margin: auto
+          width: 1.5em
+          height: 1.5em
+
+        &.busy
+          cursor: default
+
+          > span
+            visibility: hidden
+
+          > svg
+            display: block
 
       > kbd
         font: inherit

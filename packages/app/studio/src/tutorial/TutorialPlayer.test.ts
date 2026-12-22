@@ -2,7 +2,7 @@
 
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
 import {
-    DefaultObservableValue, Exec, MutableObservableOption, Option, RuntimeNotifier, Terminator
+    DefaultObservableValue, Exec, MutableObservableOption, Option, Provider, RuntimeNotifier, Terminator
 } from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
 import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
@@ -45,9 +45,10 @@ const tutorialOf = (...actions: ReadonlyArray<TutorialAction>): Tutorial =>
 
 const load = async () => {
     vi.stubGlobal("AudioWorkletNode", class {})
-    const [{Project}, {TutorialPlayer}, {TutorialSession}, {RouteLocation}] = await Promise.all([
-        import("@opendaw/studio-core"), import("./TutorialPlayer"), import("./TutorialSession"), import("@opendaw/lib-jsx")])
-    return {Project, TutorialPlayer, TutorialSession, RouteLocation}
+    const [{Project}, {TutorialPlayer}, {TutorialSession}, {RouteLocation}, {Dialogs}] = await Promise.all([
+        import("@opendaw/studio-core"), import("./TutorialPlayer"), import("./TutorialSession"), import("@opendaw/lib-jsx"),
+        import("@/ui/components/dialogs")])
+    return {Project, TutorialPlayer, TutorialSession, RouteLocation, Dialogs}
 }
 
 const addSynth: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", as: "synth"}
@@ -109,7 +110,7 @@ describe("TutorialPlayer", () => {
         return {service, profile, view, zoomRange, clips, opensClips}
     }
 
-    const start = async (tutorial: Tutorial, onDone: Exec = () => {}) => {
+    const start = async (tutorial: Tutorial, onDone: Provider<Promise<void>> = () => Promise.resolve()) => {
         const current = createStudio()
         studio.current = current
         expect(await modules.TutorialPlayer.start(current.service, tutorial, "", onDone)).toEqual({type: "started"})
@@ -141,7 +142,7 @@ describe("TutorialPlayer", () => {
         [filters.map(model => model.getValue()), tagName.getValue(), searchText.getValue()]
 
     it("shows the last card when the last step ends in the Device Browser", async () => {
-        const onDone = vi.fn()
+        const onDone = vi.fn(() => Promise.resolve())
         const {service} = await start(tutorialOf(addSynth), onDone)
         const {target, close} = createBrowser({value: true})
         runFrame()
@@ -155,6 +156,26 @@ describe("TutorialPlayer", () => {
         expect(surface.floating.contains(card())).toBe(true)
         runFrame()
         expect(onDone).toHaveBeenCalledTimes(1)
+    })
+
+    it("shows a spinner instead of Close until the community has the report", async () => {
+        const report = Promise.withResolvers<void>()
+        const {service} = await start(tutorialOf(addSynth), () => report.promise)
+        const isBusy = () => {
+            const button = card()?.querySelector<HTMLButtonElement>("button.plain")
+            return [button?.classList.contains("busy"), button?.disabled]
+        }
+        runFrame()
+        expect(isBusy()).toEqual([false, false])
+        const {editing, api} = service.project
+        editing.modify(() => api.createAnyInstrument(InstrumentFactories.Vaporisateur))
+        runFrame()
+        expect(headline()).toBe("Done")
+        expect(isBusy()).toEqual([true, true])
+        report.resolve()
+        await new Promise(resolve => setTimeout(resolve, 0))
+        runFrame()
+        expect(isBusy()).toEqual([false, false])
     })
 
     it("gives the filters of the Device Browser back, and leaves them alone after the end", async () => {
@@ -195,6 +216,27 @@ describe("TutorialPlayer", () => {
         profile.wrap({project: service.project.copy()})
         expect(card()).toBeNull()
         expect(notify).toHaveBeenCalledTimes(1)
+    })
+
+    it("never gives the focus to a button of the card", async () => {
+        await start(tutorialOf(addSynth))
+        runFrame()
+        const buttons = [...card()?.querySelectorAll("button") ?? []]
+        expect(buttons).toHaveLength(3)
+        buttons.forEach(button => {
+            expect(button.tabIndex).toBe(-1)
+            expect(button.dispatchEvent(new MouseEvent("mousedown", {bubbles: true, cancelable: true}))).toBe(false)
+        })
+    })
+
+    it("asks before it quits, with Continue as the primary button on the right", async () => {
+        const approve = vi.spyOn(modules.Dialogs, "approve").mockResolvedValue(false)
+        await start(tutorialOf(addSynth))
+        runFrame()
+        card()?.querySelector<HTMLButtonElement>("button.plain")?.click()
+        await Promise.resolve()
+        expect(approve).toHaveBeenCalledWith(expect.objectContaining({approveText: "Quit", cancelText: "Continue", reverse: false}))
+        expect(card()).not.toBeNull()
     })
 
     it("moves the view to a short chord once, the user may look elsewhere", async () => {

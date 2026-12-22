@@ -1,5 +1,6 @@
 import {createElement} from "@opendaw/lib-jsx"
 import {Exec, Optional} from "@opendaw/lib-std"
+import {Spinner} from "@/ui/spinner/Spinner"
 import {GuideCard} from "@/ui/tour/GuideCard"
 import {CardLayout, Rect, Size} from "@/ui/tour/TourPlacement"
 import {TutorialNumbers} from "./TutorialNumbers"
@@ -16,6 +17,8 @@ export type TutorialCardContent = {
     status: string
     closeLabel: string
     hasNext: boolean
+    // shows a spinner in place of the close button
+    isBusy: boolean
     // where the community takes the like, empty for none
     likePage: string
 }
@@ -32,6 +35,7 @@ export class TutorialCard {
     readonly #status: HTMLElement
     readonly #closeLabel: HTMLElement
     readonly #next: HTMLElement
+    readonly #close: HTMLButtonElement
 
     constructor({onClose, onNext}: Construct) {
         this.#text = <p/>
@@ -40,13 +44,16 @@ export class TutorialCard {
         this.#like = <p className="like hidden">Enjoyed this tutorial? {this.#likeLink}</p>
         this.#status = <span/>
         this.#closeLabel = <span/>
-        this.#next = <button className="next hidden" onclick={onNext}>Next</button>
+        this.#next = <button className="next hidden" tabIndex={-1} onclick={onNext}>Next</button>
+        this.#close = <button className="next plain" tabIndex={-1} onclick={onClose}>{this.#closeLabel}<Spinner/></button>
         this.#guide = new GuideCard({
             closeTitle: "Close the tutorial, the project stays open", onClose,
             body: [this.#text, this.#hint, this.#like],
-            footer: [this.#status, this.#next, <button className="next plain" onclick={onClose}>{this.#closeLabel}</button>]
+            footer: [this.#status, this.#next, this.#close]
         })
         this.#guide.ring.classList.add("strong")
+        // a button with the focus would take the Enter of the next value
+        this.#guide.element.onmousedown = event => event.preventDefault()
     }
 
     // a modal dialog covers everything but its own popovers
@@ -58,13 +65,15 @@ export class TutorialCard {
         })
     }
 
-    update({headline, text, hint, status, closeLabel, hasNext, likePage}: TutorialCardContent): void {
+    update({headline, text, hint, status, closeLabel, hasNext, isBusy, likePage}: TutorialCardContent): void {
         this.#guide.headline.textContent = headline
         this.#text.textContent = text
         this.#hint.replaceChildren(...withNumbers(hint))
         this.#status.textContent = status
         this.#closeLabel.textContent = closeLabel
         this.#next.classList.toggle("hidden", !hasNext)
+        this.#close.classList.toggle("busy", isBusy)
+        this.#close.disabled = isBusy
         this.#likeLink.href = likePage
         this.#like.classList.toggle("hidden", likePage.length === 0)
     }

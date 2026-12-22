@@ -32,7 +32,7 @@ export class GuideCard {
                 {this.#notch}
                 <header>
                     {this.#headline}
-                    <button className="close" onclick={onClose} title={closeTitle}>
+                    <button className="close" tabIndex={-1} onclick={onClose} title={closeTitle}>
                         <Icon symbol={IconSymbol.Close}/>
                     </button>
                 </header>
