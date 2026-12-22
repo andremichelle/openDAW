@@ -35,7 +35,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
-import {TutorialTargets} from "@/tutorial/TutorialTargets"
+import {DeviceBrowserItem, TutorialTargets} from "@/tutorial/TutorialTargets"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
@@ -62,6 +62,9 @@ const tagOf: Record<PresetCategoryKey, DefaultObservableValue<string>> = {
     "audio-effect": new DefaultObservableValue(""),
     "midi-effect": new DefaultObservableValue("")
 }
+
+// the list of the last opening, shown at once while it is refreshed
+const known = new Map<PresetCategoryKey, DeviceCatalog.Sources>()
 
 const filter = {
     showStock: new DefaultObservableValue(true),
@@ -153,6 +156,9 @@ const relevanceOf = (entry: DeviceEntry, query: string): int => {
     return lowered.split(/\s+/).every(word => name.includes(word)) ? 1 : 2
 }
 
+const isItem = (entry: DeviceEntry, {key, preset}: DeviceBrowserItem): boolean => entry.deviceKey === key
+    && (isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device")
+
 const byRelevance = (query: string) => (left: DeviceEntry, right: DeviceEntry): int =>
     Number(right.kind === "device") - Number(left.kind === "device")
     || relevanceOf(left, query) - relevanceOf(right, query)
@@ -207,6 +213,7 @@ export namespace DeviceDialog {
         const selected = new MutableObservableOption<DeviceEntry>()
         const elements = new Map<string, HTMLElement>()
         const visible: Array<DeviceEntry> = []
+        const available: Array<DeviceEntry> = []
         const approved = {value: false}
         const cancelledKeys = new Set<string>()
         const currentKey = DeviceSlot.currentDeviceKey(slot)
@@ -366,11 +373,16 @@ export namespace DeviceDialog {
             }
             const query = searchText.getValue().trim()
             const entries = DeviceCatalog.entriesFor(slot, sources.getValue())
+            available.splice(0, available.length, ...entries)
             visible.splice(0, visible.length, ...entries
                 .filter(entry => isVisible(entry) && matches(entry, query) && DeviceTags.accepts(tagName.getValue(), entry.tags))
                 .toSorted(query.length > 0 ? byRelevance(query) : () => 0))
             count.textContent = `${visible.length} / ${entries.length}`
-            rows.replaceChildren(...visible.map(elementOf))
+            const next = visible.map(elementOf)
+            // an unchanged list keeps its scroll position
+            if (next.length !== rows.children.length || next.some((element, index) => rows.children[index] !== element)) {
+                rows.replaceChildren(...next)
+            }
             if (visible.length === 0) {rows.appendChild(<span className="empty">Nothing matches.</span>)}
             markSelection()
             if (!selected.mapOr(entry => visible.some(({key}) => key === entry.key), false)) {pendingPick.terminate()}
@@ -383,6 +395,21 @@ export namespace DeviceDialog {
             selected.wrap(entry)
             elementOf(entry).scrollIntoView({block: "nearest"})
         }
+        const accept = (loaded: DeviceCatalog.Sources): void => {
+            ready.value = true
+            known.set(category, loaded)
+            sources.setValue(loaded)
+            Promise.all(DeviceCatalog.entriesFor(slot, loaded)
+                .filter(DeviceCatalog.isLarge)
+                .map(entry => entry.download.unwrap().stored()
+                    .then(stored => {if (stored) {storedKeys.add(entry.key)}}, (reason: unknown) => console.warn(reason))))
+                .then(() => {if (dialog.open) {visible.forEach(renderBrief)}})
+            if (selected.nonEmpty()) {return}
+            currentKey.ifSome(key => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === key))
+                .ifSome(select))
+        }
+        const notInstalled = (plugins: DeviceCatalog.Sources["odplugs"]): DeviceCatalog.Sources["odplugs"] =>
+            plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id))
         const pendingPick = lifecycle.own(new Terminator())
         const pick = (entry: DeviceEntry): void => {
             pendingPick.terminate()
@@ -476,20 +503,23 @@ export namespace DeviceDialog {
                 {toggle(filter.showCommunity, "Show what members shared on the openDAW Community", IconSymbol.CommunityFolder)}
             </span>
         )
+        const toggles: HTMLElement = (
+            <div className="toggles">
+                {toggle(filter.showStock, "Show what comes from the openDAW cloud", IconSymbol.CloudFolder)}
+                {/* the sample browser's order: cloud, community, this device */}
+                {communityToggle}
+                {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
+                <div className="separator"/>
+                {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
+                {toggle(filter.showScripts, "Show scripts", IconSymbol.Code)}
+                {toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
+                {category === "instrument" && toggle(filter.showSoundfonts, "Show soundfonts", IconSymbol.SoundFont)}
+            </div>
+        )
         const content: HTMLElement = (
             <div className={className} style={{"--color": color.toString()}}>
                 <div className="filter-bar">
-                    <div className="toggles">
-                        {toggle(filter.showStock, "Show what comes from the openDAW cloud", IconSymbol.CloudFolder)}
-                        {/* the sample browser's order: cloud, community, this device */}
-                        {communityToggle}
-                        {toggle(filter.showUser, "Show what is stored on this device", IconSymbol.UserFolder)}
-                        <div className="separator"/>
-                        {toggle(filter.showPresets, "Show presets", IconSymbol.Folder)}
-                        {toggle(filter.showScripts, "Show scripts", IconSymbol.Code)}
-                        {toggle(filter.showWclaps, "Show WebCLAP plugins", IconSymbol.WebClap)}
-                        {category === "instrument" && toggle(filter.showSoundfonts, "Show soundfonts", IconSymbol.SoundFont)}
-                    </div>
+                    {toggles}
                     <div className="query">
                         {search}
                         {count}
@@ -594,22 +624,13 @@ export namespace DeviceDialog {
             SpotlightCreate.wclaps(),
             category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
             // the community's odPlugs not installed yet (an installed one is listed as its device)
-            CommunityAPI.get().odplugs().then(({plugins}) =>
-                plugins.filter(plugin => !PluginCatalogue.added.some(({id}) => id === plugin.id)), (reason: unknown) => {
+            CommunityAPI.get().odplugs().then(({plugins}) => notInstalled(plugins), (reason: unknown) => {
                 console.warn(reason)
-                return []
+                return sources.getValue().odplugs
             })
         ]).then(([_, scripts, wclaps, soundfonts, odplugs]) => {
             if (!dialog.open) {return}
-            ready.value = true
-            sources.setValue({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
-            Promise.all(DeviceCatalog.entriesFor(slot, sources.getValue())
-                .filter(DeviceCatalog.isLarge)
-                .map(entry => entry.download.unwrap().stored()
-                    .then(stored => {if (stored) {storedKeys.add(entry.key)}}, (reason: unknown) => console.warn(reason))))
-                .then(() => {if (dialog.open) {visible.forEach(renderBrief)}})
-            currentKey.ifSome(key => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === key))
-                .ifSome(select))
+            accept({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
         })
         if (isDefined(piano)) {followUnit()}
         dialog.addEventListener("close", () => {
@@ -619,12 +640,30 @@ export namespace DeviceDialog {
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
+        const [cancel, ok] = Array.from(footer.unwrap("footer").children).slice(-2)
         TutorialTargets.offer(lifecycle, TutorialTargets.deviceBrowser, {
-            dialog, search, footer: footer.unwrap("footer"),
-            entryOf: instrument => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === instrument))
-                .map(elementOf),
-            isPicked: instrument => audition.applied.mapOr(entry => entry.deviceKey === instrument, false)
+            dialog, slot, list, search, ok, cancel,
+            placeOf: item => {
+                if (!ready.value) {return {type: "loading"}}
+                const entry = available.find(other => isItem(other, item))
+                if (!isDefined(entry)) {return {type: "unknown"}}
+                if (visible.includes(entry)) {return {type: "visible", element: elementOf(entry)}}
+                if (!isVisible(entry)) {return {type: "hidden", by: "toggle", element: toggles}}
+                return DeviceTags.accepts(tagName.getValue(), entry.tags)
+                    ? {type: "hidden", by: "search", element: search}
+                    : {type: "hidden", by: "tag", element: tagList}
+            },
+            isPicked: item => audition.applied.mapOr(entry => isItem(entry, item), false),
+            showAll: () => {
+                Object.values(filter).forEach(model => model.setValue(true))
+                tagName.setValue("")
+                searchText.setValue("")
+            }
         })
+        const last = known.get(category) ?? (category === "instrument" ? undefined : known.get("instrument"))
+        if (isDefined(last)) {
+            accept({...last, presets: service.presets.presets(), odplugs: notInstalled(last.odplugs)})
+        }
         search.focus()
         search.querySelector("input")?.select()
     }

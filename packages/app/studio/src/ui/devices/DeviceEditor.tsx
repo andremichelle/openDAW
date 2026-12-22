@@ -25,6 +25,7 @@ import {StringField} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Promises} from "@opendaw/lib-runtime"
 import {Surface} from "@/ui/surface/Surface"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "DeviceEditor")
 
@@ -53,7 +54,7 @@ type Construct = {
     className?: string
 }
 
-const defaultLabelFactory = (lifecycle: Lifecycle, editing: Editing, labelField: StringField): Provider<JsxValue> =>
+const defaultLabelFactory = (lifecycle: Lifecycle, editing: Editing, labelField: StringField): Provider<HTMLElement> =>
     () => (
         <h1 onInit={element => {
             lifecycle.ownAll(
@@ -85,6 +86,7 @@ export const DeviceEditor =
         const presetCategory = type === "instrument" || type === "audio-effect" || type === "midi-effect"
             ? type
             : null
+        const label: HTMLElement = (createLabel ?? defaultLabelFactory(lifecycle, editing, labelField))()
         return (
             <div className={Html.buildClassList(className, customClassName)}
                  onInit={element => {
@@ -96,6 +98,7 @@ export const DeviceEditor =
                      )
                  }} data-drag>
                 <header tabIndex={0} onInit={element => {
+                    TutorialTargets.offerDevice(lifecycle, box.address, {header: element, name: label})
                     const updateSelected = () =>
                         element.classList.toggle("selected", project.deviceSelection.isSelected(adapter))
                     let pendingCollapseSelection = false
@@ -158,7 +161,7 @@ export const DeviceEditor =
                             Events.subscribe(element, "pointerdown", event => event.stopPropagation()),
                             Events.subscribe(element, "click", () => editing.modify(() => enabledField.toggle()))
                         )}/>
-                    {(createLabel ?? defaultLabelFactory(lifecycle, editing, labelField))()}
+                    {label}
                     {isDefined(populateHeader) && (
                         <div className="header-tools" onInit={element => lifecycle.own(
                             Events.subscribe(element, "pointerdown", event => event.stopPropagation()))}>

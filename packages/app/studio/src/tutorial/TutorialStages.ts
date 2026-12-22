@@ -1,16 +1,22 @@
-import {isDefined, Option} from "@opendaw/lib-std"
-import {MidiKeys, ppqn} from "@opendaw/lib-dsp"
+import {Exec, Func, isDefined, Option} from "@opendaw/lib-std"
+import {Browser} from "@opendaw/lib-dom"
+import {MidiKeys, ppqn, PPQN} from "@opendaw/lib-dsp"
 import {AudioUnitBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories} from "@opendaw/studio-adapters"
+import {EffectFactories} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {intersectRect, Rect, TourPlacement} from "@/ui/tour/TourPlacement"
+import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {PanelType} from "@/ui/workspace/PanelType"
+import {Snapping} from "@/ui/timeline/Snapping"
 import {HistoryWording} from "@/history/HistoryWording"
-import {TutorialNote} from "./Tutorial"
-import {NoteIssue} from "./TutorialChecks"
-import {DeviceBrowserTarget, NoteEditorTarget, TutorialTargets} from "./TutorialTargets"
+import {TutorialActionOf, TutorialNote} from "./Tutorial"
+import {NoteIssue, TutorialChecks} from "./TutorialChecks"
+import {DeviceBrowserItem, DeviceBrowserTarget, NoteEditorTarget, TutorialTargets} from "./TutorialTargets"
+import {TutorialDevice, TutorialPosition, TutorialState} from "./TutorialState"
 
 export type TutorialHighlight = {
-    readonly element: HTMLElement
+    readonly element: Element
     readonly ring: Option<Rect>
     // the card stays outside of this
     readonly around: Rect
@@ -18,106 +24,481 @@ export type TutorialHighlight = {
     readonly dialog: Option<HTMLDialogElement>
 }
 
+// brings the target into view, once for each key
+export type TutorialReveal = { readonly key: string, readonly run: Exec }
+
 // what the user has to do right now
-export type TutorialStage = { readonly hint: string, readonly highlight: Option<TutorialHighlight> }
+export type TutorialStage = {
+    readonly hint: string
+    readonly highlight: Option<TutorialHighlight>
+    readonly reveal: Option<TutorialReveal>
+}
 
-export namespace TutorialStages {
-    const Lost: TutorialStage = {hint: "Go back to the arrangement with Shift+1.", highlight: Option.None}
+type Span = { readonly ring: Rect, readonly isShorter: boolean }
 
-    export const addInstrument = (instrument: InstrumentFactories.Keys): TutorialStage => {
+export class TutorialStages {
+    // between a target and the frame around it
+    static readonly RingPadding = 4
+    // half a track row
+    static readonly MinVisible = 24
+
+    readonly #service: StudioService
+    readonly #state: TutorialState
+
+    constructor(service: StudioService,
+                state: TutorialState) {
+        this.#service = service
+        this.#state = state
+    }
+
+    of({action}: TutorialPosition): TutorialStage {
+        switch (action.type) {
+            case "add-instrument":
+                return this.#addInstrument(action)
+            case "add-effect":
+                return this.#addEffect(action)
+            case "create-region":
+                return this.#createRegion(action)
+            case "draw-notes":
+                return this.#drawNotes(action)
+            case "loop-region":
+                return this.#loopRegion(action)
+            case "loop-bars":
+                return this.#loopBars(action)
+            case "loop-on":
+                return TutorialTargets.loopButton.mapOr(element =>
+                    this.#at("Click the loop button.", element, "below"), () => this.#lost())
+            case "set-value": {
+                const {stringMapping, name} = TutorialChecks.parameterOf(this.#state.project, this.#state.device(action.device), action.parameter)
+                return this.#onControl(action, `Double-click the value of "${name}", type ${Number(stringMapping.x(action.value).value)} and press Enter.`)
+            }
+            case "choose-value":
+                return this.#onControl(action, `Click ${action.choice}.`)
+            case "rename":
+                return this.#rename(action)
+            case "listen":
+                return TutorialTargets.play.mapOr(element => this.#service.engine.isPlaying.getValue()
+                    ? this.#withoutFrame(this.#at("Listen to the music. Click Next when you are ready.", element, "below"))
+                    : this.#at("Press the space bar or click the play button.", element, "below"), () => this.#lost())
+        }
+    }
+
+    #addInstrument({instrument, preset}: TutorialActionOf<"add-instrument">): TutorialStage {
         const {defaultName} = InstrumentFactories.Named[instrument]
         return TutorialTargets.deviceBrowser.match({
-            none: () => TutorialTargets.addInstrument.mapOr(element => at("Click \"Add instrument\".", element, "below"), Lost),
-            some: browser => {
-                if (browser.isPicked(instrument)) {return inBrowser(browser, "Press Ok to keep it.", browser.footer)}
-                return browser.entryOf(instrument).match({
-                    none: () => inBrowser(browser, `Type "${defaultName}" in the search field.`, browser.search),
-                    some: entry => inBrowser(browser, `Click "${defaultName}" in the list.`, entry)
-                })
-            }
+            none: () => this.#state.strayInstrument().match({
+                none: () => TutorialTargets.addInstrument.mapOr(element => this.#onAddInstrument(element), () => this.#lost()),
+                some: unit => this.#onHeader(unit, notNeeded(nameOf(unit), "track"))
+            }),
+            some: browser => browser.slot.type === "new-instrument"
+                ? this.#inBrowser(browser, {key: instrument, preset}, preset ?? defaultName)
+                : this.#wrongBrowser(browser)
         })
     }
 
-    export const createRegion = ({project}: StudioService, audioUnit: AudioUnitBox, position: ppqn): TutorialStage => {
-        const duration = project.timelineBoxAdapter.signatureTrack.barLengthAt(position)
-        return onLane(audioUnit, position, duration, "Double-click here to create the region.")
+    #onAddInstrument(element: HTMLElement): TutorialStage {
+        const {MinVisible} = TutorialStages
+        if (this.#isWindowTooLow()) {return this.#tooLow()}
+        const rect = rectOf(element)
+        const visible = TutorialTargets.lanes.flatMap(({view}) => intersectRect(rect, view()))
+        const reveal = Option.wrap({key: "add instrument", run: () => element.scrollIntoView({block: "nearest"})})
+        return visible.mapOr(({height}) => height >= MinVisible, false)
+            ? {...this.#at("Click \"Add instrument\".", element, "below"), reveal}
+            : {hint: "Scroll down in the tracks until you see \"Add instrument\".", highlight: Option.None, reveal}
     }
 
-    export const drawNote = (audioUnit: AudioUnitBox, region: NoteRegionBox, issue: NoteIssue): TutorialStage =>
-        TutorialTargets.noteEditor
-            .flatMap(editor => region.events.targetVertex.contains(editor.reader.content.box.owners)
-                ? Option.wrap(editor) : Option.None)
-            .match({
-                none: () => onLane(audioUnit, region.position.getValue(), region.duration.getValue(),
-                    "Double-click the region to open the note editor."),
-                some: editor => inEditor(editor, issue)
-            })
+    #addEffect(action: TutorialActionOf<"add-effect">): TutorialStage {
+        const {defaultName} = EffectFactories.AudioNamed[action.effect]
+        const unit = this.#state.instrument(action.instrument)
+        const misordered = this.#state.misorderedBefore(action).unwrapOrUndefined()
+        const browser = TutorialTargets.deviceBrowser.unwrapOrUndefined()
+        if (isDefined(browser)) {
+            const {slot} = browser
+            return slot.type === "insert" && slot.accepts === "audio" && slot.host.audioUnitBoxAdapter().box === unit
+                ? this.#inBrowser(browser, {key: action.effect, preset: undefined}, defaultName)
+                : this.#wrongBrowser(browser)
+        }
+        return this.#onDevices(unit, panel => {
+            if (isDefined(misordered)) {
+                const device = this.#state.device(action.as)
+                return this.#inPanel(device, panel, TutorialTargets.deviceOf(device.address).map(({header}) => header),
+                    `Drag the header of "${defaultName}" to the right of "${misordered.label.getValue()}".`)
+            }
+            const stray = this.#state.strayEffect(action.instrument).unwrapOrUndefined()
+            if (isDefined(stray)) {
+                return this.#inPanel(stray, panel, TutorialTargets.deviceOf(stray.address).map(({header}) => header),
+                    notNeeded(stray.label.getValue(), "device"))
+            }
+            const last = TutorialChecks.effectsOf(unit)
+                .toSorted((left, right) => left.index.getValue() - right.index.getValue()).at(-1)
+            const device = last ?? this.#state.device(action.instrument)
+            return this.#inPanel(device, panel, TutorialTargets.devicePanel.flatMap(({insertAtEnd}) => insertAtEnd()),
+                "Click the plus button in the orange frame.")
+        })
+    }
 
-    export const play = (): TutorialStage => TutorialTargets.play
-        .mapOr(element => at("Press Space or click the play button.", element, "below"), Lost)
+    #createRegion({instrument, bar, as}: TutorialActionOf<"create-region">): TutorialStage {
+        const audioUnit = this.#state.instrument(instrument)
+        const {signatureTrack} = this.#state.project.timelineBoxAdapter
+        const position = TutorialChecks.barStart(signatureTrack, bar)
+        const duration = signatureTrack.barLengthAt(position)
+        const regions = TutorialChecks.regionsOf(audioUnit)
+        const region = TutorialChecks.findRegion(audioUnit, position).unwrapOrUndefined()
+        if (isDefined(region)) {
+            return region.duration.getValue() === duration
+                ? this.#loopRegion({type: "loop-region", region: as, duration})
+                : this.#onLane(audioUnit, position, duration, "Drag the right end of the region to the right end of the orange frame.")
+        }
+        if (regions.length > 0 && !isSnapUseful(this.#service.timeline.snapping, position, duration)) {
+            return this.#onSnap(TutorialTargets.timelineSnap, "Bar")
+        }
+        const isCut = regions.some(region => region.position.getValue() > position
+            && region.position.getValue() + region.duration.getValue() === position + duration)
+        return this.#onLane(audioUnit, position, duration, isCut
+            ? "Drag the left end of the region to the left end of the orange frame."
+            : regions.length > 0
+                ? "Drag the region into the orange frame."
+                : "Double-click in the orange frame to create the region.")
+    }
 
-    const inEditor = (editor: NoteEditorTarget, issue: NoteIssue): TutorialStage => {
-        const {canvas, reader, snapping} = editor
+    #drawNotes(action: TutorialActionOf<"draw-notes">): TutorialStage {
+        const {region, notes, sound} = action
+        return this.#inNoteEditor(region, editor => this.#state.issueOf(action).match({
+            none: () => this.#lost(),
+            some: issue => {
+                const name = isDefined(sound) ? `the ${sound}` : MidiKeys.toFullString(issue.note.pitch)
+                return this.#onNote(editor, issue, notes.length > 1 ? `${name} (${notes.indexOf(issue.note) + 1} of ${notes.length})` : name)
+            }
+        }))
+    }
+
+    #onNote(editor: NoteEditorTarget, issue: NoteIssue, name: string): TutorialStage {
+        const {canvas, reader, snapping, positioner, range} = editor
         const {note} = issue
         const around = rectOf(canvas)
-        const isTooCoarse = snapping.value(reader.offset + note.position) > note.duration
-        const snap = TutorialTargets.editorSnap.unwrapOrUndefined()
-        if (issue.type !== "extra" && isTooCoarse && isDefined(snap)) {
+        const position = reader.offset + note.position
+        if (issue.type !== "extra" && !isSnapUseful(snapping, position, note.duration)) {
+            return this.#onSnap(TutorialTargets.editorSnap, HistoryWording.duration(note.duration))
+        }
+        // a double-click further right would start a later note
+        const rect = noteRect(editor, issue.type === "missing" ? {...note, duration: Math.min(note.duration, snapping.value(position))} : note)
+        const isRowOutside = rect.y < around.y || rect.y + rect.height > around.y + around.height
+        const isTimeOutside = rect.x < around.x || rect.x + rect.width > around.x + around.width
+        const isOutside = isRowOutside || isTimeOutside
+        return {
+            hint: isOutside
+                ? isRowOutside
+                    ? `Scroll up or down in the note editor until you see the row ${MidiKeys.toFullString(note.pitch)}.`
+                    : "Scroll sideways in the note editor until you see the orange frame."
+                : hintOf(issue, name),
+            highlight: Option.wrap({element: canvas, ring: intersectRect(rect, around), around, placement: "above", dialog: Option.None}),
+            reveal: isOutside ? Option.wrap({
+                key: `note ${note.pitch} ${note.position}`,
+                run: () => {
+                    if (isRowOutside) {positioner.centerNote = note.pitch}
+                    if (isTimeOutside) {range.zoomRange(reader.offset, reader.offset + reader.loopDuration)}
+                }
+            }) : Option.None
+        }
+    }
+
+    #loopRegion({region: name, duration}: TutorialActionOf<"loop-region">): TutorialStage {
+        return this.#inNoteEditor(name, ({canvas, range, reader, snapping}) => {
+            if (!isSnapUseful(snapping, reader.offset + duration, duration)) {
+                return this.#onSnap(TutorialTargets.editorSnap, HistoryWording.duration(PPQN.SemiQuaver))
+            }
+            const around = rectOf(canvas)
+            const {ring, isShorter} = spanOf(around, range.unitToX(reader.offset + duration), range.unitToX(reader.offset + reader.loopDuration))
+            const {RingPadding} = TutorialStages
+            // the edges of the frame lie on the lines
+            const inner = {...ring, x: ring.x + RingPadding, width: Math.max(1, ring.width - RingPadding * 2)}
             return {
-                hint: `Set Snap to ${HistoryWording.duration(note.duration)}, or the note gets too long.`,
+                hint: isShorter
+                    ? "The repeated part is too short. Drag the left edge of the orange frame to its right edge."
+                    : "Drag the right edge of the orange frame to its left edge.",
+                highlight: Option.wrap({element: canvas, ring: intersectRect(inner, around), around, placement: "above", dialog: Option.None}),
+                reveal: Option.wrap({key: `loop of ${name}`, run: () => range.zoomRange(reader.offset, reader.offset + reader.loopDuration)})
+            }
+        })
+    }
+
+    #loopBars(action: TutorialActionOf<"loop-bars">): TutorialStage {
+        const {timelineBox: {loopArea}, timelineBoxAdapter: {signatureTrack}} = this.#state.project
+        const target = TutorialChecks.barRange(signatureTrack, action)
+        const from = loopArea.from.getValue()
+        const to = loopArea.to.getValue()
+        if (this.#isWindowTooLow()) {return this.#tooLow()}
+        if (!isSnapUseful(this.#service.timeline.snapping, target.to, target.to - target.from)) {
+            return this.#onSnap(TutorialTargets.timelineSnap, "Bar")
+        }
+        return TutorialTargets.loopArea.mapOr(({canvas, range}) => {
+            const area = rectOf(canvas)
+            const isEnd = to !== target.to
+            const {ring, isShorter} = isEnd
+                ? spanOf(area, range.unitToX(target.to), range.unitToX(to))
+                : spanOf(area, range.unitToX(target.from), range.unitToX(from))
+            const handle: Rect = {x: isEnd ? ring.x : ring.x - area.height, y: ring.y, width: ring.width + area.height, height: ring.height}
+            const visible = intersectRect(handle, area)
+            return {
+                hint: `Drag the yellow handle at the ${isShorter ? "left" : "right"} end of the orange frame to its ${isShorter ? "right" : "left"} end.`,
                 highlight: Option.wrap({
-                    element: snap, ring: Option.wrap(rectOf(snap)), around, placement: "above", dialog: Option.None
-                })
+                    element: canvas, ring: visible, around: visible.unwrapOrElse(area), placement: "below", dialog: Option.None
+                }),
+                reveal: Option.wrap({key: "loop area", run: () => range.showUnitInterval(0, Math.max(to, target.to) * 2)})
+            }
+        }, () => this.#lost())
+    }
+
+    #onSnap(target: Option<HTMLElement>, choice: string): TutorialStage {
+        return target.mapOr(element =>
+            this.#at(`The Snap value does not fit here. Click the box in the orange frame and choose ${choice}.`, element, "below"), () => this.#lost())
+    }
+
+    #onControl({device: name, parameter: path, page}: TutorialActionOf<"set-value" | "choose-value">, hint: string): TutorialStage {
+        const device = this.#state.device(name)
+        const {address, name: label} = TutorialChecks.parameterOf(this.#state.project, device, path)
+        return this.#onDevices(this.#state.unitOf(name), panel => TutorialTargets.controlOf(address).match({
+            none: () => this.#inPanel(device, panel, Option.None, "One moment, the device is loading."),
+            some: control => {
+                const solid = solidOf(control)
+                return solid.isConnected
+                    ? this.#inPanel(device, panel, Option.wrap(solid), hint)
+                    : this.#inPanel(device, panel, TutorialTargets.deviceOf(device.address).flatMap(({header}) => Option.wrap(header.parentElement)),
+                        `This "${label}" is on another page. Click the small "${page ?? ""}" near the left edge of the orange frame.`)
+            }
+        }), device)
+    }
+
+    #rename({instrument, name}: TutorialActionOf<"rename">): TutorialStage {
+        const device = this.#state.device(instrument)
+        return this.#onDevices(this.#state.instrument(instrument), panel => this.#inPanel(device, panel,
+            TutorialTargets.deviceOf(device.address).map(target => target.name),
+            `Double-click the name "${device.label.getValue()}", type ${name} and press Enter.`))
+    }
+
+    // the device panel has to show the unit first
+    #onDevices(unit: AudioUnitBox, stage: Func<HTMLElement, TutorialStage>, device?: TutorialDevice): TutorialStage {
+        const {userEditingManager} = this.#state.project
+        const panel = TutorialTargets.devicePanel.unwrapOrUndefined()?.element
+        if (!isDefined(panel)) {return this.#minimized(PanelType.DevicePanel, "Devices").unwrapOrElse(() => this.#lost())}
+        if (!userEditingManager.audioUnit.isEditing(unit.editing)) {
+            return this.#onHeader(unit, `Click the track "${nameOf(unit)}" in the orange frame to see its devices.`)
+        }
+        if (isDefined(device) && device.minimized.getValue()) {
+            return this.#inPanel(device, panel, TutorialTargets.deviceOf(device.address).map(({header}) => header),
+                `Click the icon at the top of the orange frame to open "${device.label.getValue()}".`)
+        }
+        return stage(panel)
+    }
+
+    #inPanel(device: TutorialDevice, panel: HTMLElement, target: Option<HTMLElement>, hint: string): TutorialStage {
+        const around = rectOf(panel)
+        const element = target.unwrapOrUndefined()
+        if (!isDefined(element)) {
+            return {
+                hint, highlight: Option.wrap({element: panel, ring: Option.None, around, placement: "above", dialog: Option.None}),
+                reveal: Option.None
             }
         }
-        const ring = intersectRect(noteRect(editor, note), around)
-        return {
-            hint: ring.isEmpty() ? `Scroll to ${MidiKeys.toFullString(note.pitch)} in the note editor.` : hintOf(issue),
-            highlight: Option.wrap({element: canvas, ring, around, placement: "above", dialog: Option.None})
-        }
-    }
-
-    const hintOf = (issue: NoteIssue): string => {
-        const name = MidiKeys.toFullString(issue.note.pitch)
-        switch (issue.type) {
-            case "extra":
-                return `This ${name} does not belong here. Double-click it to delete it.`
-            case "length":
-                return `${name} is too ${issue.tooLong ? "long" : "short"}. Drag its end to the end of the frame.`
-            case "missing":
-                return `Double-click here to draw ${name}.`
-        }
-    }
-
-    const noteRect = ({canvas, range, positioner, reader}: NoteEditorTarget, {pitch, position, duration}: TutorialNote): Rect => {
-        const {x, y} = rectOf(canvas)
-        const start = range.unitToX(reader.offset + position)
-        const end = range.unitToX(reader.offset + position + duration)
-        return {x: x + start, y: y + positioner.pitchToY(pitch), width: end - start, height: positioner.noteHeight}
-    }
-
-    const onLane = (audioUnit: AudioUnitBox, position: ppqn, duration: ppqn, hint: string): TutorialStage =>
-        TutorialTargets.lanes.mapOr(({element, rectOf}) => rectOf(audioUnit, position, duration).match<TutorialStage>({
-            none: () => ({hint: "Scroll to the start of the track.", highlight: Option.None}),
-            some: rect => ({
-                hint, highlight: Option.wrap({element, ring: Option.wrap(rect), around: rect, placement: "below", dialog: Option.None})
-            })
-        }), Lost)
-
-    const inBrowser = ({dialog}: DeviceBrowserTarget, hint: string, element: HTMLElement): TutorialStage => ({
-        hint, highlight: Option.wrap({
-            element, ring: intersectRect(rectOf(element), rectOf(dialog)), around: rectOf(dialog),
-            placement: "below", dialog: Option.wrap(dialog)
-        })
-    })
-
-    const at = (hint: string, element: HTMLElement, placement: TourPlacement): TutorialStage => {
         const rect = rectOf(element)
-        return {hint, highlight: Option.wrap({element, ring: Option.wrap(rect), around: rect, placement, dialog: Option.None})}
+        const isOutside = rect.x < around.x || rect.x + rect.width > around.x + around.width
+        return {
+            hint: isOutside ? `Scroll sideways to "${device.label.getValue()}".` : hint,
+            highlight: Option.wrap({element, ring: intersectRect(rect, around), around, placement: "above", dialog: Option.None}),
+            reveal: isOutside
+                ? Option.wrap({key: `device ${device.address}`, run: () => this.#service.revealDevice(device.address.uuid)})
+                : Option.None
+        }
     }
 
-    const rectOf = (element: Element): Rect => {
-        const {x, y, width, height} = element.getBoundingClientRect()
-        return {x, y, width, height}
+    #inNoteEditor(name: string, stage: Func<NoteEditorTarget, TutorialStage>): TutorialStage {
+        const region: NoteRegionBox = this.#state.region(name)
+        return TutorialTargets.noteEditor
+            .flatMap(editor => editor.canvas.clientHeight > 0 && region.events.targetVertex.contains(editor.reader.content.box.owners)
+                ? Option.wrap(editor) : Option.None)
+            .match({
+                none: () => this.#onLane(this.#state.regionOwner(name), region.position.getValue(), region.duration.getValue(),
+                    "Double-click the region in the orange frame to open its notes."),
+                some: editor => this.#isUnderHeader(editor.canvas) ? this.#tooLow() : stage(editor)
+            })
     }
+
+    #onLane(audioUnit: AudioUnitBox, position: ppqn, duration: ppqn, hint: string): TutorialStage {
+        if (!TutorialChecks.hasNoteTrack(audioUnit)) {
+            return {
+                hint: `The track of "${nameOf(audioUnit)}" was deleted. Undo that with ${shortcutOf("project-undo")}.`,
+                highlight: Option.None, reveal: Option.None
+            }
+        }
+        if (this.#isWindowTooLow()) {return this.#tooLow()}
+        const {tool} = this.#service.timeline
+        if (tool.getValue() !== "pointer") {
+            return {
+                hint: "Click the arrow in the row above the tracks. It is the tool for regions.", highlight: Option.None,
+                reveal: Option.wrap({key: "tool", run: () => tool.setValue("pointer")})
+            }
+        }
+        return TutorialTargets.lanes.mapOr(({element, rectOf}) => {
+            const highlight = rectOf(audioUnit, position, duration).map((rect): TutorialHighlight =>
+                ({element, ring: Option.wrap(rect), around: rect, placement: "below", dialog: Option.None}))
+            return {hint: highlight.isEmpty() ? "Scroll to the start of the track." : hint, highlight, reveal: this.#revealTrack(audioUnit)}
+        }, () => this.#lost())
+    }
+
+    #onHeader(audioUnit: AudioUnitBox, hint: string): TutorialStage {
+        if (this.#isWindowTooLow()) {return this.#tooLow()}
+        return TutorialTargets.lanes.mapOr(({element, headerOf}) => {
+            const highlight = headerOf(audioUnit).map((rect): TutorialHighlight =>
+                ({element, ring: Option.wrap(rect), around: rect, placement: "below", dialog: Option.None}))
+            return {
+                hint: highlight.isEmpty() ? `Scroll in the tracks until you see "${nameOf(audioUnit)}".` : hint,
+                highlight, reveal: this.#revealTrack(audioUnit)
+            }
+        }, () => this.#lost())
+    }
+
+    // the panels keep a minimum height, so the timeline moves below the header first
+    #isWindowTooLow(): boolean {
+        const {lanes, loopArea} = TutorialTargets
+        return lanes.mapOr(({element, view}) => element.isConnected && view().height < TutorialStages.MinVisible, false)
+            || loopArea.mapOr(({canvas}) => canvas.isConnected && this.#isUnderHeader(canvas), false)
+    }
+
+    #isUnderHeader(element: HTMLElement): boolean {
+        return TutorialTargets.play.mapOr(button => button.ownerDocument === element.ownerDocument
+            && element.getBoundingClientRect().top < button.getBoundingClientRect().bottom, false)
+    }
+
+    #minimized(type: PanelType, name: string): Option<TutorialStage> {
+        const {panelLayout} = this.#service
+        return panelLayout.getByType(type).panelState.mapOr(({isMinimized}) => isMinimized, false)
+            ? Option.wrap({
+                hint: `Click "${name}" to open the panel.`, highlight: Option.None,
+                reveal: Option.wrap({key: name, run: () => panelLayout.showIfAvailable(type)})
+            })
+            : Option.None
+    }
+
+    #tooLow(): TutorialStage {
+        return {
+            hint: `The window is too low for this step. Make it taller, or zoom out with ${Browser.isMacOS() ? "⌘" : "Ctrl"} and the minus key.`,
+            highlight: Option.None, reveal: Option.None
+        }
+    }
+
+    #revealTrack(audioUnit: AudioUnitBox): Option<TutorialReveal> {
+        return TutorialTargets.lanes.map(({reveal}) => ({key: `track ${audioUnit.address}`, run: () => reveal(audioUnit)}))
+    }
+
+    #inBrowser(browser: DeviceBrowserTarget, item: DeviceBrowserItem, name: string): TutorialStage {
+        const {search, ok, list} = browser
+        if (browser.isPicked(item)) {return this.#inDialog(browser, "Click Ok to keep it.", ok, Option.None)}
+        const place = browser.placeOf(item)
+        const reveal = Option.wrap({key: `browser ${name}`, run: () => browser.showAll()})
+        switch (place.type) {
+            case "visible": {
+                const isListed = intersectRect(rectOf(place.element), rectOf(list)).nonEmpty()
+                return isListed
+                    ? this.#inDialog(browser, `Click "${name}" in the list.`, place.element, reveal)
+                    : this.#inDialog(browser, `Type "${name}" in the search field.`, search, reveal)
+            }
+            case "hidden":
+                return this.#inDialog(browser, hiddenHintOf(place.by, name), place.element, reveal)
+            case "loading":
+                return this.#inDialog(browser, "One moment, the list is loading.", list, reveal)
+            case "unknown":
+                return this.#inDialog(browser, `"${name}" could not be loaded. Check your internet connection and open this tutorial again.`,
+                    list, reveal)
+        }
+    }
+
+    #wrongBrowser(browser: DeviceBrowserTarget): TutorialStage {
+        return this.#inDialog(browser, "This is not the right list. Click Cancel.", browser.cancel, Option.None)
+    }
+
+    #inDialog({dialog}: DeviceBrowserTarget, hint: string, element: Element, reveal: Option<TutorialReveal>): TutorialStage {
+        return {
+            hint, reveal, highlight: Option.wrap({
+                element, ring: intersectRect(rectOf(element), rectOf(dialog)), around: rectOf(dialog),
+                placement: "below", dialog: Option.wrap(dialog)
+            })
+        }
+    }
+
+    #at(hint: string, element: HTMLElement, placement: TourPlacement): TutorialStage {
+        const rect = rectOf(element)
+        return {
+            hint, highlight: Option.wrap({element, ring: Option.wrap(rect), around: rect, placement, dialog: Option.None}),
+            reveal: Option.None
+        }
+    }
+
+    #withoutFrame({hint, highlight, reveal}: TutorialStage): TutorialStage {
+        return {hint, highlight: highlight.map(target => ({...target, ring: Option.None})), reveal}
+    }
+
+    #lost(): TutorialStage {
+        return this.#minimized(PanelType.Timeline, "Timeline").unwrapOrElse(() => ({
+            hint: "Click the first icon in the row at the top right to go back to the arrangement.",
+            highlight: Option.None, reveal: Option.None
+        }))
+    }
+}
+
+// a triplet never meets the end of a note, and a very fine snap needs a steady hand
+const isSnapUseful = (snapping: Snapping, position: ppqn, duration: ppqn): boolean => {
+    const step = snapping.value(position)
+    return snapping.floor(position) === position && duration % step === 0 && step >= Math.min(duration, PPQN.SemiQuaver)
+}
+
+const shortcutOf = (name: keyof typeof GlobalShortcuts): string => GlobalShortcuts[name].shortcut.format().join("")
+
+const nameOf = (unit: AudioUnitBox): string => TutorialChecks.instrumentOf(unit).mapOr(({label}) => label.getValue(), "")
+
+const notNeeded = (name: string, place: string): string =>
+    `"${name}" is not needed here. Click the three dots of this ${place} and choose "Delete '${name}'".`
+
+const hiddenHintOf = (by: "toggle" | "tag" | "search", name: string): string => {
+    switch (by) {
+        case "toggle":
+            return `Switch on all of these buttons, one of them hides "${name}".`
+        case "tag":
+            return "Click \"All\" at the top of this list."
+        case "search":
+            return `Type "${name}" in the search field.`
+    }
+}
+
+const hintOf = (issue: NoteIssue, name: string): string => {
+    switch (issue.type) {
+        case "extra":
+            return "The note in the orange frame does not belong here. Double-click it to delete it."
+        case "misplaced":
+            return "The note is next to its place. Drag it into the orange frame."
+        case "length":
+            return `The note is too ${issue.tooLong ? "long" : "short"}. Drag its right end to the right end of the orange frame.`
+        case "missing":
+            return `Double-click in the orange frame to draw ${name}.`
+    }
+}
+
+const noteRect = ({canvas, range, positioner, reader}: NoteEditorTarget, {pitch, position, duration}: TutorialNote): Rect => {
+    const {x, y} = rectOf(canvas)
+    const start = range.unitToX(reader.offset + position)
+    const end = range.unitToX(reader.offset + position + duration)
+    return {x: x + start, y: y + positioner.pitchToY(pitch), width: end - start, height: positioner.noteHeight}
+}
+
+// between where a line belongs and where it is
+const spanOf = ({x, y, height}: Rect, target: number, current: number): Span =>
+    ({ring: {x: x + Math.min(target, current), y, width: Math.abs(target - current), height}, isShorter: current < target})
+
+const solidOf = (element: Element): HTMLElement => {
+    const child = element.firstElementChild
+    return element instanceof HTMLElement && (!isDefined(child) || getComputedStyle(element).display !== "contents") ? element : solidOf(child ?? element)
+}
+
+const rectOf = (element: Element): Rect => {
+    const {x, y, width, height} = element.getBoundingClientRect()
+    return {x, y, width, height}
 }

@@ -1,0 +1,40 @@
+@use "entry" as *
+@use "play-button" as *
+
+component
+  +entry
+  min-height: 32px
+  max-height: 32px
+  height: 32px
+  padding: 2px 5px
+
+  > div.meta
+    min-width: 0
+    flex-direction: row
+    align-items: center
+    column-gap: 1em
+    padding: 0
+
+    > div.title
+      flex: 1
+      min-width: 0
+      white-space: nowrap
+
+      > span.name
+        overflow: hidden
+        text-overflow: ellipsis
+
+      > span.artist
+        flex: none
+
+    > div.duration
+      flex: none
+
+  > button.play
+    +play-button
+    flex: none
+    margin: 0 1px
+    pointer-events: auto
+
+    &.silent
+      visibility: hidden

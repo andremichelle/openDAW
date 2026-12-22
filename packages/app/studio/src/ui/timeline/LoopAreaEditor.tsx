@@ -8,6 +8,7 @@ import {ElementCapturing, TimelineRange} from "@opendaw/studio-core"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
 import {LoopArea} from "@opendaw/studio-boxes"
 import {Colors} from "@opendaw/studio-enums"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "loop-area-editor")
 
@@ -30,6 +31,7 @@ type Construct = {
 export const LoopAreaEditor = ({lifecycle, editing, range, snapping, loopArea}: Construct) => {
     const {from: loopFrom, to: loopTo} = loopArea
     const canvas: HTMLCanvasElement = <canvas/>
+    TutorialTargets.offer(lifecycle, TutorialTargets.loopArea, {canvas, range})
     const capturing = new ElementCapturing<Target>(canvas, {
         capture: (x: number, _y: number): Nullable<Target> => {
             const {clientHeight: height} = canvas

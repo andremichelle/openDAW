@@ -31,7 +31,7 @@ export const SearchInput = ({lifecycle, model, placeholder, style}: Construct) =
                    // user clicks somewhere else. Callers that need the
                    // input focused can call `element.focus()` on the
                    // returned wrapper.
-                   lifecycle.own(model.subscribe(owner => element.value = owner.getValue()))
+                   lifecycle.own(model.catchupAndSubscribe(owner => element.value = owner.getValue()))
                }}/>
     )
     const element: HTMLElement = (

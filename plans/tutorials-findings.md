@@ -6,20 +6,33 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 
 ## Rules for the text
 1. One step per result, with its musical goal, followed by how to do it.
-2. No default values as if they had to be set.
-3. No remark about what the history does or does not hold.
-4. Note names are the ones of the piano roll: key 60 is C3.
+2. The headline fits every step below it. A step with another goal gets its own part.
+   - Never ask for something that is already done, like pressing play while the music plays.
+3. No default values as if they had to be set.
+4. No remark about what the history does or does not hold.
+5. Note names are the ones of the piano roll: key 60 is C3.
 
 ## Add the instrument "..."
 1. Three ways to open the Device Browser: the `+` menu next to the snap setting, then "Add Instrument…". The button "Add instrument" below the last track. Shift+I. (`ui/timeline/TimelineHeader.tsx`, `ui/browse/CreateTrackButtons.tsx`, `ui/shortcuts/GlobalShortcuts.ts`)
 2. The search field has the focus when it opens. A click on an entry creates the instrument right away, so it can be heard. The piano under the list plays it. (`ui/browse/DeviceDialog.tsx`, manual `device-browser.md`)
 3. Enter, "Ok" or a double-click on the entry keeps it and closes the browser. Escape or "Cancel" removes it.
 4. The new track goes right below the track being edited.
+5. A preset like "openDrum 808" is not in sight in the full list, the name has to be typed into the search field. A tag, the search text or one of the switches at the top left can hide an entry. (`ui/browse/DeviceDialog.tsx`)
+6. Delete a wrong track: the three dots of the track, then "Delete '...'". Delete a wrong device: the three dots in its header.
+
+## Add an effect
+1. The plus button behind the last device in the Devices panel opens the Device Browser for audio effects. (`ui/devices/panel/DevicePanel.tsx`)
+2. The panel shows the devices of the selected track, so another track has to be clicked first when it shows the wrong one.
 
 ## Create a note region at bar N
 1. Double-click the empty lane of the track inside that bar. (`ui/timeline/tracks/audio-unit/regions/RegionPointerTool.tsx`)
 2. The region starts at the bar line and is one bar long in the time signature of that bar. It is shorter when another region is in the way.
 3. The region is selected and the note editor opens with it. Later, a double-click on the region opens it again.
+4. This needs the arrow tool in the row above the tracks. With the time selection tool a double-click creates nothing.
+
+## Repeat a part
+1. The loop button in the header switches the loop on and off. The yellow handles above the timeline mark the part, by default bars 1 to 4. (`ui/header/TransportGroup.tsx`, `ui/timeline/LoopAreaEditor.tsx`)
+2. A region repeats its content when the end of the repeated part is dragged to the left: the right edge of the lighter area in the note editor.
 
 ## Draw a note
 1. Double-click an empty spot in the note editor. The note starts at the snap position left of the pointer. (`ui/timeline/editors/notes/pitch/PitchEditor.tsx`)
@@ -27,6 +40,7 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 3. The first note is as long as the snap value. After that a new note takes the length and velocity of the note drawn, resized or selected last, until the page is reloaded. (`ui/timeline/editors/notes/NoteDrawDefaults.ts`)
 4. The note plays when it is drawn, unless the preference is off.
 5. A double-click on a note deletes it.
+6. A new note is one snap value long. A longer note is drawn first and then dragged at its right end, the next notes take its length.
 
 ## Find the place in the note editor
 1. "Snap" is at the top left of the editor and starts at "Smart", which follows the zoom and is never finer than 1/16. The timeline has its own snap setting. (`ui/timeline/Snapping.ts`, `ui/timeline/editors/ContentEditor.tsx`)
@@ -35,6 +49,17 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
    - Interactive tutorial: read the computed value and show the snap step only when it is coarser than needed.
 3. An empty region opens with C3 in the middle. The mouse wheel scrolls through the keys. (`ui/timeline/editors/notes/NoteEditor.tsx`) Only the C keys carry a name, so say how many keys above the C a note is. (`ui/timeline/editors/notes/pitch/PianoRoll.tsx`)
 4. Sixteenth 3 of a beat is the middle of the beat, two sixteenths after it starts.
+5. A triplet value like 1/16T never meets the end of a normal note, and with "Off" or a very fine value a note is hard to place. Both need another snap value first.
+
+## Set a value
+1. Double-click the number, type and press Enter. Escape or a click elsewhere drops the text. A comma works as the decimal point.
+2. Type the number as the control shows it: 85 for 85 %, -9 for -9 dB, 20 for 20 Hz. Decay of the Vaporisateur is in seconds.
+3. The oscillators of the Vaporisateur share one row, the small "A" and "B" at its left switch between them.
+4. Waveform and Play-Mode are rows of choices, one click picks one.
+5. A minimized device opens with a click on its icon. The icon in the header also minimizes it, which happens by accident.
+
+## Rename an instrument
+1. Double-click the name in the device header, type and press Enter. The track takes the same name. (`ui/devices/DeviceEditor.tsx`)
 
 ## Correct a note
 1. Drag it to move it, drag its end to change the length. Shift while dragging turns snapping off.

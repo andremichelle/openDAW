@@ -83,12 +83,18 @@ component
       min-height: 2.8em
       font-weight: 600
 
+    > a
+      color: inherit
+      font-weight: 600
+      text-decoration: underline
+
   > footer
     display: flex
     align-items: center
-    justify-content: space-between
+    column-gap: 0.5em
 
     > span
+      flex: 1 0 0
       font-size: 0.75em
       color: black
 
@@ -107,6 +113,10 @@ component
       display: flex
       align-items: center
       column-gap: 0.5em
+
+      &.plain
+        color: black
+        background: none
 
       > kbd
         font: inherit

@@ -113,20 +113,24 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
             })
         })
     )
+    const loopButton: HTMLElement = (
+        <Checkbox lifecycle={lifecycle}
+                  model={loop}
+                  appearance={{
+                      color: Colors.shadow,
+                      activeColor: Colors.white,
+                      tooltip: ShortcutTooltip.create("Loop", GlobalShortcuts["toggle-loop"].shortcut)
+                  }}>
+            <Icon symbol={IconSymbol.Loop}/>
+        </Checkbox>
+    )
+    TutorialTargets.offer(lifecycle, TutorialTargets.loopButton, loopButton)
     return (
         <div className={className}>
             {recordButton}
             {playButton}
             {stopButton}
-            <Checkbox lifecycle={lifecycle}
-                      model={loop}
-                      appearance={{
-                          color: Colors.shadow,
-                          activeColor: Colors.white,
-                          tooltip: ShortcutTooltip.create("Loop", GlobalShortcuts["toggle-loop"].shortcut)
-                      }}>
-                <Icon symbol={IconSymbol.Loop}/>
-            </Checkbox>
+            {loopButton}
         </div>
     )
 }

@@ -2,6 +2,7 @@ import {
     DefaultObservableValue,
     Errors,
     isDefined,
+    isInstanceOf,
     MutableObservableOption,
     Nullable,
     ObservableOption,
@@ -25,6 +26,7 @@ import {AgentTask} from "@/script/AgentTask"
 import {AgentTaskDialog} from "@/script/AgentTaskDialog"
 import {AgentTexts} from "@/script/AgentTexts"
 import {ProjectHistory} from "@/history/ProjectHistory"
+import {CommunityConnection} from "@/community/CommunityConnection"
 
 export type AgentConnectionState = "off" | "waiting" | "connected"
 
@@ -261,6 +263,8 @@ export class AgentConnection {
                         }, null, 2))
                     }
                 })
+            case "publish_tutorial":
+                return this.#publishTutorial(args)
             case "begin_task": {
                 const title = argumentOf(args, "title")
                 const text = typeof title === "string" ? title : AgentConnection.ChangingTitle
@@ -282,6 +286,24 @@ export class AgentConnection {
             default:
                 return failure(`Unknown tool ${name}`)
         }
+    }
+
+    async #publishTutorial(args: unknown): Promise<AgentToolResult> {
+        if (this.#cancelled) {return failure(AgentConnection.CancelledMessage)}
+        const connection = CommunityConnection.current.unwrapOrUndefined()
+        if (!isDefined(connection)) {
+            return failure("This studio is not connected to the openDAW Community. The user connects it from their account there.")
+        }
+        const project = this.#service.optProject.unwrapOrUndefined()
+        if (!isDefined(project)) {return failure("No project is open. Open the end result of the tutorial first.")}
+        this.#countCall()
+        const {status, value: url, error} = await Promises.tryCatch(import("@/community/CommunityTutorialShare")
+            .then(({CommunityTutorialShare}) =>
+                CommunityTutorialShare.share(CommunityTutorialShare.parse(args), project, connection, () => this.#cancelled)))
+        this.#touch()
+        if (status === "resolved") {return ok(`The tutorial is a draft, the user looks at it and publishes it here: ${url}`)}
+        if (Errors.isAbort(error)) {return failure(AgentConnection.CancelledMessage)}
+        return failure(isInstanceOf(error, Error) ? error.message : String(error))
     }
 
     #beginTask(title: string): void {

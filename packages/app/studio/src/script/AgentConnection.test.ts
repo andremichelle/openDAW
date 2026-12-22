@@ -1,11 +1,12 @@
 import {afterEach, beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {RuntimeNotifier} from "@opendaw/lib-std"
+import {Option, RuntimeNotifier} from "@opendaw/lib-std"
 import type {StudioService} from "@/service/StudioService"
 
 vi.mock("@/script/StudioScriptHost", () => ({StudioScriptHost: {}}))
 vi.mock("@/script/AgentTask", () => ({AgentTask: {}}))
 vi.mock("@/script/AgentTaskDialog", () => ({AgentTaskDialog: {}}))
 vi.mock("@/history/ProjectHistory", () => ({ProjectHistory: {}}))
+vi.mock("@/community/CommunityConnection", () => ({CommunityConnection: {current: Option.None}}))
 
 class FakeSocket {
     static readonly OPEN = 1

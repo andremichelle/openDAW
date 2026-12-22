@@ -4,7 +4,7 @@ import {PPQN} from "@opendaw/lib-dsp"
 import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
-import {CMinorStab} from "./content/CMinorStab"
+import {TutorialNote} from "./Tutorial"
 
 // studio-core extends browser classes when it loads
 const load = async () => {
@@ -25,7 +25,7 @@ const createEnv = (): ProjectEnv => ({
     soundfontManager: undefined, sampleService: undefined, soundfontService: undefined
 }) as unknown as ProjectEnv
 
-const chord = CMinorStab.steps.flatMap(({action}) => action.type === "draw-notes" ? action.notes : [])
+const chord: ReadonlyArray<TutorialNote> = [60, 63, 67].map(pitch => ({pitch, position: 480, duration: 240}))
 
 const setup = ({Project}: Awaited<ReturnType<typeof load>>) => {
     const project = Project.fromSkeleton(createEnv(), ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
@@ -35,7 +35,7 @@ const setup = ({Project}: Awaited<ReturnType<typeof load>>) => {
         api.createNoteRegion({trackBox: synth.trackBox, position, duration: PPQN.Bar})).unwrap()
     const draw = (region: NoteRegionBox, pitch: number, position: number = 480, duration: number = 240) => editing.modify(() =>
         NoteEventBox.create(boxGraph, UUID.generate(), box => {
-            box.events.refer(region.events.targetVertex.unwrap().box.asBox(NoteEventCollectionBox).events)
+            box.events.refer(region.events.targetVertex.unwrap("targetVertex").box.asBox(NoteEventCollectionBox).events)
             box.pitch.setValue(pitch)
             box.position.setValue(position)
             box.duration.setValue(duration)
@@ -51,14 +51,16 @@ describe("TutorialChecks", () => {
 
     it("finds the instrument by its kind, and not after undo", () => {
         const {project, editing, addSynth} = context.current
-        const {findInstrument} = modules.TutorialChecks
-        expect(findInstrument(project, "Vaporisateur").isEmpty()).toBe(true)
+        const {instrumentUnits, isInstrument} = modules.TutorialChecks
+        const find = () => instrumentUnits(project)
+            .find(unit => isInstrument(unit, {type: "add-instrument", instrument: "Vaporisateur", as: "synth"}))
+        expect(find()).toBeUndefined()
         editing.modify(() => project.api.createInstrument(InstrumentFactories.Nano))
-        expect(findInstrument(project, "Vaporisateur").isEmpty()).toBe(true)
+        expect(find()).toBeUndefined()
         const {audioUnitBox} = addSynth()
-        expect(findInstrument(project, "Vaporisateur").unwrap()).toBe(audioUnitBox)
+        expect(find()).toBe(audioUnitBox)
         editing.undo()
-        expect(findInstrument(project, "Vaporisateur").isEmpty()).toBe(true)
+        expect(find()).toBeUndefined()
         expect(audioUnitBox.isAttached()).toBe(false)
     })
 
@@ -82,7 +84,7 @@ describe("TutorialChecks", () => {
     it("asks for the notes one after the other, in any order the user draws them", () => {
         const {addSynth, addRegion, draw} = context.current
         const region = addRegion(addSynth(), 0)
-        const issue = () => modules.TutorialChecks.findIssue(region, chord).unwrapOrNull()
+        const issue = () => modules.TutorialChecks.findIssue(region, chord, chord).unwrapOrNull()
         expect(issue()).toEqual({type: "missing", note: chord[0]})
         draw(region, 67)
         expect(issue()).toEqual({type: "missing", note: chord[0]})
@@ -95,9 +97,9 @@ describe("TutorialChecks", () => {
     it("points at a wrong note, a doubled note and a wrong length", () => {
         const {editing, addSynth, addRegion, draw} = context.current
         const region = addRegion(addSynth(), 0)
-        const issue = () => modules.TutorialChecks.findIssue(region, chord).unwrapOrNull()
-        const wrong = draw(region, 61)
-        expect(issue()).toEqual({type: "extra", note: {pitch: 61, position: 480, duration: 240}})
+        const issue = () => modules.TutorialChecks.findIssue(region, chord, chord).unwrapOrNull()
+        const wrong = draw(region, 71)
+        expect(issue()).toEqual({type: "extra", note: {pitch: 71, position: 480, duration: 240}})
         editing.modify(() => wrong.delete())
         const first = draw(region, 60, 480, 960)
         expect(issue()).toEqual({type: "length", note: chord[0], tooLong: true})
@@ -107,15 +109,23 @@ describe("TutorialChecks", () => {
         draw(region, 60)
         expect(issue()).toMatchObject({type: "extra", note: {pitch: 60}})
     })
-})
 
-describe("Tutorials", () => {
-    it("refer only to what an earlier step made", () => {
-        const names = new Set<string>()
-        CMinorStab.steps.forEach(({action}) => {
-            if (action.type === "create-region") {expect(names).toContain(action.instrument)}
-            if (action.type === "draw-notes") {expect(names).toContain(action.region)}
-            if (action.type === "add-instrument" || action.type === "create-region") {names.add(action.as)}
-        })
+    it("sends a note that is just beside its place there, unless the place is taken", () => {
+        const {addSynth, addRegion, draw} = context.current
+        const region = addRegion(addSynth(), 0)
+        const issue = () => modules.TutorialChecks.findIssue(region, chord, chord).unwrapOrNull()
+        draw(region, 60, 600)
+        expect(issue()).toEqual({type: "misplaced", note: chord[0]})
+        draw(region, 60)
+        expect(issue()).toMatchObject({type: "extra", note: {position: 600}})
+    })
+
+    it("leaves the notes of a later step alone", () => {
+        const {addSynth, addRegion, draw} = context.current
+        const region = addRegion(addSynth(), 0)
+        draw(region, 67)
+        expect(modules.TutorialChecks.findIssue(region, [chord[0]], chord).unwrapOrNull()).toEqual({type: "missing", note: chord[0]})
+        draw(region, 60)
+        expect(modules.TutorialChecks.findIssue(region, [chord[0]], chord).isEmpty()).toBe(true)
     })
 })

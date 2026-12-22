@@ -91,8 +91,8 @@ export default (context: PluginEditorContext): HTMLElement => {
                 <div/>
                 <div>
                     <h3>Play-Mode</h3>
-                    {factory.radioGroup(number("voicingMode"), [{value: 0, label: "MONO"}, {value: 1, label: "POLY"}],
-                        {framed: false, className: "small"})}
+                    {ui.parameter(factory.radioGroup(number("voicingMode"), [{value: 0, label: "MONO"}, {value: 1, label: "POLY"}],
+                        {framed: false, className: "small"}), number("voicingMode"), {change: false, automation: false})}
                 </div>
                 <div>{label(number("glideTime"))}</div>
                 <div className="unisono-section">{label(number("unisonCount"))}</div>

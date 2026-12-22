@@ -1,24 +1,43 @@
-import {Lifecycle, MutableObservableOption, Option, Terminable} from "@opendaw/lib-std"
+import {Lifecycle, MutableObservableOption, Option, Optional, Terminable} from "@opendaw/lib-std"
+import {Address} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories} from "@opendaw/studio-adapters"
 import {TimelineRange} from "@opendaw/studio-core"
 import {Rect} from "@/ui/tour/TourPlacement"
 import {Snapping} from "@/ui/timeline/Snapping"
 import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner"
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
+import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+
+export type DeviceBrowserItem = { readonly key: string, readonly preset: Optional<string> }
+
+export type DeviceBrowserPlace =
+    | { readonly type: "visible", readonly element: HTMLElement }
+    // the element that hides it
+    | { readonly type: "hidden", readonly by: "toggle" | "tag" | "search", readonly element: HTMLElement }
+    | { readonly type: "loading" }
+    | { readonly type: "unknown" }
 
 export type DeviceBrowserTarget = {
     readonly dialog: HTMLDialogElement
+    readonly slot: DeviceSlot
+    readonly list: HTMLElement
     readonly search: HTMLElement
-    readonly footer: HTMLElement
-    entryOf(instrument: InstrumentFactories.Keys): Option<HTMLElement>
-    isPicked(instrument: InstrumentFactories.Keys): boolean
+    readonly ok: Element
+    readonly cancel: Element
+    placeOf(item: DeviceBrowserItem): DeviceBrowserPlace
+    isPicked(item: DeviceBrowserItem): boolean
+    // takes back everything that hides entries
+    showAll(): void
 }
 
 export type LanesTarget = {
     readonly element: HTMLElement
     rectOf(audioUnit: AudioUnitBox, position: ppqn, duration: ppqn): Option<Rect>
+    headerOf(audioUnit: AudioUnitBox): Option<Rect>
+    reveal(audioUnit: AudioUnitBox): void
+    // the part of the screen that shows the tracks
+    view(): Rect
 }
 
 export type NoteEditorTarget = {
@@ -29,13 +48,45 @@ export type NoteEditorTarget = {
     readonly reader: NoteEventOwnerReader
 }
 
+export type LoopTarget = { readonly canvas: HTMLElement, readonly range: TimelineRange }
+
+export type DevicePanelTarget = {
+    readonly element: HTMLElement
+    // the button behind the last audio effect of the unit shown
+    insertAtEnd(): Option<HTMLElement>
+}
+
+export type DeviceTarget = { readonly header: HTMLElement, readonly name: HTMLElement }
+
 export namespace TutorialTargets {
     export const addInstrument = new MutableObservableOption<HTMLElement>()
     export const deviceBrowser = new MutableObservableOption<DeviceBrowserTarget>()
     export const lanes = new MutableObservableOption<LanesTarget>()
     export const noteEditor = new MutableObservableOption<NoteEditorTarget>()
+    export const timelineSnap = new MutableObservableOption<HTMLElement>()
     export const editorSnap = new MutableObservableOption<HTMLElement>()
     export const play = new MutableObservableOption<HTMLElement>()
+    export const loopButton = new MutableObservableOption<HTMLElement>()
+    export const loopArea = new MutableObservableOption<LoopTarget>()
+    export const devicePanel = new MutableObservableOption<DevicePanelTarget>()
+
+    const controls = new Map<string, HTMLElement>()
+    const devices = new Map<string, DeviceTarget>()
+
+    export const offerControl = (lifecycle: Lifecycle, parameter: Address, element: HTMLElement): void =>
+        register(lifecycle, controls, parameter.toString(), element)
+
+    export const controlOf = (parameter: Address): Option<HTMLElement> => Option.wrap(controls.get(parameter.toString()))
+
+    export const offerDevice = (lifecycle: Lifecycle, device: Address, target: DeviceTarget): void =>
+        register(lifecycle, devices, device.toString(), target)
+
+    export const deviceOf = (device: Address): Option<DeviceTarget> => Option.wrap(devices.get(device.toString()))
+
+    const register = <T>(lifecycle: Lifecycle, map: Map<string, T>, key: string, target: T): void => {
+        map.set(key, target)
+        lifecycle.own(Terminable.create(() => {if (map.get(key) === target) {map.delete(key)}}))
+    }
 
     export const offer = <T>(lifecycle: Lifecycle, slot: MutableObservableOption<T>, target: T): void => {
         slot.wrap(target)

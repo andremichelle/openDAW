@@ -58,7 +58,13 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
     TourAnchors.registerRect(lifecycle, element, () => firstTrackRect(element, manager), "regions")
     TutorialTargets.offer(lifecycle, TutorialTargets.lanes, {
         element, rectOf: (audioUnit, position, duration) =>
-            LaneRect.of(element, scrollContainer, manager, range, audioUnit, position, duration)
+            LaneRect.of(element, scrollContainer, manager, range, audioUnit, position, duration),
+        headerOf: audioUnit => LaneRect.headerOf(scrollContainer, manager, audioUnit),
+        view: () => scrollContainer.getBoundingClientRect(),
+        reveal: audioUnit => {
+            LaneRect.trackOf(manager, audioUnit).ifSome(({element}) => element.scrollIntoView({block: "nearest"}))
+            range.moveToUnit(0)
+        }
     })
     const capturing: ElementCapturing<RegionCaptureTarget> = RegionCapturing.create(element, manager, range, audioUnitFreeze)
     const regionLocator = createRegionLocator(manager, range, regionSelection, audioUnitFreeze)

@@ -1,0 +1,16 @@
+component
+  flex: 1
+  display: flex
+  flex-direction: column
+  row-gap: 3px
+  overflow: hidden auto
+  padding-right: 8px
+  mask-image: linear-gradient(to bottom, transparent, black calc(1.5em * var(--fade-top, 0)), black calc(100% - 1.5em * var(--fade-bottom, 0)), transparent)
+
+  > .community
+    display: contents
+
+  .failure
+    margin: 8px 0 0 4px
+    cursor: pointer
+    color: var(--color-orange)
