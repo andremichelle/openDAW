@@ -1,5 +1,6 @@
 import css from "./DeviceDialog.sass?inline"
 import {
+    byte,
     Bytes,
     Color,
     DefaultObservableValue,
@@ -16,7 +17,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ContextMenu, MenuItem, PresetEntry, StudioPreferences} from "@opendaw/studio-core"
-import {Devices, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
+import {AudioUnitBoxAdapter, Devices, NoteLifeCycle, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {Dialog} from "@/ui/components/Dialog"
@@ -434,21 +435,22 @@ export namespace DeviceDialog {
             const {engine} = service
             if (engine.isPlaying.getValue()) {engine.stop()} else {engine.play()}
         }
-        const {captureDevices, userEditingManager, boxAdapters, liveStreamReceiver} = service.project
-        const armedBefore = new Set(captureDevices.allCaptures().filter(capture => capture.armed.getValue()))
+        const {engine, userEditingManager, boxAdapters, liveStreamReceiver} = service.project
+        const playedUnit = new MutableObservableOption<AudioUnitBoxAdapter>()
         const notes = lifecycle.own(new NoteStreamReceiver(liveStreamReceiver))
         const noteBinding = lifecycle.own(new Terminator())
-        const armEditing = (): void => (slot.type === "new-instrument"
+        const followUnit = (): void => (slot.type === "new-instrument"
             ? userEditingManager.audioUnit.get().map(vertex => boxAdapters.adapterFor(vertex.box, Devices.isHost))
             : Option.wrap(slot.host)).ifSome(host => {
             const audioUnit = host.audioUnitBoxAdapter()
             noteBinding.terminate()
             noteBinding.own(notes.bind(liveStreamReceiver, audioUnit.address))
-            captureDevices.get(audioUnit.uuid)
-                .ifSome(target => captureDevices.allCaptures().forEach(capture => capture.armed.setValue(capture === target)))
+            playedUnit.wrap(audioUnit)
         })
+        const startNote = (pitch: byte): Terminable => playedUnit.mapOr(({uuid}) =>
+            NoteLifeCycle.start(signal => engine.noteSignal(signal), uuid, pitch), Terminable.Empty)
         const piano: Nullable<SVGElement> = DeviceSlot.takesNotes(slot)
-            ? <DevicePiano lifecycle={lifecycle} notes={notes} playedKey={DeviceSlot.padKey(slot)}/> : null
+            ? <DevicePiano lifecycle={lifecycle} notes={notes} playedKey={DeviceSlot.padKey(slot)} startNote={startNote}/> : null
         const onKeyDown = (event: KeyboardEvent): void => {
             const typing = Events.isTextInput(event.target) && searchText.getValue().length > 0
             if (event.code === "ArrowDown" || event.code === "ArrowUp") {
@@ -560,7 +562,7 @@ export namespace DeviceDialog {
                 markSelection()
                 renderCard()
             }),
-            audition.applied.subscribe(() => {if (isDefined(piano)) {armEditing()}}),
+            audition.applied.subscribe(() => {if (isDefined(piano)) {followUnit()}}),
             audition.loading.subscribe(renderCard),
             autoLoadLimit.subscribe(() => {
                 selected.ifSome(entry => {
@@ -606,10 +608,9 @@ export namespace DeviceDialog {
             currentKey.ifSome(key => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === key))
                 .ifSome(select))
         })
-        if (isDefined(piano)) {armEditing()}
+        if (isDefined(piano)) {followUnit()}
         dialog.addEventListener("close", () => {
             if (!approved.value) {audition.cancel()}
-            if (isDefined(piano)) {captureDevices.allCaptures().forEach(capture => capture.armed.setValue(armedBefore.has(capture)))}
             lifecycle.terminate()
         }, {once: true})
         Surface.get().body.appendChild(dialog)
