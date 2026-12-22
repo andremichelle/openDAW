@@ -15,6 +15,7 @@ import {DblClckTextInput} from "@/ui/wrapper/DblClckTextInput"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 type Construct = {
     lifecycle: Lifecycle
@@ -40,6 +41,7 @@ export const TempoControl = ({lifecycle, service}: Construct) => {
             some: ({project: {timelineBox: {bpm}}}) => ({unit: "bpm", value: bpm.getValue().toFixed(3)})
         })}>
             <UnitDisplay lifecycle={lifecycle} name="bpm" value={unitString} numChars={3} onInit={element => {
+                TutorialTargets.offer(lifecycle, TutorialTargets.tempo, element)
                 lifecycle.own(projectProfileService.catchupAndSubscribe(optProfile => {
                     projectActiveLifeTime.terminate()
                     if (optProfile.isEmpty()) {return}

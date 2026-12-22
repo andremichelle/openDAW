@@ -1,13 +1,14 @@
 import {asInstanceOf, int, isDefined, isInstanceOf, Option, panic, UUID} from "@opendaw/lib-std"
-import {Box, EffectDeviceSchemaBox, Int32Field, SchemaBox} from "@opendaw/lib-box"
+import {Box, Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {
-    AudioRegionBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapInstrumentBox
+    AudioRegionBox, AudioUnitBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, SpielwerkDeviceBox, TrackBox,
+    WclapInstrumentBox, WerkstattDeviceBox, WerkstattParameterBox
 } from "@opendaw/studio-boxes"
 import {
-    AudioRegionBoxAdapter, AutomatableParameterFieldAdapter, ChordEventBoxAdapter, Devices, InstrumentBox, InstrumentFactories, PluginBoxes, SignatureTrackAdapter, TrackType
+    AudioRegionBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, ChordEventBoxAdapter, DeviceBoxUtils, Devices, EffectDeviceBox, InstrumentBox, InstrumentFactories, PluginBoxes, SignatureTrackAdapter, TrackType
 } from "@opendaw/studio-adapters"
-import {EffectFactories, Project} from "@opendaw/studio-core"
+import {EffectFactories, Project, WclapBoxes} from "@opendaw/studio-core"
 import {TutorialActionOf, TutorialEffectAction, TutorialInstrumentAction, TutorialNote} from "./Tutorial"
 
 export type NoteIssue =
@@ -53,19 +54,41 @@ export namespace TutorialChecks {
     export const hasRegionTrack = ({tracks}: AudioUnitBox): boolean => tracks.pointerHub.incoming().some(({box}) =>
         isInstanceOf(box, TrackBox) && (box.type.getValue() === TrackType.Notes || box.type.getValue() === TrackType.Audio))
 
-    export const chainOf = ({type}: TutorialEffectAction): EffectChain => type === "add-midi-effect" ? "midi" : "audio"
+    export const chainOf = ({type, effect}: TutorialEffectAction): EffectChain =>
+        type === "add-midi-effect" || (type === "add-script" && effect === "Spielwerk") ? "midi" : "audio"
 
-    export const effectsOf = ({audioEffects, midiEffects}: AudioUnitBox, chain: EffectChain = "audio"): ReadonlyArray<EffectDeviceSchemaBox> =>
+    export const effectsOf = ({audioEffects, midiEffects}: AudioUnitBox, chain: EffectChain = "audio"): ReadonlyArray<EffectDeviceBox> =>
         (chain === "midi" ? midiEffects : audioEffects).pointerHub.incoming()
-            .map(({box}) => box).filter(box => isInstanceOf(box, EffectDeviceSchemaBox))
+            .map(({box}) => box).filter(DeviceBoxUtils.isEffectDeviceBox)
 
-    export const isEffect = (box: Box, key: TutorialEffectAction["effect"]): boolean => EffectFactories.keyOfBox(box) === key
+    // a preset and a script show as the label of their device
+    export const labelOf = (action: TutorialEffectAction): Option<string> =>
+        Option.wrap(action.type === "add-script" ? action.name : action.preset)
+
+    export const isEffect = (box: EffectDeviceBox, action: TutorialEffectAction): boolean =>
+        EffectFactories.keyOfBox(box) === action.effect && labelOf(action).mapOr(label => box.label.getValue() === label, true)
+
+    export const isScript = (box: Box): box is SpielwerkDeviceBox | WerkstattDeviceBox =>
+        isInstanceOf(box, SpielwerkDeviceBox) || isInstanceOf(box, WerkstattDeviceBox)
+
+    // a plugin saves the name between other data, "Strings 1" is not "Strings 10"
+    export const hasSound = (box: Box, name: string): boolean => WclapBoxes.is(box)
+        && new TextDecoder().decode(new Uint8Array(box.pluginState.getValue())).split(/[\p{C}\u{fffd}"]+/u).includes(name)
 
     export const parameterOf = (project: Project, device: Box, path: string): AutomatableParameterFieldAdapter => {
         // a device registers its parameters with its adapter
         project.boxAdapters.adapterFor(device, Devices.isAny)
-        return project.parameterFieldAdapters.opt(PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path).address).unwrap(path)
+        const {address} = isScript(device) ? scriptFieldOf(device, path) : PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path)
+        return project.parameterFieldAdapters.opt(address).unwrap(path)
     }
+
+    export const volumeOf = ({boxAdapters}: Project, unit: AudioUnitBox): AutomatableParameterFieldAdapter<number> =>
+        boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).namedParameter.volume
+
+    const scriptFieldOf = ({parameters}: SpielwerkDeviceBox | WerkstattDeviceBox, label: string): Field =>
+        Option.wrap(parameters.pointerHub.incoming().map(({box}) => box)
+            .filter(box => isInstanceOf(box, WerkstattParameterBox))
+            .find(box => box.label.getValue() === label)).unwrap(label).value
 
     export const menuFieldOf = (device: Box, path: string): Int32Field => {
         const field = PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path)
@@ -73,10 +96,10 @@ export namespace TutorialChecks {
     }
 
     // the text shown for a value is as exact as a user can see it
-    export const isValue = (project: Project, device: Box, path: string, value: number): boolean => {
-        const parameter = parameterOf(project, device, path)
-        return parameter.stringMapping.x(value).value === parameter.getPrintValue().value
-    }
+    export const isValue = (parameter: AutomatableParameterFieldAdapter, value: number): boolean =>
+        parameter.stringMapping.x(value).value === parameter.getPrintValue().value
+
+    export const isTempo = ({timelineBox: {bpm}}: Project, value: number): boolean => bpm.getValue().toFixed(3) === value.toFixed(3)
 
     export const barRange = (signatureTrack: SignatureTrackAdapter, {bar, bars}: TutorialActionOf<"loop-bars">): BarRange =>
         ({from: barStart(signatureTrack, bar), to: barStart(signatureTrack, bar + bars)})
@@ -84,17 +107,21 @@ export namespace TutorialChecks {
     export const barStart = (signatureTrack: SignatureTrackAdapter, bar: int): ppqn =>
         Array.from({length: bar - 1}).reduce<ppqn>(position => position + signatureTrack.barLengthAt(position), 0)
 
-    // the chord that sounds anywhere in the bar
-    export const chordIn = ({timelineBoxAdapter: {chordTrack, signatureTrack}}: Project, bar: int): Option<ChordEventBoxAdapter> => {
-        const start = barStart(signatureTrack, bar)
-        const end = start + signatureTrack.barLengthAt(start)
-        return Option.wrap(chordTrack.events.asArray().find(({position, complete}) => position < end && complete > start))
+    export const chordRange = (signatureTrack: SignatureTrackAdapter, {bar, start, duration}: TutorialActionOf<"add-chord">): BarRange => {
+        const from = barStart(signatureTrack, bar)
+        const position = from + (start ?? 0)
+        return {from: position, to: position + (duration ?? signatureTrack.barLengthAt(from) - (start ?? 0))}
     }
 
-    export const fillsBar = ({position, duration}: ChordEventBoxAdapter, {timelineBoxAdapter: {signatureTrack}}: Project, bar: int): boolean => {
-        const start = barStart(signatureTrack, bar)
-        return position === start && duration === signatureTrack.barLengthAt(start)
+    // the chord that starts there, else one that sounds anywhere in the range
+    export const chordIn = ({timelineBoxAdapter: {chordTrack}}: Project, {from, to}: BarRange): Option<ChordEventBoxAdapter> => {
+        const chords = chordTrack.events.asArray()
+        return Option.wrap(chords.find(({position}) => position === from)
+            ?? chords.find(({position, complete}) => position < to && complete > from))
     }
+
+    export const fillsRange = ({position, complete}: ChordEventBoxAdapter, {from, to}: BarRange): boolean =>
+        position === from && complete === to
 
     export const isPlainChord = ({box: {shift, shape, notes, inversion}}: ChordEventBoxAdapter): boolean =>
         shift.getValue() === 0 && shape.getValue() === 0 && notes.getValue() === 3 && inversion.getValue() === 0

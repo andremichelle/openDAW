@@ -1,5 +1,6 @@
 import {beforeAll, describe, expect, it, vi} from "vitest"
 import dubTechno from "./fixtures/dub-techno.json"
+import lydianChords from "./fixtures/lydian-chords.json"
 
 // studio-core extends browser classes when it loads
 const load = async () => {
@@ -20,8 +21,8 @@ describe("TutorialFile", () => {
     let modules: Awaited<ReturnType<typeof load>>
     beforeAll(async () => {modules = await load()})
 
-    it("reads the dub techno tutorial as it is written", () => {
-        expect(modules.TutorialFile.parse(dubTechno)).toEqual(dubTechno)
+    it.each([dubTechno, lydianChords])("reads '$name' as it is written", json => {
+        expect(modules.TutorialFile.parse(json)).toEqual(json)
     })
 
     it("accepts steps that use what an earlier step made", () => {
@@ -44,6 +45,11 @@ describe("TutorialFile", () => {
         ["bar zero", tutorialOf(synth, {...region, bar: 0}), "bar"],
         ["a name that no earlier step made", tutorialOf(region, synth), "No earlier step makes the instrument"],
         ["a region used as an instrument", tutorialOf(synth, region, {type: "rename", instrument: "notes", name: "Bass"}), "No earlier step makes the instrument"],
+        ["a scale the studio does not know", tutorialOf({type: "set-key", root: 0, scale: 1}), "Unknown scale"],
+        ["a tempo out of range", tutorialOf({type: "set-tempo", bpm: 10}), "bpm"],
+        ["a script in a wrong device", tutorialOf(synth, {type: "add-script", instrument: "synth", effect: "Delay", script: 1, name: "A", as: "a"}), "effect"],
+        ["the volume of an effect", tutorialOf(synth, {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"},
+            {type: "set-volume", track: "delay", value: -3}), "No earlier step makes the instrument or sample"],
         ["a name that is taken", tutorialOf(synth, synth), "already taken"]
     ])("refuses %s", (_, json, message) => {
         expect(() => modules.TutorialFile.parse(json)).toThrow(message)

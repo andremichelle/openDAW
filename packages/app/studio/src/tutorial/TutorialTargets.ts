@@ -1,5 +1,5 @@
 import {AssetLocation} from "@/ui/browse/AssetLocation"
-import {Lifecycle, MutableObservableOption, MutableObservableValue, Option, Terminable} from "@opendaw/lib-std"
+import {int, Lifecycle, MutableObservableOption, MutableObservableValue, Option, Terminable} from "@opendaw/lib-std"
 import {Address} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
@@ -10,8 +10,8 @@ import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 
-// "plugin" is the CLAP id of a WebCLAP
-export type DeviceBrowserItem = { readonly key: string, readonly preset?: string, readonly plugin?: string }
+// "plugin" is the CLAP id of a WebCLAP, "script" the id of a script on the community
+export type DeviceBrowserItem = { readonly key: string, readonly preset?: string, readonly plugin?: string, readonly script?: int }
 
 export type DeviceBrowserPlace =
     | { readonly type: "visible", readonly element: HTMLElement }
@@ -73,6 +73,8 @@ export namespace TutorialTargets {
     export const noteEditor = new MutableObservableOption<NoteEditorTarget>()
     export const timelineSnap = new MutableObservableOption<HTMLElement>()
     export const editorSnap = new MutableObservableOption<HTMLElement>()
+    export const tempo = new MutableObservableOption<HTMLElement>()
+    export const key = new MutableObservableOption<HTMLElement>()
     export const play = new MutableObservableOption<HTMLElement>()
     export const loopButton = new MutableObservableOption<HTMLElement>()
     export const loopArea = new MutableObservableOption<TimelineTarget>()

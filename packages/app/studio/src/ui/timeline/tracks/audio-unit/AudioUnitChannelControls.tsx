@@ -15,6 +15,7 @@ import {HorizontalPeakMeter} from "@/ui/components/HorizontalPeakMeter"
 import {gainToDb} from "@opendaw/lib-dsp"
 import {StudioService} from "@/service/StudioService"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "AudioUnitChannelControls")
 
@@ -29,7 +30,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
     const {captureDevices, editing, midiLearning} = project
     const {volume, panning, mute, solo} = adapter.namedParameter
     const tracks = adapter.tracks
-    const volumeControl = (
+    const volumeControl: HTMLElement = (
         <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                            tracks={tracks} parameter={volume} offset={2}>
             <RelativeUnitValueDragging lifecycle={lifecycle}
@@ -40,6 +41,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
             </RelativeUnitValueDragging>
         </AutomationControl>
     )
+    TutorialTargets.offerControl(lifecycle, volume.address, volumeControl)
     const panningControl = (
         <AutomationControl lifecycle={lifecycle} editing={editing} midiLearning={midiLearning}
                            tracks={tracks} parameter={panning} offset={2}>

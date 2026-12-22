@@ -55,6 +55,7 @@ import {MenuItem} from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
 import {SidechainSelector} from "@/ui/devices/SidechainSelector"
 import {ScriptViews, ScriptWindows} from "@/ui/devices/script-view/ScriptViews"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "ScriptDeviceEditor")
 
@@ -239,7 +240,7 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
         if (!isDefined(parameter)) {return <div/>}
         const tracks = adapter.deviceHost().audioUnitBoxAdapter().tracks
         const label = stripGroupPrefix(group, declaration.label)
-        return declaration.mapping === "bool"
+        const element: HTMLElement = declaration.mapping === "bool"
             ? (<AutomationControl lifecycle={terminator}
                                   editing={editing}
                                   midiLearning={midiLearning}
@@ -261,6 +262,8 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
                 </Column>
             </AutomationControl>)
             : ControlBuilder.createKnob({lifecycle: terminator, editing, midiLearning, adapter, parameter, label})
+        TutorialTargets.offerControl(terminator, parameter.address, element)
+        return element
     }
     const createSampleElement = (terminator: Terminator, declaration: SampleDeclaration): HTMLElement => {
         const sample = sampleBoxesByLabel.get(declaration.label)

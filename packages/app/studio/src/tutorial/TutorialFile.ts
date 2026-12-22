@@ -1,7 +1,8 @@
 import * as z from "zod"
 import {isDefined, Option, panic} from "@opendaw/lib-std"
-import {InstrumentFactories} from "@opendaw/studio-adapters"
+import {InstrumentFactories, TempoRange} from "@opendaw/studio-adapters"
 import {EffectFactories} from "@opendaw/studio-core"
+import {MidiKeys} from "@opendaw/lib-dsp"
 import {Tutorial, TutorialAction, TutorialNote} from "./Tutorial"
 
 type Kind = "instrument" | "effect" | "region" | "sample"
@@ -22,6 +23,8 @@ export namespace TutorialFile {
     const midiEffect = z.custom<EffectFactories.MidiEffectKeys>(value =>
         typeof value === "string" && Object.hasOwn(EffectFactories.MidiNamed, value), "Unknown MIDI effect")
 
+    const scale = z.int().refine(bits => MidiKeys.StockScales.some(stock => stock.bits === bits), "Unknown scale")
+
     const note: z.ZodType<TutorialNote> = z.strictObject({
         pitch: z.int().min(0).max(127), position: z.int().min(0), duration: pulses
     })
@@ -29,9 +32,18 @@ export namespace TutorialFile {
     const action: z.ZodType<TutorialAction> = z.discriminatedUnion("type", [
         z.strictObject({type: z.literal("add-instrument"), instrument, preset: text.optional(), as: name}),
         z.strictObject({type: z.literal("add-plugin"), plugin: text, name: text, as: name}),
-        z.strictObject({type: z.literal("add-effect"), instrument: name, effect, as: name}),
-        z.strictObject({type: z.literal("add-midi-effect"), instrument: name, effect: midiEffect, as: name}),
-        z.strictObject({type: z.literal("add-chord"), bar, degree: z.int().min(1).max(7)}),
+        z.strictObject({type: z.literal("add-effect"), instrument: name, effect, preset: text.optional(), as: name}),
+        z.strictObject({type: z.literal("add-midi-effect"), instrument: name, effect: midiEffect, preset: text.optional(), as: name}),
+        z.strictObject({
+            type: z.literal("add-script"), instrument: name, effect: z.enum(["Werkstatt", "Spielwerk"]),
+            script: z.int().positive(), name: text, as: name
+        }),
+        z.strictObject({type: z.literal("set-key"), root: z.int().min(0).max(11), scale}),
+        z.strictObject({type: z.literal("set-tempo"), bpm: z.number().min(TempoRange.min).max(TempoRange.max)}),
+        z.strictObject({
+            type: z.literal("add-chord"), bar, degree: z.int().min(1).max(7),
+            start: z.int().min(0).optional(), duration: pulses.optional()
+        }),
         z.strictObject({type: z.literal("place-sample"), sample: z.guid().toLowerCase(), name: text, bar, as: name}),
         z.strictObject({type: z.literal("region-length"), region: name, bars: bar}),
         z.strictObject({type: z.literal("create-region"), instrument: name, bar, as: name}),
@@ -39,6 +51,7 @@ export namespace TutorialFile {
         z.strictObject({type: z.literal("loop-region"), region: name, duration: pulses}),
         z.strictObject({type: z.literal("loop-bars"), bar, bars: bar}),
         z.strictObject({type: z.literal("loop-on")}),
+        z.strictObject({type: z.literal("set-volume"), track: name, value: z.number()}),
         z.strictObject({type: z.literal("set-value"), device: name, parameter: path, value: z.number(), page: text.optional()}),
         z.strictObject({
             type: z.literal("choose-value"), device: name, parameter: path, value: z.number(), choice: text, page: text.optional()
@@ -47,7 +60,8 @@ export namespace TutorialFile {
             type: z.literal("choose-menu"), device: name, field: path, value: z.int(), menu: text, choice: text
         }),
         z.strictObject({type: z.literal("rename"), instrument: name, name: text}),
-        z.strictObject({type: z.literal("listen")})
+        z.strictObject({type: z.literal("listen")}),
+        z.strictObject({type: z.literal("choose-sound"), device: name, sound: text, hint: text})
     ])
 
     const madeBy = (action: TutorialAction): Option<Made> => {
@@ -57,6 +71,7 @@ export namespace TutorialFile {
                 return Option.wrap({name: action.as, kind: "instrument"})
             case "add-effect":
             case "add-midi-effect":
+            case "add-script":
                 return Option.wrap({name: action.as, kind: "effect"})
             case "create-region":
                 return Option.wrap({name: action.as, kind: "region"})
@@ -71,6 +86,7 @@ export namespace TutorialFile {
         switch (action.type) {
             case "add-effect":
             case "add-midi-effect":
+            case "add-script":
             case "create-region":
             case "rename":
                 return Option.wrap({name: action.instrument, kinds: ["instrument"]})
@@ -79,9 +95,12 @@ export namespace TutorialFile {
                 return Option.wrap({name: action.region, kinds: ["region"]})
             case "region-length":
                 return Option.wrap({name: action.region, kinds: ["region", "sample"]})
+            case "set-volume":
+                return Option.wrap({name: action.track, kinds: ["instrument", "sample"]})
             case "set-value":
             case "choose-value":
             case "choose-menu":
+            case "choose-sound":
                 return Option.wrap({name: action.device, kinds: ["instrument", "effect"]})
             default:
                 return Option.None

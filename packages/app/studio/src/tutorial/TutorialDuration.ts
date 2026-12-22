@@ -19,19 +19,24 @@ export namespace TutorialDuration {
     const secondsFor = (action: TutorialAction): number => {
         switch (action.type) {
             case "place-sample":
+            case "choose-sound":
                 return 25
             case "add-instrument":
             case "add-plugin":
                 return 20
             case "add-effect":
             case "add-midi-effect":
+            case "add-script":
                 return 15
             case "set-value":
+            case "set-key":
                 return 12
             case "loop-region":
             case "region-length":
             case "choose-menu":
             case "loop-bars":
+            case "set-tempo":
+            case "set-volume":
             case "listen":
                 return 10
             case "add-chord":

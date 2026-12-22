@@ -1,0 +1,379 @@
+{
+    "version": 1,
+    "name": "Lydian chords in space",
+    "chapters": [
+        {
+            "headline": "Choose the key",
+            "steps": [
+                {
+                    "text": "Every chord in this song comes from one key. E Lydian is a major key with one raised note, it sounds open and bright.",
+                    "action": {
+                        "type": "set-key",
+                        "root": 4,
+                        "scale": 2773
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Write eight chords",
+            "steps": [
+                {
+                    "text": "A chord is a number from 1 to 7, counted in the key. The first one is E major. It lasts almost the whole bar.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 1,
+                        "degree": 1,
+                        "start": 0,
+                        "duration": 3360
+                    }
+                },
+                {
+                    "text": "A short chord at the end of the bar leads into the next one.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 1,
+                        "degree": 5,
+                        "start": 3360,
+                        "duration": 480
+                    }
+                },
+                {
+                    "text": "The next long chord is number 6, a minor chord.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 2,
+                        "degree": 6,
+                        "start": 0,
+                        "duration": 2880
+                    }
+                },
+                {
+                    "text": "Number 7 fills the rest of the bar.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 2,
+                        "degree": 7,
+                        "start": 2880,
+                        "duration": 960
+                    }
+                },
+                {
+                    "text": "The second half starts with number 5, a major chord.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 3,
+                        "degree": 5,
+                        "start": 0,
+                        "duration": 2880
+                    }
+                },
+                {
+                    "text": "Number 4 is the unusual one. The raised note of the key makes it tense.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 3,
+                        "degree": 4,
+                        "start": 2880,
+                        "duration": 960
+                    }
+                },
+                {
+                    "text": "Number 3 is a minor chord and a place to rest.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 4,
+                        "degree": 3,
+                        "start": 0,
+                        "duration": 2400
+                    }
+                },
+                {
+                    "text": "Number 2 is a major chord. It leads back to the start.",
+                    "action": {
+                        "type": "add-chord",
+                        "bar": 4,
+                        "degree": 2,
+                        "start": 2400,
+                        "duration": 1440
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Repeat the four bars",
+            "steps": [
+                {
+                    "text": "The loop repeats the chords while you build the song.",
+                    "action": {
+                        "type": "loop-on"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a pad that plays the chords",
+            "steps": [
+                {
+                    "text": "Helm is a synthesizer. It will hold the long chords in the background.",
+                    "action": {
+                        "type": "add-plugin",
+                        "plugin": "org.tytel.helm",
+                        "name": "Helm",
+                        "as": "pad"
+                    }
+                },
+                {
+                    "text": "Chord Track Player is a small script from the openDAW Community. It sends the chords of the chord track to Helm.",
+                    "action": {
+                        "type": "add-script",
+                        "instrument": "pad",
+                        "effect": "Spielwerk",
+                        "script": 7,
+                        "name": "Chord Track Player",
+                        "as": "player"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Choose a sound for the pad",
+            "steps": [
+                {
+                    "text": "Helm comes with many sounds. This one fades in slowly, like strings in an old science fiction film.",
+                    "action": {
+                        "type": "choose-sound",
+                        "device": "pad",
+                        "sound": "COA Sad Scifi Strings 1",
+                        "hint": "Click \"Open UI\". In the Helm window, click the word \"Init\" at the top. Scroll down in the middle column to \"PAD\" and click \"COA Sad Scifi Strings 1\"."
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Hear the pad",
+            "steps": [
+                {
+                    "text": "Close the Helm window. Helm plays your eight chords with the new sound. Leave it playing.",
+                    "action": {
+                        "type": "listen"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a drum loop",
+            "steps": [
+                {
+                    "text": "A finished drum loop gives the song its beat. It comes from the openDAW sample library.",
+                    "action": {
+                        "type": "place-sample",
+                        "sample": "f38014a1-018e-cda1-76d6-69fb1b7dfc47",
+                        "name": "KitInSpace 95 FullDrums",
+                        "bar": 1,
+                        "as": "drums"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Match the tempo to the drums",
+            "steps": [
+                {
+                    "text": "The number in the name of the sample is its tempo. At this tempo the drums sound as they were played.",
+                    "action": {
+                        "type": "set-tempo",
+                        "bpm": 95
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a piano that follows the chords",
+            "steps": [
+                {
+                    "text": "coopiano is a piano. It is silent until something sends it notes.",
+                    "action": {
+                        "type": "add-plugin",
+                        "plugin": "com.peterc.coopiano",
+                        "name": "coopiano",
+                        "as": "piano"
+                    }
+                },
+                {
+                    "text": "The Arpeggio sends notes to the piano, one after the other.",
+                    "action": {
+                        "type": "add-midi-effect",
+                        "instrument": "piano",
+                        "effect": "Arpeggio",
+                        "as": "arpeggio"
+                    }
+                },
+                {
+                    "text": "\"Chords\" makes the Arpeggio play the chord track.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "arpeggio",
+                        "parameter": "followChords",
+                        "value": 1,
+                        "choice": "the checkbox \"Chords\""
+                    }
+                },
+                {
+                    "text": "Mode is the order of the notes. This one moves from the outside to the middle and back.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "arpeggio",
+                        "parameter": "modeIndex",
+                        "value": 8,
+                        "choice": "the value of \"Mode\" and choose \"Con & Diverge\""
+                    }
+                },
+                {
+                    "text": "With two octaves the pattern has more notes and a wider range.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "arpeggio",
+                        "parameter": "numOctaves",
+                        "value": 2
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Make the pad quieter",
+            "steps": [
+                {
+                    "text": "A quieter pad leaves room for the piano.",
+                    "action": {
+                        "type": "set-volume",
+                        "track": "pad",
+                        "value": -3
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Put the piano into a large room",
+            "steps": [
+                {
+                    "text": "The Delay repeats every note of the piano.",
+                    "action": {
+                        "type": "add-effect",
+                        "instrument": "piano",
+                        "effect": "Delay",
+                        "as": "delay"
+                    }
+                },
+                {
+                    "text": "Feedback is how much of each echo is repeated again. More of it makes the echoes last longer.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "delay",
+                        "parameter": "feedback",
+                        "value": 0.75
+                    }
+                },
+                {
+                    "text": "Large Plate is a finished setting of a reverb. It blends the echoes into one long sound.",
+                    "action": {
+                        "type": "add-effect",
+                        "instrument": "piano",
+                        "effect": "DattorroReverb",
+                        "preset": "Large Plate",
+                        "as": "plate"
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a bass that follows the chords",
+            "steps": [
+                {
+                    "text": "The Vaporisateur is a synthesizer that can play a deep bass.",
+                    "action": {
+                        "type": "add-instrument",
+                        "instrument": "Vaporisateur",
+                        "as": "bass"
+                    }
+                },
+                {
+                    "text": "Chord-Bass is another script from the community. It sends notes of the chord track to the synthesizer.",
+                    "action": {
+                        "type": "add-script",
+                        "instrument": "bass",
+                        "effect": "Spielwerk",
+                        "script": 5,
+                        "name": "Chord-Bass",
+                        "as": "chord-bass"
+                    }
+                },
+                {
+                    "text": "With \"Bass\" it plays only the root of each chord, the note that gives it its name.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "chord-bass",
+                        "parameter": "bass",
+                        "value": 1,
+                        "choice": "the checkbox \"Bass\""
+                    }
+                },
+                {
+                    "text": "Rate says how often a held note starts again, in beats. With 8 beats a new note starts at every second bar and whenever the bass has to change.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "chord-bass",
+                        "parameter": "rate",
+                        "value": 8
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Shape the sound of the bass",
+            "steps": [
+                {
+                    "text": "The square wave sounds hollow and strong.",
+                    "action": {
+                        "type": "choose-value",
+                        "device": "bass",
+                        "parameter": "oscillators.0.waveform",
+                        "value": 3,
+                        "choice": "the square, the last of the four waveforms",
+                        "page": "A"
+                    }
+                },
+                {
+                    "text": "The cutoff takes away the bright part of the sound.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "bass",
+                        "parameter": "cutoff",
+                        "value": 600
+                    }
+                },
+                {
+                    "text": "The filter envelope opens the sound at the start of each note, so every note gets a clear beginning.",
+                    "action": {
+                        "type": "set-value",
+                        "device": "bass",
+                        "parameter": "filterEnvelope",
+                        "value": 0.5
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Hear the whole song",
+            "steps": [
+                {
+                    "text": "Pad, drums, piano and bass all follow the same eight chords.",
+                    "action": {
+                        "type": "listen"
+                    }
+                }
+            ]
+        }
+    ],
+    "closing": "Eight chords, and three instruments that follow them. Click a chord, press another number, and the pad, the piano and the bass play it at once."
+}

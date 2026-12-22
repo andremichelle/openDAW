@@ -18,9 +18,10 @@ export namespace DeviceDialogTutorial {
         readonly elementOf: Func<DeviceEntry, HTMLElement>
     }
 
-    const isItem = (entry: DeviceEntry, {key, preset, plugin}: DeviceBrowserItem): boolean => {
+    const isItem = (entry: DeviceEntry, {key, preset, plugin, script}: DeviceBrowserItem): boolean => {
         if (entry.deviceKey !== key) {return false}
         if (isDefined(plugin)) {return entry.kind === "wclap" && entry.key.endsWith(`:${plugin}`)}
+        if (isDefined(script)) {return entry.key === `community-script:${script}`}
         return isDefined(preset) ? entry.kind === "stock-preset" && entry.name === preset : entry.kind === "device"
     }
 

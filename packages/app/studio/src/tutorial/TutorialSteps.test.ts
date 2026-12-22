@@ -1,11 +1,14 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {PPQN, TimeBase} from "@opendaw/lib-dsp"
-import {AudioFileBox, AudioRegionBox, ChordEventBox, TrackBox, ValueEventCollectionBox, WclapInstrumentBox} from "@opendaw/studio-boxes"
+import {
+    AudioFileBox, AudioRegionBox, ChordEventBox, SpielwerkDeviceBox, TrackBox, ValueEventCollectionBox, WclapInstrumentBox, WerkstattParameterBox
+} from "@opendaw/studio-boxes"
 import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
 import {TutorialAction} from "./Tutorial"
 import fourChords from "./fixtures/four-chords.json"
+import lydianChords from "./fixtures/lydian-chords.json"
 
 // studio-core extends browser classes when it loads
 const load = async () => {
@@ -13,7 +16,7 @@ const load = async () => {
     const [{Project, EffectFactories}, {TutorialChecks}, {TutorialState}, {TutorialFile}, {TutorialParameters}] = await Promise.all([
         import("@opendaw/studio-core"), import("./TutorialChecks"), import("./TutorialState"), import("./TutorialFile"),
         import("./TutorialParameters")])
-    return {Project, EffectFactories, TutorialChecks, TutorialState, TutorialParameters, tutorial: TutorialFile.parse(fourChords)}
+    return {Project, EffectFactories, TutorialChecks, TutorialState, TutorialParameters, tutorial: TutorialFile.parse(fourChords), lydian: TutorialFile.parse(lydianChords)}
 }
 
 // a Tape track has an audio input
@@ -35,7 +38,7 @@ const env = {
 const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutorial}: Awaited<ReturnType<typeof load>>,
                actions?: ReadonlyArray<TutorialAction>) => {
     const project = Project.fromSkeleton(env, ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: true}))
-    const {editing, api, boxGraph, timelineBox: {loopArea}, timelineBoxAdapter: {chordTrack}} = project
+    const {editing, api, boxGraph, timelineBox: {loopArea, bpm}, timelineBoxAdapter: {chordTrack, keyTrack}} = project
     const state = new TutorialState(project, actions === undefined
         ? tutorial : {...tutorial, chapters: [{headline: "Test", steps: actions.map(action => ({text: "Do it", action}))}]})
     const open = () => state.find(false).unwrapOrUndefined()?.action
@@ -60,10 +63,45 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
             box.loopDuration.setValue(PPQN.Bar * 4)
         })
     }).unwrap()
+    // what the studio does when a script is loaded
+    const addScript = (instrument: string, name: string, params: ReadonlyArray<string>) => editing.modify(() => {
+        const box = api.insertEffect(state.instrument(instrument).midiEffects, EffectFactories.MidiNamed.Spielwerk)
+        if (!(box instanceof SpielwerkDeviceBox)) {throw new Error("no script")}
+        box.label.setValue(name)
+        box.code.setValue([`// @label ${name}`, "// @param bass false", "// @param rate 4 0.25 16 exp"].join("\n"))
+        params.forEach((label, index) => WerkstattParameterBox.create(boxGraph, UUID.generate(), param => {
+            param.owner.refer(box.parameters)
+            param.label.setValue(label)
+            param.index.setValue(index)
+        }))
+        return box
+    }).unwrap()
     const perform = (action: TutorialAction): void => {
         switch (action.type) {
             case "add-chord":
-                addChord((action.bar - 1) * PPQN.Bar, action.degree)
+                addChord((action.bar - 1) * PPQN.Bar + (action.start ?? 0), action.degree, action.duration)
+                break
+            case "set-key":
+                editing.modify(() => {
+                    keyTrack.object.root.setValue(action.root)
+                    keyTrack.object.scale.setValue(action.scale)
+                })
+                break
+            case "set-tempo":
+                editing.modify(() => bpm.setValue(action.bpm))
+                break
+            case "set-volume":
+                editing.modify(() => state.track(action.track).volume.setValue(action.value))
+                break
+            case "add-script":
+                addScript(action.instrument, action.name, ["bass", "rate"])
+                break
+            case "add-effect":
+                editing.modify(() => {
+                    const {audioEffects} = state.instrument(action.instrument)
+                    const box = api.insertEffect(audioEffects, EffectFactories.AudioNamed[action.effect], audioEffects.pointerHub.incoming().length)
+                    if (action.preset !== undefined) {box.label.setValue(action.preset)}
+                })
                 break
             case "add-instrument":
                 editing.modify(() => api.createAnyInstrument(InstrumentFactories.Named[action.instrument]))
@@ -83,7 +121,7 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
             case "set-value":
             case "choose-value": {
                 const parameter = TutorialChecks.parameterOf(project, state.device(action.device), action.parameter)
-                editing.modify(() => parameter.setValue(action.parameter === "followChords" ? true : action.value))
+                editing.modify(() => parameter.setValue(typeof parameter.getValue() === "boolean" ? action.value === 1 : action.value))
                 break
             }
             case "place-sample":
@@ -99,8 +137,17 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
                 editing.modify(() => loopArea.to.setValue(action.bars * PPQN.Bar))
                 break
             case "listen":
-                state.find(false).ifSome(position => state.markHeard(position))
+                state.find(false).ifSome(position => state.markConfirmed(position))
                 break
+            case "choose-sound": {
+                const {pluginState} = asInstanceOf(state.device(action.device), WclapInstrumentBox)
+                const save = (sound: string) => editing.modify(() =>
+                    pluginState.setValue(new Int8Array(new TextEncoder().encode(`\0${sound}\0Author\0`))))
+                save(`${action.sound}0`)
+                expect(open()).toBe(action)
+                save(action.sound)
+                break
+            }
             default:
                 throw new Error(action.type)
         }
@@ -112,7 +159,7 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
             perform(action)
         }
     }
-    return {project, state, tutorial, open, addChord, dropSample, perform, performUntil}
+    return {project, state, tutorial, open, addChord, addScript, dropSample, perform, performUntil}
 }
 
 describe("TutorialSteps", () => {
@@ -148,6 +195,61 @@ describe("TutorialSteps", () => {
             chord.duration.setValue(PPQN.Bar / 2)
         })
         expect(open()).toMatchObject({bar: 1})
+    })
+
+    const lydianActions = () => modules.lydian.chapters.flatMap(({steps}) => steps.map(({action}) => action))
+
+    it("plays through a tutorial with a key, a tempo, scripts, a preset and the sound of a plugin", () => {
+        const {project, open, perform} = setup(modules, lydianActions())
+        expect(modules.TutorialParameters.findError(env, modules.lydian).isEmpty()).toBe(true)
+        lydianActions().forEach(action => {
+            expect(open()).toBe(action)
+            perform(action)
+        })
+        expect(open()).toBeUndefined()
+        expect(modules.TutorialState.missingIn(project, modules.lydian).isEmpty()).toBe(true)
+    })
+
+    it("wants a chord to be as long as the step says", () => {
+        const first: TutorialAction = {type: "add-chord", bar: 1, degree: 1, start: 0, duration: 3360}
+        const second: TutorialAction = {type: "add-chord", bar: 1, degree: 5, start: 3360, duration: 480}
+        const {project: {editing}, open, addChord} = setup(modules, [first, second])
+        const chord = addChord(0, 1)
+        expect(open()).toBe(first)
+        editing.modify(() => chord.duration.setValue(3360))
+        expect(open()).toBe(second)
+        addChord(3360, 5, 480)
+        expect(open()).toBeUndefined()
+        editing.modify(() => chord.duration.setValue(2880))
+        expect(open()).toBe(first)
+    })
+
+    it("does not take another script or preset", () => {
+        const script: TutorialAction = {type: "add-script", instrument: "synth", effect: "Spielwerk", script: 5, name: "Chord-Bass", as: "script"}
+        const preset: TutorialAction = {type: "add-effect", instrument: "synth", effect: "DattorroReverb", preset: "Large Plate", as: "plate"}
+        const synth: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", as: "synth"}
+        const {state, open, addScript, perform} = setup(modules, [synth, script, preset])
+        perform(synth)
+        expect(open()).toBe(script)
+        addScript("synth", "Other", [])
+        expect(open()).toBe(script)
+        expect(state.strayEffect("synth", "midi").nonEmpty()).toBe(true)
+        perform(script)
+        expect(open()).toBe(preset)
+        perform({...preset, preset: "Small Room"})
+        expect(open()).toBe(preset)
+        perform(preset)
+        expect(open()).toBeUndefined()
+    })
+
+    it("sets the volume of a sample's track", () => {
+        const drums: TutorialAction = {type: "place-sample", sample: "f494a323-cc1b-c94e-f38d-1a6b5815f0a3", name: "Drums", bar: 1, as: "drums"}
+        const volume: TutorialAction = {type: "set-volume", track: "drums", value: -6}
+        const {open, perform} = setup(modules, [drums, volume])
+        perform(drums)
+        expect(open()).toBe(volume)
+        perform(volume)
+        expect(open()).toBeUndefined()
     })
 
     it("does not take another plugin", () => {

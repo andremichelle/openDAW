@@ -24,6 +24,10 @@ export namespace TutorialParameters {
                     const {audioUnitBox, instrumentBox} = api.createAnyInstrument(InstrumentFactories.Wclap)
                     units.set(action.as, audioUnitBox)
                     devices.set(action.as, instrumentBox)
+                } else if (action.type === "add-script") {
+                    const {audioEffects, midiEffects} = Option.wrap(units.get(action.instrument)).unwrap("tutorial instrument")
+                    devices.set(action.as, api.insertEffect(
+                        action.effect === "Spielwerk" ? midiEffects : audioEffects, EffectFactories.MergedNamed[action.effect]))
                 } else if (action.type === "add-midi-effect") {
                     const {midiEffects} = Option.wrap(units.get(action.instrument)).unwrap("tutorial instrument")
                     devices.set(action.as, api.insertEffect(midiEffects, EffectFactories.MidiNamed[action.effect]))
@@ -40,7 +44,8 @@ export namespace TutorialParameters {
                 }
                 if (action.type !== "set-value" && action.type !== "choose-value") {return}
                 const device = devices.get(action.device)
-                if (isDefined(device)) {TutorialChecks.parameterOf(project, device, action.parameter)}
+                // a script brings its parameters when it is loaded
+                if (isDefined(device) && !TutorialChecks.isScript(device)) {TutorialChecks.parameterOf(project, device, action.parameter)}
             })
         })
         project.terminate()

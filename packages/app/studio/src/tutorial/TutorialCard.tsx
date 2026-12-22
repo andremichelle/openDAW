@@ -2,6 +2,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Exec, Optional} from "@opendaw/lib-std"
 import {GuideCard} from "@/ui/tour/GuideCard"
 import {CardLayout, Rect, Size} from "@/ui/tour/TourPlacement"
+import {TutorialNumbers} from "./TutorialNumbers"
 
 type Construct = {
     onClose: Exec
@@ -18,6 +19,9 @@ export type TutorialCardContent = {
     // where the community takes the like, empty for none
     likePage: string
 }
+
+const withNumbers = (text: string): ReadonlyArray<HTMLElement | string> => TutorialNumbers.split(text)
+    .map(({text, isNumber}) => isNumber ? <span className="number">{text}</span> : text)
 
 export class TutorialCard {
     readonly #guide: GuideCard
@@ -56,8 +60,8 @@ export class TutorialCard {
 
     update({headline, text, hint, status, closeLabel, hasNext, likePage}: TutorialCardContent): void {
         this.#guide.headline.textContent = headline
-        this.#text.textContent = text
-        this.#hint.textContent = hint
+        this.#text.replaceChildren(...withNumbers(text))
+        this.#hint.replaceChildren(...withNumbers(hint))
         this.#status.textContent = status
         this.#closeLabel.textContent = closeLabel
         this.#next.classList.toggle("hidden", !hasNext)

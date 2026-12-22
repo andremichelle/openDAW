@@ -5,6 +5,7 @@ import {AudioUnitBox, ChordEventBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {ChordEventBoxAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
+import {WclapWindows} from "@/service/WclapWindows"
 import {intersectRect, Rect, TourPlacement} from "@/ui/tour/TourPlacement"
 import {ChordTrackShortcuts, DegreeShortcuts} from "@/ui/shortcuts/ChordTrackShortcuts"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
@@ -14,7 +15,7 @@ import {PanelType} from "@/ui/workspace/PanelType"
 import {Snapping} from "@/ui/timeline/Snapping"
 import {HistoryWording} from "@/history/HistoryWording"
 import {TutorialActionOf, TutorialEffectAction, TutorialNote} from "./Tutorial"
-import {NoteIssue, TutorialChecks} from "./TutorialChecks"
+import {BarRange, NoteIssue, TutorialChecks} from "./TutorialChecks"
 import {DeviceBrowserItem, DeviceBrowserTarget, NoteEditorTarget, TutorialTargets} from "./TutorialTargets"
 import {TutorialDevice, TutorialPosition, TutorialState} from "./TutorialState"
 
@@ -62,7 +63,15 @@ export class TutorialStages {
                 return this.#openInstruments({key: "Wclap", plugin: action.plugin}, action.name)
             case "add-effect":
             case "add-midi-effect":
+            case "add-script":
                 return this.#addEffect(action)
+            case "set-key":
+                return this.#setKey(action)
+            case "set-tempo":
+                return TutorialTargets.tempo.mapOr(element =>
+                    this.#at(`Double-click the number above "bpm", type ${action.bpm} and press Enter.`, element, "below"), () => this.#lost())
+            case "set-volume":
+                return this.#setVolume(action)
             case "add-chord":
                 return this.#addChord(action)
             case "place-sample":
@@ -90,6 +99,8 @@ export class TutorialStages {
                 return this.#chooseMenu(action)
             case "rename":
                 return this.#rename(action)
+            case "choose-sound":
+                return this.#chooseSound(action)
             case "listen":
                 return TutorialTargets.play.mapOr(element => this.#service.engine.isPlaying.getValue()
                     ? this.#withoutFrame(this.#at("Listen to the music. Click Next when you are ready.", element, "below"))
@@ -126,21 +137,21 @@ export class TutorialStages {
 
     #addEffect(action: TutorialEffectAction): TutorialStage {
         const chain = TutorialChecks.chainOf(action)
-        const {defaultName} = EffectFactories.MergedNamed[action.effect]
+        const name = TutorialChecks.labelOf(action).unwrapOrElse(EffectFactories.MergedNamed[action.effect].defaultName)
         const unit = this.#state.instrument(action.instrument)
         const misordered = this.#state.misorderedBefore(action).unwrapOrUndefined()
         const browser = TutorialTargets.deviceBrowser.unwrapOrUndefined()
         if (isDefined(browser)) {
             const {slot} = browser
             return slot.type === "insert" && slot.accepts === chain && slot.host.audioUnitBoxAdapter().box === unit
-                ? this.#inBrowser(browser, {key: action.effect}, defaultName)
+                ? this.#inBrowser(browser, itemOf(action), name)
                 : this.#wrongBrowser(browser)
         }
         return this.#onDevices(unit, panel => {
             if (isDefined(misordered)) {
                 const device = this.#state.device(action.as)
                 return this.#inPanel(device, panel, TutorialTargets.deviceOf(device.address).map(({header}) => header),
-                    `Drag the header of "${defaultName}" to the right of "${misordered.label.getValue()}".`)
+                    `Drag the header of "${name}" to the right of "${misordered.label.getValue()}".`)
             }
             const stray = this.#state.strayEffect(action.instrument, chain).unwrapOrUndefined()
             if (isDefined(stray)) {
@@ -156,23 +167,59 @@ export class TutorialStages {
         })
     }
 
-    #addChord({bar, degree}: TutorialActionOf<"add-chord">): TutorialStage {
+    #setKey({root, scale}: TutorialActionOf<"set-key">): TutorialStage {
+        const key = this.#state.project.timelineBoxAdapter.keyTrack.keyAt(0)
+        const choice = key.root === root
+            ? `"Scale", then "${MidiKeys.StockScales.find(({bits}) => bits === scale)?.name ?? ""}"`
+            : `"Root", then "${MidiKeys.Names.English[root]}"`
+        return TutorialTargets.key.mapOr(element =>
+            this.#at(`Right-click "key" in the orange frame and choose ${choice}.`, element, "below"), () => this.#lost())
+    }
+
+    #setVolume({track, value}: TutorialActionOf<"set-volume">): TutorialStage {
+        const unit = this.#state.track(track)
+        const {address, stringMapping} = TutorialChecks.volumeOf(this.#state.project, unit)
+        const stage = this.#onHeader(unit, `Double-click the yellow knob, type ${Number(stringMapping.x(value).value)} and press Enter.`)
+        return TutorialTargets.controlOf(address).mapOr(control => ({
+            ...stage, highlight: stage.highlight.map(highlight =>
+                ({...highlight, ring: intersectRect(rectOf(solidOf(control)), highlight.around)}))
+        }), () => stage)
+    }
+
+    #chooseSound({device: name, hint}: TutorialActionOf<"choose-sound">): TutorialStage {
+        const device = this.#state.device(name)
+        const stage = this.#onDevices(this.#state.unitOf(name), panel => this.#inPanel(device, panel,
+            TutorialTargets.deviceOf(device.address).flatMap(({header}) => Option.wrap(header.parentElement)),
+            hint), device)
+        return WclapWindows.isOpen(UUID.toString(device.address.uuid)) ? this.#withoutFrame(stage) : stage
+    }
+
+    #addChord(action: TutorialActionOf<"add-chord">): TutorialStage {
         const {project} = this.#state
-        const {chords} = this.#service.timeline.primaryVisibility
-        const {signatureTrack} = project.timelineBoxAdapter
-        const start = TutorialChecks.barStart(signatureTrack, bar)
-        const chord = TutorialChecks.chordIn(project, bar).unwrapOrUndefined()
+        const {snapping, primaryVisibility: {chords}} = this.#service.timeline
+        const range = TutorialChecks.chordRange(project.timelineBoxAdapter.signatureTrack, action)
+        const {from, to} = range
+        // a short chord needs a closer look
+        const zoom: Option<BarRange> = isDefined(action.start) || isDefined(action.duration)
+            ? Option.wrap(TutorialChecks.barRange(project.timelineBoxAdapter.signatureTrack, {type: "loop-bars", bar: action.bar, bars: 2}))
+            : Option.None
+        const chord = TutorialChecks.chordIn(project, range).unwrapOrUndefined()
         if (this.#isWindowTooLow()) {return this.#tooLow()}
         const remove = `Click it and press ${ChordTrackShortcuts["delete-selection"].shortcut.format().join("")}.`
         if (!isDefined(chord)) {
-            return this.#onChords(start, signatureTrack.barLengthAt(start), "Double-click in the orange frame to add a chord.")
+            return this.#onChords(range, zoom, "Double-click in the orange frame to add a chord.")
         }
         if (!chords.getValue()) {return this.#lostChords()}
-        if (!TutorialChecks.fillsBar(chord, project, bar)) {
-            return this.#onChords(chord.position, chord.duration, `The chord in the orange frame is not in its place. ${remove}`)
+        if (chord.position !== from) {
+            return this.#onChords({from: chord.position, to: chord.complete}, zoom, `The chord in the orange frame is not in its place. ${remove}`)
         }
-        return this.#onChords(start, chord.duration, TutorialChecks.isPlainChord(chord)
-            ? `${this.#takesKeys(chord) ? "Press" : "Click the chord in the orange frame and press"} the key ${DegreeShortcuts[degree - 1].shortcut.format().join("").replace("#", "")}.`
+        if (chord.complete !== to) {
+            return isSnapUseful(snapping, to, to - from)
+                ? this.#onChords(range, zoom, "Drag the right end of the chord to the right end of the orange frame.")
+                : this.#onSnap(TutorialTargets.timelineSnap, snapChoiceOf(to, to - from))
+        }
+        return this.#onChords(range, zoom, TutorialChecks.isPlainChord(chord)
+            ? `${this.#takesKeys(chord) ? "Press" : "Click the chord in the orange frame and press"} the key ${DegreeShortcuts[action.degree - 1].shortcut.format().join("").replace("#", "")}.`
             : `The chord in the orange frame was changed. ${remove}`)
     }
 
@@ -184,20 +231,23 @@ export class TutorialStages {
             && TutorialTargets.chordTrack.mapOr(({parentElement, ownerDocument}) => parentElement?.contains(ownerDocument.activeElement) ?? false, false)
     }
 
-    #onChords(position: ppqn, duration: ppqn, hint: string): TutorialStage {
+    #onChords({from, to}: BarRange, zoom: Option<BarRange>, hint: string): TutorialStage {
         return TutorialTargets.chordTrack.mapOr(canvas => {
             const {range} = this.#service.timeline
             const area = rectOf(canvas)
-            const start = range.unitToX(position)
-            const end = range.unitToX(position + duration)
+            const start = range.unitToX(from)
+            const end = range.unitToX(to)
             const isOutside = start < 0 || end > area.width
             const ring = intersectRect({x: area.x + start, y: area.y, width: end - start, height: area.height}, area)
             return {
                 hint: isOutside ? "Scroll sideways in the timeline until you see the orange frame." : hint,
                 highlight: Option.wrap({element: canvas, ring, around: ring.unwrapOrElse(area), placement: "below", dialog: Option.None}),
-                reveal: isOutside
-                    ? Option.wrap({key: `chord ${position}`, run: () => range.showUnitInterval(0, (position + duration) * 1.25)})
-                    : Option.None
+                reveal: zoom.match({
+                    none: () => isOutside
+                        ? Option.wrap({key: `chord ${from}`, run: () => range.showUnitInterval(0, to * 1.25)})
+                        : Option.None,
+                    some: ({from: min, to: max}) => Option.wrap({key: `chord ${from} ${isOutside}`, run: () => range.zoomRange(min, max)})
+                })
             }
         }, () => this.#lostChords())
     }
@@ -226,7 +276,7 @@ export class TutorialStages {
             return this.#onHeader(stray, `"${nameOf(stray)}" has no region with this sample. Click the three dots of this track, choose "Delete '${nameOf(stray)}'" and drag the sample again.`)
         }
         // dropped on the clips it becomes a clip
-        const {visible} = this.#service.timeline.clips
+        const {range, clips: {visible}} = this.#service.timeline
         return TutorialTargets.sampleBrowser.match({
             none: () => this.#minimized(PanelType.BrowserPanel, "Browser").unwrapOrElse(() => {
                 const {browseScope} = this.#service.layout
@@ -245,6 +295,7 @@ export class TutorialStages {
                     key: `sample ${uuid} ${location.getValue()} ${visible.getValue()}`, run: () => {
                         location.setValue(AssetLocation.OpenDAW)
                         visible.setValue(false)
+                        if (range.unitToX(start) < 0) {range.showUnitInterval(0, (start + signatureTrack.barLengthAt(start) * 4) * 1.25)}
                     }
                 })
             })
@@ -438,7 +489,7 @@ export class TutorialStages {
         return stage(panel)
     }
 
-    #inPanel(device: TutorialDevice, panel: HTMLElement, target: Option<HTMLElement>, hint: string): TutorialStage {
+    #inPanel(device: TutorialDevice, panel: HTMLElement, target: Option<Element>, hint: string): TutorialStage {
         const around = rectOf(panel)
         const element = target.unwrapOrUndefined()
         if (!isDefined(element)) {
@@ -544,7 +595,8 @@ export class TutorialStages {
         const reveal = Option.wrap({key: `browser ${name}`, run: () => browser.showAll()})
         switch (place.type) {
             case "visible": {
-                const isListed = intersectRect(rectOf(place.element), rectOf(list)).nonEmpty()
+                const entry = rectOf(place.element)
+                const isListed = intersectRect(entry, rectOf(list)).mapOr(({height}) => height > entry.height - 1, false)
                 return isListed
                     ? this.#inDialog(browser, `Click "${name}" in the list.${isDefined(item.plugin) ? " If it shows \"Load\", click that too." : ""}`, place.element, reveal)
                     : this.#inDialog(browser, searchHintOf(name), search, reveal)
@@ -598,6 +650,14 @@ const isSnapUseful = (snapping: Snapping, position: ppqn, duration: ppqn): boole
     return snapping.floor(position) === position && duration % step === 0 && step >= Math.min(duration, PPQN.SemiQuaver)
 }
 
+// the coarsest one that reaches the position
+const snapChoiceOf = (position: ppqn, duration: ppqn): string => `1/${[2, 4, 8].find(denominator =>
+    position % (PPQN.Bar / denominator) === 0 && duration % (PPQN.Bar / denominator) === 0) ?? 16}`
+
+const itemOf = (action: TutorialEffectAction): DeviceBrowserItem => action.type === "add-script"
+    ? {key: action.effect, script: action.script}
+    : {key: action.effect, preset: action.preset}
+
 const shortcutOf = (name: keyof typeof GlobalShortcuts): string => GlobalShortcuts[name].shortcut.format().join("")
 
 const nameOf = (unit: AudioUnitBox): string => TutorialChecks.instrumentOf(unit).mapOr(({label}) => label.getValue(), "")
@@ -643,9 +703,9 @@ const noteRect = ({canvas, range, positioner, reader}: NoteEditorTarget, {pitch,
 const spanOf = ({x, y, height}: Rect, target: number, current: number): Span =>
     ({ring: {x: x + Math.min(target, current), y, width: Math.abs(target - current), height}, isShorter: current < target})
 
-const solidOf = (element: Element): HTMLElement => {
+const solidOf = (element: Element): Element => {
     const child = element.firstElementChild
-    return element instanceof HTMLElement && (!isDefined(child) || getComputedStyle(element).display !== "contents") ? element : solidOf(child ?? element)
+    return isDefined(child) && getComputedStyle(element).display === "contents" ? solidOf(child) : element
 }
 
 const rectOf = (element: Element): Rect => {

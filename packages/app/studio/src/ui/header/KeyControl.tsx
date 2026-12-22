@@ -8,6 +8,7 @@ import {UnitDisplay} from "@/ui/header/UnitDisplay"
 import {StudioService} from "@/service/StudioService"
 import {Events, Html} from "@opendaw/lib-dom"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "KeyControl")
 
@@ -33,6 +34,7 @@ export const KeyControl = ({lifecycle, service}: Construct) => {
     return (
         <UnitDisplay lifecycle={lifecycle} name="key" value={unitString} numChars={4} onInit={element => {
             element.classList.add(className)
+            TutorialTargets.offer(lifecycle, TutorialTargets.key, element)
             lifecycle.own(projectProfileService.catchupAndSubscribe(optProfile => {
                 projectActiveLifeTime.terminate()
                 if (optProfile.isEmpty()) {

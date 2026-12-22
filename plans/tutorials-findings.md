@@ -79,6 +79,26 @@ Shortcuts are the defaults, a user can rebind them. Ctrl in the source is Cmd on
 4. Waveform and Play-Mode are rows of choices, one click picks one.
 5. A minimized device opens with a click on its icon. The icon in the header also minimizes it, which happens by accident.
 
+6. The tempo in the header and the yellow volume knob of a track take typed numbers the same way. For a negative number the minus sign is typed too. (`ui/header/TempoControl.tsx`, `ui/timeline/tracks/audio-unit/AudioUnitChannelControls.tsx`)
+7. Numbers in a card stand on a coloured background, because a minus sign was overlooked. Numbers inside a quoted name stay plain.
+
+## Set the key
+1. Right-click the key in the header, "Root" and "Scale" are in its menu. (`ui/header/KeyControl.tsx`)
+
+## Chords of other lengths
+1. A new chord fills its bar or the gap up to the next chord. Drag its right end for another length.
+2. A chord of half a beat is too small to hit at the usual zoom, the tutorial zooms to two bars.
+
+## Choose the sound of a plugin
+1. The device has "Open UI", the sound is chosen in the plugin's own window. The card has to stand beside that window.
+2. Helm: click the name at the top ("Init" for a new one). "PAD" is in the middle column and needs scrolling.
+3. Helm saves the name of the sound in its state, so the studio can check it. A plugin that does not save a name cannot be checked.
+
+## Scripts and presets in the Device Browser
+1. A script from the community is found by its name like a device, its controls are named as in the script.
+2. A preset of an effect is found by the name of the preset.
+3. An entry only counts as visible when all of it is inside the list, in a low window it can be cut off at the bottom.
+
 ## Rename an instrument
 1. Double-click the name in the device header, type and press Enter. The track takes the same name. (`ui/devices/DeviceEditor.tsx`)
 

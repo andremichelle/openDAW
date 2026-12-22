@@ -166,7 +166,7 @@ export namespace TutorialPlayer {
             const isHeard = this.#service.engine.isPlaying.getValue() && !position.equals(this.#position)
                 && position.mapOr(({action}) => action.type === "listen", false)
             if (!isHeard) {return position}
-            position.ifSome(position => this.#state.markHeard(position))
+            position.ifSome(position => this.#state.markConfirmed(position))
             return this.#findStep()
         }
 
@@ -201,7 +201,7 @@ export namespace TutorialPlayer {
         }
 
         #next(): void {
-            this.#position.ifSome(position => this.#state.markHeard(position))
+            this.#position.ifSome(position => this.#state.markConfirmed(position))
         }
 
         #present({hint, highlight, reveal}: TutorialStage, content: Omit<TutorialCardContent, "hint">): void {
@@ -221,14 +221,17 @@ export namespace TutorialPlayer {
             // reading the flyout of the surface would close the menu
             const menu = Option.wrap(surface.owner.document.querySelector("nav[data-menu-group-id]"))
                 .map(element => element.getBoundingClientRect()).unwrapOrUndefined()
-            const shown = JSON.stringify([content, hint, ring, around, viewport, menu])
+            const pluginWindow = Option.wrap(surface.owner.document.querySelector("[data-floating-window]:not(.inactive)"))
+                .map(element => element.getBoundingClientRect()).unwrapOrUndefined()
+            const shown = JSON.stringify([content, hint, ring, around, viewport, menu, pluginWindow])
             if (shown === this.#shown) {return}
             this.#shown = shown
             card.update({...content, hint})
             const size = card.measure()
             const layout = highlight.mapOr(target => placeBeside(target, size, viewport), () => centerCard(size, viewport))
             card.layout(
-                isDefined(menu) ? TutorialMenuPlacement.avoid(layout, size, menu, viewport) : layout,
+                isDefined(menu) ? TutorialMenuPlacement.avoid(layout, size, menu, viewport)
+                    : isDefined(pluginWindow) ? TutorialMenuPlacement.avoidWindow(layout, size, pluginWindow, viewport) : layout,
                 isDefined(ring) ? frameRect(ring, TutorialStages.RingPadding, viewport) : undefined)
             const element = highlight.map(({element}) => element)
             if (dialog.nonEmpty() && !element.equals(this.#highlight.map(({element}) => element))) {

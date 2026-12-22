@@ -130,7 +130,7 @@ export const FloatingWindow = ({
         [<div className="grip corner"/>, {x: true, y: true}]
     ]
     const element: HTMLElement = (
-        <div className={className}>
+        <div className={className} data-floating-window>
             {header}
             {body}
             {grips.map(([grip]) => grip)}

@@ -84,7 +84,7 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
                 editing.modify(() => state.device(action.instrument).label.setValue(action.name))
                 break
             case "listen":
-                state.find(false).ifSome(position => state.markHeard(position))
+                state.find(false).ifSome(position => state.markConfirmed(position))
                 break
         }
     }
