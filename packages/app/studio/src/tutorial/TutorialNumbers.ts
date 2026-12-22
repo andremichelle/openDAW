@@ -1,11 +1,11 @@
 export type TutorialTextPart = { readonly text: string, readonly isNumber: boolean }
 
 export namespace TutorialNumbers {
-    // a name in quotes stays as it is, a digit inside a word like C3 is no number
-    const Pattern = /"[^"]*"|(?<![\w.])-?\d+(?:[.,/:]\d+)*(?!\w)/g
+    // only what the user enters, a value to type or the key of a chord
+    const Pattern = /(?<=\btype )-?\d+(?:\.\d+)?(?= and press Enter)|(?<=\bpress the key )\d+(?!\w)/gi
 
     export const split = (text: string): ReadonlyArray<TutorialTextPart> => {
-        const numbers = [...text.matchAll(Pattern)].filter(([match]) => !match.startsWith("\""))
+        const numbers = [...text.matchAll(Pattern)]
         const starts = [0, ...numbers.map(({index, 0: match}) => index + match.length)]
         return starts.flatMap((start, count) => {
             const number = numbers.at(count)

@@ -60,7 +60,7 @@ export class TutorialCard {
 
     update({headline, text, hint, status, closeLabel, hasNext, likePage}: TutorialCardContent): void {
         this.#guide.headline.textContent = headline
-        this.#text.replaceChildren(...withNumbers(text))
+        this.#text.textContent = text
         this.#hint.replaceChildren(...withNumbers(hint))
         this.#status.textContent = status
         this.#closeLabel.textContent = closeLabel

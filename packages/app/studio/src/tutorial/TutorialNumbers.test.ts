@@ -7,18 +7,20 @@ const numbersOf = (text: string): ReadonlyArray<string> =>
 describe("TutorialNumbers", () => {
     it.each<[string, ReadonlyArray<string>]>([
         ["Double-click the yellow knob, type -3 and press Enter.", ["-3"]],
-        ["Type -1.5, then 8.", ["-1.5", "8"]],
+        ["Double-click the value of \"Osc 2\", type -1.5 and press Enter.", ["-1.5"]],
+        ["Double-click the number above \"bpm\", type 100 and press Enter.", ["100"]],
         ["Press the key 5.", ["5"]],
-        ["A chord is a number from 1 to 7", ["1", "7"]],
-        ["Choose 1/16.", ["1/16"]],
-        ["Double-click to draw C3 (2 of 4).", ["2", "4"]],
-        ["Drag \"KitInSpace 95 FullDrums\" to bar 1", ["1"]],
+        ["Click the chord in the orange frame and press the key 5.", ["5"]],
+        ["Double-click the name \"Tape 2\", type 808 Kick and press Enter.", []],
+        ["Choose 1/16.", []],
+        ["Double-click in the orange frame to draw the kick (1 of 4).", []],
+        ["Drag \"KitInSpace 95 FullDrums\" to bar 1", []],
         ["No number here.", []],
         ["", []]
-    ])("finds the numbers in '%s'", (text, numbers) => expect(numbersOf(text)).toEqual(numbers))
+    ])("finds the numbers to enter in '%s'", (text, numbers) => expect(numbersOf(text)).toEqual(numbers))
 
     it("keeps the whole text", () => {
-        const text = "4 bars, \"Step 2\" and -12 dB"
+        const text = "In bar 4, type -12 and press Enter."
         expect(TutorialNumbers.split(text).map(({text}) => text).join("")).toBe(text)
     })
 })
