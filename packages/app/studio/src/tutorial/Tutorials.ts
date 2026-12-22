@@ -1,4 +1,4 @@
-import {Option, tryCatch} from "@opendaw/lib-std"
+import {isNull, Option, RuntimeNotifier, tryCatch} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityTutorialAPI} from "@/community/CommunityTutorialAPI"
@@ -27,6 +27,17 @@ export namespace Tutorials {
             return {type: "unreachable"}
         }
         return loading.value
+    }
+
+    // marks it as done in the member's lists on the community
+    export const reportDone = async (uuid: string): Promise<void> => {
+        const connection = CommunityConnection.current.unwrapOrNull()
+        if (isNull(connection)) {return}
+        const {status, error} = await Promises.tryCatch(Promises.guardedRetry(
+            () => CommunityTutorialAPI.get().done(uuid, connection), (_, count) => count < 3))
+        if (status === "resolved") {return}
+        console.warn(error)
+        RuntimeNotifier.notify({message: "The community could not mark this tutorial as done.", icon: "Warning"})
     }
 
     const read = (json: unknown, page: string): TutorialLoading => {

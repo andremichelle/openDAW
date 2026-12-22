@@ -26,14 +26,14 @@ describe("CommunityTutorialIndex", () => {
 
 describe("Tutorials from the community", () => {
     const answers = new Map<string, () => Response>()
-    const requests: Array<{ url: string, headers: unknown }> = []
+    const requests: Array<{ url: string, headers: unknown, method?: string }> = []
     const load = async () => {
         vi.stubGlobal("AudioWorkletNode", class {})
         vi.stubGlobal("window", globalThis)
         vi.stubGlobal("addEventListener", () => {})
-        const [{Tutorials}, {CommunityTutorialAPI}, {CommunityTutorialShare}] = await Promise.all([
-            import("@/tutorial/Tutorials"), import("./CommunityTutorialAPI"), import("./CommunityTutorialShare")])
-        return {Tutorials, CommunityTutorialAPI, CommunityTutorialShare}
+        const [{Tutorials}, {CommunityTutorialAPI}, {CommunityTutorialShare}, {CommunityConnection}] = await Promise.all([
+            import("@/tutorial/Tutorials"), import("./CommunityTutorialAPI"), import("./CommunityTutorialShare"), import("./CommunityConnection")])
+        return {Tutorials, CommunityTutorialAPI, CommunityTutorialShare, CommunityConnection}
     }
     let modules: Awaited<ReturnType<typeof load>>
     beforeAll(async () => {modules = await load()})
@@ -43,7 +43,7 @@ describe("Tutorials from the community", () => {
         requests.length = 0
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
-            requests.push({url, headers: init?.headers})
+            requests.push({url, headers: init?.headers, method: init?.method})
             return answers.get(url)?.() ?? new Response("", {status: 404})
         })
     })
@@ -84,6 +84,16 @@ describe("Tutorials from the community", () => {
         expect(() => api.file(tutorial, connection)).toThrow("another address")
         expect(() => api.preview(tutorial, connection)).toThrow("another address")
         expect(requests).toEqual([])
+    })
+
+    it("reports a finished tutorial with the member's token, and nothing without a connection", async () => {
+        await modules.Tutorials.reportDone(uuid)
+        expect(requests).toEqual([])
+        modules.CommunityConnection.current.wrap({token: "secret", apiBase: CommunityLink.SiteOrigin, handle: "andremichelle"})
+        answers.set(`${root}${uuid}/done`, () => new Response(null, {status: 204}))
+        await modules.Tutorials.reportDone(uuid)
+        modules.CommunityConnection.current.clear()
+        expect(requests).toEqual([{url: `${root}${uuid}/done`, headers: {Authorization: "Bearer secret"}, method: "POST"}])
     })
 
     it("checks what an agent wants to publish", () => {

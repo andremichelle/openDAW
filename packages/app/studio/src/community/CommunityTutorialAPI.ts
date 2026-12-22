@@ -42,6 +42,10 @@ export class CommunityTutorialAPI {
         return this.#fetch(connection, this.#pathOf(entry.preview, connection)).then(response => response.arrayBuffer())
     }
 
+    async done(uuid: string, connection: CommunityLink.Connection): Promise<void> {
+        await this.#fetch(connection, `${uuid}/done`, CommunityTutorialAPI.Timeout, "POST")
+    }
+
     forget(): void {this.#cached = Option.None}
 
     // the token goes only to the community's own address
@@ -54,9 +58,10 @@ export class CommunityTutorialAPI {
         return `${CommunityLink.apiBaseOf(connection)}/api/publish/tutorials/`
     }
 
-    async #fetch(connection: Nullable<CommunityLink.Connection>, path: string, timeout?: TimeSpan): Promise<Response> {
+    async #fetch(connection: Nullable<CommunityLink.Connection>, path: string, timeout?: TimeSpan,
+                 method: "GET" | "POST" = "GET"): Promise<Response> {
         const response = await network.limitFetch(`${this.#rootOf(connection)}${path}`, {
-            ...CommunityLink.requestOf(connection),
+            ...CommunityLink.requestOf(connection), method,
             signal: isDefined(timeout) ? AbortSignal.timeout(timeout.millis()) : undefined
         })
         return response.ok ? response : panic(`The openDAW Community answered ${response.status}.`)

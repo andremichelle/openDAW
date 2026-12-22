@@ -1,5 +1,5 @@
 import {RouteLocation} from "@opendaw/lib-jsx"
-import {isDefined, Option, panic, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
+import {EmptyExec, Exec, isDefined, Option, panic, RuntimeNotifier, Terminator, tryCatch} from "@opendaw/lib-std"
 import {AnimationFrame, Events} from "@opendaw/lib-dom"
 import {Project} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
@@ -36,7 +36,8 @@ export type TutorialStart =
 
 export namespace TutorialPlayer {
     // in a new project, "page" is empty for a tutorial that is not on the community
-    export const start = async (service: StudioService, tutorial: Tutorial, page: string): Promise<TutorialStart> => {
+    export const start = async (service: StudioService, tutorial: Tutorial, page: string,
+                                onDone: Exec = EmptyExec): Promise<TutorialStart> => {
         const mismatch = TutorialParameters.findError(service, tutorial)
         if (mismatch.nonEmpty()) {
             console.warn(mismatch.unwrap())
@@ -44,7 +45,7 @@ export namespace TutorialPlayer {
         }
         if (!await service.newProject()) {return {type: "cancelled"}}
         state.run.ifSome(run => run.finish())
-        state.run = Option.wrap(new Run(service, tutorial, page))
+        state.run = Option.wrap(new Run(service, tutorial, page, onDone))
         TutorialSession.active.setValue(true)
         return {type: "started"}
     }
@@ -56,7 +57,7 @@ export namespace TutorialPlayer {
             await RuntimeNotifier.info({headline: "Tutorial", message: Failures[loading.type]})
             return
         }
-        const {type} = await start(service, loading.tutorial, loading.page)
+        const {type} = await start(service, loading.tutorial, loading.page, () => Tutorials.reportDone(slug).then())
         if (type === "mismatch") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: "This tutorial does not work with this version of the studio."})
@@ -71,6 +72,7 @@ export namespace TutorialPlayer {
         readonly #service: StudioService
         readonly #tutorial: Tutorial
         readonly #page: string
+        readonly #onDone: Exec
         readonly #project: Project
         readonly #terminator: Terminator
         readonly #state: TutorialState
@@ -89,10 +91,12 @@ export namespace TutorialPlayer {
 
         constructor(service: StudioService,
                     tutorial: Tutorial,
-                    page: string) {
+                    page: string,
+                    onDone: Exec) {
             this.#service = service
             this.#tutorial = tutorial
             this.#page = page
+            this.#onDone = onDone
             this.#project = service.project
             this.#terminator = new Terminator()
             this.#state = new TutorialState(this.#project, tutorial)
@@ -179,7 +183,10 @@ export namespace TutorialPlayer {
         }
 
         #close(): void {
-            this.#isFinished = true
+            if (!this.#isFinished) {
+                this.#isFinished = true
+                this.#onDone()
+            }
             this.#present({
                 hint: this.#service.engine.isPlaying.getValue() ? "Press the space bar to stop the music." : "Press the space bar to hear it again.",
                 highlight: this.#highlight.map(highlight => ({...highlight, ring: Option.None})), reveal: Option.None
