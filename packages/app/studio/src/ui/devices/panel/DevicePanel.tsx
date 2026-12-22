@@ -150,9 +150,12 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             some: mount => {
                 const editor = mount.editor()
                 if (!isInstanceOf(editor, Element) || !editor.isConnected || devices.clientWidth === 0) {return}
+                // a lazy editor has no box of its own
+                const target = getComputedStyle(editor).display === "contents" ? editor.firstElementChild : editor
+                if (!isDefined(target)) {return}
                 pendingReveal.clear()
-                const offset = editor.getBoundingClientRect().left - containers.getBoundingClientRect().left
-                scrollModel.position = offset - (devices.clientWidth - editor.clientWidth) / 2
+                const offset = target.getBoundingClientRect().left - containers.getBoundingClientRect().left
+                scrollModel.position = offset - (devices.clientWidth - target.clientWidth) / 2
             }
         })
     })
@@ -397,7 +400,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             updateScroller()
             revealPending()
         }),
-        Html.watchResize(containers, updateScroller),
+        Html.watchResize(containers, () => {
+            updateScroller()
+            revealPending()
+        }),
         scrollModel.subscribe(() => devices.scrollLeft = scrollModel.position),
         Events.subscribe(element, "wheel", (event: WheelEvent) => {
             if (event.altKey) {
