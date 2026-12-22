@@ -44,7 +44,8 @@ Goal: a tutorial runs inside the studio. A voice explains, the control is highli
 
 ## Phases
 1. First iteration, for us only: Claude reads the history, story board, and the player with the speech API. Done when the tutorial of your dub techno loop is written, edited and can be followed from a blank project to the same loop, apart from the values the user chose in explore steps.
-2. It is built in this order and you try each part: `get_history`, then the story board, then the player.
+2. It is built in this order and you try each part: ~~`get_history`~~, then the player with a hand-written tutorial (`/tutorials/c-minor-stab`), then the story board.
+   - The first player has the card, the highlight and the checks. Still missing: voice, Back, Repeat, Skip, "I don't know how", "Show me", explore steps and moving the card.
 3. Second iteration: ElevenLabs voice, "Show me" and the automatic run.
 4. Third iteration: tutorial list on the dashboard and more tutorials.
 5. Later: contributions from the community.

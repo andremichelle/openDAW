@@ -1,5 +1,6 @@
 import css from "./TransportGroup.sass?inline"
 import {Icon} from "@/ui/components/Icon.tsx"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {createElement} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService"
 import {Button, Checkbox} from "@opendaw/plugin-ui"
@@ -55,6 +56,7 @@ export const TransportGroup = ({lifecycle, service}: Construct) => {
                     }
                 }}><Icon symbol={IconSymbol.Play}/></Button>
     )
+    TutorialTargets.offer(lifecycle, TutorialTargets.play, playButton)
     const loopLifecycle = lifecycle.own(new Terminator())
     const countInLifecycle = lifecycle.own(new Terminator())
     const recordingObserver = () => recordButton.classList.toggle("active",

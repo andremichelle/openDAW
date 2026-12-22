@@ -1,4 +1,5 @@
 import css from "./ContentEditor.sass?inline"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {Lifecycle, Option, Terminator, ValueMapping} from "@opendaw/lib-std"
 import {createElement, Frag, replaceChildren} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
@@ -89,11 +90,13 @@ export const ContentEditor = ({lifecycle, service}: Construct) => {
         {terminate: () => {owner = Option.None}},
         snapping.registerSignatureTrackAdapter(service.project.timelineBoxAdapter.signatureTrack)
     )
+    const snapSelector: HTMLElement = <SnapSelector lifecycle={lifecycle} snapping={snapping}/>
+    TutorialTargets.offer(lifecycle, TutorialTargets.editorSnap, snapSelector)
     const element: HTMLElement = (
         <div className={className} tabIndex={-1}>
             <div className="generic">
                 <div className="tool">
-                    <SnapSelector lifecycle={lifecycle} snapping={snapping}/>
+                    {snapSelector}
                     <FlexSpacer/>
                     <div className="menu">
                         <MenuButton root={menu.viewMenu}

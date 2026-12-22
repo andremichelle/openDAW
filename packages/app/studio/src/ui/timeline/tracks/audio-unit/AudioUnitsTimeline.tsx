@@ -1,4 +1,5 @@
 import css from "./AudioUnitsTimeline.sass?inline"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {
     asInstanceOf, DefaultObservableValue, Errors, int, isInstanceOf, isNotNull, Lifecycle, Option, RuntimeNotifier, UUID
@@ -56,7 +57,9 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
     const scrollModel = new ScrollModel()
     const createButtons: HTMLElement = (
         <div className="create-buttons" onInit={element => TourAnchors.register(lifecycle, element, "presets")}>
-            <CreateTrackButtons lifecycle={lifecycle} service={service}/>
+            <CreateTrackButtons lifecycle={lifecycle} service={service}
+                                onInstrumentButton={button =>
+                                    TutorialTargets.offer(lifecycle, TutorialTargets.addInstrument, button)}/>
         </div>
     )
     const extra: HTMLElement = (

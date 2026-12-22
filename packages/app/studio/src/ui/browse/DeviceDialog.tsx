@@ -35,6 +35,7 @@ import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {MidiAccessButton} from "@/ui/header/MidiAccessButton"
@@ -507,8 +508,10 @@ export namespace DeviceDialog {
                 <span>MB</span>
             </div>
         )
+        const footer = new MutableObservableOption<HTMLElement>()
         const dialog: HTMLDialogElement = (
             <Dialog headline={headlineOf(slot)}
+                    footer={element => footer.wrap(element)}
                     icon={IconSymbol.Add}
                     cancelable={true}
                     growWidth={true}
@@ -616,6 +619,12 @@ export namespace DeviceDialog {
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
+        TutorialTargets.offer(lifecycle, TutorialTargets.deviceBrowser, {
+            dialog, search, footer: footer.unwrap("footer"),
+            entryOf: instrument => Option.wrap(visible.find(entry => entry.kind === "device" && entry.deviceKey === instrument))
+                .map(elementOf),
+            isPicked: instrument => audition.applied.mapOr(entry => entry.deviceKey === instrument, false)
+        })
         search.focus()
         search.querySelector("input")?.select()
     }

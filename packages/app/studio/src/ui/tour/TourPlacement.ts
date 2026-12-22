@@ -1,4 +1,4 @@
-import {Optional} from "@opendaw/lib-std"
+import {Option, Optional} from "@opendaw/lib-std"
 
 export type TourSide = "above" | "below" | "left" | "right"
 export type TourPlacement = TourSide | "center"
@@ -29,6 +29,14 @@ const spaceFor = (side: TourSide, anchor: Rect, viewport: Size): number => {
 
 const needed = (side: TourSide, card: Size): number =>
     (side === "above" || side === "below" ? card.height : card.width) + Gap + Margin
+
+export const intersectRect = (first: Rect, second: Rect): Option<Rect> => {
+    const x = Math.max(first.x, second.x)
+    const y = Math.max(first.y, second.y)
+    const width = Math.min(first.x + first.width, second.x + second.width) - x
+    const height = Math.min(first.y + first.height, second.y + second.height) - y
+    return width > 0 && height > 0 ? Option.wrap({x, y, width, height}) : Option.None
+}
 
 export const frameRect = (anchor: Rect, padding: number, viewport: Size): Rect => {
     const x = Math.max(Margin / 4, anchor.x - padding)

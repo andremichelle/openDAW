@@ -19,6 +19,13 @@ component
   &.measuring
     visibility: hidden
 
+  &[popover]
+    right: auto
+    bottom: auto
+    margin: 0
+    border: none
+    overflow: visible
+
   > .notch
     position: absolute
     width: 1em
@@ -71,6 +78,10 @@ component
   > p
     margin: 0
     line-height: 1.4
+
+    &.hint
+      min-height: 2.8em
+      font-weight: 600
 
   > footer
     display: flex

@@ -1,4 +1,5 @@
 import css from "./PitchEditor.sass?inline"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {
@@ -77,6 +78,7 @@ export const PitchEditor = ({
     let previewNote: Nullable<{ pitch: byte, position: ppqn, duration: ppqn, velocity: unitValue }> = null
     const {editing} = project
     const canvas: HTMLCanvasElement = <canvas tabIndex={-1}/>
+    TutorialTargets.offer(lifecycle, TutorialTargets.noteEditor, {canvas, range, snapping, positioner, reader})
     const capturing = createPitchEventCapturing(canvas, positioner, range, reader)
     const locator = createPitchSelectionLocator(reader, range, positioner.valueAxis, capturing)
     const hoverGroup = lifecycle.own(new MutableObservableOption<NoteEventGroupBox>())

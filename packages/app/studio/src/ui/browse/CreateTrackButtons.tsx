@@ -1,5 +1,5 @@
 import css from "./CreateTrackButtons.sass?inline"
-import {Lifecycle} from "@opendaw/lib-std"
+import {Lifecycle, Procedure} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -24,17 +24,29 @@ export namespace CreateTrack {
     }
 }
 
-export const CreateTrackButtons = ({lifecycle, service}: { lifecycle: Lifecycle, service: StudioService }): HTMLElement => (
-    <div className={className}>
+type Construct = {
+    lifecycle: Lifecycle
+    service: StudioService
+    onInstrumentButton?: Procedure<HTMLElement>
+}
+
+export const CreateTrackButtons = ({lifecycle, service, onInstrumentButton}: Construct): HTMLElement => {
+    const instrumentButton: HTMLElement = (
         <Button lifecycle={lifecycle}
                 onClick={() => CreateTrack.instrument(service)}
                 appearance={{color: Colors.green, cursor: "pointer"}}>
             <span>Add instrument</span> <Icon symbol={IconSymbol.Add}/>
         </Button>
-        <Button lifecycle={lifecycle}
-                onClick={() => CreateTrack.audioTrack(service)}
-                appearance={{color: Colors.blue, cursor: "pointer"}}>
-            <span>Add audio track</span> <Icon symbol={IconSymbol.Add}/>
-        </Button>
-    </div>
-)
+    )
+    onInstrumentButton?.(instrumentButton)
+    return (
+        <div className={className}>
+            {instrumentButton}
+            <Button lifecycle={lifecycle}
+                    onClick={() => CreateTrack.audioTrack(service)}
+                    appearance={{color: Colors.blue, cursor: "pointer"}}>
+                <span>Add audio track</span> <Icon symbol={IconSymbol.Add}/>
+            </Button>
+        </div>
+    )
+}

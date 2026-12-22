@@ -1,0 +1,20 @@
+component
+  position: fixed
+  top: 0
+  left: 0
+  z-index: 9998
+  pointer-events: none
+  border: 1px solid rgba(white, 0.3)
+  border-radius: 0.5em
+  box-sizing: border-box
+
+  &[popover]
+    right: auto
+    bottom: auto
+    margin: 0
+    padding: 0
+    overflow: visible
+    background: none
+
+  &.strong
+    border: 2px solid var(--color-orange)
