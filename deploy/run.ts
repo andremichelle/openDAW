@@ -146,6 +146,18 @@ const extractOnServer = async (remoteTarball: string): Promise<{ ok: boolean, te
     return {ok: response.ok && text.startsWith("✅"), text: `${response.status} ${text}`}
 }
 
+// a killed unpack leaves its last file incomplete, and the next unpack cannot replace that file
+const removeIncomplete = async (localDir: string, remoteDir: string, paths: ReadonlyArray<string>): Promise<void> => {
+    for (const path of paths) {
+        const remotePath = `${remoteDir}/${path}`
+        if (await sftp.exists(remotePath) !== "-") {continue}
+        const {size} = await sftp.stat(remotePath)
+        if (size === fs.statSync(`${localDir}/${path}`).size) {continue}
+        console.log(`removing ${remotePath} (${size} bytes)`)
+        await sftp.delete(remotePath)
+    }
+}
+
 const uploadDist = async (localDir: string, remoteDir: string): Promise<void> => {
     console.log("creating", remoteDir)
     await sftp.mkdir(remoteDir, true).catch(() => {})
@@ -166,6 +178,8 @@ const uploadDist = async (localDir: string, remoteDir: string): Promise<void> =>
             if (attempt === ChunkAttempts) {throw new Error(`Extraction of chunk ${index + 1}/${chunks.length} failed: ${text}`)}
             console.warn(`chunk ${index + 1}/${chunks.length} failed (${text}), attempt ${attempt + 1} of ${ChunkAttempts}`)
             await new Promise(resolve => setTimeout(resolve, RetryDelay))
+            await removeIncomplete(localDir, remoteDir, chunk)
+                .catch((error: unknown) => console.warn("could not remove incomplete files:", error))
         }
     }
     fs.unlinkSync(tarballPath)
