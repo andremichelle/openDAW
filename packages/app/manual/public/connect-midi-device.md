@@ -10,6 +10,9 @@ access is granted.
 
 ![screenshot](header-midi.webp)
 
+Once MIDI is on, the same button opens the Mapping screen. To move knobs and faders in openDAW with your controller, see
+[MIDI Mapping](/manuals/midi-mapping).
+
 _Web MIDI is not available in Safari. Firefox supports it but needs a few extra steps — see [Firefox MIDI](/manuals/firefox-midi)._
 
 ## 2. Create the instrument
