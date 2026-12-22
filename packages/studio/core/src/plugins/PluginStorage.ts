@@ -1,7 +1,6 @@
 import {isDefined, Notifier, Observer, Optional, Subscription} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "../Workers"
-import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 import {TimedCatalog} from "../cloud/TimedCatalog"
 
@@ -48,14 +47,16 @@ export namespace PluginStorage {
         changes.notify()
     }
 
-    // installs the archive and keeps it, a plugin that does not install is not kept
-    export const install = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackage> => {
-        const plugin = await PluginPackages.install(archive)
-        const kept = await Promises.tryCatch(keep(plugin.manifest.id, archive, time))
+    // installs the archive and keeps it, a plugin that neither installs now nor at the next start is not kept
+    export const install = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackages.Installation> => {
+        const installation = await PluginPackages.tryInstall(archive)
+        const {id, name} = installation.type === "installed" ? installation.plugin.manifest : installation.manifest
+        const kept = await Promises.tryCatch(keep(id, archive, time))
         if (kept.status === "rejected") {
-            throw new Error(`${plugin.manifest.name} is installed for this session but could not be kept (${String(kept.error)})`)
+            const state = installation.type === "installed" ? "is installed for this session but" : "was downloaded but"
+            throw new Error(`${name} ${state} could not be kept (${String(kept.error)})`)
         }
-        return plugin
+        return installation
     }
 
     // the kept .odplug of an installed plugin

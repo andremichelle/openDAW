@@ -31,7 +31,7 @@ export const bufferOf = (bytes: Uint8Array): ArrayBuffer =>
 export const encodeJson = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
 
 // an audio effect plugin named after its id, with one device box and a module
-export const effectPlugin = (id: string, version: string = "1.0.0"): ArrayBuffer => {
+export const effectPlugin = (id: string, version: string = "1.0.0", extraFields: Readonly<Record<number, unknown>> = {}): ArrayBuffer => {
     const boxType = `${id}:DeviceBox`
     const manifest = {
         id, key: id, version, kind: "audio-effect", name: `Plugin ${id}`, icon: "Flask", brief: "b",
@@ -45,7 +45,8 @@ export const effectPlugin = (id: string, version: string = "1.0.0"): ArrayBuffer
                 2: {type: "int32", name: "index", constraints: "index", unit: ""},
                 3: {type: "string", name: "label"},
                 4: {type: "boolean", name: "enabled", value: true},
-                5: {type: "boolean", name: "minimized", value: false}
+                5: {type: "boolean", name: "minimized", value: false},
+                ...extraFields
             }
         },
         tags: {type: "device", "device-type": "audio-effect"}

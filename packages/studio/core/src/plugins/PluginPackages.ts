@@ -8,6 +8,11 @@ import {PluginLoader} from "./PluginLoader"
 
 // an installed plugin takes the place of the unpacked one with the same id
 export namespace PluginPackages {
+    // "next-start": the plugin is sound, but this session holds its box types with other fields
+    export type Installation =
+        | { readonly type: "installed", readonly plugin: PluginPackage }
+        | { readonly type: "next-start", readonly manifest: PluginManifest }
+
     const base: MutableObservableOption<string> = new MutableObservableOption()
     const installed: Map<string, PluginPackage> = new Map()
     const released: Map<string, Exec> = new Map()
@@ -112,6 +117,14 @@ export namespace PluginPackages {
 
     // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
     export const install = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<PluginPackage> => {
+        const installation = await tryInstall(archive, replaceStock)
+        if (installation.type === "installed") {return installation.plugin}
+        const {id, boxType} = installation.manifest
+        return panic(`${id}: '${boxType}' is loaded with other fields, reload openDAW to install this version`)
+    }
+
+    // installs like `install`, a version whose fields differ from the loaded ones is checked and left for the next start
+    export const tryInstall = async (archive: ArrayBuffer, replaceStock: boolean = false): Promise<Installation> => {
         const files = await TarArchives.unpack(archive)
         const {manifest, source} = manifestFrom(files)
         const schemas = [manifest.schema, ...(manifest.boxes ?? [])].filter(isDefined)
@@ -135,14 +148,10 @@ export namespace PluginPackages {
             ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], []),
             ...Option.wrap(manifest.import).mapOr(importer => [importer], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
-        schemas.forEach(entry => {
-            SchemaValidation.check(entry)
-            SchemaRegistry.find(entry.class.name).ifSome(known => {
-                if (JSON.stringify(known) !== JSON.stringify(entry)) {
-                    panic(`${manifest.id}: '${entry.class.name}' is loaded with other fields, remove the plugin and restart openDAW to install this version`)
-                }
-            })
-        })
+        schemas.forEach(entry => SchemaValidation.check(entry))
+        const differs = schemas.some(entry => SchemaRegistry.find(entry.class.name)
+            .mapOr(known => JSON.stringify(known) !== JSON.stringify(entry), false))
+        if (differs) {return {type: "next-start", manifest}}
         schemas.forEach(entry => SchemaRegistry.register(entry))
         const urls: ReadonlyMap<string, string> = new Map(files.map(({path, bytes}) =>
             [path, URL.createObjectURL(new Blob([bytes], {type: path.endsWith(".js") ? "text/javascript" : "application/octet-stream"}))]))
@@ -157,6 +166,6 @@ export namespace PluginPackages {
         installed.set(manifest.id, plugin)
         if (!stock) {PluginCatalogue.add(manifest, source)}
         PluginLoader.forget(manifest.id)
-        return plugin
+        return {type: "installed", plugin}
     }
 }

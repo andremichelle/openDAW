@@ -23,6 +23,8 @@ const className = Html.adoptStyleSheet(css, "DevicePreviewPage")
 
 const SettleTimeout = TimeSpan.seconds(10)
 const LoadTimeout = TimeSpan.seconds(20)
+// a panel is drawn once its size and its frames' sizes have held this long: a frame is ready before it tells its size
+const SteadyTime = TimeSpan.millis(500)
 
 export type DevicePreviewTarget = "apparat" | "werkstatt" | "spielwerk"
 
@@ -111,14 +113,24 @@ const decode = (base64: string): ArrayBuffer => Uint8Array.from(atob(base64), ch
 // window.openDAWDevicePreview and window.openDAWDevicePreviewPlugin
 export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, service}: PageContext<StudioService>) => {
     const element: HTMLElement = <div className={className}/>
-    const settle = async (selector: string, framed: boolean = false): Promise<Option<HTMLElement>> => {
+    // `sized`: every frame shows, none is still at its initial width of zero (a preset may hold minimized devices)
+    const settle = async (selector: string, framed: boolean = false, sized: boolean = false): Promise<Option<HTMLElement>> => {
         const deadline = performance.now() + SettleTimeout.millis()
+        const steady = {sizes: "", since: 0}
         while (performance.now() < deadline) {
             const device: Nullable<HTMLElement> = element.querySelector<HTMLElement>(selector)
             const frames = device === null ? [] : Array.from(device.querySelectorAll("iframe"))
-            if (device !== null && (!framed || frames.length > 0) && frames.every(frame => frame.dataset.ready === "true")) {
-                await Wait.frames(2)
-                return Option.wrap(device)
+            if (device !== null && (!framed || frames.length > 0)
+                && frames.every(frame => frame.dataset.ready === "true" && (!sized || frame.offsetWidth > 0))) {
+                const sizes = [device, ...frames].map(({offsetWidth, offsetHeight}) => `${offsetWidth}x${offsetHeight}`).join()
+                if (sizes !== steady.sizes) {
+                    Object.assign(steady, {sizes, since: performance.now()})
+                } else if (performance.now() - steady.since >= SteadyTime.millis()) {
+                    await Wait.frames(2)
+                    return Option.wrap(device)
+                }
+            } else {
+                steady.sizes = ""
             }
             await Wait.timeSpan(TimeSpan.millis(50))
         }
@@ -142,7 +154,8 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         }).unwrap("no device created")
         const compiled = await Promises.tryCatch(compiler.compile(service.audioContext, project.editing, box, userCode, true))
         if (compiled.status === "rejected") {return {status: "error", message: Errors.toString(compiled.error)}}
-        const selector = `.${className} ${containerOf[target]} > div:has(> header)`
+        // the device sits in a lazy editor
+        const selector = `.${className} ${containerOf[target]} div:has(> header)`
         return (await settle(selector)).match<DevicePreviewResult>({
             none: () => ({status: "error", message: "The device did not finish drawing"}),
             some: device => device.querySelector(".header-tools > .error:not(.hidden)") === null
@@ -151,9 +164,9 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         })
     }
     const drawn = async (kind: PluginKind, framed: boolean): Promise<DevicePreviewResult> => {
-        // an odPlug device sits in a lazy editor
+        // an odPlug device sits in a lazy editor too
         const selector = `.${className} ${pluginContainerOf[kind]} div:has(> header)`
-        return (await settle(selector, framed)).match<DevicePreviewResult>({
+        return (await settle(selector, framed, true)).match<DevicePreviewResult>({
             none: () => ({status: "error", message: "The device did not finish drawing"}),
             some: () => ({status: "ready", selector})
         })

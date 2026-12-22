@@ -19,8 +19,8 @@ with its name, type, id and version.
 Install the newer `.odplug` file the same way. It takes the place of the installed version, and projects that use the
 plugin open with the new version.
 
-If the new version changes the plugin's fields while the old one is loaded, openDAW asks you to remove the plugin and
-restart before you install the new version.
+If the new version changes the plugin's fields while the old one is loaded, openDAW keeps the new version and asks you to
+reload. After the reload the new version is in use.
 
 ## Removing a plugin
 

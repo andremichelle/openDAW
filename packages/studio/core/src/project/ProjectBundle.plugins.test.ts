@@ -108,7 +108,8 @@ describe("ProjectBundle with plugins", () => {
     })
 
     it("keeps a plugin installed under the same id and does not ask", async () => {
-        const installed = await PluginStorage.install(effectPlugin("acme.kept", "1.0.0"))
+        await PluginStorage.install(effectPlugin("acme.kept", "1.0.0"))
+        const installed = PluginPackages.byId("acme.kept").unwrap("acme.kept")
         const bundle = await bundleWith({"acme.kept": effectPlugin("acme.kept", "9.9.9")})
         await ProjectBundle.decode(createEnv(), bundle)
         expect(asked).toHaveLength(0)

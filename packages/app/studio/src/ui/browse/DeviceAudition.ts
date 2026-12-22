@@ -61,7 +61,7 @@ export class DeviceAudition implements Terminable {
                 return
             }
             console.warn(reason)
-            RuntimeNotifier.notify({message: `Could not load ${entry.name}.`, icon: "Warning"})
+            RuntimeNotifier.notify({message: reason instanceof Errors.Warning ? reason.message : `Could not load ${entry.name}.`, icon: "Warning"})
         }).finally(() => {if (generation === this.#generation) {this.#loading.setValue(false)}})
         return this.#pending.then(() => cancelled.value && generation === this.#generation)
     }
