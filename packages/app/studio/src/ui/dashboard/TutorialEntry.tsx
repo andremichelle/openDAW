@@ -22,20 +22,23 @@ type Construct = {
 }
 
 export const TutorialEntry = ({lifecycle, preview, name, author, description, parts, minutes, start, loadPreview}: Construct) => {
-    const button: HTMLButtonElement = (
-        <button className={Html.buildClassList("play", !isDefined(loadPreview) && "silent")} title={`Play the end result of "${name}"`}
-                onclick={(event: Event) => {
-                    event.stopPropagation()
-                    if (isDefined(loadPreview)) {preview.toggle(button, loadPreview)}
-                }}>
-            <Icon symbol={IconSymbol.Play} className="when-stopped"/>
-            <Icon symbol={IconSymbol.Stop} className="when-playing"/>
-        </button>
-    )
-    lifecycle.own(preview.playing.catchupAndSubscribe(owner => button.classList.toggle("playing", owner.contains(button))))
+    const playButton = (load: Provider<Promise<ArrayBuffer>>): HTMLButtonElement => {
+        const button: HTMLButtonElement = (
+            <button className="play" title={`Play the end result of "${name}"`}
+                    onclick={(event: Event) => {
+                        event.stopPropagation()
+                        preview.toggle(button, load)
+                    }}>
+                <Icon symbol={IconSymbol.Play} className="when-stopped"/>
+                <Icon symbol={IconSymbol.Stop} className="when-playing"/>
+            </button>
+        )
+        lifecycle.own(preview.playing.catchupAndSubscribe(owner => button.classList.toggle("playing", owner.contains(button))))
+        return button
+    }
     return (
         <div className={className} title={description} onclick={start}>
-            {button}
+            {isDefined(loadPreview) && playButton(loadPreview)}
             <div className="meta">
                 <div className="title">
                     <span className="name">{name}</span>

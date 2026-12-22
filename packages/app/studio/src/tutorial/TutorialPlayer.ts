@@ -134,6 +134,17 @@ export namespace TutorialPlayer {
             })
         }
 
+        async #quit(origin: Element): Promise<void> {
+            const approved = this.#isFinished || await RuntimeNotifier.approve({
+                headline: "Quit Tutorial?",
+                message: "Your project stays open. The tutorial starts from the beginning next time.",
+                approveText: "Quit",
+                cancelText: "Continue",
+                origin
+            })
+            if (approved) {this.finish()}
+        }
+
         #next(): void {
             this.#position.ifSome(position => this.#state.markHeard(position))
         }
@@ -171,7 +182,7 @@ export namespace TutorialPlayer {
             const existing = this.#card.unwrapOrUndefined()
             if (isDefined(existing) && existing.parent === parent) {return existing.card}
             this.#card.ifSome(({card}) => card.remove())
-            const card = new TutorialCard({onClose: () => this.finish(), onNext: () => this.#next()})
+            const card = new TutorialCard({onClose: () => this.#quit(parent), onNext: () => this.#next()})
             card.show(parent, isModal)
             this.#card = Option.wrap({card, parent})
             this.#shown = ""
