@@ -35,7 +35,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     )
     const rows = lifecycle.own(new Terminator())
     const filter = new DefaultObservableValue("")
-    const community: { index: Option<OdplugIndex> } = {index: Option.None}
+    const community: { index: Option<OdplugIndex>, failed: boolean } = {index: Option.None, failed: false}
     const third: HTMLElement = <span>Id</span>
     const renderKept = ({file, id, manifest}: PluginInstalls.Kept): HTMLElement => {
         const name = manifest.mapOr(({name}) => name, id)
@@ -103,7 +103,11 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
         if (location.getValue() === AssetLocation.Community) {
             third.textContent = "Vendor"
             community.index.match({
-                none: () => replaceChildren(entries, <div><ThreeDots/></div>),
+                none: () => community.failed
+                    ? replaceChildren(entries, <div className="error" onclick={refresh}>
+                        The openDAW Community did not answer. Click to try again.
+                    </div>, install)
+                    : replaceChildren(entries, <div><ThreeDots/></div>),
                 some: ({plugins}) => plugins.length === 0
                     ? replaceChildren(entries, <div className="empty">No plugins shared on the openDAW Community yet.</div>, install)
                     : replaceChildren(entries, ...plugins
@@ -129,6 +133,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     const refresh = (): void => {
         if (location.getValue() !== AssetLocation.Community || community.index.nonEmpty()) {return render()}
         const generation = ++loads.generation
+        community.failed = false
         render()
         CommunityAPI.get().odplugs().then(index => {
             if (generation !== loads.generation) {return}
@@ -137,10 +142,8 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
         }, reason => {
             if (generation !== loads.generation) {return}
             console.warn("Community odPlugs", reason)
-            rows.terminate()
-            replaceChildren(entries, <div className="error" onclick={refresh}>
-                The openDAW Community did not answer. Click to try again.
-            </div>, install)
+            community.failed = true
+            render()
         })
     }
     lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(render), location.subscribe(refresh))
