@@ -96,8 +96,9 @@ ${JSON.stringify(errorData, null, 2)}
 Before fixing it, tell me how to reproduce it!
 
 Please analyze the error stack trace and logs to identify the root cause and suggest a fix.`
-                     Clipboard.writeText(prompt)
-                         .then(() => Surface.get().toast("Error prompt copied to clipboard", IconSymbol.Copy))
+                     Clipboard.tryWriteText(prompt).then(copied => {
+                         if (copied) {Surface.get().toast("Error prompt copied to clipboard", IconSymbol.Copy)}
+                     })
                  }}>
                 {entry.fixed ? "Yes 👍" : "No 🙄"}
             </div>

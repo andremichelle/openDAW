@@ -214,8 +214,10 @@ export const ScriptDeviceEditor = ({lifecycle, service, adapter, deviceHost, con
                  message: lastErrorMessage,
                  buttons: [{
                      text: "Copy to Clipboard",
-                     onClick: handler => Clipboard.writeText(lastErrorMessage)
-                         .then(() => Surface.get(errorIcon).toast("Error message copied to clipboard", IconSymbol.Copy))
+                     onClick: handler => Clipboard.tryWriteText(lastErrorMessage)
+                         .then(copied => {
+                             if (copied) {Surface.get(errorIcon).toast("Error message copied to clipboard", IconSymbol.Copy)}
+                         })
                          .finally(() => handler.close())
                  }]
              })}>

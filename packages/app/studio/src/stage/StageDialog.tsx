@@ -94,8 +94,8 @@ export namespace StageDialog {
         }
         const createToken = async (origin: Element) => {
             inputToken.value = CustomServerFile.createToken()
-            const {status} = await Promises.tryCatch(Clipboard.writeText(inputToken.value))
-            if (status === "resolved") {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
+            const copied = await Clipboard.tryWriteText(inputToken.value)
+            if (copied) {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
             setStatus("Enter this token on the setup page of your stage.", false)
         }
         const copyToken = async (origin: Element) => {
@@ -103,8 +103,8 @@ export namespace StageDialog {
                 setStatus("There is no token yet.", true)
                 return
             }
-            const {status} = await Promises.tryCatch(Clipboard.writeText(inputToken.value))
-            if (status === "resolved") {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
+            const copied = await Clipboard.tryWriteText(inputToken.value)
+            if (copied) {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
         }
         const check = async () => {
             const connection = credentials()
