@@ -31,6 +31,7 @@ import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {DeviceBundle, DeviceCatalog, DeviceEntry, DeviceEntryKind} from "@/ui/browse/DeviceCatalog"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {DeviceAudition} from "@/ui/browse/DeviceAudition"
+import {DeviceRows} from "@/ui/browse/DeviceRows"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
@@ -208,7 +209,6 @@ export namespace DeviceDialog {
         const tagName = tagOf[category]
         const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], communityScripts: [], wclaps: [], odplugs: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
-        const elements = new Map<string, HTMLElement>()
         const visible: Array<DeviceEntry> = []
         const available: Array<DeviceEntry> = []
         const approved = {value: false}
@@ -309,9 +309,7 @@ export namespace DeviceDialog {
                 </div>
             )
         }
-        const elementOf = (entry: DeviceEntry): HTMLElement => {
-            const existing = elements.get(entry.key)
-            if (isDefined(existing)) {return existing}
+        const deviceRows = new DeviceRows(entry => {
             const badge = badgeOf[entry.kind]
             const bundle: HTMLElement = (
                 <span className="bundle">{entry.bundle.mapOr(bundle => <Icon symbol={bundleOf[bundle].icon}/>, null)}</span>
@@ -320,7 +318,7 @@ export namespace DeviceDialog {
             const brief: HTMLElement = <span className="brief"/>
             briefs.set(entry.key, brief)
             const element: HTMLElement = (
-                <div className="entry" onclick={() => choose(entry)} ondblclick={() => approve().catch(console.warn)}>
+                <div className="entry" onclick={() => deviceRows.entryOf(entry.key).ifSome(choose)} ondblclick={() => approve().catch(console.warn)}>
                     {entry.iconUrl.match({
                         none: () => <div className="icon"><Icon symbol={entry.icon}/></div>,
                         some: url => <div className="icon external"><img src={url} alt=""/></div>
@@ -333,13 +331,14 @@ export namespace DeviceDialog {
             )
             entry.preset.ifSome(preset => {
                 if (preset.source !== "user") {return}
-                lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(...presetCommands(preset)
-                    .map(({label, run}) => MenuItem.default({label}).setTriggerProcedure(() => run().catch(console.warn))))))
+                lifecycle.own(ContextMenu.subscribe(element, collector => collector.addItems(
+                    ...presetCommands(deviceRows.entryOf(entry.key).flatMap(current => current.preset).unwrapOrElse(preset))
+                        .map(({label, run}) => MenuItem.default({label}).setTriggerProcedure(() => run().catch(console.warn))))))
             })
-            elements.set(entry.key, element)
             renderBrief(entry)
             return element
-        }
+        })
+        const elementOf = (entry: DeviceEntry): HTMLElement => deviceRows.elementOf(entry)
         const needsLoad = (entry: DeviceEntry): boolean =>
             DeviceCatalog.exceedsLimit(entry, autoLoadLimit.getValue()) && !storedKeys.has(entry.key) && !requestedKeys.has(entry.key)
         const isSelected = (entry: DeviceEntry): boolean => selected.mapOr(({key}) => key === entry.key, false)
@@ -358,11 +357,12 @@ export namespace DeviceDialog {
                 : entry.brief.length > 0 ? entry.brief : "No description")
         }
         const markSelection = (): void => {
-            elements.forEach((element, key) =>
+            deviceRows.forEach((element, key) =>
                 element.classList.toggle("selected", selected.mapOr(entry => entry.key === key, false)))
             visible.forEach(renderBrief)
         }
         const ready = {value: false}
+        const refreshed = {value: false}
         const render = (): void => {
             if (!ready.value) {
                 rows.replaceChildren(<div className="loading"><ThreeDots/></div>)
@@ -375,7 +375,7 @@ export namespace DeviceDialog {
                 .filter(entry => isVisible(entry) && matches(entry, query) && DeviceTags.accepts(tagName.getValue(), entry.tags))
                 .toSorted(query.length > 0 ? byRelevance(query) : () => 0))
             count.textContent = `${visible.length} / ${entries.length}`
-            const next = visible.map(elementOf)
+            const next = visible.map(entry => deviceRows.update(entry))
             // an unchanged list keeps its scroll position
             if (next.length !== rows.children.length || next.some((element, index) => rows.children[index] !== element)) {
                 rows.replaceChildren(...next)
@@ -383,7 +383,8 @@ export namespace DeviceDialog {
             if (visible.length === 0) {rows.appendChild(<span className="empty">Nothing matches.</span>)}
             markSelection()
             if (!selected.mapOr(entry => visible.some(({key}) => key === entry.key), false)) {pendingPick.terminate()}
-            if (query.length > 0 && visible.length === 1 && !cancelledKeys.has(visible[0].key)
+            // the list of the last opening may be outdated
+            if (refreshed.value && query.length > 0 && visible.length === 1 && !cancelledKeys.has(visible[0].key)
                 && !selected.mapOr(entry => entry.key === visible[0].key, false)) {
                 choose(visible[0])
             }
@@ -628,6 +629,7 @@ export namespace DeviceDialog {
             })
         ]).then(([_, scripts, wclaps, soundfonts, odplugs]) => {
             if (!dialog.open) {return}
+            refreshed.value = true
             accept({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
         })
         if (isDefined(piano)) {followUnit()}

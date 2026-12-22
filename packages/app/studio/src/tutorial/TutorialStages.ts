@@ -1,6 +1,6 @@
 import {Exec, Func, isDefined, isInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {Browser} from "@opendaw/lib-dom"
-import {MidiKeys, ppqn, PPQN} from "@opendaw/lib-dsp"
+import {MidiKeys, ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox, ChordEventBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {ChordEventBoxAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories} from "@opendaw/studio-core"
@@ -12,10 +12,10 @@ import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {BrowseScope} from "@/ui/browse/BrowseScope"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {PanelType} from "@/ui/workspace/PanelType"
-import {Snapping} from "@/ui/timeline/Snapping"
-import {HistoryWording} from "@/history/HistoryWording"
 import {TutorialActionOf, TutorialEffectAction, TutorialNote} from "./Tutorial"
 import {BarRange, NoteIssue, TutorialChecks} from "./TutorialChecks"
+import {TutorialSettings} from "./TutorialSettings"
+import {TutorialSnap} from "./TutorialSnap"
 import {DeviceBrowserItem, DeviceBrowserTarget, NoteEditorTarget, TutorialTargets} from "./TutorialTargets"
 import {TutorialDevice, TutorialPosition, TutorialState} from "./TutorialState"
 
@@ -48,11 +48,14 @@ export class TutorialStages {
 
     readonly #service: StudioService
     readonly #state: TutorialState
+    readonly #settings: TutorialSettings
 
     constructor(service: StudioService,
-                state: TutorialState) {
+                state: TutorialState,
+                settings: TutorialSettings) {
         this.#service = service
         this.#state = state
+        this.#settings = settings
     }
 
     of({action}: TutorialPosition): TutorialStage {
@@ -214,9 +217,9 @@ export class TutorialStages {
             return this.#onChords({from: chord.position, to: chord.complete}, zoom, `The chord in the orange frame is not in its place. ${remove}`)
         }
         if (chord.complete !== to) {
-            return isSnapUseful(snapping, to, to - from)
+            return TutorialSnap.isUseful(snapping, to, to - from)
                 ? this.#onChords(range, zoom, "Drag the right end of the chord to the right end of the orange frame.")
-                : this.#onSnap(TutorialTargets.timelineSnap, snapChoiceOf(to, to - from))
+                : this.#onSnap(TutorialTargets.timelineSnap, TutorialSnap.choiceOf(snapping, to, to - from))
         }
         return this.#onChords(range, zoom, TutorialChecks.isPlainChord(chord)
             ? `${this.#takesKeys(chord) ? "Press" : "Click the chord in the orange frame and press"} the key ${DegreeShortcuts[action.degree - 1].shortcut.format().join("").replace("#", "")}.`
@@ -246,7 +249,7 @@ export class TutorialStages {
                     none: () => isOutside
                         ? Option.wrap({key: `chord ${from}`, run: () => range.showUnitInterval(0, to * 1.25)})
                         : Option.None,
-                    some: ({from: min, to: max}) => Option.wrap({key: `chord ${from} ${isOutside}`, run: () => range.zoomRange(min, max)})
+                    some: ({from: min, to: max}) => Option.wrap({key: `chord ${from}`, run: () => range.zoomRange(min, max)})
                 })
             }
         }, () => this.#lostChords())
@@ -267,7 +270,7 @@ export class TutorialStages {
         if (isDefined(placed)) {
             const {unit, region} = placed
             const duration = TutorialChecks.durationOf(this.#state.project, region)
-            return isSnapUseful(this.#service.timeline.snapping, start, signatureTrack.barLengthAt(start))
+            return TutorialSnap.isUseful(this.#service.timeline.snapping, start, signatureTrack.barLengthAt(start))
                 ? this.#onLane(unit, start, duration, "Drag the region into the orange frame.")
                 : this.#onSnap(TutorialTargets.timelineSnap, "Bar")
         }
@@ -282,7 +285,7 @@ export class TutorialStages {
                 const {browseScope} = this.#service.layout
                 return browseScope.getValue() === BrowseScope.Samples ? this.#lost() : {
                     hint: "Click \"Samples\" at the top of the browser.", highlight: Option.None,
-                    reveal: Option.wrap({key: "samples", run: () => browseScope.setValue(BrowseScope.Samples)})
+                    reveal: Option.wrap({key: "samples", run: () => this.#settings.set(browseScope, BrowseScope.Samples)})
                 }
             }),
             some: ({list, search, location}) => ({
@@ -293,8 +296,8 @@ export class TutorialStages {
                         () => this.#at(searchHintOf(name), search, "below")),
                 reveal: Option.wrap({
                     key: `sample ${uuid} ${location.getValue()} ${visible.getValue()}`, run: () => {
-                        location.setValue(AssetLocation.OpenDAW)
-                        visible.setValue(false)
+                        this.#settings.set(location, AssetLocation.OpenDAW)
+                        this.#settings.set(visible, false)
                         if (range.unitToX(start) < 0) {range.showUnitInterval(0, (start + signatureTrack.barLengthAt(start) * 4) * 1.25)}
                     }
                 })
@@ -312,7 +315,7 @@ export class TutorialStages {
             return this.#onLane(unit, position, duration,
                 `That changed the part that repeats. Undo it with ${shortcutOf("project-undo")} and drag at the very top of the region.`)
         }
-        if (!isSnapUseful(this.#service.timeline.snapping, position + duration, duration)) {
+        if (!TutorialSnap.isUseful(this.#service.timeline.snapping, position + duration, duration)) {
             return this.#onSnap(TutorialTargets.timelineSnap, "Bar")
         }
         const {range} = this.#service.timeline
@@ -347,7 +350,7 @@ export class TutorialStages {
                 ? this.#loopRegion({type: "loop-region", region: as, duration})
                 : this.#onLane(audioUnit, position, duration, "Drag the right end of the region to the right end of the orange frame.")
         }
-        if (regions.length > 0 && !isSnapUseful(this.#service.timeline.snapping, position, duration)) {
+        if (regions.length > 0 && !TutorialSnap.isUseful(this.#service.timeline.snapping, position, duration)) {
             return this.#onSnap(TutorialTargets.timelineSnap, "Bar")
         }
         const isCut = regions.some(region => region.position.getValue() > position
@@ -375,8 +378,8 @@ export class TutorialStages {
         const {note} = issue
         const around = rectOf(canvas)
         const position = reader.offset + note.position
-        if (issue.type !== "extra" && !isSnapUseful(snapping, position, note.duration)) {
-            return this.#onSnap(TutorialTargets.editorSnap, HistoryWording.duration(note.duration))
+        if (issue.type !== "extra" && !TutorialSnap.isUseful(snapping, position, note.duration)) {
+            return this.#onSnap(TutorialTargets.editorSnap, TutorialSnap.choiceOf(snapping, position, note.duration))
         }
         // a double-click further right would start a later note
         const rect = noteRect(editor, issue.type === "missing" ? {...note, duration: Math.min(note.duration, snapping.value(position))} : note)
@@ -402,8 +405,8 @@ export class TutorialStages {
 
     #loopRegion({region: name, duration}: TutorialActionOf<"loop-region">): TutorialStage {
         return this.#inNoteEditor(name, ({canvas, range, reader, snapping}) => {
-            if (!isSnapUseful(snapping, reader.offset + duration, duration)) {
-                return this.#onSnap(TutorialTargets.editorSnap, HistoryWording.duration(PPQN.SemiQuaver))
+            if (!TutorialSnap.isUseful(snapping, reader.offset + duration, duration)) {
+                return this.#onSnap(TutorialTargets.editorSnap, TutorialSnap.choiceOf(snapping, reader.offset + duration, duration))
             }
             const around = rectOf(canvas)
             const {ring, isShorter} = spanOf(around, range.unitToX(reader.offset + duration), range.unitToX(reader.offset + reader.loopDuration))
@@ -426,7 +429,7 @@ export class TutorialStages {
         const from = loopArea.from.getValue()
         const to = loopArea.to.getValue()
         if (this.#isWindowTooLow()) {return this.#tooLow()}
-        if (!isSnapUseful(this.#service.timeline.snapping, target.to, target.to - target.from)) {
+        if (!TutorialSnap.isUseful(this.#service.timeline.snapping, target.to, target.to - target.from)) {
             return this.#onSnap(TutorialTargets.timelineSnap, "Bar")
         }
         return TutorialTargets.loopArea.mapOr(({canvas, range}) => {
@@ -592,7 +595,7 @@ export class TutorialStages {
         const {search, ok, list} = browser
         if (browser.isPicked(item)) {return this.#inDialog(browser, "Click Ok to keep it.", ok, Option.None)}
         const place = browser.placeOf(item)
-        const reveal = Option.wrap({key: `browser ${name}`, run: () => browser.showAll()})
+        const reveal = Option.wrap({key: `browser ${name}`, run: () => this.#settings.showAll(browser)})
         switch (place.type) {
             case "visible": {
                 const entry = rectOf(place.element)
@@ -643,16 +646,6 @@ export class TutorialStages {
         }))
     }
 }
-
-// a triplet never meets the end of a note, and a very fine snap needs a steady hand
-const isSnapUseful = (snapping: Snapping, position: ppqn, duration: ppqn): boolean => {
-    const step = snapping.value(position)
-    return snapping.floor(position) === position && duration % step === 0 && step >= Math.min(duration, PPQN.SemiQuaver)
-}
-
-// the coarsest one that reaches the position
-const snapChoiceOf = (position: ppqn, duration: ppqn): string => `1/${[2, 4, 8].find(denominator =>
-    position % (PPQN.Bar / denominator) === 0 && duration % (PPQN.Bar / denominator) === 0) ?? 16}`
 
 const itemOf = (action: TutorialEffectAction): DeviceBrowserItem => action.type === "add-script"
     ? {key: action.effect, script: action.script}

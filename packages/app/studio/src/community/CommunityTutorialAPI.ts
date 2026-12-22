@@ -35,7 +35,8 @@ export class CommunityTutorialAPI {
     }
 
     file(entry: CommunityTutorialIndex.Entry, connection: Nullable<CommunityLink.Connection>): Promise<unknown> {
-        return this.#fetch(connection, this.#pathOf(entry.file, connection)).then(response => response.json())
+        return this.#fetch(connection, this.#pathOf(entry.file, connection), CommunityTutorialAPI.Timeout)
+            .then(response => response.json())
     }
 
     preview(entry: CommunityTutorialIndex.Entry, connection: Nullable<CommunityLink.Connection>): Promise<ArrayBuffer> {

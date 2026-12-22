@@ -252,6 +252,27 @@ describe("TutorialSteps", () => {
         expect(open()).toBeUndefined()
     })
 
+    it("reads the saved state of a plugin once, and again after a change", () => {
+        const {project: {editing, api}} = context.current
+        const box = editing.modify(() => {
+            const {instrumentBox} = api.createInstrument(InstrumentFactories.Wclap)
+            if (!(instrumentBox instanceof WclapInstrumentBox)) {throw new Error("no plugin")}
+            return instrumentBox
+        }).unwrap()
+        const save = (name: string) => editing.modify(() =>
+            box.pluginState.setValue(new Int8Array(new TextEncoder().encode(JSON.stringify({name})))))
+        save("Strings 10")
+        const decode = vi.spyOn(TextDecoder.prototype, "decode")
+        const {hasSound} = modules.TutorialChecks
+        expect(hasSound(box, "Strings 1")).toBe(false)
+        expect(hasSound(box, "Strings 10")).toBe(true)
+        expect(decode).toHaveBeenCalledTimes(1)
+        save("Strings 1")
+        expect(hasSound(box, "Strings 1")).toBe(true)
+        expect(decode).toHaveBeenCalledTimes(2)
+        decode.mockRestore()
+    })
+
     it("does not take another plugin", () => {
         const {project: {editing, api}, state, open, performUntil} = context.current
         performUntil("add-plugin")

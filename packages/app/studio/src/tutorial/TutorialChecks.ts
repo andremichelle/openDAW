@@ -71,9 +71,20 @@ export namespace TutorialChecks {
     export const isScript = (box: Box): box is SpielwerkDeviceBox | WerkstattDeviceBox =>
         isInstanceOf(box, SpielwerkDeviceBox) || isInstanceOf(box, WerkstattDeviceBox)
 
+    // a changed state is a new array
+    const texts = new WeakMap<Readonly<Int8Array>, ReadonlySet<string>>()
+
+    const textsOf = (state: Readonly<Int8Array>): ReadonlySet<string> => {
+        const known = texts.get(state)
+        if (isDefined(known)) {return known}
+        const found = new Set(new TextDecoder().decode(new Uint8Array(state)).split(/[\p{C}\u{fffd}"]+/u))
+        texts.set(state, found)
+        return found
+    }
+
     // a plugin saves the name between other data, "Strings 1" is not "Strings 10"
-    export const hasSound = (box: Box, name: string): boolean => WclapBoxes.is(box)
-        && new TextDecoder().decode(new Uint8Array(box.pluginState.getValue())).split(/[\p{C}\u{fffd}"]+/u).includes(name)
+    export const hasSound = (box: Box, name: string): boolean =>
+        WclapBoxes.is(box) && textsOf(box.pluginState.getValue()).has(name)
 
     export const parameterOf = (project: Project, device: Box, path: string): AutomatableParameterFieldAdapter => {
         // a device registers its parameters with its adapter

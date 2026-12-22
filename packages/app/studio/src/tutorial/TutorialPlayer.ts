@@ -9,7 +9,9 @@ import {Tutorial} from "./Tutorial"
 import {TutorialCard, TutorialCardContent} from "./TutorialCard"
 import {TutorialMenuPlacement} from "./TutorialMenuPlacement"
 import {TutorialParameters} from "./TutorialParameters"
+import {TutorialRoute} from "./TutorialRoute"
 import {TutorialSession} from "./TutorialSession"
+import {TutorialSettings} from "./TutorialSettings"
 import {TutorialPosition, TutorialState} from "./TutorialState"
 import {TutorialHighlight, TutorialStage, TutorialStages} from "./TutorialStages"
 import {DeviceBrowserTarget, TutorialTargets} from "./TutorialTargets"
@@ -50,14 +52,16 @@ export namespace TutorialPlayer {
         return {type: "started"}
     }
 
-    export const open = async (service: StudioService, slug: string): Promise<void> => {
-        const loading = await Tutorials.load(slug)
+    export const open = async (service: StudioService, uuid: string): Promise<void> => {
+        const loading = await Tutorials.load(uuid)
+        // the user went somewhere else in the meantime
+        if (RouteLocation.get().path !== TutorialRoute.of(uuid)) {return}
         if (loading.type !== "loaded") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: Failures[loading.type]})
             return
         }
-        const {type} = await start(service, loading.tutorial, loading.page, () => Tutorials.reportDone(slug).then())
+        const {type} = await start(service, loading.tutorial, loading.page, () => Tutorials.reportDone(uuid).then())
         if (type === "mismatch") {
             RouteLocation.get().replaceWith(service.hasProfile ? "/create" : "/")
             await RuntimeNotifier.info({headline: "Tutorial", message: "This tutorial does not work with this version of the studio."})
@@ -75,6 +79,7 @@ export namespace TutorialPlayer {
         readonly #onDone: Exec
         readonly #project: Project
         readonly #terminator: Terminator
+        readonly #settings: TutorialSettings
         readonly #state: TutorialState
         readonly #stages: TutorialStages
 
@@ -99,20 +104,25 @@ export namespace TutorialPlayer {
             this.#onDone = onDone
             this.#project = service.project
             this.#terminator = new Terminator()
+            this.#settings = new TutorialSettings()
             this.#state = new TutorialState(this.#project, tutorial)
-            this.#stages = new TutorialStages(service, this.#state)
-            const {visible} = service.timeline.clips
-            const clipsVisible = visible.getValue()
+            this.#stages = new TutorialStages(service, this.#state, this.#settings)
             this.#terminator.ownAll(
                 service.projectProfileService.subscribe(optProfile => {
-                    if (!optProfile.mapOr(({project}) => project === this.#project, false)) {this.finish()}
+                    if (optProfile.mapOr(({project}) => project === this.#project, false)) {return}
+                    // "Save As" opens a copy, it has the same boxes
+                    const isCopy = optProfile.mapOr(({project: {rootBox}}) => rootBox.address.equals(this.#project.rootBox.address), false)
+                    if (isCopy && !this.#isFinished) {
+                        RuntimeNotifier.notify({message: "The tutorial ended because you saved a copy. The copy is open now.", icon: "Info"})
+                    }
+                    this.finish()
                 }),
                 AnimationFrame.add(() => this.#update()),
                 Events.subscribe(window, "pointerdown", () => {this.#isPressed = true}, {capture: true}),
                 Events.subscribe(window, "pointermove", ({buttons}) => {this.#isPressed &&= buttons !== 0}, {capture: true}),
                 Events.subscribe(window, "pointerup", () => {this.#isPressed = false}, {capture: true}),
                 Events.subscribe(window, "pointercancel", () => {this.#isPressed = false}, {capture: true}),
-                {terminate: () => visible.setValue(clipsVisible)}
+                {terminate: () => this.#settings.restore()}
             )
         }
 
@@ -142,7 +152,7 @@ export namespace TutorialPlayer {
         }
 
         #advance(): void {
-            this.#followBrowser()
+            if (!this.#isFinished) {this.#followBrowser()}
             const position = this.#isFinished ? Option.None : this.#findStep()
             if (!position.equals(this.#position)) {
                 this.#position = position
@@ -178,18 +188,21 @@ export namespace TutorialPlayer {
         #followBrowser(): void {
             const browser = Option.wrap(TutorialTargets.deviceBrowser.unwrapOrUndefined())
             if (browser.equals(this.#browser)) {return}
-            this.#browser.ifSome(({showAll}) => showAll())
+            this.#browser.ifSome(browser => this.#settings.showAll(browser))
+            browser.ifSome(browser => this.#settings.showAll(browser))
             this.#browser = browser
         }
 
         #close(): void {
             if (!this.#isFinished) {
                 this.#isFinished = true
+                this.#settings.restore()
                 this.#onDone()
             }
             this.#present({
                 hint: this.#service.engine.isPlaying.getValue() ? "Press the space bar to stop the music." : "Press the space bar to hear it again.",
-                highlight: this.#highlight.map(highlight => ({...highlight, ring: Option.None})), reveal: Option.None
+                highlight: this.#highlight.flatMap(highlight => highlight.dialog.isEmpty()
+                    ? Option.wrap({...highlight, ring: Option.None}) : Option.None), reveal: Option.None
             }, {
                 headline: "Done", text: this.#tutorial.closing, closeLabel: "Close", hasNext: false, status: "",
                 likePage: this.#page

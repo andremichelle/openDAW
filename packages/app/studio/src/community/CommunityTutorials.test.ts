@@ -58,6 +58,21 @@ describe("Tutorials from the community", () => {
         expect(loading.page).toBe(entry().page)
     })
 
+    it("gives up on a file that never arrives", async () => {
+        const signals = new Array<AbortSignal>()
+        vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+            const controller = new AbortController()
+            signals.push(controller.signal)
+            if (signals.length === 2) {queueMicrotask(() => controller.abort(new Error("timeout")))}
+            return controller.signal
+        })
+        vi.stubGlobal("fetch", (url: string, {signal}: { signal?: AbortSignal } = {}) => url.endsWith("index.json")
+            ? Promise.resolve(Response.json({version: 1, tutorials: [entry()]}))
+            : new Promise((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason))))
+        expect(await modules.Tutorials.load(uuid)).toEqual({type: "unreachable"})
+        expect(signals).toHaveLength(2)
+    })
+
     it("tells a missing one, one for a newer studio and a community out of reach apart", async () => {
         expect(await modules.Tutorials.load(uuid)).toEqual({type: "unreachable"})
         answers.set(`${root}index.json`, () => Response.json({version: 1, tutorials: [entry()]}))

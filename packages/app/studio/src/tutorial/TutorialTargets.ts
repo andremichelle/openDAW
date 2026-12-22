@@ -27,10 +27,12 @@ export type DeviceBrowserTarget = {
     readonly search: HTMLElement
     readonly ok: Element
     readonly cancel: Element
+    // what can hide entries
+    readonly filters: ReadonlyArray<MutableObservableValue<boolean>>
+    readonly tagName: MutableObservableValue<string>
+    readonly searchText: MutableObservableValue<string>
     placeOf(item: DeviceBrowserItem): DeviceBrowserPlace
     isPicked(item: DeviceBrowserItem): boolean
-    // takes back everything that hides entries
-    showAll(): void
 }
 
 export type LanesTarget = {
