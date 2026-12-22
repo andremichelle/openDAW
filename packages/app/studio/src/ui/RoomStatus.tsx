@@ -5,7 +5,6 @@ import {Clipboard, Html} from "@opendaw/lib-dom"
 import {Surface} from "@/ui/surface/Surface"
 import {StudioService} from "@/service/StudioService"
 import {AwarenessUserState, RoomAwareness} from "@/service/RoomAwareness"
-import {Promises} from "@opendaw/lib-runtime"
 import {Icon} from "@/ui/components/Icon"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {TrafficWatch} from "@/ui/TrafficWatch"
@@ -63,8 +62,8 @@ export const RoomStatus = ({lifecycle, service}: Construct) => {
                           title="Click to copy join link"
                           onclick={async () => {
                               const joinUrl = `${location.origin}/join/${awareness.roomName}`
-                              const {status} = await Promises.tryCatch(Clipboard.writeText(joinUrl))
-                              if (status === "resolved") {
+                              const copied = await Clipboard.tryWriteText(joinUrl)
+                              if (copied) {
                                   Surface.get(element).toast("Join link copied to clipboard", IconSymbol.Copy)
                               }
                           }}>{`Room '${awareness.roomName}'`}</span>

@@ -68,6 +68,7 @@ import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/dev
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
 import {Fonts} from "@/ui/Fonts"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
@@ -227,6 +228,7 @@ export namespace PluginEditorContexts {
                 },
                 parameter: (element, parameterProxy, options) => {
                     const parameter = parameterOf(parameterProxy)
+                    TutorialTargets.offerControl(lifecycle, parameter.address, element)
                     const changing: HTMLElement = options?.change === false ? element
                         : isBooleanParameter(parameter) ? flipOnClick(element, parameter) : (
                             <RelativeUnitValueDragging lifecycle={lifecycle} editing={editing} parameter={parameter}

@@ -335,8 +335,10 @@ export namespace Dialogs {
                             const {status, value, error} = tryCatch(() =>
                                 JSON.stringify(box.toJSON(), null, 2))
                             if (status === "success") {
-                                Clipboard.writeText(value)
-                                    .then(() => Surface.get(origin).toast("Box JSON copied to clipboard", IconSymbol.Copy), EmptyExec)
+                                Clipboard.tryWriteText(value)
+                                    .then(copied => {
+                                        if (copied) {Surface.get(origin).toast("Box JSON copied to clipboard", IconSymbol.Copy)}
+                                    }, EmptyExec)
                                     .finally(() => handler.close())
                             } else {
                                 console.warn(error)

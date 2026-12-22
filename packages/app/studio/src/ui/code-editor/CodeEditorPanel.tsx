@@ -40,9 +40,9 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
         <div className="status idle"
              onclick={() => {
                  if (statusType !== "error") {return}
-                 Clipboard.writeText(statusText)
-                     .then(() => Surface.get(statusLabel)
-                         .toast("Error message copied to clipboard", IconSymbol.Copy))
+                 Clipboard.tryWriteText(statusText).then(copied => {
+                     if (copied) {Surface.get(statusLabel).toast("Error message copied to clipboard", IconSymbol.Copy)}
+                 })
              }}>Idle</div>
     )
     const active = service.activeCodeEditor.unwrapOrNull()
@@ -154,8 +154,10 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
                                 </Button>
                                 {starterPrompt.length > 0 && (
                                     <Button lifecycle={lifecycle}
-                                            onClick={() => Clipboard.writeText(starterPrompt)
-                                                .then(() => Surface.get(statusLabel).toast("AI prompt copied to clipboard", IconSymbol.Copy))
+                                            onClick={() => Clipboard.tryWriteText(starterPrompt)
+                                                .then(copied => {
+                                                    if (copied) {Surface.get(statusLabel).toast("AI prompt copied to clipboard", IconSymbol.Copy)}
+                                                })
                                                 .catch(reason => setStatus(String(reason), "error"))}
                                             appearance={{
                                                 tooltip: "Copy AI starter prompt to clipboard",

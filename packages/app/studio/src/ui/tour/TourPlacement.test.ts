@@ -1,10 +1,16 @@
 import {describe, expect, it} from "vitest"
-import {centerCard, frameRect, placeCard} from "./TourPlacement"
+import {centerCard, frameRect, intersectRect, placeCard} from "./TourPlacement"
 
 const viewport = {width: 1000, height: 600}
 const card = {width: 200, height: 100}
 
 describe("TourPlacement", () => {
+    it("cuts a rect to the visible part and gives nothing when it is outside", () => {
+        const view = {x: 0, y: 0, width: 100, height: 100}
+        expect(intersectRect({x: 80, y: 10, width: 40, height: 20}, view).unwrap()).toEqual({x: 80, y: 10, width: 20, height: 20})
+        expect(intersectRect({x: 120, y: 10, width: 40, height: 20}, view).isEmpty()).toBe(true)
+        expect(intersectRect({x: 100, y: 10, width: 40, height: 20}, view).isEmpty()).toBe(true)
+    })
     it("centers without an anchor", () => {
         expect(centerCard(card, viewport)).toEqual({x: 400, y: 250, side: undefined, notch: 0})
     })

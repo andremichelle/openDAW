@@ -1,0 +1,24 @@
+=play-button
+  width: 28px
+  height: 28px
+  padding: 0
+  display: grid
+  place-items: center
+  border-radius: 999px
+  border: none
+  cursor: pointer
+  color: var(--color-background)
+  background-color: var(--color-bright)
+
+  &:hover
+    background-color: var(--color-shadow)
+
+  > .when-playing
+    display: none
+
+  &.playing
+    > .when-stopped
+      display: none
+
+    > .when-playing
+      display: block

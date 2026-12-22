@@ -1,0 +1,240 @@
+{
+    "version": 1,
+    "name": "A dub techno loop",
+    "chapters": [
+        {
+            "headline": "Add a drum machine",
+            "steps": [
+                {
+                    "text": "Dub techno starts with a steady beat. openDrum 808 is the drum machine that plays it.",
+                    "action": {"type": "add-instrument", "instrument": "Playfield", "preset": "openDrum 808", "as": "drums"}
+                },
+                {
+                    "text": "Notes tell the drum machine when to play. They live in a region on its track.",
+                    "action": {"type": "create-region", "instrument": "drums", "bar": 1, "as": "beat"}
+                }
+            ]
+        },
+        {
+            "headline": "Repeat one bar",
+            "steps": [
+                {
+                    "text": "This music repeats the same bar over and over. The loop does that.",
+                    "action": {"type": "loop-on"}
+                },
+                {
+                    "text": "The yellow handles above the timeline mark the part that repeats. One bar is enough.",
+                    "action": {"type": "loop-bars", "bar": 1, "bars": 1}
+                }
+            ]
+        },
+        {
+            "headline": "Build the beat",
+            "steps": [
+                {
+                    "text": "A kick on each of the four beats. Every row of the editor is another drum sound.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "beat",
+                        "sound": "kick",
+                        "notes": [
+                            {"pitch": 60, "position": 0, "duration": 240},
+                            {"pitch": 60, "position": 960, "duration": 240},
+                            {"pitch": 60, "position": 1920, "duration": 240},
+                            {"pitch": 60, "position": 2880, "duration": 240}
+                        ]
+                    }
+                },
+                {
+                    "text": "Hear what you have so far. Leave it playing, new notes join in while the bar repeats.",
+                    "action": {"type": "listen"}
+                },
+                {
+                    "text": "Maracas between the kicks make the beat move.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "beat",
+                        "sound": "maracas",
+                        "notes": [
+                            {"pitch": 75, "position": 480, "duration": 240},
+                            {"pitch": 75, "position": 1440, "duration": 240},
+                            {"pitch": 75, "position": 2400, "duration": 240},
+                            {"pitch": 75, "position": 3360, "duration": 240}
+                        ]
+                    }
+                },
+                {
+                    "text": "One hand clap, right before the third beat.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "beat",
+                        "sound": "hand clap",
+                        "notes": [
+                            {"pitch": 66, "position": 1680, "duration": 240}
+                        ]
+                    }
+                },
+                {
+                    "text": "Two rim shots. The second one leads back to the start of the bar.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "beat",
+                        "sound": "rim shot",
+                        "notes": [
+                            {"pitch": 65, "position": 480, "duration": 240},
+                            {"pitch": 65, "position": 3600, "duration": 240}
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Add a chord",
+            "steps": [
+                {
+                    "text": "A short minor chord is typical for dub techno. The synthesizer Vaporisateur plays it.",
+                    "action": {"type": "add-instrument", "instrument": "Vaporisateur", "as": "chords"}
+                },
+                {
+                    "text": "The synthesizer needs a region for its notes, too.",
+                    "action": {"type": "create-region", "instrument": "chords", "bar": 1, "as": "chord"}
+                },
+                {
+                    "text": "C, D# and G together are a C minor chord. It starts between the first two beats.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "chord",
+                        "notes": [
+                            {"pitch": 60, "position": 480, "duration": 240},
+                            {"pitch": 63, "position": 480, "duration": 240},
+                            {"pitch": 67, "position": 480, "duration": 240}
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "headline": "Make the chord short and dark",
+            "steps": [
+                {
+                    "text": "Octave moves the chord two octaves down.",
+                    "action": {"type": "set-value", "device": "chords", "parameter": "oscillators.0.octave", "value": -2, "page": "A"}
+                },
+                {
+                    "text": "Sustain is the level a held note stays at. At zero the chord always fades out.",
+                    "action": {"type": "set-value", "device": "chords", "parameter": "sustain", "value": 0}
+                },
+                {
+                    "text": "Decay is the time the sound takes to fall to the Sustain level.",
+                    "action": {"type": "set-value", "device": "chords", "parameter": "decay", "value": 0.2}
+                },
+                {
+                    "text": "The filter takes away high tones. Flt. Env. opens it with every chord and closes it again.",
+                    "action": {"type": "set-value", "device": "chords", "parameter": "filterEnvelope", "value": 1}
+                },
+                {
+                    "text": "Flt. Cutoff sets where the filter starts. At 20 Hz the chord is only heard while the filter is open.",
+                    "action": {"type": "set-value", "device": "chords", "parameter": "cutoff", "value": 20}
+                }
+            ]
+        },
+        {
+            "headline": "Give the chord a room and an echo",
+            "steps": [
+                {
+                    "text": "A reverb adds the sound of a room. Effects go to the right of the instrument.",
+                    "action": {"type": "add-effect", "instrument": "chords", "effect": "DattorroReverb", "as": "reverb"}
+                },
+                {
+                    "text": "Pre-Delay is a short pause before the room answers. It keeps the chord clear.",
+                    "action": {"type": "set-value", "device": "reverb", "parameter": "preDelay", "value": 33}
+                },
+                {
+                    "text": "Decay is how long the room rings.",
+                    "action": {"type": "set-value", "device": "reverb", "parameter": "decay", "value": 0.85}
+                },
+                {
+                    "text": "Wet is the level of the room. A little less keeps the beat in front.",
+                    "action": {"type": "set-value", "device": "reverb", "parameter": "wet", "value": -9}
+                },
+                {
+                    "text": "A delay repeats the chord like an echo. It comes after the reverb and needs no changes.",
+                    "action": {"type": "add-effect", "instrument": "chords", "effect": "Delay", "as": "delay"}
+                },
+                {
+                    "text": "Drums and chord together. The echoes fill the gaps between the chords.",
+                    "action": {"type": "listen"}
+                }
+            ]
+        },
+        {
+            "headline": "Name the chord track",
+            "steps": [
+                {
+                    "text": "The bass will use the same synthesizer. A name tells the two tracks apart.",
+                    "action": {"type": "rename", "instrument": "chords", "name": "Chords"}
+                }
+            ]
+        },
+        {
+            "headline": "Add a bass",
+            "steps": [
+                {
+                    "text": "A second Vaporisateur plays the bass.",
+                    "action": {"type": "add-instrument", "instrument": "Vaporisateur", "as": "bass"}
+                },
+                {
+                    "text": "Give the new track its name right away.",
+                    "action": {"type": "rename", "instrument": "bass", "name": "Bass"}
+                },
+                {
+                    "text": "The bass needs a region for its notes, too.",
+                    "action": {"type": "create-region", "instrument": "bass", "bar": 1, "as": "line"}
+                },
+                {
+                    "text": "Three bass notes. Each one is twice as long as a drum note.",
+                    "action": {
+                        "type": "draw-notes",
+                        "region": "line",
+                        "notes": [
+                            {"pitch": 60, "position": 0, "duration": 480},
+                            {"pitch": 60, "position": 960, "duration": 480},
+                            {"pitch": 63, "position": 1440, "duration": 480}
+                        ]
+                    }
+                },
+                {
+                    "text": "The notes fill only the first half of the bar. The region can repeat this half, so they play twice.",
+                    "action": {"type": "loop-region", "region": "line", "duration": 1920}
+                }
+            ]
+        },
+        {
+            "headline": "Make the bass deep and round",
+            "steps": [
+                {
+                    "text": "MONO plays only one note at a time, as usual for a bass.",
+                    "action": {"type": "choose-value", "device": "bass", "parameter": "voicingMode", "value": 0, "choice": "\"MONO\""}
+                },
+                {
+                    "text": "A sine wave is the softest waveform.",
+                    "action": {"type": "choose-value", "device": "bass", "parameter": "oscillators.0.waveform", "value": 0, "choice": "the sine, the first of the four waveforms", "page": "A"}
+                },
+                {
+                    "text": "Two octaves down. Small speakers can hardly play notes this low, use headphones if you have some.",
+                    "action": {"type": "set-value", "device": "bass", "parameter": "oscillators.0.octave", "value": -2, "page": "A"}
+                }
+            ]
+        },
+        {
+            "headline": "Hear the whole loop",
+            "steps": [
+                {
+                    "text": "Beat, chord and bass play together now.",
+                    "action": {"type": "listen"}
+                }
+            ]
+        }
+    ],
+    "closing": "You made a dub techno loop. The project stays open and is yours. Save it from the openDAW menu at the top left."
+}

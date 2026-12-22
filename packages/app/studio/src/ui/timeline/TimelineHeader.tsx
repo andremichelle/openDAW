@@ -12,6 +12,7 @@ import {MenuItem} from "@opendaw/studio-core"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"
 import {CreateTrack} from "@/ui/browse/CreateTrackButtons"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "TimelineHeader")
 
@@ -22,9 +23,11 @@ type Construct = {
 
 export const TimelineHeader = ({lifecycle, service}: Construct) => {
     const {snapping, followCursor, tool, primaryVisibility: {markers, tempo, signature, key, chords}, clips} = service.timeline
+    const snapSelector: HTMLElement = <SnapSelector lifecycle={lifecycle} snapping={snapping}/>
+    TutorialTargets.offer(lifecycle, TutorialTargets.timelineSnap, snapSelector)
     return (
         <div className={className}>
-            <SnapSelector lifecycle={lifecycle} snapping={snapping}/>
+            {snapSelector}
             <MenuButton
                 style={{marginLeft: "8px"}}
                 appearance={{color: Colors.shadow, tooltip: "Add track"}}

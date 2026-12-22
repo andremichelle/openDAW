@@ -16,6 +16,7 @@ import {TourCard} from "./TourCard"
 import {centerCard, frameRect, placeCard} from "./TourPlacement"
 import {DevicePreviewRoute} from "@/service/StudioNavigation"
 import {PanelType} from "@/ui/workspace/PanelType"
+import {TutorialSession} from "@/tutorial/TutorialSession"
 
 export namespace Tour {
     // Offered once per arrival from the dashboard or a shared bundle link, never when switching between projects.
@@ -28,7 +29,7 @@ export namespace Tour {
             if (!StudioPreferences.settings.visibility["offer-studio-tour"]) {return}
             if (RouteLocation.get().path.startsWith("/join") || RouteLocation.get().path === DevicePreviewRoute) {return}
             AnimationFrame.once(() => {
-                if (service.layout.screen.getValue() !== "default") {return}
+                if (service.layout.screen.getValue() !== "default" || TutorialSession.active.getValue()) {return}
                 offer(service)
             })
         })

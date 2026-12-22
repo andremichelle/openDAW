@@ -1,6 +1,5 @@
 import css from "./StudioLiveRoomDialog.sass?inline"
 import {Errors, isDefined, Optional} from "@opendaw/lib-std"
-import {Promises} from "@opendaw/lib-runtime"
 import {Clipboard, Html} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
@@ -46,8 +45,8 @@ export const showConnectRoomDialog = (prefillRoomName?: Optional<string>): Promi
                   if (text.length > 0
                       && roomInput.value.trim().length > 0 && roomInput.checkValidity()
                       && nameInput.value.trim().length > 0) {
-                      const {status} = await Promises.tryCatch(Clipboard.writeText(text))
-                      if (status === "resolved") {
+                      const copied = await Clipboard.tryWriteText(text)
+                      if (copied) {
                           Surface.get(urlPreview).toast("Join link copied to clipboard", IconSymbol.Copy)
                       }
                   }

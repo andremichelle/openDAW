@@ -231,10 +231,11 @@ export class StudioService implements ProjectEnv {
     panicEngine(): void {this.runIfProject(({engine}) => engine.panic())}
     restartEngine(): void {this.runIfProject(({engine}) => engine.restart())}
 
-    async newProject() {
-        if (!await this.#projectProfileService.approveLosingChanges()) {return}
+    async newProject(): Promise<boolean> {
+        if (!await this.#projectProfileService.approveLosingChanges()) {return false}
         this.#projectProfileService.setValue(Option.wrap(
             new ProjectProfile(UUID.generate(), Project.new(this), ProjectMeta.init("Untitled"), Option.None)))
+        return true
     }
 
     async closeProject() {return this.#navigation.closeProject()}

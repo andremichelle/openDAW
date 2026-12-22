@@ -51,6 +51,7 @@ import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {InsertButton} from "@/ui/devices/panel/InsertButton"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "DevicePanel")
 
@@ -339,6 +340,16 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         </div>
     )
     updateDom.request()
+    TutorialTargets.offer(lifecycle, TutorialTargets.devicePanel, {
+        element: devices,
+        insertAtEnd: () => getCurrentDeviceHost().flatMap(host => host.audioEffects)
+            .map(chain => chain.adapters().at(-1))
+            .match({
+                none: () => Option.wrap(insertSlots.get("audio:lead")),
+                some: ({uuid}) => Option.wrap(insertSlots.get(`audio:${UUID.toString(uuid)}`))
+            })
+            .map(({element}) => element)
+    })
     const getCurrentDeviceHost = (): Option<DeviceHost> => {
         const profile = service.projectProfileService.getValue()
         if (profile.isEmpty()) {return Option.None}

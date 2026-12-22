@@ -52,6 +52,31 @@ export namespace AgentTexts {
                 "playhead and loop range (in PPQN, a quarter note is 960). Objects come as {type, uuid}, " +
                 "resolve them in a script with (await openDAW.getProject()).findByUuid(uuid).",
             inputSchema: {type: "object", properties: {}}
+        },
+        {
+            name: "get_history",
+            description: "Returns what was done in the open project since it was opened, by the user or by an agent, oldest first, one entry per step in plain words " +
+                "(parts lists the single actions of a step). Undone steps are not in it, and neither are playback, recording on or off, " +
+                "arming a track or which screen was open. complete is false when older steps could not be read. " +
+                "Pass last to get only the latest steps, total is the number of all. Use it when the user asks what they did or " +
+                "wants a tutorial of how they made this. Never invent a step, control or value that is not in it.",
+            inputSchema: {type: "object", properties: {last: {type: "integer", minimum: 1}}}
+        },
+        {
+            name: "publish_tutorial",
+            description: "Sends a tutorial to the openDAW Community as a draft, only when the user asks for it. " +
+                "The open project has to be the end result of the tutorial, its loop is rendered as the preview. " +
+                "tutorial is the tutorial file as JSON, a mistake in it is named with its place. " +
+                "description says in a few sentences what one makes and learns. " +
+                "replaces is the uuid of a published tutorial this is a new version of. " +
+                "Returns the address of the draft, only the user can publish it.",
+            inputSchema: {
+                type: "object",
+                properties: {
+                    tutorial: {type: "object"}, description: {type: "string"}, replaces: {type: "string", format: "uuid"}
+                },
+                required: ["tutorial", "description"]
+            }
         }
     ]
 

@@ -2,12 +2,14 @@ import {
     DefaultObservableValue,
     Errors,
     isDefined,
+    isInstanceOf,
     MutableObservableOption,
     Nullable,
     ObservableOption,
     ObservableValue,
     Option,
     Optional,
+    RuntimeNotifier,
     Terminable,
     tryCatch,
     UUID
@@ -16,12 +18,15 @@ import {Browser} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {Vertex} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
+import {IconSymbol} from "@opendaw/studio-enums"
 import {ScriptHost} from "@opendaw/studio-scripting"
 import {StudioService} from "@/service/StudioService"
 import {StudioScriptHost} from "@/script/StudioScriptHost"
 import {AgentTask} from "@/script/AgentTask"
 import {AgentTaskDialog} from "@/script/AgentTaskDialog"
 import {AgentTexts} from "@/script/AgentTexts"
+import {ProjectHistory} from "@/history/ProjectHistory"
+import {CommunityConnection} from "@/community/CommunityConnection"
 
 export type AgentConnectionState = "off" | "waiting" | "connected"
 
@@ -71,6 +76,8 @@ const writeStorage = (key: string, value: string): void => {tryCatch(() => local
 const ok = (text: string): AgentToolResult => ({text, isError: false})
 const failure = (text: string): AgentToolResult => ({text, isError: true})
 
+const notify = (message: string): void => RuntimeNotifier.notify({message, icon: IconSymbol.toName(IconSymbol.Robot)})
+
 const describe = (vertex: Vertex): AgentObject =>
     ({type: vertex.box.name, uuid: UUID.toString(vertex.box.address.uuid)})
 
@@ -81,6 +88,11 @@ export class AgentConnection {
     static readonly TokenKey = "agent-relay-token"
     static readonly ModeKey = "agent-relay-mode"
     static readonly RetryMillis = 2000
+    static readonly ConnectMillis = 5000
+    static readonly ServerUnreachable = Browser.isLocalHost()
+        ? "The openDAW server is not running on this computer. Start it or choose Local Relay."
+        : "The openDAW server is not reachable."
+    static readonly LocalUnreachable = "No Claude session found on this computer. Start one, then connect again."
     static readonly IdleMillis = 120_000
     static readonly ReadingTitle = "The agent is reading the project."
     static readonly ChangingTitle = "The agent is changing the project."
@@ -94,6 +106,7 @@ export class AgentConnection {
     #host: Option<ScriptHost> = Option.None
     #socket: Option<WebSocket> = Option.None
     #retry: Option<number> = Option.None
+    #timeout: Option<number> = Option.None
     #task: Option<{ readonly task: AgentTask, readonly dialog: Terminable }> = Option.None
     #idle: Option<number> = Option.None
     #cancelled: boolean = false
@@ -115,10 +128,14 @@ export class AgentConnection {
     get token(): ObservableOption<AgentToken> {return this.#token}
 
     connect(mode: AgentRelayMode): void {
-        this.disconnect()
+        this.#close()
         this.#mode.setValue(mode)
         writeStorage(AgentConnection.ModeKey, mode)
         this.#state.setValue("waiting")
+        this.#timeout = Option.wrap(window.setTimeout(() => {
+            this.#close()
+            notify(mode === "server" ? AgentConnection.ServerUnreachable : AgentConnection.LocalUnreachable)
+        }, AgentConnection.ConnectMillis))
         this.#open()
     }
 
@@ -130,6 +147,14 @@ export class AgentConnection {
     }
 
     disconnect(): void {
+        const state = this.#state.getValue()
+        if (state === "off") {return}
+        this.#close()
+        notify(state === "connected" ? "Agent disconnected" : "Connecting to the agent cancelled")
+    }
+
+    #close(): void {
+        this.#clearTimeout()
         this.#endTask()
         this.#cancelled = false
         this.#state.setValue("off")
@@ -137,6 +162,16 @@ export class AgentConnection {
         this.#retry = Option.None
         this.#socket.ifSome(socket => socket.close())
         this.#socket = Option.None
+    }
+
+    #clearTimeout(): void {
+        this.#timeout.ifSome(handle => clearTimeout(handle))
+        this.#timeout = Option.None
+    }
+
+    #connected(): void {
+        this.#clearTimeout()
+        this.#state.setValue("connected")
     }
 
     #open(): void {
@@ -150,7 +185,7 @@ export class AgentConnection {
             if (server) {
                 socket.send(JSON.stringify({type: "hello", token: this.#token.match({none: () => null, some: ({token}) => token})}))
             } else {
-                this.#state.setValue("connected")
+                this.#connected()
                 sendAgent()
             }
         }
@@ -159,7 +194,7 @@ export class AgentConnection {
             if (isTokenMessage(request)) {
                 this.#storeToken(request.token, request.expires)
                 if (this.#state.getValue() !== "connected") {
-                    this.#state.setValue("connected")
+                    this.#connected()
                     sendAgent()
                 }
                 return
@@ -214,6 +249,22 @@ export class AgentConnection {
             case "get_context":
                 this.#countCall()
                 return ok(JSON.stringify(this.#context(), null, 2))
+            case "get_history":
+                this.#countCall()
+                return this.#service.optProject.match({
+                    none: () => failure("No project is open."),
+                    some: project => {
+                        const {steps, complete} = ProjectHistory.read(project)
+                        const last = argumentOf(args, "last")
+                        const from = typeof last === "number" ? Math.max(0, steps.length - last) : 0
+                        return ok(JSON.stringify({
+                            total: steps.length, complete,
+                            steps: steps.slice(from).map(({text, parts}, index) => ({step: from + index + 1, text, parts}))
+                        }, null, 2))
+                    }
+                })
+            case "publish_tutorial":
+                return this.#publishTutorial(args)
             case "begin_task": {
                 const title = argumentOf(args, "title")
                 const text = typeof title === "string" ? title : AgentConnection.ChangingTitle
@@ -235,6 +286,24 @@ export class AgentConnection {
             default:
                 return failure(`Unknown tool ${name}`)
         }
+    }
+
+    async #publishTutorial(args: unknown): Promise<AgentToolResult> {
+        if (this.#cancelled) {return failure(AgentConnection.CancelledMessage)}
+        const connection = CommunityConnection.current.unwrapOrUndefined()
+        if (!isDefined(connection)) {
+            return failure("This studio is not connected to the openDAW Community. The user connects it from their account there.")
+        }
+        const project = this.#service.optProject.unwrapOrUndefined()
+        if (!isDefined(project)) {return failure("No project is open. Open the end result of the tutorial first.")}
+        this.#countCall()
+        const {status, value: url, error} = await Promises.tryCatch(import("@/community/CommunityTutorialShare")
+            .then(({CommunityTutorialShare}) =>
+                CommunityTutorialShare.share(CommunityTutorialShare.parse(args), project, connection, () => this.#cancelled)))
+        this.#touch()
+        if (status === "resolved") {return ok(`The tutorial is a draft, the user looks at it and publishes it here: ${url}`)}
+        if (Errors.isAbort(error)) {return failure(AgentConnection.CancelledMessage)}
+        return failure(isInstanceOf(error, Error) ? error.message : String(error))
     }
 
     #beginTask(title: string): void {

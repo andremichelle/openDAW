@@ -38,6 +38,8 @@ import {DemoModeRoute, DevicePreviewRoute} from "@/service/StudioNavigation"
 import {SampleEditorPage} from "@/ui/pages/SampleEditorPage"
 import {SampleEditorRoute} from "@/service/SampleEditorService"
 import {ContestPage} from "@/ui/pages/contest/ContestPage"
+import {TutorialPage} from "@/ui/pages/TutorialPage"
+import {TutorialRoute} from "@/tutorial/TutorialRoute"
 
 const StandaloneRoutes: ReadonlySet<string> = new Set([SampleEditorRoute])
 
@@ -106,6 +108,7 @@ export const App = (service: StudioService) => {
                     {path: "/performance/sample-read", factory: SampleReadPage},
                     {path: "/join/*", factory: JoinRoomPage},
                     {path: "/contests/*", factory: ContestPage},
+                    {path: `${TutorialRoute.Path}/*`, factory: TutorialPage},
                     {path: DevicePreviewRoute, factory: DevicePreviewPage},
                     {path: DemoModeRoute, factory: DemoModePage}
                 ]}

@@ -104,8 +104,8 @@ export namespace CustomServerDialogs {
                 setStatus("There is no token yet.", true)
                 return
             }
-            const {status} = await Promises.tryCatch(Clipboard.writeText(inputToken.value))
-            if (status === "resolved") {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
+            const copied = await Clipboard.tryWriteText(inputToken.value)
+            if (copied) {Surface.get(origin).toast("Token copied to clipboard", IconSymbol.Copy)}
         }
         const approve = async (close: () => void) => {
             if (connecting) {return}
