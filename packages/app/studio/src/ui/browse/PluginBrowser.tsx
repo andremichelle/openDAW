@@ -93,7 +93,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     const install: HTMLElement = (
         <div className="install">
             <span className="empty-cta" onclick={() => PluginInstalls.installFromFile()}>Install openDAW Plugin...</span>
-            <a className="empty-cta" href="/docs/plugins/" target="_blank" rel="noopener noreferrer">Plugin Docs</a>
+            <a className="empty-cta" href="https://opendaw.community/manuals/create-a-plugin" target="_blank" rel="noopener noreferrer">Plugin Docs</a>
         </div>
     )
     const matches = (query: string, ...texts: ReadonlyArray<string>): boolean => texts.join(" ").toLowerCase().includes(query)

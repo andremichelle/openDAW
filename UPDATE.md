@@ -24,3 +24,5 @@ Each entry names the plan it comes from.
    builds.
 4. openDAW Stage (`opendaw-stage/PLAN.md`): on every stage already running, admin page, Tracks, press
    "Open in PROD now", so tracks published from DEV open PROD.
+5. WebCLAP plugins that exist as odPlug: in admin.opendaw.studio, WebCLAP, edit each one, tick "Hide in the studio",
+   then Publish. Studios before this release ignore the mark and keep listing them.

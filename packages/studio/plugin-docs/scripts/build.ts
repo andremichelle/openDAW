@@ -6,9 +6,14 @@ import {Colors} from "../../enums/src/Colors"
 import {block, REPOSITORY, renderFormats, source} from "./formats"
 
 const SITE = path.resolve(REPOSITORY, "packages/studio/docs/plugins")
-const GUIDE = path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/guide")
+const MANUAL = "https://opendaw.community/manuals/create-a-plugin"
 const CRATES = ["abi", "dsp", "math"]
-const SKILL = path.resolve(REPOSITORY, "packages/studio/plugin-docs/skill/SKILL.md")
+const MOVED_CHAPTERS: ReadonlyArray<string> = [
+    "01-what-is-an-odplug", "02-for-vst-and-clap-developers", "03-getting-started", "04-plugin-json", "05-schema-json",
+    "06-dsp", "07-instruments-and-midi", "08-host-services", "09-workers", "10-editor", "11-house-design",
+    "12-samples-soundfonts-in-the-editor", "13-import", "14-scripts", "15-migrations", "16-packing-installing-sandbox",
+    "17-cookbook"
+]
 const API_FILES = [
     "packages/studio/adapters/src/plugins/PluginEditorContext.ts",
     "packages/studio/plugin-ui/src/DefaultFactory.tsx",
@@ -82,11 +87,9 @@ const modules = (crate: string): string => source(`crates/${crate}/src/lib.rs`).
 
 const withoutFrontMatter = (text: string): string => text.replace(/^---\n[\s\S]*?\n---\n+/, "")
 
-// one markdown file with everything an AI agent needs to build a plugin
+// the whole reference in one markdown file for AI agents
 const renderLlms = (): string => [
     withoutFrontMatter(readFileSync(path.resolve(REPOSITORY, "packages/studio/plugin-docs/docs/index.md"), "utf8")),
-    ...readdirSync(GUIDE).filter(name => name.endsWith(".md") && !name.startsWith("17-")).sort()
-        .map(name => withoutFrontMatter(readFileSync(path.join(GUIDE, name), "utf8"))),
     withoutFrontMatter(renderFormats()),
     "# The TypeScript API",
     "",
@@ -122,31 +125,20 @@ const nameColors = (): void => {
     })
 }
 
-const fail = (message: string): never => {throw new Error(message)}
-
-// the agent skill at .well-known/agent-skills/, where `npx skills add https://dev.opendaw.studio/docs/plugins` looks
-const writeSkill = (llms: string): void => {
-    const folder = path.join(SITE, ".well-known", "agent-skills")
-    const cookbook = readdirSync(GUIDE).find(name => name.startsWith("17-")) ?? fail("no cookbook page")
-    const files: ReadonlyArray<[string, string]> = [
-        ["SKILL.md", readFileSync(SKILL, "utf8")],
-        ["references/plugins.md", llms],
-        ["references/cookbook.md", withoutFrontMatter(readFileSync(path.join(GUIDE, cookbook), "utf8"))]
-    ]
+// the guide moved to the openDAW Community, its old addresses forward there
+const forwardChapters = (): void => MOVED_CHAPTERS.forEach(name => {
+    const address = `${MANUAL}/${name.replace(/^\d+-/, "")}`
+    const folder = path.join(SITE, "guide", name)
     rmSync(folder, {recursive: true, force: true})
-    files.forEach(([name, text]) => {
-        mkdirSync(path.dirname(path.join(folder, "opendaw-plugin", name)), {recursive: true})
-        writeFileSync(path.join(folder, "opendaw-plugin", name), text)
-    })
-    const description = /^description: (.*)$/m.exec(files[0][1])?.[1] ?? fail("SKILL.md has no description")
-    writeFileSync(path.join(folder, "index.json"), JSON.stringify({
-        skills: [{name: "opendaw-plugin", description, files: files.map(([name]) => name)}]
-    }, null, 2))
-}
+    mkdirSync(folder, {recursive: true})
+    writeFileSync(path.join(folder, "index.html"), `<!doctype html><title>Moved</title><link rel="canonical" href="${address}">`
+        + `<script>location.replace("${address}" + location.hash)</script><meta http-equiv="refresh" content="1; url=${address}">`
+        + `<p>This chapter moved to <a href="${address}">${address}</a>.</p>`)
+})
 
 nameColors()
 buildRustdoc()
-const llms = renderLlms()
-writeFileSync(path.join(SITE, "llms.txt"), llms)
-writeSkill(llms)
+writeFileSync(path.join(SITE, "llms.txt"), renderLlms())
+forwardChapters()
+rmSync(path.join(SITE, ".well-known"), {recursive: true, force: true})
 console.log(`plugin docs: ${SITE}`)

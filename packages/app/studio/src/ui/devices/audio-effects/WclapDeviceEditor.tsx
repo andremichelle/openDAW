@@ -44,7 +44,7 @@ import {WclapAdapter, WclapWindows} from "@/service/WclapWindows"
 import {WclapFrame} from "@/service/WclapFrame"
 import {StoredWclapPlugin, WclapDescriber} from "@/service/WclapDescriber"
 import {WclapNames} from "@/service/WclapNames"
-import {WclapCatalog, WclapIndexFolder} from "@/opendaw-api"
+import {WclapCatalog, WclapIndex, WclapIndexFolder} from "@/opendaw-api"
 import {ParameterTree, WclapParameterTree} from "@/ui/devices/audio-effects/WclapParameterTree"
 import {populateSidechainMenu} from "@/ui/devices/SidechainButton"
 import {PluginProjectQueries} from "@/ui/plugins/PluginProjectQueries"
@@ -335,11 +335,11 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                 .toSorted(byLabel)
         }, EmptyExec)
     }
-    const cloud: { root: CloudFolder, community: CloudFolder, plugins: ReadonlyArray<CloudPlugin>, loaded: boolean } =
-        {root: EmptyCloudFolder, community: EmptyCloudFolder, plugins: [], loaded: false}
+    const cloud: { root: CloudFolder, community: CloudFolder, urls: ReadonlySet<string>, loaded: boolean } =
+        {root: EmptyCloudFolder, community: EmptyCloudFolder, urls: new Set(), loaded: false}
     // asked again while the catalogue is empty (it could not be fetched): the next menu then lists it
     const refreshCloud = (): void => {
-        WclapCatalog.get().trees().then(({cloud: {folders}, community}) => {
+        WclapCatalog.get().trees().then(trees => {
             const toFolder = ({name, folders, wclaps}: WclapIndexFolder): CloudFolder => ({
                 name,
                 folders: (folders ?? []).map(toFolder).filter(folder => folder.folders.length > 0 || folder.plugins.length > 0),
@@ -351,16 +351,15 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                     .filter(({info}) => kindOf(info) === kind)
                     .toSorted(byLabel)
             })
-            cloud.root = toFolder({name: "", folders})
+            cloud.root = toFolder({name: "", folders: WclapIndex.listed(trees.cloud).folders})
             // the community index holds one "Community" folder, its content is the menu's Community entry
-            const shared = toFolder({name: "", folders: community.folders}).folders
+            const shared = toFolder({name: "", folders: WclapIndex.listed(trees.community).folders}).folders
             cloud.community = {
                 name: "",
                 folders: shared.flatMap(folder => folder.folders),
                 plugins: shared.flatMap(folder => folder.plugins).toSorted(byLabel)
             }
-            const collect = ({folders, plugins}: CloudFolder): ReadonlyArray<CloudPlugin> => [...plugins, ...folders.flatMap(collect)]
-            cloud.plugins = [...collect(cloud.root), ...collect(cloud.community)]
+            cloud.urls = new Set([trees.cloud, trees.community].flatMap(WclapIndex.flatten).map(({uuid}) => WclapStorage.urlOf(uuid)))
             cloud.loaded = true
         }, EmptyExec)
     }
@@ -373,10 +372,9 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                 .setTriggerProcedure(() => useCloud(uuid, info))))
     }
     const populatePlugins = (parent: MenuItem): void => {
-        if (cloud.plugins.length === 0) {refreshCloud()}
-        // a cloud plugin picked once is stored too, it stays listed under Cloud only
-        const cloudUrls = new Set(cloud.plugins.map(({uuid}) => WclapStorage.urlOf(uuid)))
-        const local = stored.plugins.filter(({url}) => !cloudUrls.has(url))
+        if (cloud.urls.size === 0) {refreshCloud()}
+        // a cloud plugin picked once is stored too, it stays listed under Cloud only (a hidden one nowhere)
+        const local = stored.plugins.filter(({url}) => !cloud.urls.has(url))
         const hasPlugins = ({folders, plugins}: CloudFolder): boolean => plugins.length > 0 || folders.some(hasPlugins)
         parent.addMenuItem(
             MenuItem.default({label: "Cloud", icon: IconSymbol.CloudFolder, selectable: !cloud.loaded || hasPlugins(cloud.root)})

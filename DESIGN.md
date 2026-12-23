@@ -90,7 +90,8 @@ first draft to a design ready for production. Every rule below came from a concr
 
 ## 8. Width
 
-1. Make a device as narrow as possible, the device panel scrolls sideways and every pixel counts.
+1. Make a device as narrow as possible, the device panel scrolls sideways and every pixel counts. It stays wide enough
+   for the header to show its whole name: the editor is at least 66px plus the name's width (Coopiano: 50px, so 116px).
 2. Parameter sets of the same shape share one group with tabs in its header. The Sampler has one Envelope group
    (Amp Envelope, Mod Envelope) and one LFO group (LFO 1, LFO 2) instead of four groups.
 3. A device with a large editor window shows no miniature of that window in the panel. The Sampler panel has no

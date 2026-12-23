@@ -1,4 +1,4 @@
-import {readFileSync, writeFileSync} from "node:fs"
+import {mkdirSync, readFileSync, writeFileSync} from "node:fs"
 import * as path from "node:path"
 import {fileURLToPath} from "node:url"
 import {isRecord} from "../../../lib/std/src/lang"
@@ -105,4 +105,7 @@ export const renderFormats = (): string => [
         .flatMap(([file, language]) => [`### ${file}`, "", block(language, instantiated(file)), ""])
 ].join("\n")
 
-export const writeFormats = (): void => writeFileSync(FORMATS, renderFormats())
+export const writeFormats = (): void => {
+    mkdirSync(path.dirname(FORMATS), {recursive: true})
+    writeFileSync(FORMATS, renderFormats())
+}
