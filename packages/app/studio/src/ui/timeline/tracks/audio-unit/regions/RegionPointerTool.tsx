@@ -35,6 +35,8 @@ import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
 import {RegionsToolContext} from "@/ui/timeline/tracks/audio-unit/regions/RegionsToolContext"
 import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
 import {Surface} from "@/ui/surface/Surface.tsx"
+import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
+import {AudioRegionWindow} from "@/ui/timeline/tracks/audio-unit/regions/AudioRegionWindow"
 
 const MoveThreshold = 4 // pixels
 
@@ -140,7 +142,15 @@ export namespace RegionPointerTool {
                 {element, snapping, pointerPulse, pointerIndex, reference})
                 .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier)).map(process => {
                     const preview = new Terminator()
-                    const state = {dragging: false}
+                    const state: { dragging: boolean, hover: Option<AudioRegionDrop.Hover> } = {dragging: false, hover: Option.None}
+                    const hover = (next: Option<AudioRegionDrop.Hover>): void => {
+                        const previous = state.hover.mapOr(({element}) => element, null)
+                        const current = next.mapOr(({element}) => element, null)
+                        if (previous === current) {return}
+                        if (isDefined(previous)) {AudioRegionDrop.highlight(previous, false)}
+                        if (isDefined(current)) {AudioRegionDrop.highlight(current, true)}
+                        state.hover = next
+                    }
                     return {
                         update: (dragEvent: Dragging.Event) => {
                             if (!state.dragging) {
@@ -151,12 +161,21 @@ export namespace RegionPointerTool {
                                 element.appendChild(overlay)
                                 preview.own({terminate: () => overlay.remove()})
                             }
-                            process.update(dragEvent)
-                            const cursor = modifier.copy ? Cursor.CopyRegion : Cursor.MoveRegion
+                            hover(isInstanceOf(reference, AudioRegionBoxAdapter)
+                                ? AudioRegionDrop.find(element.ownerDocument, dragEvent.clientX, dragEvent.clientY)
+                                : Option.None)
+                            process.update(state.hover.isEmpty() ? dragEvent
+                                : {...dragEvent, clientX: event.clientX, clientY: event.clientY})
+                            const cursor = modifier.copy || state.hover.nonEmpty() ? Cursor.CopyRegion : Cursor.MoveRegion
                             Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
                         },
                         approve: () => {
-                            if (state.dragging) {
+                            if (state.hover.nonEmpty() && isInstanceOf(reference, AudioRegionBoxAdapter)) {
+                                process.cancel?.()
+                                const {drop} = state.hover.unwrap()
+                                const {start, end} = AudioRegionWindow.of(reference, project.tempoMap)
+                                reference.optFile.ifSome(file => drop({file: file.box, start, end}))
+                            } else if (state.dragging) {
                                 process.approve?.()
                             } else {
                                 process.cancel?.()
@@ -165,6 +184,7 @@ export namespace RegionPointerTool {
                         },
                         cancel: () => process.cancel?.(),
                         finally: () => {
+                            hover(Option.None)
                             preview.terminate()
                             process.finally?.()
                         }
@@ -174,6 +194,38 @@ export namespace RegionPointerTool {
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
+        const press: { armed: boolean, target: Nullable<RegionCaptureTarget>, clientX: number, clientY: number } = {
+            armed: false, target: null, clientX: 0, clientY: 0
+        }
+        const focusTarget = (target: Nullable<RegionCaptureTarget>): void => {
+            trackFocus.clear()
+            if (target === null) {return}
+            if (target.type === "region") {
+                target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
+                const optDeviceChain = target.region.trackBoxAdapter
+                    .flatMap(track => track.optAudioUnit)
+                    .map(unit => unit.editing)
+                const switchDeviceChain = optDeviceChain
+                    .mapOr(vertex => !userEditingManager.audioUnit.isEditing(vertex), false)
+                // If the ContentEditor panel is open, clicking a region
+                // (whether already selected or not) brings it into
+                // edit-mode. No-op when that region is already the
+                // current edit target.
+                const switchRegion = service.panelLayout.getByType(PanelType.ContentEditor).isVisible
+                    && !userEditingManager.timeline.isEditing(target.region.box)
+                if (switchDeviceChain || switchRegion) {
+                    // Sealed into its own history entry: the edit pointers write unmarked, and a leftover
+                    // unmarked pending is folded into the NEXT marked modify, so an unsealed switch rides along
+                    // with whatever the user edits next and undoing that edit jumps region and device chain back.
+                    editing.modify(() => {
+                        if (switchDeviceChain) {userEditingManager.audioUnit.edit(optDeviceChain.unwrap("editing"))}
+                        if (switchRegion) {userEditingManager.timeline.edit(target.region.box)}
+                    })
+                }
+            } else if (target.type === "track") {
+                trackFocus.focus(target.track.trackBoxAdapter)
+            }
+        }
         const lifecycle = new Terminator()
         lifecycle.ownAll(
             ClipboardManager.install(element, clipboardHandler),
@@ -201,34 +253,16 @@ export namespace RegionPointerTool {
                 loopRegionSelection(editing, timelineBox, regionSelection)),
             installRegionContextMenu({timelineBox, element, service, capturing, selection: regionSelection, range}),
             Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
-                const target = capturing.captureEvent(event)
-                trackFocus.clear()
-                if (target === null) {return}
-                if (target.type === "region") {
-                    target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
-                    const optDeviceChain = target.region.trackBoxAdapter
-                        .flatMap(track => track.optAudioUnit)
-                        .map(unit => unit.editing)
-                    const switchDeviceChain = optDeviceChain
-                        .mapOr(vertex => !userEditingManager.audioUnit.isEditing(vertex), false)
-                    // If the ContentEditor panel is open, clicking a region
-                    // (whether already selected or not) brings it into
-                    // edit-mode. No-op when that region is already the
-                    // current edit target.
-                    const switchRegion = service.panelLayout.getByType(PanelType.ContentEditor).isVisible
-                        && !userEditingManager.timeline.isEditing(target.region.box)
-                    if (switchDeviceChain || switchRegion) {
-                        // Sealed into its own history entry: the edit pointers write unmarked, and a leftover
-                        // unmarked pending is folded into the NEXT marked modify, so an unsealed switch rides along
-                        // with whatever the user edits next and undoing that edit jumps region and device chain back.
-                        editing.modify(() => {
-                            if (switchDeviceChain) {userEditingManager.audioUnit.edit(optDeviceChain.unwrap("editing"))}
-                            if (switchRegion) {userEditingManager.timeline.edit(target.region.box)}
-                        })
-                    }
-                } else if (target.type === "track") {
-                    trackFocus.focus(target.track.trackBoxAdapter)
-                }
+                press.armed = Events.isPrimaryButton(event)
+                press.target = capturing.captureEvent(event)
+                press.clientX = event.clientX
+                press.clientY = event.clientY
+                if (!press.armed) {focusTarget(press.target)}
+            }),
+            Events.subscribe(element, "pointerup", (event: PointerEvent) => {
+                if (!press.armed) {return}
+                press.armed = false
+                if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < MoveThreshold) {focusTarget(press.target)}
             }),
             Events.subscribe(element, "pointermove", (event: PointerEvent) => {
                 pointer.clientX = event.clientX

@@ -1,20 +1,22 @@
 import {AudioFileBox} from "@opendaw/studio-boxes"
-import {EmptyExec, isDefined, Option, Procedure, Terminable, UUID} from "@opendaw/lib-std"
+import {EmptyExec, isDefined, Option, Procedure, Terminable, unitValue, UUID} from "@opendaw/lib-std"
 import {Events, Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {StudioService} from "@/service/StudioService"
 import {AnyDragData} from "@/ui/AnyDragData"
 import {ContextMenu, FilePickerAcceptTypes, MenuItem} from "@opendaw/studio-core"
-import {PointerField} from "@opendaw/lib-box"
+import {Box, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {DragAndDrop} from "@/ui/DragAndDrop"
-import {Sample} from "@opendaw/studio-adapters"
+import {NanoFields, Sample} from "@opendaw/studio-adapters"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
+import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 
 export interface SampleSelectStrategy {
     isAttached(): boolean
     hasSample(): boolean
     replace(replacement: Option<AudioFileBox>): void
+    trim?(start: unitValue, end: unitValue): void
 }
 
 export namespace SampleSelectStrategy {
@@ -51,11 +53,19 @@ export namespace SampleSelectStrategy {
         })
     }
 
+    // a Nano plays only the part of its sample between start and end
+    export const trimNano = (box: Box, start: unitValue, end: unitValue): void => NanoFields.asNano(box).ifSome(nano => {
+        const {sampleStart, sampleEnd} = NanoFields.of(nano)
+        sampleStart.setValue(start)
+        sampleEnd.setValue(end)
+    })
+
     // For a pointer on a dedicated per-sample box (a Playfield slot): removing the sample removes the box.
     export const forPointerField = (filePointer: PointerField<Pointers.AudioFile>): SampleSelectStrategy => ({
         isAttached: (): boolean => filePointer.box.isAttached(),
         hasSample: (): boolean => filePointer.nonEmpty(),
-        replace: (replacement: Option<AudioFileBox>): void => changePointer(filePointer, replacement)
+        replace: (replacement: Option<AudioFileBox>): void => changePointer(filePointer, replacement),
+        trim: (start: unitValue, end: unitValue): void => trimNano(filePointer.box, start, end)
     })
 
     // For a pointer on a DEVICE box: removing the sample only empties the slot, never the device.
@@ -65,7 +75,8 @@ export namespace SampleSelectStrategy {
         replace: (replacement: Option<AudioFileBox>): void => replacement.match({
             none: () => clearPointer(filePointer),
             some: () => changePointer(filePointer, replacement)
-        })
+        }),
+        trim: (start: unitValue, end: unitValue): void => trimNano(filePointer.box, start, end)
     })
 }
 
@@ -95,6 +106,15 @@ export class SampleSelector {
         if (!this.#service.hasProfile) {return}
         const {project: {editing}} = this.#service
         editing.modify(() => this.#strategy.replace(replacement))
+    }
+
+    dropClip({file, start, end}: AudioRegionDrop.Clip): void {
+        if (!this.#service.hasProfile) {return}
+        if (!this.#strategy.isAttached()) {return}
+        this.#service.project.editing.modify(() => {
+            this.#strategy.replace(Option.wrap(file))
+            this.#strategy.trim?.(start, end)
+        })
     }
 
     hasSample(): boolean {return this.#strategy.hasSample()}
@@ -142,18 +162,19 @@ export class SampleSelector {
     }
 
     configureDrop(dropZone: HTMLElement, onShiftDrop?: Procedure<Sample>): Terminable {
-        return DragAndDrop.installTarget(dropZone, {
-            drag: (_event: DragEvent, data: AnyDragData): boolean => data.type === "sample" || data.type === "file",
-            drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
-                if (!(data.type === "sample" || data.type === "file")) {return}
-                const shift = event.shiftKey
-                const optSample = data.type === "sample"
-                    ? Option.wrap(data.sample)
-                    : await this.#importDropped(data.files)
-                optSample.ifSome(sample => shift && isDefined(onShiftDrop) ? onShiftDrop(sample) : this.newSample(sample))
-            },
-            enter: (allowDrop: boolean) => dropZone.classList.toggle("accept", allowDrop),
-            leave: () => dropZone.classList.remove("accept")
-        })
+        return Terminable.many(AudioRegionDrop.install(dropZone, clip => this.dropClip(clip)),
+            DragAndDrop.installTarget(dropZone, {
+                drag: (_event: DragEvent, data: AnyDragData): boolean => data.type === "sample" || data.type === "file",
+                drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
+                    if (!(data.type === "sample" || data.type === "file")) {return}
+                    const shift = event.shiftKey
+                    const optSample = data.type === "sample"
+                        ? Option.wrap(data.sample)
+                        : await this.#importDropped(data.files)
+                    optSample.ifSome(sample => shift && isDefined(onShiftDrop) ? onShiftDrop(sample) : this.newSample(sample))
+                },
+                enter: (allowDrop: boolean) => dropZone.classList.toggle("accept", allowDrop),
+                leave: () => dropZone.classList.remove("accept")
+            }))
     }
 }
