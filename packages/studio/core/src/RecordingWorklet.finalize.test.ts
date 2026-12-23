@@ -93,6 +93,22 @@ describe("RecordingWorklet finalize when storage rejects the save (live errors 1
         expect(infos.length).toBe(0)
         expect(approvals.length).toBe(0)
     })
+    it("fails the take and rejects once when it ends without a single frame (live error 1450)", async () => {
+        const {RecordingWorklet} = await import("./RecordingWorklet")
+        const config = {sab: new SharedArrayBuffer(8), numChunks: 1, numberOfChannels: 1, bufferSize: RenderQuantum}
+        const worklet = new RecordingWorklet({sampleRate: 48000} as BaseAudioContext, UUID.generate(), config)
+        const terminated = vi.fn()
+        worklet.own({terminate: terminated})
+        const unhandled: Array<unknown> = []
+        const onUnhandled = (reason: unknown) => {unhandled.push(reason)}
+        process.on("unhandledRejection", onUnhandled)
+        worklet.limit(0)
+        await new Promise(resolve => setTimeout(resolve, 0))
+        process.off("unhandledRejection", onUnhandled)
+        expect(unhandled.map(String)).toEqual(["Error: No recording data available"])
+        expect(worklet.state).toMatchObject({type: "error", reason: "No recording data available"})
+        expect(terminated).toHaveBeenCalledOnce()
+    })
     it("offers the take as a download itself when nobody listens to onFailed", async () => {
         infos.length = 0
         approvals.length = 0

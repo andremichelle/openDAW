@@ -55,6 +55,9 @@ export namespace RingBuffer {
             const batch = event.data as Array<Array<Float32Array>>
             for (const channels of batch) {append(channels)}
         }
+        const warnFailure = (reason: string) => console.warn("[RingBuffer] reader worker failed", reason)
+        worker.addEventListener("error", ({message, type}) => warnFailure(message ?? type))
+        worker.addEventListener("messageerror", ({type}) => warnFailure(type))
         worker.postMessage(config)
         return {
             stop: () => {

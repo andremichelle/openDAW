@@ -623,10 +623,11 @@ export class PresetService {
         const {source: _source, ...meta} = entry
         const bundle = await Promises.tryCatch(PresetBundle.encode(meta, loaded.value))
         if (bundle.status === "rejected") {return}
-        await Files.save(bundle.value, {
+        const saved = await Promises.tryCatch(Files.save(bundle.value, {
             suggestedName: `${entry.name}.opb`,
             types: [FilePickerAcceptTypes.PresetBundleFileType]
-        })
+        }))
+        if (saved.status === "rejected" && !Errors.isAbort(saved.error)) {console.warn(saved.error)}
     }
 
     // the preset.odp of a commons pull request, its meta.json is written on GitHub
