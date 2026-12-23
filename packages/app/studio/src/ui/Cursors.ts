@@ -40,7 +40,7 @@ export const installCursors = () => {
     CssUtils.registerCustomCursor(Cursor.Speaker, iconSymbolToCursor(IconSymbol.Speaker, 10, 10, "pointer"))
     CssUtils.registerCustomCursor(Cursor.Erase, iconSymbolToCursor(IconSymbol.Eraser, 10, 10, "auto"))
     CssUtils.registerCustomCursor(Cursor.MoveRegion, arrowWithBadge(
-        "M12.5 12.5 L19.5 12.5 L22.5 15.5 L22.5 22.5 L12.5 22.5 Z M19.5 12.5 L19.5 15.5 L22.5 15.5", "move"))
+        "M14.5 12.5 L19.5 12.5 L22 15 L22 23 L14.5 23 Z M19.5 12.5 L19.5 15 L22 15", "move"))
     CssUtils.registerCustomCursor(Cursor.CopyRegion, arrowWithBadge(
         "M15.5 12.5 H19.5 V15.5 H22.5 V19.5 H19.5 V22.5 H15.5 V19.5 H12.5 V15.5 H15.5 Z", "copy"))
 }
