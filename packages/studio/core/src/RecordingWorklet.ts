@@ -139,7 +139,12 @@ export class RecordingWorklet extends AudioWorkletNode implements Terminable, Sa
     async #finalize(): Promise<void> {
         this.#isRecording = false
         this.#reader.stop()
-        if (this.#output.length === 0) {return panic("No recording data available")}
+        if (this.#output.length === 0) {
+            const reason = "No recording data available"
+            this.#setState({type: "error", reason})
+            this.terminate()
+            return panic(reason)
+        }
         const totalSamples: int = this.#limitSamples
         const mergedFrames = recordedFrames(this.#output, totalSamples)
         const audioData = AudioData.create(this.context.sampleRate, totalSamples, this.channelCount)

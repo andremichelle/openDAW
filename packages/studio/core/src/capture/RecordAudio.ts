@@ -205,17 +205,20 @@ export namespace RecordAudio {
             editing.mark()
             releasePublish()
         }
-        sink.onFailed = ({error, audio}: RecordingSink.Failure) => {
-            console.warn("[RecordAudio] the recording could not be stored and is removed", error)
+        const removeRecording = () => {
             isSaved = true
             sink.disconnect()
             sampleManager.remove(fileUuid)
-            const name = fileBox.mapOr(box => box.fileName.getValue(), "Recording")
             fileBox.ifSome(box => {
                 if (box.isAttached()) {editing.modify(() => box.delete(), false)}
             })
             editing.mark()
             releasePublish()
+        }
+        sink.onFailed = ({error, audio}: RecordingSink.Failure) => {
+            console.warn("[RecordAudio] the recording could not be stored and is removed", error)
+            const name = fileBox.mapOr(box => box.fileName.getValue(), "Recording")
+            removeRecording()
             UnstoredRecording.offerDownload(audio, name, error).finally()
         }
         terminator.ownAll(
@@ -251,7 +254,16 @@ export namespace RecordAudio {
                             if (arrivedFrames >= numberOfFrames) {return}
                             console.warn("[RecordAudio] input tail never arrived", {numberOfFrames, arrivedFrames})
                             resizeTake(arrivedFrames / sampleRate)
-                            setEnd(arrivedFrames / sampleRate)
+                            if (arrivedFrames === 0) {
+                                removeRecording()
+                                RuntimeNotifier.info({
+                                    headline: "Recording Not Saved",
+                                    message: "No audio arrived from the input, so the take was removed. Please record it again."
+                                }).finally()
+                            } else {
+                                setEnd(arrivedFrames / sampleRate)
+                            }
+                            // without a frame this rejects, which reports it to the live errors
                             sink.limit(arrivedFrames)
                         }, waitMillis)
                     }
