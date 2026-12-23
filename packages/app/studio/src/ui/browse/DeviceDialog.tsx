@@ -35,6 +35,7 @@ import {DeviceRows} from "@/ui/browse/DeviceRows"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
+import {DeviceMidiKeys} from "@/ui/browse/DeviceMidiKeys"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
 import {DeviceDialogTutorial} from "@/ui/browse/DeviceDialogTutorial"
 import {CommunityConnection} from "@/community/CommunityConnection"
@@ -470,7 +471,10 @@ export namespace DeviceDialog {
             : Option.wrap(slot.host)).ifSome(host => {
             const audioUnit = host.audioUnitBoxAdapter()
             noteBinding.terminate()
-            noteBinding.own(notes.bind(liveStreamReceiver, audioUnit.address))
+            noteBinding.ownAll(
+                notes.bind(liveStreamReceiver, audioUnit.address),
+                DeviceMidiKeys.play(service.project, audioUnit.uuid)
+            )
             playedUnit.wrap(audioUnit)
         })
         const startNote = (pitch: byte): Terminable => playedUnit.mapOr(({uuid}) =>
