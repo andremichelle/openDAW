@@ -71,6 +71,11 @@ const HANGOVER_FRAMES: usize = 8; // frames the target survives a momentary clar
 const RESEED_SEMITONES: f64 = 0.7;
 const RESEED_FRAMES: usize = 2;
 const HARD_ONSET_HARDNESS: f64 = 0.95;
+const VIBRATO_RATE_MIN_HZ: f64 = 1.0;
+const VIBRATO_RATE_MAX_HZ: f64 = 12.0;
+const VIBRATO_DEFAULT_RATE_HZ: f64 = 5.5;
+const VIBRATO_ATTACK_TAU_SECONDS: f64 = 0.040;
+const VIBRATO_RELEASE_TAU_SECONDS: f64 = 0.025;
 const A4_HZ: f64 = 440.0;
 const MIDI_REF: f64 = 69.0;
 const SEARCH_SEMITONES: i32 = 7; // snap search radius; every mask has bit 0, so ±7 always hits
@@ -99,8 +104,13 @@ pub struct Autotune {
     amount: f64,
     retune_tau: f64,
     hardness: f64,
+    humanize: f64,
     smooth: f64,
     shift: f64,
+    vibrato_depth: f64,
+    vibrato_rate: f64,
+    vibrato_phase: f64,
+    vibrato_env: f64,
     m_slow: f64,
     prev_target: i32,
     reseed_run: usize,
@@ -133,9 +143,12 @@ impl Autotune {
         self.amount = 1.0;
         self.retune_tau = Self::retune_to_tau(0.50);
         self.hardness = 0.50;
+        self.humanize = 0.0;
         self.flatten_delay = FLATTEN_DELAY_FRAMES;
         self.smooth = 0.60;
         self.shift = 0.0;
+        self.vibrato_depth = 0.0;
+        self.vibrato_rate = VIBRATO_DEFAULT_RATE_HZ;
         self.reset();
     }
 
@@ -155,12 +168,14 @@ impl Autotune {
 
     /// Retune spans natural → hard-tune. Low = a slow, gentle glide that keeps the sung vibrato; high =
     /// a near-instant glide that also flattens the vibrato onto the grid note (the robotic auto-tune
-    /// sound). One knob controls both the glide speed (`retune_tau`) and the flatten depth (`hardness`).
+    /// sound). `humanize` decouples the vibrato-flatten depth from the glide speed.
     pub fn set_retune(&mut self, retune: f32) {
         let retune = math::clamp(retune as f64, 0.0, 1.0);
         self.retune_tau = Self::retune_to_tau(retune);
         self.hardness = retune;
     }
+
+    pub fn set_humanize(&mut self, humanize: f32) {self.humanize = math::clamp(humanize as f64, 0.0, 1.0)}
 
     /// How steady the correction is held: 0 = responsive, 1 = heavily damped so the pitch-shift ratio
     /// barely moves (no audible speeding up / down). Does NOT remove sung vibrato — it only smooths the
@@ -169,11 +184,22 @@ impl Autotune {
 
     pub fn set_shift(&mut self, shift: f32) {self.shift = shift as f64}
 
+    pub fn set_vibrato_depth(&mut self, depth: f32) {self.vibrato_depth = math::clamp(depth as f64, 0.0, 1.0)}
+
+    pub fn set_vibrato_rate(&mut self, rate_hz: f32) {
+        self.vibrato_rate = math::clamp(rate_hz as f64, VIBRATO_RATE_MIN_HZ, VIBRATO_RATE_MAX_HZ);
+    }
+
     /// The semitone offset the shifter should apply right now: the smoothed note correction minus the
-    /// vibrato-flatten term (octave-bounded), scaled by `amount`, plus the manual `shift`.
+    /// vibrato-flatten term (octave-bounded), scaled by `amount`, plus synthetic vibrato and manual `shift`.
     pub fn current_semitones(&self) -> f32 {
         let corrected = math::clamp(self.correction - self.flatten, -OCTAVE_CLAMP_SEMITONES, OCTAVE_CLAMP_SEMITONES);
-        (self.amount * corrected + self.shift) as f32
+        let vibrato = if self.vibrato_depth > 0.0 && self.vibrato_env > 0.0 {
+            self.vibrato_depth * self.vibrato_env * libm::sin(core::f64::consts::TAU * self.vibrato_phase)
+        } else {
+            0.0
+        };
+        (self.amount * corrected + vibrato + self.shift) as f32
     }
 
     /// The input's current fundamental period in NATIVE samples, from the INSTANTANEOUS detected pitch
@@ -222,6 +248,8 @@ impl Autotune {
         self.deviation_ring.fill(0.0);
         self.deviation_head = 0;
         self.flatten = 0.0;
+        self.vibrato_phase = 0.0;
+        self.vibrato_env = 0.0;
     }
 
     /// Test-only window into the last detection frame: (detected f0, chosen target note, engaged).
@@ -241,6 +269,15 @@ impl Autotune {
                 self.pending = mono;
                 self.has_pending = true;
             }
+        }
+        if to > from && self.detect_rate > 0.0 && (self.vibrato_depth > 0.0 || self.vibrato_env > 0.0) {
+            let block_seconds = (to - from) as f64 / (self.detect_rate * DECIMATION as f64);
+            let target = if self.engaged && self.vibrato_depth > 0.0 {1.0} else {0.0};
+            let tau = if target > self.vibrato_env {VIBRATO_ATTACK_TAU_SECONDS} else {VIBRATO_RELEASE_TAU_SECONDS};
+            self.vibrato_env += (target - self.vibrato_env) * (1.0 - libm::exp(-block_seconds / tau));
+            if target == 0.0 && self.vibrato_env < 1.0e-5 {self.vibrato_env = 0.0;}
+            self.vibrato_phase += self.vibrato_rate * block_seconds;
+            self.vibrato_phase -= libm::floor(self.vibrato_phase);
         }
     }
 
@@ -374,6 +411,7 @@ impl Autotune {
             if !self.engaged && self.voiced_run >= debounce {
                 self.engaged = true;
                 self.prev_target = -1; // decide() re-seeds m_slow from the first engaged pitch
+                self.vibrato_phase = 0.0;
             }
             if self.engaged {
                 let m = MIDI_REF + 12.0 * libm::log2(f0 / A4_HZ);
@@ -405,7 +443,8 @@ impl Autotune {
         // ratio stays steady; finally clamp to keep the pitch inside the current octave.
         let retune_alpha = math::clamp(1.0 - libm::exp(-self.frame_seconds / self.retune_tau), 0.0, 1.0);
         self.note_glide += (self.note_target - self.note_glide) * retune_alpha;
-        let smooth_tau = (self.smooth * self.smooth * SMOOTH_MAX_TAU_SECONDS).max(DECLICK_MIN_TAU_SECONDS);
+        let smooth_tau = DECLICK_MIN_TAU_SECONDS
+            + self.smooth * self.smooth * (SMOOTH_MAX_TAU_SECONDS - DECLICK_MIN_TAU_SECONDS);
         let smooth_alpha = math::clamp(1.0 - libm::exp(-self.frame_seconds / smooth_tau), 0.0, 1.0);
         self.correction += (self.note_glide - self.correction) * smooth_alpha;
         self.correction = math::clamp(self.correction, -OCTAVE_CLAMP_SEMITONES, OCTAVE_CLAMP_SEMITONES);
@@ -413,16 +452,17 @@ impl Autotune {
             self.note_glide = 0.0;
             self.correction = 0.0;
         }
-        // Vibrato-flatten path: scaled by hardness, delayed to meet the shifter's output timing, applied
-        // outside the one-poles (see FLATTEN_DELAY_FRAMES). Unvoiced frames push 0 so it dies out quickly.
+        // Vibrato-flatten path: scaled by hardness and (1 - humanize), delayed to meet the shifter's output
+        // timing, applied outside the one-poles (see FLATTEN_DELAY_FRAMES). Unvoiced frames push 0 so it
+        // dies out quickly.
         self.deviation_ring[self.deviation_head] = deviation_now;
         self.deviation_head = (self.deviation_head + 1) % DEVIATION_RING;
         let delayed = self.deviation_ring[(self.deviation_head + DEVIATION_RING - 1 - self.flatten_delay) % DEVIATION_RING];
-        // The flatten cancels VIBRATO only: while the glide is still travelling to a new note the
-        // deviation is transition, not vibrato, and chasing it fights the retune (measured: step settle
-        // WORSENED with higher retune). Fade the flatten in with glide settledness instead.
-        let settle = 1.0 - math::clamp(libm::fabs(self.note_target - self.note_glide) / 0.5, 0.0, 1.0);
-        self.flatten = self.hardness * delayed * settle;
+        // The flatten cancels VIBRATO only: while the post-smooth correction is still travelling to a new
+        // note the deviation is transition, not vibrato, and chasing it fights smooth portamento. Fade the
+        // flatten in with settledness of `correction` instead of pre-smooth `note_glide`.
+        let settle = 1.0 - math::clamp(libm::fabs(self.note_target - self.correction) / 0.5, 0.0, 1.0);
+        self.flatten = self.hardness * (1.0 - self.humanize) * delayed * settle;
     }
 }
 
@@ -868,5 +908,135 @@ mod tests {
         assert!(fast.current_semitones() > 0.3, "fast retune should have converged, got {}", fast.current_semitones());
         assert!(slow.current_semitones() < 0.3, "slow retune should lag, got {}", slow.current_semitones());
         assert!(slow.current_semitones() > 0.0, "slow retune still moves toward the target");
+    }
+
+    #[test]
+    fn humanize_keeps_vibrato_under_fast_retune() {
+        // With retune=1.0 and humanize=1.0, the note centre still snaps quickly onto the target while
+        // the sung vibrato passes through untouched (the flatten swing drops back to ~0).
+        let sample_rate = 48_000.0f32;
+        let frames = 48_000usize;
+        let mut phase = 0.0f64;
+        let mut input = vec![0.0f32; frames];
+        for index in 0..frames {
+            let t = index as f64 / sample_rate as f64;
+            let f0 = 216.0 * libm::pow(2.0, 0.025 * libm::sin(2.0 * core::f64::consts::PI * 5.5 * t));
+            phase += 2.0 * core::f64::consts::PI * f0 / sample_rate as f64;
+            let sample: f64 = (1..=6).map(|harmonic| libm::sin(harmonic as f64 * phase) / harmonic as f64).sum();
+            input[index] = (sample * 0.3) as f32;
+        }
+        let measure = |humanize: f32| -> (f64, f64) {
+            let mut core = make(sample_rate);
+            core.set_key(9);
+            core.set_scale(1);
+            core.set_amount(1.0);
+            core.set_retune(1.0);
+            core.set_humanize(humanize);
+            core.set_smooth(0.0);
+            let mut trace: Vec<f64> = Vec::new();
+            for offset in (0..frames).step_by(128) {
+                let end = core::cmp::min(offset + 128, frames);
+                core.feed(&input, &input, offset, end);
+                if offset >= frames / 2 {trace.push(core.current_semitones() as f64);}
+            }
+            let mean = trace.iter().sum::<f64>() / trace.len() as f64;
+            let std = libm::sqrt(trace.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / trace.len() as f64);
+            (mean, std)
+        };
+        let (mean_robot, std_robot) = measure(0.0);
+        let (mean_human, std_human) = measure(1.0);
+        assert!(mean_human > 0.2, "humanize must still correct the flat centre (got {mean_human:.3})");
+        assert!((mean_human - mean_robot).abs() < 0.08, "both must lock the same note centre");
+        assert!(std_robot > std_human * 3.0 + 0.02,
+            "humanize=1 must stop chasing vibrato (robot std {std_robot:.3}, human std {std_human:.3})");
+    }
+
+    #[test]
+    fn synthetic_vibrato_modulates_locked_pitch() {
+        let sample_rate = 48_000.0f32;
+        let frames = 48_000usize;
+        let input: Vec<f32> = (0..frames)
+            .map(|index| 0.5 * libm::sinf(2.0 * PI * 440.0 * index as f32 / sample_rate))
+            .collect();
+        let mut core = make(sample_rate);
+        core.set_key(9);
+        core.set_scale(1);
+        core.set_retune(1.0);
+        core.set_smooth(0.0);
+        core.set_vibrato_depth(0.5);
+        core.set_vibrato_rate(6.0);
+        let mut min_st = f32::INFINITY;
+        let mut max_st = f32::NEG_INFINITY;
+        for offset in (0..frames).step_by(128) {
+            let end = core::cmp::min(offset + 128, frames);
+            core.feed(&input, &input, offset, end);
+            if offset >= frames / 2 {
+                let st = core.current_semitones();
+                min_st = min_st.min(st);
+                max_st = max_st.max(st);
+            }
+        }
+        assert!(max_st > 0.42 && min_st < -0.42,
+            "depth 0.5 must swing ~±0.5 st around locked A4 (got {min_st:.3}..{max_st:.3})");
+    }
+
+    #[test]
+    fn smooth_has_no_dead_zone_above_zero() {
+        // Previously smooth in [0, 0.115] all clamped to the 4ms declick floor. With additive mapping
+        // smooth=0.10 must visibly damp a step more than smooth=0.00.
+        let sample_rate = 48_000.0f32;
+        let frames = 3072usize; // ~64ms: right after engage, while smooth is still gliding
+        let samples: Vec<f32> = (0..frames)
+            .map(|index| 0.5 * libm::sinf(2.0 * PI * 233.0 * index as f32 / sample_rate))
+            .collect();
+        let run_smooth = |smooth: f32| -> f32 {
+            let mut core = make(sample_rate);
+            core.set_key(0);
+            core.set_scale(3);
+            core.set_retune(1.0);
+            core.set_smooth(smooth);
+            for offset in (0..frames).step_by(128) {
+                let end = core::cmp::min(offset + 128, frames);
+                core.feed(&samples, &samples, offset, end);
+            }
+            libm::fabsf(core.current_semitones())
+        };
+        let s0 = run_smooth(0.0);
+        let s1 = run_smooth(0.10);
+        assert!(s0 > s1 + 0.01, "smooth=0.10 must damp more than smooth=0.0 (s0={s0:.4}, s1={s1:.4})");
+    }
+
+    #[test]
+    fn flatten_settle_waits_for_smooth_transition() {
+        // At retune=1.0 and smooth=1.0, a note leap glides slowly through `correction` while `note_glide`
+        // snaps in one frame. `flatten` must stay suppressed until `correction` settles, preventing a
+        // sharp mid-portamento jump.
+        let sample_rate = 48_000.0f32;
+        let total = 48_000usize;
+        let mut phase = 0.0f64;
+        let mut input = vec![0.0f32; total];
+        for index in 0..total {
+            let f0 = if index < total / 2 {220.0} else {293.6648}; // A3 -> D4
+            phase += 2.0 * core::f64::consts::PI * f0 / sample_rate as f64;
+            let sample: f64 = (1..=6).map(|h| libm::sin(h as f64 * phase) / h as f64).sum();
+            input[index] = (sample * 0.3) as f32;
+        }
+        let mut core = make(sample_rate);
+        core.set_key(0);
+        core.set_scale(1);
+        core.set_retune(1.0);
+        core.set_smooth(1.0);
+        let mut previous = 0.0f32;
+        let mut max_step = 0.0f32;
+        for offset in (0..total).step_by(128) {
+            let end = core::cmp::min(offset + 128, total);
+            core.feed(&input, &input, offset, end);
+            let now = core.current_semitones();
+            if offset >= total / 2 {
+                max_step = max_step.max(libm::fabsf(now - previous));
+            }
+            previous = now;
+        }
+        assert!(max_step < 0.25, "high-smooth transition must not spike flatten (max step {max_step:.3} st)");
     }
 }
