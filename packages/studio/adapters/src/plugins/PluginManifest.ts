@@ -48,6 +48,8 @@ export type PluginManifest = {
     readonly brief: string
     /** a sentence or two shown in the device browser */
     readonly description: string
+    /** the license it is shared under as SPDX names it (MIT, GPL-3.0-or-later) */
+    readonly license?: string
     /** the url of the plugin's manual, empty without one */
     readonly manual: string
     /** words the device browser filters by */

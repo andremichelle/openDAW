@@ -18,6 +18,11 @@ const source = {
 const manifest = PluginManifests.parse(source)
 
 describe("PluginCatalogue added plugins", () => {
+    it("keeps the license its plugin.json names, and none without one", () => {
+        expect(PluginManifests.parse({...source, license: "MIT"}).license).toBe("MIT")
+        expect("license" in manifest).toBe(false)
+        expect(() => PluginManifests.parse({...source, license: 1})).toThrow(/'license' must be a string/)
+    })
     it("lists an added plugin once and finds it by box type", () => {
         SchemaRegistry.register(manifest.schema ?? schema)
         PluginCatalogue.add(manifest, source)
