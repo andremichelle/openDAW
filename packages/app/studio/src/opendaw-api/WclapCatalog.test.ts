@@ -4,6 +4,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {WclapCatalog} from "./WclapCatalog"
 import {OpenWclapAPI} from "./OpenWclapAPI"
 import {CommunityAPI} from "./CommunityAPI"
+import {WclapIndex} from "./WclapIndex"
 
 const Cloud = "11111111-1111-4111-8111-111111111111"
 const CloudDropped = "22222222-2222-4222-8222-222222222222"
@@ -37,6 +38,30 @@ const inits: Map<string, RequestInit | undefined> = new Map()
 const hooks: { onRequest: (url: string) => void } = {onRequest: () => {}}
 
 const text = async (archive: Promise<ArrayBuffer>): Promise<string> => new TextDecoder().decode(await archive)
+
+describe("WclapIndex.listed", () => {
+    const index = WclapIndex.schema.parse({
+        version: 1, folders: [
+            {name: "Mixed", wclaps: [entry(Cloud, []), {...entry(CloudDropped, []), hidden: true}]},
+            {name: "Emptied", wclaps: [{...entry(Community, [CommunityDropped]), hidden: true}]},
+            {name: "Outer", folders: [
+                {name: "Emptied", wclaps: [{...entry(Site, []), hidden: true}]}, {name: "Kept", wclaps: [entry(Unknown, [])]}
+            ]}
+        ]
+    })
+    it("an entry without the field is offered", () => {
+        expect(WclapIndex.flatten(index).find(({uuid}) => uuid === Cloud)?.hidden).toBe(false)
+    })
+    it("leaves out hidden bundles and the folders they leave empty", () => {
+        const listed = WclapIndex.listed(index)
+        expect(WclapIndex.flatten(listed).map(({uuid}) => uuid)).toEqual([Cloud, Unknown])
+        expect(listed.folders.map(({name}) => name)).toEqual(["Mixed", "Outer"])
+        expect(listed.folders[1].folders?.map(({name}) => name)).toEqual(["Kept"])
+    })
+    it("the full index still knows hidden bundles and what they supersede", () => {
+        expect(WclapIndex.flatten(index).find(({supersedes}) => supersedes.includes(CommunityDropped))?.uuid).toBe(Community)
+    })
+})
 
 describe("WclapCatalog.load", () => {
     beforeAll(() => {

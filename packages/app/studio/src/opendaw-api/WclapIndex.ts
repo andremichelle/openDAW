@@ -22,6 +22,8 @@ export type WclapIndexEntry = {
     readonly plugins: ReadonlyArray<WclapIndexPlugin>
     // the ids of the older builds this one replaced
     readonly supersedes: ReadonlyArray<string>
+    // not offered any more (an odPlug took its place), projects using it still load it
+    readonly hidden: boolean
 }
 
 export type WclapIndexFolder = {
@@ -53,7 +55,8 @@ export namespace WclapIndex {
         description: z.string().default(""),
         license: z.string(),
         plugins: z.array(Plugin),
-        supersedes: z.array(z.string()).default([])
+        supersedes: z.array(z.string()).default([]),
+        hidden: z.boolean().default(false)
     })
 
     export const folderSchema: z.ZodType<WclapIndexFolder> = z.lazy(() => z.object({
@@ -76,5 +79,17 @@ export namespace WclapIndex {
         }
         index.folders.forEach(collect)
         return entries
+    }
+
+    // what a browser offers: without the hidden bundles and the folders they leave empty
+    export const listed = (index: WclapIndex): WclapIndex => {
+        const strip = (folders: ReadonlyArray<WclapIndexFolder>): ReadonlyArray<WclapIndexFolder> => folders
+            .map(folder => ({
+                ...folder,
+                folders: strip(folder.folders ?? []),
+                wclaps: (folder.wclaps ?? []).filter(({hidden}) => !hidden)
+            }))
+            .filter(({folders, wclaps}) => folders.length > 0 || wclaps.length > 0)
+        return {...index, folders: strip(index.folders)}
     }
 }

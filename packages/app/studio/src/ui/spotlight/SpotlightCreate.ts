@@ -141,7 +141,7 @@ export namespace SpotlightCreate {
             WclapCatalog.get().all().catch(() => []),
             WclapDescriber.stored().catch(() => [])
         ])
-        const cloud = published.flatMap(({uuid, name, plugins, license, size, description}) => {
+        const cloud = published.filter(({hidden}) => !hidden).flatMap(({uuid, name, plugins, license, size, description}) => {
             const shortNames = WclapNames.distinct(plugins.map(info => info.name))
             return plugins.map((info, index) => ({
                 id: uuid, name: plugins.length > 1 ? shortNames[index] : name, info, local: false, license, size,
@@ -149,7 +149,7 @@ export namespace SpotlightCreate {
             }))
         })
         const cloudIds = new Set(published.map(({uuid}) => uuid))
-        // a stored build of a published plugin (an older one, kept for the projects using it) is not offered
+        // a stored build of a published plugin (an older or a hidden one, kept for the projects using it) is not offered
         const cloudClapIds = new Set(published.flatMap(({plugins}) => plugins.map(({clapId}) => clapId)))
         const local = Array.from(new Set(stored.map(({url}) => url)))
             .filter(url => !cloudIds.has(WclapStorage.idOf(url)))

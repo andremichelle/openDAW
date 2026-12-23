@@ -14,7 +14,7 @@ import {WclapNames} from "@/service/WclapNames"
 import {StorageInspector} from "@/storage/StorageInspector"
 import {StorageReport} from "@/storage/StorageReport"
 import {StorageScan} from "@opendaw/studio-core"
-import {WclapCatalog, WclapIndexEntry, WclapIndexFolder} from "@/opendaw-api"
+import {WclapCatalog, WclapIndex, WclapIndexEntry, WclapIndexFolder} from "@/opendaw-api"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {ResourceFolder} from "@/ui/browse/ResourceFolder"
 import {ResourceFolderItem} from "@/ui/browse/ResourceFolderItem"
@@ -79,7 +79,7 @@ const loadCloud = async (): Promise<ResourceFolder<Entry>> => {
         folders: folder.folders?.map(toFolder) ?? [],
         items: folder.wclaps?.flatMap(entry => toEntries(entry.uuid, entry.size, false, entry, entry.plugins)) ?? []
     })
-    return {name: "", folders: (await WclapCatalog.get().tree()).folders.map(toFolder), items: []}
+    return {name: "", folders: WclapIndex.listed(await WclapCatalog.get().tree()).folders.map(toFolder), items: []}
 }
 
 export const WclapBrowser = ({lifecycle, service}: Construct) => {
