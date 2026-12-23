@@ -284,6 +284,7 @@ export namespace InstrumentFactories {
                 PluginDevices.projectTargets(boxGraph))
     })
     export const Kessel = pluginInstrument("Kessel")
+    export const Wumms = pluginInstrument("Wumms")
     export const OpenDrumKick = pluginInstrument("OpenDrumKick")
     export const OpenDrumSnare = pluginInstrument("OpenDrumSnare")
     export const OpenDrumClap = pluginInstrument("OpenDrumClap")
@@ -294,7 +295,7 @@ export namespace InstrumentFactories {
     export const OpenDrumCymbal = pluginInstrument("OpenDrumCymbal")
     export const OpenDrumBell = pluginInstrument("OpenDrumBell")
     export const OpenDrumPerc = pluginInstrument("OpenDrumPerc")
-    export const Named = {Apparat, Cubed, InstrumentComposite, Kessel, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
+    export const Named = {Apparat, Cubed, InstrumentComposite, Kessel, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap, Wumms}
     export type Keys = keyof typeof Named
     // by name, the names come from the served catalogue
     export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

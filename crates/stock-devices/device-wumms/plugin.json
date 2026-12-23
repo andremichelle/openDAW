@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.wumms",
+    "key": "Wumms",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Wumms",
+    "icon": "DrumSet",
+    "brief": "Kick Machine",
+    "description": "A kick and bass drum machine with a resonator, motion sequence and touch effects",
+    "manual": "manuals/devices/instruments/wumms",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "WummsDeviceBox",
+    "module": "device_wumms.wasm",
+    "editor": "editor.js"
+}

@@ -724,6 +724,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-wumms"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-zeitgeist"
 version = "0.0.0"
 dependencies = [

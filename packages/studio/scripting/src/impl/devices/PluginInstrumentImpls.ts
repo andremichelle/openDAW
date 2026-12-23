@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Kessel, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
+import type {Cubed, Guitar, Kessel, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -324,7 +324,29 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
+export class WummsImpl extends PluginInstrumentImpl implements Wumms {
+    declare readonly key: "Wumms"
+    declare accent: unitValue
+    declare volume: float
+    declare patternIndex: int
+    declare swing: float
+    declare chain: int
+    declare pitch: float
+    declare bend: unitValue
+    declare time: unitValue
+    declare pulseColour: unitValue
+    declare pulseLevel: unitValue
+    declare attack: unitValue
+    declare decay: unitValue
+    declare drive: unitValue
+    declare tone: unitValue
+    declare roll: 0 | 1 | 2 | 3 | 4 | 5 | 6
+    declare octave: int
+    declare sustain: boolean
+    declare motion: boolean
+}
+
+export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -351,6 +373,7 @@ export namespace PluginInstrumentImpls {
             case "SurgeonDeviceBox": return Option.wrap(new SurgeonImpl(context, box, "Surgeon"))
             case "TubularDeviceBox": return Option.wrap(new TubularImpl(context, box, "Tubular"))
             case "VaporisateurDeviceBox": return Option.wrap(new VaporisateurImpl(context, box, "Vaporisateur"))
+            case "WummsDeviceBox": return Option.wrap(new WummsImpl(context, box, "Wumms"))
             default: return Option.None
         }
     }

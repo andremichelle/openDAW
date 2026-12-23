@@ -42,7 +42,7 @@ describe("Schema parity", () => {
     beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
-        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Kessel", "Guitar", "Apparat", "InstrumentComposite",
+        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Kessel", "Wumms", "Guitar", "Apparat", "InstrumentComposite",
             "OpenDrumKick", "OpenDrumSnare", "OpenDrumClap", "OpenDrumTom", "OpenDrumRim", "OpenDrumHat", "OpenDrumShaker", "OpenDrumCymbal", "OpenDrumBell", "OpenDrumPerc"]
         const plain: Record<string, ReadonlyArray<string>> = {}
         keys.forEach(key => {plain[key] = assertMirrored(project.addInstrumentUnit(key).instrument)})
@@ -67,6 +67,9 @@ describe("Schema parity", () => {
                 `patterns.${pattern}.length`,
                 ...Array.from({length: 32}, (_, step) => `patterns.${pattern}.steps.${step}`)
             ]).flat(),
+            // the packed words of its sequences have no script API yet
+            Wumms: Array.from({length: 16}, () => [["steps", 16], ["motion", 48], ["sound", 3]] as const).flatMap((lanes, pattern) =>
+                lanes.flatMap(([lane, length]) => Array.from({length}, (_, index) => `patterns.${pattern}.${lane}.${index}`))),
             // slots are exposed as GuitarSlot objects with GuitarStep objects, the library index only names the slot in the editor
             Guitar: Array.from({length: 16}, (_, pattern) => [
                 ...["stepKinds", "stepStrings", "stepVelocities", "stepSpeeds"]

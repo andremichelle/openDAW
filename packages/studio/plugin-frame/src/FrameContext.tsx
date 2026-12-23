@@ -308,6 +308,8 @@ export namespace FrameContext {
                 isNoteOn: key => project.isNoteOn(key),
                 subscribeToNotes: observer => project.subscribeToNotes(observer),
                 bpm: project.bpm,
+                play: _playing => {},
+                setTempo: _bpm => {},
                 previewSample: pointer => send({type: "preview-sample", key: pointerKeyOf(pointer)}),
                 stopPreview: () => send({type: "stop-preview"}),
                 useSample: sample => {

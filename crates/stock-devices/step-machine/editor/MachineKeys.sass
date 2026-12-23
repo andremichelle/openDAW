@@ -1,0 +1,64 @@
+component
+  display: grid
+  grid-template-columns: repeat(16, 1fr)
+  column-gap: 4px
+  touch-action: none
+  user-select: none
+  -webkit-user-select: none
+  cursor: pointer
+
+  > .key
+    display: flex
+    flex-direction: column
+    align-items: center
+    justify-content: space-between
+    min-width: 0
+    padding: 6px 0 4px
+    box-sizing: border-box
+    border-radius: 4px
+    border: 1px solid #ddd6c8
+    background: #ddd6c8
+    color: rgba(black, 0.8)
+    pointer-events: none
+
+    &.black
+      background: #17181b
+      color: #ddd6c8
+
+    > .led, > .running
+      width: 7px
+      height: 7px
+      border-radius: 50%
+      background: rgba(#7a6a3c, 0.55)
+
+    > .running
+      width: 5px
+      height: 5px
+
+    > .text
+      font-size: 13px
+
+    > .print
+      display: flex
+      align-items: center
+      justify-content: center
+      height: 20px
+      font-size: 8.5px
+      line-height: 9px
+      text-align: center
+      white-space: pre-line
+
+    &.lit > .led
+      background: var(--color-orange)
+      box-shadow: 0 0 7px 1px var(--color-orange)
+
+    &.selected
+      border-color: var(--color-orange)
+      box-shadow: 0 0 0 2px var(--color-orange)
+
+    &.dim
+      opacity: 0.4
+
+    &.playing > .running
+      background: var(--color-green)
+      box-shadow: 0 0 6px 1px var(--color-green)

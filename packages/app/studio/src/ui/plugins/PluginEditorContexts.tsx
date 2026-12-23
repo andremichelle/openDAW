@@ -386,6 +386,8 @@ export namespace PluginEditorContexts {
                 isNoteOn: key => notes().isNoteOn(key),
                 subscribeToNotes: observer => notes().subscribe(() => observer()),
                 bpm: project.timelineBox.bpm,
+                play: playing => {if (playing) {engine.play()} else {engine.stop()}},
+                setTempo: bpm => project.timelineBox.bpm.setValue(bpm),
                 previewSample: pointer => pointerOf(pointer).targetVertex
                     .ifSome(({box: target}) => service.samplePlayback.toggle(UUID.toString(target.address.uuid))),
                 stopPreview: () => service.samplePlayback.eject(),

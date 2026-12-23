@@ -1,0 +1,30 @@
+import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+
+export const WummsHelp: HelpDialog.Entries = [
+    ["Schnell loslegen", "„Beats“ antippen, einen Beat wählen, ▶ drücken und an den Reglern drehen."],
+    ["PULSE Colour / Level", "Der Klick ganz am Anfang: wie hell und wie laut er ist"],
+    ["AMP Attack / Decay", "Attack: wie weich der Ton einsetzt. Decay: wie lange er ausklingt."],
+    ["Pitch", "Tonhöhe der Kick. FUNC antippen, dann mit − und + um ganze Oktaven springen."],
+    ["Bend / Time", "Das „Dumm“: Bend sagt, wie hoch der Ton startet, Time, wie lange er herunterfällt."],
+    ["Drive / Tone", "Drive verzerrt und macht fetter. Tone: links dumpf, rechts hell."],
+    ["Accent (Regler)", "Wie viel lauter die betonten Schritte sind"],
+    ["Swing", "Schiebt jeden zweiten Schritt: rechts später, links früher"],
+    ["Tempo", "Tempo des ganzen Projekts"],
+    ["▶ / ●", "Play und Stopp / Aufnahme"],
+    ["● mit Tasten", "STEP MODE aus, ● an, ▶ an: Was du auf den 16 Tasten spielst, wird aufgenommen."],
+    ["● mit Reglern", "● an, ▶ an, Regler drehen: Die Bewegung wird eine Runde lang aufgenommen und dann abgespielt (Motion Sequence)."],
+    ["STEP MODE an", "Die 16 Tasten sind die 16 Schritte. Antippen: Schlag an oder aus. Wischen malt. Hoch oder runter ziehen gibt dem Schritt einen eigenen Ton."],
+    ["STEP MODE aus", "Die 16 Tasten sind eine Klaviatur ab A."],
+    ["TOUCH FX", "Tasten gedrückt halten, der Effekt wirkt nur solange. 1–6 Wirbel, 7–8 Oktave höher, 9 Sustain, 10 zufällige Bewegung, 11 Motion aus, 12 die nächsten vier Schritte im Kreis, 13 alles betont, 14 alles gleitet, 15 Bend umgekehrt, 16 stumm."],
+    ["ACCENT", "Tasten wählen, welche Schritte betont sind"],
+    ["FUNC + ACCENT = Slide", "Tasten wählen, welche Schritte in den nächsten Ton gleiten"],
+    ["ACTIVE STEP", "Schritte ganz überspringen. Der Rhythmus wird dadurch kürzer."],
+    ["FUNC + ACTIVE STEP = Bend Reverse", "Bei diesen Schritten steigt der Ton, statt zu fallen."],
+    ["MEMORY", "16 Speicher für Rhythmus und Regler. Taste antippen lädt. Über mehrere Tasten wischen spielt sie nacheinander (Chain)."],
+    ["FUNC + MEMORY = Write", "Danach eine Taste antippen: Der Rhythmus wird dorthin kopiert."],
+    ["FUNC", "Einmal antippen, dann gilt für die nächste Taste ihre zweite Funktion, die klein darauf steht."],
+    ["FUNC + 1–6 Roll", "Dauerwirbel: 1/4 ist ein Schlag alle vier Schritte, 3/1 sind drei Schläge pro Schritt. Nochmal schaltet aus."],
+    ["FUNC + 7 / 8 / 9", "Eine Oktave höher, zwei Oktaven höher, Sustain (Ton bleibt bis zum Ende des Schritts stehen)"],
+    ["FUNC + 10 / 11", "Aufgenommene Reglerbewegungen an oder aus / löschen"],
+    ["FUNC + 12–16", "Löscht Active Step, Accent, Slide, Bend Reverse oder alle Schritte. Nochmal holt es zurück."]
+]

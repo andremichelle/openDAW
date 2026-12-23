@@ -2210,6 +2210,51 @@ export interface WaveshaperEffect extends AudioEffect {
 }
 
 /**
+ * A kick and bass drum machine with a resonator, motion sequence and touch effects
+ * @group Instruments
+ */
+export interface Wumms extends Instrument {
+    /** Always "Wumms" */
+    readonly key: "Wumms"
+    /** How much louder accented steps play (0.0 to 1.0) */
+    accent: unitValue
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 15) */
+    patternIndex: int
+    /** How far every second step moves, in steps (-0.75 to 0.75) */
+    swing: float
+    /** How many sequences play one after the other (1 to 16) */
+    chain: int
+    /** Resonator pitch in semitones above A0 (0 to 60) */
+    pitch: float
+    /** How far the pitch falls into the note (0.0 to 1.0) */
+    bend: unitValue
+    /** How long the pitch takes to fall (0.0 to 1.0) */
+    time: unitValue
+    /** Brightness of the pulse (0.0 to 1.0) */
+    pulseColour: unitValue
+    /** Volume of the pulse (0.0 to 1.0) */
+    pulseLevel: unitValue
+    /** How slowly the volume rises (0.0 to 1.0) */
+    attack: unitValue
+    /** How long the hit rings (0.0 to 1.0) */
+    decay: unitValue
+    /** Amount of distortion (0.0 to 1.0) */
+    drive: unitValue
+    /** Brightness of the whole sound (0.0 to 1.0) */
+    tone: unitValue
+    /** Roll: 0 = Off, 1 to 6 = 1/4, 1/2, 1/1, 4/3, 2/1, 3/1 hits a step */
+    roll: 0 | 1 | 2 | 3 | 4 | 5 | 6
+    /** Octaves up (0 to 2) */
+    octave: int
+    /** Holds the volume until the step ends */
+    sustain: boolean
+    /** Plays the recorded knob movements */
+    motion: boolean
+}
+
+/**
  * Distorts space and time
  * @group MIDI Effects
  */
@@ -2333,4 +2378,6 @@ export interface PluginInstruments {
     "Tubular": Tubular
     /** {@link Vaporisateur} */
     "Vaporisateur": Vaporisateur
+    /** {@link Wumms} */
+    "Wumms": Wumms
 }

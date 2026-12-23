@@ -1,0 +1,70 @@
+component
+  display: flex
+  flex-direction: column
+  justify-content: space-between
+  gap: 6px
+  width: 800px
+  padding: 2px 6px 6px
+
+  > .knobs
+    display: flex
+    justify-content: space-between
+
+    > .group
+      display: flex
+      flex-direction: column
+      align-items: center
+
+      > span
+        height: 11px
+        color: var(--color-orange)
+        font-size: 9px
+        line-height: 11px
+
+      > div
+        display: grid
+        grid-auto-flow: column
+        grid-auto-columns: 60px
+
+  > .controls
+    display: grid
+    grid-template-columns: 220px 1fr
+    column-gap: 12px
+
+    > .side
+      display: flex
+      flex-direction: column
+      justify-content: space-between
+
+      > .display
+        height: 28px
+        border-radius: 4px
+        background: #2a0a08
+        color: #ff4a36
+        font-family: monospace
+        font-size: 20px
+        line-height: 28px
+        text-align: center
+
+      > .actions
+        display: flex
+        align-items: center
+        justify-content: space-between
+        font-size: 11px
+
+    > .buttons > *
+      > *
+        gap: 1px
+
+        > *:nth-child(1)
+          font-size: 9px
+          line-height: 11px
+
+        > *:nth-child(2)
+          height: 22px
+
+        > *:nth-child(3)
+          font-size: 8px
+
+  > .keys > * > *
+    height: 66px

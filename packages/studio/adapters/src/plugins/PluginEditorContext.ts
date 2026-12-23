@@ -514,6 +514,10 @@ export namespace PluginEditorContext {
         subscribeToNotes(observer: Exec): Subscription
         /** the project's tempo in bpm */
         readonly bpm: ObservableValue<number>
+        /** starts or stops the transport, stock plugins only */
+        play(playing: boolean): void
+        /** writes the project's tempo, inside `edit`, stock plugins only */
+        setTempo(bpm: number): void
         /** plays the sample an audio file pointer refers to in the sample preview, stops it when it plays */
         previewSample(pointer: Pointer): void
         /** stops the sample preview */
