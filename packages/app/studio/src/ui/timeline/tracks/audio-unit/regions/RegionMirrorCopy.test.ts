@@ -10,8 +10,8 @@ import {BoxGraph} from "@opendaw/lib-box"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import type {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
 
-// Issue 514: Ctrl copies, Ctrl+Alt mirrors (it was Ctrl+Shift until Shift became the lock to the track), whatever the
-// source's state. The copy used to compare the source's mirror state with the mirror key, so a source that already shared
+// Issue 514: Alt copies, Alt+Ctrl mirrors (it was Ctrl and Ctrl+Shift until Shift became the snap bypass and Ctrl the
+// lock to the track), whatever the source's state. The copy used to compare the source's mirror state with the mirror key, so a source that already shared
 // its events got the opposite of what was asked for.
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
@@ -158,17 +158,17 @@ const setup = async (kind: Kind, mirroredSource: boolean, instrument: boolean = 
     return {project, track, source, selection, startDrag}
 }
 
-describe("Ctrl copies and Ctrl+Alt mirrors, whatever the source's state (514)", () => {
+describe("Alt copies and Alt+Ctrl mirrors, whatever the source's state (514)", () => {
     const Sources = [false, true]
     const Alts = [false, true]
     const Shifts = [false, true]
     Kinds.forEach(kind => describe(kind.name, () => {
         Sources.forEach(mirroredSource => Alts.forEach(alt => {
-            const label = `${mirroredSource ? "mirrored" : "independent"} source, ${alt ? "Ctrl+Alt" : "Ctrl"}`
+            const label = `${mirroredSource ? "mirrored" : "independent"} source, ${alt ? "Alt+Ctrl" : "Alt"}`
             it(`${label} ${alt ? "shares" : "does not share"} the events`, async () => {
                 const {source, selection, startDrag} = await setup(kind, mirroredSource)
                 const before = source.optCollection.unwrap("source events")
-                startDrag(true, alt).approve()
+                startDrag(alt, true).approve()
                 const [copy] = selection.selected()
                 expect(copy).not.toBe(source)
                 expect(copy.position).toBe(SourcePosition + Delta)
@@ -179,7 +179,7 @@ describe("Ctrl copies and Ctrl+Alt mirrors, whatever the source's state (514)", 
             })
             it(`${label} previews the result`, async () => {
                 const {source, startDrag} = await setup(kind, mirroredSource)
-                const modifier = startDrag(true, alt)
+                const modifier = startDrag(alt, true)
                 expect(modifier.selectedModifyStrategy().readMirror(source)).toBe(alt)
                 expect(modifier.unselectedModifyStrategy().readMirror(source)).toBe(alt || mirroredSource)
                 modifier.cancel()
@@ -199,7 +199,7 @@ describe("Ctrl copies and Ctrl+Alt mirrors, whatever the source's state (514)", 
             })
         }))
     }))
-    it("a second Ctrl+Alt copy from the original is linked to the first (the reported steps)", async () => {
+    it("a second Alt+Ctrl copy from the original is linked to the first (the reported steps)", async () => {
         const {source, selection, startDrag} = await setup(Kinds[0], false)
         const events = source.optCollection.unwrap("events")
         startDrag(true, true).approve()
@@ -263,10 +263,10 @@ describe("dragging below the last track", () => {
             expect(source.trackBoxAdapter.unwrap("track")).toBe(track)
             expect(source.position).toBe(SourcePosition)
         })
-        it("stays on its track while Shift is held", async () => {
+        it("stays on its track while Ctrl is held", async () => {
             const {project, track, source, startDrag} = await setup(kind, false)
             const before = countTracks(project, kind.trackType)
-            const modifier = startDrag(false, false, Delta, true, 1)
+            const modifier = startDrag(true, false, Delta, false, 1)
             expect(modifier.newTrack).toBe(false)
             expect(modifier.deltaIndex).toBe(0)
             modifier.approve()
@@ -275,4 +275,16 @@ describe("dragging below the last track", () => {
             expect(source.position).toBe(SourcePosition + Delta)
         })
     }))
+})
+
+describe("Shift drags without snapping", () => {
+    it("lands off the grid with Shift and on it without", async () => {
+        const offset = PPQN.Bar + 37
+        const snapped = await setup(Kinds[0], false)
+        snapped.startDrag(false, false, offset).approve()
+        expect(snapped.source.position % PPQN.Bar).not.toBe(37)
+        const free = await setup(Kinds[0], false)
+        free.startDrag(false, false, offset, true).approve()
+        expect(free.source.position).toBe(SourcePosition + offset)
+    })
 })

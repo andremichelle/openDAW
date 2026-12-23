@@ -1,7 +1,9 @@
 import {NestedLabels} from "@/ui/PreferencePanel"
 import {
-    FpsOptions, OverlappingRegionsBehaviourOptions, RegionStyleOptions, StudioSettings, WclapZoomOptions
+    FpsOptions, OverlappingRegionsBehaviourOptions, RegionStyleOptions, SnapBypassKeyOptions, StudioSettings,
+    WclapZoomOptions
 } from "@opendaw/studio-core"
+import {Browser} from "@opendaw/lib-dom"
 import {EngineSettings} from "@opendaw/studio-adapters"
 import {ColorSchemes} from "@opendaw/studio-enums"
 import {ColorMenu} from "@/ui/timeline/ColorMenu"
@@ -81,7 +83,8 @@ export namespace PreferencesPageLabels {
             label: "Editing",
             fields: {
                 "overlapping-regions-behaviour": "Overlapping regions behaviour",
-                "show-clipboard-menu": "Show clipboard menu (Cut, Copy, Paste)"
+                "show-clipboard-menu": "Show clipboard menu (Cut, Copy, Paste)",
+                "snap-bypass-key": "Hold to drag regions without snapping"
             }
         },
         "webclap": {
@@ -130,6 +133,9 @@ export namespace PreferencesPageLabels {
                     : value === "push-existing"
                         ? "Push existing"
                         : "Keep existing"
+            })),
+            "snap-bypass-key": SnapBypassKeyOptions.map(value => ({
+                value, label: value === "shift" ? "Shift" : Browser.isMacOS() ? "Cmd" : "Ctrl"
             }))
         },
         "webclap": {
