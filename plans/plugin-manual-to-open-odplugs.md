@@ -1,6 +1,6 @@
 # Move the plugin manual to open-odplugs
 
-**Status (2026-12-23):** phases 1, 2 and 4 done. Left: 3 (formats travel with the kit) and 5 (take the guide out of openDAW).
+**Status (2026-12-23):** phases 1, 2, 4 and 5 done. Left: 3 (formats travel with the kit) and check 4 (a fresh agent).
 
 ## Goal
 
@@ -43,10 +43,10 @@ Each phase leaves every link working. The old pages go last.
 1. "Plugin Docs" in the odPlug tab (`PluginBrowser.tsx`) and the entry in `HelpFeedback.tsx`.
 2. The manual page `packages/app/manual/public/opendaw-plugins.md`: link and skill command.
 3. `packages/studio/plugin-kit/README.md`: link and skill command.
-4. `packages/studio/sdk/MIGRATION.md`. The README of opendaw-sdk-bundlers follows with phase 5.
+4. `packages/studio/sdk/MIGRATION.md`. The README of opendaw-sdk-bundlers.
 5. The first lines of `crates/abi/src/lib.rs`.
 
-### 5. Take the guide out of openDAW
+### ~~5. Take the guide out of openDAW~~
 
 1. Delete `docs/guide` 01 to 17 and `skill/SKILL.md`. `docs/index.md` becomes a short page: what the reference covers and
    a link to the manual.
