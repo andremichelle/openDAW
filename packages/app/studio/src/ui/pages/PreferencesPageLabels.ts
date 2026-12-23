@@ -135,7 +135,7 @@ export namespace PreferencesPageLabels {
                         : "Keep existing"
             })),
             "snap-bypass-key": SnapBypassKeyOptions.map(value => ({
-                value, label: value === "shift" ? "Shift" : Browser.isMacOS() ? "Cmd" : "Ctrl"
+                value, label: value === "shift" ? "Shift" : `${Browser.isMacOS() ? "Cmd" : "Ctrl"} (Ableton style)`
             }))
         },
         "webclap": {
