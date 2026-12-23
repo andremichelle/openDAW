@@ -20,7 +20,7 @@ const iconSymbolToCursor = (symbol: IconSymbol, hotspotX: number, hotspotY: numb
 const arrowWithBadge = (badge: string, fallback: CssUtils.Cursor) => {
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">`
         + `<path d="M1 1 L1 15 L4.5 11.5 L7 17 L9.5 16 L7 10.5 L12 10.5 Z" fill="white" stroke="black" stroke-width="1"/>`
-        + `<circle cx="17" cy="17" r="6" fill="black" stroke="white" stroke-width="1"/>${badge}</svg>`
+        + `<path d="${badge}" fill="white" stroke="black" stroke-width="1" stroke-linejoin="round"/></svg>`
     return `url('data:image/svg+xml,${encodeURIComponent(svg)}') 1 1, ${fallback}`
 }
 
@@ -38,8 +38,7 @@ export const installCursors = () => {
     CssUtils.registerCustomCursor(Cursor.Speaker, iconSymbolToCursor(IconSymbol.Speaker, 10, 10, "pointer"))
     CssUtils.registerCustomCursor(Cursor.Erase, iconSymbolToCursor(IconSymbol.Eraser, 10, 10, "auto"))
     CssUtils.registerCustomCursor(Cursor.MoveRegion, arrowWithBadge(
-        `<path d="M17 12.5 L19 14.5 L15 14.5 Z M17 21.5 L19 19.5 L15 19.5 Z M12.5 17 L14.5 15 L14.5 19 Z M21.5 17 L19.5 15 L19.5 19 Z" fill="white"/>`
-        + `<rect x="16.5" y="14.5" width="1" height="5" fill="white"/><rect x="14.5" y="16.5" width="5" height="1" fill="white"/>`, "move"))
+        "M12.5 12.5 L19.5 12.5 L22.5 15.5 L22.5 22.5 L12.5 22.5 Z M19.5 12.5 L19.5 15.5 L22.5 15.5", "move"))
     CssUtils.registerCustomCursor(Cursor.CopyRegion, arrowWithBadge(
-        `<rect x="16" y="13.5" width="2" height="7" fill="white"/><rect x="13.5" y="16" width="7" height="2" fill="white"/>`, "copy"))
+        "M15.5 12.5 H19.5 V15.5 H22.5 V19.5 H19.5 V22.5 H15.5 V19.5 H12.5 V15.5 H15.5 Z", "copy"))
 }
