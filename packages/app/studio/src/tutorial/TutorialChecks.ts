@@ -1,4 +1,4 @@
-import {asInstanceOf, int, isDefined, isInstanceOf, Option, panic, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, int, isDefined, isInstanceOf, Option, panic, StringResult, UUID} from "@opendaw/lib-std"
 import {Box, Field, Int32Field, SchemaBox} from "@opendaw/lib-box"
 import {ppqn} from "@opendaw/lib-dsp"
 import {
@@ -86,20 +86,25 @@ export namespace TutorialChecks {
     export const hasSound = (box: Box, name: string): boolean =>
         WclapBoxes.is(box) && textsOf(box.pluginState.getValue()).has(name)
 
-    export const parameterOf = (project: Project, device: Box, path: string): AutomatableParameterFieldAdapter => {
+    // none when a script no longer brings the parameter
+    export const findParameter = (project: Project, device: Box, path: string): Option<AutomatableParameterFieldAdapter> => {
         // a device registers its parameters with its adapter
         project.boxAdapters.adapterFor(device, Devices.isAny)
-        const {address} = isScript(device) ? scriptFieldOf(device, path) : PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path)
-        return project.parameterFieldAdapters.opt(address).unwrap(path)
+        return isScript(device)
+            ? scriptFieldOf(device, path).flatMap(({address}) => project.parameterFieldAdapters.opt(address))
+            : project.parameterFieldAdapters.opt(PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path).address)
     }
+
+    export const parameterOf = (project: Project, device: Box, path: string): AutomatableParameterFieldAdapter =>
+        findParameter(project, device, path).unwrap(path)
 
     export const volumeOf = ({boxAdapters}: Project, unit: AudioUnitBox): AutomatableParameterFieldAdapter<number> =>
         boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).namedParameter.volume
 
-    const scriptFieldOf = ({parameters}: SpielwerkDeviceBox | WerkstattDeviceBox, label: string): Field =>
+    const scriptFieldOf = ({parameters}: SpielwerkDeviceBox | WerkstattDeviceBox, label: string): Option<Field> =>
         Option.wrap(parameters.pointerHub.incoming().map(({box}) => box)
             .filter(box => isInstanceOf(box, WerkstattParameterBox))
-            .find(box => box.label.getValue() === label)).unwrap(label).value
+            .find(box => box.label.getValue() === label)).map(({value}) => value)
 
     export const menuFieldOf = (device: Box, path: string): Int32Field => {
         const field = PluginBoxes.fieldAt(asInstanceOf(device, SchemaBox), path)
@@ -107,8 +112,33 @@ export namespace TutorialChecks {
     }
 
     // the text shown for a value is as exact as a user can see it
-    export const isValue = (parameter: AutomatableParameterFieldAdapter, value: number): boolean =>
-        parameter.stringMapping.x(value).value === parameter.getPrintValue().value
+    export const isValue = (parameter: AutomatableParameterFieldAdapter, value: number): boolean => {
+        const target = printOf(parameter, value)
+        const shown = parameter.getPrintValue()
+        return target.value === shown.value && target.unit === shown.unit
+    }
+
+    const isSwitch = (parameter: AutomatableParameterFieldAdapter): boolean => typeof parameter.getValue() === "boolean"
+
+    // a field holds a 32 bit number, a tutorial has 0 and 1 for a switch
+    const printOf = (parameter: AutomatableParameterFieldAdapter, value: number): StringResult =>
+        parameter.stringMapping.x(isSwitch(parameter) ? value === 1 : Math.fround(value))
+
+    // whether the control can have the value at all
+    export const isReachable = (parameter: AutomatableParameterFieldAdapter, value: number): boolean => {
+        if (isSwitch(parameter)) {return value === 0 || value === 1}
+        const {valueMapping} = parameter
+        const nearest = valueMapping.floating() ? valueMapping.clamp(value) : valueMapping.y(valueMapping.x(value))
+        return Math.fround(nearest) === Math.fround(value)
+    }
+
+    // what the user types, a number without a unit gets the one the control shows
+    export const entryOf = (parameter: AutomatableParameterFieldAdapter, value: number): string => {
+        const {value: text, unit} = printOf(parameter, value)
+        const number = Number(text)
+        if (Number.isNaN(number)) {return text}
+        return unit === parameter.getPrintValue().unit ? String(number) : `${number} ${unit}`
+    }
 
     export const isTempo = ({timelineBox: {bpm}}: Project, value: number): boolean => bpm.getValue().toFixed(3) === value.toFixed(3)
 

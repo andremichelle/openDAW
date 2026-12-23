@@ -50,7 +50,12 @@ describe("TutorialFile", () => {
         ["a script in a wrong device", tutorialOf(synth, {type: "add-script", instrument: "synth", effect: "Delay", script: 1, name: "A", as: "a"}), "effect"],
         ["the volume of an effect", tutorialOf(synth, {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"},
             {type: "set-volume", track: "delay", value: -3}), "No earlier step makes the instrument or sample"],
-        ["a name that is taken", tutorialOf(synth, synth), "already taken"]
+        ["a name that is taken", tutorialOf(synth, synth), "already taken"],
+        ["a second tempo", tutorialOf({type: "set-tempo", bpm: 100}, {type: "listen"}, {type: "set-tempo", bpm: 120}), "tempo to another value"],
+        ["a second chord at the same place", tutorialOf({type: "add-chord", bar: 1, degree: 1}, {type: "add-chord", bar: 1, start: 0, degree: 4}), "to another value"],
+        ["a second value for a parameter", tutorialOf(synth, {type: "set-value", device: "synth", parameter: "cutoff", value: 500},
+            {type: "choose-value", device: "synth", parameter: "cutoff", value: 2000, choice: "2 kHz"}), "to another value"],
+        ["a second name", tutorialOf(synth, {type: "rename", instrument: "synth", name: "A"}, {type: "rename", instrument: "synth", name: "B"}), "to another value"]
     ])("refuses %s", (_, json, message) => {
         expect(() => modules.TutorialFile.parse(json)).toThrow(message)
     })

@@ -9,6 +9,8 @@ describe("TutorialNumbers", () => {
         ["Double-click the yellow knob, type -3 and press Enter.", ["-3"]],
         ["Double-click the value of \"Osc 2\", type -1.5 and press Enter.", ["-1.5"]],
         ["Double-click the number above \"bpm\", type 100 and press Enter.", ["100"]],
+        ["Double-click the value of \"Freq\", type 2 kHz and press Enter.", ["2 kHz"]],
+        ["Double-click the value of \"Rate\", type 5.5 Hz and press Enter.", ["5.5 Hz"]],
         ["Press the key 5.", ["5"]],
         ["Click the chord in the orange frame and press the key 5.", ["5"]],
         ["Double-click the name \"Tape 2\", type 808 Kick and press Enter.", []],

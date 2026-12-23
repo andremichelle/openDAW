@@ -255,7 +255,7 @@ export namespace TutorialPlayer {
             const layout = highlight.mapOr(target => placeBeside(target, size, viewport), () => centerCard(size, viewport))
             card.layout(
                 isDefined(menu) ? TutorialMenuPlacement.avoid(layout, size, menu, viewport)
-                    : isDefined(pluginWindow) ? TutorialMenuPlacement.avoidWindow(layout, size, pluginWindow, viewport) : layout,
+                    : isDefined(pluginWindow) ? TutorialMenuPlacement.avoidWindow(layout, size, pluginWindow, viewport, ring) : layout,
                 isDefined(ring) ? frameRect(ring, TutorialStages.RingPadding, viewport) : undefined)
             const element = highlight.map(({element}) => element)
             if (dialog.nonEmpty() && !element.equals(this.#highlight.map(({element}) => element))) {

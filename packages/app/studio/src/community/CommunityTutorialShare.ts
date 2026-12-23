@@ -1,5 +1,5 @@
 import * as z from "zod"
-import {DefaultObservableValue, EmptyProcedure, Errors, isDefined, Option, panic, Provider} from "@opendaw/lib-std"
+import {DefaultObservableValue, EmptyProcedure, Errors, isDefined, Option, panic} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {WavFile} from "@opendaw/lib-dsp"
 import {MixdownSection, OfflineEngineRenderer, Project} from "@opendaw/studio-core"
@@ -30,28 +30,30 @@ export namespace CommunityTutorialShare {
     }
 
     export const share = async (request: Request, source: Project, connection: CommunityLink.Connection,
-                                isCancelled: Provider<boolean>): Promise<string> => {
+                                abortSignal: AbortSignal): Promise<string> => {
         const missing = TutorialState.missingIn(source, request.tutorial)
         if (missing.nonEmpty()) {
             const {headline, text, action} = missing.unwrap()
             return panic(`The open project is not the end result of the tutorial. Part "${headline}", "${text}" is not done: ${JSON.stringify(action)}`)
         }
-        const preview = await renderPreview(source.copy())
-        if (isCancelled()) {return Promise.reject(Errors.AbortError)}
+        const preview = await renderPreview(source.copy(), abortSignal)
+        if (abortSignal.aborted) {return Promise.reject(Errors.AbortError)}
         const file = new TextEncoder().encode(JSON.stringify({
             version: 1, ...request, minutes: TutorialDuration.minutesOf(request.tutorial)
         }))
         const upload = await PublishCommunity.uploadFiles(connection, [["mixdown", preview], ["bundle", file.buffer]], EmptyProcedure)
+        if (abortSignal.aborted) {return Promise.reject(Errors.AbortError)}
         const url = CommunityLink.readString(
             await PublishCommunity.finish(connection, "/api/publish/tutorial/finish", upload), "url")
         return url ?? `${connection.apiBase}/drafts`
     }
 
     // the second pass of the loop starts with the tail of the first
-    const renderPreview = async (project: Project): Promise<ArrayBuffer> => {
+    const renderPreview = async (project: Project, abortSignal: AbortSignal): Promise<ArrayBuffer> => {
         const section = MixdownSection.collect(project).find(({type, passes}) => type === "loop" && passes === 2)
             ?? panic("Set the loop around the end result first, it is the preview.")
-        const audio = await OfflineEngineRenderer.renderSection(project, Option.None, section, new DefaultObservableValue(0.0))
+        const audio = await OfflineEngineRenderer.renderSection(project, Option.None, section, new DefaultObservableValue(0.0), abortSignal)
+        if (abortSignal.aborted) {return Promise.reject(Errors.AbortError)}
         const {FFmpegWorker} = await Promises.guardedRetry(() =>
             import("@opendaw/studio-core/FFmpegWorker"), (_, count) => count < 10)
         const worker = await FFmpegWorker.load()

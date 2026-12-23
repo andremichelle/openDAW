@@ -27,6 +27,29 @@ describe("TutorialMenuPlacement", () => {
         const below = {...layoutAt(277), y: 720}
         expect(TutorialMenuPlacement.avoidWindow(below, card, window, viewport)).toBe(below)
     })
+    it("goes to the bottom corner on the wider side when a window leaves no room beside it", () => {
+        const window = {x: 192, y: 52, width: 1133, height: 720}
+        expect(TutorialMenuPlacement.avoidWindow(layoutAt(580), card, window, {width: 1512, height: 806}))
+            .toEqual({x: 8, y: 598, side: undefined, notch: 140})
+        expect(TutorialMenuPlacement.avoidWindow(layoutAt(580), card, {...window, x: 100}, {width: 1512, height: 806}).x).toBe(1224)
+    })
+    it("does not cover what the step is about beside the window either", () => {
+        const window = {x: 400, y: 0, width: 300, height: 700}
+        const screen = {width: 1512, height: 806}
+        const layout = layoutAt(500)
+        const target = {x: 900, y: layout.y + 10, width: 60, height: 24}
+        expect(TutorialMenuPlacement.avoidWindow(layout, card, window, screen).x).toBe(712)
+        expect(TutorialMenuPlacement.avoidWindow(layout, card, window, screen, target).x).toBe(400 - card.width - 12)
+    })
+    it("does not go to a corner that covers what the step is about", () => {
+        const window = {x: 192, y: 52, width: 1133, height: 720}
+        const screen = {width: 1512, height: 806}
+        const target = (x: number, width: number) => ({x, y: 700, width, height: 40})
+        const layout = layoutAt(580)
+        expect(TutorialMenuPlacement.avoidWindow(layout, card, window, screen, target(200, 60)).x).toBe(1224)
+        expect(TutorialMenuPlacement.avoidWindow(layout, card, window, screen, target(700, 60)).x).toBe(8)
+        expect(TutorialMenuPlacement.avoidWindow(layout, card, window, screen, target(100, 1300))).toBe(layout)
+    })
     it("stays when neither side has room", () => {
         const layout = layoutAt(100)
         expect(TutorialMenuPlacement.avoid(layout, card, menuAt(100), {width: 600, height: 860})).toBe(layout)

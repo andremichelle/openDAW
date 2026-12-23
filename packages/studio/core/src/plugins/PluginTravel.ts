@@ -15,7 +15,7 @@ export namespace PluginTravel {
 
     // the kept .odplug of every installed plugin with these ids, a missing one fails with its id
     export const archivesOf = (ids: ReadonlyArray<string>): Promise<ReadonlyArray<ArrayBuffer>> =>
-        Promise.all(ids.map(id => PluginStorage.read(id).catch((reason: unknown) =>
+        Promise.all(ids.map(id => PluginStorage.readLoaded(id).catch((reason: unknown) =>
             Promise.reject(new Error(`The plugin ${id} is used but its file is not on this device (${Errors.toString(reason)})`)))))
 
     // the arriving plugins that are not installed here yet
@@ -48,7 +48,7 @@ export namespace PluginTravel {
 
     // the kept plugin a peer asks for by its asset id
     export const idOfAsset = async (uuid: UUID.Bytes): Promise<Option<string>> => {
-        for (const id of (await PluginStorage.storedAt()).keys()) {
+        for (const id of await PluginStorage.readableIds()) {
             if (UUID.equals(await assetIdOf(id), uuid)) {return Option.wrap(id)}
         }
         return Option.None

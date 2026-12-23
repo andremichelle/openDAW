@@ -65,7 +65,7 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
             hasWclap: uuid => WclapStorage.exists(UUID.toString(uuid)),
             readWclap: uuid => WclapStorage.loadId(UUID.toString(uuid)),
             hasPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => id.nonEmpty()),
-            readPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => PluginStorage.read(id.unwrap("idOfAsset"))),
+            readPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => PluginStorage.readLoaded(id.unwrap("idOfAsset"))),
             hasCover: async uuid => service.projectProfileService.getValue()
                 .mapOr(profile => profile.coverId === UUID.toString(uuid) && profile.cover.nonEmpty(), false),
             readSample: async uuid => {

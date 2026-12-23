@@ -102,6 +102,7 @@ export class AgentConnection {
     readonly #state: DefaultObservableValue<AgentConnectionState>
     readonly #mode: DefaultObservableValue<AgentRelayMode>
     readonly #token: MutableObservableOption<AgentToken>
+    readonly #publishing: Set<AbortController> = new Set()
 
     #host: Option<ScriptHost> = Option.None
     #socket: Option<WebSocket> = Option.None
@@ -156,6 +157,7 @@ export class AgentConnection {
     #close(): void {
         this.#clearTimeout()
         this.#endTask()
+        this.#abortPublishing()
         this.#cancelled = false
         this.#state.setValue("off")
         this.#retry.ifSome(handle => clearTimeout(handle))
@@ -200,13 +202,16 @@ export class AgentConnection {
                 return
             }
             if (!isToolCall(request)) {return}
-            const {text, isError} = await this.#callTool(request.name, request.arguments)
+            const called = await Promises.tryCatch(this.#callTool(request.name, request.arguments))
+            if (called.status === "rejected") {console.warn(called.error)}
+            const {text, isError} = called.status === "resolved" ? called.value : failure(String(called.error))
             socket.send(JSON.stringify({type: "tool-result", id: request.id, text, isError}))
         }
         socket.onclose = () => {
             if (this.#socket.unwrapOrNull() !== socket) {return}
             this.#socket = Option.None
             this.#endTask()
+            this.#abortPublishing()
             this.#cancelled = false
             if (this.#state.getValue() === "off") {return}
             this.#state.setValue("waiting")
@@ -318,9 +323,13 @@ export class AgentConnection {
         const project = this.#service.optProject.unwrapOrUndefined()
         if (!isDefined(project)) {return failure("No project is open. Open the end result of the tutorial first.")}
         this.#countCall()
+        // its own, since a new task takes the cancelling of the last one back
+        const publishing = new AbortController()
+        this.#publishing.add(publishing)
         const {status, value: url, error} = await Promises.tryCatch(import("@/community/CommunityTutorialShare")
             .then(({CommunityTutorialShare}) =>
-                CommunityTutorialShare.share(CommunityTutorialShare.parse(args), project, connection, () => this.#cancelled)))
+                CommunityTutorialShare.share(CommunityTutorialShare.parse(args), project, connection, publishing.signal)))
+        this.#publishing.delete(publishing)
         this.#touch()
         if (status === "resolved") {return ok(`The tutorial is a draft, the user looks at it and publishes it here: ${url}`)}
         if (Errors.isAbort(error)) {return failure(AgentConnection.CancelledMessage)}
@@ -345,8 +354,14 @@ export class AgentConnection {
         })
     }
 
+    #abortPublishing(): void {
+        this.#publishing.forEach(publishing => publishing.abort())
+        this.#publishing.clear()
+    }
+
     #cancel(): void {
         this.#endTask()
+        this.#abortPublishing()
         this.#cancelled = true
     }
 
@@ -358,8 +373,11 @@ export class AgentConnection {
     #touch(): void {
         if (this.#task.isEmpty()) {return}
         this.#idle.ifSome(handle => clearTimeout(handle))
-        this.#idle = Option.wrap(window.setTimeout(() => this.#endTask(), AgentConnection.IdleMillis))
+        this.#idle = Option.wrap(window.setTimeout(() => this.#onIdle(), AgentConnection.IdleMillis))
     }
+
+    // rendering and uploading a tutorial may take longer
+    #onIdle(): void {if (this.#publishing.size > 0) {this.#touch()} else {this.#endTask()}}
 
     async #runInTask(code: string): Promise<AgentRunResult> {
         if (this.#cancelled) {return {result: null, error: AgentConnection.CancelledMessage}}

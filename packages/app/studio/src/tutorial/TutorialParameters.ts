@@ -1,7 +1,7 @@
-import {isDefined, Option, tryCatch} from "@opendaw/lib-std"
+import {isDefined, Option, panic, tryCatch} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
-import {InstrumentFactories} from "@opendaw/studio-adapters"
+import {AutomatableParameterFieldAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories, Project, ProjectEnv} from "@opendaw/studio-core"
 import {Tutorial} from "./Tutorial"
 import {TutorialChecks} from "./TutorialChecks"
@@ -14,6 +14,12 @@ export namespace TutorialParameters {
         const {editing, api} = project
         const units = new Map<string, AudioUnitBox>()
         const devices = new Map<string, Box>()
+        // as the user does it
+        const enter = (parameter: AutomatableParameterFieldAdapter, value: number): void => {
+            const entry = TutorialChecks.entryOf(parameter, value)
+            editing.modify(() => parameter.setPrintValue(entry))
+            if (!TutorialChecks.isValue(parameter, value)) {panic(`"${parameter.name}" cannot be set to ${entry}`)}
+        }
         const result = tryCatch(() => {
             editing.modify(() => actions.forEach(action => {
                 if (action.type === "add-instrument") {
@@ -42,10 +48,16 @@ export namespace TutorialParameters {
                     if (isDefined(device)) {TutorialChecks.menuFieldOf(device, action.field)}
                     return
                 }
+                if (action.type === "set-volume") {
+                    return enter(TutorialChecks.volumeOf(project, project.primaryAudioUnitBox), action.value)
+                }
                 if (action.type !== "set-value" && action.type !== "choose-value") {return}
                 const device = devices.get(action.device)
                 // a script brings its parameters when it is loaded
-                if (isDefined(device) && !TutorialChecks.isScript(device)) {TutorialChecks.parameterOf(project, device, action.parameter)}
+                if (!isDefined(device) || TutorialChecks.isScript(device)) {return}
+                const parameter = TutorialChecks.parameterOf(project, device, action.parameter)
+                if (action.type === "set-value") {return enter(parameter, action.value)}
+                if (!TutorialChecks.isReachable(parameter, action.value)) {panic(`"${parameter.name}" cannot be set to ${action.value}`)}
             })
         })
         project.terminate()

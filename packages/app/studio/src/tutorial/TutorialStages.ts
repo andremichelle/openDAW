@@ -2,7 +2,7 @@ import {Exec, Func, isDefined, isInstanceOf, Option, UUID} from "@opendaw/lib-st
 import {Browser} from "@opendaw/lib-dom"
 import {MidiKeys, ppqn} from "@opendaw/lib-dsp"
 import {AudioUnitBox, ChordEventBox, NoteRegionBox} from "@opendaw/studio-boxes"
-import {ChordEventBoxAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
+import {AutomatableParameterFieldAdapter, ChordEventBoxAdapter, InstrumentFactories} from "@opendaw/studio-adapters"
 import {EffectFactories} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {WclapWindows} from "@/service/WclapWindows"
@@ -92,12 +92,11 @@ export class TutorialStages {
             case "loop-on":
                 return TutorialTargets.loopButton.mapOr(element =>
                     this.#at("Click the loop button.", element, "below"), () => this.#lost())
-            case "set-value": {
-                const {stringMapping, name} = TutorialChecks.parameterOf(this.#state.project, this.#state.device(action.device), action.parameter)
-                return this.#onControl(action, `Double-click the value of "${name}", type ${Number(stringMapping.x(action.value).value)} and press Enter.`)
-            }
+            case "set-value":
+                return this.#onControl(action, parameter =>
+                    `Double-click the value of "${parameter.name}", type ${TutorialChecks.entryOf(parameter, action.value)} and press Enter.`)
             case "choose-value":
-                return this.#onControl(action, `Click ${action.choice}.`)
+                return this.#onControl(action, () => `Click ${action.choice}.`)
             case "choose-menu":
                 return this.#chooseMenu(action)
             case "rename":
@@ -181,9 +180,9 @@ export class TutorialStages {
 
     #setVolume({track, value}: TutorialActionOf<"set-volume">): TutorialStage {
         const unit = this.#state.track(track)
-        const {address, stringMapping} = TutorialChecks.volumeOf(this.#state.project, unit)
-        const stage = this.#onHeader(unit, `Double-click the yellow knob, type ${Number(stringMapping.x(value).value)} and press Enter.`)
-        return TutorialTargets.controlOf(address).mapOr(control => ({
+        const volume = TutorialChecks.volumeOf(this.#state.project, unit)
+        const stage = this.#onHeader(unit, `Double-click the yellow knob, type ${TutorialChecks.entryOf(volume, value)} and press Enter.`)
+        return TutorialTargets.controlOf(volume.address).mapOr(control => ({
             ...stage, highlight: stage.highlight.map(highlight =>
                 ({...highlight, ring: intersectRect(rectOf(solidOf(control)), highlight.around)}))
         }), () => stage)
@@ -343,7 +342,7 @@ export class TutorialStages {
         const {signatureTrack} = this.#state.project.timelineBoxAdapter
         const position = TutorialChecks.barStart(signatureTrack, bar)
         const duration = signatureTrack.barLengthAt(position)
-        const regions = TutorialChecks.regionsOf(audioUnit)
+        const regions = this.#state.strayRegions(instrument, as)
         const region = TutorialChecks.findRegion(audioUnit, position).unwrapOrUndefined()
         if (isDefined(region)) {
             return region.duration.getValue() === duration
@@ -455,9 +454,16 @@ export class TutorialStages {
             this.#at(`The Snap value does not fit here. Click the box in the orange frame and choose ${choice}.`, element, "below"), () => this.#lost())
     }
 
-    #onControl({device: name, parameter: path, page}: TutorialActionOf<"set-value" | "choose-value">, hint: string): TutorialStage {
+    #onControl({device: name, parameter: path, page}: TutorialActionOf<"set-value" | "choose-value">, hintOf: Func<AutomatableParameterFieldAdapter, string>): TutorialStage {
         const device = this.#state.device(name)
-        const {address, name: label} = TutorialChecks.parameterOf(this.#state.project, device, path)
+        const found = TutorialChecks.findParameter(this.#state.project, device, path)
+        if (found.isEmpty()) {
+            return this.#onDevices(this.#state.unitOf(name), panel => this.#inPanel(device, panel, Option.None,
+                `The script "${device.label.getValue()}" has no "${path}" any more, so the tutorial cannot go on. Click "Quit", the project stays open.`))
+        }
+        const parameter = found.unwrap()
+        const {address, name: label} = parameter
+        const hint = hintOf(parameter)
         return this.#onDevices(this.#state.unitOf(name), panel => TutorialTargets.controlOf(address).match({
             none: () => this.#inPanel(device, panel, Option.None, "One moment, the device is loading."),
             some: control => {
@@ -539,10 +545,21 @@ export class TutorialStages {
                 reveal: Option.wrap({key: "tool", run: () => tool.setValue("pointer")})
             }
         }
-        return TutorialTargets.lanes.mapOr(({element, rectOf}) => {
+        const {range} = this.#service.timeline
+        return TutorialTargets.lanes.mapOr(({element, rectOf, reveal}) => {
             const highlight = rectOf(audioUnit, position, duration).map((rect): TutorialHighlight =>
                 ({element, ring: Option.wrap(rect), around: rect, placement: "below", dialog: Option.None}))
-            return {hint: highlight.isEmpty() ? "Scroll to the start of the track." : hint, highlight, reveal: this.#revealTrack(audioUnit)}
+            const {bars} = this.#state.project.timelineBoxAdapter.signatureTrack.toParts(position)
+            const whereTo = position < range.unitMax ? "Scroll to the start of the track." : `Scroll the tracks to the right, to bar ${bars + 1}.`
+            return {
+                hint: highlight.isEmpty() ? whereTo : hint, highlight,
+                reveal: Option.wrap({
+                    key: `track ${audioUnit.address} ${position}`, run: () => {
+                        reveal(audioUnit)
+                        if (position + duration > range.unitMax) {range.showUnitInterval(0, (position + duration) * 1.25)}
+                    }
+                })
+            }
         }, () => this.#lost())
     }
 

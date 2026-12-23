@@ -31,15 +31,21 @@ const isEffectAction = (action: TutorialAction): action is TutorialEffectAction 
 export class TutorialState {
     // the first step whose result a project does not have
     static missingIn(project: Project, tutorial: Tutorial): Option<TutorialPosition> {
-        const state = new TutorialState(project, tutorial)
+        const state = new TutorialState(project, tutorial, true)
         state.#positions.filter(({action}) => action.type === "listen").forEach(position => state.markConfirmed(position))
         return state.find(false)
     }
 
     readonly #project: Project
+    // a finished project does not tell the effects of a preset from the ones the steps add
+    readonly #isResult: boolean
     readonly #positions: ReadonlyArray<TutorialPosition>
     readonly #instruments: Map<string, AudioUnitBox>
     readonly #effects: Map<string, EffectDeviceBox>
+    // the effects a preset brought along
+    readonly #presetEffects: Map<string, ReadonlyArray<Address>>
+    // the effects of every instrument as it was made or got its preset, the user may add more before its step is up
+    readonly #firstEffects: Map<string, ReadonlyArray<Address>>
     readonly #regions: Map<string, NoteRegionBox>
     readonly #regionOwners: Map<string, AudioUnitBox>
     readonly #samples: Map<string, TutorialSample>
@@ -48,12 +54,16 @@ export class TutorialState {
     readonly #confirmed: Set<TutorialPosition>
 
     constructor(project: Project,
-                {chapters}: Tutorial) {
+                {chapters}: Tutorial,
+                isResult: boolean = false) {
         this.#project = project
+        this.#isResult = isResult
         this.#positions = chapters.flatMap(({headline, steps}, chapter) => steps.map(({text, action}, step) =>
             ({headline, text, action, chapter, chapters: chapters.length, step, steps: steps.length})))
         this.#instruments = new Map()
         this.#effects = new Map()
+        this.#presetEffects = new Map()
+        this.#firstEffects = new Map()
         this.#regions = new Map()
         this.#regionOwners = new Map()
         this.#samples = new Map()
@@ -65,6 +75,7 @@ export class TutorialState {
 
     // a device picked in the open Device Browser can still be cancelled
     find(isBrowsing: boolean): Option<TutorialPosition> {
+        if (!isBrowsing) {this.#rememberFirstEffects()}
         return Option.wrap(this.#positions.find(position => !this.#isDone(position, isBrowsing)))
     }
 
@@ -77,6 +88,11 @@ export class TutorialState {
     // an instrument or a sample
     track(name: string): AudioUnitBox {return this.sample(name).mapOr(({unit}) => unit, () => this.instrument(name))}
     region(name: string): NoteRegionBox {return Option.wrap(this.#regions.get(name)).unwrap("tutorial region")}
+    // the regions of the instrument that no other step made
+    strayRegions(instrument: string, name: string): ReadonlyArray<NoteRegionBox> {
+        const others = [...this.#regions].filter(([other]) => other !== name).map(([_, region]) => region)
+        return TutorialChecks.regionsOf(this.instrument(instrument)).filter(region => !others.includes(region))
+    }
     regionOwner(name: string): AudioUnitBox {return Option.wrap(this.#regionOwners.get(name)).unwrap("tutorial region owner")}
     sample(name: string): Option<TutorialSample> {return Option.wrap(this.#samples.get(name))}
     device(name: string): TutorialDevice {
@@ -89,8 +105,7 @@ export class TutorialState {
     }
 
     strayEffect(instrument: string, chain: EffectChain): Option<EffectDeviceBox> {
-        const taken = [...this.#effects.values()]
-        return Option.wrap(TutorialChecks.effectsOf(this.instrument(instrument), chain).find(box => !taken.includes(box)))
+        return Option.wrap(this.#openEffects(instrument, chain).at(0))
     }
 
     // the effect that has to come before this one but does not
@@ -98,7 +113,8 @@ export class TutorialState {
         const effect = this.#effects.get(action.as)
         if (!isDefined(effect)) {return Option.None}
         const names = this.#positions.flatMap(({action: other}) =>
-            isEffectAction(other) && other.type === action.type && other.instrument === action.instrument ? [other.as] : [])
+            isEffectAction(other) && other.instrument === action.instrument
+            && TutorialChecks.chainOf(other) === TutorialChecks.chainOf(action) ? [other.as] : [])
         return Option.wrap(names.slice(0, names.indexOf(action.as)).map(name => this.#effects.get(name))
             .find(other => isDefined(other) && other.index.getValue() > effect.index.getValue()))
     }
@@ -168,6 +184,54 @@ export class TutorialState {
             TutorialChecks.effectsOf(this.instrument(action.instrument), TutorialChecks.chainOf(action)).find(box => box.address.equals(address))))
     }
 
+    // a preset loaded into a track replaces its instrument or at least the name
+    #makeOf(unit: AudioUnitBox): string {
+        return TutorialChecks.instrumentOf(unit).mapOr(({address, label}) => `${address} ${label.getValue()}`, "")
+    }
+
+    #rememberFirstEffects(): void {
+        TutorialChecks.instrumentUnits(this.#project).forEach(unit => {
+            const key = this.#makeOf(unit)
+            if (this.#firstEffects.has(key)) {return}
+            this.#firstEffects.set(key, [...TutorialChecks.effectsOf(unit, "audio"), ...TutorialChecks.effectsOf(unit, "midi")]
+                .map(({address}) => address))
+        })
+    }
+
+    // a preset's own effects mostly come first, else the values the steps set tell which one was added
+    #findInResult(action: TutorialEffectAction, matching: ReadonlyArray<EffectDeviceBox>): Option<EffectDeviceBox> {
+        const likely = matching.slice(Math.max(0, matching.length - this.#countAdded(action)))
+        return Option.wrap([...likely.slice(0, 1), ...matching].find(box => this.#hasValues(box, action.as)) ?? likely.at(0))
+    }
+
+    #hasValues(box: EffectDeviceBox, name: string): boolean {
+        return this.#positions.every(({action}) => {
+            if (action.type === "choose-menu" && action.device === name) {
+                return TutorialChecks.menuFieldOf(box, action.field).getValue() === action.value
+            }
+            return (action.type !== "set-value" && action.type !== "choose-value") || action.device !== name
+                || TutorialChecks.findParameter(this.#project, box, action.parameter)
+                    .mapOr(parameter => TutorialChecks.isValue(parameter, action.value), false)
+        })
+    }
+
+    // this effect and those of later steps that would pass for it, a preset's own come before them
+    #countAdded(action: TutorialEffectAction): int {
+        const label = TutorialChecks.labelOf(action)
+        const added = this.#positions.flatMap(({action: other}) => isEffectAction(other) && other.instrument === action.instrument
+            && other.effect === action.effect && (label.isEmpty() || TutorialChecks.labelOf(other).equals(label)) ? [other] : [])
+        return added.length - added.indexOf(action)
+    }
+
+    // neither made by a step nor brought along by the preset
+    #openEffects(instrument: string, chain: EffectChain): ReadonlyArray<EffectDeviceBox> {
+        const taken = [...this.#effects.values()]
+        const brought = this.#presetEffects.get(instrument) ?? []
+        return TutorialChecks.effectsOf(this.instrument(instrument), chain)
+            .filter(box => !taken.includes(box) && !brought.some(address => address.equals(box.address)))
+            .toSorted((left, right) => left.index.getValue() - right.index.getValue())
+    }
+
     #placeSample({sample, bar, as}: TutorialActionOf<"place-sample">): boolean {
         const start = TutorialChecks.barStart(this.#project.timelineBoxAdapter.signatureTrack, bar)
         const others = [...this.#samples].filter(([name]) => name !== as).map(([_, {unit}]) => unit)
@@ -210,6 +274,9 @@ export class TutorialState {
                 if (!isDefined(found)) {return false}
                 this.#instruments.set(action.as, found)
                 this.#addresses.set(action.as, found.address)
+                if (!this.#isResult && action.type === "add-instrument" && isDefined(action.preset)) {
+                    this.#presetEffects.set(action.as, this.#firstEffects.get(this.#makeOf(found)) ?? [])
+                }
                 return true
             }
             case "add-effect":
@@ -222,10 +289,11 @@ export class TutorialState {
                 }
                 this.#effects.delete(action.as)
                 if (isBrowsing) {return false}
-                const taken = [...this.#effects.values()]
-                const found = TutorialChecks.effectsOf(this.instrument(action.instrument), TutorialChecks.chainOf(action))
-                    .find(box => !taken.includes(box) && TutorialChecks.isEffect(box, action))
-                if (!isDefined(found)) {return false}
+                const matching = this.#openEffects(action.instrument, TutorialChecks.chainOf(action))
+                    .filter(box => TutorialChecks.isEffect(box, action))
+                const candidate = this.#isResult ? this.#findInResult(action, matching) : Option.wrap(matching.at(0))
+                if (candidate.isEmpty()) {return false}
+                const found = candidate.unwrap()
                 this.#effects.set(action.as, found)
                 this.#addresses.set(action.as, found.address)
                 return this.misorderedBefore(action).isEmpty()
@@ -274,8 +342,8 @@ export class TutorialState {
                 return this.#project.timelineBox.loopArea.enabled.getValue()
             case "set-value":
             case "choose-value":
-                return TutorialChecks.isValue(
-                    TutorialChecks.parameterOf(this.#project, this.device(action.device), action.parameter), action.value)
+                return TutorialChecks.findParameter(this.#project, this.device(action.device), action.parameter)
+                    .mapOr(parameter => TutorialChecks.isValue(parameter, action.value), false)
             case "choose-menu":
                 return TutorialChecks.menuFieldOf(this.device(action.device), action.field).getValue() === action.value
             case "rename":

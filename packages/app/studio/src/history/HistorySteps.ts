@@ -26,10 +26,9 @@ export namespace HistorySteps {
         if (isEmpty(facts)) {return}
         const last = groups.at(-1)
         if (isDefined(last)) {
-            if (isOnly(facts, deletes) && cancel(last, new Set(deletes.flatMap(({uuids}) => uuids)))) {
-                if (isEmpty(last)) {groups.pop()}
-                return
-            }
+            const made = new Set(deletes.flatMap(({made}) => made))
+            if (isOnly(facts, deletes) && made.size > 0
+                && cancel(groups, new Set(deletes.flatMap(({uuids}) => uuids)), made)) {return}
             if (isOnly(facts, changes) && isOnly(last, last.changes) && continues(last, changes)) {return}
             if (isOnly(facts, notes) && isOnly(last, last.notes) && last.notes[0].collection === notes[0].collection) {
                 last.notes.push(...notes)
@@ -45,14 +44,27 @@ export namespace HistorySteps {
 
     const isOnly = (facts: HistoryFacts, kind: ReadonlyArray<unknown>): boolean => kind.length > 0 && kind.length === count(facts)
 
-    // what was just made and is deleted again never happened
-    const cancel = ({creates, notes}: Group, deleted: ReadonlySet<UUID.String>): boolean => {
-        const keptNotes = notes.filter(({uuid}) => !deleted.has(uuid))
-        const keptCreates = creates.filter(({uuids}) => !uuids.every(uuid => deleted.has(uuid)))
-        if (keptNotes.length === notes.length && keptCreates.length === creates.length) {return false}
-        notes.splice(0, notes.length, ...keptNotes)
-        creates.splice(0, creates.length, ...keptCreates)
-        return true
+    // what was just made and is deleted again never happened, a deletion that also takes something older stays whole
+    const cancel = (groups: Array<Group>, deleted: ReadonlySet<UUID.String>, open: ReadonlySet<UUID.String>): boolean => {
+        if (open.size === 0) {return true}
+        const last = groups.at(-1)
+        if (!isDefined(last)) {return false}
+        const isGone = ({uuids}: CreateFact): boolean => uuids.every(uuid => deleted.has(uuid))
+        const gone = new Set([...last.creates.filter(isGone).flatMap(({uuids}) => uuids), ...last.notes.map(({uuid}) => uuid).filter(uuid => deleted.has(uuid))])
+        if (gone.size === 0) {return false}
+        const rest = new Set([...open].filter(uuid => !gone.has(uuid)))
+        const kept: Group = {
+            ...last, creates: last.creates.filter(fact => !isGone(fact)), notes: last.notes.filter(({uuid}) => !deleted.has(uuid))
+        }
+        if (!isEmpty(kept)) {
+            if (rest.size > 0) {return false}
+            groups[groups.length - 1] = kept
+            return true
+        }
+        groups.pop()
+        if (cancel(groups, deleted, rest)) {return true}
+        groups.push(last)
+        return false
     }
 
     const continues = (group: Group, changes: ReadonlyArray<ChangeFact>): boolean => {
@@ -75,23 +87,29 @@ export namespace HistorySteps {
     }
 
     const partition = (notes: ReadonlyArray<NoteFact>): ReadonlyArray<HistoryStep> => {
-        if (notes.length === 0) {return []}
-        const [first] = notes
-        const chord = prefix(notes, ({position}) => Math.abs(position - first.position) <= ChordTolerance)
-        const pattern = prefix(notes, ({pitch}) => pitch === first.pitch)
-        if (new Set(chord.map(({pitch}) => pitch % 12)).size >= ChordClasses) {
-            return [{text: `${HistoryWording.chord(chord)}${first.place}`, parts: chord.map(HistoryWording.note)},
-                ...partition(notes.slice(chord.length))]
+        const steps: Array<HistoryStep> = []
+        const at = {index: 0}
+        while (at.index < notes.length) {
+            const first = notes[at.index]
+            const chord = runOf(notes, at.index, ({position}) => Math.abs(position - first.position) <= ChordTolerance)
+            const pattern = runOf(notes, at.index, ({pitch}) => pitch === first.pitch)
+            const isChord = new Set(chord.map(({pitch}) => pitch % 12)).size >= ChordClasses
+            if (isChord) {
+                steps.push({text: `${HistoryWording.chord(chord)}${first.place}`, parts: chord.map(HistoryWording.note)})
+            } else if (pattern.length > 1) {
+                const text = `Draw ${pattern.length} ${HistoryWording.pitch(first.pitch)} notes${first.place}`
+                steps.push({text, parts: pattern.map(HistoryWording.note)})
+            } else {
+                steps.push({text: `${HistoryWording.note(first)}${first.place}`, parts: []})
+            }
+            at.index += isChord ? chord.length : pattern.length
         }
-        if (pattern.length > 1) {
-            const text = `Draw ${pattern.length} ${HistoryWording.pitch(first.pitch)} notes${first.place}`
-            return [{text, parts: pattern.map(HistoryWording.note)}, ...partition(notes.slice(pattern.length))]
-        }
-        return [{text: `${HistoryWording.note(first)}${first.place}`, parts: []}, ...partition(notes.slice(1))]
+        return steps
     }
 
-    const prefix = (notes: ReadonlyArray<NoteFact>, matches: Predicate<NoteFact>): ReadonlyArray<NoteFact> => {
-        const end = notes.findIndex(note => !matches(note))
-        return end === -1 ? notes : notes.slice(0, end)
+    const runOf = (notes: ReadonlyArray<NoteFact>, start: int, matches: Predicate<NoteFact>): ReadonlyArray<NoteFact> => {
+        const end = {index: start}
+        while (end.index < notes.length && matches(notes[end.index])) {end.index++}
+        return notes.slice(start, end.index)
     }
 }

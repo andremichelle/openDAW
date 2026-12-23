@@ -631,6 +631,11 @@ export namespace DeviceDialog {
             if (!dialog.open) {return}
             refreshed.value = true
             accept({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
+        }, (reason: unknown) => {
+            console.warn(reason)
+            if (!dialog.open) {return}
+            refreshed.value = true
+            accept(sources.getValue())
         })
         if (isDefined(piano)) {followUnit()}
         dialog.addEventListener("close", () => {
@@ -641,7 +646,7 @@ export namespace DeviceDialog {
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
         DeviceDialogTutorial.offer(lifecycle, {
-            dialog, slot, list, search, ok, cancel, ready, available, visible, applied: audition.applied, toggles, tagList,
+            dialog, slot, list, search, ok, cancel, ready, refreshed, available, visible, applied: audition.applied, toggles, tagList,
             filters: Object.values(filter), tagName, searchText, isVisible, elementOf
         })
         const last = known.get(category) ?? (category === "instrument" ? undefined : known.get("instrument"))

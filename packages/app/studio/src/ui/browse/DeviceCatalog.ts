@@ -88,7 +88,10 @@ export namespace DeviceCatalog {
                 console.warn(reason)
                 return []
             }),
-            SoundfontStorage.get().list()
+            SoundfontStorage.get().list().catch((reason: unknown) => {
+                console.warn(reason)
+                return []
+            })
         ])
         return [
             ...cloud.map(soundfont => ({soundfont, local: false, stored: stored.some(({uuid}) => uuid === soundfont.uuid)})),

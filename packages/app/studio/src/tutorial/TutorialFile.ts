@@ -7,6 +7,7 @@ import {Tutorial, TutorialAction, TutorialNote} from "./Tutorial"
 
 type Kind = "instrument" | "effect" | "region" | "sample"
 type Made = { readonly name: string, readonly kind: Kind }
+type Setting = { readonly target: string, readonly value: string }
 type Needed = { readonly name: string, readonly kinds: ReadonlyArray<Kind> }
 
 export namespace TutorialFile {
@@ -107,6 +108,40 @@ export namespace TutorialFile {
         }
     }
 
+    // what a step sets, and to what. A second value for it would reopen the first step.
+    const settingOf = (action: TutorialAction): Option<Setting> => {
+        switch (action.type) {
+            case "set-key":
+                return Option.wrap({target: "key", value: `${action.root}:${action.scale}`})
+            case "add-chord":
+                return Option.wrap({
+                    target: `chord at bar ${action.bar}, pulse ${action.start ?? 0}`,
+                    value: `${action.degree}:${action.duration ?? "bar"}`
+                })
+            case "set-tempo":
+                return Option.wrap({target: "tempo", value: String(action.bpm)})
+            case "set-volume":
+                return Option.wrap({target: `volume of "${action.track}"`, value: String(action.value)})
+            case "set-value":
+            case "choose-value":
+                return Option.wrap({target: `"${action.parameter}" of "${action.device}"`, value: String(action.value)})
+            case "choose-menu":
+                return Option.wrap({target: `"${action.field}" of "${action.device}"`, value: String(action.value)})
+            case "loop-bars":
+                return Option.wrap({target: "loop", value: `${action.bar}:${action.bars}`})
+            case "loop-region":
+                return Option.wrap({target: `repeated part of "${action.region}"`, value: String(action.duration)})
+            case "region-length":
+                return Option.wrap({target: `length of "${action.region}"`, value: String(action.bars)})
+            case "rename":
+                return Option.wrap({target: `name of "${action.instrument}"`, value: action.name})
+            case "choose-sound":
+                return Option.wrap({target: `sound of "${action.device}"`, value: action.sound})
+            default:
+                return Option.None
+        }
+    }
+
     const schema: z.ZodType<Tutorial> = z.strictObject({
         version: z.literal(1),
         name: text,
@@ -117,6 +152,7 @@ export namespace TutorialFile {
         closing: text
     }).superRefine(({chapters}, context) => {
         const known = new Map<string, Kind>()
+        const settings = new Map<string, string>()
         chapters.forEach(({steps}, chapter) => steps.forEach(({action}, step) => {
             const report = (message: string): void =>
                 context.addIssue({code: "custom", path: ["chapters", chapter, "steps", step, "action"], message})
@@ -124,6 +160,10 @@ export namespace TutorialFile {
                 if (!kinds.some(kind => known.get(name) === kind)) {
                     report(`No earlier step makes the ${kinds.join(" or ")} "${name}"`)
                 }
+            })
+            settingOf(action).ifSome(({target, value}) => {
+                if ((settings.get(target) ?? value) !== value) {report(`An earlier step sets the ${target} to another value`)}
+                settings.set(target, value)
             })
             madeBy(action).ifSome(({name, kind}) => {
                 if (known.has(name)) {report(`The name "${name}" is already taken`)}

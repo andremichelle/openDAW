@@ -3,7 +3,7 @@ import {Address, ArrayField, Box, BoxGraph, Field, PointerField, StringField, Up
 import {ppqn} from "@opendaw/lib-dsp"
 import {
     AudioBusBox, AudioClipBox, AudioRegionBox, AudioUnitBox, MarkerBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox,
-    NoteRegionBox, TimelineBox, TrackBox, ValueClipBox, ValueEventBox, ValueRegionBox
+    NoteRegionBox, TimelineBox, TrackBox, ValueClipBox, ValueEventBox, ValueRegionBox, WclapParameterBox
 } from "@opendaw/studio-boxes"
 import {DeviceBoxUtils, Devices} from "@opendaw/studio-adapters"
 import {AudioUnitType} from "@opendaw/studio-enums"
@@ -58,7 +58,7 @@ export namespace HistoryDescriber {
         }))
         const structural = createdIds.size > 0 || deletedNames.size > 0
         return Option.wrap({
-            notes: created.filter(box => isInstanceOf(box, NoteEventBox)).map(noteFact),
+            notes: created.filter(box => isInstanceOf(box, NoteEventBox)).map(box => noteFact(project, box)),
             creates: createFacts(project, created.filter(box => !isInstanceOf(box, NoteEventBox))),
             deletes: createdIds.size > 0 ? [] : deleteFacts(deletedNames),
             changes: structural ? [] : ownChanges.flatMap(change => changeFacts(project, change))
@@ -76,17 +76,25 @@ export namespace HistoryDescriber {
         changes.set(key, {address, before: changes.get(key)?.before ?? before, after})
     }
 
-    const noteFact = ({address, events, pitch, position, duration}: NoteEventBox): NoteFact => {
+    const noteFact = (project: Project, {address, events, pitch, position, duration}: NoteEventBox): NoteFact => {
         const owner = events.targetVertex.flatMap(({box}) => contentOf(box))
+        const start = position.getValue() + owner.mapOr(offsetOf, 0)
         return {
             uuid: UUID.toString(address.uuid),
             collection: events.targetAddress.mapOr(({uuid}) => UUID.toString(uuid), UUID.toString(address.uuid)),
             place: owner.mapOr(box => ` in the ${contentNoun(box)}${on(trackOwner(box))}`, ""),
             pitch: pitch.getValue(),
-            position: position.getValue() + owner.mapOr(offsetOf, 0),
-            duration: duration.getValue()
+            position: start,
+            start: positionOf(project, start),
+            length: lengthOf(project, start, duration.getValue())
         }
     }
+
+    const positionOf = ({timelineBoxAdapter: {signatureTrack}}: Project, value: ppqn): string =>
+        HistoryWording.position(signatureTrack.toParts(value))
+
+    const lengthOf = ({timelineBoxAdapter: {signatureTrack}}: Project, position: ppqn, value: ppqn): string =>
+        HistoryWording.duration(value, signatureTrack.signatureAt(position))
 
     const contentOf = (collection: Box): Option<RegionBox | ClipBox> => isInstanceOf(collection, NoteEventCollectionBox)
         ? Option.wrap(collection.owners.pointerHub.incoming().map(({box}) => box).find(box => isRegion(box) || isClip(box)))
@@ -106,7 +114,7 @@ export namespace HistoryDescriber {
         const sample = boxes.find(box => isInstanceOf(box, AudioRegionBox))
         if (isDefined(sample)) {
             const target = isDefined(unit) ? " on a new track" : on(trackOwner(sample))
-            return `Place the sample "${sample.label.getValue()}" at ${HistoryWording.position(sample.position.getValue())}${target}`
+            return `Place the sample "${sample.label.getValue()}" at ${positionOf(project, sample.position.getValue())}${target}`
         }
         if (isDefined(unit)) {
             const noun = unit.type.getValue() === AudioUnitType.Instrument ? "instrument" : "bus"
@@ -125,8 +133,8 @@ export namespace HistoryDescriber {
             const {position, duration} = region
             // a double-click on a lane creates one bar
             const isDefault = duration.getValue() === project.timelineBoxAdapter.signatureTrack.barLengthAt(position.getValue())
-            const length = isDefault ? "" : `, ${HistoryWording.duration(duration.getValue())} long`
-            return `Create ${article(contentNoun(region))} at ${HistoryWording.position(position.getValue())}${length}${on(trackOwner(region))}`
+            const length = isDefault ? "" : `, ${lengthOf(project, position.getValue(), duration.getValue())} long`
+            return `Create ${article(contentNoun(region))} at ${positionOf(project, position.getValue())}${length}${on(trackOwner(region))}`
         }
         const clip = boxes.find(isClip)
         if (isDefined(clip)) {return `Create ${article(contentNoun(clip))}${on(trackOwner(clip))}`}
@@ -141,9 +149,9 @@ export namespace HistoryDescriber {
                 : `Add a track${owner.length > 0 ? ` to "${owner}"` : ""}`
         }
         const point = boxes.find(box => isInstanceOf(box, ValueEventBox))
-        if (isDefined(point)) {return `Set an automation point at ${HistoryWording.position(point.position.getValue())}`}
+        if (isDefined(point)) {return `Set an automation point at ${positionOf(project, point.position.getValue())}`}
         const marker = boxes.find(box => isInstanceOf(box, MarkerBox))
-        if (isDefined(marker)) {return `Add a marker at ${HistoryWording.position(marker.position.getValue())}`}
+        if (isDefined(marker)) {return `Add a marker at ${positionOf(project, marker.position.getValue())}`}
         return `Create ${article(boxNoun(boxes[0].name))}`
     }
 
@@ -151,15 +159,16 @@ export namespace HistoryDescriber {
         if (names.size === 0) {return []}
         const values = [...names.values()]
         const uuids = [...names.keys()]
+        const made = [...names].flatMap(([uuid, name]) => name === WclapParameterBox.ClassName ? [] : [uuid])
         const notes = values.filter(name => name === NoteEventBox.ClassName).length
-        if (notes === values.length) {return [{uuids, text: `Delete ${HistoryWording.plural(notes, "note")}`}]}
+        if (notes === values.length) {return [{uuids, made, text: `Delete ${HistoryWording.plural(notes, "note")}`}]}
         const main = [
             values.find(name => name === AudioUnitBox.ClassName),
             values.find(name => name.endsWith("DeviceBox")),
             values.find(name => name.endsWith("RegionBox") || name.endsWith("ClipBox")),
             values.find(name => name === TrackBox.ClassName)
         ].find(isDefined)
-        return [{uuids, text: `Delete the ${boxNoun(main ?? values[0])}`}]
+        return [{uuids, made, text: `Delete the ${boxNoun(main ?? values[0])}`}]
     }
 
     const changeFacts = (project: Project, {address, before, after}: FieldChange): ReadonlyArray<ChangeFact> => {
@@ -182,14 +191,14 @@ export namespace HistoryDescriber {
         if (isInstanceOf(box, TimelineBox)) {
             const {enabled, from, to} = box.loopArea
             if (field === enabled) {return `Turn the loop ${enabled.getValue() ? "on" : "off"}`}
-            if (field === from) {return `Set the loop start to ${HistoryWording.position(from.getValue())}`}
-            if (field === to) {return `Set the loop end to ${HistoryWording.position(to.getValue())}`}
+            if (field === from) {return `Set the loop start to ${positionOf(project, from.getValue())}`}
+            if (field === to) {return `Set the loop end to ${positionOf(project, to.getValue())}`}
         }
-        if (isInstanceOf(box, NoteEventBox)) {return noteChangeText(box, field)}
+        if (isInstanceOf(box, NoteEventBox)) {return noteChangeText(project, box, field)}
         if (isRegion(box)) {
             const noun = `the ${contentNoun(box)}${on(trackOwner(box))}`
-            if (field === box.position) {return `Move ${noun} to ${HistoryWording.position(box.position.getValue())}`}
-            if (field === box.duration) {return `Change the length of ${noun} to ${durationOf(box)}`}
+            if (field === box.position) {return `Move ${noun} to ${positionOf(project, box.position.getValue())}`}
+            if (field === box.duration) {return `Change the length of ${noun} to ${lengthOf(project, box.position.getValue(), Math.round(box.duration.getValue()))}`}
             if (field === box.loopDuration) {return `Change the loop length of ${noun}`}
             if (field === box.mute) {return `${box.mute.getValue() ? "Mute" : "Unmute"} ${noun}`}
         }
@@ -220,12 +229,12 @@ export namespace HistoryDescriber {
             : humanize(fieldName)
     }
 
-    const noteChangeText = (box: NoteEventBox, field: Field): string => {
-        const {pitch, position, duration} = noteFact(box)
-        const name = `the ${HistoryWording.pitch(pitch)} at ${HistoryWording.position(position)}`
-        if (field === box.position) {return `Move the ${HistoryWording.pitch(pitch)} to ${HistoryWording.position(position)}`}
-        if (field === box.pitch) {return `Move the note at ${HistoryWording.position(position)} to ${HistoryWording.pitch(pitch)}`}
-        if (field === box.duration) {return `Make ${name} ${HistoryWording.duration(duration)} long`}
+    const noteChangeText = (project: Project, box: NoteEventBox, field: Field): string => {
+        const {pitch, start, length} = noteFact(project, box)
+        const name = `the ${HistoryWording.pitch(pitch)} at ${start}`
+        if (field === box.position) {return `Move the ${HistoryWording.pitch(pitch)} to ${start}`}
+        if (field === box.pitch) {return `Move the note at ${start} to ${HistoryWording.pitch(pitch)}`}
+        if (field === box.duration) {return `Make ${name} ${length} long`}
         if (field === box.velocity) {return `Set the velocity of ${name} to ${Math.round(box.velocity.getValue() * 100)}%`}
         return `Change ${humanize(field.fieldName)} of ${name}`
     }
@@ -237,8 +246,6 @@ export namespace HistoryDescriber {
         isInstanceOf(box, NoteClipBox) || isInstanceOf(box, AudioClipBox) || isInstanceOf(box, ValueClipBox)
 
     const contentNoun = (box: RegionBox | ClipBox): string => boxNoun(box.name)
-
-    const durationOf = (box: RegionBox): string => HistoryWording.duration(Math.round(box.duration.getValue()))
 
     const trackOwner = (box: RegionBox | ClipBox): string => {
         const lane = isRegion(box) ? box.regions.targetVertex : box.clips.targetVertex

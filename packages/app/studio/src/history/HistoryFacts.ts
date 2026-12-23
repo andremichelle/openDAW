@@ -7,12 +7,18 @@ export type NoteFact = {
     readonly place: string
     readonly pitch: int
     readonly position: ppqn
-    readonly duration: ppqn
+    readonly start: string
+    readonly length: string
 }
 
 export type CreateFact = { readonly uuids: ReadonlyArray<UUID.String>, readonly text: string }
 
-export type DeleteFact = { readonly uuids: ReadonlyArray<UUID.String>, readonly text: string }
+export type DeleteFact = {
+    readonly uuids: ReadonlyArray<UUID.String>
+    // without the parameters a device makes itself, outside of the history
+    readonly made: ReadonlyArray<UUID.String>
+    readonly text: string
+}
 
 export type ChangeFact = { readonly key: string, readonly before: string, readonly after: string, readonly text: string }
 

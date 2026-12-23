@@ -1,4 +1,4 @@
-import {isDefined, Notifier, Observer, Optional, Subscription} from "@opendaw/lib-std"
+import {isDefined, Notifier, Observer, Option, Optional, Subscription} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "../Workers"
 import {PluginPackages} from "./PluginPackages"
@@ -40,27 +40,52 @@ export namespace PluginStorage {
         await Workers.Opfs.write(StoredAtPath, new TextEncoder().encode(JSON.stringify(times)))
     }
 
-    // keeps the archive under its id without installing it, a session keeps the version it started with
-    export const keep = async (id: string, archive: ArrayBuffer, time: number = Date.now()): Promise<void> => {
+    // the archives of loaded plugins whose kept file is another version or gone
+    const replaced: Map<string, ArrayBuffer> = new Map()
+
+    const store = async (id: string, archive: ArrayBuffer, time: number): Promise<void> => {
         await Workers.Opfs.write(pathOf(id), new Uint8Array(archive))
         await writeStoredAt(id, time)
         changes.notify()
+    }
+
+    // keeps the archive under its id without installing it, a session keeps the version it started with
+    export const keep = async (id: string, archive: ArrayBuffer, time: number = Date.now()): Promise<void> => {
+        await rememberLoaded(id)
+        await store(id, archive, time)
+    }
+
+    const rememberLoaded = async (id: string): Promise<void> => {
+        if (PluginPackages.byId(id).isEmpty() || replaced.has(id) || !await Workers.Opfs.exists(pathOf(id))) {return}
+        const {status, value, error} = await Promises.tryCatch(read(id))
+        if (status === "resolved") {replaced.set(id, value)} else {console.warn(`The .odplug of ${id} could not be read`, error)}
     }
 
     // installs the archive and keeps it, a plugin that neither installs now nor at the next start is not kept
     export const install = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackages.Installation> => {
         const installation = await PluginPackages.tryInstall(archive)
         const {id, name} = installation.type === "installed" ? installation.plugin.manifest : installation.manifest
-        const kept = await Promises.tryCatch(keep(id, archive, time))
+        // until it is kept
+        if (installation.type === "installed") {replaced.set(id, archive)}
+        const kept = await Promises.tryCatch(installation.type === "installed" ? store(id, archive, time) : keep(id, archive, time))
         if (kept.status === "rejected") {
             const state = installation.type === "installed" ? "is installed for this session but" : "was downloaded but"
             throw new Error(`${name} ${state} could not be kept (${String(kept.error)})`)
         }
+        if (installation.type === "installed") {replaced.delete(id)}
         return installation
     }
 
-    // the kept .odplug of an installed plugin
+    // the kept .odplug, the version of the next start
     export const read = (id: string): Promise<ArrayBuffer> => Workers.Opfs.read(pathOf(id)).then(bytes => bytes.slice().buffer)
+
+    // every plugin `readLoaded` has an .odplug of
+    export const readableIds = async (): Promise<ReadonlyArray<string>> =>
+        Array.from(new Set([...(await storedAt()).keys(), ...replaced.keys()]))
+
+    // the .odplug this session runs, the one that fits its projects
+    export const readLoaded = (id: string): Promise<ArrayBuffer> =>
+        Option.wrap(replaced.get(id)).match({none: () => read(id), some: archive => Promise.resolve(archive)})
 
     // the plugin stays in this session, the next start does not install it, the backup removes it everywhere
     export const remove = async (id: string): Promise<void> => {
@@ -70,6 +95,7 @@ export namespace PluginStorage {
 
     // drops the kept file only, for a removal that happened on another device
     export const discard = async (id: string): Promise<void> => {
+        await rememberLoaded(id)
         await Workers.Opfs.delete(pathOf(id))
         await writeStoredAt(id, undefined)
         changes.notify()

@@ -3,6 +3,7 @@
 import {beforeEach, describe, expect, it, vi} from "vitest"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
+const failing = vi.hoisted(() => ({write: false, read: false}))
 
 vi.mock("../Workers", () => ({
     Workers: {
@@ -10,10 +11,14 @@ vi.mock("../Workers", () => ({
             exists: async (path: string) => files.has(path) || Array.from(files.keys()).some(key => key.startsWith(`${path}/`)),
             read: async (path: string) => {
                 const bytes = files.get(path)
+                if (failing.read && path.endsWith(".odplug")) {throw new Error(`Unreadable ${path}`)}
                 if (bytes === undefined) {throw new Error(`NotFound ${path}`)}
                 return bytes
             },
-            write: async (path: string, bytes: Uint8Array) => {files.set(path, bytes.slice())},
+            write: async (path: string, bytes: Uint8Array) => {
+                if (failing.write) {throw new Error("QuotaExceeded")}
+                files.set(path, bytes.slice())
+            },
             delete: async (path: string) => {files.delete(path)},
             list: async (folder: string) => Array.from(files.keys())
                 .filter(path => path.startsWith(`${folder}/`))
@@ -48,6 +53,35 @@ describe("PluginStorage.install", () => {
         expect(PluginPackages.byId("acme.other").unwrap("still")).toBe(loaded)
         expect(await keptVersionOf("acme.other")).toBe("1.0.2")
         expect((await PluginStorage.storedAt()).get("acme.other")).toBe(2)
+    })
+
+    it("removes a loaded plugin whose file cannot be read", async () => {
+        await PluginStorage.install(effectPlugin("acme.broken", "1.0.0"))
+        failing.read = true
+        await PluginStorage.remove("acme.broken").finally(() => failing.read = false)
+        expect(await PluginStorage.list()).toEqual([])
+        expect(Object.keys(await PluginStorage.tombstones())).toContain("acme.broken")
+    })
+
+    it("hands out the loaded version to projects and rooms until the next start", async () => {
+        const loadedVersionOf = async (id: string) => (await PluginPackages.manifestOf(await PluginStorage.readLoaded(id))).version
+        await PluginStorage.install(effectPlugin("acme.travel", "1.0.0"))
+        expect(await loadedVersionOf("acme.travel")).toBe("1.0.0")
+        await PluginStorage.install(effectPlugin("acme.travel", "1.0.2", Width))
+        await PluginStorage.keep("acme.travel", effectPlugin("acme.travel", "1.0.3", Width))
+        expect([await loadedVersionOf("acme.travel"), await keptVersionOf("acme.travel")]).toEqual(["1.0.0", "1.0.3"])
+        await PluginStorage.install(effectPlugin("acme.travel", "1.0.4"))
+        expect([await loadedVersionOf("acme.travel"), await keptVersionOf("acme.travel")]).toEqual(["1.0.4", "1.0.4"])
+        await PluginStorage.discard("acme.travel")
+        expect(await loadedVersionOf("acme.travel")).toBe("1.0.4")
+        expect(await PluginStorage.readableIds()).toContain("acme.travel")
+        expect((await PluginStorage.storedAt()).has("acme.travel")).toBe(false)
+        await PluginStorage.install(effectPlugin("acme.travel", "1.0.5", Width))
+        expect([await loadedVersionOf("acme.travel"), await keptVersionOf("acme.travel")]).toEqual(["1.0.4", "1.0.5"])
+        failing.write = true
+        await expect(PluginStorage.install(effectPlugin("acme.travel", "1.0.6"))).rejects.toThrow("could not be kept")
+        failing.write = false
+        expect([await loadedVersionOf("acme.travel"), await keptVersionOf("acme.travel")]).toEqual(["1.0.6", "1.0.5"])
     })
 
     it("keeps the old file when the new version is broken", async () => {

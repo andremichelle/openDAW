@@ -1,10 +1,10 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {asInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Option, StringMapping, Terminable, UUID, ValueMapping} from "@opendaw/lib-std"
 import {PPQN, TimeBase} from "@opendaw/lib-dsp"
 import {
     AudioFileBox, AudioRegionBox, ChordEventBox, SpielwerkDeviceBox, TrackBox, ValueEventCollectionBox, WclapInstrumentBox, WerkstattParameterBox
 } from "@opendaw/studio-boxes"
-import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {AutomatableParameterFieldAdapter, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
 import {TutorialAction} from "./Tutorial"
 import fourChords from "./fixtures/four-chords.json"
@@ -124,6 +124,11 @@ const setup = ({Project, EffectFactories, TutorialChecks, TutorialState, tutoria
                 editing.modify(() => parameter.setValue(typeof parameter.getValue() === "boolean" ? action.value === 1 : action.value))
                 break
             }
+            case "create-region": {
+                const trackBox = asInstanceOf(state.instrument(action.instrument).tracks.pointerHub.incoming()[0].box, TrackBox)
+                editing.modify(() => api.createNoteRegion({trackBox, position: (action.bar - 1) * PPQN.Bar, duration: PPQN.Bar}))
+                break
+            }
             case "place-sample":
                 dropSample(action.sample, (action.bar - 1) * PPQN.Bar)
                 break
@@ -240,6 +245,208 @@ describe("TutorialSteps", () => {
         expect(open()).toBe(preset)
         perform(preset)
         expect(open()).toBeUndefined()
+    })
+
+    const synth: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", as: "synth"}
+
+    it("keeps the order of the audio and the note effects apart", () => {
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const werkstatt: TutorialAction = {type: "add-script", instrument: "synth", effect: "Werkstatt", script: 6, name: "Dust", as: "dust"}
+        const spielwerk: TutorialAction = {type: "add-script", instrument: "synth", effect: "Spielwerk", script: 5, name: "Bass", as: "bass"}
+        const {project: {editing, api}, state, open, addScript, perform} = setup(modules, [synth, delay, werkstatt, spielwerk])
+        const {EffectFactories} = modules
+        perform(synth)
+        expect(open()).toBe(delay)
+        perform(delay)
+        expect(open()).toBe(werkstatt)
+        const {audioEffects} = state.instrument("synth")
+        const box = editing.modify(() => {
+            const box = api.insertEffect(audioEffects, EffectFactories.AudioNamed.Werkstatt, 0)
+            box.label.setValue("Dust")
+            return box
+        }).unwrap()
+        expect(open()).toBe(werkstatt)
+        if (werkstatt.type !== "add-script") {return}
+        expect(state.misorderedBefore(werkstatt).unwrap()).toBe(state.device("delay"))
+        editing.modify(() => {
+            state.device("delay").index.setValue(0)
+            box.index.setValue(1)
+        })
+        expect(open()).toBe(spielwerk)
+        addScript("synth", "Bass", [])
+        expect(open()).toBeUndefined()
+    })
+
+    it("leaves the effects alone that a preset brought along", () => {
+        const rack: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", preset: "Rack", as: "synth"}
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const {project: {editing, api}, state, open} = setup(modules, [rack, delay])
+        const {EffectFactories} = modules
+        const unit = editing.modify(() => {
+            const {audioUnitBox, instrumentBox} = api.createInstrument(InstrumentFactories.Vaporisateur)
+            instrumentBox.label.setValue("Rack")
+            api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Compressor)
+            return audioUnitBox
+        }).unwrap()
+        expect(open()).toBe(delay)
+        expect(state.strayEffect("synth", "audio").isEmpty()).toBe(true)
+        const stray = editing.modify(() => api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Gate, 1)).unwrap()
+        expect(state.strayEffect("synth", "audio").unwrap()).toBe(stray)
+    })
+
+    it("takes an effect the user added before the step of its instrument was up", () => {
+        const tempo: TutorialAction = {type: "set-tempo", bpm: 96}
+        const rack: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", preset: "Rack", as: "synth"}
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const {project: {editing, api, timelineBox}, state, open} = setup(modules, [tempo, rack, delay])
+        const {EffectFactories} = modules
+        const unit = editing.modify(() => {
+            const {audioUnitBox, instrumentBox} = api.createInstrument(InstrumentFactories.Vaporisateur)
+            instrumentBox.label.setValue("Rack")
+            api.insertEffect(audioUnitBox.audioEffects, EffectFactories.AudioNamed.Compressor)
+            return audioUnitBox
+        }).unwrap()
+        expect(open()).toBe(tempo)
+        const added = editing.modify(() => api.insertEffect(unit.audioEffects, EffectFactories.AudioNamed.Delay, 1)).unwrap()
+        expect(open()).toBe(tempo)
+        editing.modify(() => timelineBox.bpm.setValue(96))
+        expect(open()).toBeUndefined()
+        expect(state.device("delay")).toBe(added)
+        expect(state.strayEffect("synth", "audio").isEmpty()).toBe(true)
+    })
+
+    it("does not take the region of an earlier step for a misplaced one", () => {
+        const late: TutorialAction = {type: "create-region", instrument: "synth", bar: 17, as: "late"}
+        const early: TutorialAction = {type: "create-region", instrument: "synth", bar: 2, as: "early"}
+        const {state, open, perform} = setup(modules, [synth, late, early])
+        perform(synth)
+        expect(open()).toBe(late)
+        perform({...late, bar: 5})
+        expect(open()).toBe(late)
+        expect(state.strayRegions("synth", "late")).toHaveLength(1)
+        perform(late)
+        expect(open()).toBe(early)
+        expect(state.strayRegions("synth", "early")).toHaveLength(1)
+        expect(state.strayRegions("synth", "early")).not.toContain(state.region("late"))
+        perform(early)
+        expect(open()).toBeUndefined()
+    })
+
+    it("knows the effects of a preset that is loaded into a plain instrument later", () => {
+        const rack: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", preset: "Rack", as: "synth"}
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const {project: {editing, api}, state, open} = setup(modules, [rack, delay])
+        const {audioUnitBox, instrumentBox} = editing.modify(() => api.createInstrument(InstrumentFactories.Vaporisateur)).unwrap()
+        expect(open()).toBe(rack)
+        editing.modify(() => {
+            instrumentBox.label.setValue("Rack")
+            api.insertEffect(audioUnitBox.audioEffects, modules.EffectFactories.AudioNamed.Delay)
+        })
+        expect(open()).toBe(delay)
+        expect(state.strayEffect("synth", "audio").isEmpty()).toBe(true)
+    })
+
+    it("finds the added effect of a finished project in front of the preset's own", () => {
+        const rack: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", preset: "Rack", as: "synth"}
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const feedback: TutorialAction = {type: "set-value", device: "delay", parameter: "feedback", value: 0.4}
+        const {project, tutorial} = setup(modules, [rack, delay, feedback])
+        const {TutorialChecks, TutorialState, EffectFactories} = modules
+        const added = project.editing.modify(() => {
+            const {audioUnitBox: {audioEffects}, instrumentBox} = project.api.createInstrument(InstrumentFactories.Vaporisateur)
+            instrumentBox.label.setValue("Rack")
+            project.api.insertEffect(audioEffects, EffectFactories.AudioNamed.Delay)
+            return project.api.insertEffect(audioEffects, EffectFactories.AudioNamed.Delay, 0)
+        }).unwrap()
+        const steps = [rack, delay, feedback].map(action => ({text: "Do it", action}))
+        const missing = () => TutorialState.missingIn(project, {...tutorial, chapters: [{headline: "Test", steps}]})
+        expect(missing().map(({action}) => action).unwrapOrUndefined()).toBe(feedback)
+        const parameter = TutorialChecks.parameterOf(project, added, "feedback")
+        project.editing.modify(() => parameter.setValue(0.4))
+        expect(missing().isEmpty()).toBe(true)
+    })
+
+    it("waits at a parameter the script no longer has", () => {
+        const depth: TutorialAction = {type: "set-value", device: "script", parameter: "depth", value: 1}
+        const script: TutorialAction = {type: "add-script", instrument: "synth", effect: "Spielwerk", script: 5, name: "Bass", as: "script"}
+        const {project, state, open, perform} = setup(modules, [synth, script, depth])
+        perform(synth)
+        open()
+        perform(script)
+        expect(open()).toBe(depth)
+        expect(modules.TutorialChecks.findParameter(project, state.device("script"), "depth").isEmpty()).toBe(true)
+        expect(modules.TutorialChecks.findParameter(project, state.device("script"), "rate").nonEmpty()).toBe(true)
+    })
+
+    it("knows a switch by its two labels", () => {
+        const mode = {current: false}
+        const stringMapping = StringMapping.values("", [false, true], ["Mono", "Poly"])
+        const parameter = {
+            valueMapping: ValueMapping.bool, stringMapping,
+            getValue: () => mode.current, getPrintValue: () => stringMapping.x(mode.current)
+        } as unknown as AutomatableParameterFieldAdapter
+        const {isValue, isReachable, entryOf} = modules.TutorialChecks
+        expect([isValue(parameter, 0), isValue(parameter, 1)]).toEqual([true, false])
+        mode.current = true
+        expect([isValue(parameter, 0), isValue(parameter, 1)]).toEqual([false, true])
+        expect([entryOf(parameter, 0), entryOf(parameter, 1)]).toEqual(["Mono", "Poly"])
+        expect([0, 1, 2].map(value => isReachable(parameter, value))).toEqual([true, true, false])
+    })
+
+    it("tells a plain effect from the same one with a preset in a finished project", () => {
+        const plain: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "plain"}
+        const dub: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", preset: "Dub", as: "dub"}
+        const {project, tutorial, open, perform} = setup(modules, [synth, plain, dub])
+        perform(synth)
+        open()
+        perform(plain)
+        open()
+        perform(dub)
+        expect(open()).toBeUndefined()
+        const steps = [synth, plain, dub].map(action => ({text: "Do it", action}))
+        expect(modules.TutorialState.missingIn(project, {...tutorial, chapters: [{headline: "Test", steps}]}).isEmpty()).toBe(true)
+    })
+
+    it("does not take an effect of the preset for the one the user adds", () => {
+        const rack: TutorialAction = {type: "add-instrument", instrument: "Vaporisateur", preset: "Rack", as: "synth"}
+        const delay: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Delay", as: "delay"}
+        const {project, tutorial, state, open, perform} = setup(modules, [rack, delay])
+        project.editing.modify(() => {
+            const {audioUnitBox, instrumentBox} = project.api.createInstrument(InstrumentFactories.Vaporisateur)
+            instrumentBox.label.setValue("Rack")
+            project.api.insertEffect(audioUnitBox.audioEffects, modules.EffectFactories.AudioNamed.Delay)
+        })
+        expect(open()).toBe(delay)
+        const [brought] = modules.TutorialChecks.effectsOf(state.instrument("synth"))
+        perform(delay)
+        expect(open()).toBeUndefined()
+        expect(state.device("delay")).not.toBe(brought)
+        const feedback: TutorialAction = {type: "set-value", device: "delay", parameter: "feedback", value: 0.4}
+        const parameter = modules.TutorialChecks.parameterOf(project, state.device("delay"), "feedback")
+        project.editing.modify(() => parameter.setValue(0.4))
+        const steps = [rack, delay, feedback].map(action => ({text: "Do it", action}))
+        expect(modules.TutorialState.missingIn(project, {...tutorial, chapters: [{headline: "Test", steps}]}).isEmpty()).toBe(true)
+    })
+
+    it("tells a value from one with another unit, and names the unit where it has to be typed", () => {
+        const corrode: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Corrode", as: "corrode"}
+        const {project, state, open, perform} = setup(modules, [synth, corrode])
+        const {TutorialChecks} = modules
+        perform(synth)
+        expect(open()).toBe(corrode)
+        perform(corrode)
+        expect(open()).toBeUndefined()
+        const parameter = TutorialChecks.parameterOf(project, state.device("corrode"), "frequency")
+        project.editing.modify(() => parameter.setValue(100))
+        expect(TutorialChecks.entryOf(parameter, 200)).toBe("200")
+        expect(TutorialChecks.entryOf(parameter, 2000)).toBe("2 kHz")
+        project.editing.modify(() => parameter.setPrintValue(TutorialChecks.entryOf(parameter, 2000)))
+        expect(TutorialChecks.isValue(parameter, 2000)).toBe(true)
+        expect(TutorialChecks.entryOf(parameter, 3000)).toBe("3")
+        const rate = TutorialChecks.parameterOf(project, state.device("synth"), "lfo.rate")
+        project.editing.modify(() => rate.setValue(0.005))
+        expect(TutorialChecks.isValue(rate, 5)).toBe(false)
+        expect(TutorialChecks.entryOf(rate, 5)).toBe("5 Hz")
     })
 
     it("sets the volume of a sample's track", () => {

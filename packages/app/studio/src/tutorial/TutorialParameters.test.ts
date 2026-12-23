@@ -51,6 +51,19 @@ describe("TutorialParameters", () => {
         expect(errorOf(synth, effect, {type: "set-value", device: "delay", parameter: "gone", value: 1}).nonEmpty()).toBe(true)
     })
 
+    it("finds a value the user cannot enter", () => {
+        const corrode: TutorialAction = {type: "add-effect", instrument: "synth", effect: "Corrode", as: "corrode"}
+        const filter: TutorialAction = {type: "add-midi-effect", instrument: "synth", effect: "NoteFilter", as: "filter"}
+        expect(errorOf(synth, corrode, {type: "set-value", device: "corrode", parameter: "frequency", value: 2000})).toEqual(Option.None)
+        expect(errorOf(synth, corrode, {type: "set-value", device: "corrode", parameter: "frequency", value: 90_000}).nonEmpty()).toBe(true)
+        expect(errorOf(synth, filter, {type: "set-value", device: "filter", parameter: "min", value: 48})).toEqual(Option.None)
+        expect(errorOf(synth, {type: "set-volume", track: "synth", value: -6})).toEqual(Option.None)
+        expect(errorOf(synth, {type: "set-volume", track: "synth", value: 12}).nonEmpty()).toBe(true)
+        const waveform = {type: "choose-value", device: "synth", parameter: "oscillators.0.waveform", choice: "the last"} as const
+        expect(errorOf(synth, {...waveform, value: 3})).toEqual(Option.None)
+        expect(errorOf(synth, {...waveform, value: 9}).nonEmpty()).toBe(true)
+    })
+
     it("finds a field that is no parameter and a device without parameters by name", () => {
         expect(errorOf(synth, {type: "set-value", device: "synth", parameter: "label", value: 1}).nonEmpty()).toBe(true)
         const pads: TutorialAction = {type: "add-instrument", instrument: "Playfield", as: "pads"}

@@ -1,8 +1,8 @@
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {asInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {PPQN} from "@opendaw/lib-dsp"
 import {Box, BoxEditing} from "@opendaw/lib-box"
-import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
+import {NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, WclapInstrumentBox, WclapParameterBox, WerkstattDeviceBox, WerkstattParameterBox} from "@opendaw/studio-boxes"
 import {Devices, InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
 import type {ProjectEnv} from "@opendaw/studio-core"
 
@@ -194,6 +194,86 @@ describe("ProjectHistory", () => {
         editing.modify(() => note.delete())
         expect(texts()).toEqual(before)
     })
+
+    it("tells a deletion that also takes something older, and none of what was made and deleted in a row", () => {
+        const {project, editing, texts, addInstrument, addRegion, drawNote, setParameter} = context.current
+        const {audioUnitBox, trackBox} = addInstrument()
+        const region = addRegion(trackBox)
+        drawNote(region, 60, 0)
+        editing.modify(() => project.api.deleteAudioUnit(audioUnitBox))
+        expect(texts()).toEqual([])
+        const {audioUnitBox: second, instrumentBox, trackBox: lane} = addInstrument()
+        setParameter(instrumentBox, "Sustain", "", 0.0)
+        addRegion(lane)
+        editing.modify(() => project.api.deleteAudioUnit(second))
+        expect(texts()).toEqual(['Add the instrument "Vaporisateur"', expect.stringContaining("Sustain"),
+            expect.stringContaining("Create a note region"), "Delete the track"])
+    })
+
+    it("tells the deletion of two regions of which only the last one is new", () => {
+        const {editing, texts, addInstrument, addRegion, setParameter} = context.current
+        const {instrumentBox, trackBox} = addInstrument()
+        const first = addRegion(trackBox, 0)
+        setParameter(instrumentBox, "Sustain", "", 0.0)
+        const second = addRegion(trackBox, PPQN.Bar)
+        editing.modify(() => [first, second].forEach(region => region.delete()))
+        expect(texts()).toHaveLength(5)
+        expect(texts().at(-1)).toBe("Delete the note region")
+    })
+
+    it("counts bars and beats in the signature of the project", () => {
+        const {project, editing, texts, read, addInstrument, addRegion, drawNote} = context.current
+        const {trackBox} = addInstrument()
+        editing.modify(() => project.timelineBoxAdapter.signatureTrack.changeSignature(3, 4))
+        const bar = PPQN.Quarter * 3
+        const region = addRegion(trackBox, bar * 4, bar * 2)
+        expect(texts().at(-1)).toBe('Create a note region at bar 5, 2 bars long on "Vaporisateur"')
+        drawNote(region, 60, PPQN.Quarter, bar)
+        expect(texts().at(-1)).toContain("Draw a C3 at bar 5, beat 2, 1 bar long")
+        ;[64, 67, 71].forEach(pitch => drawNote(region, pitch, bar))
+        expect(read().steps.at(-1)?.text).toContain("chord at bar 6")
+    })
+
+    it("does not count the parameters a plugin makes itself", () => {
+        const {project, editing, texts} = context.current
+        const {instrumentBox, audioUnitBox} = editing.modify(() => project.api.createAnyInstrument(InstrumentFactories.Wclap)).unwrap()
+        const {boxGraph} = project
+        if (!isInstanceOf(instrumentBox, WclapInstrumentBox)) {throw new Error("no plugin")}
+        boxGraph.beginTransaction()
+        WclapParameterBox.create(boxGraph, UUID.generate(), box => {
+            box.owner.refer(instrumentBox.parameters)
+            box.max.setValue(1)
+        })
+        boxGraph.endTransaction()
+        editing.modify(() => project.api.deleteAudioUnit(audioUnitBox))
+        expect(texts()).toEqual([])
+    })
+
+    it("tells that a parameter of a script was removed", () => {
+        const {project, editing, texts, addInstrument} = context.current
+        const {audioUnitBox} = addInstrument()
+        const parameter = editing.modify(() => {
+            const box = asInstanceOf(project.api.insertEffect(audioUnitBox.audioEffects,
+                modules.EffectFactories.AudioNamed.Werkstatt), WerkstattDeviceBox)
+            return WerkstattParameterBox.create(project.boxGraph, UUID.generate(), param => param.owner.refer(box.parameters))
+        }).unwrap()
+        const before = texts().length
+        editing.modify(() => parameter.delete())
+        expect(texts()).toHaveLength(before + 1)
+        expect(texts().at(-1)).toContain("Delete")
+    })
+
+    it("reads an import of many thousand notes", () => {
+        const {project, editing, read, addInstrument, addRegion} = context.current
+        const {trackBox} = addInstrument()
+        const region = addRegion(trackBox)
+        editing.modify(() => {
+            for (let index = 0; index < 9000; index++) {
+                project.api.createNoteEvent({owner: region, position: index * 60, duration: 60, pitch: 40 + index % 2})
+            }
+        })
+        expect(read().steps).toHaveLength(9002)
+    }, 60_000)
 
     it("names chords by their root and groups repeated hits", () => {
         const {read, addInstrument, addRegion, drawNote} = context.current

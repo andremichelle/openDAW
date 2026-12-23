@@ -6,6 +6,8 @@ import {DeviceBrowserItem, DeviceBrowserTarget, TutorialTargets} from "@/tutoria
 export namespace DeviceDialogTutorial {
     type Construct = Omit<DeviceBrowserTarget, "placeOf" | "isPicked"> & {
         readonly ready: { readonly value: boolean }
+        // until then the list is the one of the last opening
+        readonly refreshed: { readonly value: boolean }
         readonly available: ReadonlyArray<DeviceEntry>
         readonly visible: ReadonlyArray<DeviceEntry>
         readonly applied: ObservableOption<DeviceEntry>
@@ -23,14 +25,14 @@ export namespace DeviceDialogTutorial {
     }
 
     export const offer = (lifecycle: Lifecycle, {
-        dialog, slot, list, search, ok, cancel, ready, available, visible, applied, toggles, tagList, filters, tagName,
+        dialog, slot, list, search, ok, cancel, ready, refreshed, available, visible, applied, toggles, tagList, filters, tagName,
         searchText, isVisible, elementOf
     }: Construct): void => TutorialTargets.offer(lifecycle, TutorialTargets.deviceBrowser, {
         dialog, slot, list, search, ok, cancel, filters, tagName, searchText,
         placeOf: item => {
             if (!ready.value) {return {type: "loading"}}
             const entry = available.find(other => isItem(other, item))
-            if (!isDefined(entry)) {return {type: "unknown"}}
+            if (!isDefined(entry)) {return {type: refreshed.value ? "unknown" : "loading"}}
             if (visible.includes(entry)) {return {type: "visible", element: elementOf(entry)}}
             if (!isVisible(entry)) {return {type: "hidden", by: "toggle", element: toggles}}
             return DeviceTags.accepts(tagName.getValue(), entry.tags)
