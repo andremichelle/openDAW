@@ -14,6 +14,7 @@ import {
     ValueStreamRenderer
 } from "@opendaw/studio-core"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
+import {RegionModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionModifier.ts"
 import {Context2d} from "@opendaw/lib-dom"
 import {RegionPaintBucket} from "@/ui/timeline/tracks/audio-unit/regions/RegionPaintBucket"
 import {RegionLabel} from "@/ui/timeline/RegionLabel"
@@ -66,7 +67,8 @@ export namespace RegionRenderer {
                 {minLength: 32}
             )
         }
-        const renderRegions = (strategy: RegionModifyStrategy, filterSelected: boolean, hideSelected: boolean): void => {
+        const renderRegions = (strategy: RegionModifyStrategy, filterSelected: boolean, hideSelected: boolean,
+                               opacity: unitValue): void => {
             const optTrack = tracks.getByIndex(strategy.translateTrackIndex(index))
             if (optTrack.isEmpty()) {return}
             const trackBoxAdapter = optTrack.unwrap().trackBoxAdapter
@@ -90,7 +92,8 @@ export namespace RegionRenderer {
                     labelColor, labelBackground, contentColor, contentBackground, loopStrokeColor, handleColor, fadeColor,
                     outlineColor
                 } = RegionPaintBucket.create(region, selected, trackDisabled, style)
-                context.clearRect(x0Int, 0, xnInt, height)
+                context.globalAlpha = opacity
+                if (opacity === 1.0) {context.clearRect(x0Int, 0, xnInt, height)}
                 context.fillStyle = labelBackground
                 context.fillRect(x0Int, 0, xnInt, labelFill)
                 context.fillStyle = contentBackground
@@ -161,7 +164,7 @@ export namespace RegionRenderer {
                 const handleOpacity = isInstanceOf(region, AudioRegionBoxAdapter) ? tracks.fadeReveal.opacityOf(region) : 0.0
                 if (handleOpacity > 0.0 && isInstanceOf(region, AudioRegionBoxAdapter)) {
                     context.save()
-                    context.globalAlpha = handleOpacity
+                    context.globalAlpha = handleOpacity * opacity
                     AudioFadeHandles.render(context, range, region.fading, position, complete, bound.bottom, handleColor,
                         AudioFadeAnchors.read(region.box))
                     context.restore()
@@ -174,13 +177,15 @@ export namespace RegionRenderer {
                     context.fillRect(x0Int, height - dpr, xnInt, dpr)
                     if (style === "modern") {context.fillRect(x0Int, 0, xnInt, dpr)}
                 }
+                context.globalAlpha = 1.0
             }
         }
 
-        const modifier: Option<RegionModifyStrategies> = tracks.currentRegionModifier
-        const strategy = modifier.unwrapOrElse(RegionModifyStrategies.Identity)
+        const modifier: Option<RegionModifier> = tracks.currentRegionModifier
+        const strategy = modifier.mapOr<RegionModifyStrategies>(current => current, RegionModifyStrategies.Identity)
+        const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
-        renderRegions(strategy.unselectedModifyStrategy(), true, !strategy.showOrigin())
-        renderRegions(strategy.selectedModifyStrategy(), false, false)
+        renderRegions(strategy.unselectedModifyStrategy(), true, !strategy.showOrigin() && previewOpacity === 1.0, 1.0)
+        renderRegions(strategy.selectedModifyStrategy(), false, false, previewOpacity)
     }
 }

@@ -1,6 +1,7 @@
 import {
     clamp,
     EmptyExec,
+    Exec,
     isDefined,
     isInstanceOf,
     Nullable,
@@ -10,7 +11,7 @@ import {
     Unhandled
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {AudioRegionBoxAdapter, RegionEditing, TrackType} from "@opendaw/studio-adapters"
+import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, RegionEditing, TrackType} from "@opendaw/studio-adapters"
 import {installRegionContextMenu, loopRegionSelection} from "@/ui/timeline/tracks/audio-unit/regions/RegionContextMenu.ts"
 import {RegionCaptureTarget} from "@/ui/timeline/tracks/audio-unit/regions/RegionCapturing.ts"
 import {RegionDuplication} from "@/ui/timeline/tracks/audio-unit/regions/RegionDuplication.ts"
@@ -32,6 +33,10 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {ClipboardManager, RegionsClipboard, StudioPreferences} from "@opendaw/studio-core"
 import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
 import {RegionsToolContext} from "@/ui/timeline/tracks/audio-unit/regions/RegionsToolContext"
+import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
+import {Surface} from "@/ui/surface/Surface.tsx"
+
+const MoveThreshold = 4 // pixels
 
 const CursorMap = Object.freeze({
     "position": "auto",
@@ -126,6 +131,45 @@ export namespace RegionPointerTool {
                     }
                 }
             })
+        }
+        const startMove = (event: PointerEvent, reference: AnyRegionBoxAdapter, click: Exec): Option<Dragging.Process> => {
+            const clientRect = element.getBoundingClientRect()
+            const pointerPulse = range.xToUnit(event.clientX - clientRect.left)
+            const pointerIndex = manager.globalToIndex(event.clientY)
+            return RegionMoveModifier.create(manager, regionSelection,
+                {element, snapping, pointerPulse, pointerIndex, reference})
+                .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier)).map(process => {
+                    const preview = new Terminator()
+                    const state = {dragging: false}
+                    return {
+                        update: (dragEvent: Dragging.Event) => {
+                            if (!state.dragging) {
+                                const distance = Math.hypot(dragEvent.clientX - event.clientX, dragEvent.clientY - event.clientY)
+                                if (distance < MoveThreshold) {return}
+                                state.dragging = true
+                                const overlay = NewTrackPreview({lifecycle: preview, manager, range, modifier})
+                                element.appendChild(overlay)
+                                preview.own({terminate: () => overlay.remove()})
+                            }
+                            process.update(dragEvent)
+                            const cursor = modifier.copy ? Cursor.CopyRegion : Cursor.MoveRegion
+                            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
+                        },
+                        approve: () => {
+                            if (state.dragging) {
+                                process.approve?.()
+                            } else {
+                                process.cancel?.()
+                                click()
+                            }
+                        },
+                        cancel: () => process.cancel?.(),
+                        finally: () => {
+                            preview.terminate()
+                            process.finally?.()
+                        }
+                    }
+                }))
         }
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
@@ -260,9 +304,12 @@ export namespace RegionPointerTool {
                     }
                     const clientRect = element.getBoundingClientRect()
                     const pointerPulse = snapping.xToUnitRound(event.clientX - clientRect.left)
-                    editing.modify(() => regionSelection.selected()
+                    const cut = () => editing.modify(() => regionSelection.selected()
                         .slice()
                         .forEach(region => RegionEditing.cut(region, pointerPulse, !event.shiftKey)))
+                    const move = startMove(event, target.region, cut)
+                    if (move.nonEmpty()) {return move}
+                    cut()
                     return Option.wrap({update: EmptyExec}) // prevent selection or tools
                 }
                 return Option.None
@@ -313,9 +360,7 @@ export namespace RegionPointerTool {
                             return manager.startRegionModifier(RegionDurationModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, bounds: [reference.position, reference.complete]}))
                         case "position":
-                            const pointerIndex = manager.globalToIndex(event.clientY)
-                            return manager.startRegionModifier(RegionMoveModifier.create(manager, regionSelection,
-                                {element, snapping, pointerPulse, pointerIndex, reference}))
+                            return startMove(event, reference, EmptyExec)
                         case "content-start":
                             return manager.startRegionModifier(RegionContentStartModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, reference}))

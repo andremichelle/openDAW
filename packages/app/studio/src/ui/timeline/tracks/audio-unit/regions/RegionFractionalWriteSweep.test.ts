@@ -243,7 +243,7 @@ const Gestures: ReadonlyArray<Gesture> = [
             }).unwrap("move")
             modifier.update({
                 clientX: range.unitToX(target + 0.37), clientY: pointerIndex + deltaIndex,
-                altKey: false, shiftKey: mirrored && flag, ctrlKey: flag
+                altKey: mirrored && flag, shiftKey: false, ctrlKey: flag
             })
             modifier.approve()
         }
