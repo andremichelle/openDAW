@@ -6,7 +6,7 @@ import {Files, Html, ShortcutDefinitions} from "@opendaw/lib-dom"
 import {PreferencePanel} from "@/ui/PreferencePanel"
 import {FilePickerAcceptTypes, StudioPreferences} from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
-import {Notifier, Objects} from "@opendaw/lib-std"
+import {Errors, Notifier, Objects} from "@opendaw/lib-std"
 import {ShortcutManagerView} from "@/ui/components/ShortcutManagerView"
 import {ShortcutSheet} from "@/ui/components/ShortcutSheet"
 import {Button} from "@/ui/components/Button"
@@ -81,8 +81,11 @@ export const PreferencesPage: PageFactory<StudioService> = ({lifecycle, service}
                                 }
                             }} appearance={{cursor: "pointer", color: Colors.green}}>LOAD</Button>
                             <Button lifecycle={lifecycle} onClick={() => StudioShortcutManager.toJSONString(contexts)
-                                .ifSome(jsonString => Files.save(new TextEncoder().encode(jsonString).buffer,
-                                    {suggestedName: "openDAW.shortcuts.json"}))}
+                                .ifSome(async jsonString => {
+                                    const {status, error} = await Promises.tryCatch(Files.save(
+                                        new TextEncoder().encode(jsonString).buffer, {suggestedName: "openDAW.shortcuts.json"}))
+                                    if (status === "rejected" && !Errors.isAbort(error)) {console.warn(error)}
+                                })}
                                     appearance={{cursor: "pointer", color: Colors.green}}>SAVE</Button>
                             <Button lifecycle={lifecycle} onClick={() => ShortcutSheet.open(contexts)}
                                     appearance={{cursor: "pointer", color: Colors.cream, tooltip: "Open the shortcuts as a printable page"}}>PRINT</Button>

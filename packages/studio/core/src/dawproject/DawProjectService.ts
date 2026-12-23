@@ -75,8 +75,8 @@ export class DawProjectService {
         const saveResult = await Promises.tryCatch(Files.save(value.buffer,
             {types: [FilePickerAcceptTypes.DawprojectFileType]}))
         if (saveResult.status === "rejected") {
-            if (Errors.isAbort(saveResult.error)) {return}
-            throw saveResult.error
+            if (!Errors.isAbort(saveResult.error)) {console.warn(saveResult.error)}
+            return
         }
         await DawProjectService.reportIssues("Exported with changes", value.issues)
     }

@@ -542,6 +542,32 @@ describe("RecordAudio", () => {
             expect(recordingWorklet.limits).toEqual([Math.round(4.53 * SAMPLE_RATE)])
         })
 
+        it("removes the take, tells the user and reports it when not one frame arrived (live error 1450)", async () => {
+            vi.useFakeTimers()
+            const info = vi.spyOn(RuntimeNotifier, "info").mockResolvedValue()
+            const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+            const {project, regions, recordingWorklet, sourceNode, tick, record, startAt, firstQuantumAt, stop} =
+                await setup()
+            firstQuantumAt(1.0)
+            startAt(1.5, 0)
+            record()
+            tick(40)
+            expect(regions().length).toBe(1)
+            stop(5.5)
+            vi.advanceTimersByTime(4000)
+            expect(info).not.toHaveBeenCalled()
+            vi.advanceTimersByTime(3000)
+            expect(regions().length).toBe(0)
+            expect(project.boxGraph.findBox(recordingWorklet.uuid).isEmpty()).toBe(true)
+            expect(sourceNode.disconnects).toBe(1)
+            expect(info).toHaveBeenCalledOnce()
+            expect(info.mock.calls[0][0]).toMatchObject({headline: "Recording Not Saved"})
+            // the worklet rejects on a limit without frames, which is what reaches the live errors
+            expect(recordingWorklet.limits).toEqual([Math.round(4.53 * SAMPLE_RATE), 0])
+            info.mockRestore()
+            warn.mockRestore()
+        })
+
         it("keeps the take once the tail arrived and the worklet saved and released its chunks (#483)", async () => {
             vi.useFakeTimers()
             const {project, regions, recordingWorklet, tick, record, startAt, firstQuantumAt, deliver, stop} =
