@@ -126,6 +126,26 @@ describe("agent relay", () => {
         assert.deepEqual(list.body.result.tools, Tools)
     })
 
+    it("gives publishing and testing a tutorial more time than other calls", async context => {
+        const slow = await startRelay({callTimeout: 100, tutorialTimeout: 400})
+        context.after(() => slow.relay.close())
+        const studio = await connectStudio(slow.port, {answer: false})
+        await wait(50)
+        const callTool = name => rpc(slow.port, studio.token,
+            {jsonrpc: "2.0", id: 1, method: "tools/call", params: {name, arguments: {}}})
+        const answerLate = async name => {
+            const pending = callTool(name)
+            await wait(200)
+            const {id} = studio.calls.at(-1)
+            studio.socket.send(JSON.stringify({type: "tool-result", id, text: "done", isError: false}))
+            return (await pending).body.result.content[0].text
+        }
+        assert.equal(await answerLate("publish_tutorial"), "done")
+        assert.equal(await answerLate("test_tutorial"), "done")
+        assert.equal(await answerLate("run_script"), "The studio did not answer in time.")
+        assert.equal((await callTool("publish_tutorial")).body.result.content[0].text, "The studio did not answer in time.")
+    })
+
     it("replaces a token on renew and the old one stops working", async () => {
         const studio = await connectStudio(port)
         await wait(50)

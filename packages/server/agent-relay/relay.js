@@ -6,6 +6,8 @@ import {RateLimit} from "./rate-limit.js"
 const StudioPath = "/agent/studio"
 const McpPath = "/agent/mcp"
 const ReplacedCode = 4000
+// they render and upload, or wait for the user
+const TutorialTools = ["test_tutorial", "publish_tutorial"]
 const fallbackInstructions = "These tools reach an openDAW studio in the browser. If no tools are listed or the studio is not " +
     "connected, ask the user to open openDAW and connect the agent: openDAW menu > Connect Agent. " +
     "Call get_api with part 1 first, it starts with the rules."
@@ -14,8 +16,8 @@ const notConnected = "No studio is connected with this token. Ask the user to op
 
 export const createRelay = ({
                                 host = "127.0.0.1", port = 8790, tokenFile = null, origins,
-                                tokenTtl = 30 * 24 * 60 * 60 * 1000, callTimeout = 60_000, maxPending = 8,
-                                maxBody = 1024 * 1024, helloTimeout = 10_000, now = Date.now,
+                                tokenTtl = 30 * 24 * 60 * 60 * 1000, callTimeout = 60_000, tutorialTimeout = 10 * 60_000,
+                                maxPending = 8, maxBody = 1024 * 1024, helloTimeout = 10_000, now = Date.now,
                                 failureLimit = 10, failureWindow = 60_000, blockDuration = 10 * 60_000, log = () => {}
                             }) => {
     const tokens = new TokenStore({file: tokenFile, ttl: tokenTtl, now})
@@ -115,7 +117,7 @@ export const createRelay = ({
         const timer = setTimeout(() => {
             studio.pending.delete(id)
             resolve({text: "The studio did not answer in time.", isError: true})
-        }, callTimeout)
+        }, TutorialTools.includes(name) ? tutorialTimeout : callTimeout)
         studio.pending.set(id, {resolve, timer})
         studio.socket.send(JSON.stringify({id, kind: "tool", name, arguments: args ?? {}}))
     })
