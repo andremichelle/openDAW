@@ -527,10 +527,6 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
     let resample = source_rate as f64 / engine_rate as f64; // actual source samples per engine-rate sample
     let source_frames = left.len();
     let declick_pulses = seconds_to_pulses(VOICE_FADE_DURATION, block.bpm) as f64;
-    // The region starts partway INTO its source (so a fade-in is needed to avoid an onset click) when the read
-    // begins past frame 0. A CUT expresses that mid-file start via loop_offset (RegionEditing.cut moves
-    // loop_offset, never waveform_offset), so both must be consulted — guarding on waveform_offset alone left a
-    // cut's second region with no fade-in, hard-starting at full gain against the first region's declicked end.
     let declick_in = starts_inside_source(region, warp);
     let mut scratch_l = [0.0f32; engine_env::RENDER_QUANTUM];
     let mut scratch_r = [0.0f32; engine_env::RENDER_QUANTUM];
@@ -657,8 +653,7 @@ fn fill_fading_gain(buffer: &mut [f32], region: &AudioRegion, result_start: f64,
     // Boundary declick at the region's OWN start/end (not internal grain boundaries, which the granular voices
     // already crossfade). A CUT splits a time-stretch region into two abutting regions with SEPARATE granular
     // sequencers, so their grains do not stitch across the seam: without this fade region A hard-cuts into region
-    // B = a loud high-pitch click. The fade-in guard consults loop_offset because a cut expresses the second
-    // region's mid-file start there (mirrors render_region / play_signalsmith).
+    // B = a loud high-pitch click.
     let declick_pulses = seconds_to_pulses(VOICE_FADE_DURATION, block.bpm) as f64;
     let declick_in = starts_inside_source(region, region.time_stretch.as_ref().map_or(&[], |config| &config.warp));
     let gain = db_to_gain(region.gain_db);
@@ -857,12 +852,8 @@ fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &
     let source_frames = left.len();
     // Boundary declick window in pulses (~20 ms at the block tempo): a short fade applied at a region edge that
     // has no authored fade, so an adjacent-region seam does not click. The start edge is declicked only when the
-    // read cuts into the file (waveform offset > 0); a frame-0 onset (song start / loop start) is left alone.
+    // read cuts into the file; a frame-0 onset (song start / loop start) is left alone.
     let declick_pulses = seconds_to_pulses(VOICE_FADE_DURATION, block.bpm) as f64;
-    // The region starts partway INTO its source (so a fade-in is needed to avoid an onset click) when the read
-    // begins past frame 0. A CUT expresses that mid-file start via loop_offset (RegionEditing.cut moves
-    // loop_offset, never waveform_offset), so both must be consulted — guarding on waveform_offset alone left a
-    // cut's second region with no fade-in, hard-starting at full gain against the first region's declicked end.
     let declick_in = starts_inside_source(region, &region.warp);
     let window = (VOICE_FADE_DURATION * engine_rate as f64).max(1.0);
     let jump_window = (JUMP_FADE_DURATION * engine_rate as f64).max(1.0);
@@ -1036,6 +1027,7 @@ fn source_place(warp: &[(f64, f64)], waveform_offset: f64, ppqn: f64) -> f64 {
     waveform_offset + warp_seconds(warp, ppqn, end)
 }
 
+/// A trim hides the start behind `waveform_offset` or a marker before position 0, a cut behind `loop_offset`.
 fn starts_inside_source(region: &AudioRegion, warp: &[(f64, f64)]) -> bool {
     region.waveform_offset > 0.0 || region.loop_offset > 0.0 || source_place(warp, region.waveform_offset, 0.0) > 0.0
 }

@@ -441,30 +441,35 @@ describe("converting to a stretched play-mode keeps the audio hidden before the 
         project.terminate()
     })
 
-    it("keeps an offset below one pulse in the first marker", async () => {
-        const offset = 0.0003
-        const {project, adapter} = await setupOffset(offset)
-        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
-        const [[position, first]] = markersOf(adapter)
-        expect(position).toBe(0)
-        expect(first).toBeCloseTo(offset, 6)
-        expect(playedSecond(adapter, 0)).toBeCloseTo(offset, 6)
-        project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
-        expect(adapter.waveformOffset.getValue()).toBeCloseTo(offset, 6)
-        project.terminate()
-    })
+    it.each([[110], [124], [140], [174]])(
+        "starts at the very first frame after dragging a trimmed beat back at %i bpm", async (bpm) => {
+            const audioSeconds = Math.round(16 * 60 / bpm * 48_000) / 48_000
+            const {project, adapter} = await setup(audioSeconds, sampleMeta(bpm, "import", audioSeconds), [], audioSeconds)
+            project.editing.modify(() => {project.timelineBox.bpm.setValue(bpm)})
+            project.editing.modify(() => adapter.moveContentStart(PPQN.Quarter))
+            project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+            expect(adapter.waveformOffset.getValue()).toBe(0.0)
+            project.editing.modify(() => adapter.moveContentStart(-PPQN.Quarter))
+            expect(adapter.position).toBe(0)
+            expect(markersOf(adapter)[0], "float rounding neither skips a pulse nor leaves a rest").toEqual([0, 0.0])
+            project.terminate()
+        })
 
-    it.each([[1.2345678, 120.0], [0.7, 93.7], [2.0, 128.0], [5.4321, 174.3], [7.999, 61.0]])(
-        "plays the same file second at the start for an offset of %f s at %f bpm", async (offset, bpm) => {
+    it.each([[0.0001, 120.0], [0.0003, 120.0], [1.2345678, 120.0], [0.7, 93.7], [2.0, 128.0], [5.4321, 174.3], [7.999, 61.0]])(
+        "moves the start by half a pulse at most for an offset of %f s at %f bpm", async (offset, bpm) => {
             const {project, adapter} = await setupOffset(offset, bpm)
             project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
             const [first, last] = adapter.optWarpMarkers.unwrap("markers").asArray()
-            expect(first.seconds).toBeGreaterThanOrEqual(0.0)
-            expect(first.seconds, "less than one pulse of the file is left out")
-                .toBeLessThan((last.seconds - first.seconds) / (last.position - first.position))
-            expect(playedSecond(adapter, 0)).toBeCloseTo(offset, 5)
+            expect(first.seconds).toBe(0.0)
             expect(last.seconds).toBeCloseTo(FILE_SECONDS, 5)
             expect(last.position).toBe(adapter.duration)
+            const pulse = (FILE_SECONDS - offset) / last.position
+            expect(Math.abs(playedSecond(adapter, 0) - offset)).toBeLessThanOrEqual(pulse / 2 + 1e-6)
+            for (let trip = 0; trip < 4; trip++) {
+                project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+                project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+            }
+            expect(Math.abs(playedSecond(adapter, 0) - offset), "round trips do not add up").toBeLessThan(pulse)
             project.terminate()
         })
 

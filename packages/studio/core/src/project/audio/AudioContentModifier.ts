@@ -171,8 +171,8 @@ export namespace AudioContentModifier {
     // Pitch / Grain / Signalsmith preserves the user's warp edits; delete the old box if nothing else points at
     // it (else clone the markers). With no previous stretch (was NoWarp), seed default markers instead.
     //
-    // The seeded pair is always (musical span, AUDIO length). A start hidden by the waveform offset moves into
-    // it, before position 0. Which musical span depends on what the region
+    // The seeded pair maps the AUDIO length onto a musical span, with a start hidden by the waveform offset
+    // before position 0. Which musical span depends on what the region
     // says: one still exactly covering its audio states no intent, so the sample's own tempo decides and the
     // region is resized to match. Once the span differs the user has stated the musical length in the
     // timeline, and the audio is mapped onto that span instead. Returns the span to resize to, if any.
@@ -192,9 +192,9 @@ export namespace AudioContentModifier {
             const offset = adapter.waveformOffset.getValue()
             if (offset > 0.0) {
                 const end = Math.floor(pulses)
-                const hidden = Math.floor(offset * end / seconds)
+                const hidden = Math.round(offset * end / seconds)
                 AudioContentHelpers.addWarpMarkers(boxGraph, newBox, [
-                    {position: -hidden, seconds: offset - hidden * seconds / end},
+                    {position: -hidden, seconds: 0.0},
                     {position: end, seconds: offset + seconds}
                 ])
                 adapter.box.waveformOffset.setValue(0.0)

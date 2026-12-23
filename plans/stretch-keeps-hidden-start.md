@@ -13,7 +13,7 @@ A stretched region whose start is hidden by `loopOffset`, as after a cut, reache
 ## Design
 
 1. With a positive `waveformOffset`, the seeded markers cover the hidden start too and the offset becomes 0. In the example: (−3840 → 0 s) and (11520 → 8 s). Position 0 still maps to second 2.
-2. The first marker sits on a whole pulse, because positions are int32. What is left of the offset, less than one pulse, stays in its `seconds`, so the mapping is exact and never negative.
+2. The first marker is the start of the file, second 0, on the nearest whole pulse, because positions are int32. An offset that is not on a whole pulse moves the region's start by half a pulse at most (0.26 ms at 120 bpm). Round trips do not add up, the start stays within one pulse. Keeping the rest of the offset in the marker's `seconds` was exact, but `waveformOffset` is float32, so at most tempos dragging the start back skipped the first pulse or faded in the file's onset.
 3. The sizing does not change: the span is still computed from the audio after the offset. A zero or negative offset is seeded as before.
 4. `toNotStretched` reads the file second at content position 0 from the markers, takes it off the length and puts it into `waveformOffset`, for clips as well as regions. A region whose start lies past the end of its audio keeps the length it got before.
 5. The engine fades a region in over 20 ms when it starts inside its file. It looked at `waveform_offset` and `loop_offset` only, and now also at the file second the markers give for the region's start.
@@ -32,7 +32,8 @@ Out of scope: projects saved with stretch on and `waveformOffset > 0` keep their
 
 1. The example for all three stretch modes: the region starts at file second 2, and at second 0 after `moveContentStart(-Bar)`.
 2. Two round trips between stretched and not stretched keep start, length and hidden audio, for a region and for a clip.
-3. A start hidden by `loopOffset`, looped content, offsets of zero, below one pulse, off a whole pulse and negative, a sample without a tempo, a neighbour that limits the length, and one undo.
+3. A beat trimmed and dragged back at 110, 124, 140 and 174 bpm starts at second 0 on position 0.
+4. A start hidden by `loopOffset`, looped content, offsets of zero, below one pulse, off a whole pulse and negative, a sample without a tempo, a neighbour that limits the length, and one undo.
 
 The existing test "uses the sample's tempo even when the region no longer matches its audio" now expects the last marker at the end of the file instead of at the remaining seconds. Its position is the same.
 
