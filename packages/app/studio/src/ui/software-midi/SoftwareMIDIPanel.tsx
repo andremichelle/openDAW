@@ -153,31 +153,28 @@ export const SoftwareMIDIPanel = ({lifecycle, service}: Construct) => {
         <ChordPads lifecycle={lifecycle} service={service} player={chordPlayer}/>
     </div>
     const activeKeys: Int8Array = new Int8Array(numKeys).fill(-1)
-    let lastPointerKey = -1
-    let lastPointerKeyPitch = -1
-    const stopPointerNote = () => {
-        if (lastPointerKeyPitch !== -1) {
-            softwareMIDIInput.sendNoteOff(lastPointerKeyPitch)
-            lastPointerKey = -1
-            lastPointerKeyPitch = -1
-        }
+    const pointerNotes = new Map<int, { key: int, pitch: int }>()
+    const stopPointerNote = (pointerId: int) => {
+        const note = pointerNotes.get(pointerId)
+        if (!isDefined(note)) {return}
+        pointerNotes.delete(pointerId)
+        if (note.pitch !== -1) {softwareMIDIInput.sendNoteOff(note.pitch)}
     }
-    const pointerPlayListener = (event: PointerEvent) => {
-        if (event.buttons === 0) {return}
-        if (isInstanceOf(event.target, SVGRectElement)) {
-            const rect = event.target as SVGRectElement
-            const dataKey = rect.dataset.key
-            if (isUndefined(dataKey)) {return}
-            const key = parseInt(dataKey)
-            if (lastPointerKey === key) {return}
-            stopPointerNote()
-            const pitch = pitchOf(key)
-            if (isDefined(pitch) && pitch >= 0 && pitch < 128) {
-                softwareMIDIInput.sendNoteOn(pitch)
-                lastPointerKey = key
-                lastPointerKeyPitch = pitch
-            }
-        }
+    // A finger keeps its first key as the event's target, the key below it needs a lookup
+    const pointerPlayListener = ({buttons, clientX, clientY, pointerId}: PointerEvent) => {
+        if (buttons === 0) {return}
+        const rect = svg.ownerDocument.elementFromPoint(clientX, clientY)
+        if (!isInstanceOf(rect, SVGRectElement) || !svg.contains(rect)) {return}
+        const dataKey = rect.dataset.key
+        if (isUndefined(dataKey)) {return}
+        const key = parseInt(dataKey)
+        if (pointerNotes.get(pointerId)?.key === key) {return}
+        stopPointerNote(pointerId)
+        const pitch = pitchOf(key)
+        const isPlayable = isDefined(pitch) && pitch >= 0 && pitch < 128
+            && Array.from(pointerNotes.values()).every(note => note.pitch !== pitch)
+        pointerNotes.set(pointerId, {key, pitch: isPlayable ? pitch : -1})
+        if (isPlayable) {softwareMIDIInput.sendNoteOn(pitch)}
     }
     const shortcuts = ShortcutManager.get()
         .createContext(Predicates.alwaysTrue, "SoftwareMIDIPanel", Number.MAX_SAFE_INTEGER)
@@ -238,14 +235,20 @@ export const SoftwareMIDIPanel = ({lifecycle, service}: Construct) => {
             }
         }, Number.MAX_SAFE_INTEGER),
         Events.subscribe(element, "pointerdown", event => {
+            const {pointerId} = event
+            const stop = (event: PointerEvent) => {
+                if (event.pointerId !== pointerId) {return}
+                subscription.terminate()
+                stopPointerNote(pointerId)
+            }
             pointerPlayListener(event)
             // we do not use setPointerCapture here because we do want a simple way to detect a drag onto a key.
             const subscription = Terminable.many(
-                Events.subscribe(window, "pointermove", pointerPlayListener, {capture: true}),
-                Events.subscribe(window, "pointerup", () => {
-                    subscription.terminate()
-                    stopPointerNote()
-                }, {capture: true})
+                Events.subscribe(window, "pointermove", event => {
+                    if (event.pointerId === pointerId) {pointerPlayListener(event)}
+                }, {capture: true}),
+                Events.subscribe(window, "pointerup", stop, {capture: true}),
+                Events.subscribe(window, "pointercancel", stop, {capture: true})
             )
         }, {capture: true}),
         Dragging.attach(element, ({clientX: startX, clientY: startY, target}: PointerEvent) => {
