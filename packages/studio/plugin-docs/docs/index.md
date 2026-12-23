@@ -1,5 +1,8 @@
 # openDAW Plugins
 
+The current guide is [Create a plugin](https://opendaw.community/manuals/create-a-plugin) on the openDAW Community. The reference
+on the left stays here.
+
 ## Build instruments and effects for openDAW
 
 An openDAW plugin is one device: an instrument, an audio effect or a MIDI effect. It appears in openDAW's device
@@ -33,5 +36,5 @@ An AI agent that supports skills (Claude Code, Codex, Cursor and others) install
 line, then builds a plugin from a description:
 
 ```
-npx skills add https://dev.opendaw.studio/docs/plugins -g
+npx skills add andremichelle/open-odplugs -g
 ```

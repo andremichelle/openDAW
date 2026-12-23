@@ -36,9 +36,9 @@ them back.
 ## Building your own
 
 Plugins are built with openDAW's plugin kit: the sound in Rust, the panel in TypeScript. The
-[plugin docs](/docs/plugins/) explain every part. An AI agent that supports skills builds one from your
+[plugin manual](https://opendaw.community/manuals/create-a-plugin) explains every part. An AI agent that supports skills builds one from your
 description after one line in the terminal:
 
 ```
-npx skills add https://dev.opendaw.studio/docs/plugins -g
+npx skills add andremichelle/open-odplugs -g
 ```
