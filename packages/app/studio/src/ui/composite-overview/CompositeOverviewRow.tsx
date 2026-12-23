@@ -17,6 +17,7 @@ import {CompositeCellControls} from "@/ui/devices/CompositeCellControls"
 import {StudioService} from "@/service/StudioService"
 import {InsertButtons} from "@/ui/devices/panel/InsertButton"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {CompositeOverviewDragAndDrop} from "./CompositeOverviewDragAndDrop"
 
 const className = Html.adoptStyleSheet(css, "CompositeOverviewRow")
 
@@ -45,13 +46,14 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
             {audioContainer}
         </div>
     )
+    const chain: HTMLElement = <div className="chain">{containers}</div>
     const element: HTMLElement = (
         <div className={className}>
             <div className="head">
                 {label}
                 <CompositeCellControls lifecycle={lifecycle} project={project} cell={cell}/>
             </div>
-            <div className="chain">{containers}</div>
+            {chain}
         </div>
     )
     const mounts = UUID.newSet<DeviceMount>(({uuid}) => uuid)
@@ -84,6 +86,7 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         cell.indexField.subscribe(updateDom.request),
         cell.subscribeSiblings(updateDom.request),
         project.audioUnitFreeze.subscribe(updateFrozen),
+        CompositeOverviewDragAndDrop.install(project, cell, chain, midiContainer, audioContainer),
         Events.subscribe(label, "click", () => project.userEditingManager.audioUnit.edit(cell.box)),
         instrument.catchupAndSubscribe(owner => {
             instrumentLifecycle.terminate()
