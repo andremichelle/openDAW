@@ -42,8 +42,8 @@ export const NewTrackPreview = ({lifecycle, manager, range, modifier}: Construct
             const x0 = Math.floor(range.unitToX(region.position + modifier.deltaPosition)) + 0.5
             const x1 = Math.floor(range.unitToX(region.complete + modifier.deltaPosition)) + 0.5
             svg.appendChild(<rect x={x0} y={top + 1} width={Math.max(x1 - x0, 1)} height={height - 3}
-                                  fill={Colors.orange} fill-opacity={0.2} stroke={Colors.orange} stroke-width={1}/>)
-            svg.appendChild(<text x={String(x0 + 3)} y={String(top + 9)} fill={Colors.orange}
+                                  fill={Colors.orange} fill-opacity={0.2} stroke={Colors.orange} stroke-width={1} opacity={0.5}/>)
+            svg.appendChild(<text x={String(x0 + 3)} y={String(top + 9)} fill={Colors.orange} opacity={0.5}
                                   dominant-baseline="middle">{TimelineLabels.forRegion(region)}</text>)
         })
     }
