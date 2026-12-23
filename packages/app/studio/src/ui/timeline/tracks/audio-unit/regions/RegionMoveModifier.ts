@@ -1,10 +1,10 @@
 import {
-    Arrays, asDefined, int, Notifier, Observer, Option, RuntimeNotifier, Selection, Subscription, unitValue
+    Arrays, asDefined, asInstanceOf, int, isDefined, Notifier, Observer, Option, RuntimeNotifier, Selection, Subscription, unitValue
 } from "@opendaw/lib-std"
 import {Dragging} from "@opendaw/lib-dom"
 import {ppqn, RegionCollection} from "@opendaw/lib-dsp"
 import {
-    AnyLoopableRegionBoxAdapter, AnyRegionBoxAdapter, InstrumentFactories, TrackBoxAdapter, TrackType
+    AnyLoopableRegionBoxAdapter, AnyRegionBoxAdapter, TrackBoxAdapter, TrackType
 } from "@opendaw/studio-adapters"
 import {TrackBox} from "@opendaw/studio-boxes"
 import {Project, RegionModifyStrategy} from "@opendaw/studio-core"
@@ -248,14 +248,18 @@ export class RegionMoveModifier implements RegionModifier {
     #approveOnNewTrack(): void {
         const adapters = this.#listedRegions().map(([adapter]) => adapter)
         const source = asDefined(adapters.at(0), "adapter").trackBoxAdapter.unwrap("track")
-        const {api, editing} = this.#project
+        const {editing, grouping} = this.#project
         const deltaPosition = this.#deltaPosition
         this.#newTrack = false
         this.#notifier.notify(this)
         editing.modify(() => {
-            const trackBox: TrackBox = source.type === TrackType.Notes
-                ? api.createNoteTrack(source.audioUnit)
-                : api.createInstrument(InstrumentFactories.Tape).trackBox
+            const [unitCopy] = grouping.duplicate([source.audioUnit])
+            if (!isDefined(unitCopy)) {return}
+            const tracks = unitCopy.tracks.pointerHub.incoming().map(({box}) => asInstanceOf(box, TrackBox))
+            tracks.forEach(track => [...track.regions.pointerHub.incoming(), ...track.clips.pointerHub.incoming()]
+                .forEach(({box}) => box.delete()))
+            const trackBox = tracks.find(track => track.index.getValue() === source.indexField.getValue())
+            if (!isDefined(trackBox)) {return}
             if (this.#copy) {
                 const copies = adapters.map(original => original.copyTo({
                     position: original.position + deltaPosition,

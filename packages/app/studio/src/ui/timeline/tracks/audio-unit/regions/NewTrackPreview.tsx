@@ -32,16 +32,18 @@ export const NewTrackPreview = ({lifecycle, manager, range, modifier}: Construct
         const top = Math.floor(last.unwrap().element.getBoundingClientRect().bottom - svgTop) + 0.5
         const height = first.trackBoxAdapter.mapOr(track => manager.getByIndex(track.listIndex)
             .mapOr(context => context.size, 48), 48)
-        svg.appendChild(<rect x={0.5} y={top} width={Math.max(svg.clientWidth - 1, 1)} height={height - 1}
-                              stroke={Colors.gray} fill="none" stroke-dasharray="4 3" stroke-width={1}/>)
-        svg.appendChild(<text x="6" y={String(top + height / 2)} fill={Colors.gray} dominant-baseline="middle">New track</text>)
+        const left = Math.max(Math.floor(range.unitToX(0)), 0) + 0.5
+        svg.appendChild(<rect x={left} y={top} width={Math.max(svg.clientWidth - left - 0.5, 1)} height={height - 1}
+                              stroke={Colors.orange} fill={Colors.orange} fill-opacity={0.06}
+                              stroke-dasharray="4 3" stroke-width={1}/>)
+        svg.appendChild(<text x={String(left + 6)} y={String(top + height / 2)} fill={Colors.orange}
+                              dominant-baseline="middle">New track</text>)
         modifier.selection.selected().forEach(region => {
             const x0 = Math.floor(range.unitToX(region.position + modifier.deltaPosition)) + 0.5
             const x1 = Math.floor(range.unitToX(region.complete + modifier.deltaPosition)) + 0.5
-            const color = `hsla(${region.hue}, 60%, 60%, 0.5)`
             svg.appendChild(<rect x={x0} y={top + 1} width={Math.max(x1 - x0, 1)} height={height - 3}
-                                  fill={`hsla(${region.hue}, 60%, 60%, 0.15)`} stroke={color} stroke-width={1}/>)
-            svg.appendChild(<text x={String(x0 + 3)} y={String(top + 9)} fill={color}
+                                  fill={Colors.orange} fill-opacity={0.2} stroke={Colors.orange} stroke-width={1}/>)
+            svg.appendChild(<text x={String(x0 + 3)} y={String(top + 9)} fill={Colors.orange}
                                   dominant-baseline="middle">{TimelineLabels.forRegion(region)}</text>)
         })
     }

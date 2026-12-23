@@ -10,7 +10,7 @@ Requested by Igor, implemented with Claude Code.
 - The cursor shows an arrow with a move badge, or with a plus badge when the drop copies.
 - Alt (Option) or Ctrl (Cmd) copies. Alt can be held before the drag starts or pressed during it. Alt + Ctrl (Cmd) makes a mirrored copy.
 - Alt + click without moving still cuts the region, as before. The cut now happens on release instead of press.
-- Dragging below the last track shows a dashed "New track" lane with the dimmed regions in it. Releasing there creates the track and moves (or copies) the regions onto it in one undo step: a note region gets a new note track in its own instrument, an audio region gets a new Tape instrument, like dropping a sample on empty space. Automation regions cannot leave their parameter. Only a selection from one track can create a track.
+- Dragging below the last track shows a dashed orange "New track" lane, starting where regions can begin, with the dimmed regions in it. Releasing there duplicates the region's instrument like Duplicate AudioUnit (Ctrl+D), without its regions and clips, and moves (or copies) the regions onto the matching track of the copy, in one undo step. Automation regions cannot leave their parameter. Only a selection from one track can create a track.
 - Escape cancels the drag. Since the track is only created on release, a cancelled drag leaves nothing behind.
 
 ## Changed behaviour
