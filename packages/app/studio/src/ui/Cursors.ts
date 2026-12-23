@@ -1,6 +1,6 @@
 import {asDefined} from "@opendaw/lib-std"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {CssUtils} from "@opendaw/lib-dom"
+import {Browser, CssUtils} from "@opendaw/lib-dom"
 
 const iconSymbolToCursor = (symbol: IconSymbol, hotspotX: number, hotspotY: number, fallback: CssUtils.Cursor = "auto") => {
     const cursor: Element = asDefined(document.getElementById(
@@ -18,10 +18,12 @@ const iconSymbolToCursor = (symbol: IconSymbol, hotspotX: number, hotspotY: numb
 }
 
 const arrowWithBadge = (badge: string, fallback: CssUtils.Cursor) => {
+    const [body, edge] = Browser.isMacOS() ? ["black", "white"] : ["white", "black"] // like the system arrow
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">`
-        + `<path d="M1 1 L1 15 L4.5 11.5 L7 17 L9.5 16 L7 10.5 L12 10.5 Z" fill="white" stroke="black" stroke-width="1"/>`
+        + `<path d="M2 1.5 L2 16.5 L5.6 13.2 L8.1 18.9 L10.6 17.8 L8.2 12.3 L13.2 12.3 Z" fill="${body}" stroke="${edge}"`
+        + ` stroke-width="1.2" stroke-linejoin="round"/>`
         + `<path d="${badge}" fill="white" stroke="black" stroke-width="1" stroke-linejoin="round"/></svg>`
-    return `url('data:image/svg+xml,${encodeURIComponent(svg)}') 1 1, ${fallback}`
+    return `url('data:image/svg+xml,${encodeURIComponent(svg)}') 2 2, ${fallback}`
 }
 
 export const enum Cursor {
