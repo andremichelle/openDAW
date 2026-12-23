@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/plugin-kit",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "publishConfig": {
@@ -20,11 +20,11 @@
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@opendaw/lib-dom": "^0.0.100",
-    "@opendaw/lib-jsx": "^0.0.102",
+    "@opendaw/lib-dom": "^0.0.101",
+    "@opendaw/lib-jsx": "^0.0.103",
     "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/plugin-ui": "^0.0.9",
-    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/plugin-ui": "^0.0.10",
+    "@opendaw/studio-adapters": "^0.7.7",
     "esbuild": "^0.28.2",
     "sass": "^1.108.2"
   },

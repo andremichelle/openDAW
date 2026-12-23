@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.88](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-midi@0.0.87...@opendaw/lib-midi@0.0.88) (2026-12-23)
+
+### Bug Fixes
+
+- **lib-midi:** skip SysEx payloads by length and add their delta time ([d22458b](https://github.com/andremichelle/openDAW/commit/d22458bc802a827e959041f600ecc30318ca2a11))
+
 ## [0.0.87](https://github.com/andremichelle/openDAW/compare/@opendaw/lib-midi@0.0.86...@opendaw/lib-midi@0.0.87) (2026-12-16)
 
 **Note:** Version bump only for package @opendaw/lib-midi

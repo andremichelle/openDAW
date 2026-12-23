@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/plugin-docs",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "private": true,
   "type": "module",
   "license": "LGPL-3.0-or-later",
@@ -9,13 +9,13 @@
   },
   "devDependencies": {
     "@clean-jsdoc-theme/typedoc": "^5.1.1",
-    "@opendaw/lib-box": "^0.0.111",
-    "@opendaw/lib-dom": "^0.0.100",
+    "@opendaw/lib-box": "^0.0.112",
+    "@opendaw/lib-dom": "^0.0.101",
     "@opendaw/lib-dsp": "^0.0.106",
-    "@opendaw/lib-jsx": "^0.0.102",
+    "@opendaw/lib-jsx": "^0.0.103",
     "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/plugin-ui": "^0.0.9",
-    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/plugin-ui": "^0.0.10",
+    "@opendaw/studio-adapters": "^0.7.7",
     "@opendaw/studio-enums": "^0.2.2",
     "@opendaw/typescript-config": "^0.0.32",
     "typedoc": "^0.28.20"

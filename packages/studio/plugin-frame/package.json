@@ -1,7 +1,7 @@
 {
   "name": "@opendaw/plugin-frame",
   "private": true,
-  "version": "0.0.9",
+  "version": "0.0.10",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "exports": {
@@ -17,14 +17,14 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@opendaw/lib-box": "^0.0.111",
-    "@opendaw/lib-dom": "^0.0.100",
+    "@opendaw/lib-box": "^0.0.112",
+    "@opendaw/lib-dom": "^0.0.101",
     "@opendaw/lib-dsp": "^0.0.106",
-    "@opendaw/lib-fusion": "^0.0.121",
-    "@opendaw/lib-jsx": "^0.0.102",
+    "@opendaw/lib-fusion": "^0.0.122",
+    "@opendaw/lib-jsx": "^0.0.103",
     "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/plugin-ui": "^0.0.9",
-    "@opendaw/studio-adapters": "^0.7.6",
+    "@opendaw/plugin-ui": "^0.0.10",
+    "@opendaw/studio-adapters": "^0.7.7",
     "@opendaw/studio-enums": "^0.2.2"
   },
   "devDependencies": {
