@@ -37,6 +37,8 @@ Pull requests are reviewed against these rules. Check every new or touched file 
 
 ### Structure
 
+- Respect separation of concerns.
+- Always look for the least intrusive way to attach new behaviours.
 - Exported functions live in a namespace named after the file (`RegionEditing.cut`, not a bare `cutRegion`).
 - A file named after its single class or box schema keeps exactly that one definition. A new class goes into its own file.
 - Complex field initialisation goes into the constructor, not into inline field initialisers.
