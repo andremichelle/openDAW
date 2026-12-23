@@ -1,7 +1,7 @@
 import css from "./FloatingTextInput.sass?inline"
 import {Errors, isDefined, Point} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Html} from "@opendaw/lib-dom"
+import {Browser, Html} from "@opendaw/lib-dom"
 
 const className = Html.adoptStyleSheet(css, "TextInput")
 
@@ -28,15 +28,17 @@ export const FloatingTextInput = ({resolvers, position, value, unit, numeric}: C
             element.remove()
             focusElement?.focus()
         }
+        const readValue = () => numeric ? inputField.value.replace(",", ".") : inputField.value
+        const initial = inputField.value
         inputField.onblur = () => {
             remove()
-            reject(Errors.AbortError)
+            // closing the on-screen keyboard only blurs, the typed value must not get lost
+            if (Browser.isCoarsePointer() && inputField.value !== initial) {resolve(readValue())} else {reject(Errors.AbortError)}
         }
         inputField.onkeydown = (event: KeyboardEvent) => {
             if (isDefined(event.key) && event.key.toLowerCase() === "enter") {
-                const value = numeric ? inputField.value.replace(",", ".") : inputField.value
                 remove()
-                resolve(value)
+                resolve(readValue())
             }
         }
     }

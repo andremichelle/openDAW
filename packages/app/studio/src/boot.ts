@@ -52,6 +52,8 @@ import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
 import {TouchGestures} from "@/ui/TouchGestures"
+import {TouchBlur} from "@/ui/TouchBlur"
+import {PageZoom} from "@/ui/PageZoom"
 import {AudioSessions} from "@/audio/AudioSessions"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
@@ -219,6 +221,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
                     menu.own(AnimationFrame.add(() => {if (!target.isConnected) {menu.terminate()}}))
                 }
             }),
+            PageZoom.prevent(surface.owner),
+            TouchBlur.install(surface.owner),
             TouchGestures.install(surface.owner),
             TouchContextMenu.install(surface.owner))
     }, errorHandler)

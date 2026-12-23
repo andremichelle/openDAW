@@ -10,6 +10,8 @@ export namespace TouchGestures {
 
     // a first finger that travelled further is busy dragging something
     const DragSlop = 24.0
+    // a pen on the glass reports all the time, a silent one has left without telling
+    const PenSilenceMs = 1000.0
     const Selector = "[data-touch-gestures]"
 
     export const enable = (element: Element): void => element.setAttribute("data-touch-gestures", "")
@@ -19,7 +21,9 @@ export namespace TouchGestures {
         const swallowed = new Set<int>()
         let active: Nullable<Active> = null
         let penId: Nullable<int> = null
+        let penTime = Number.NEGATIVE_INFINITY
         let releasing = false
+        const isPenDown = () => isNotNull(penId) && performance.now() - penTime < PenSilenceMs
         const swallow = (event: Event) => {
             if (event.cancelable) {event.preventDefault()}
             event.stopImmediatePropagation()
@@ -35,8 +39,8 @@ export namespace TouchGestures {
             releasing = false
         }
         const begin = (first: Touch, second: Touch): boolean => {
-            const surface = first.target.closest(Selector)
-            if (isNull(surface) || isNull(second.target.closest(Selector))) {return false}
+            const surface = first.target.closest(Selector) ?? second.target.closest(Selector)
+            if (isNull(surface)) {return false}
             if (Math.hypot(first.x - first.originX, first.y - first.originY) > DragSlop) {return false}
             release(first)
             swallowed.add(second.id)
@@ -46,16 +50,23 @@ export namespace TouchGestures {
         const onDown = (event: PointerEvent) => {
             if (event.pointerType === "pen") {
                 penId = event.pointerId
+                penTime = performance.now()
                 active = null
                 touches.forEach(release)
                 return
             }
             if (event.pointerType !== "touch" || !(event.target instanceof Element)) {return}
+            // the first finger on the glass: whatever is still listed has left without telling
+            if (event.isPrimary) {
+                touches.clear()
+                swallowed.clear()
+                active = null
+            }
             const {pointerId: id, target, clientX: x, clientY: y} = event
             const touch: Touch = {id, target, originX: x, originY: y, x, y}
             const others = Array.from(touches.values())
             touches.set(id, touch)
-            if (isNotNull(penId) || isNotNull(active)) {
+            if (isPenDown() || isNotNull(active)) {
                 swallowed.add(id)
                 swallow(event)
             } else if (others.length === 1 && !swallowed.has(others[0].id) && begin(others[0], touch)) {
@@ -63,6 +74,10 @@ export namespace TouchGestures {
             }
         }
         const onMove = (event: PointerEvent) => {
+            if (event.pointerId === penId) {
+                penTime = performance.now()
+                if (event.buttons === 0) {penId = null}
+            }
             const touch = touches.get(event.pointerId)
             if (isAbsent(touch)) {return}
             touch.x = event.clientX
