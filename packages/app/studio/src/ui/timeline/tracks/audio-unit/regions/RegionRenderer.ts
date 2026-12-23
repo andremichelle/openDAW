@@ -1,4 +1,4 @@
-import {int, isInstanceOf, Iterables, Option, unitValue} from "@opendaw/lib-std"
+import {asDefined, int, isInstanceOf, Iterables, Option, unitValue} from "@opendaw/lib-std"
 import {LoopableRegion, ValueEvent} from "@opendaw/lib-dsp"
 import {AudioRegionBoxAdapter, NoteRegionBoxAdapter, ValueRegionBoxAdapter} from "@opendaw/studio-adapters"
 import {
@@ -67,8 +67,8 @@ export namespace RegionRenderer {
                 {minLength: 32}
             )
         }
-        const renderRegions = (strategy: RegionModifyStrategy, filterSelected: boolean, hideSelected: boolean,
-                               opacity: unitValue): void => {
+        const renderRegions = (context: CanvasRenderingContext2D, strategy: RegionModifyStrategy,
+                               filterSelected: boolean, hideSelected: boolean): void => {
             const optTrack = tracks.getByIndex(strategy.translateTrackIndex(index))
             if (optTrack.isEmpty()) {return}
             const trackBoxAdapter = optTrack.unwrap().trackBoxAdapter
@@ -92,8 +92,7 @@ export namespace RegionRenderer {
                     labelColor, labelBackground, contentColor, contentBackground, loopStrokeColor, handleColor, fadeColor,
                     outlineColor
                 } = RegionPaintBucket.create(region, selected, trackDisabled, style)
-                context.globalAlpha = opacity
-                if (opacity === 1.0) {context.clearRect(x0Int, 0, xnInt, height)}
+                context.clearRect(x0Int, 0, xnInt, height)
                 context.fillStyle = labelBackground
                 context.fillRect(x0Int, 0, xnInt, labelFill)
                 context.fillStyle = contentBackground
@@ -164,7 +163,7 @@ export namespace RegionRenderer {
                 const handleOpacity = isInstanceOf(region, AudioRegionBoxAdapter) ? tracks.fadeReveal.opacityOf(region) : 0.0
                 if (handleOpacity > 0.0 && isInstanceOf(region, AudioRegionBoxAdapter)) {
                     context.save()
-                    context.globalAlpha = handleOpacity * opacity
+                    context.globalAlpha = handleOpacity
                     AudioFadeHandles.render(context, range, region.fading, position, complete, bound.bottom, handleColor,
                         AudioFadeAnchors.read(region.box))
                     context.restore()
@@ -177,7 +176,6 @@ export namespace RegionRenderer {
                     context.fillRect(x0Int, height - dpr, xnInt, dpr)
                     if (style === "modern") {context.fillRect(x0Int, 0, xnInt, dpr)}
                 }
-                context.globalAlpha = 1.0
             }
         }
 
@@ -185,7 +183,21 @@ export namespace RegionRenderer {
         const strategy = modifier.mapOr<RegionModifyStrategies>(current => current, RegionModifyStrategies.Identity)
         const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
-        renderRegions(strategy.unselectedModifyStrategy(), true, !strategy.showOrigin() && previewOpacity === 1.0, 1.0)
-        renderRegions(strategy.selectedModifyStrategy(), false, false, previewOpacity)
+        renderRegions(context, strategy.unselectedModifyStrategy(), true, !strategy.showOrigin() && previewOpacity === 1.0)
+        if (previewOpacity === 1.0) {
+            renderRegions(context, strategy.selectedModifyStrategy(), false, false)
+        } else {
+            // the content renderers set their own alpha, so the preview is composited from a scratch canvas
+            const scratch: HTMLCanvasElement = document.createElement("canvas")
+            scratch.width = width
+            scratch.height = height
+            const scratchContext = asDefined(scratch.getContext("2d"), "scratch context")
+            scratchContext.textBaseline = "middle"
+            scratchContext.font = context.font
+            renderRegions(scratchContext, strategy.selectedModifyStrategy(), false, false)
+            context.globalAlpha = previewOpacity
+            context.drawImage(scratch, 0, 0)
+            context.globalAlpha = 1.0
+        }
     }
 }
