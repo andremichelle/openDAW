@@ -1,5 +1,6 @@
 import css from "./PianoRoll.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {int, Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner.ts"
@@ -57,6 +58,7 @@ export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRe
         }
     }))
     const element = <div className={className}>{canvas}</div>
+    TouchGestures.enable(canvas)
     lifecycle.ownAll(
         Events.subscribe(canvas, "wheel", (event: WheelEvent) => {
             event.preventDefault()

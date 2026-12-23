@@ -1,5 +1,6 @@
 import css from "./AudioUnitsTimeline.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {
     asInstanceOf, DefaultObservableValue, Errors, int, isInstanceOf, isNotNull, Lifecycle, Option, RuntimeNotifier, UUID
 } from "@opendaw/lib-std"
@@ -261,6 +262,7 @@ export const AudioUnitsTimeline = ({lifecycle, service}: Construct) => {
         installAutoScroll(scrollContainer, (_deltaX, deltaY) => scrollModel.position += deltaY,
             {padding: [24, 0, 24, 0], ignorePointerSelector: Config.AutoScrollIgnore})
     )
+    TouchGestures.enable(element)
     element.style.setProperty("--extra-space", `${ExtraSpace}px`)
     return element
 }

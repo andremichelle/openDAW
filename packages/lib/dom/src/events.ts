@@ -21,6 +21,7 @@ export class Events {
     }
 
     static DOUBLE_DOWN_THRESHOLD = 200 as const
+    static DOUBLE_TAP_THRESHOLD = 350 as const
     static DOUBLE_DOWN_DISTANCE = 4 as const
     static DOUBLE_TAP_DISTANCE = 24 as const
 
@@ -38,7 +39,8 @@ export class Events {
         return this.subscribe(eventTarget, type, event => {
             const now = performance.now()
             const distance = event.pointerType === "mouse" ? this.DOUBLE_DOWN_DISTANCE : this.DOUBLE_TAP_DISTANCE
-            if (now - last.time < this.DOUBLE_DOWN_THRESHOLD
+            const threshold = event.pointerType === "mouse" ? this.DOUBLE_DOWN_THRESHOLD : this.DOUBLE_TAP_THRESHOLD
+            if (now - last.time < threshold
                 && Math.hypot(event.clientX - last.x, event.clientY - last.y) <= distance) {
                 event.preventDefault()
                 event.stopImmediatePropagation()

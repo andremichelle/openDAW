@@ -50,6 +50,8 @@ import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
+import {TouchGestures} from "@/ui/TouchGestures"
+import {AudioSessions} from "@/audio/AudioSessions"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
 import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
@@ -91,6 +93,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     console.debug("agent", Browser.userAgent)
     const sampleRate = Browser.isFirefox() ? undefined : 48000
     console.debug("requesting custom sampleRate", sampleRate ?? "'No (Firefox)'")
+    AudioSessions.install()
     const context = new AudioContext({sampleRate, latencyHint: 0})
     console.debug(`AudioContext state: ${context.state}, sampleRate: ${context.sampleRate}`)
     if (context.sampleRate < 44100) {
@@ -157,6 +160,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         }
         window.addEventListener("click", resumeOnClick, {capture: true})
     }
+    AudioSessions.resumeInterrupted(context)
     const audioDevices = await AudioOutputDevice.create(context)
     FactoryCatalog.install({
         samples: () => Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
@@ -214,6 +218,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
                     menu.own(AnimationFrame.add(() => {if (!target.isConnected) {menu.terminate()}}))
                 }
             }),
+            TouchGestures.install(surface.owner),
             TouchContextMenu.install(surface.owner))
     }, errorHandler)
     Surface.subscribeKeyboard("keydown", event => ShortcutManager.get().handleEvent(event), Number.MAX_SAFE_INTEGER)

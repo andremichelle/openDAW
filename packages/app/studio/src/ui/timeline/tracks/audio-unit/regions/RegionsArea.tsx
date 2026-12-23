@@ -1,5 +1,5 @@
 import css from "./RegionsArea.sass?inline"
-import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {TourAnchors} from "@/ui/tour/TourAnchors"
 import {firstTrackRect} from "@/ui/timeline/tracks/audio-unit/FirstTrackRect"
 import {DefaultObservableValue, Lifecycle, Nullable, Terminator} from "@opendaw/lib-std"
@@ -27,7 +27,7 @@ import {Dialogs} from "@/ui/components/dialogs"
 import {ElementCapturing, TimelineRange} from "@opendaw/studio-core"
 import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
 import {WheelScaling} from "@/ui/timeline/WheelScaling"
-import {moveByWheelPixels} from "@/ui/timeline/editors/WheelScroll"
+import {moveByWheelPixels, moveByWheelX} from "@/ui/timeline/editors/WheelScroll"
 import {AudioReversals} from "@/service/AudioReversals"
 
 const className = Html.adoptStyleSheet(css, "RegionsArea")
@@ -53,6 +53,7 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
                                   scrollContainer={scrollContainer} selection={timeSelection}/>
         </div>
     )
+    TouchGestures.enable(element)
     TourAnchors.registerRect(lifecycle, element, () => firstTrackRect(element, manager), "regions")
     const capturing: ElementCapturing<RegionCaptureTarget> = RegionCapturing.create(element, manager, range, audioUnitFreeze)
     const regionLocator = createRegionLocator(manager, range, regionSelection, audioUnitFreeze)
@@ -113,7 +114,7 @@ export const RegionsArea = ({lifecycle, service, manager, scrollModel, scrollCon
                 if (WheelAxis.of(event) === "horizontal") {
                     event.preventDefault()
                     event.stopPropagation()
-                    range.moveBy(WheelScrolling.x(event) * 0.0003)
+                    moveByWheelX(range, event, 0.0003)
                 }
             }
         }, {passive: false}),

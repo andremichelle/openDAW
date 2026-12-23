@@ -1,5 +1,6 @@
 import css from "./MixerDeviceList.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {DefaultObservableValue, int, Lifecycle, ObservableValue, Option, Terminable, Terminator, UUID} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
@@ -110,6 +111,7 @@ export const MixerDeviceList = ({lifecycle, service, unit, kind, collapsed}: Con
         : DragAndDrop.findInsertLocationVertical(event, scroll)[0]
     const accepted = (dragData: AnyDragData): Option<EffectDrop.Data> =>
         frozen.getValue() || !takes() ? Option.None : EffectDrop.asEffect(dragData, kind)
+    TouchGestures.enable(element)
     lifecycle.ownAll(
         {terminate: () => cells.forEach(cell => cell.terminator.terminate())},
         update,

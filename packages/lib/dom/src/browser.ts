@@ -15,6 +15,8 @@ export namespace Browser {
         if ((navigator as any).userAgentData?.mobile === true) {return true}
         return /iPhone|iPod|Android.*Mobile|webOS|BlackBerry|Opera Mini|IEMobile/i.test(navigator.userAgent)
     }
+    // the main pointer is a finger, true for an iPad even with a pen
+    export const isCoarsePointer = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches
     export const isWeb = () => !isTauriApp()
     export const isVitest = typeof process !== "undefined" && process.env?.VITEST === "true"
     export const isTauriApp = () => "__TAURI__" in window

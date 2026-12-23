@@ -22,7 +22,7 @@ export const createValueEventCapturing = (element: Element,
         if (events.length() === 0) {return null}
         const {offset} = reader
         const p = Math.floor(range.xToUnit(x)) - offset
-        const radiusInUnits = range.unitsPerPixel * EventRadius
+        const radiusInUnits = range.unitsPerPixel * EventRadius * EventRatio
         const withinRadius = ValueEvent
             .iterateWindow<ValueEventBoxAdapter>(events, p - radiusInUnits, p + radiusInUnits)
         let closest: Nullable<{ event: ValueEventBoxAdapter, distance: number }> = null
@@ -33,7 +33,7 @@ export const createValueEventCapturing = (element: Element,
             if (distance <= EventRadius * EventRatio) {
                 if (closest === null) {
                     closest = {event, distance}
-                } else if (closest.distance < distance) {
+                } else if (distance < closest.distance) {
                     closest.event = event
                     closest.distance = distance
                 }

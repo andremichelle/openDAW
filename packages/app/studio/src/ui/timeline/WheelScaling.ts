@@ -1,6 +1,8 @@
-import {clamp} from "@opendaw/lib-std"
+import {clamp, isDefined} from "@opendaw/lib-std"
 import {Events} from "@opendaw/lib-dom"
 import {StudioPreferences, TimelineRange} from "@opendaw/studio-core"
+import {TouchWheel} from "@/ui/TouchWheel"
+import {TouchGestures} from "@/ui/TouchGestures"
 
 export namespace WheelScaling {
     const DeltaModeToPixels: ReadonlyArray<number> = [1.0, 33.0, 400.0]
@@ -17,6 +19,8 @@ export namespace WheelScaling {
     export const pixelsOf = (event: WheelEvent): number => pixels(event.deltaY, event.deltaMode)
 
     export const scaleOf = (event: WheelEvent): number => {
+        const touchScale = TouchWheel.scaleOf(event)
+        if (isDefined(touchScale)) {return touchScale}
         const delta = pixelsOf(event)
         if (delta === 0.0) {return 0.0}
         const time = performance.now()
@@ -35,9 +39,15 @@ export namespace WheelScaling {
         range.scaleBy(scaleOf(event), anchor)
     }
 
-    export const install = (element: Element, range: TimelineRange) =>
-        Events.subscribe(element, "wheel", (event: WheelEvent) => {
+    export const install = (element: Element, range: TimelineRange) => {
+        TouchGestures.enable(element)
+        return Events.subscribe(element, "wheel", (event: WheelEvent) => {
             event.preventDefault()
+            if (TouchWheel.isTouch(event) && !event.ctrlKey) {
+                range.moveUnitBy(event.deltaX * range.unitsPerPixel)
+                return
+            }
             apply(element, range, event)
         }, {passive: false})
+    }
 }

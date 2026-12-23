@@ -48,6 +48,7 @@ import {DevicesClipboard, Project, ProjectProfile} from "@opendaw/studio-core"
 import {ShadertoyPreview} from "@/ui/devices/panel/ShadertoyPreview"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {InsertButton} from "@/ui/devices/panel/InsertButton"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
@@ -355,6 +356,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     // global "copy-device" shortcut takes over and duplicates the whole audio unit instead. Higher priority than
     // the global context so it is consulted first while focus is inside the panel.
     const effectShortcuts = ShortcutManager.get().createContext(element, "DevicePanel/Effects", 1)
+    TouchGestures.enable(element)
     lifecycle.ownAll(
         instrumentShortcuts,
         effectShortcuts,

@@ -1,5 +1,6 @@
 import css from "./PitchEditor.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {
     byte,
@@ -182,6 +183,7 @@ export const PitchEditor = ({
         renderer.requestUpdate()
     }
     const shortcuts = ShortcutManager.get().createContext(canvas, "PitchEditor")
+    TouchGestures.enable(canvas)
     lifecycle.ownAll(
         shortcuts,
         shortcuts.register(NoteEditorShortcuts["increment-note-semitone"].shortcut, () =>

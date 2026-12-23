@@ -30,6 +30,15 @@ interface AudioPlaybackStats {
     toJSON(): object
 }
 
+// https://www.w3.org/TR/audio-session/
+interface AudioSession {
+    type: "auto" | "playback" | "transient" | "transient-solo" | "ambient" | "play-and-record"
+}
+
+interface Navigator {
+    readonly audioSession?: AudioSession
+}
+
 interface AudioContext {
     setSinkId(id: AudioSinkInfo): Promise<void>
     get sinkId(): AudioSinkInfo
