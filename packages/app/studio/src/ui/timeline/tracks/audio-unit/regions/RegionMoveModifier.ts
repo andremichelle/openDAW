@@ -255,6 +255,7 @@ export class RegionMoveModifier implements RegionModifier {
         editing.modify(() => {
             const [unitCopy] = grouping.duplicate([source.audioUnit])
             if (!isDefined(unitCopy)) {return}
+            grouping.move([unitCopy])
             const tracks = unitCopy.tracks.pointerHub.incoming().map(({box}) => asInstanceOf(box, TrackBox))
             tracks.forEach(track => [...track.regions.pointerHub.incoming(), ...track.clips.pointerHub.incoming()]
                 .forEach(({box}) => box.delete()))

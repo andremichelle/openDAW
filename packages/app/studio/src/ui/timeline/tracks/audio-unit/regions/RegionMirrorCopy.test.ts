@@ -7,6 +7,7 @@ import {
     ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {BoxGraph} from "@opendaw/lib-box"
+import {AudioUnitType} from "@opendaw/studio-enums"
 import type {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
 
 // Issue 514: Ctrl copies, Ctrl+Alt mirrors (it was Ctrl+Shift until Shift became the lock to the track), whatever the
@@ -224,6 +225,8 @@ describe("dragging below the last track", () => {
             project.boxGraph.boxes().filter(box => box instanceof AudioUnitBox).length
         it("previews a new track and moves the region onto a copy of its instrument on release", async () => {
             const {project, track, source, startDrag} = await setup(kind, false, true)
+            // another instrument below, so a copy inserted after its original would not be the last
+            project.editing.modify(() => project.api.createAnyInstrument(InstrumentFactories.Neon))
             const units = countUnits(project)
             const modifier = startDrag(false, false, Delta, false, 1)
             expect(modifier.newTrack).toBe(true)
@@ -234,6 +237,9 @@ describe("dragging below the last track", () => {
             expect(target).not.toBe(track)
             expect(target.audioUnit).not.toBe(track.audioUnit)
             expect(target.regions.collection.asArray()).toEqual([source])
+            const instruments = project.boxGraph.boxes().filter(box => box instanceof AudioUnitBox
+                && box.type.getValue() !== AudioUnitType.Output)
+            expect(Math.max(...instruments.map(unit => unit.index.getValue()))).toBe(target.audioUnit.index.getValue())
             expect(track.regions.collection.length()).toBe(0)
             expect(source.position).toBe(SourcePosition + Delta)
         })
