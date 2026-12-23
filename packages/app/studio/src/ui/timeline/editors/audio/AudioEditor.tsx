@@ -10,6 +10,7 @@ import {AudioEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader.ts"
 import {Html} from "@opendaw/lib-dom"
 import {TransientMarkerEditor} from "@/ui/timeline/editors/audio/TransientMarkerEditor"
 import {WarpMarkerEditor} from "@/ui/timeline/editors/audio/WarpMarkerEditor"
+import {AudioNoteEditor} from "@/ui/timeline/editors/audio/AudioNoteEditor"
 import {TransientMarkerBoxAdapter} from "@opendaw/studio-adapters"
 import {AudioEditorHeader} from "@/ui/timeline/editors/audio/AudioEditorHeader"
 import {ppqn} from "@opendaw/lib-dsp"
@@ -33,6 +34,7 @@ export const AudioEditor = ({lifecycle, service, range, snapping, reader}: Const
             <Frag>
                 <div className="label"><h5>Transients</h5></div>
                 <div className="label"><h5>Warp Markers</h5></div>
+                <div className="label"><h5>Notes</h5></div>
                 <AudioEditorHeader lifecycle={lifecycle}
                                    project={service.project}
                                    reader={reader}/>
@@ -51,6 +53,11 @@ export const AudioEditor = ({lifecycle, service, range, snapping, reader}: Const
                                   reader={reader}
                                   hoverTransient={hoverTransient}
                                   cursorModel={cursorModel}/>
+                <AudioNoteEditor lifecycle={lifecycle}
+                                 project={service.project}
+                                 range={range}
+                                 snapping={snapping}
+                                 reader={reader}/>
                 <AudioEditorCanvas lifecycle={lifecycle}
                                    project={service.project}
                                    range={range}

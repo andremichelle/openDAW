@@ -84,4 +84,5 @@ export enum Pointers {
     FxBundlerMacro,
     FxBundlerMapping,
     MacroMapping,
+    AudioNotes,
 }

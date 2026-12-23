@@ -4,8 +4,9 @@ import {BoxAdaptersContext} from "../BoxAdaptersContext"
 import {BoxAdapter} from "../BoxAdapter"
 import {EventCollection} from "@opendaw/lib-dsp"
 import {WarpMarkerBoxAdapter} from "./WarpMarkerBoxAdapter"
-import {AudioSignalsmithBox, WarpMarkerBox} from "@opendaw/studio-boxes"
+import {AudioNoteBox, AudioSignalsmithBox, WarpMarkerBox} from "@opendaw/studio-boxes"
 import {MarkerComparator} from "./MarkerComparator"
+import {AudioNoteBoxAdapter} from "./AudioNoteBoxAdapter"
 
 export class AudioSignalsmithBoxAdapter implements BoxAdapter {
     readonly #terminator = new Terminator()
@@ -16,6 +17,7 @@ export class AudioSignalsmithBoxAdapter implements BoxAdapter {
 
     readonly #warpMarkerAdapters: SortedSet<UUID.Bytes, WarpMarkerBoxAdapter>
     readonly #warpMarkers: EventCollection<WarpMarkerBoxAdapter>
+    readonly #notes: SortedSet<UUID.Bytes, AudioNoteBoxAdapter>
 
     constructor(context: BoxAdaptersContext, box: AudioSignalsmithBox) {
         this.#context = context
@@ -24,6 +26,7 @@ export class AudioSignalsmithBoxAdapter implements BoxAdapter {
         this.#notifer = new Notifier()
         this.#warpMarkerAdapters = UUID.newSet(({uuid}) => uuid)
         this.#warpMarkers = EventCollection.create(MarkerComparator)
+        this.#notes = UUID.newSet(({uuid}) => uuid)
         this.#terminator.ownAll(
             box.warpMarkers.pointerHub.catchupAndSubscribe({
                 onAdded: (pointer: PointerField) => {
@@ -37,6 +40,17 @@ export class AudioSignalsmithBoxAdapter implements BoxAdapter {
                     this.#warpMarkers.remove(this.#warpMarkerAdapters.removeByKey(uuid))
                     this.#notifer.notify()
                 }
+            }),
+            box.notes.pointerHub.catchupAndSubscribe({
+                onAdded: (pointer: PointerField) => {
+                    if (this.#notes.add(this.#context.boxAdapters.adapterFor(pointer.box, AudioNoteBoxAdapter))) {
+                        this.#notifer.notify()
+                    }
+                },
+                onRemoved: ({box: {address: {uuid}}}) => {
+                    this.#notes.removeByKey(uuid)
+                    this.#notifer.notify()
+                }
             })
         )
     }
@@ -45,6 +59,8 @@ export class AudioSignalsmithBoxAdapter implements BoxAdapter {
     get uuid(): UUID.Bytes {return this.#box.address.uuid}
     get address(): Address {return this.#box.address}
     get warpMarkers(): EventCollection<WarpMarkerBoxAdapter> {return this.#warpMarkers}
+
+    get notes(): ReadonlyArray<AudioNoteBoxAdapter> {return this.#notes.values()}
 
     get transpose(): number {return this.#box.transpose.getValue()}
     set transpose(value: number) {this.#box.transpose.setValue(value)}
@@ -60,6 +76,13 @@ export class AudioSignalsmithBoxAdapter implements BoxAdapter {
             box.position.setValue(marker.position)
             box.seconds.setValue(marker.seconds)
             box.owner.refer(signalsmithBox.warpMarkers)
+        }))
+        this.notes.forEach(note => AudioNoteBox.create(signalsmithBox.graph, UUID.generate(), box => {
+            box.position.setValue(note.position)
+            box.duration.setValue(note.duration)
+            box.pitch.setValue(note.pitch)
+            box.detected.setValue(note.detected)
+            box.owner.refer(signalsmithBox.notes)
         }))
         return signalsmithBox
     }

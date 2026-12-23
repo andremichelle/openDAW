@@ -519,7 +519,7 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
     // time-domain `resample` read inside the processor (transparent), NOT by a spectral shift (which smears
     // transients). So at transpose 0 the spectral pitch is exactly 1.0 and native playback is bit-transparent
     // at any engine rate. Positions/rates below are in ENGINE-rate source samples to match.
-    let pitch = math::pow(2.0, config.transpose as f64 / 12.0) as f32;
+    let mut pitch = math::pow(2.0, config.transpose as f64 / 12.0) as f32;
     let resample = source_rate as f64 / engine_rate as f64; // actual source samples per engine-rate sample
     let source_frames = left.len();
     let declick_pulses = seconds_to_pulses(VOICE_FADE_DURATION, block.bpm) as f64;
@@ -554,6 +554,9 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
             (source_pos, if warp_rate > 1e-9 { resample / warp_rate } else { 1.0 })
         };
         if source_pos < 0.0 || (source_pos * resample) as usize >= source_frames { continue; }
+        if !config.notes.is_empty() {
+            pitch = math::pow(2.0, config.semitones_at(source_pos / engine_rate as f64) as f64 / 12.0) as f32;
+        }
         // Re-prime at a discontinuity: a transport jump (block flag), a region loop WRAP (the cycle's
         // `raw_start` jumps by loop_duration), or region entry (cycle_id still NaN). Otherwise the stream flows
         // across marker boundaries. Without the raw_start check a looped region reads straight past the source
@@ -1448,7 +1451,7 @@ mod tests {
         // synthesized output fades out, instead of the old stream cutting off and the new one starting at full.
         let source = sine48k(220.0, 400_000);
         let mut region = region(0.0, 0.0, 0.0);
-        let config = SignalsmithConfig {warp: Vec::new(), transpose: 0.0};
+        let config = SignalsmithConfig {warp: Vec::new(), transpose: 0.0, notes: Vec::new()};
         region.signalsmith = Some(config.clone());
         let mut player = SignalsmithStretch::preset_default(2, 48000.0);
         let tempo = TempoMap::fixed(120.0);
@@ -1499,7 +1502,7 @@ mod tests {
         let source = sine48k(220.0, 190_000);
         let mut region = region(0.0, 0.0, 0.0);
         region.position = 0.0; region.duration = 15_360.0; region.loop_offset = 0.0; region.loop_duration = 7_680.0;
-        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0 };
+        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0, notes: Vec::new() };
         region.signalsmith = Some(config.clone());
         let out = run_signalsmith(&region, &config, &source, 3000); // 8s = 4 bars @120bpm = 4 bars @120bpm
         let rms = |seg: &[f32]| -> f64 { (seg.iter().map(|v| (*v as f64).powi(2)).sum::<f64>()/seg.len() as f64).sqrt() };
@@ -1527,7 +1530,7 @@ mod tests {
         }).collect();
         let mut region = region(0.0, 0.0, 0.0);
         region.position = 0.0; region.duration = 15_360.0; region.loop_offset = 0.0; region.loop_duration = 7_680.0;
-        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0 };
+        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0, notes: Vec::new() };
         region.signalsmith = Some(config.clone());
         let out = run_signalsmith(&region, &config, &source, 3000);
         // Goertzel power at a frequency over an 8192-sample window.
@@ -1553,7 +1556,7 @@ mod tests {
         let source = sine48k(220.0, 190_000);
         let mut region = region(0.0, 0.0, 0.0);
         region.position = 0.0; region.duration = 3_000_000.0; region.loop_offset = 0.0; region.loop_duration = 7_680.0;
-        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0 };
+        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0, notes: Vec::new() };
         region.signalsmith = Some(config.clone());
         let mut player = SignalsmithStretch::preset_default(2, 48000.0);
         let tempo = TempoMap::fixed(120.0);
@@ -1577,7 +1580,7 @@ mod tests {
         let source = sine48k(220.0, 190_000);
         let mut region = region(0.0, 0.0, 0.0);
         region.position = 0.0; region.duration = 3_000_000.0; region.loop_offset = 0.0; region.loop_duration = 3_000_000.0; // region itself never wraps
-        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0 };
+        let config = SignalsmithConfig { warp: vec![(0.0, 0.0), (7_680.0, 3.75)], transpose: 0.0, notes: Vec::new() };
         region.signalsmith = Some(config.clone());
         let mut player = SignalsmithStretch::preset_default(2, 48000.0);
         let tempo = TempoMap::fixed(120.0);
@@ -1610,7 +1613,7 @@ mod tests {
             .collect();
         let mut region = region(0.0, 0.0, 0.0);
         region.duration = 96_000.0; region.loop_duration = 3_000_000.0; // long: the region never wraps in this test
-        let config = SignalsmithConfig {warp: Vec::new(), transpose: 0.0}; // native rate: source advances ~1:1
+        let config = SignalsmithConfig {warp: Vec::new(), transpose: 0.0, notes: Vec::new()}; // native rate: source advances ~1:1
         region.signalsmith = Some(config.clone());
         let tempo = TempoMap::fixed(120.0);
         // One play pass from transport 0 with NO discontinuity flag (a plain play-from-stop, the head does not jump).
@@ -1653,19 +1656,45 @@ mod tests {
         let source = sine48k(440.0, 48000);
         let mut region = region(0.0, 0.0, 0.0);
         region.duration = 96_000.0;
-        let config = SignalsmithConfig { warp: Vec::new(), transpose: 12.0 };
-        region.signalsmith = Some(SignalsmithConfig { warp: Vec::new(), transpose: 12.0 });
+        let config = SignalsmithConfig { warp: Vec::new(), transpose: 12.0, notes: Vec::new() };
+        region.signalsmith = Some(SignalsmithConfig { warp: Vec::new(), transpose: 12.0, notes: Vec::new() });
         let out = run_signalsmith(&region, &config, &source, 300); // ~38k samples
         let f = dominant48k(&out);
         assert!((f-880.0).abs() < 20.0, "transpose +12 -> ~880 Hz, got {f:.0}");
     }
 
     #[test]
+    fn signalsmith_note_shifts_only_its_own_span() {
+        // 440 Hz for 3 s, one note over the second second shifted up 2 semitones (493.9 Hz).
+        let source = sine48k(440.0, 144_000);
+        let mut region = region(0.0, 0.0, 0.0);
+        region.duration = 288_000.0;
+        let config = SignalsmithConfig { warp: Vec::new(), transpose: 0.0, notes: vec![(1.0, 2.0, 2.0)] };
+        region.signalsmith = Some(config.clone());
+        let out = run_signalsmith(&region, &config, &source, 1_100);
+        let (before, inside, after) = (dominant48k(&out[..48_000]), dominant48k(&out[48_000..96_000]), dominant48k(&out[96_000..140_000]));
+        assert!((before - 440.0).abs() < 12.0, "before the note stays at 440, got {before:.0}");
+        assert!((inside - 493.9).abs() < 12.0, "inside the note +2 st -> ~494, got {inside:.0}");
+        assert!((after - 440.0).abs() < 12.0, "after the note returns to 440, got {after:.0}");
+    }
+
+    #[test]
+    fn signalsmith_zero_pitch_note_changes_no_sample() {
+        let source = sine48k(440.0, 96_000);
+        let mut region = region(0.0, 0.0, 0.0);
+        region.duration = 192_000.0;
+        let plain = SignalsmithConfig { warp: Vec::new(), transpose: 3.0, notes: Vec::new() };
+        let noted = SignalsmithConfig { warp: Vec::new(), transpose: 3.0, notes: vec![(0.5, 1.0, 0.0)] };
+        region.signalsmith = Some(plain.clone());
+        assert!(run_signalsmith(&region, &plain, &source, 600) == run_signalsmith(&region, &noted, &source, 600));
+    }
+
+    #[test]
     fn signalsmith_native_reproduces_pitch() {
         let source = sine48k(440.0, 48000);
         let mut region = region(0.0, 0.0, 0.0);
-        let config = SignalsmithConfig { warp: Vec::new(), transpose: 0.0 };
-        region.signalsmith = Some(SignalsmithConfig { warp: Vec::new(), transpose: 0.0 });
+        let config = SignalsmithConfig { warp: Vec::new(), transpose: 0.0, notes: Vec::new() };
+        region.signalsmith = Some(SignalsmithConfig { warp: Vec::new(), transpose: 0.0, notes: Vec::new() });
         let out = run_signalsmith(&region, &config, &source, 300);
         let f = dominant48k(&out);
         assert!((f-440.0).abs() < 12.0, "no transpose -> ~440 Hz preserved, got {f:.0}");
@@ -1682,7 +1711,7 @@ mod tests {
         }
         let mut region = region(0.0, 0.0, 0.0);
         region.duration = 96_000.0;
-        let config = SignalsmithConfig { warp: Vec::new(), transpose: 0.0 };
+        let config = SignalsmithConfig { warp: Vec::new(), transpose: 0.0, notes: Vec::new() };
         region.signalsmith = Some(config.clone());
         let out = run_signalsmith(&region, &config, &source, 600);
         for &click in &clicks {
@@ -1701,8 +1730,8 @@ mod tests {
         let source = sine48k(440.0, 48000);
         let mut region = region(0.0, 0.0, 0.0);
         let warp = vec![(0.0, 0.0), (1536.0, 0.533)];
-        let config = SignalsmithConfig { warp: warp.clone(), transpose: 0.0 };
-        region.signalsmith = Some(SignalsmithConfig { warp, transpose: 0.0 });
+        let config = SignalsmithConfig { warp: warp.clone(), transpose: 0.0, notes: Vec::new() };
+        region.signalsmith = Some(SignalsmithConfig { warp, transpose: 0.0, notes: Vec::new() });
         let out = run_signalsmith(&region, &config, &source, 300);
         let f = dominant48k(&out);
         assert!((f-440.0).abs() < 12.0, "1.5x time-stretch keeps pitch at 440, got {f:.0}");
@@ -1715,8 +1744,8 @@ mod tests {
         let mut region = region(0.0, 0.0, 0.0);
         // three segments with different slopes (source seconds per ppqn changes at each marker)
         let warp = vec![(0.0, 0.0), (512.0, 0.15), (1024.0, 0.35), (1536.0, 0.45)];
-        let config = SignalsmithConfig { warp: warp.clone(), transpose: 0.0 };
-        region.signalsmith = Some(SignalsmithConfig { warp, transpose: 0.0 });
+        let config = SignalsmithConfig { warp: warp.clone(), transpose: 0.0, notes: Vec::new() };
+        region.signalsmith = Some(SignalsmithConfig { warp, transpose: 0.0, notes: Vec::new() });
         let out = run_signalsmith(&region, &config, &source, 300);
         let peak = out.iter().fold(0.0f32, |m,v| m.max(v.abs()));
         let rms = (out.iter().map(|v| (*v as f64).powi(2)).sum::<f64>()/out.len() as f64).sqrt();
@@ -1787,7 +1816,7 @@ mod tests {
     fn sixteen_bit_frames_render_bit_identical_through_signalsmith() {
         let (ints, floats) = twins(120_000);
         for (transpose, seconds) in [(0.0f32, 2.0f64), (3.0, 1.4), (-5.0, 2.9)] {
-            let config = SignalsmithConfig {warp: vec![(0.0, 0.0), (3840.0, seconds)], transpose};
+            let config = SignalsmithConfig {warp: vec![(0.0, 0.0), (3840.0, seconds)], transpose, notes: Vec::new()};
             let mut region = region(-2.0, 0.0, 0.0);
             region.duration = 3840.0;
             region.loop_duration = 3840.0;
