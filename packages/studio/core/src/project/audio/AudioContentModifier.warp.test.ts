@@ -1,8 +1,22 @@
 import {describe, expect, it} from "vitest"
-import {asDefined, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {PPQN, TimeBase} from "@opendaw/lib-dsp"
-import {AudioRegionBoxAdapter, ProjectSkeleton, SampleMetaData, TrackType} from "@opendaw/studio-adapters"
-import {AudioFileBox, AudioRegionBox, TrackBox, ValueEventCollectionBox} from "@opendaw/studio-boxes"
+import {asDefined, isDefined, isNull, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {ppqn, PPQN, seconds, TimeBase} from "@opendaw/lib-dsp"
+import {
+    AudioClipBoxAdapter,
+    AudioContentBoxAdapter,
+    AudioRegionBoxAdapter,
+    ProjectSkeleton,
+    SampleMetaData,
+    TrackType
+} from "@opendaw/studio-adapters"
+import {
+    AudioClipBox,
+    AudioFileBox,
+    AudioRegionBox,
+    TrackBox,
+    TransientMarkerBox,
+    ValueEventCollectionBox
+} from "@opendaw/studio-boxes"
 import {AudioContentModifier} from "./AudioContentModifier"
 import {RegionClipResolver} from "../../ui/timeline/RegionClipResolver"
 import type {ProjectEnv} from "../ProjectEnv"
@@ -137,7 +151,8 @@ describe("converting to a stretched play-mode warps the AUDIO, not the region's 
         project.editing.modify(await AudioContentModifier.toPitchStretch([adapter]))
         const marker = lastMarker(adapter)
         const remaining = AUDIO_SECONDS - 1.0
-        expect(marker.seconds).toBeCloseTo(remaining, 6)
+        expect(marker.seconds, "the end of the file, the hidden second lies before position 0")
+            .toBeCloseTo(AUDIO_SECONDS, 6)
         expect(marker.position, "the remaining audio, measured at the sample's own tempo, off the grid stays exact")
             .toBeCloseTo(PPQN.secondsToPulses(remaining, SAMPLE_BPM), 0)
         project.terminate()
@@ -233,6 +248,254 @@ describe("converting to a stretched play-mode never reaches into the next region
         project.editing.modify(await AudioContentModifier.toPitchStretch([adapter]))
         expect(adapter.duration).toBeCloseTo(PPQN.secondsToPulses(AUDIO_SECONDS, PROJECT_BPM), 3)
         expect(() => RegionClipResolver.validateTrack(track)).not.toThrow()
+        project.terminate()
+    })
+})
+
+// Trimming a not-stretched region hides its start behind the waveform offset. Turning stretch on used to seed the
+// markers from the region's start only, so the hidden seconds lay before the first marker: dragging the start back
+// drew their waveform, and the engine, which plays nothing outside the markers, played silence.
+describe("converting to a stretched play-mode keeps the audio hidden before the start", () => {
+    // Four bars at 120 bpm, so one bar is two seconds.
+    const FILE_SECONDS = 8.0
+    const TEMPO = 120.0
+    const {Bar} = PPQN
+    const MODES = [
+        ["pitch stretch", AudioContentModifier.toPitchStretch],
+        ["time stretch", AudioContentModifier.toTimeStretch],
+        ["Signalsmith", AudioContentModifier.toSignalsmith]
+    ] as const
+
+    // The file second the engine reads at a content position, NaN where it plays nothing.
+    const playedSecond = (adapter: AudioContentBoxAdapter, position: ppqn): seconds => {
+        const markers = adapter.optWarpMarkers.unwrap("no warp markers")
+        const left = markers.lowerEqual(position)
+        const right = markers.greaterEqual(position + 1)
+        if (isNull(left) || isNull(right)) {return Number.NaN}
+        const alpha = (position - left.position) / (right.position - left.position)
+        return adapter.waveformOffset.getValue() + left.seconds + alpha * (right.seconds - left.seconds)
+    }
+    const markersOf = (adapter: AudioContentBoxAdapter) => adapter.optWarpMarkers.unwrap("no warp markers").asArray()
+        .map(({position, seconds}) => [position, seconds])
+
+    const setupFile = async (meta: Option<SampleMetaData>, neighbours: ReadonlyArray<number> = []) => {
+        const result = await setup(FILE_SECONDS, meta, neighbours, FILE_SECONDS)
+        const {project, adapter} = result
+        // A file that knows its transients is not analysed again, which would need a worker.
+        project.editing.modify(() => [0.0, 1.0, 3.0].forEach(position =>
+            TransientMarkerBox.create(project.boxGraph, UUID.generate(), box => {
+                box.owner.refer(adapter.file.box.transientMarkers)
+                box.position.setValue(position)
+            })))
+        return result
+    }
+    const setupTrimmed = async (meta: Option<SampleMetaData> = sampleMeta(TEMPO, "import", FILE_SECONDS),
+                                neighbours: ReadonlyArray<number> = []) => {
+        const result = await setupFile(meta, neighbours)
+        result.project.editing.modify(() => result.adapter.moveContentStart(Bar))
+        return result
+    }
+    const setupOffset = async (offset: seconds, bpm: number = TEMPO) => {
+        const result = await setupFile(sampleMeta(bpm, "import", FILE_SECONDS))
+        result.project.editing.modify(() => {
+            const {box} = result.adapter
+            box.waveformOffset.setValue(offset)
+            box.duration.setValue(FILE_SECONDS - offset)
+            box.loopDuration.setValue(FILE_SECONDS - offset)
+        })
+        return result
+    }
+    const setupClip = async () => {
+        const {project, adapter, track} = await setupFile(sampleMeta(TEMPO, "import", FILE_SECONDS))
+        const clipBox = project.editing.modify(() => {
+            const events = ValueEventCollectionBox.create(project.boxGraph, UUID.generate())
+            return AudioClipBox.create(project.boxGraph, UUID.generate(), box => {
+                box.duration.setValue(6.0)
+                box.waveformOffset.setValue(2.0)
+                box.timeBase.setValue(TimeBase.Seconds)
+                box.clips.refer(track.box.clips)
+                box.file.refer(adapter.file.box)
+                box.events.refer(events.owners)
+            })
+        }).unwrap("clip")
+        return {project, clip: project.boxAdapters.adapterFor(clipBox, AudioClipBoxAdapter)}
+    }
+
+    it.each(MODES)("dragging the start back plays the hidden bar after %s", async (_name, convert) => {
+        const {project, adapter} = await setupTrimmed()
+        expect(adapter.waveformOffset.getValue()).toBe(2.0)
+        project.editing.modify(await convert([adapter]))
+        expect(adapter.position).toBe(Bar)
+        expect(adapter.duration).toBe(3 * Bar)
+        expect(playedSecond(adapter, 0), "the region still starts at the same file second").toBeCloseTo(2.0, 6)
+        expect(playedSecond(adapter, Bar)).toBeCloseTo(4.0, 6)
+        expect(markersOf(adapter)).toEqual([[-Bar, 0.0], [3 * Bar, FILE_SECONDS]])
+        expect(adapter.waveformOffset.getValue()).toBe(0.0)
+        project.editing.modify(() => adapter.moveContentStart(-Bar))
+        expect(adapter.position).toBe(0)
+        expect(playedSecond(adapter, 0), "the hidden bar is back").toBeCloseTo(0.0, 6)
+        expect(playedSecond(adapter, Bar)).toBeCloseTo(2.0, 6)
+        project.terminate()
+    })
+
+    it("keeps start, length and hidden audio of a region through two stretch round trips", async () => {
+        const {project, adapter} = await setupTrimmed()
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        for (let trip = 0; trip < 2; trip++) {
+            project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+            expect(adapter.waveformOffset.getValue()).toBeCloseTo(2.0, 6)
+            expect(adapter.box.duration.getValue(), "ends with its audio").toBeCloseTo(6.0, 6)
+            expect(adapter.box.loopDuration.getValue()).toBeCloseTo(6.0, 6)
+            project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+            expect(adapter.duration).toBe(3 * Bar)
+            expect(markersOf(adapter)).toEqual([[-Bar, 0.0], [3 * Bar, FILE_SECONDS]])
+            expect(adapter.waveformOffset.getValue()).toBe(0.0)
+        }
+        project.terminate()
+    })
+
+    it("keeps start, length and hidden audio of a clip through two stretch round trips", async () => {
+        const {project, clip} = await setupClip()
+        project.editing.modify(await AudioContentModifier.toSignalsmith([clip]))
+        for (let trip = 0; trip < 2; trip++) {
+            project.editing.modify(await AudioContentModifier.toNotStretched([clip]))
+            expect(clip.waveformOffset.getValue()).toBeCloseTo(2.0, 6)
+            expect(clip.box.duration.getValue()).toBeCloseTo(6.0, 6)
+            project.editing.modify(await AudioContentModifier.toSignalsmith([clip]))
+            expect(clip.duration).toBe(3 * Bar)
+            expect(markersOf(clip)).toEqual([[-Bar, 0.0], [3 * Bar, FILE_SECONDS]])
+            expect(playedSecond(clip, 0)).toBeCloseTo(2.0, 6)
+        }
+        project.terminate()
+    })
+
+    it("ends a region trimmed while it was stretched with its audio", async () => {
+        const {project, adapter} = await setupFile(sampleMeta(TEMPO, "import", FILE_SECONDS))
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        project.editing.modify(() => adapter.moveContentStart(Bar))
+        project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+        expect(adapter.waveformOffset.getValue()).toBeCloseTo(2.0, 6)
+        expect(adapter.box.duration.getValue()).toBeCloseTo(6.0, 6)
+        project.terminate()
+    })
+
+    it("brings back the start a cut hid behind the loop offset", async () => {
+        const {project, adapter} = await setupFile(sampleMeta(TEMPO, "import", FILE_SECONDS))
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        // What RegionEditing.cut leaves on the right of a cut at bar one.
+        project.editing.modify(() => {
+            adapter.position = Bar
+            adapter.duration = 3 * Bar
+            adapter.loopOffset = Bar
+        })
+        project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+        expect(adapter.waveformOffset.getValue()).toBeCloseTo(2.0, 6)
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(playedSecond(adapter, adapter.loopOffset)).toBeCloseTo(2.0, 6)
+        project.editing.modify(() => adapter.moveContentStart(-Bar))
+        expect(playedSecond(adapter, 0)).toBeCloseTo(0.0, 6)
+        project.terminate()
+    })
+
+    it("keeps a length for a region whose start was dragged past the end of its audio", async () => {
+        const {project, adapter} = await setupFile(sampleMeta(TEMPO, "import", FILE_SECONDS))
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        project.editing.modify(() => {
+            adapter.loopDuration = 8 * Bar
+            adapter.duration = 8 * Bar
+        })
+        project.editing.modify(() => adapter.moveContentStart(5 * Bar))
+        project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+        expect(adapter.box.duration.getValue()).toBeGreaterThan(0.0)
+        expect(adapter.box.loopDuration.getValue()).toBeGreaterThan(0.0)
+        project.terminate()
+    })
+
+    it("plays the same audio in every repeat of a looped region", async () => {
+        const {project, adapter} = await setupTrimmed()
+        // One second of content, from file second 2 to 3, repeated.
+        project.editing.modify(() => adapter.box.loopDuration.setValue(1.0))
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(adapter.loopDuration).toBe(Bar / 2)
+        expect(adapter.duration).toBe(3 * Bar)
+        expect(adapter.loopOffset).toBe(0)
+        expect(playedSecond(adapter, 0)).toBeCloseTo(2.0, 6)
+        expect(playedSecond(adapter, adapter.loopDuration)).toBeCloseTo(3.0, 6)
+        project.terminate()
+    })
+
+    it("leaves a region without an offset as it was", async () => {
+        const {project, adapter} = await setupOffset(0.0)
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(markersOf(adapter)).toEqual([[0, 0.0], [4 * Bar, FILE_SECONDS]])
+        expect(adapter.waveformOffset.getValue()).toBe(0.0)
+        project.terminate()
+    })
+
+    it("leaves a negative offset as it was", async () => {
+        const {project, adapter} = await setupOffset(-0.5)
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(markersOf(adapter)[0]).toEqual([0, 0.0])
+        expect(lastMarker(adapter).seconds).toBeCloseTo(FILE_SECONDS + 0.5, 6)
+        expect(adapter.waveformOffset.getValue()).toBe(-0.5)
+        project.terminate()
+    })
+
+    it("keeps an offset below one pulse in the first marker", async () => {
+        const offset = 0.0003
+        const {project, adapter} = await setupOffset(offset)
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        const [[position, first]] = markersOf(adapter)
+        expect(position).toBe(0)
+        expect(first).toBeCloseTo(offset, 6)
+        expect(playedSecond(adapter, 0)).toBeCloseTo(offset, 6)
+        project.editing.modify(await AudioContentModifier.toNotStretched([adapter]))
+        expect(adapter.waveformOffset.getValue()).toBeCloseTo(offset, 6)
+        project.terminate()
+    })
+
+    it.each([[1.2345678, 120.0], [0.7, 93.7], [2.0, 128.0], [5.4321, 174.3], [7.999, 61.0]])(
+        "plays the same file second at the start for an offset of %f s at %f bpm", async (offset, bpm) => {
+            const {project, adapter} = await setupOffset(offset, bpm)
+            project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+            const [first, last] = adapter.optWarpMarkers.unwrap("markers").asArray()
+            expect(first.seconds).toBeGreaterThanOrEqual(0.0)
+            expect(first.seconds, "less than one pulse of the file is left out")
+                .toBeLessThan((last.seconds - first.seconds) / (last.position - first.position))
+            expect(playedSecond(adapter, 0)).toBeCloseTo(offset, 5)
+            expect(last.seconds).toBeCloseTo(FILE_SECONDS, 5)
+            expect(last.position).toBe(adapter.duration)
+            project.terminate()
+        })
+
+    it("keeps the hidden audio of a sample without a tempo", async () => {
+        const {project, adapter} = await setupTrimmed(Option.None)
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(adapter.duration).toBe(3 * Bar)
+        expect(markersOf(adapter)).toEqual([[-Bar, 0.0], [3 * Bar, FILE_SECONDS]])
+        project.terminate()
+    })
+
+    it("keeps the hidden audio when a neighbour limits the length", async () => {
+        const {project, adapter, track} = await setupTrimmed(sampleMeta(240.0, "import", FILE_SECONDS), [3 * Bar])
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        expect(adapter.duration, "the gap up to the neighbour").toBe(2 * Bar)
+        expect(playedSecond(adapter, 0)).toBeCloseTo(2.0, 6)
+        expect(markersOf(adapter), "at 240 bpm a bar is one second").toEqual([[-2 * Bar, 0.0], [6 * Bar, FILE_SECONDS]])
+        expect(() => RegionClipResolver.validateTrack(track)).not.toThrow()
+        project.terminate()
+    })
+
+    it("restores markers and offset with one undo", async () => {
+        const {project, adapter} = await setupTrimmed()
+        project.editing.modify(await AudioContentModifier.toSignalsmith([adapter]))
+        project.editing.undo()
+        expect(adapter.isPlayModeNoStretch).toBe(true)
+        expect(adapter.waveformOffset.getValue()).toBe(2.0)
+        expect(adapter.box.duration.getValue()).toBeCloseTo(6.0, 6)
+        project.editing.redo()
+        expect(markersOf(adapter)).toEqual([[-Bar, 0.0], [3 * Bar, FILE_SECONDS]])
+        expect(adapter.waveformOffset.getValue()).toBe(0.0)
         project.terminate()
     })
 })

@@ -531,7 +531,7 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
     // begins past frame 0. A CUT expresses that mid-file start via loop_offset (RegionEditing.cut moves
     // loop_offset, never waveform_offset), so both must be consulted — guarding on waveform_offset alone left a
     // cut's second region with no fade-in, hard-starting at full gain against the first region's declicked end.
-    let declick_in = region.waveform_offset > 0.0 || region.loop_offset > 0.0;
+    let declick_in = starts_inside_source(region, warp);
     let mut scratch_l = [0.0f32; engine_env::RENDER_QUANTUM];
     let mut scratch_r = [0.0f32; engine_env::RENDER_QUANTUM];
     // A re-entry plays fresh (re-primes below), so drop any release seeded at a previous end.
@@ -660,7 +660,7 @@ fn fill_fading_gain(buffer: &mut [f32], region: &AudioRegion, result_start: f64,
     // B = a loud high-pitch click. The fade-in guard consults loop_offset because a cut expresses the second
     // region's mid-file start there (mirrors render_region / play_signalsmith).
     let declick_pulses = seconds_to_pulses(VOICE_FADE_DURATION, block.bpm) as f64;
-    let declick_in = region.waveform_offset > 0.0 || region.loop_offset > 0.0;
+    let declick_in = starts_inside_source(region, region.time_stretch.as_ref().map_or(&[], |config| &config.warp));
     let gain = db_to_gain(region.gain_db);
     for (index, slot) in buffer.iter_mut().enumerate().take(count) {
         let ppqn = start_ppqn + if count > 0 { index as f64 / count as f64 * span_ppqn } else { 0.0 };
@@ -863,7 +863,7 @@ fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &
     // begins past frame 0. A CUT expresses that mid-file start via loop_offset (RegionEditing.cut moves
     // loop_offset, never waveform_offset), so both must be consulted — guarding on waveform_offset alone left a
     // cut's second region with no fade-in, hard-starting at full gain against the first region's declicked end.
-    let declick_in = region.waveform_offset > 0.0 || region.loop_offset > 0.0;
+    let declick_in = starts_inside_source(region, &region.warp);
     let window = (VOICE_FADE_DURATION * engine_rate as f64).max(1.0);
     let jump_window = (JUMP_FADE_DURATION * engine_rate as f64).max(1.0);
     if block.flags.discontinuous() && from > region.position {
@@ -1036,6 +1036,10 @@ fn source_place(warp: &[(f64, f64)], waveform_offset: f64, ppqn: f64) -> f64 {
     waveform_offset + warp_seconds(warp, ppqn, end)
 }
 
+fn starts_inside_source(region: &AudioRegion, warp: &[(f64, f64)]) -> bool {
+    region.waveform_offset > 0.0 || region.loop_offset > 0.0 || source_place(warp, region.waveform_offset, 0.0) > 0.0
+}
+
 /// Fades the old stream out over the block when an edit moved the region to where it has nothing to play.
 #[allow(clippy::too_many_arguments)]
 fn fade_out_moved<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegion, left: &[T], right: &[T],
@@ -1087,6 +1091,7 @@ mod tests {
     use alloc::vec;
     use alloc::vec::Vec;
     use engine_env::block_flags::BlockFlags;
+    use crate::time_stretch::{TimeStretchConfig, TransientPlayMode};
 
     fn region(gain_db: f32, fade_in: f64, fade_out: f64) -> AudioRegion {
         AudioRegion {
@@ -1422,6 +1427,45 @@ mod tests {
         let count_b = fill_fading_gain(&mut buf_b, &b, 240.0, 480.0, &block, 512.0);
         assert!(buf_b[0] < 0.2, "region B envelope fades in from ~0 at the seam start: {}", buf_b[0]);
         assert!(buf_b[count_b / 2] > 0.9, "region B envelope reaches full past its fade-in: {}", buf_b[count_b / 2]);
+    }
+
+    #[test]
+    fn a_start_hidden_by_a_marker_fades_in_like_one_hidden_by_the_offset() {
+        let source = vec![0.5f32; 384_000];
+        let window = (VOICE_FADE_DURATION * 48_000.0) as usize;
+        let ramps_in = |out: &[f32], label: &str| {
+            assert!(out[0].abs() < 1e-3, "{label}: starts silent, not at full level: {}", out[0]);
+            assert!((out[window / 2] - 0.25).abs() < 0.05, "{label}: half way up after 10 ms: {}", out[window / 2]);
+            assert!(out[window + 256] > 0.45, "{label}: full after 20 ms: {}", out[window + 256]);
+        };
+        // Three bars from file second 2 of an 8 s file at 120 bpm, hidden by the offset, then by a marker before 0.
+        for (offset, warp) in [(2.0, vec![(0.0, 0.0), (11_520.0, 6.0)]), (0.0, vec![(-3_840.0, 0.0), (11_520.0, 8.0)])] {
+            let mut pitched = region(0.0, 0.0, 0.0);
+            pitched.waveform_offset = offset;
+            pitched.warp = warp.clone();
+            ramps_in(&run_native_edit(pitched, &source, 20, |_, _| {}), "pitch stretch");
+            let mut spectral = region(0.0, 0.0, 0.0);
+            spectral.waveform_offset = offset;
+            let config = stretch(warp.clone());
+            spectral.signalsmith = Some(config.clone());
+            ramps_in(&run_signalsmith(&spectral, &config, &source, 20), "signalsmith");
+            let mut granular = region(0.0, 0.0, 0.0);
+            granular.waveform_offset = offset;
+            granular.time_stretch = Some(TimeStretchConfig {warp, transient_play_mode: TransientPlayMode::Once, playback_rate: 1.0});
+            let mut envelope = [1.0f32; engine_env::RENDER_QUANTUM];
+            let block = edit_block(0);
+            let count = fill_fading_gain(&mut envelope, &granular, block.p0, block.p1, &block, 48_000.0);
+            assert_eq!(envelope[0], 0.0, "time stretch: starts silent");
+            assert!(envelope[count - 1] < 0.2, "time stretch: still fading in after one block: {}", envelope[count - 1]);
+        }
+    }
+
+    #[test]
+    fn a_warped_start_at_the_file_start_keeps_its_onset() {
+        let source = vec![0.5f32; 384_000];
+        let mut pitched = region(0.0, 0.0, 0.0);
+        pitched.warp = vec![(0.0, 0.0), (15_360.0, 8.0)];
+        assert!(run_native_edit(pitched, &source, 1, |_, _| {})[0] > 0.45);
     }
 
     #[test]

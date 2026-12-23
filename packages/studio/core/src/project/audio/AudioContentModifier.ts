@@ -39,13 +39,15 @@ export namespace AudioContentModifier {
         const audioAdapters = adapters.filter(adapter => !adapter.isPlayModeNoStretch)
         if (audioAdapters.length === 0) {return EmptyExec}
         return () => audioAdapters.forEach((adapter) => {
-            const audibleDuration = adapter.optWarpMarkers
+            const secondsAt = (position: ppqn): seconds => adapter.optWarpMarkers
+                .mapOr(warpMarkers => warpPositionToSeconds(warpMarkers, position), 0)
+            const endSeconds = adapter.optWarpMarkers
                 .mapOr(warpMarkers => warpMarkers.last()?.seconds ?? 0, 0)
-            const loopOffsetSeconds = isInstanceOf(adapter, AudioRegionBoxAdapter)
-                ? adapter.optWarpMarkers.mapOr(warpMarkers => warpPositionToSeconds(warpMarkers, adapter.loopOffset), 0)
-                : 0
-            if (loopOffsetSeconds !== 0) {
-                adapter.box.waveformOffset.setValue(adapter.waveformOffset.getValue() + loopOffsetSeconds)
+            const hiddenSeconds = secondsAt(0)
+            const audibleDuration = endSeconds > hiddenSeconds ? endSeconds - hiddenSeconds : endSeconds
+            const startSeconds = isInstanceOf(adapter, AudioRegionBoxAdapter) ? secondsAt(adapter.loopOffset) : hiddenSeconds
+            if (startSeconds !== 0) {
+                adapter.box.waveformOffset.setValue(adapter.waveformOffset.getValue() + startSeconds)
             }
             const optPrev: Option<AudioPlayMode> = adapter.observableOptPlayMode.map(mode => mode)
             adapter.box.playMode.defer()
@@ -169,7 +171,8 @@ export namespace AudioContentModifier {
     // Pitch / Grain / Signalsmith preserves the user's warp edits; delete the old box if nothing else points at
     // it (else clone the markers). With no previous stretch (was NoWarp), seed default markers instead.
     //
-    // The seeded pair is always (musical span, AUDIO length). Which musical span depends on what the region
+    // The seeded pair is always (musical span, AUDIO length). A start hidden by the waveform offset moves into
+    // it, before position 0. Which musical span depends on what the region
     // says: one still exactly covering its audio states no intent, so the sample's own tempo decides and the
     // region is resized to match. Once the span differs the user has stated the musical length in the
     // timeline, and the audio is mapped onto that span instead. Returns the span to resize to, if any.
@@ -186,7 +189,18 @@ export namespace AudioContentModifier {
             const measured = sampleMeta(adapter).mapOr(({bpm, origin}) =>
                 bpm > 0.0 ? SampleLength.musicalPulses(seconds, bpm, origin) : 0, 0)
             const pulses = measured > 0 ? measured : contentPulses(adapter)
-            AudioContentHelpers.addDefaultWarpMarkers(boxGraph, newBox, pulses, seconds)
+            const offset = adapter.waveformOffset.getValue()
+            if (offset > 0.0) {
+                const end = Math.floor(pulses)
+                const hidden = Math.floor(offset * end / seconds)
+                AudioContentHelpers.addWarpMarkers(boxGraph, newBox, [
+                    {position: -hidden, seconds: offset - hidden * seconds / end},
+                    {position: end, seconds: offset + seconds}
+                ])
+                adapter.box.waveformOffset.setValue(0.0)
+            } else {
+                AudioContentHelpers.addDefaultWarpMarkers(boxGraph, newBox, pulses, seconds)
+            }
             // Resizing is the separate question. A region still covering its audio has no length worth
             // preserving, so it takes the measured span. One the user has trimmed or extended keeps theirs.
             const covers = Math.abs(contentSeconds(adapter) - seconds) < COVERS_AUDIO_TOLERANCE
