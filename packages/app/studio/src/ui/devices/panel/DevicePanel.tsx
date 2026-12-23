@@ -10,7 +10,6 @@ import {
     Nullable,
     ObservableOption,
     Option,
-    Provider,
     Terminable,
     Terminator,
     UUID
@@ -23,7 +22,6 @@ import {
     AudioUnitInputAdapter,
     DeviceHost,
     Devices,
-    EffectDeviceBoxAdapter,
     IndexedBoxAdapterCollection,
     InstrumentCompositeCellBoxAdapter,
     MidiEffectDeviceAdapter,
@@ -48,8 +46,7 @@ import {DevicesClipboard, Project, ProjectProfile} from "@opendaw/studio-core"
 import {ShadertoyPreview} from "@/ui/devices/panel/ShadertoyPreview"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
-import {InsertButton} from "@/ui/devices/panel/InsertButton"
-import {DeviceDialog} from "@/ui/browse/DeviceDialog"
+import {InsertButtons} from "@/ui/devices/panel/InsertButton"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
@@ -62,8 +59,6 @@ type Construct = {
 
 type Context = { deviceHost: DeviceHost, instrument: ObservableOption<AudioUnitInputAdapter> }
 
-type InsertSlot = { readonly element: HTMLElement, slot: Provider<DeviceSlot> }
-
 export const DevicePanel = ({lifecycle, service}: Construct) => {
     const cellContainer: HTMLElement = <div className="cell-container"/>
     const midiEffectsContainer: HTMLElement = <div className="midi-container"/>
@@ -73,30 +68,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     const noAudioUnitSelectedPlaceholder: HTMLElement = (
         <NoAudioUnitSelectedPlaceholder lifecycle={lifecycle} service={service}/>
     )
-    const insertSlots = new Map<string, InsertSlot>()
-    const insertButton = (key: string, slot: Provider<DeviceSlot>): HTMLElement => {
-        const existing = insertSlots.get(key)
-        if (isDefined(existing)) {
-            existing.slot = slot
-            return existing.element
-        }
-        const entry = {
-            element: InsertButton({onClick: () => DeviceDialog.open(service, entry.slot())}),
-            slot
-        }
-        insertSlots.set(key, entry)
-        return entry.element
-    }
-    const insertButtons = (host: DeviceHost, accepts: "audio" | "midi",
-                           adapters: ReadonlyArray<EffectDeviceBoxAdapter>,
-                           editor: (uuid: UUID.Bytes) => JsxValue): Array<JsxValue> => [
-        insertButton(`${accepts}:lead`, () => ({type: "insert", host, accepts, index: 0})),
-        ...adapters.flatMap(adapter => [
-            editor(adapter.uuid),
-            insertButton(`${accepts}:${UUID.toString(adapter.uuid)}`,
-                () => ({type: "insert", host, accepts, index: adapter.indexField.getValue() + 1}))
-        ])
-    ]
+    const insertButtons = new InsertButtons(service)
     const containers: HTMLElement = (
         <div className="containers">
             {cellContainer}
@@ -207,7 +179,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         const midiAdapters = deviceHost.midiEffects.mapOr(chain => chain.adapters(), [])
         const editorOf = (uuid: UUID.Bytes): JsxValue => mounts.get(uuid).editor()
         ChildReconciler.reconcile(midiEffectsContainer, midiLead, DeviceHost.takesEffect(deviceHost, "midi")
-            ? insertButtons(deviceHost, "midi", midiAdapters, editorOf)
+            ? insertButtons.chain(deviceHost, "midi", midiAdapters, editorOf)
             : midiAdapters.map(adapter => editorOf(adapter.uuid)))
         // A composite entry's back editor is AUDIO, so its slot line reads blue, not the instrument green.
         instrumentContainer.classList.toggle("as-audio", instrument.isEmpty() && !deviceHost.hostsInstrument)
@@ -215,14 +187,14 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             // A host that holds no instrument AT ALL is a composite entry: show the way back out, not a void.
             none: () => deviceHost.hostsInstrument
                 ? DeviceSlot.canReplaceInstrument(deviceHost)
-                    ? insertButton("instrument", () => ({type: "replace-instrument", host: deviceHost}))
+                    ? insertButtons.button("instrument", () => ({type: "replace-instrument", host: deviceHost}))
                     : <div/>
                 : <CompositeCellEditor lifecycle={chainLifecycle} service={service} host={deviceHost}/>,
             some: (type: AudioUnitInputAdapter) => mounts.get(type.uuid).editor()
         }))
         const audioAdapters = deviceHost.audioEffects.mapOr(chain => chain.adapters(), [])
         ChildReconciler.reconcile(audioEffectsContainer, deviceHost.audioEffects.nonEmpty()
-            ? insertButtons(deviceHost, "audio", audioAdapters, editorOf)
+            ? insertButtons.chain(deviceHost, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid)))
         appendChildren(channelStripContainer, (
             <ChannelStrip lifecycle={chainLifecycle}
@@ -345,7 +317,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     updateDom.request()
     TutorialTargets.offer(lifecycle, TutorialTargets.devicePanel, {
         element: devices,
-        insertSlot: key => Option.wrap(insertSlots.get(key)).map(({element}) => element)
+        insertSlot: key => insertButtons.element(key)
     })
     const getCurrentDeviceHost = (): Option<DeviceHost> => {
         const profile = service.projectProfileService.getValue()
