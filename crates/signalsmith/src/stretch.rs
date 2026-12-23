@@ -77,6 +77,7 @@ pub struct SignalsmithStretch {
     ring_l: Vec<f32>, ring_r: Vec<f32>, ring_n: Vec<f32>,
     s2_synth: f64, s2_emit: usize, s2_src: f64, s2_started: bool,
     cycle_id: f64,           // engine bookkeeping: the loop cycle's raw_start; NaN = uninitialised
+    place: f64,              // engine bookkeeping: the source seconds the next block continues at; NaN = silent
     split: bool, // the original's splitComputation, started one interval early instead of delaying the output
     job_active: bool,
     job_step: usize,
@@ -129,7 +130,7 @@ impl SignalsmithStretch {
             ana_l: vec![0.0; bands], ana_r: vec![0.0; bands],
             prev_l: vec![0.0; bands], prev_r: vec![0.0; bands], sphase: vec![0.0; bands], sphase_r: vec![0.0; bands], peaks_s: Vec::with_capacity(bands),
             ring_l: vec![0.0; block], ring_r: vec![0.0; block], ring_n: vec![0.0; block],
-            s2_synth: 0.0, s2_emit: 0, s2_src: 0.0, s2_started: false, cycle_id: f64::NAN,
+            s2_synth: 0.0, s2_emit: 0, s2_src: 0.0, s2_started: false, cycle_id: f64::NAN, place: f64::NAN,
             split: true,
             job_active: false, job_step: 0, job_start: 0, job_due: 0, job_hop: 0.0, job_pitch: 1.0, job_resample: 1.0,
             lock_gate: 0.0, lock_has_peaks: false, lock_peak: 0,
@@ -357,6 +358,10 @@ impl SignalsmithStretch {
     /// following. `NaN` until the first cycle is set. The caller re-primes (`reset_stream`) when it changes.
     pub fn cycle_id(&self) -> f64 { self.cycle_id }
     pub fn set_cycle_id(&mut self, id: f64) { self.cycle_id = id }
+
+    /// Engine bookkeeping to notice a live edit: where the next block continues. `NaN` = silent.
+    pub fn place(&self) -> f64 { self.place }
+    pub fn set_place(&mut self, place: f64) { self.place = place }
 
     /// STREAMING, ZERO-ALLOC: fill `output` with the next stretched samples, reading the resident
     /// `source` directly. `time_factor` = output/input rate (the local warp slope); may change per

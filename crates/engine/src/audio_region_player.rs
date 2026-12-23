@@ -44,6 +44,8 @@ use crate::tempo_map::{SharedTempoMap, TempoMap};
 const VOICE_FADE_DURATION: f64 = 0.020;
 /// The crossfade in seconds at a transport jump: only long enough to remove the hard click.
 const JUMP_FADE_DURATION: f64 = 0.005;
+/// Source seconds, above the rounding between two adjoining blocks.
+const PLACE_TOLERANCE: f64 = 1e-6;
 
 pub(crate) struct AudioRegionPlayer {
     tracks: SharedAudioTrackSets,
@@ -122,6 +124,8 @@ struct NativeCursor {
     // back to the loop content) even though the timeline is contiguous — so the read must reseat, not free-run.
     // NaN until the first render, forcing an initial seat.
     raw_start: f64,
+    // The region's `waveform_offset` the read was seated with, so an edit moves a continuing read.
+    waveform_offset: f64,
     // The last rendered region's source / gain / native read rate, mirrored here so a transport STOP can seed a
     // release tail from the pause point without the region (which is no longer being iterated). `rate` stays 0
     // until the first render, marking a cursor that has never sounded (no release to seed).
@@ -138,7 +142,7 @@ struct NativeCursor {
 
 impl NativeCursor {
     fn new() -> Self {
-        Self {read_frame: 0.0, next_pulse: f64::NAN, raw_start: f64::NAN, file: [0u8; 16], gain_db: 0.0, rate: 0.0,
+        Self {read_frame: 0.0, next_pulse: f64::NAN, raw_start: f64::NAN, waveform_offset: 0.0, file: [0u8; 16], gain_db: 0.0, rate: 0.0,
             ended: false, level: 1.0, fade_in: 0.0}
     }
 }
@@ -338,13 +342,13 @@ impl Processor for AudioRegionPlayer {
                         // Timeline regions play only in the clip-free sections (TS Tape `optClip: none`).
                         None => for region in content.regions.iterate_range(section.from, section.to) {
                             play_region(region, section.from, section.to, block, &mut output, &mut fading_gain,
-                                sequencers, sequencer_pool, signalsmith_players, signalsmith_pool, native_cursors, release_tails,
+                                sequencers, sequencer_pool, signalsmith_players, signalsmith_pool, native_cursors, release_tails, jump_tails,
                                 granular_releases, granular_files, signalsmith_releases, signalsmith_templates, visited, &tempo_map, sample_rate);
                         },
                         Some(clip) => {
                             if let Some(bound) = content.clips.iter().find(|bound| bound.clip_uuid == clip) {
                                 play_region(&bound.region, section.from, section.to, block, &mut output, &mut fading_gain,
-                                    sequencers, sequencer_pool, signalsmith_players, signalsmith_pool, native_cursors, release_tails,
+                                    sequencers, sequencer_pool, signalsmith_players, signalsmith_pool, native_cursors, release_tails, jump_tails,
                                     granular_releases, granular_files, signalsmith_releases, signalsmith_templates, visited, &tempo_map, sample_rate);
                             }
                         }
@@ -420,7 +424,7 @@ fn play_region(region: &AudioRegion, from: f64, to: f64, block: &Block,
                output: &mut AudioBuffer, fading_gain: &mut [f32; engine_env::RENDER_QUANTUM],
                sequencers: &mut Vec<(Uuid, TimeStretchSequencer)>, sequencer_pool: &mut Vec<TimeStretchSequencer>,
                signalsmith_players: &mut Vec<(Uuid, SignalsmithStretch)>, signalsmith_pool: &mut Vec<SignalsmithStretch>,
-               native_cursors: &mut Vec<(Uuid, NativeCursor)>, release_tails: &mut Vec<ReleaseTail>,
+               native_cursors: &mut Vec<(Uuid, NativeCursor)>, release_tails: &mut Vec<ReleaseTail>, jump_tails: &mut Vec<ReleaseTail>,
                granular_releases: &mut Vec<GranularRelease>, granular_files: &mut Vec<(Uuid, (Uuid, f32))>,
                signalsmith_releases: &mut Vec<SignalsmithRelease>, signalsmith_templates: &mut Vec<(Uuid, SignalsmithRelease)>,
                visited: &mut Vec<Uuid>, tempo_map: &TempoMap, sample_rate: f32) {
@@ -494,7 +498,7 @@ fn play_region(region: &AudioRegion, from: f64, to: f64, block: &Block,
                 // region) plays fresh, so the previous end's tail must not double up. A tail seeded THIS block is
                 // pushed AFTER, so it survives.
                 release_tails.retain(|tail| tail.region_uuid != region.region_uuid);
-                if let Some(tail) = render_region(output, region, left, right, sample.sample_rate, from, to, block, sample_rate, tempo_map, &mut native_cursors[index].1) {
+                if let Some(tail) = render_region(output, region, left, right, sample.sample_rate, from, to, block, sample_rate, tempo_map, &mut native_cursors[index].1, jump_tails) {
                     release_tails.push(tail);
                 }
             }
@@ -539,21 +543,38 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
         let begin = sample_of(block, cycle.result_start, engine_rate);
         let end = sample_of(block, cycle.result_end, engine_rate);
         let count = end.saturating_sub(begin);
-        if count == 0 { continue; }
+        // an edit that moves the place noted by the previous block re-primes, any other leaves the stream alone
+        let entry = player.cycle_id().is_nan();
+        let same_cycle = !entry && !block.flags.discontinuous() && (player.cycle_id() - cycle.raw_start).abs() < 1e-6;
+        let place = source_place(warp, region.waveform_offset, cycle.result_start - cycle.raw_start);
+        let moved = same_cycle && !((player.place() - place).abs() <= PLACE_TOLERANCE);
+        let next_place = source_place(warp, region.waveform_offset, cycle.result_end - cycle.raw_start);
+        if count == 0 {
+            if !moved { player.set_place(next_place); }
+            continue;
+        }
         let (source_pos, time_factor) = if warp.is_empty() {
             let read = (tempo_map.interval_to_seconds(cycle.raw_start, cycle.result_start) + region.waveform_offset) * engine_rate as f64;
             (read, 1.0f64)
         } else {
             let content_ppqn = cycle.result_start - cycle.raw_start;
             let (first, last) = (warp[0].0, warp[warp.len()-1].0);
-            if content_ppqn < first || content_ppqn >= last { continue; }
+            if content_ppqn < first || content_ppqn >= last {
+                if moved { fade_out_moved(player, region, left, right, &mut scratch_l[..count], &mut scratch_r[..count], begin, gain, pitch, resample, signalsmith_templates, output); }
+                player.set_place(f64::NAN);
+                continue;
+            }
             let seconds = warp_seconds(warp, content_ppqn, cycle.result_start_value as f64);
             let warp_rate = warp_playback_rate(warp, content_ppqn, source_rate, pulses, samples);
             let source_pos = (seconds + region.waveform_offset) * engine_rate as f64;
             // time_factor = MUSICAL stretch = 1/(engine-rate source samples per output sample) = resample/warp_rate.
             (source_pos, if warp_rate > 1e-9 { resample / warp_rate } else { 1.0 })
         };
-        if source_pos < 0.0 || (source_pos * resample) as usize >= source_frames { continue; }
+        if source_pos < 0.0 || (source_pos * resample) as usize >= source_frames {
+            if moved { fade_out_moved(player, region, left, right, &mut scratch_l[..count], &mut scratch_r[..count], begin, gain, pitch, resample, signalsmith_templates, output); }
+            player.set_place(f64::NAN);
+            continue;
+        }
         // Re-prime at a discontinuity: a transport jump (block flag), a region loop WRAP (the cycle's
         // `raw_start` jumps by loop_duration), or region entry (cycle_id still NaN). Otherwise the stream flows
         // across marker boundaries. Without the raw_start check a looped region reads straight past the source
@@ -564,11 +585,12 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
         // repeat the SAME source position deterministically — so try the cached primed snapshot (a memcpy)
         // instead of recomputing the multi-frame priming burst. A cache miss (new position / changed tempo or
         // pitch) falls back to reset+prime, and `arm_capture` snapshots that prime for next time.
-        let entry = player.cycle_id().is_nan();
-        let reprime = entry || block.flags.discontinuous()
+        let reprime = entry || block.flags.discontinuous() || moved
             || (player.cycle_id() - cycle.raw_start).abs() >= 1e-6;
-        if reprime && jump && (fade_in || !entry) {
-            player.begin_crossfade((JUMP_FADE_DURATION * engine_rate as f64) as usize, !entry, fade_in);
+        if reprime && (moved || jump && (fade_in || !entry)) {
+            // a silent region has no old output to keep
+            let keep_old = !entry && !(moved && player.place().is_nan());
+            player.begin_crossfade((JUMP_FADE_DURATION * engine_rate as f64) as usize, keep_old, fade_in || moved);
         }
         jump = false;
         let restored = reprime && !entry && player.try_restore(time_factor, pitch, resample, source_pos);
@@ -577,6 +599,7 @@ fn play_signalsmith<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegio
             player.arm_capture(time_factor, pitch, resample, source_pos);
         }
         player.set_cycle_id(cycle.raw_start);
+        player.set_place(next_place);
         player.process_stream_stereo(left, right, &mut scratch_l[..count], &mut scratch_r[..count], time_factor, pitch, resample);
         last_time_factor = time_factor;
         for i in 0..count {
@@ -655,6 +678,11 @@ fn render_one_tail<T: Pcm>(tail: &mut ReleaseTail, left: &[T], right: &[T], outp
     let gain = db_to_gain(tail.gain_db);
     for index in block.s0 as usize..block.s1 as usize {
         if tail.remaining <= 0.0 { return false; }
+        if tail.read_frame < 0.0 {
+            tail.read_frame += tail.rate;
+            tail.remaining -= 1.0;
+            continue;
+        }
         let base = tail.read_frame as usize;
         if base >= frames { return false; }
         let frac = (tail.read_frame - base as f64) as f32;
@@ -817,7 +845,7 @@ fn release_jumped_out(visited: &[Uuid], block: &Block, output: &mut AudioBuffer,
 /// TAIL when the region's content ENDS within this block with no authored fade-out: the native fade happens by
 /// reading PAST the region end (seeded here, rendered by `render_release_tails`), so a cut seam self-crossfades.
 #[allow(clippy::too_many_arguments)] // positional source planes / rates / block / tempo map / cursor; a struct adds no clarity
-fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &[T], right: &[T], source_rate: f32, from: f64, to: f64, block: &Block, engine_rate: f32, tempo_map: &TempoMap, cursor: &mut NativeCursor) -> Option<ReleaseTail> {
+fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &[T], right: &[T], source_rate: f32, from: f64, to: f64, block: &Block, engine_rate: f32, tempo_map: &TempoMap, cursor: &mut NativeCursor, jump_tails: &mut Vec<ReleaseTail>) -> Option<ReleaseTail> {
     let pulses = block.p1 - block.p0;
     if pulses <= 0.0 {
         return None;
@@ -861,6 +889,17 @@ fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &
                 && (cursor.next_pulse - cycle.result_start).abs() < 1e-6
                 && (cursor.raw_start - cycle.raw_start).abs() < 1e-6;
             let read_start = if continues {
+                let shift = region.waveform_offset - cursor.waveform_offset;
+                if shift != 0.0 {
+                    // an edited offset moves the running read, the old one fades out as a tail
+                    let mut tail = ReleaseTail {
+                        region_uuid: region.region_uuid, file: region.file, read_frame: cursor.read_frame, rate: cursor.rate,
+                        gain_db: cursor.gain_db, remaining: jump_window * cursor.level as f64, window: jump_window
+                    };
+                    if render_one_tail(&mut tail, left, right, output, block) { jump_tails.push(tail); }
+                    cursor.fade_in = jump_window;
+                    cursor.read_frame += shift * source_rate as f64;
+                }
                 cursor.read_frame
             } else {
                 (tempo_map.interval_to_seconds(cycle.raw_start, cycle.result_start) + region.waveform_offset) * source_rate as f64
@@ -879,7 +918,8 @@ fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &
         };
         for index in begin..end {
             let frame = read_start + (index - begin) as f64 * rate;
-            let base = frame as usize; // frame >= 0 (read_start, rate both non-negative), so this floors
+            if frame < 0.0 { cursor.fade_in -= 1.0; continue; } // a negative offset is silent until the source begins
+            let base = frame as usize;
             if base >= source_frames {
                 break; // ran past the end of the source
             }
@@ -913,6 +953,7 @@ fn render_region<T: Pcm>(output: &mut AudioBuffer, region: &AudioRegion, left: &
         if region.warp.is_empty() {
             cursor.next_pulse = cycle.result_end;
             cursor.raw_start = cycle.raw_start;
+            cursor.waveform_offset = region.waveform_offset;
         }
     }
     cursor.ended = complete <= to;
@@ -987,6 +1028,28 @@ fn fade_gain(position: f64, duration: f64, region: &AudioRegion, declick_pulses:
         fade_out = ((duration - position) / declick_pulses).clamp(0.0, 1.0) as f32;
     }
     fade_in.min(fade_out)
+}
+
+/// The source seconds at content `ppqn`; without warp markers the bare offset, so a tempo change is no edit.
+fn source_place(warp: &[(f64, f64)], waveform_offset: f64, ppqn: f64) -> f64 {
+    let end = warp.last().map_or(0.0, |(_, seconds)| *seconds);
+    waveform_offset + warp_seconds(warp, ppqn, end)
+}
+
+/// Fades the old stream out over the block when an edit moved the region to where it has nothing to play.
+#[allow(clippy::too_many_arguments)]
+fn fade_out_moved<T: Pcm>(player: &mut SignalsmithStretch, region: &AudioRegion, left: &[T], right: &[T],
+                          scratch_l: &mut [f32], scratch_r: &mut [f32], begin: usize, gain: f32, pitch: f32, resample: f64,
+                          templates: &[(Uuid, SignalsmithRelease)], output: &mut AudioBuffer) {
+    if player.place().is_nan() { return; }
+    let Some((_, template)) = templates.iter().find(|(uuid, _)| *uuid == region.region_uuid) else { return };
+    player.process_stream_stereo(left, right, scratch_l, scratch_r, template.time_factor, pitch, resample);
+    let count = scratch_l.len();
+    for i in 0..count {
+        let scale = gain * (count - i) as f32 / count as f32;
+        output.left[begin + i] += scratch_l[i]*scale;
+        output.right[begin + i] += scratch_r[i]*scale;
+    }
 }
 
 /// The last warp-marker index with position <= `ppqn` (warp sorted by position, non-empty; `partition_point` is
@@ -1078,7 +1141,7 @@ mod tests {
                     let complete = region.position + region.duration;
                     if region.position >= p1 || complete <= p0 { continue; } // mimic iterate_range overlap
                     tails.retain(|tail| tail.region_uuid != region.region_uuid);
-                    if let Some(tail) = render_region(&mut output, region, source, source, 48_000.0, p0, p1, &block, 48_000.0, &tempo, &mut cursors[ri].1) {
+                    if let Some(tail) = render_region(&mut output, region, source, source, 48_000.0, p0, p1, &block, 48_000.0, &tempo, &mut cursors[ri].1, &mut Vec::new()) {
                         tails.push(tail);
                     }
                 }
@@ -1113,7 +1176,7 @@ mod tests {
                     p0: block.p0, p1: block.p1, anchor: block.anchor, anchor_frame: block.anchor_frame, s0: block.s0 as u32, s1: block.s1 as u32, bpm: block.bpm};
                 let (from, to) = (block.p0.max(region.position), block.p1.min(region.position + region.duration));
                 if from < to {
-                    let _ = render_region(&mut output, &region, &source, &source, rate, from, to, &block, rate, &tempo, &mut cursor);
+                    let _ = render_region(&mut output, &region, &source, &source, rate, from, to, &block, rate, &tempo, &mut cursor, &mut Vec::new());
                 }
                 index += 1;
             }
@@ -1149,7 +1212,7 @@ mod tests {
                         p0: block.p0, p1: block.p1, anchor: block.anchor, anchor_frame: block.anchor_frame, s0: block.s0 as u32, s1: block.s1 as u32, bpm: block.bpm};
                     let (from, to) = (block.p0.max(region.position), block.p1.min(region.position + region.duration));
                     if from < to {
-                        let _ = render_region(&mut output, &region, &source, &source, rate, from, to, &block, rate, &tempo, &mut cursor);
+                        let _ = render_region(&mut output, &region, &source, &source, rate, from, to, &block, rate, &tempo, &mut cursor, &mut Vec::new());
                     }
                     index += 1;
                 }
@@ -1199,7 +1262,7 @@ mod tests {
     fn reads_the_source_at_native_rate_with_unity_gain() {
         let source: Vec<f32> = (0..128).map(|i| i as f32).collect(); // a ramp, so the read offset is checkable
         let mut output = AudioBuffer::new();
-        render_region(&mut output, &region(0.0, 0.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &region(0.0, 0.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         for i in 0..64 {
             assert!((output.left[i] - i as f32).abs() < 1e-3, "sample {i}: {} != {}", output.left[i], i);
         }
@@ -1209,7 +1272,7 @@ mod tests {
     fn applies_region_gain_in_decibels() {
         let source = vec![1.0f32; 128];
         let mut output = AudioBuffer::new();
-        render_region(&mut output, &region(-6.0, 0.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &region(-6.0, 0.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         let expected = db_to_gain(-6.0);
         for i in 0..64 {
             assert!((output.left[i] - expected).abs() < 1e-4, "sample {i}");
@@ -1221,7 +1284,7 @@ mod tests {
         let source = vec![1.0f32; 128];
         let mut output = AudioBuffer::new();
         // fade-in over 240 ppqn (the whole block), linear slope: gain ramps 0 -> ~1 across the block.
-        render_region(&mut output, &region(0.0, 240.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &region(0.0, 240.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         assert!(output.left[0].abs() < 1e-3, "starts silent: {}", output.left[0]);
         assert!(output.left[63] > 0.9, "ramps to ~unity: {}", output.left[63]);
         assert!(output.left[32] > output.left[0] && output.left[32] < output.left[63], "monotonic ramp");
@@ -1232,7 +1295,7 @@ mod tests {
         let source = vec![0.25f32; 128];
         let render = |gain_db: f32| {
             let mut output = AudioBuffer::new();
-            render_region(&mut output, &region(gain_db, 240.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+            render_region(&mut output, &region(gain_db, 240.0, 0.0), &source, &source, 48_000.0, block().p0, block().p1, &block(), 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
             output
         };
         let unity = render(0.0);
@@ -1253,7 +1316,7 @@ mod tests {
         let mut warped = region(0.0, 0.0, 0.0);
         warped.warp = vec![(0.0, 0.0), (24_000.0, 1.0)];
         let block = Block {index: 0, flags: BlockFlags::create(true, false, true, false), p0: 0.0, p1: 32.0, anchor: 0.0, anchor_frame: 0, s0: 0, s1: 32, bpm: 120.0};
-        render_region(&mut output, &warped, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &warped, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         for i in 0..32 {
             assert!((output.left[i] - (2 * i) as f32).abs() < 1e-3, "sample {i}: {} != {}", output.left[i], 2 * i);
         }
@@ -1267,7 +1330,7 @@ mod tests {
         let mut warped = region(0.0, 0.0, 0.0);
         warped.warp = vec![(0.0, 0.0), (10.0, 1.0)]; // warp range is only [0, 10) ppqn
         let block = Block {index: 0, flags: BlockFlags::create(true, false, true, false), p0: 100.0, p1: 132.0, anchor: 100.0, anchor_frame: 0, s0: 0, s1: 32, bpm: 120.0};
-        render_region(&mut output, &warped, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &warped, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         assert_eq!(output.left[0], 0.0, "content past the warp range is silent");
     }
 
@@ -1333,8 +1396,8 @@ mod tests {
         let mut a = region(0.0, 0.0, 0.0); a.position = 0.0;   a.duration = 240.0; a.loop_offset = 0.0;   a.loop_duration = 480.0;
         let mut b = region(0.0, 0.0, 0.0); b.position = 240.0; b.duration = 240.0; b.loop_offset = 240.0; b.loop_duration = 480.0;
         let mut output = AudioBuffer::new();
-        render_region(&mut output, &a, &source, &source, 48_000.0, full.p0, full.p1, &full, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
-        render_region(&mut output, &b, &source, &source, 48_000.0, full.p0, full.p1, &full, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &a, &source, &source, 48_000.0, full.p0, full.p1, &full, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
+        render_region(&mut output, &b, &source, &source, 48_000.0, full.p0, full.p1, &full, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         assert!(output.left[20] > 0.9, "region A plays at full inside its half: {}", output.left[20]);
         assert!(output.left[108] > 0.9, "region B plays at full inside its half: {}", output.left[108]);
         let mut max_delta = 0.0f32;
@@ -1385,7 +1448,7 @@ mod tests {
         let source: Vec<f32> = (0..12_000).map(|i| (i % 100) as f32 * 0.01).collect();
         let mut output = AudioBuffer::new();
         let started = Block {index: 0, flags: BlockFlags::create(true, false, true, false), p0: 240.0, p1: 480.0, anchor: 240.0, anchor_frame: 0, s0: 0, s1: 64, bpm: 120.0};
-        render_region(&mut output, &region(0.0, 0.0, 0.0), &source, &source, 48_000.0, started.p0, started.p1, &started, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new());
+        render_region(&mut output, &region(0.0, 0.0, 0.0), &source, &source, 48_000.0, started.p0, started.p1, &started, 48_000.0, &TempoMap::fixed(120.0), &mut NativeCursor::new(), &mut Vec::new());
         assert!((output.left[0] - source[6000]).abs() < 1e-3, "first sample is the correct mid-file frame: {} vs {}", output.left[0], source[6000]);
     }
 
@@ -1412,7 +1475,7 @@ mod tests {
             let mut output = AudioBuffer::new();
             if jump { seed_jump_tails(&cursors, &[], &mut jump_tails, window); }
             jump_tails.retain_mut(|tail| render_one_tail(tail, &source, &source, &mut output, &block));
-            render_region(&mut output, &r, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &tempo, &mut cursors[0].1);
+            render_region(&mut output, &r, &source, &source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &tempo, &mut cursors[0].1, &mut Vec::new());
             out.extend_from_slice(&output.left[..128]);
         }
         out
@@ -1797,5 +1860,158 @@ mod tests {
             assert!(as_floats.iter().any(|value| *value != 0.0), "silent, the comparison would prove nothing");
             assert_eq!(bits(&as_ints), bits(&as_floats), "transpose {transpose}: 16 bit frames must render bit-identical");
         }
+    }
+
+    // Live edits of a playing region (#656): 128-sample quanta at 120 bpm / 48 k, `edit` runs before every quantum.
+    fn edit_block(k: usize) -> Block {
+        let (p0, p1) = ((k*128) as f64*0.04, ((k+1)*128) as f64*0.04);
+        Block {index: k as u32, flags: BlockFlags::create(true, k == 0, true, false), p0, p1, anchor: p0, anchor_frame: 0, s0: 0, s1: 128, bpm: 120.0}
+    }
+
+    fn run_native_edit(mut region: AudioRegion, source: &[f32], blocks: usize, edit: impl Fn(usize, &mut AudioRegion)) -> Vec<f32> {
+        let tempo = TempoMap::fixed(120.0);
+        let mut cursor = NativeCursor::new();
+        let mut jump_tails: Vec<ReleaseTail> = Vec::new();
+        let mut out = Vec::new();
+        for k in 0..blocks {
+            edit(k, &mut region);
+            let block = edit_block(k);
+            let mut output = AudioBuffer::new();
+            jump_tails.retain_mut(|tail| render_one_tail(tail, source, source, &mut output, &block));
+            render_region(&mut output, &region, source, source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &tempo, &mut cursor, &mut jump_tails);
+            out.extend_from_slice(&output.left[..128]);
+        }
+        out
+    }
+
+    fn run_signalsmith_edit(mut region: AudioRegion, mut config: SignalsmithConfig, source: &[f32], blocks: usize,
+                            edit: impl Fn(usize, &mut AudioRegion, &mut SignalsmithConfig)) -> Vec<f32> {
+        let tempo = TempoMap::fixed(120.0);
+        let mut player = SignalsmithStretch::preset_default(2, 48_000.0);
+        let (mut releases, mut templates) = (Vec::new(), Vec::new());
+        let mut out = Vec::new();
+        for k in 0..blocks {
+            edit(k, &mut region, &mut config);
+            let block = edit_block(k);
+            let mut output = AudioBuffer::new();
+            play_signalsmith(&mut player, &region, &config, source, source, 48_000.0, block.p0, block.p1, &block, 48_000.0, &tempo, &mut releases, &mut templates, &mut output);
+            out.extend_from_slice(&output.left[..128]);
+        }
+        out
+    }
+
+    fn ramp(frames: usize) -> Vec<f32> {(0..frames).map(|i| i as f32 / frames as f32).collect()}
+
+    // 440 Hz before `switch` seconds, 880 Hz after, so the pitch heard tells the place read
+    fn switching(switch: f64) -> Vec<f32> {
+        (0..288_000).map(|i| {
+            let freq = if (i as f64) < switch*48_000.0 { 440.0 } else { 880.0 };
+            (0.5*(2.0*core::f64::consts::PI*freq*i as f64/48_000.0).sin()) as f32
+        }).collect()
+    }
+
+    fn stretch(warp: Vec<(f64, f64)>) -> SignalsmithConfig {SignalsmithConfig {warp, transpose: 0.0}}
+
+    #[test]
+    fn a_native_region_follows_an_edited_waveform_offset() {
+        let source = ramp(240_000);
+        let out = run_native_edit(region(0.0, 0.0, 0.0), &source, 600, |k, region| {
+            if k == 375 { region.waveform_offset = 0.6; }
+            if k == 450 { region.waveform_offset = 0.1; }
+        });
+        for (at, offset) in [(374 * 128, 0.0), (380 * 128, 0.6), (449 * 128, 0.6), (455 * 128, 0.1), (599 * 128, 0.1)] {
+            let heard = out[at] as f64 * 5.0;
+            let expected = at as f64 / 48_000.0 + offset;
+            assert!((heard - expected).abs() < 1e-4, "sample {at}: heard {heard}, expected {expected}");
+        }
+    }
+
+    #[test]
+    fn a_native_region_keeps_the_edited_offset_across_its_loop_wrap() {
+        let source = ramp(240_000);
+        let mut looped = region(0.0, 0.0, 0.0);
+        looped.loop_duration = 1920.0; // 1 s
+        let out = run_native_edit(looped, &source, 600, |k, region| if k == 200 { region.waveform_offset = 0.6; });
+        for at in [210 * 128, 370 * 128, 380 * 128, 599 * 128] {
+            let expected = (at as f64 / 48_000.0) % 1.0 + 0.6;
+            assert!((out[at] as f64 * 5.0 - expected).abs() < 1e-4, "sample {at}");
+        }
+    }
+
+    #[test]
+    fn dragging_the_offset_of_a_native_region_does_not_click() {
+        let source = sine48k(220.0, 400_000);
+        for every in [1, 3, 7] {
+            let out = run_native_edit(region(0.0, 0.0, 0.0), &source, 300, |k, region| {
+                if k > 50 && k < 250 && k % every == 0 { region.waveform_offset += 0.00321; }
+            });
+            let step = max_step(&out);
+            assert!(step < 0.035, "edit every {every} blocks: max step {step}");
+        }
+    }
+
+    #[test]
+    fn a_negative_offset_is_silent_until_the_source_begins() {
+        // the read used to extrapolate from the first two frames, far beyond full scale
+        let source: Vec<f32> = sine48k(220.0, 100_000).iter().map(|value| value + 0.25).collect();
+        let mut late = region(0.0, 0.0, 0.0);
+        late.waveform_offset = -0.1;
+        let out = run_native_edit(late, &source, 100, |_, _| {});
+        assert!(out[..4800].iter().all(|value| *value == 0.0));
+        assert!((out[4900] - source[100]).abs() < 1e-3);
+        let edited = run_native_edit(region(0.0, 0.0, 0.0), &source, 100, |k, region| if k == 10 { region.waveform_offset = -0.1; });
+        assert!(edited.iter().all(|value| value.abs() <= 1.0));
+        assert!(edited[2000..4800].iter().all(|value| *value == 0.0));
+        assert!((edited[4900] - source[100]).abs() < 1e-3);
+    }
+
+    #[test]
+    fn a_signalsmith_region_follows_an_edited_waveform_offset() {
+        for warp in [Vec::new(), vec![(0.0, 0.0), (7680.0, 4.0)]] {
+            let out = run_signalsmith_edit(region(0.0, 0.0, 0.0), stretch(warp), &switching(1.5), 472,
+                |k, region, _| if k == 375 { region.waveform_offset = 0.6; });
+            assert!((dominant48k(&out[20_000..40_000]) - 440.0).abs() < 10.0);
+            assert!((dominant48k(&out[50_000..]) - 880.0).abs() < 10.0);
+        }
+    }
+
+    #[test]
+    fn a_signalsmith_region_follows_a_moved_warp_marker() {
+        let out = run_signalsmith_edit(region(0.0, 0.0, 0.0), stretch(vec![(0.0, 0.0), (3840.0, 2.0)]), &switching(1.45), 472,
+            |k, _, config| if k == 375 { config.warp[1].1 = 3.0; });
+        assert!((dominant48k(&out[50_000..]) - 880.0).abs() < 10.0);
+    }
+
+    #[test]
+    fn a_warp_marker_moved_elsewhere_leaves_the_signalsmith_stream_alone() {
+        let source = sine48k(220.0, 400_000);
+        let config = stretch(vec![(0.0, 0.0), (1920.0, 1.1), (3840.0, 2.0), (7680.0, 4.0)]);
+        let plain = run_signalsmith_edit(region(0.0, 0.0, 0.0), config.clone(), &source, 370, |_, _, _| {});
+        let edited = run_signalsmith_edit(region(0.0, 0.0, 0.0), config, &source, 370,
+            |k, _, config| if k == 100 { config.warp[2].1 = 2.5; });
+        assert_eq!(bits(&plain), bits(&edited));
+    }
+
+    #[test]
+    fn dragging_a_signalsmith_region_does_not_click() {
+        let source = sine48k(220.0, 400_000);
+        let steady = max_step(&run_signalsmith_edit(region(0.0, 0.0, 0.0), stretch(Vec::new()), &source, 300, |_, _, _| {}));
+        let out = run_signalsmith_edit(region(0.0, 0.0, 0.0), stretch(Vec::new()), &source, 300,
+            |k, region, _| if k > 50 && k < 250 && k % 6 == 0 { region.waveform_offset += 0.00321; });
+        let step = max_step(&out);
+        assert!(step < steady + 0.02, "steady {steady}, dragged {step}");
+    }
+
+    #[test]
+    fn a_signalsmith_region_dragged_before_its_source_and_back_does_not_click() {
+        let source = sine48k(220.0, 400_000);
+        let out = run_signalsmith_edit(region(0.0, 0.0, 0.0), stretch(Vec::new()), &source, 300, |k, region, _| {
+            if k == 100 { region.waveform_offset = -2.0; }
+            if k == 200 { region.waveform_offset = 0.1; }
+        });
+        assert!(out[101 * 128..200 * 128].iter().all(|value| *value == 0.0));
+        assert!(out[210 * 128..].iter().any(|value| value.abs() > 0.4));
+        let step = max_step(&out);
+        assert!(step < 0.035, "max step {step}");
     }
 }

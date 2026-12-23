@@ -33,6 +33,11 @@ pub(crate) type SharedAudioTrackSets = Rc<RefCell<Vec<SharedAudioTrack>>>;
 pub(crate) struct AudioRegionBinding {
     pub(crate) region_uuid: Uuid,
     pub(crate) edit_sub: SubscriptionId,
+    pub(crate) source_subs: AudioSourceSubs
+}
+
+/// The monitors of everything a region or clip plays that lives in OTHER boxes: play-mode, warp markers, transients.
+pub(crate) struct AudioSourceSubs {
     // A re-read monitor on the region's play-mode box (Signalsmith / TimeStretch / PitchStretch), when it has
     // one: transpose lives on that SEPARATE box, so a `Parent` monitor on the region alone never sees it.
     // `None` for a native region (no play-mode).
@@ -80,7 +85,8 @@ pub(crate) struct AudioTrackBinding {
 /// (mirrors `AudioRegionBinding`).
 pub(crate) struct AudioClipBinding {
     pub(crate) clip_uuid: Uuid,
-    pub(crate) edit_sub: SubscriptionId
+    pub(crate) edit_sub: SubscriptionId,
+    pub(crate) source_subs: AudioSourceSubs
 }
 
 // AudioRegionBox field keys (WASM CONTRACT: mirror the TS AudioRegionBox schema). The loopable span lives at
@@ -314,6 +320,7 @@ pub(crate) fn teardown_audio_track(graph: &mut BoxGraph, audio_track_sets: &Shar
     }
     for clip in track.clip_bindings {
         graph.unsubscribe(clip.edit_sub);
+        unsubscribe_audio_source(graph, clip.source_subs);
     }
 }
 
@@ -327,14 +334,19 @@ pub(crate) fn reconcile_audio_clips(graph: &mut BoxGraph, clip_sequencer: &Rc<Re
             let clip = track.clip_bindings.remove(index);
             track.content.borrow_mut().clips.retain(|bound| bound.clip_uuid != clip_uuid);
             graph.unsubscribe(clip.edit_sub);
-            clip_sequencer.borrow_mut().forget(&clip_uuid);
+            unsubscribe_audio_source(graph, clip.source_subs);
+            // a rebuilt clip keeps playing, see `reconcile_clips`
+            let rebuilt = changes.added.contains(&clip_uuid) && graph.find_box(&clip_uuid).is_some();
+            if !rebuilt {
+                clip_sequencer.borrow_mut().forget(&clip_uuid);
+            }
         }
     }
     for clip_uuid in changes.added {
         if track.clip_bindings.iter().any(|clip| clip.clip_uuid == clip_uuid) {
             continue;
         }
-        if let Some(binding) = build_audio_clip(graph, &track.content, clip_uuid, tempo_map) {
+        if let Some(binding) = build_audio_clip(graph, &track.content, clip_uuid, tempo_map, &track.mark, &track.clip_changes) {
             track.clip_bindings.push(binding);
         }
     }
@@ -342,12 +354,22 @@ pub(crate) fn reconcile_audio_clips(graph: &mut BoxGraph, clip_sequencer: &Rc<Re
 
 /// Read an audio clip's playable content and register it; a targeted `Parent` sub keeps it fresh on edit.
 /// `None` when the clip has no file (skipped, never played).
-pub(crate) fn build_audio_clip(graph: &mut BoxGraph, content: &SharedAudioTrack, clip_uuid: Uuid, tempo_map: &SharedTempoMap) -> Option<AudioClipBinding> {
+pub(crate) fn build_audio_clip(graph: &mut BoxGraph, content: &SharedAudioTrack, clip_uuid: Uuid,
+                               tempo_map: &SharedTempoMap, mark: &DirtyMark, clip_changes: &Rc<RefCell<Members>>) -> Option<AudioClipBinding> {
     let (region, looped) = read_audio_clip(graph, clip_uuid, &tempo_map.borrow())?;
+    let (file, is_time_stretch) = (region.file, region.time_stretch.is_some());
     content.borrow_mut().clips.push(BoundAudioClip {clip_uuid, looped, region});
+    let edit_sub = graph.subscribe_vertex(Propagation::Parent, Address::box_of(clip_uuid), audio_clip_reread(content, tempo_map, clip_uuid));
+    let source_subs = watch_audio_source(graph, clip_uuid, file, is_time_stretch,
+        &|| audio_clip_reread(content, tempo_map, clip_uuid), mark, clip_changes);
+    Some(AudioClipBinding {clip_uuid, edit_sub, source_subs})
+}
+
+/// The clip counterpart of `audio_region_reread`.
+fn audio_clip_reread(content: &SharedAudioTrack, tempo_map: &SharedTempoMap, clip_uuid: Uuid) -> UpdateObserver {
     let edit_content = content.clone();
     let edit_tempo = tempo_map.clone();
-    let edit_sub = graph.subscribe_vertex(Propagation::Parent, Address::box_of(clip_uuid), Box::new(move |graph, _update| {
+    Box::new(move |graph: &BoxGraph, _update: &Update| {
         if let Some((region, looped)) = read_audio_clip(graph, clip_uuid, &edit_tempo.borrow()) {
             for bound in edit_content.borrow_mut().clips.iter_mut() {
                 if bound.clip_uuid == clip_uuid {
@@ -356,8 +378,7 @@ pub(crate) fn build_audio_clip(graph: &mut BoxGraph, content: &SharedAudioTrack,
                 }
             }
         }
-    }));
-    Some(AudioClipBinding {clip_uuid, edit_sub})
+    })
 }
 
 // AudioClipBox field keys (WASM CONTRACT: mirror the TS AudioClipBox schema). They DIFFER from the region
@@ -428,13 +449,17 @@ pub(crate) fn reconcile_audio_regions(graph: &mut BoxGraph, track: &mut AudioTra
 /// + warp hub + source-file transient markers + transient hub).
 pub(crate) fn unsubscribe_audio_region(graph: &mut BoxGraph, region: AudioRegionBinding) {
     graph.unsubscribe(region.edit_sub);
-    graph.unsubscribe(region.playmode_pointer_sub);
-    graph.unsubscribe(region.file_pointer_sub);
-    if let Some(sub) = region.playmode_sub { graph.unsubscribe(sub); }
-    if let Some(sub) = region.warp_hub_sub { graph.unsubscribe(sub); }
-    for sub in region.marker_subs { graph.unsubscribe(sub); }
-    for sub in region.transient_subs { graph.unsubscribe(sub); }
-    if let Some(sub) = region.transient_hub_sub { graph.unsubscribe(sub); }
+    unsubscribe_audio_source(graph, region.source_subs);
+}
+
+fn unsubscribe_audio_source(graph: &mut BoxGraph, subs: AudioSourceSubs) {
+    graph.unsubscribe(subs.playmode_pointer_sub);
+    graph.unsubscribe(subs.file_pointer_sub);
+    if let Some(sub) = subs.playmode_sub { graph.unsubscribe(sub); }
+    if let Some(sub) = subs.warp_hub_sub { graph.unsubscribe(sub); }
+    for sub in subs.marker_subs { graph.unsubscribe(sub); }
+    for sub in subs.transient_subs { graph.unsubscribe(sub); }
+    if let Some(sub) = subs.transient_hub_sub { graph.unsubscribe(sub); }
 }
 
 /// Read an audio region, sorted-insert it into the track's collection, and subscribe a `Parent` edit monitor
@@ -448,10 +473,19 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
     content.borrow_mut().regions.add(region);
     let edit_sub = graph.subscribe_vertex(Propagation::Parent, Address::box_of(region_uuid),
         audio_region_reread(content, tempo_map, region_uuid));
+    let source_subs = watch_audio_source(graph, region_uuid, file, is_time_stretch,
+        &|| audio_region_reread(content, tempo_map, region_uuid), mark, region_changes);
+    Some(AudioRegionBinding {region_uuid, edit_sub, source_subs})
+}
+
+/// Watch the boxes a region or clip plays through. `reread` runs on a field edit, a changed marker set or a
+/// repointed play-mode / file queues `uuid` for a rebuild in `changes`.
+fn watch_audio_source(graph: &mut BoxGraph, uuid: Uuid, file: Uuid, is_time_stretch: bool, reread: &dyn Fn() -> UpdateObserver,
+                      mark: &DirtyMark, changes: &Rc<RefCell<Members>>) -> AudioSourceSubs {
     // Watch the play-mode box (transpose is a field on it, not on the region).
-    let play_mode = graph.target_of(&Address::of(region_uuid, vec![AUDIO_REGION_PLAYMODE_KEY])).map(|target| target.uuid);
-    let playmode_sub = play_mode.map(|uuid|
-        graph.subscribe_vertex(Propagation::Parent, Address::box_of(uuid), audio_region_reread(content, tempo_map, region_uuid)));
+    let play_mode = graph.target_of(&Address::of(uuid, vec![AUDIO_REGION_PLAYMODE_KEY])).map(|target| target.uuid);
+    let playmode_sub = play_mode.map(|play_mode|
+        graph.subscribe_vertex(Propagation::Parent, Address::box_of(play_mode), reread()));
     // Watch the warp markers. Each marker is its own box; a DRAG (position/seconds edit) lands on the marker
     // box, so give each current marker a re-read monitor. ADD/REMOVE changes the marker set, which must also
     // re-subscribe, so the hub observer queues a region REBUILD (removed+added) instead — exactly the track's
@@ -463,17 +497,17 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
         let markers: Vec<Uuid> = graph.incoming(&hub).into_iter().map(|address| address.uuid).collect();
         for marker_uuid in markers {
             marker_subs.push(graph.subscribe_vertex(Propagation::Parent, Address::box_of(marker_uuid),
-                audio_region_reread(content, tempo_map, region_uuid)));
+                reread()));
         }
         let primed = Rc::new(core::cell::Cell::new(false));
-        let changes = region_changes.clone();
+        let changes = changes.clone();
         let dirty = mark.clone();
         let flag = primed.clone();
         let sub = graph.subscribe_pointer_hub(hub, Box::new(move |_graph, _event| {
             if !flag.get() { return; }
             let mut members = changes.borrow_mut();
-            members.removed.push(region_uuid);
-            members.added.push(region_uuid);
+            members.removed.push(uuid);
+            members.added.push(uuid);
             dirty.mark();
         }));
         primed.set(true);
@@ -489,17 +523,17 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
         let markers: Vec<Uuid> = graph.incoming(&hub).into_iter().map(|address| address.uuid).collect();
         for marker_uuid in markers {
             transient_subs.push(graph.subscribe_vertex(Propagation::Parent, Address::box_of(marker_uuid),
-                audio_region_reread(content, tempo_map, region_uuid)));
+                reread()));
         }
         let primed = Rc::new(core::cell::Cell::new(false));
-        let changes = region_changes.clone();
+        let changes = changes.clone();
         let dirty = mark.clone();
         let flag = primed.clone();
         let sub = graph.subscribe_pointer_hub(hub, Box::new(move |_graph, _event| {
             if !flag.get() { return; }
             let mut members = changes.borrow_mut();
-            members.removed.push(region_uuid);
-            members.added.push(region_uuid);
+            members.removed.push(uuid);
+            members.added.push(uuid);
             dirty.mark();
         }));
         primed.set(true);
@@ -511,19 +545,18 @@ pub(crate) fn build_audio_region(graph: &mut BoxGraph, content: &SharedAudioTrac
     // only on the pointer edit, not on the region's other field edits, so a gain/fade tweak never forces a rebuild;
     // `subscribe_vertex` never catch-up fires, so the rebuild's fresh monitor cannot self-trigger a loop.
     let mut subscribe_rebuild = |key| {
-        let changes = region_changes.clone();
+        let changes = changes.clone();
         let mark = mark.clone();
-        graph.subscribe_vertex(Propagation::This, Address::of(region_uuid, vec![key]), Box::new(move |_graph, _update| {
+        graph.subscribe_vertex(Propagation::This, Address::of(uuid, vec![key]), Box::new(move |_graph, _update| {
             let mut members = changes.borrow_mut();
-            members.removed.push(region_uuid);
-            members.added.push(region_uuid);
+            members.removed.push(uuid);
+            members.added.push(uuid);
             mark.mark();
         }))
     };
     let playmode_pointer_sub = subscribe_rebuild(AUDIO_REGION_PLAYMODE_KEY);
     let file_pointer_sub = subscribe_rebuild(AUDIO_REGION_FILE_KEY);
-    Some(AudioRegionBinding {region_uuid, edit_sub, playmode_sub, marker_subs, warp_hub_sub,
-        transient_subs, transient_hub_sub, playmode_pointer_sub, file_pointer_sub})
+    AudioSourceSubs {playmode_sub, marker_subs, warp_hub_sub, transient_subs, transient_hub_sub, playmode_pointer_sub, file_pointer_sub}
 }
 
 /// Re-read every SECONDS time-base region and clip of `sets` against the (just refreshed) `tempo_map`: their
