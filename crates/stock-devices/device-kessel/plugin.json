@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.kessel",
+    "key": "Kessel",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Kessel",
+    "icon": "DrumSet",
+    "brief": "Analog Drum Machine",
+    "description": "An analog style drum machine with eleven voices, accent and a 16 step sequencer",
+    "manual": "manuals/devices/instruments/kessel",
+    "tags": [
+        "drums",
+        "synth"
+    ],
+    "boxType": "KesselDeviceBox",
+    "module": "device_kessel.wasm",
+    "editor": "editor.js"
+}

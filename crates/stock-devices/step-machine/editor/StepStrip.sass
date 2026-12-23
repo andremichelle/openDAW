@@ -1,0 +1,58 @@
+component
+  display: grid
+  grid-template-columns: repeat(16, 1fr)
+  column-gap: 3px
+  touch-action: none
+  user-select: none
+  -webkit-user-select: none
+  cursor: pointer
+
+  > .step
+    display: flex
+    flex-direction: column
+    align-items: center
+    justify-content: space-between
+    min-width: 0
+    min-height: 44px
+    padding: 5px 0
+    box-sizing: border-box
+    border-radius: 5px
+    border-bottom: 3px solid rgba(black, 0.45)
+    background: rgba(white, 0.07)
+    color: rgba(white, 0.45)
+    font-size: 10px
+    pointer-events: none
+
+    &.beat
+      background: rgba(white, 0.13)
+
+    > .light
+      width: 60%
+      height: 4px
+      border-radius: 2px
+      background: rgba(black, 0.45)
+
+    &.on
+      background: var(--color-orange)
+      color: rgba(black, 0.8)
+
+      &.accent
+        background: var(--color-red)
+
+    &.slide
+      border-bottom-color: var(--color-blue)
+
+    &.beyond
+      opacity: 0.25
+
+    &.playing > .light
+      background: var(--color-green)
+      box-shadow: 0 0 6px var(--color-green)
+
+  &.slim > .step
+    justify-content: center
+    min-height: 34px
+    padding: 0
+
+    > .light
+      display: none

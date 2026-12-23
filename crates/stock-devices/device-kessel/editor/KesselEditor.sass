@@ -1,0 +1,56 @@
+@use "../../step-machine/editor/machine"
+
+component
+  display: flex
+  flex-direction: column
+  justify-content: space-between
+  gap: 6px
+  width: 700px
+  padding: 2px 4px 8px
+
+  > .top
+    display: flex
+    align-items: center
+    justify-content: space-between
+    min-height: 58px
+
+    > .voice, > .globals
+      display: grid
+      grid-auto-flow: column
+      grid-auto-columns: minmax(58px, auto)
+      align-items: center
+
+    > .voice
+      min-width: 300px
+
+      > .title
+        width: 76px
+        color: var(--color-orange)
+        font-size: 11px
+
+  > .bar
+    @include machine.bar
+
+    > .field
+      display: flex
+      align-items: center
+      gap: 6px
+
+    > .open
+      margin-left: auto
+
+  > .pads
+    display: grid
+    grid-template-columns: repeat(12, 1fr)
+    column-gap: 3px
+
+    > .pad
+      @include machine.key
+      height: 34px
+
+      &.hit
+        color: var(--color-green)
+
+      &.selected
+        background: var(--color-orange)
+        color: rgba(black, 0.8)

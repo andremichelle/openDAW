@@ -560,6 +560,77 @@ export interface Guitar extends Instrument {
 }
 
 /**
+ * An analog style drum machine with eleven voices, accent and a 16 step sequencer
+ * @group Instruments
+ */
+export interface Kessel extends Instrument {
+    /** Always "Kessel" */
+    readonly key: "Kessel"
+    /** How much louder accented steps play (0.0 to 1.0) */
+    accent: unitValue
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active pattern (0 to 15) */
+    patternIndex: int
+    /** Bass drum level (0.0 to 1.0) */
+    kickLevel: unitValue
+    /** Bass drum tuning in semitones (-12 to 12) */
+    kickTune: float
+    /** Bass drum click (0.0 to 1.0) */
+    kickTone: unitValue
+    /** Bass drum decay (0.0 to 1.0) */
+    kickDecay: unitValue
+    /** Snare drum level (0.0 to 1.0) */
+    snareLevel: unitValue
+    /** Snare drum tone (0.0 to 1.0) */
+    snareTone: unitValue
+    /** Snare drum noise (0.0 to 1.0) */
+    snareSnappy: unitValue
+    /** Low tom level (0.0 to 1.0) */
+    lowLevel: unitValue
+    /** Low tom tuning in semitones (-7 to 7) */
+    lowTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    lowSound: 0 | 1
+    /** Mid tom level (0.0 to 1.0) */
+    midLevel: unitValue
+    /** Mid tom tuning in semitones (-7 to 7) */
+    midTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    midSound: 0 | 1
+    /** High tom level (0.0 to 1.0) */
+    highLevel: unitValue
+    /** High tom tuning in semitones (-7 to 7) */
+    highTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    highSound: 0 | 1
+    /** Rim shot level (0.0 to 1.0) */
+    rimLevel: unitValue
+    /** Sound: 0 = Rim, 1 = Clave */
+    rimSound: 0 | 1
+    /** Clap level (0.0 to 1.0) */
+    clapLevel: unitValue
+    /** Sound: 0 = Clap, 1 = Maracas */
+    clapSound: 0 | 1
+    /** Cowbell level (0.0 to 1.0) */
+    bellLevel: unitValue
+    /** Cymbal level (0.0 to 1.0) */
+    cymbalLevel: unitValue
+    /** Cymbal tone (0.0 to 1.0) */
+    cymbalTone: unitValue
+    /** Cymbal decay (0.0 to 1.0) */
+    cymbalDecay: unitValue
+    /** Open hi-hat level (0.0 to 1.0) */
+    openLevel: unitValue
+    /** Open hi-hat decay (0.0 to 1.0) */
+    openDecay: unitValue
+    /** Closed hi-hat level (0.0 to 1.0) */
+    closedLevel: unitValue
+    /** The groove its pattern plays through, null for none. Set a groove of the project or null. */
+    readonly groove: Nullable<AnyGroove>
+}
+
+/**
  * Struck, plucked, blown and bowed physical models
  * @group Instruments
  */
@@ -2224,6 +2295,8 @@ export interface PluginInstruments {
     "Cubed": Cubed
     /** {@link Guitar} */
     "Guitar": Guitar
+    /** {@link Kessel} */
+    "Kessel": Kessel
     /** {@link Korpus} */
     "Korpus": Korpus
     /** {@link Nano} */

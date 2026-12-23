@@ -42,7 +42,7 @@ describe("Schema parity", () => {
     beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
-        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Guitar", "Apparat", "InstrumentComposite",
+        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Kessel", "Guitar", "Apparat", "InstrumentComposite",
             "OpenDrumKick", "OpenDrumSnare", "OpenDrumClap", "OpenDrumTom", "OpenDrumRim", "OpenDrumHat", "OpenDrumShaker", "OpenDrumCymbal", "OpenDrumBell", "OpenDrumPerc"]
         const plain: Record<string, ReadonlyArray<string>> = {}
         keys.forEach(key => {plain[key] = assertMirrored(project.addInstrumentUnit(key).instrument)})
@@ -61,6 +61,11 @@ describe("Schema parity", () => {
             Cubed: Array.from({length: 16}, (_, pattern) => [
                 `patterns.${pattern}.length`,
                 ...Array.from({length: 64}, (_, step) => `patterns.${pattern}.steps.${step}`)
+            ]).flat(),
+            // the pattern bits have no script API yet
+            Kessel: Array.from({length: 16}, (_, pattern) => [
+                `patterns.${pattern}.length`,
+                ...Array.from({length: 32}, (_, step) => `patterns.${pattern}.steps.${step}`)
             ]).flat(),
             // slots are exposed as GuitarSlot objects with GuitarStep objects, the library index only names the slot in the editor
             Guitar: Array.from({length: 16}, (_, pattern) => [

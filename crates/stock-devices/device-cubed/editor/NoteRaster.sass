@@ -1,0 +1,79 @@
+component
+  display: grid
+  grid-template-columns: 54px 1fr
+  gap: 4px 6px
+  font-size: 11px
+
+  > .label
+    display: flex
+    align-items: center
+    opacity: 0.7
+
+  > .numbers
+    display: grid
+    grid-template-columns: repeat(16, 1fr)
+    column-gap: 3px
+
+    > .number
+      text-align: center
+      line-height: 18px
+      border-radius: 3px
+      color: rgba(white, 0.5)
+
+      &.playing
+        background: var(--color-green)
+        color: rgba(black, 0.8)
+
+      &.hidden-note
+        color: var(--color-orange)
+
+  > .keys
+    display: grid
+    grid-auto-rows: 25px
+    row-gap: 1px
+
+    > .key
+      display: flex
+      align-items: center
+      padding-left: 6px
+      border-radius: 3px
+      background: rgba(white, 0.18)
+      cursor: pointer
+      touch-action: none
+
+      &.black
+        background: rgba(black, 0.35)
+
+      &.root
+        color: var(--color-orange)
+
+  > .notes
+    display: grid
+    grid-template-columns: repeat(16, 1fr)
+    grid-auto-rows: 25px
+    gap: 1px 3px
+    cursor: pointer
+    touch-action: none
+
+    > .cell
+      border-radius: 3px
+      background: rgba(white, 0.07)
+      pointer-events: none
+
+      &.black
+        background: rgba(black, 0.2)
+
+      &.beat
+        box-shadow: inset 2px 0 0 rgba(white, 0.12)
+
+      &.beyond
+        opacity: 0.3
+
+      &.on
+        background: var(--color-orange)
+
+        &.accent
+          background: var(--color-red)
+
+        &.slide
+          box-shadow: 6px 0 0 var(--color-blue)

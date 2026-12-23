@@ -3,8 +3,8 @@
 import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
-import type {Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
+import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
+import type {Cubed, Guitar, Kessel, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -18,6 +18,41 @@ export interface GuitarImpl extends Guitar {}
 
 export class GuitarImpl extends PluginInstrumentImpl {
     declare readonly key: "Guitar"
+}
+
+export class KesselImpl extends PluginInstrumentImpl implements Kessel {
+    declare readonly key: "Kessel"
+    declare accent: unitValue
+    declare volume: float
+    declare patternIndex: int
+    declare kickLevel: unitValue
+    declare kickTune: float
+    declare kickTone: unitValue
+    declare kickDecay: unitValue
+    declare snareLevel: unitValue
+    declare snareTone: unitValue
+    declare snareSnappy: unitValue
+    declare lowLevel: unitValue
+    declare lowTune: float
+    declare lowSound: 0 | 1
+    declare midLevel: unitValue
+    declare midTune: float
+    declare midSound: 0 | 1
+    declare highLevel: unitValue
+    declare highTune: float
+    declare highSound: 0 | 1
+    declare rimLevel: unitValue
+    declare rimSound: 0 | 1
+    declare clapLevel: unitValue
+    declare clapSound: 0 | 1
+    declare bellLevel: unitValue
+    declare cymbalLevel: unitValue
+    declare cymbalTone: unitValue
+    declare cymbalDecay: unitValue
+    declare openLevel: unitValue
+    declare openDecay: unitValue
+    declare closedLevel: unitValue
+    declare readonly groove: Nullable<AnyGroove>
 }
 
 export class KorpusImpl extends PluginInstrumentImpl implements Korpus {
@@ -289,7 +324,7 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
+export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -297,6 +332,7 @@ export namespace PluginInstrumentImpls {
         switch (box.name) {
             case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
             case "GuitarDeviceBox": return Option.wrap(new GuitarImpl(context, box, "Guitar"))
+            case "KesselDeviceBox": return Option.wrap(new KesselImpl(context, box, "Kessel"))
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
             case "NeonDeviceBox": return Option.wrap(new NeonImpl(context, box, "Neon"))

@@ -1,24 +1,22 @@
 component
   display: flex
   flex-direction: column
-  padding: 0 0 1em 0
+  justify-content: space-between
+  gap: 6px
+  width: 700px
+  padding: 2px 4px 8px
 
-  > .controls
-    display: grid
-    grid-template-columns: repeat(8, 3.75em)
-    column-gap: 2px
-    align-items: start
-
-    > .waveform
-      align-self: center
-      display: flex
-      align-items: center
-      justify-content: center
-      font-size: 0.75em
-
-  > .body
+  > .top
     display: flex
-    flex-direction: column
-    justify-content: end
-    row-gap: 0.25em
-    flex: 1
+    align-items: center
+    justify-content: space-between
+    min-height: 58px
+
+    > *
+      width: 72px
+
+  > .bar
+    display: flex
+    align-items: center
+    justify-content: space-between
+    font-size: 11px

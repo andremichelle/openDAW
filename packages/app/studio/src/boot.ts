@@ -262,7 +262,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
             return
         }
         const checkExtensions = setInterval(() => {
-            if (document.scripts.length > 1) {
+            // coi.js is our own second script (index.html)
+            if (Array.from(document.scripts).filter(({src}) => !src.endsWith("/coi.js")).length > 1) {
                 Dialogs.info({
                     headline: "Warning",
                     message: "Please disable extensions to avoid undefined behavior.",
