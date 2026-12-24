@@ -327,9 +327,13 @@ export namespace RegionPointerTool {
                         regionSelection.select(target.region)
                     }
                     const position = cutPosition(event)
-                    const cut = () => editing.modify(() => regionSelection.selected()
-                        .slice()
-                        .forEach(region => RegionEditing.cut(region, position, !Keyboard.isControlKey(event))))
+                    const cut = () => {
+                        // focus first, so the cut is the latest undo step
+                        focusTarget(target, true)
+                        editing.modify(() => regionSelection.selected()
+                            .slice()
+                            .forEach(region => RegionEditing.cut(region, position, !Keyboard.isControlKey(event))))
+                    }
                     const move = startMove(event, target.region, cut)
                     if (move.nonEmpty()) {return move}
                     cut()
