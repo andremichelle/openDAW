@@ -11,8 +11,8 @@ export namespace KnarzButtons {
             MachineButtonFactory.create({lifecycle, name, press, func, second, compact})
         const memory = button("MEMORY", () => machine.pressMemory(), "WRITE")
         const stepMode = button("STEP MODE", () => machine.pressStepMode(), "SLIDE EDIT")
-        const play = button("▶", () => machine.pressPlay(), "ACTIVE STEP")
-        const record = button("●", () => machine.pressRecord(), "STEP REC")
+        const play = button("▶\uFE0E", () => machine.pressPlay(), "ACTIVE STEP")
+        const record = button("●\uFE0E", () => machine.pressRecord(), "STEP REC")
         const oscillators = [0, 1, 2].map(index => button(`VCO${index + 1}`, () => machine.pressOscillator(index), "MUTE"))
         const shift = button("FUNC", () => machine.pressFunc())
         const lit = ({lamp}: MachineButton, first: boolean, second: KnarzMode) => {

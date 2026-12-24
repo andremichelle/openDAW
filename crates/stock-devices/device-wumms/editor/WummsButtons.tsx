@@ -9,8 +9,8 @@ export namespace WummsButtons {
         const {mode, func, recording} = machine
         const button = (name: string, press: Exec, second?: string): MachineButton =>
             MachineButtonFactory.create({lifecycle, name, press, func, second, compact})
-        const play = button("▶", () => machine.togglePlay())
-        const record = button("●", () => recording.setValue(!recording.getValue()))
+        const play = button("▶\uFE0E", () => machine.togglePlay())
+        const record = button("●\uFE0E", () => recording.setValue(!recording.getValue()))
         const stepMode = button("STEP MODE", () => machine.toggleStepMode())
         const touch = button("TOUCH FX", () => machine.pressMode("touch"))
         const accent = button("ACCENT", () => machine.pressMode("accent", "slide"), "SLIDE")

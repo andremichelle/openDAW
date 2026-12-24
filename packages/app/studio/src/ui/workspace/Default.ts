@@ -17,7 +17,7 @@ const DevicesPanel = PanelState.create({
     icon: IconSymbol.Flask,
     panelType: PanelType.DevicePanel,
     notPopoutable: true,
-    constrains: {type: "fixed", fixedSize: 248}
+    constrains: {type: "flex", minSize: 266, flex: 0}
 })
 const NotepadPanel = PanelState.create({
     type: "panel",
