@@ -4,7 +4,7 @@ import {createElement, Group, replaceChildren} from "@opendaw/lib-jsx"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitBoxAdapter, AudioUnitGroups, InstrumentFactories, TrackType} from "@opendaw/studio-adapters"
 import {TrackBox} from "@opendaw/studio-boxes"
-import {AudioContentFactory, MenuItem} from "@opendaw/studio-core"
+import {AudioContentFactory, MenuItem, TrackHeightDefaults} from "@opendaw/studio-core"
 import {Colors, IconSymbol, TransientPlayMode} from "@opendaw/studio-enums"
 import {GroupClipLane} from "./clips/GroupClipLane"
 import {GroupOverview} from "./GroupOverview"
@@ -153,12 +153,12 @@ export const UnitLane = ({lifecycle, service, trackManager, audioUnitBoxAdapter}
                     const position = Math.max(Math.floor(service.timeline.range.xToUnit(pointerX)), 0)
                     editing.modify(() => resolved.forEach(({sample, type, audioFileBoxFactory}, index) => {
                         const targetTrack = index === 0
-                            ? TrackBox.create(boxGraph, UUID.generate(), box => {
+                            ? TrackHeightDefaults.apply(viewStates, TrackBox.create(boxGraph, UUID.generate(), box => {
                                 box.type.setValue(TrackType.Audio)
                                 box.tracks.refer(audioUnitBoxAdapter.box.tracks)
                                 box.index.setValue(audioUnitBoxAdapter.tracks.collection.getMinFreeIndex())
                                 box.target.refer(audioUnitBoxAdapter.box)
-                            })
+                            }))
                             : api.createInstrument(InstrumentFactories.Tape).trackBox
                         const audioFileBox = audioFileBoxFactory()
                         if (type === "file" || sample.bpm === 0) {

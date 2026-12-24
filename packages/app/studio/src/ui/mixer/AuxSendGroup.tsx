@@ -13,7 +13,7 @@ import {AudioBusFactory, AudioUnitBoxAdapter, AuxSendBoxAdapter} from "@opendaw/
 import {AudioSendRouting, AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AuxSend, sendTargets} from "@/ui/mixer/AuxSend.tsx"
 import {createElement} from "@opendaw/lib-jsx"
-import {MenuItem, Project} from "@opendaw/studio-core"
+import {MenuItem, Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {AuxSendBox, MasteringDeviceBox} from "@opendaw/studio-boxes"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
 import {Icon} from "../components/Icon"
@@ -98,6 +98,7 @@ export const AuxSendGroup = ({lifecycle, project, audioUnitAdapter, mastering}: 
                         project.editing.modify(() => {
                             const audioBusBox = AudioBusFactory.create(project.skeleton,
                                 name, icon, AudioUnitType.Aux, Colors.green)
+                            TrackHeightDefaults.applyBus(project.userEditingManager.viewStates, audioBusBox)
                             AuxSendBox.create(project.boxGraph, UUID.generate(), box => {
                                 box.audioUnit.refer(audioUnitAdapter.box.auxSends)
                                 box.targetBus.refer(audioBusBox.input)

@@ -30,3 +30,7 @@ Requested by Igor, implemented with Claude Code.
 ## Track selection from lane clicks
 
 Reimplemented from andremichelle/openDAW#541 on the current pointer tool. A click (no movement, no Alt) on a region or its lane selects that region's track on release with the same rules as the track headers: plain click selects, Shift selects a range from the track that was edited at press time, Ctrl/Cmd toggles. A drag, an Alt edit or a cancelled gesture leaves the track selection alone.
+
+## Remember the last track height
+
+Reimplemented from andremichelle/openDAW#545 on the current code. The last finished track resize is remembered (`timeline.default-track-height`, no Preferences control) and new tracks, lanes, buses, groups, recorded takes, automation lanes and MIDI imports start at that height as the local user's view state. A double-click reset remembers 0, the theme default, which writes no view state. Existing tracks keep their heights. Check: resize a track, add an instrument and an automation lane, reload, the new ones use the remembered height.
