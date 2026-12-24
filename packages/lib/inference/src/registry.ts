@@ -1,11 +1,13 @@
+import {Procedure} from "@opendaw/lib-std"
 import {StemSeparationAltTask, StemSeparationTask} from "./tasks/StemSeparationTask"
-import {BasicPitchTask, TempoDetectionTask} from "./tasks"
+import {BasicPitchTask, HtdemucsFwdTask, TempoDetectionTask} from "./tasks"
 
 export const TaskRegistry = {
-    "stem-separation":     StemSeparationTask,
-    "stem-separation-alt": StemSeparationAltTask,
-    "audio-to-midi":       BasicPitchTask,
-    "tempo-detection":     TempoDetectionTask
+    "stem-separation":        StemSeparationTask,
+    "stem-separation-alt":    StemSeparationAltTask,
+    "stem-separation-webnn":  HtdemucsFwdTask,
+    "audio-to-midi":          BasicPitchTask,
+    "tempo-detection":        TempoDetectionTask
 } as const
 
 export type TaskKey = keyof typeof TaskRegistry
@@ -23,3 +25,9 @@ export type TaskInput<K extends TaskKey> =
 
 export type TaskOutput<K extends TaskKey> =
     Awaited<ReturnType<typeof TaskRegistry[K]["run"]>>
+
+// Read off the concrete run function, tasks that do not stream partials resolve to never
+export type TaskEnvOf<K extends TaskKey> = Parameters<typeof TaskRegistry[K]["run"]>[1]
+
+export type TaskPartial<K extends TaskKey> =
+    TaskEnvOf<K> extends {onPartial?: Procedure<infer P>} ? P : never
