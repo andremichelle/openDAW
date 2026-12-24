@@ -1,0 +1,27 @@
+component
+  display: grid
+  grid-template-columns: 1fr auto auto
+  align-items: center
+  gap: 8px
+  min-width: 0
+  font-size: 13px
+
+  > .file
+    overflow: hidden
+    text-overflow: ellipsis
+    white-space: nowrap
+    padding: 7px 8px
+    border-radius: 4px
+    background: rgba(black, 0.35)
+
+    &.own
+      color: var(--color-orange)
+
+  > .browse, > .record
+    display: flex
+    align-items: center
+    gap: 5px
+    padding: 7px 10px
+    border-radius: 4px
+    border: 1px solid rgba(#ddd6c8, 0.55)
+    cursor: pointer

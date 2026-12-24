@@ -19,6 +19,7 @@ const ModeNames: Readonly<Record<WummsMode, string>> = {
 // the second functions of the step keys, in their order
 const Prints: ReadonlyArray<string> = ["1/4", "1/2", "1/1", "4/3", "2/1", "3/1", "1 OCT\nUP", "2 OCT\nUP", "SUSTAIN",
     "ON/OFF", "CLEAR", "ACT.\nSTEP", "ACCENT", "SLIDE", "BEND\nREV.", "ALL"]
+const Legends: ReadonlyArray<readonly [string, int]> = [["ROLL", 6], ["", 3], ["MOTION SEQ.", 2], ["CLEAR", 5]]
 const HeldField = 90
 const LiveField = 91
 
@@ -51,7 +52,7 @@ export class WummsMachine {
         this.display = new MachineDisplay(lifecycle, () => this.#modeText())
         this.#clears = new MachineClears(context)
         this.keys = MachineKeysFactory.create({
-            lifecycle, prints: Prints, view: column => this.#view(column), press: column => this.#press(column)
+            lifecycle, prints: Prints, legends: Legends, active: column => this.#isActive(column), view: column => this.#view(column), press: column => this.#press(column)
         })
         const keys = this.keys
         const chain = parameters.number("chain")
@@ -128,6 +129,15 @@ export class WummsMachine {
         this.#clears.clear("motion", WummsPattern.motion(this.#context), silent, values => WummsPattern.setMotion(this.#context, values))
     }
 
+    // whether the function FUNC gives a key is on
+    #isActive(column: int): boolean {
+        const {parameters} = this.#context
+        return column < 6 ? parameters.number("roll").getValue() === column + 1
+            : column < 8 ? parameters.number("octave").getValue() === column - 5
+                : column === 8 ? parameters.boolean("sustain").getValue()
+                    : column === 9 && parameters.boolean("motion").getValue()
+    }
+
     #view(column: int): KeyView {
         const context = this.#context
         const {parameters} = context
@@ -135,12 +145,7 @@ export class WummsMachine {
         const word = WummsPattern.stepOf(context, column).getValue()
         const number = String(column + 1)
         if (this.shift.active.getValue()) {
-            const roll = parameters.number("roll").getValue()
-            const lit = column < 6 ? roll === column + 1
-                : column < 8 ? parameters.number("octave").getValue() === column - 5
-                    : column === 8 ? parameters.boolean("sustain").getValue()
-                        : column === 9 && parameters.boolean("motion").getValue()
-            return {lit, text: number}
+            return {lit: this.#isActive(column), text: number}
         }
         switch (mode) {
             case "keys":

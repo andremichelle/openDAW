@@ -1656,6 +1656,393 @@ export interface ScaleMatrixEffect extends MIDIEffect {
 }
 
 /**
+ * A sample machine with ten parts, own samples, step and motion sequences, chains and a reverb
+ * @group Instruments
+ */
+export interface Schnipsel extends Instrument {
+    /** Always "Schnipsel" */
+    readonly key: "Schnipsel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 15) */
+    patternIndex: int
+    /** How far every second step moves, in steps (-0.75 to 0.75) */
+    swing: float
+    /** How many sequences play one after the other (1 to 16) */
+    chain: int
+    /** Level of the low range in dB, -36 is off */
+    bass: float
+    /** Level of the high range in dB, -36 is off */
+    treble: float
+    /** From dry to only the reverb, for the parts with reverb (0.0 to 1.0) */
+    reverbMix: unitValue
+    /** Plays the recorded knob movements */
+    motion: boolean
+    /** part */
+    part: int
+    /** The own sample of part 1 (null = none) */
+    part1OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part1Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part1Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part1Length: float
+    /** Darker to the left, open at 1.0 */
+    part1HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part1Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part1PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part1PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part1PitchDecay: unitValue
+    /** Volume of the part */
+    part1Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part1Pan: bipolar
+    /** Attack of the volume */
+    part1Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part1Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part1Delay: unitValue
+    /** Plays the sample backwards */
+    part1Reverse: boolean
+    /** Repeats the sample */
+    part1Loop: boolean
+    /** Sends the part through the reverb */
+    part1Reverb: boolean
+    /** Mutes the part */
+    part1Mute: boolean
+    /** The own sample of part 2 (null = none) */
+    part2OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part2Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part2Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part2Length: float
+    /** Darker to the left, open at 1.0 */
+    part2HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part2Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part2PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part2PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part2PitchDecay: unitValue
+    /** Volume of the part */
+    part2Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part2Pan: bipolar
+    /** Attack of the volume */
+    part2Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part2Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part2Delay: unitValue
+    /** Plays the sample backwards */
+    part2Reverse: boolean
+    /** Repeats the sample */
+    part2Loop: boolean
+    /** Sends the part through the reverb */
+    part2Reverb: boolean
+    /** Mutes the part */
+    part2Mute: boolean
+    /** The own sample of part 3 (null = none) */
+    part3OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part3Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part3Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part3Length: float
+    /** Darker to the left, open at 1.0 */
+    part3HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part3Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part3PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part3PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part3PitchDecay: unitValue
+    /** Volume of the part */
+    part3Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part3Pan: bipolar
+    /** Attack of the volume */
+    part3Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part3Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part3Delay: unitValue
+    /** Plays the sample backwards */
+    part3Reverse: boolean
+    /** Repeats the sample */
+    part3Loop: boolean
+    /** Sends the part through the reverb */
+    part3Reverb: boolean
+    /** Mutes the part */
+    part3Mute: boolean
+    /** The own sample of part 4 (null = none) */
+    part4OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part4Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part4Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part4Length: float
+    /** Darker to the left, open at 1.0 */
+    part4HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part4Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part4PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part4PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part4PitchDecay: unitValue
+    /** Volume of the part */
+    part4Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part4Pan: bipolar
+    /** Attack of the volume */
+    part4Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part4Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part4Delay: unitValue
+    /** Plays the sample backwards */
+    part4Reverse: boolean
+    /** Repeats the sample */
+    part4Loop: boolean
+    /** Sends the part through the reverb */
+    part4Reverb: boolean
+    /** Mutes the part */
+    part4Mute: boolean
+    /** The own sample of part 5 (null = none) */
+    part5OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part5Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part5Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part5Length: float
+    /** Darker to the left, open at 1.0 */
+    part5HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part5Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part5PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part5PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part5PitchDecay: unitValue
+    /** Volume of the part */
+    part5Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part5Pan: bipolar
+    /** Attack of the volume */
+    part5Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part5Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part5Delay: unitValue
+    /** Plays the sample backwards */
+    part5Reverse: boolean
+    /** Repeats the sample */
+    part5Loop: boolean
+    /** Sends the part through the reverb */
+    part5Reverb: boolean
+    /** Mutes the part */
+    part5Mute: boolean
+    /** The own sample of part 6 (null = none) */
+    part6OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part6Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part6Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part6Length: float
+    /** Darker to the left, open at 1.0 */
+    part6HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part6Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part6PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part6PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part6PitchDecay: unitValue
+    /** Volume of the part */
+    part6Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part6Pan: bipolar
+    /** Attack of the volume */
+    part6Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part6Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part6Delay: unitValue
+    /** Plays the sample backwards */
+    part6Reverse: boolean
+    /** Repeats the sample */
+    part6Loop: boolean
+    /** Sends the part through the reverb */
+    part6Reverb: boolean
+    /** Mutes the part */
+    part6Mute: boolean
+    /** The own sample of part 7 (null = none) */
+    part7OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part7Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part7Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part7Length: float
+    /** Darker to the left, open at 1.0 */
+    part7HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part7Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part7PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part7PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part7PitchDecay: unitValue
+    /** Volume of the part */
+    part7Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part7Pan: bipolar
+    /** Attack of the volume */
+    part7Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part7Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part7Delay: unitValue
+    /** Plays the sample backwards */
+    part7Reverse: boolean
+    /** Repeats the sample */
+    part7Loop: boolean
+    /** Sends the part through the reverb */
+    part7Reverb: boolean
+    /** Mutes the part */
+    part7Mute: boolean
+    /** The own sample of part 8 (null = none) */
+    part8OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part8Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part8Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part8Length: float
+    /** Darker to the left, open at 1.0 */
+    part8HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part8Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part8PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part8PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part8PitchDecay: unitValue
+    /** Volume of the part */
+    part8Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part8Pan: bipolar
+    /** Attack of the volume */
+    part8Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part8Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part8Delay: unitValue
+    /** Plays the sample backwards */
+    part8Reverse: boolean
+    /** Repeats the sample */
+    part8Loop: boolean
+    /** Sends the part through the reverb */
+    part8Reverb: boolean
+    /** Mutes the part */
+    part8Mute: boolean
+    /** The own sample of part 9 (null = none) */
+    part9OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part9Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part9Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part9Length: float
+    /** Darker to the left, open at 1.0 */
+    part9HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part9Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part9PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part9PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part9PitchDecay: unitValue
+    /** Volume of the part */
+    part9Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part9Pan: bipolar
+    /** Attack of the volume */
+    part9Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part9Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part9Delay: unitValue
+    /** Plays the sample backwards */
+    part9Reverse: boolean
+    /** Repeats the sample */
+    part9Loop: boolean
+    /** Sends the part through the reverb */
+    part9Reverb: boolean
+    /** Mutes the part */
+    part9Mute: boolean
+    /** The own sample of part 10 (null = none) */
+    part10OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 20) */
+    part10Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    /** Where the sample starts (0.0 to 0.9) */
+    part10Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part10Length: float
+    /** Darker to the left, open at 1.0 */
+    part10HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part10Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part10PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part10PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part10PitchDecay: unitValue
+    /** Volume of the part */
+    part10Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part10Pan: bipolar
+    /** Attack of the volume */
+    part10Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part10Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part10Delay: unitValue
+    /** Plays the sample backwards */
+    part10Reverse: boolean
+    /** Repeats the sample */
+    part10Loop: boolean
+    /** Sends the part through the reverb */
+    part10Reverb: boolean
+    /** Mutes the part */
+    part10Mute: boolean
+}
+
+/**
  * Plays the instruments of a SoundFont file, General MIDI sets included
  * @group Instruments
  */
@@ -2433,6 +2820,8 @@ export interface PluginInstruments {
     "OpenDrumTom": OpenDrumTom
     /** {@link Sampler} */
     "Sampler": Sampler
+    /** {@link Schnipsel} */
+    "Schnipsel": Schnipsel
     /** {@link Soundfont} */
     "Soundfont": Soundfont
     /** {@link Surgeon} */

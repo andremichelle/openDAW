@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Kessel, Knarz, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
+import type {Cubed, Guitar, Kessel, Knarz, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -330,6 +330,199 @@ export class SamplerImpl extends PluginInstrumentImpl {
     declare readonly key: "Sampler"
 }
 
+export class SchnipselImpl extends PluginInstrumentImpl implements Schnipsel {
+    declare readonly key: "Schnipsel"
+    declare volume: float
+    declare patternIndex: int
+    declare swing: float
+    declare chain: int
+    declare bass: float
+    declare treble: float
+    declare reverbMix: unitValue
+    declare motion: boolean
+    declare part: int
+    declare part1OwnSample: Nullable<Sample>
+    declare part1Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part1Start: float
+    declare part1Length: float
+    declare part1HiCut: unitValue
+    declare part1Speed: float
+    declare part1PitchInt: bipolar
+    declare part1PitchAttack: unitValue
+    declare part1PitchDecay: unitValue
+    declare part1Level: unitValue
+    declare part1Pan: bipolar
+    declare part1Attack: unitValue
+    declare part1Decay: unitValue
+    declare part1Delay: unitValue
+    declare part1Reverse: boolean
+    declare part1Loop: boolean
+    declare part1Reverb: boolean
+    declare part1Mute: boolean
+    declare part2OwnSample: Nullable<Sample>
+    declare part2Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part2Start: float
+    declare part2Length: float
+    declare part2HiCut: unitValue
+    declare part2Speed: float
+    declare part2PitchInt: bipolar
+    declare part2PitchAttack: unitValue
+    declare part2PitchDecay: unitValue
+    declare part2Level: unitValue
+    declare part2Pan: bipolar
+    declare part2Attack: unitValue
+    declare part2Decay: unitValue
+    declare part2Delay: unitValue
+    declare part2Reverse: boolean
+    declare part2Loop: boolean
+    declare part2Reverb: boolean
+    declare part2Mute: boolean
+    declare part3OwnSample: Nullable<Sample>
+    declare part3Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part3Start: float
+    declare part3Length: float
+    declare part3HiCut: unitValue
+    declare part3Speed: float
+    declare part3PitchInt: bipolar
+    declare part3PitchAttack: unitValue
+    declare part3PitchDecay: unitValue
+    declare part3Level: unitValue
+    declare part3Pan: bipolar
+    declare part3Attack: unitValue
+    declare part3Decay: unitValue
+    declare part3Delay: unitValue
+    declare part3Reverse: boolean
+    declare part3Loop: boolean
+    declare part3Reverb: boolean
+    declare part3Mute: boolean
+    declare part4OwnSample: Nullable<Sample>
+    declare part4Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part4Start: float
+    declare part4Length: float
+    declare part4HiCut: unitValue
+    declare part4Speed: float
+    declare part4PitchInt: bipolar
+    declare part4PitchAttack: unitValue
+    declare part4PitchDecay: unitValue
+    declare part4Level: unitValue
+    declare part4Pan: bipolar
+    declare part4Attack: unitValue
+    declare part4Decay: unitValue
+    declare part4Delay: unitValue
+    declare part4Reverse: boolean
+    declare part4Loop: boolean
+    declare part4Reverb: boolean
+    declare part4Mute: boolean
+    declare part5OwnSample: Nullable<Sample>
+    declare part5Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part5Start: float
+    declare part5Length: float
+    declare part5HiCut: unitValue
+    declare part5Speed: float
+    declare part5PitchInt: bipolar
+    declare part5PitchAttack: unitValue
+    declare part5PitchDecay: unitValue
+    declare part5Level: unitValue
+    declare part5Pan: bipolar
+    declare part5Attack: unitValue
+    declare part5Decay: unitValue
+    declare part5Delay: unitValue
+    declare part5Reverse: boolean
+    declare part5Loop: boolean
+    declare part5Reverb: boolean
+    declare part5Mute: boolean
+    declare part6OwnSample: Nullable<Sample>
+    declare part6Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part6Start: float
+    declare part6Length: float
+    declare part6HiCut: unitValue
+    declare part6Speed: float
+    declare part6PitchInt: bipolar
+    declare part6PitchAttack: unitValue
+    declare part6PitchDecay: unitValue
+    declare part6Level: unitValue
+    declare part6Pan: bipolar
+    declare part6Attack: unitValue
+    declare part6Decay: unitValue
+    declare part6Delay: unitValue
+    declare part6Reverse: boolean
+    declare part6Loop: boolean
+    declare part6Reverb: boolean
+    declare part6Mute: boolean
+    declare part7OwnSample: Nullable<Sample>
+    declare part7Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part7Start: float
+    declare part7Length: float
+    declare part7HiCut: unitValue
+    declare part7Speed: float
+    declare part7PitchInt: bipolar
+    declare part7PitchAttack: unitValue
+    declare part7PitchDecay: unitValue
+    declare part7Level: unitValue
+    declare part7Pan: bipolar
+    declare part7Attack: unitValue
+    declare part7Decay: unitValue
+    declare part7Delay: unitValue
+    declare part7Reverse: boolean
+    declare part7Loop: boolean
+    declare part7Reverb: boolean
+    declare part7Mute: boolean
+    declare part8OwnSample: Nullable<Sample>
+    declare part8Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part8Start: float
+    declare part8Length: float
+    declare part8HiCut: unitValue
+    declare part8Speed: float
+    declare part8PitchInt: bipolar
+    declare part8PitchAttack: unitValue
+    declare part8PitchDecay: unitValue
+    declare part8Level: unitValue
+    declare part8Pan: bipolar
+    declare part8Attack: unitValue
+    declare part8Decay: unitValue
+    declare part8Delay: unitValue
+    declare part8Reverse: boolean
+    declare part8Loop: boolean
+    declare part8Reverb: boolean
+    declare part8Mute: boolean
+    declare part9OwnSample: Nullable<Sample>
+    declare part9Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part9Start: float
+    declare part9Length: float
+    declare part9HiCut: unitValue
+    declare part9Speed: float
+    declare part9PitchInt: bipolar
+    declare part9PitchAttack: unitValue
+    declare part9PitchDecay: unitValue
+    declare part9Level: unitValue
+    declare part9Pan: bipolar
+    declare part9Attack: unitValue
+    declare part9Decay: unitValue
+    declare part9Delay: unitValue
+    declare part9Reverse: boolean
+    declare part9Loop: boolean
+    declare part9Reverb: boolean
+    declare part9Mute: boolean
+    declare part10OwnSample: Nullable<Sample>
+    declare part10Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20
+    declare part10Start: float
+    declare part10Length: float
+    declare part10HiCut: unitValue
+    declare part10Speed: float
+    declare part10PitchInt: bipolar
+    declare part10PitchAttack: unitValue
+    declare part10PitchDecay: unitValue
+    declare part10Level: unitValue
+    declare part10Pan: bipolar
+    declare part10Attack: unitValue
+    declare part10Decay: unitValue
+    declare part10Delay: unitValue
+    declare part10Reverse: boolean
+    declare part10Loop: boolean
+    declare part10Reverb: boolean
+    declare part10Mute: boolean
+}
+
 export class SoundfontImpl extends PluginInstrumentImpl implements Soundfont {
     declare readonly key: "Soundfont"
     declare file: Nullable<SoundfontFile>
@@ -376,7 +569,7 @@ export class WummsImpl extends PluginInstrumentImpl implements Wumms {
     declare motion: boolean
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KnarzImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
+export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KnarzImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -400,6 +593,7 @@ export namespace PluginInstrumentImpls {
             case "OpenDrumSnareDeviceBox": return Option.wrap(new OpenDrumSnareImpl(context, box, "OpenDrumSnare"))
             case "OpenDrumTomDeviceBox": return Option.wrap(new OpenDrumTomImpl(context, box, "OpenDrumTom"))
             case "SamplerDeviceBox": return Option.wrap(new SamplerImpl(context, box, "Sampler"))
+            case "SchnipselDeviceBox": return Option.wrap(new SchnipselImpl(context, box, "Schnipsel"))
             case "SoundfontDeviceBox": return Option.wrap(new SoundfontImpl(context, box, "Soundfont"))
             case "SurgeonDeviceBox": return Option.wrap(new SurgeonImpl(context, box, "Surgeon"))
             case "TubularDeviceBox": return Option.wrap(new TubularImpl(context, box, "Tubular"))

@@ -11,7 +11,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const machine = new WummsMachine(context)
     return MachineStrip(context, {
         name: "Wumms",
-        groups: [
+        groups: () => [
             ["", ["drive", "tone"]], ["PULSE", ["pulseColour", "pulseLevel"]], ["AMP", ["attack", "decay"]],
             ["RESONATOR", ["pitch", "bend", "time"]], ["", ["accent", "swing", "volume"]]
         ],

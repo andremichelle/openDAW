@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.schnipsel",
+    "key": "Schnipsel",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Schnipsel",
+    "icon": "DrumSet",
+    "brief": "Sample Sequencer",
+    "description": "A sample machine with ten parts, own samples, step and motion sequences, chains and a reverb",
+    "manual": "manuals/devices/instruments/schnipsel",
+    "tags": [
+        "drums",
+        "sampler"
+    ],
+    "boxType": "SchnipselDeviceBox",
+    "module": "device_schnipsel.wasm",
+    "editor": "editor.js"
+}

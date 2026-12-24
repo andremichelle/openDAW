@@ -16,6 +16,7 @@ export const KnarzHelp: HelpDialog.Entries = [
     ["VCO1–3", "Wählt, welchen Oszillator du spielst und bearbeitest. Die ganze Gruppe leuchtet mit."],
     ["MEMORY", "8 Speicher für Sequenzen. Danach eine der Tasten 1–8 antippen lädt sie, im Takt."],
     ["FUNC", "Einmal antippen, dann gilt für die nächste Taste ihre zweite Funktion, die klein daran steht. Oder festhalten und mehrere Tasten nacheinander drücken."],
+    ["Kleine Lampen unter den Tasten", "Orange: Diese Funktion ist an, zum Beispiel nach FUNC + 11 das Sustain. Grün: Hier spielt gerade die Sequenz."],
     ["Mehrere Finger", "Tasten spielen, über die Tasten wischen und gleichzeitig Regler drehen geht zusammen. Beim Wischen gleitet der Ton mit."],
     ["FUNC + MEMORY = Write", "Danach 1–8 antippen: Die Sequenz wird dorthin kopiert."],
     ["FUNC + STEP MODE = Slide Edit", "Tasten wählen, welche Schritte in den nächsten Ton gleiten. FUNC beendet."],

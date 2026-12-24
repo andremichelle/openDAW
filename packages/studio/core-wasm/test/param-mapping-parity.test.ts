@@ -204,6 +204,8 @@ const buildBoxes = () => {
     const kessel = PluginDevices.createInstrument(boxGraph, "KesselDeviceBox", UUID.generate(), box => box.host.refer(kesselUnit.input))
     const wummsUnit = createUnit(21)
     const knarzUnit = createUnit(22)
+    const schnipselUnit = createUnit(23)
+    const schnipsel = PluginDevices.createInstrument(boxGraph, "SchnipselDeviceBox", UUID.generate(), box => box.host.refer(schnipselUnit.input))
     const wumms = PluginDevices.createInstrument(boxGraph, "WummsDeviceBox", UUID.generate(), box => box.host.refer(wummsUnit.input))
     const knarz = PluginDevices.createInstrument(boxGraph, "KnarzDeviceBox", UUID.generate(), box => box.host.refer(knarzUnit.input))
     const korpus = PluginDevices.createInstrument(boxGraph, "KorpusDeviceBox", UUID.generate(), box => box.host.refer(korpusUnit.input))
@@ -216,7 +218,7 @@ const buildBoxes = () => {
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})
     const randomModulator = RandomModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(3)})
     boxGraph.endTransaction()
-    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, kessel, knarz, wumms, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
+    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, kessel, knarz, schnipsel, wumms, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
         stereoTool, tidal, vocoder, waveshaper, autotune, arpeggio, pitch, noteFilter, scaleMatrix, chordKeys, euclid, velocity, vaporisateur, neon, tubular, surgeon, openDrumKick, openDrumSnare, openDrumClap, openDrumTom, openDrumRim, openDrumHat, openDrumShaker, openDrumCymbal, openDrumBell, openDrumPerc, nano, sampler, playfieldSample,
         lfoModulator, stepsModulator, macroModulator, randomModulator}
 }
@@ -589,6 +591,7 @@ const EXTRA_CASES: ReadonlyArray<{name: string, file: string, uuid: UUID.Bytes}>
     {name: "kessel", file: "device_kessel.wasm", uuid: boxes.kessel.address.uuid},
     {name: "wumms", file: "device_wumms.wasm", uuid: boxes.wumms.address.uuid},
     {name: "knarz", file: "device_knarz.wasm", uuid: boxes.knarz.address.uuid},
+    {name: "schnipsel", file: "device_schnipsel.wasm", uuid: boxes.schnipsel.address.uuid},
     {name: "korpus", file: "device_korpus.wasm", uuid: boxes.korpus.address.uuid},
     {name: "guitar", file: "device_guitar.wasm", uuid: boxes.guitar.address.uuid}
 ]

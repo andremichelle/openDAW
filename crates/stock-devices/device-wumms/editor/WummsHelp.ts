@@ -24,6 +24,7 @@ export const WummsHelp: HelpDialog.Entries = [
     ["MEMORY", "16 Speicher für Rhythmus und Regler. Taste antippen lädt. Über mehrere Tasten wischen spielt sie nacheinander (Chain)."],
     ["FUNC + MEMORY = Write", "Danach eine Taste antippen: Der Rhythmus wird dorthin kopiert."],
     ["FUNC", "Einmal antippen, dann gilt für die nächste Taste ihre zweite Funktion, die klein darauf steht. Oder festhalten und mehrere Tasten nacheinander drücken."],
+    ["Kleine Lampen unter den Tasten", "Orange: Diese Funktion ist an, zum Beispiel nach FUNC + 9 das Sustain. Grün: Hier spielt gerade der Beat."],
     ["Mehrere Finger", "Tasten spielen, über die Tasten wischen und gleichzeitig Regler drehen geht zusammen. Beim Wischen gleitet der Ton mit."],
     ["FUNC + 1–6 Roll", "Dauerwirbel: 1/4 ist ein Schlag alle vier Schritte, 3/1 sind drei Schläge pro Schritt. Nochmal schaltet aus."],
     ["FUNC + 7 / 8 / 9", "Eine Oktave höher, zwei Oktaven höher, Sustain (Ton bleibt bis zum Ende des Schritts stehen)"],

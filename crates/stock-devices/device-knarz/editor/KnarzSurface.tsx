@@ -48,17 +48,7 @@ export namespace KnarzSurface {
                     {display}
                     {KnarzButtons.create(context, machine)}
                 </div>
-                <div className="keys">
-                    {machine.keys.element}
-                    <div className="legends">
-                        <span className="three">VCO GROUP</span>
-                        <span className="three">LFO TARGET</span>
-                        <span>LFO WAVE</span>
-                        <span className="three">VCO WAVE</span>
-                        <span className="two">EG</span>
-                        <span className="four">CLEAR</span>
-                    </div>
-                </div>
+                {machine.keys.element}
             </div>
         )
     }

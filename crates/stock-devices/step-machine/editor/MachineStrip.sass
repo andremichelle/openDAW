@@ -2,10 +2,10 @@ component
   display: flex
   flex-direction: column
   justify-content: space-between
-  gap: 6px
+  gap: 4px
   width: 716px
   box-sizing: border-box
-  padding: 2px 6px 6px
+  padding: 0 6px 6px
 
   > .knobs
     display: flex
@@ -58,5 +58,6 @@ component
       grid-template-columns: repeat(8, 1fr)
       column-gap: 6px
 
-  > .keys > * > *
-    height: 66px
+  > .keys
+    --key-height: 45px
+    --key-padding: 2px 0 1px

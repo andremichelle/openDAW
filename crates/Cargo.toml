@@ -104,6 +104,9 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-kessel]
 opt-level = 3
+[profile.release.package.device-schnipsel]
+opt-level = 3
+
 [profile.release.package.device-wumms]
 opt-level = 3
 [profile.release.package.device-knarz]

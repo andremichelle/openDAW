@@ -11,7 +11,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     const machine = new KnarzMachine(context)
     return MachineStrip(context, {
         name: "Knarz",
-        groups: [
+        groups: () => [
             ["", ["octave"]], ["VCF", ["peak", "cutoff"]], ["LFO", ["lfoRate", "lfoInt"]], ["EG", ["attack", "decay", "egInt"]],
             ["VCO", ["pitch1", "pitch2", "pitch3"]], ["", ["volume"]]
         ],

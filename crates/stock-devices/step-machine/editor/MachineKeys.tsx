@@ -24,7 +24,7 @@ export type KeyTouch = {
 export type MachineKeys = {
     readonly element: HTMLElement
     readonly update: () => void
-    /** lights the playing key, any other number none */
+    /** lights the lamp under the playing key, any other number none */
     readonly play: (column: int) => void
 }
 
@@ -32,6 +32,12 @@ type Construct = {
     lifecycle: Lifecycle
     /** the second function printed on each key */
     prints: ReadonlyArray<string>
+    /** the headings under the keys and how many keys each covers, without a text it is a gap */
+    legends: ReadonlyArray<readonly [text: string, columns: int]>
+    /** whether the second function of a key is on, its lamp under the keys shows it */
+    active: Func<int, boolean>
+    /** every key black, four and four, instead of a piano's */
+    dark?: boolean
     view: Func<int, KeyView>
     press: Func<int, KeyTouch>
 }
@@ -45,27 +51,40 @@ export namespace MachineKeysFactory {
     // the black keys from A on
     const Black: ReadonlyArray<int> = [1, 4, 6, 9, 11, 13]
 
-    export const create = ({lifecycle, prints, view, press}: Construct): MachineKeys => {
+    export const create = ({lifecycle, prints, legends, active, dark, view, press}: Construct): MachineKeys => {
         const texts = prints.map((): HTMLElement => <span className="text"/>)
         const cells = prints.map((print, column): HTMLElement => (
-            <div className={Html.buildClassList("key", Black.includes(column) && "black")}>
+            <div className={Html.buildClassList("key", (dark === true || Black.includes(column)) && "black",
+                dark === true && column % 4 === 0 && column > 0 && "first")}>
                 <div className="led"/>
                 {texts[column]}
                 <span className="print">{print}</span>
-                <div className="running"/>
             </div>
         ))
-        const element: HTMLElement = <div className={className}>{cells}</div>
+        const lamps = prints.map((): HTMLElement => <div className="lamp"/>)
+        const row: HTMLElement = <div className="row">{cells}</div>
+        const element: HTMLElement = (
+            <div className={className}>
+                {row}
+                <div className="legends">
+                    {legends.map(([text, columns]) => (
+                        <span className={Html.buildClassList(`span-${columns}`, text === "" && "gap")}>{text}</span>
+                    ))}
+                </div>
+                <div className="lamps">{lamps.map(lamp => <div>{lamp}</div>)}</div>
+            </div>
+        )
         const update = () => cells.forEach((cell, column) => {
             const {lit, selected, dim, text} = view(column)
             cell.classList.toggle("lit", lit)
             cell.classList.toggle("selected", selected === true)
             cell.classList.toggle("dim", dim === true)
             texts[column].textContent = text
+            lamps[column].classList.toggle("active", active(column))
         })
         const fingers = new Map<number, Finger>()
         const columnAt = (clientX: number): int => {
-            const {left, width} = element.getBoundingClientRect()
+            const {left, width} = row.getBoundingClientRect()
             return clamp(Math.floor((clientX - left) / width * Columns), 0, Columns - 1)
         }
         const end = ({pointerId}: PointerEvent) => {
@@ -75,14 +94,14 @@ export namespace MachineKeysFactory {
             finger.touch.end?.()
         }
         lifecycle.ownAll(
-            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
+            Events.subscribe(row, "pointerdown", (event: PointerEvent) => {
                 if (event.button !== 0) {return}
                 event.preventDefault()
-                element.setPointerCapture(event.pointerId)
+                row.setPointerCapture(event.pointerId)
                 const column = columnAt(event.clientX)
                 fingers.set(event.pointerId, {touch: press(column), startX: event.clientX, startY: event.clientY, column, moved: false, semitones: 0})
             }),
-            Events.subscribe(element, "pointermove", (event: PointerEvent) => {
+            Events.subscribe(row, "pointermove", (event: PointerEvent) => {
                 const finger = fingers.get(event.pointerId)
                 if (!isDefined(finger)) {return}
                 const column = columnAt(event.clientX)
@@ -102,8 +121,8 @@ export namespace MachineKeysFactory {
                     finger.moved = true
                 }
             }),
-            Events.subscribe(element, "pointerup", end),
-            Events.subscribe(element, "pointercancel", end),
+            Events.subscribe(row, "pointerup", end),
+            Events.subscribe(row, "pointercancel", end),
             {terminate: () => {
                 fingers.forEach(({touch}) => touch.end?.())
                 fingers.clear()
@@ -111,7 +130,7 @@ export namespace MachineKeysFactory {
         )
         return {
             element, update,
-            play: column => cells.forEach((cell, index) => cell.classList.toggle("playing", index === column))
+            play: column => lamps.forEach((lamp, index) => lamp.classList.toggle("playing", index === column))
         }
     }
 }

@@ -126,6 +126,7 @@ export namespace DeviceBoxes {
             case "CubedDeviceBox": return "Cubed"
             case "KesselDeviceBox": return "Kessel"
             case "KnarzDeviceBox": return "Knarz"
+            case "SchnipselDeviceBox": return "Schnipsel"
             case "WummsDeviceBox": return "Wumms"
             case "GuitarDeviceBox": return "Guitar"
             case "ApparatDeviceBox": return "Apparat"
@@ -151,7 +152,7 @@ export namespace DeviceBoxes {
             "MIDIOutputDeviceBox", "TapeDeviceBox", "NeonDeviceBox", "TubularDeviceBox", "SurgeonDeviceBox", "CubedDeviceBox", "GuitarDeviceBox", "ApparatDeviceBox",
             "OpenDrumKickDeviceBox", "OpenDrumSnareDeviceBox", "OpenDrumClapDeviceBox", "OpenDrumTomDeviceBox",
             "OpenDrumRimDeviceBox", "OpenDrumHatDeviceBox", "OpenDrumShakerDeviceBox", "OpenDrumCymbalDeviceBox",
-            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox", "KesselDeviceBox", "KnarzDeviceBox", "KorpusDeviceBox", "WummsDeviceBox",
+            "OpenDrumBellDeviceBox", "OpenDrumPercDeviceBox", "KesselDeviceBox", "KnarzDeviceBox", "KorpusDeviceBox", "SchnipselDeviceBox", "WummsDeviceBox",
             "InstrumentCompositeBox"]
             .includes(boxName)
 

@@ -65,14 +65,7 @@ export namespace WummsSurface {
                     {display}
                     <div className="buttons">{WummsButtons.create(context, machine)}</div>
                 </div>
-                <div className="keys">
-                    {machine.keys.element}
-                    <div className="legends">
-                        <span className="roll">ROLL</span>
-                        <span className="motion">MOTION SEQUENCE</span>
-                        <span className="clear">CLEAR</span>
-                    </div>
-                </div>
+                {machine.keys.element}
             </div>
         )
     }

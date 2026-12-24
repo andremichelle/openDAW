@@ -142,6 +142,7 @@ export const Manuals: ReadonlyArray<Manual> = [
                     {type: "page", label: "openDrum Snare", path: "/manuals/devices/instruments/opendrum-snare", icon: IconSymbol.OpenDrum},
                     {type: "page", label: "Playfield", path: "/manuals/devices/instruments/playfield", icon: IconSymbol.Playfield},
                     {type: "page", label: "Sampler", path: "/manuals/devices/instruments/sampler", icon: IconSymbol.Waveform},
+                    {type: "page", label: "Schnipsel", path: "/manuals/devices/instruments/schnipsel", icon: IconSymbol.DrumSet},
                     {type: "page", label: "Soundfont", path: "/manuals/devices/instruments/soundfont", icon: IconSymbol.SoundFont},
                     {type: "page", label: "Vaporisateur", path: "/manuals/devices/instruments/vaporisateur", icon: IconSymbol.Vaporisateur},
                     {type: "page", label: "WebCLAP", path: "/manuals/devices/audio/wclap", icon: IconSymbol.WebClap}

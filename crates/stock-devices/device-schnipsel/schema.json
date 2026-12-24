@@ -1,0 +1,4096 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "SchnipselDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Memory",
+                        "offset": 1,
+                        "description": "Active sequence (0 to 15)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "swing",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -0.75,
+                        "max": 0.75,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Swing",
+                        "anchor": 0.5,
+                        "description": "How far every second step moves, in steps (-0.75 to 0.75)"
+                    }
+                },
+                "14": {
+                    "type": "int32",
+                    "name": "chain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Chain",
+                        "description": "How many sequences play one after the other (1 to 16)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "bass",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Bass",
+                        "anchor": 0.8571428571428571,
+                        "description": "Level of the low range in dB, -36 is off"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "treble",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Treble",
+                        "anchor": 0.8571428571428571,
+                        "description": "Level of the high range in dB, -36 is off"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "reverb-mix",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Reverb Mix",
+                        "description": "From dry to only the reverb, for the parts with reverb (0.0 to 1.0)"
+                    }
+                },
+                "18": {
+                    "type": "boolean",
+                    "name": "motion",
+                    "value": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Motion",
+                        "description": "Plays the recorded knob movements"
+                    }
+                },
+                "19": {
+                    "type": "int32",
+                    "name": "part",
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 9
+                    },
+                    "unit": ""
+                },
+                "60": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 16,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "SchnipselPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 10,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                },
+                                "2": {
+                                    "type": "int32",
+                                    "name": "skipped",
+                                    "value": 0,
+                                    "constraints": "any",
+                                    "unit": ""
+                                },
+                                "3": {
+                                    "type": "array",
+                                    "name": "motion",
+                                    "length": 128,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                },
+                                "4": {
+                                    "type": "array",
+                                    "name": "sound",
+                                    "length": 40,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "16 sequences of steps, their recorded knob movements and the knobs they were saved with"
+                },
+                "100": {
+                    "type": "pointer",
+                    "name": "part1-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part1OwnSample",
+                    "description": "The own sample of part 1 (null = none)"
+                },
+                "101": {
+                    "type": "int32",
+                    "name": "part1-sample",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 1 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "102": {
+                    "type": "float32",
+                    "name": "part1-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "103": {
+                    "type": "float32",
+                    "name": "part1-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "104": {
+                    "type": "float32",
+                    "name": "part1-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "105": {
+                    "type": "float32",
+                    "name": "part1-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 1 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "106": {
+                    "type": "float32",
+                    "name": "part1-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "107": {
+                    "type": "float32",
+                    "name": "part1-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "108": {
+                    "type": "float32",
+                    "name": "part1-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "109": {
+                    "type": "float32",
+                    "name": "part1-level",
+                    "value": 0.9,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "110": {
+                    "type": "float32",
+                    "name": "part1-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "111": {
+                    "type": "float32",
+                    "name": "part1-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "112": {
+                    "type": "float32",
+                    "name": "part1-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "113": {
+                    "type": "float32",
+                    "name": "part1-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 1 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "114": {
+                    "type": "boolean",
+                    "name": "part1-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 1 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "115": {
+                    "type": "boolean",
+                    "name": "part1-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 1 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "116": {
+                    "type": "boolean",
+                    "name": "part1-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 1 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "117": {
+                    "type": "boolean",
+                    "name": "part1-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 1 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "120": {
+                    "type": "pointer",
+                    "name": "part2-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part2OwnSample",
+                    "description": "The own sample of part 2 (null = none)"
+                },
+                "121": {
+                    "type": "int32",
+                    "name": "part2-sample",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 2 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "122": {
+                    "type": "float32",
+                    "name": "part2-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "123": {
+                    "type": "float32",
+                    "name": "part2-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "124": {
+                    "type": "float32",
+                    "name": "part2-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "125": {
+                    "type": "float32",
+                    "name": "part2-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 2 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "126": {
+                    "type": "float32",
+                    "name": "part2-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "127": {
+                    "type": "float32",
+                    "name": "part2-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "128": {
+                    "type": "float32",
+                    "name": "part2-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "129": {
+                    "type": "float32",
+                    "name": "part2-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "130": {
+                    "type": "float32",
+                    "name": "part2-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "131": {
+                    "type": "float32",
+                    "name": "part2-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "132": {
+                    "type": "float32",
+                    "name": "part2-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "133": {
+                    "type": "float32",
+                    "name": "part2-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 2 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "134": {
+                    "type": "boolean",
+                    "name": "part2-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 2 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "135": {
+                    "type": "boolean",
+                    "name": "part2-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 2 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "136": {
+                    "type": "boolean",
+                    "name": "part2-reverb",
+                    "value": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 2 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "137": {
+                    "type": "boolean",
+                    "name": "part2-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 2 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "140": {
+                    "type": "pointer",
+                    "name": "part3-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part3OwnSample",
+                    "description": "The own sample of part 3 (null = none)"
+                },
+                "141": {
+                    "type": "int32",
+                    "name": "part3-sample",
+                    "value": 3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 3 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "142": {
+                    "type": "float32",
+                    "name": "part3-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "143": {
+                    "type": "float32",
+                    "name": "part3-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "144": {
+                    "type": "float32",
+                    "name": "part3-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "145": {
+                    "type": "float32",
+                    "name": "part3-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 3 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "146": {
+                    "type": "float32",
+                    "name": "part3-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "147": {
+                    "type": "float32",
+                    "name": "part3-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "148": {
+                    "type": "float32",
+                    "name": "part3-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "149": {
+                    "type": "float32",
+                    "name": "part3-level",
+                    "value": 0.7,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "150": {
+                    "type": "float32",
+                    "name": "part3-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "151": {
+                    "type": "float32",
+                    "name": "part3-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "152": {
+                    "type": "float32",
+                    "name": "part3-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "153": {
+                    "type": "float32",
+                    "name": "part3-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 3 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "154": {
+                    "type": "boolean",
+                    "name": "part3-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 3 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "155": {
+                    "type": "boolean",
+                    "name": "part3-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 3 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "156": {
+                    "type": "boolean",
+                    "name": "part3-reverb",
+                    "value": true,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 3 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "157": {
+                    "type": "boolean",
+                    "name": "part3-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 3 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "160": {
+                    "type": "pointer",
+                    "name": "part4-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part4OwnSample",
+                    "description": "The own sample of part 4 (null = none)"
+                },
+                "161": {
+                    "type": "int32",
+                    "name": "part4-sample",
+                    "value": 4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 4 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "162": {
+                    "type": "float32",
+                    "name": "part4-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "163": {
+                    "type": "float32",
+                    "name": "part4-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "164": {
+                    "type": "float32",
+                    "name": "part4-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "165": {
+                    "type": "float32",
+                    "name": "part4-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 4 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "166": {
+                    "type": "float32",
+                    "name": "part4-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "167": {
+                    "type": "float32",
+                    "name": "part4-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "168": {
+                    "type": "float32",
+                    "name": "part4-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "169": {
+                    "type": "float32",
+                    "name": "part4-level",
+                    "value": 0.7,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "170": {
+                    "type": "float32",
+                    "name": "part4-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "171": {
+                    "type": "float32",
+                    "name": "part4-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "172": {
+                    "type": "float32",
+                    "name": "part4-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "173": {
+                    "type": "float32",
+                    "name": "part4-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 4 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "174": {
+                    "type": "boolean",
+                    "name": "part4-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 4 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "175": {
+                    "type": "boolean",
+                    "name": "part4-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 4 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "176": {
+                    "type": "boolean",
+                    "name": "part4-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 4 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "177": {
+                    "type": "boolean",
+                    "name": "part4-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 4 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "180": {
+                    "type": "pointer",
+                    "name": "part5-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part5OwnSample",
+                    "description": "The own sample of part 5 (null = none)"
+                },
+                "181": {
+                    "type": "int32",
+                    "name": "part5-sample",
+                    "value": 5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 5 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "182": {
+                    "type": "float32",
+                    "name": "part5-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "183": {
+                    "type": "float32",
+                    "name": "part5-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "184": {
+                    "type": "float32",
+                    "name": "part5-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "185": {
+                    "type": "float32",
+                    "name": "part5-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 5 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "186": {
+                    "type": "float32",
+                    "name": "part5-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "187": {
+                    "type": "float32",
+                    "name": "part5-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "188": {
+                    "type": "float32",
+                    "name": "part5-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "189": {
+                    "type": "float32",
+                    "name": "part5-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "190": {
+                    "type": "float32",
+                    "name": "part5-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "191": {
+                    "type": "float32",
+                    "name": "part5-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "192": {
+                    "type": "float32",
+                    "name": "part5-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "193": {
+                    "type": "float32",
+                    "name": "part5-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 5 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "194": {
+                    "type": "boolean",
+                    "name": "part5-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 5 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "195": {
+                    "type": "boolean",
+                    "name": "part5-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 5 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "196": {
+                    "type": "boolean",
+                    "name": "part5-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 5 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "197": {
+                    "type": "boolean",
+                    "name": "part5-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 5 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "200": {
+                    "type": "pointer",
+                    "name": "part6-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part6OwnSample",
+                    "description": "The own sample of part 6 (null = none)"
+                },
+                "201": {
+                    "type": "int32",
+                    "name": "part6-sample",
+                    "value": 6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 6 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "202": {
+                    "type": "float32",
+                    "name": "part6-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "203": {
+                    "type": "float32",
+                    "name": "part6-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "204": {
+                    "type": "float32",
+                    "name": "part6-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "205": {
+                    "type": "float32",
+                    "name": "part6-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 6 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "206": {
+                    "type": "float32",
+                    "name": "part6-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "207": {
+                    "type": "float32",
+                    "name": "part6-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "208": {
+                    "type": "float32",
+                    "name": "part6-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "209": {
+                    "type": "float32",
+                    "name": "part6-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "210": {
+                    "type": "float32",
+                    "name": "part6-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "211": {
+                    "type": "float32",
+                    "name": "part6-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "212": {
+                    "type": "float32",
+                    "name": "part6-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "213": {
+                    "type": "float32",
+                    "name": "part6-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 6 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "214": {
+                    "type": "boolean",
+                    "name": "part6-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 6 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "215": {
+                    "type": "boolean",
+                    "name": "part6-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 6 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "216": {
+                    "type": "boolean",
+                    "name": "part6-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 6 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "217": {
+                    "type": "boolean",
+                    "name": "part6-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 6 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "220": {
+                    "type": "pointer",
+                    "name": "part7-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part7OwnSample",
+                    "description": "The own sample of part 7 (null = none)"
+                },
+                "221": {
+                    "type": "int32",
+                    "name": "part7-sample",
+                    "value": 7,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 7 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "222": {
+                    "type": "float32",
+                    "name": "part7-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "223": {
+                    "type": "float32",
+                    "name": "part7-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "224": {
+                    "type": "float32",
+                    "name": "part7-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "225": {
+                    "type": "float32",
+                    "name": "part7-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 7 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "226": {
+                    "type": "float32",
+                    "name": "part7-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "227": {
+                    "type": "float32",
+                    "name": "part7-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "228": {
+                    "type": "float32",
+                    "name": "part7-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "229": {
+                    "type": "float32",
+                    "name": "part7-level",
+                    "value": 0.8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "230": {
+                    "type": "float32",
+                    "name": "part7-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "231": {
+                    "type": "float32",
+                    "name": "part7-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "232": {
+                    "type": "float32",
+                    "name": "part7-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "233": {
+                    "type": "float32",
+                    "name": "part7-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 7 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "234": {
+                    "type": "boolean",
+                    "name": "part7-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 7 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "235": {
+                    "type": "boolean",
+                    "name": "part7-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 7 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "236": {
+                    "type": "boolean",
+                    "name": "part7-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 7 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "237": {
+                    "type": "boolean",
+                    "name": "part7-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 7 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "240": {
+                    "type": "pointer",
+                    "name": "part8-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part8OwnSample",
+                    "description": "The own sample of part 8 (null = none)"
+                },
+                "241": {
+                    "type": "int32",
+                    "name": "part8-sample",
+                    "value": 8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 8 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "242": {
+                    "type": "float32",
+                    "name": "part8-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "243": {
+                    "type": "float32",
+                    "name": "part8-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "244": {
+                    "type": "float32",
+                    "name": "part8-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "245": {
+                    "type": "float32",
+                    "name": "part8-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 8 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "246": {
+                    "type": "float32",
+                    "name": "part8-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "247": {
+                    "type": "float32",
+                    "name": "part8-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "248": {
+                    "type": "float32",
+                    "name": "part8-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "249": {
+                    "type": "float32",
+                    "name": "part8-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "250": {
+                    "type": "float32",
+                    "name": "part8-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "251": {
+                    "type": "float32",
+                    "name": "part8-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "252": {
+                    "type": "float32",
+                    "name": "part8-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "253": {
+                    "type": "float32",
+                    "name": "part8-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 8 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "254": {
+                    "type": "boolean",
+                    "name": "part8-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 8 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "255": {
+                    "type": "boolean",
+                    "name": "part8-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 8 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "256": {
+                    "type": "boolean",
+                    "name": "part8-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 8 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "257": {
+                    "type": "boolean",
+                    "name": "part8-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 8 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "260": {
+                    "type": "pointer",
+                    "name": "part9-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part9OwnSample",
+                    "description": "The own sample of part 9 (null = none)"
+                },
+                "261": {
+                    "type": "int32",
+                    "name": "part9-sample",
+                    "value": 9,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 9 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "262": {
+                    "type": "float32",
+                    "name": "part9-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "263": {
+                    "type": "float32",
+                    "name": "part9-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "264": {
+                    "type": "float32",
+                    "name": "part9-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "265": {
+                    "type": "float32",
+                    "name": "part9-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 9 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "266": {
+                    "type": "float32",
+                    "name": "part9-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "267": {
+                    "type": "float32",
+                    "name": "part9-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "268": {
+                    "type": "float32",
+                    "name": "part9-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "269": {
+                    "type": "float32",
+                    "name": "part9-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "270": {
+                    "type": "float32",
+                    "name": "part9-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "271": {
+                    "type": "float32",
+                    "name": "part9-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "272": {
+                    "type": "float32",
+                    "name": "part9-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "273": {
+                    "type": "float32",
+                    "name": "part9-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 9 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "274": {
+                    "type": "boolean",
+                    "name": "part9-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 9 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "275": {
+                    "type": "boolean",
+                    "name": "part9-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 9 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "276": {
+                    "type": "boolean",
+                    "name": "part9-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 9 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "277": {
+                    "type": "boolean",
+                    "name": "part9-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 9 Mute",
+                        "description": "Mutes the part"
+                    }
+                },
+                "280": {
+                    "type": "pointer",
+                    "name": "part10-file",
+                    "pointerType": "AudioFile",
+                    "mandatory": false,
+                    "script": "part10OwnSample",
+                    "description": "The own sample of part 10 (null = none)"
+                },
+                "281": {
+                    "type": "int32",
+                    "name": "part10-sample",
+                    "value": 10,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "length": 21
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Part 10 Sample",
+                        "labels": [
+                            "OWN",
+                            "KICK",
+                            "SNAR",
+                            "CLAP",
+                            "RIM",
+                            "TOM",
+                            "SHKR",
+                            "BASS",
+                            "STAB",
+                            "HAT",
+                            "OPEN",
+                            "DEEP",
+                            "HARD",
+                            "NOIS",
+                            "SNAP",
+                            "BELL",
+                            "CNGA",
+                            "CRSH",
+                            "PLCK",
+                            "VOX",
+                            "ZAP"
+                        ],
+                        "description": "The own sample (0) or one of the built in sounds (1 to 20)"
+                    }
+                },
+                "282": {
+                    "type": "float32",
+                    "name": "part10-start",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 0.9,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Start Point",
+                        "description": "Where the sample starts (0.0 to 0.9)"
+                    }
+                },
+                "283": {
+                    "type": "float32",
+                    "name": "part10-length",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.01,
+                        "max": 1,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Length",
+                        "description": "How much of the sample plays (0.01 to 1.0)"
+                    }
+                },
+                "284": {
+                    "type": "float32",
+                    "name": "part10-hi-cut",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Hi Cut",
+                        "description": "Darker to the left, open at 1.0"
+                    }
+                },
+                "285": {
+                    "type": "float32",
+                    "name": "part10-speed",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -24,
+                        "max": 24,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Part 10 Speed",
+                        "anchor": 0.5,
+                        "description": "Playback speed in semitones (-24 to 24)"
+                    }
+                },
+                "286": {
+                    "type": "float32",
+                    "name": "part10-pitch-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Pitch EG Int",
+                        "anchor": 0.5,
+                        "description": "How far the pitch envelope bends (-1.0 to 1.0)"
+                    }
+                },
+                "287": {
+                    "type": "float32",
+                    "name": "part10-pitch-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Pitch Attack",
+                        "description": "Attack of the pitch envelope"
+                    }
+                },
+                "288": {
+                    "type": "float32",
+                    "name": "part10-pitch-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Pitch Decay",
+                        "description": "Decay of the pitch envelope, 1.0 is off"
+                    }
+                },
+                "289": {
+                    "type": "float32",
+                    "name": "part10-level",
+                    "value": 0.55,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Level",
+                        "description": "Volume of the part"
+                    }
+                },
+                "290": {
+                    "type": "float32",
+                    "name": "part10-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Pan",
+                        "anchor": 0.5,
+                        "description": "Position between left and right (-1.0 to 1.0)"
+                    }
+                },
+                "291": {
+                    "type": "float32",
+                    "name": "part10-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Amp Attack",
+                        "description": "Attack of the volume"
+                    }
+                },
+                "292": {
+                    "type": "float32",
+                    "name": "part10-decay",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Amp Decay",
+                        "description": "Decay of the volume, 1.0 is off"
+                    }
+                },
+                "293": {
+                    "type": "float32",
+                    "name": "part10-delay",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Part 10 Start Delay",
+                        "description": "How late the sample starts, up to half a second"
+                    }
+                },
+                "294": {
+                    "type": "boolean",
+                    "name": "part10-reverse",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 10 Reverse",
+                        "description": "Plays the sample backwards"
+                    }
+                },
+                "295": {
+                    "type": "boolean",
+                    "name": "part10-loop",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 10 Loop",
+                        "description": "Repeats the sample"
+                    }
+                },
+                "296": {
+                    "type": "boolean",
+                    "name": "part10-reverb",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 10 Reverb",
+                        "description": "Sends the part through the reverb"
+                    }
+                },
+                "297": {
+                    "type": "boolean",
+                    "name": "part10-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Part 10 Mute",
+                        "description": "Mutes the part"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

@@ -19,6 +19,7 @@ const Prints: ReadonlyArray<string> = ["1·2·3", "1+2·3", "1+2+3", "AMP", "PIT
 const Switches: Readonly<Record<int, string>> = {3: "lfoAmp", 4: "lfoPitch", 5: "lfoCutoff", 10: "sustain", 11: "ampEg"}
 const Waves: Readonly<Record<int, string>> = {6: "lfoWave", 7: "wave1", 8: "wave2", 9: "wave3"}
 const Knobs: ReadonlyArray<string> = ["octave", "peak", "cutoff", "attack", "decay", "egInt", "lfoRate", "lfoInt", "pitch1", "pitch2", "pitch3", "volume"]
+const Legends: ReadonlyArray<readonly [string, int]> = [["VCO GROUP", 3], ["LFO TARGET", 3], ["LFO", 1], ["VCO WAVE", 3], ["EG", 2], ["CLEAR", 4]]
 const KeysField = 90
 
 /** what the keys and buttons of one surface (the device or its window) do */
@@ -53,7 +54,7 @@ export class KnarzMachine {
         this.oscillator = lifecycle.own(new DefaultObservableValue<int>(0))
         this.display = new MachineDisplay(lifecycle, () => this.#modeText())
         this.keys = MachineKeysFactory.create({
-            lifecycle, prints: Prints, view: column => this.#view(column), press: column => this.#press(column)
+            lifecycle, prints: Prints, legends: Legends, active: column => this.#isActive(column), view: column => this.#view(column), press: column => this.#press(column)
         })
         const keys = this.keys
         const index = parameters.number("patternIndex")
@@ -161,17 +162,22 @@ export class KnarzMachine {
 
     #noteAt(column: int): int {return this.#context.parameters.number("octave").getValue() * 12 + column}
 
+    // whether the function FUNC gives a key is on
+    #isActive(column: int): boolean {
+        const {parameters} = this.#context
+        const toggle = Switches[column]
+        const wave = Waves[column]
+        return isDefined(toggle) ? parameters.boolean(toggle).getValue()
+            : isDefined(wave) ? parameters.number(wave).getValue() === 1 : parameters.number("group").getValue() === column
+    }
+
     #view(column: int): KeyView {
         const context = this.#context
         const {parameters} = context
         const mode = this.mode.getValue()
         const number = String(column + 1)
         if (this.shift.active.getValue()) {
-            const toggle = Switches[column]
-            const wave = Waves[column]
-            const lit = isDefined(toggle) ? parameters.boolean(toggle).getValue()
-                : isDefined(wave) ? parameters.number(wave).getValue() === 1 : parameters.number("group").getValue() === column
-            return {lit, text: number}
+            return {lit: this.#isActive(column), text: number}
         }
         switch (mode) {
             case "keys":
