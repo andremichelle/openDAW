@@ -26,7 +26,18 @@ eight on the lake instead.
 
 ---
 
-## 3. Sound
+## 3. Frequencies
+
+**Frequenzen** tunes the lake around a known frequency: the Solfeggio series, the planets, or an A of 432 or 440 Hz. One bowl sounds
+exactly that frequency, the others follow in pure intervals. The words beside them are traditional meanings, not proven effects.
+
+In the window, double tap the Hz below the lake to type a frequency for the bowl touched last, or drag it. **Alle passend zu**
+tunes the others to that bowl. A frequency out of reach becomes its nearest octave. Turn **Schweben** down to hear one without its
+beating. Moods keep the frequencies you chose. Notes keep their usual pitch.
+
+---
+
+## 4. Sound
 
 | Knob | Controls |
 |------|----------|

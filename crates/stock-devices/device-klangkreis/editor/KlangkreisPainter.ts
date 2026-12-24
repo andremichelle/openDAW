@@ -8,6 +8,8 @@ type Scene = {
     /** whether a stick lies on it */
     readonly sings: Func<int, boolean>
     readonly selected: int
+    /** the frequency of each as text */
+    readonly hertz: Func<int, string>
     readonly seconds: number
     /** how often a voice was struck by hand */
     readonly struck: Func<int, int>
@@ -67,7 +69,10 @@ export class KlangkreisPainter {
             context.font = `${voice.radius > 90 ? 16 : 13}px sans-serif`
             context.textAlign = "center"
             context.textBaseline = "middle"
-            context.fillText(voice.name, 0, voice.metal === "cymbals" ? voice.radius + 14 : 0)
+            const middle = voice.metal === "cymbals" ? voice.radius + 14 : 0
+            context.fillText(voice.name, 0, middle === 0 ? -9 : middle)
+            context.globalAlpha = 0.75
+            context.fillText(scene.hertz(index), 0, middle + (middle === 0 ? 11 : 17))
             context.restore()
         })
         context.restore()

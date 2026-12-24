@@ -1,12 +1,13 @@
-import {Terminable, Terminator} from "@opendaw/lib-std"
+import {clamp, Terminable, Terminator} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
 import {KlangkreisKnobs} from "./KlangkreisKnobs"
 import {KlangkreisMachine} from "./KlangkreisMachine"
 import {KlangkreisVoices} from "./KlangkreisVoices"
 
-/** tuning and level of the voice touched last under its name */
+/** the knobs of the voice touched last under its name and frequency, double tapped to type one */
 export const KlangkreisVoiceKnobs = (context: PluginEditorContext, machine: KlangkreisMachine): HTMLElement => {
     const {lifecycle, parameters} = context
     const element: HTMLElement = <div className="voice"/>
@@ -16,9 +17,17 @@ export const KlangkreisVoiceKnobs = (context: PluginEditorContext, machine: Klan
         const scope = context.scope()
         shown.own(Terminable.create(() => scope.terminate()))
         const scoped = DefaultFactory.of(scope.context)
-        const voice = KlangkreisVoices.All[owner.getValue()]
+        const index = owner.getValue()
+        const voice = KlangkreisVoices.All[index]
+        const [tune, pitch] = [parameters.number(voice.tune), parameters.number("pitch")]
+        const {Lowest, Highest, print, tuneTo} = KlangkreisFrequencies
+        const hertz = scoped.valueLabel({
+            min: Lowest / 2, max: Highest * 2, step: 1, print: value => [print(value), "Hz"],
+            get: () => machine.hertz(index),
+            set: value => tune.setValue(clamp(tuneTo(index, value / 2 ** (pitch.getValue() / 12)), -12, 12))
+        }, update => Terminable.many(tune.subscribe(() => update()), pitch.subscribe(() => update())))
         element.style.setProperty("--voice-color", `rgb(${voice.color})`)
-        replaceChildren(element, <span className="title">{voice.name}</span>,
+        replaceChildren(element, <div className="title"><span>{voice.name}</span>{hertz}</div>,
             ...KlangkreisKnobs.ofVoice(voice).map(([path, label]) => scoped.knob(parameters.number(path), {label})))
     }))
     return element

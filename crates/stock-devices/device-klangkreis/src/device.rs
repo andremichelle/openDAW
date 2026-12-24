@@ -26,6 +26,7 @@ const WAVE_SPEED: f32 = 260.0;
 /// How far a wave gets.
 const WAVE_REACH: f32 = 900.0;
 
+// WASM CONTRACT: the frequencies of KlangkreisVoices.ts
 const SHAPES: [Shape; VOICES] = [
     Shape {kind: Kind::Bowl, frequency: 130.81, ring: 30.0, swell: 1.7, panning: 0.0},
     Shape {kind: Kind::Bowl, frequency: 196.0, ring: 24.0, swell: 2.1, panning: -0.35},

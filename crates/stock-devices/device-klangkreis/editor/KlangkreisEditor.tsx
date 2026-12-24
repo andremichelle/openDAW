@@ -18,8 +18,11 @@ export default (context: PluginEditorContext): HTMLElement => {
     const {parameters, ui} = context
     const factory = DefaultFactory.of(context)
     const machine = new KlangkreisMachine(context)
-    const entries = () => KlangkreisActions.entries(context)
-    ui.deviceMenu(() => [{label: "Stimmungen", separatorBefore: true, children: entries}], {last: true})
+    const moods = () => KlangkreisActions.moods(context)
+    const frequencies = () => KlangkreisActions.frequencies(context, machine)
+    ui.deviceMenu(() => [
+        {label: "Stimmungen", separatorBefore: true, children: moods}, {label: "Frequenzen", children: frequencies}
+    ], {last: true})
     return (
         <div className={className} data-multi-touch>
             <div className="lake">{KlangkreisLake(context, machine)}</div>
@@ -28,7 +31,8 @@ export default (context: PluginEditorContext): HTMLElement => {
                     {KlangkreisKnobs.All.map(([path, label]) => factory.knob(parameters.number(path), {label}))}
                 </div>
                 <div className="actions">
-                    {factory.menuButton(<span>Stimmungen</span>, entries, {color: "blue", tinyTriangle: true})}
+                    {factory.menuButton(<span>Stimmungen</span>, moods, {color: "blue", tinyTriangle: true})}
+                    {factory.menuButton(<span>Frequenzen</span>, frequencies, {color: "blue", tinyTriangle: true})}
                     {factory.button("Stille", () => machine.hush(), {framed: true, color: "orange"})}
                     {HelpDialog.button(context, "Klangkreis", KlangkreisHelp)}
                     {factory.button("Open Machine", () => ui.window({title: "Klangkreis", icon: "Bell", width: 1040, height: 690},

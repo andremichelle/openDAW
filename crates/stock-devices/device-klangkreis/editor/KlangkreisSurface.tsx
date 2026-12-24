@@ -23,7 +23,8 @@ export namespace KlangkreisSurface {
             <div className={className} data-multi-touch>
                 <div className="name">
                     <span className="title">klangkreis</span>
-                    {factory.menuButton(<span>Stimmungen</span>, () => KlangkreisActions.entries(context), {color: "blue", tinyTriangle: true})}
+                    {factory.menuButton(<span>Stimmungen</span>, () => KlangkreisActions.moods(context), {color: "blue", tinyTriangle: true})}
+                    {factory.menuButton(<span>Frequenzen</span>, () => KlangkreisActions.frequencies(context, machine), {color: "blue", tinyTriangle: true})}
                     {factory.button("Stille", () => machine.hush(), {framed: true, color: "orange"})}
                     {HelpDialog.button(context, "Klangkreis", KlangkreisHelp)}
                 </div>

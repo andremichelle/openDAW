@@ -44,15 +44,26 @@ component
 
     > .voice
       position: relative
-      padding-top: 20px
+      padding-top: 26px
       border-radius: 16px
       background: rgba(#bed7ff, 0.08)
 
       > .title
         position: absolute
-        top: 4px
+        top: 3px
+        display: flex
+        align-items: center
+        justify-content: center
+        gap: 8px
         width: 100%
         color: var(--voice-color)
-        font-size: 12px
-        line-height: 13px
-        text-align: center
+        font-size: 13px
+
+        label
+          min-width: 76px
+          padding: 2px 8px
+          box-sizing: border-box
+          background: rgba(#000, 0.3)
+          color: #fffce8
+          font-size: 13px
+          line-height: 18px

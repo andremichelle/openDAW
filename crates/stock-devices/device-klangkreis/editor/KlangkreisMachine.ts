@@ -1,5 +1,6 @@
 import {DefaultObservableValue, Exec, int, Terminable, Terminator, unitValue} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
 import {KlangkreisVoices} from "./KlangkreisVoices"
 
 const Voices = KlangkreisVoices.All.length
@@ -41,6 +42,12 @@ export class KlangkreisMachine {
 
     /** whether its stick goes on by itself */
     sings(voice: int): boolean {return this.#singing(voice).getValue() > 0}
+
+    /** the frequency of a voice as it is tuned */
+    hertz(voice: int): number {
+        const {parameters} = this.#context
+        return KlangkreisFrequencies.hertzOf(voice, parameters.number(KlangkreisVoices.All[voice].tune).getValue() + parameters.number("pitch").getValue())
+    }
 
     strike(voice: int, velocity: unitValue): Terminable {
         this.voice.setValue(voice)
