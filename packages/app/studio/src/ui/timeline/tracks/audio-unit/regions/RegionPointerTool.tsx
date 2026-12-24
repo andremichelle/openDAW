@@ -11,6 +11,7 @@ import {
     Unhandled
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
+import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, RegionEditing, TrackType} from "@opendaw/studio-adapters"
 import {installRegionContextMenu, loopRegionSelection} from "@/ui/timeline/tracks/audio-unit/regions/RegionContextMenu.ts"
 import {RegionCaptureTarget} from "@/ui/timeline/tracks/audio-unit/regions/RegionCapturing.ts"
@@ -37,6 +38,7 @@ import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackP
 import {Surface} from "@/ui/surface/Surface.tsx"
 import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 import {AudioRegionWindow} from "@/ui/timeline/tracks/audio-unit/regions/AudioRegionWindow"
+import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 
 const MoveThreshold = 4 // pixels
 
@@ -226,8 +228,26 @@ export namespace RegionPointerTool {
                 trackFocus.focus(target.track.trackBoxAdapter)
             }
         }
+        const trackPress: { down: Nullable<PointerEvent>, anchor: Option<AudioUnitBox> } = {down: null, anchor: Option.None}
         const lifecycle = new Terminator()
         lifecycle.ownAll(
+            // capture phase: the range anchor is read before the press switches the edited track
+            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
+                trackPress.down = Events.isPrimaryButton(event) && !event.altKey ? event : null
+                trackPress.anchor = TrackGrouping.editedTrack(project)
+            }, {capture: true}),
+            Events.subscribe(element, "pointerup", (event: PointerEvent) => {
+                const down = trackPress.down
+                trackPress.down = null
+                if (!isDefined(down) || event.altKey
+                    || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) >= MoveThreshold) {return}
+                const target = capturing.captureEvent(down)
+                const unit: Option<AudioUnitBox> = target?.type === "region"
+                    ? target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit)
+                    : target?.type === "track" ? target.track.audioUnitBoxAdapter.map(adapter => adapter.box) : Option.None
+                const press = TrackGrouping.trackPressOf(down)
+                unit.ifSome(box => TrackGrouping.pressTrack(project, box, press, trackPress.anchor)?.())
+            }),
             ClipboardManager.install(element, clipboardHandler),
             shortcuts.register(RegionsShortcuts["select-all"].shortcut, () => {
                 regionSelection.select(...manager.tracks()

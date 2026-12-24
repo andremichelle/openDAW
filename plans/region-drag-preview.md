@@ -26,3 +26,7 @@ Requested by Igor, implemented with Claude Code.
 4. Drag below the last track: a dashed "New track" lane appears. Release creates the track with the region. Undo removes both.
 5. Do the same and press Escape before releasing: nothing changes, no track is created.
 6. Alt + click on a region without moving: the region is cut at the pointer.
+
+## Track selection from lane clicks
+
+Reimplemented from andremichelle/openDAW#541 on the current pointer tool. A click (no movement, no Alt) on a region or its lane selects that region's track on release with the same rules as the track headers: plain click selects, Shift selects a range from the track that was edited at press time, Ctrl/Cmd toggles. A drag, an Alt edit or a cancelled gesture leaves the track selection alone.
