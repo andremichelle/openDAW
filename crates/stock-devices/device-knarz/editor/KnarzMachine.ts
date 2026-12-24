@@ -3,6 +3,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {KeyTouch, KeyView, MachineKeys, MachineKeysFactory} from "../../step-machine/editor/MachineKeys"
 import {MachineClears} from "../../step-machine/editor/MachineClears"
 import {MachineDisplay} from "../../step-machine/editor/MachineDisplay"
+import {MachineShift} from "../../step-machine/editor/MachineShift"
 import {StepStrips} from "../../step-machine/editor/StepStrip"
 import {KnarzPattern} from "./KnarzPattern"
 
@@ -24,7 +25,7 @@ const KeysField = 90
 export class KnarzMachine {
     readonly mode: DefaultObservableValue<KnarzMode>
     /** the next key or button uses its second function */
-    readonly func: DefaultObservableValue<boolean>
+    readonly shift: MachineShift
     readonly recording: DefaultObservableValue<boolean>
     /** the oscillator the keys play and edit, with its group */
     readonly oscillator: DefaultObservableValue<int>
@@ -47,7 +48,7 @@ export class KnarzMachine {
         // without steps the keys are heard at once
         this.#before = KnarzPattern.isUsed(context, parameters.number("patternIndex").getValue()) ? "steps" : "keys"
         this.mode = lifecycle.own(new DefaultObservableValue<KnarzMode>(this.#before))
-        this.func = lifecycle.own(new DefaultObservableValue<boolean>(false))
+        this.shift = new MachineShift(lifecycle)
         this.recording = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.oscillator = lifecycle.own(new DefaultObservableValue<int>(0))
         this.display = new MachineDisplay(lifecycle, () => this.#modeText())
@@ -71,7 +72,7 @@ export class KnarzMachine {
                 update()
                 keys.play(this.mode.getValue() === "stepRec" ? this.#cursor : -1)
             }),
-            this.func.subscribe(keys.update),
+            this.shift.active.subscribe(keys.update),
             this.oscillator.subscribe(update),
             parameters.number("group").subscribe(update),
             ...Object.values(Switches).map(name => parameters.boolean(name).subscribe(keys.update)),
@@ -103,19 +104,19 @@ export class KnarzMachine {
         if (mode === "slide" || mode === "active" || mode === "stepRec") {
             this.mode.setValue(this.#before)
         } else {
-            this.func.setValue(!this.func.getValue())
+            this.shift.press()
         }
     }
 
-    pressMemory(): void {this.#enter(this.#takeFunc() ? "write" : "memory")}
+    pressMemory(): void {this.#enter(this.shift.take() ? "write" : "memory")}
 
     pressStepMode(): void {
-        if (this.#takeFunc()) {return this.#enter("slide")}
+        if (this.shift.take()) {return this.#enter("slide")}
         this.mode.setValue(this.mode.getValue() === "steps" ? "keys" : "steps")
     }
 
     pressPlay(): void {
-        if (this.#takeFunc()) {return this.#enter("active")}
+        if (this.shift.take()) {return this.#enter("active")}
         if (this.mode.getValue() === "stepRec") {return this.#playStep()}
         const {project} = this.#context
         const starts = !project.isPlaying.getValue()
@@ -124,7 +125,7 @@ export class KnarzMachine {
     }
 
     pressRecord(): void {
-        if (this.#takeFunc()) {
+        if (this.shift.take()) {
             this.#cursor = 0
             this.recording.setValue(false)
             return this.#enter("stepRec")
@@ -142,18 +143,12 @@ export class KnarzMachine {
 
     pressOscillator(oscillator: int): void {
         const {parameters, edit} = this.#context
-        if (this.#takeFunc()) {
+        if (this.shift.take()) {
             const mute = parameters.boolean(`mute${oscillator + 1}`)
             edit(() => mute.setValue(!mute.getValue()))
         } else {
             this.oscillator.setValue(oscillator)
         }
-    }
-
-    #takeFunc(): boolean {
-        const held = this.func.getValue()
-        this.func.setValue(false)
-        return held
     }
 
     #enter(mode: KnarzMode): void {
@@ -171,7 +166,7 @@ export class KnarzMachine {
         const {parameters} = context
         const mode = this.mode.getValue()
         const number = String(column + 1)
-        if (this.func.getValue()) {
+        if (this.shift.active.getValue()) {
             const toggle = Switches[column]
             const wave = Waves[column]
             const lit = isDefined(toggle) ? parameters.boolean(toggle).getValue()
@@ -203,7 +198,7 @@ export class KnarzMachine {
 
     #press(column: int): KeyTouch {
         const {edit} = this.#context
-        if (this.#takeFunc()) {
+        if (this.shift.take()) {
             this.#function(column)
             return {}
         }

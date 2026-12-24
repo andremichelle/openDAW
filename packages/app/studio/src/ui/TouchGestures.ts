@@ -13,6 +13,8 @@ export namespace TouchGestures {
     // a pen on the glass reports all the time, a silent one has left without telling
     const PenSilenceMs = 1000.0
     const Selector = "[data-touch-gestures]"
+    // played with several fingers at once
+    const Played = "[data-multi-touch]"
 
     export const enable = (element: Element): void => element.setAttribute("data-touch-gestures", "")
 
@@ -39,6 +41,7 @@ export namespace TouchGestures {
             releasing = false
         }
         const begin = (first: Touch, second: Touch): boolean => {
+            if (isNotNull(first.target.closest(Played)) || isNotNull(second.target.closest(Played))) {return false}
             const surface = first.target.closest(Selector) ?? second.target.closest(Selector)
             if (isNull(surface)) {return false}
             if (Math.hypot(first.x - first.originX, first.y - first.originY) > DragSlop) {return false}

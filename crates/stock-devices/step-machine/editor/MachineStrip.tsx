@@ -27,7 +27,7 @@ export const MachineStrip = (context: PluginEditorContext, {name, groups, displa
     lifecycle.own(display.catchupAndSubscribe(owner => {screen.textContent = owner.getValue()}))
     ui.deviceMenu(() => [{label: menu.label, separatorBefore: true, children: menu.entries}], {last: true})
     return (
-        <div className={className}>
+        <div className={className} data-multi-touch>
             <div className="knobs">
                 {groups.map(([title, knobs]) => (
                     <div className="group">

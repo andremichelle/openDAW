@@ -3,6 +3,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {KeyTouch, KeyView, MachineKeys, MachineKeysFactory} from "../../step-machine/editor/MachineKeys"
 import {MachineClears} from "../../step-machine/editor/MachineClears"
 import {MachineDisplay} from "../../step-machine/editor/MachineDisplay"
+import {MachineShift} from "../../step-machine/editor/MachineShift"
 import {StepStrips} from "../../step-machine/editor/StepStrip"
 import {WummsPattern} from "./WummsPattern"
 
@@ -25,7 +26,7 @@ const LiveField = 91
 export class WummsMachine {
     readonly mode: DefaultObservableValue<WummsMode>
     /** the next key or button uses its second function */
-    readonly func: DefaultObservableValue<boolean>
+    readonly shift: MachineShift
     readonly recording: DefaultObservableValue<boolean>
     readonly display: MachineDisplay
     readonly keys: MachineKeys
@@ -45,7 +46,7 @@ export class WummsMachine {
         // without steps the keys are heard at once
         this.#before = WummsPattern.isUsed(context, parameters.number("patternIndex").getValue()) ? "steps" : "keys"
         this.mode = lifecycle.own(new DefaultObservableValue<WummsMode>(this.#before))
-        this.func = lifecycle.own(new DefaultObservableValue<boolean>(false))
+        this.shift = new MachineShift(lifecycle)
         this.recording = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.display = new MachineDisplay(lifecycle, () => this.#modeText())
         this.#clears = new MachineClears(context)
@@ -71,7 +72,7 @@ export class WummsMachine {
                 keys.update()
                 showMode()
             }),
-            this.func.subscribe(keys.update),
+            this.shift.active.subscribe(keys.update),
             parameters.number("roll").subscribe(keys.update),
             parameters.number("octave").subscribe(keys.update),
             parameters.boolean("sustain").subscribe(keys.update),
@@ -98,15 +99,14 @@ export class WummsMachine {
 
     /** the ACCENT, ACTIVE STEP and MEMORY buttons hold a second function under FUNC */
     pressMode(mode: WummsMode, second: WummsMode = mode): void {
-        const target = this.func.getValue() ? second : mode
-        this.func.setValue(false)
+        const target = this.shift.take() ? second : mode
         const current = this.mode.getValue()
         if (current === "keys" || current === "steps") {this.#before = current}
         this.mode.setValue(current === target ? this.#before : target)
     }
 
     toggleStepMode(): void {
-        this.func.setValue(false)
+        this.shift.take()
         this.mode.setValue(this.mode.getValue() === "steps" ? "keys" : "steps")
     }
 
@@ -134,7 +134,7 @@ export class WummsMachine {
         const mode = this.mode.getValue()
         const word = WummsPattern.stepOf(context, column).getValue()
         const number = String(column + 1)
-        if (this.func.getValue()) {
+        if (this.shift.active.getValue()) {
             const roll = parameters.number("roll").getValue()
             const lit = column < 6 ? roll === column + 1
                 : column < 8 ? parameters.number("octave").getValue() === column - 5
@@ -167,9 +167,8 @@ export class WummsMachine {
     }
 
     #press(column: int): KeyTouch {
-        if (this.func.getValue()) {
+        if (this.shift.take()) {
             this.#function(column)
-            this.func.setValue(false)
             return {}
         }
         const mode = this.mode.getValue()

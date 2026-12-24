@@ -17,6 +17,7 @@ pub mod ctagdrc;
 pub mod freeverb;
 pub mod glide;
 pub mod groove;
+pub mod held_notes;
 pub mod hit_envelope;
 pub mod lfo;
 pub mod low_band_analyser;

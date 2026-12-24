@@ -34,7 +34,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         })
     }))
     const element: HTMLElement = (
-        <div className={className}>
+        <div className={className} data-multi-touch>
             <div className="top">
                 {voice}
                 <div className="globals">

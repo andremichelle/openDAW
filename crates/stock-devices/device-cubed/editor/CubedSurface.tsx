@@ -24,7 +24,7 @@ export namespace CubedSurface {
         const lowest = lifecycle.own(new DefaultObservableValue<int>(Math.min(Math.floor(start.note / 12) * 12, 108)))
         const shift = (octaves: int) => lowest.setValue(clamp(lowest.getValue() + octaves * 12, 0, 108))
         return (
-            <div className={className}>
+            <div className={className} data-multi-touch>
                 <div className="top">{CubedKnobs.create(context)}</div>
                 <div className="bar">
                     <PatternControls context={context} stepRange={stepRange}/>

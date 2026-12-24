@@ -29,7 +29,7 @@ export namespace KesselSurface {
         lifecycle.own(patternIndex.catchupAndSubscribe(owner => patterns
             .forEach((button, index) => button.classList.toggle("selected", index === owner.getValue()))))
         return (
-            <div className={className}>
+            <div className={className} data-multi-touch>
                 <div className="top">
                     <div className="patterns">{patterns}</div>
                     <div className="bar">{sequencer.controls()}</div>

@@ -6,9 +6,9 @@ import {WummsMachine, WummsMode} from "./WummsMachine"
 /** the row of buttons over the keys */
 export namespace WummsButtons {
     export const create = ({lifecycle, project}: PluginEditorContext, machine: WummsMachine, compact: boolean = false): ReadonlyArray<HTMLElement> => {
-        const {mode, func, recording} = machine
-        const button = (name: string, press: Exec, second?: string): MachineButton =>
-            MachineButtonFactory.create({lifecycle, name, press, func, second, compact})
+        const {mode, shift, recording} = machine
+        const button = (name: string, press: Exec, second?: string, release?: Exec): MachineButton =>
+            MachineButtonFactory.create({lifecycle, name, press, release, func: shift.active, second, compact})
         const play = button("▶\uFE0E", () => machine.togglePlay())
         const record = button("●\uFE0E", () => recording.setValue(!recording.getValue()))
         const stepMode = button("STEP MODE", () => machine.toggleStepMode())
@@ -16,7 +16,7 @@ export namespace WummsButtons {
         const accent = button("ACCENT", () => machine.pressMode("accent", "slide"), "SLIDE")
         const active = button("ACTIVE STEP", () => machine.pressMode("active", "reverse"), "BEND REVERSE")
         const memory = button("MEMORY", () => machine.pressMode("memory", "write"), "WRITE")
-        const shift = button("FUNC", () => func.setValue(!func.getValue()))
+        const func = button("FUNC", () => shift.press(), undefined, () => shift.release())
         const lit = ({lamp}: MachineButton, first: WummsMode, second: WummsMode = first) => {
             const current = mode.getValue()
             lamp.classList.toggle("lit", current === first || current === second)
@@ -31,10 +31,10 @@ export namespace WummsButtons {
                 lit(active, "active", "reverse")
                 lit(memory, "memory", "write")
             }),
-            func.catchupAndSubscribe(owner => shift.lamp.classList.toggle("lit", owner.getValue())),
+            shift.active.catchupAndSubscribe(owner => func.lamp.classList.toggle("lit", owner.getValue())),
             recording.catchupAndSubscribe(owner => record.lamp.classList.toggle("lit", owner.getValue())),
             project.isPlaying.catchupAndSubscribe(owner => play.lamp.classList.toggle("lit", owner.getValue()))
         )
-        return [play, record, stepMode, touch, accent, active, memory, shift].map(({element}) => element)
+        return [play, record, stepMode, touch, accent, active, memory, func].map(({element}) => element)
     }
 }

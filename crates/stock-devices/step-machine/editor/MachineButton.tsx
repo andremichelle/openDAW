@@ -11,6 +11,8 @@ type Construct = {
     lifecycle: Lifecycle
     name: string
     press: Exec
+    /** the finger left */
+    release?: Exec
     /** while on, the buttons point out their second function */
     func: ObservableValue<boolean>
     second?: string
@@ -19,7 +21,7 @@ type Construct = {
 
 /** a button with a lamp: its name above, the second function under FUNC below */
 export namespace MachineButtonFactory {
-    export const create = ({lifecycle, name, press, func, second, compact}: Construct): MachineButton => {
+    export const create = ({lifecycle, name, press, release, func, second, compact}: Construct): MachineButton => {
         const lamp: HTMLElement = <div className="lamp"/>
         const element: HTMLElement = (
             <div className={Html.buildClassList(className, compact === true && "compact")}>
@@ -29,7 +31,12 @@ export namespace MachineButtonFactory {
             </div>
         )
         lifecycle.ownAll(
-            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {if (event.button === 0) {press()}}),
+            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
+                if (event.button !== 0) {return}
+                element.setPointerCapture(event.pointerId)
+                press()
+            }),
+            Events.subscribe(element, "lostpointercapture", () => release?.()),
             func.catchupAndSubscribe(owner => element.classList.toggle("func", owner.getValue()))
         )
         return {element, lamp}

@@ -23,7 +23,7 @@ export namespace KnarzSurface {
         const display: HTMLElement = <div className="display"/>
         lifecycle.own(machine.display.text.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}))
         return (
-            <div className={className}>
+            <div className={className} data-multi-touch>
                 <div className="top">
                     <div className="title"><span>knarz</span><span>BASS MACHINE</span></div>
                     <div className="tempo"><span>Tempo</span>{factory.numberInput(MachineTempo.model(context), MachineTempo.Range)}</div>

@@ -1,6 +1,7 @@
 //! The device around voice and sequencer: parameters, sequence fields, touch effects, events, audio.
 
 use abi::{bool_value, int_value, Block, BlockFlags, EventRecord, FieldValue, ParamValue, EVENT_CHOKE, EVENT_NOTE_OFF, EVENT_NOTE_ON};
+use dsp::held_notes::HeldNotes;
 use math::random::Mulberry32;
 use math::value_mapping::LinearInteger;
 use opendrum_device::Mapping;
@@ -53,7 +54,8 @@ pub struct State {
     mute: f32,
     pattern: Pattern,
     random: Mulberry32,
-    held_note: Option<u32>,
+    // note and velocity
+    held_notes: HeldNotes<(f32, f32)>,
     bpm: f32,
     // counts down to the next hit of a roll while the transport stands
     roll_clock: f64,
@@ -79,6 +81,11 @@ impl State {
         })
     }
 
+    fn play_key(&mut self, note: f32, velocity: f32, legato: bool) {
+        let reverse = self.settings.held & touch::REVERSE != 0;
+        self.voice.trigger(Hit {note, velocity, gate: f32::INFINITY, legato, reverse});
+    }
+
     fn seconds(&self, pulses: f64) -> f32 {(pulses * 60.0 / (self.bpm as f64 * dsp::ppqn::QUARTER)) as f32}
 
     fn play_step(&mut self, step: StepEvent, velocity: f32, duration: f64) {
@@ -99,7 +106,7 @@ impl State {
         if step.hit {
             let gate = if step.hold {f32::INFINITY} else {self.seconds(duration)};
             self.voice.trigger(Hit {note: step.note as f32, velocity, gate, legato: step.legato, reverse: step.reverse});
-        } else if self.held_note.is_none() && step.legato {
+        } else if self.held_notes.is_empty() && step.legato {
             // the slide led to a step without a hit
             self.voice.release();
         }
@@ -127,7 +134,7 @@ impl abi::Instrument for Device {
         state.mute = 1.0;
         state.pattern = Pattern::new();
         state.random = Mulberry32::new(0x5EED);
-        state.held_note = None;
+        state.held_notes.clear();
         state.bpm = 120.0;
         state.roll_clock = 0.0;
         state.sample_rate = sample_rate;
@@ -231,18 +238,21 @@ impl abi::Instrument for Device {
             EVENT_NOTE_ON => match StepEvent::unpack(event.pitch) {
                 Some(step) => state.play_step(step, event.velocity, event.duration),
                 None => {
-                    let legato = state.held_note.is_some();
-                    state.held_note = Some(event.id);
-                    state.voice.trigger(Hit {note: (event.pitch as i32 - ROOT_KEY) as f32 + event.cent / 100.0, velocity: event.velocity,
-                        gate: f32::INFINITY, legato, reverse: state.settings.held & touch::REVERSE != 0});
+                    let legato = !state.held_notes.is_empty();
+                    let note = (event.pitch as i32 - ROOT_KEY) as f32 + event.cent / 100.0;
+                    state.held_notes.push(event.id, (note, event.velocity));
+                    state.play_key(note, event.velocity, legato);
                 }
             },
-            EVENT_NOTE_OFF => if state.held_note == Some(event.id) {
-                state.held_note = None;
-                state.voice.release();
+            EVENT_NOTE_OFF => if state.held_notes.release(event.id).is_some() {
+                // back to the key still held, without a new hit
+                match state.held_notes.last() {
+                    Some((note, velocity)) => if !state.voice.is_silent() {state.play_key(note, velocity, true);},
+                    None => state.voice.release()
+                }
             },
             EVENT_CHOKE => {
-                state.held_note = None;
+                state.held_notes.clear();
                 state.voice = Voice::new(state.sample_rate);
             }
             _ => {}
@@ -251,7 +261,7 @@ impl abi::Instrument for Device {
 
     fn reset(state: &mut State) {
         state.voice = Voice::new(state.sample_rate);
-        state.held_note = None;
+        state.held_notes.clear();
         state.moved = [None; KNOBS];
         state.scattered = [None; KNOBS];
         state.pattern.reset();
@@ -280,5 +290,50 @@ impl abi::Instrument for Device {
             Target::Octave => state.octave = real,
             Target::Sustain | Target::Motion => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use abi::Instrument;
+    use crate::voice::{DECAY, DRIVE, LEVEL, TONE};
+    use super::*;
+
+    const RATE: f32 = 48_000.0;
+
+    fn event(kind: u32, id: u32, pitch: u32) -> EventRecord {
+        EventRecord {position: 0.0, offset: 0, kind, id, pitch, velocity: 1.0, cent: 0.0, duration: 0.0}
+    }
+
+    const LOW: u32 = ROOT_KEY as u32 + 12;
+
+    // a plain tone that does not fall
+    fn play(state: &mut State) -> Vec<f32> {
+        let mut knobs = DEFAULTS;
+        for (knob, value) in [(LEVEL, 0.0), (DRIVE, 0.0), (TONE, 1.0), (DECAY, 1.0), (BEND, 0.0)] {knobs[knob] = value;}
+        let mut output = vec![0.0; 24_000];
+        for chunk in output.chunks_mut(128) {state.voice.process(&knobs, 0.0, true, chunk);}
+        output.split_off(12_000)
+    }
+
+    fn frequency(samples: &[f32]) -> f32 {
+        samples.windows(2).filter(|pair| pair[0] <= 0.0 && pair[1] > 0.0).count() as f32 * RATE / samples.len() as f32
+    }
+
+    #[test]
+    fn a_released_finger_glides_back_to_the_one_still_down() {
+        // SAFETY: the engine hands out a zeroed state as well, `init` fills it
+        let mut state: Box<State> = unsafe {Box::new(core::mem::zeroed())};
+        Device::init(&mut state, RATE);
+        Device::handle_event(&mut state, &event(EVENT_NOTE_ON, 1, LOW));
+        let low = frequency(&play(&mut state));
+        Device::handle_event(&mut state, &event(EVENT_NOTE_ON, 2, LOW + 12));
+        let high = frequency(&play(&mut state));
+        Device::handle_event(&mut state, &event(EVENT_NOTE_OFF, 2, LOW + 12));
+        let back = frequency(&play(&mut state));
+        assert!((high / low - 2.0).abs() < 0.1, "{low} {high}");
+        assert!((back / low - 1.0).abs() < 0.05, "{low} {back}");
+        Device::handle_event(&mut state, &event(EVENT_NOTE_OFF, 1, LOW));
+        assert!(state.held_notes.is_empty());
     }
 }

@@ -29,10 +29,10 @@ export namespace WummsSurface {
         lifecycle.ownAll(
             shift(down, -1), shift(up, 1),
             machine.display.text.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}),
-            machine.func.catchupAndSubscribe(owner => octave.classList.toggle("shown", owner.getValue()))
+            machine.shift.active.catchupAndSubscribe(owner => octave.classList.toggle("shown", owner.getValue()))
         )
         return (
-            <div className={className}>
+            <div className={className} data-multi-touch>
                 <div className="panel">
                     <div className="drive">
                         {knob("drive", "medium")}
