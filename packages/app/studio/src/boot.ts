@@ -17,7 +17,6 @@ import {Surface} from "@/ui/surface/Surface.tsx"
 import {Layers} from "@/ui/surface/Layers.tsx"
 import {replaceChildren} from "@opendaw/lib-jsx"
 import {
-    AudioContexts,
     AudioWorklets,
     BufferUnderrunDetector,
     CloudAuthManager,
@@ -155,15 +154,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         }).finally()
         return
     }
-    if (context.state === "suspended") {
-        const resumeOnClick = async () => {
-            if (!await AudioContexts.resume(context)) {return}
-            console.debug(`AudioContext resumed (${context.state})`)
-            window.removeEventListener("click", resumeOnClick, {capture: true})
-        }
-        window.addEventListener("click", resumeOnClick, {capture: true})
-    }
-    AudioSessions.resumeInterrupted(context)
+    AudioSessions.keepRunning(context)
     const audioDevices = await AudioOutputDevice.create(context)
     FactoryCatalog.install({
         samples: () => Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])

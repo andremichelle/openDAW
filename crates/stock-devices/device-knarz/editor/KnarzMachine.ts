@@ -33,7 +33,7 @@ export class KnarzMachine {
     readonly #context: PluginEditorContext
     readonly #clears: MachineClears
     readonly #touched: Map<int, int> = new Map()
-    #before: KnarzMode = "steps"
+    #before: KnarzMode
     #touchId: int = 0
     #lastNote: int = 12
     // the step that step recording writes next
@@ -44,7 +44,9 @@ export class KnarzMachine {
         const lifecycle = context.lifecycle.own(new Terminator())
         this.#context = context
         this.#clears = new MachineClears(context)
-        this.mode = lifecycle.own(new DefaultObservableValue<KnarzMode>("steps"))
+        // without steps the keys are heard at once
+        this.#before = KnarzPattern.isUsed(context, parameters.number("patternIndex").getValue()) ? "steps" : "keys"
+        this.mode = lifecycle.own(new DefaultObservableValue<KnarzMode>(this.#before))
         this.func = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.recording = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.oscillator = lifecycle.own(new DefaultObservableValue<int>(0))
@@ -116,7 +118,9 @@ export class KnarzMachine {
         if (this.#takeFunc()) {return this.#enter("active")}
         if (this.mode.getValue() === "stepRec") {return this.#playStep()}
         const {project} = this.#context
-        project.play(!project.isPlaying.getValue())
+        const starts = !project.isPlaying.getValue()
+        project.play(starts)
+        if (starts && !KnarzPattern.isUsed(this.#context, this.#context.parameters.number("patternIndex").getValue())) {this.display.show("EMPTY")}
     }
 
     pressRecord(): void {

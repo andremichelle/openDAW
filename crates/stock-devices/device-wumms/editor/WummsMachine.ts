@@ -35,14 +35,16 @@ export class WummsMachine {
     readonly #armed: Map<int, int> = new Map()
     readonly #clears: MachineClears
     readonly #picked: { fingers: int, first: int, last: int } = {fingers: 0, first: 0, last: 0}
-    #before: WummsMode = "steps"
+    #before: WummsMode
     #touchId: int = 0
 
     constructor(context: PluginEditorContext) {
         const {parameters, project} = context
         const lifecycle = context.lifecycle.own(new Terminator())
         this.#context = context
-        this.mode = lifecycle.own(new DefaultObservableValue<WummsMode>("steps"))
+        // without steps the keys are heard at once
+        this.#before = WummsPattern.isUsed(context, parameters.number("patternIndex").getValue()) ? "steps" : "keys"
+        this.mode = lifecycle.own(new DefaultObservableValue<WummsMode>(this.#before))
         this.func = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.recording = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.display = new MachineDisplay(lifecycle, () => this.#modeText())
@@ -110,7 +112,9 @@ export class WummsMachine {
 
     togglePlay(): void {
         const {project} = this.#context
-        project.play(!project.isPlaying.getValue())
+        const starts = !project.isPlaying.getValue()
+        project.play(starts)
+        if (starts && !WummsPattern.isUsed(this.#context, this.#context.parameters.number("patternIndex").getValue())) {this.display.show("EMPTY")}
     }
 
     shiftOctave(direction: -1 | 1): void {
