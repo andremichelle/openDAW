@@ -2,33 +2,37 @@ import {int} from "@opendaw/lib-std"
 
 export type KlangkreisVoice = {
     readonly name: string
-    /** fits on a key */
-    readonly short: string
     readonly tune: string
     readonly level: string
+    /** how strongly the stick rubs it by itself */
+    readonly sing: string
     readonly metal: "bowl" | "gong" | "cymbals"
-    /** centre and radius on a surface of `Width` by `Height` */
+    /** of its light, as red, green and blue */
+    readonly color: string
+    /** centre and radius on a lake of `Width` by `Height` */
     readonly x: number
     readonly y: number
     readonly radius: number
 }
 
-/** the eight in the order of device.rs */
+/** the eight in the order of device.rs, which knows their places too */
 export namespace KlangkreisVoices {
     export const Width = 1040
-    export const Height = 316
+    export const Height = 500
+    /** how fast a wave crosses the lake, per second */
+    export const WaveSpeed = 260
     export const All: ReadonlyArray<KlangkreisVoice> = [
-        {name: "Groß", short: "Groß", tune: "tuneLarge", level: "levelLarge", metal: "bowl", x: 358, y: 158, radius: 126},
-        {name: "Mittel", short: "Mittel", tune: "tuneMedium", level: "levelMedium", metal: "bowl", x: 592, y: 176, radius: 96},
-        {name: "Klein 1", short: "Kl. 1", tune: "tuneSmallA", level: "levelSmallA", metal: "bowl", x: 746, y: 82, radius: 66},
-        {name: "Klein 2", short: "Kl. 2", tune: "tuneSmallB", level: "levelSmallB", metal: "bowl", x: 766, y: 236, radius: 61},
-        {name: "Klein 3", short: "Kl. 3", tune: "tuneSmallC", level: "levelSmallC", metal: "bowl", x: 884, y: 96, radius: 57},
-        {name: "Klein 4", short: "Kl. 4", tune: "tuneSmallD", level: "levelSmallD", metal: "bowl", x: 890, y: 228, radius: 51},
-        {name: "Gong", short: "Gong", tune: "tuneGong", level: "levelGong", metal: "gong", x: 122, y: 166, radius: 100},
-        {name: "Zimbeln", short: "Zimb.", tune: "tuneCymbals", level: "levelCymbals", metal: "cymbals", x: 982, y: 160, radius: 45}
+        {name: "Groß", tune: "tuneLarge", level: "levelLarge", sing: "singLarge", metal: "bowl", color: "255, 184, 77", x: 520, y: 258, radius: 128},
+        {name: "Mittel", tune: "tuneMedium", level: "levelMedium", sing: "singMedium", metal: "bowl", color: "255, 133, 92", x: 300, y: 160, radius: 96},
+        {name: "Klein 1", tune: "tuneSmallA", level: "levelSmallA", sing: "singSmallA", metal: "bowl", color: "120, 224, 143", x: 742, y: 128, radius: 76},
+        {name: "Klein 2", tune: "tuneSmallB", level: "levelSmallB", sing: "singSmallB", metal: "bowl", color: "84, 208, 224", x: 722, y: 374, radius: 72},
+        {name: "Klein 3", tune: "tuneSmallC", level: "levelSmallC", sing: "singSmallC", metal: "bowl", color: "112, 161, 255", x: 920, y: 176, radius: 64},
+        {name: "Klein 4", tune: "tuneSmallD", level: "levelSmallD", sing: "singSmallD", metal: "bowl", color: "178, 132, 255", x: 898, y: 356, radius: 58},
+        {name: "Gong", tune: "tuneGong", level: "levelGong", sing: "singGong", metal: "gong", color: "240, 92, 92", x: 134, y: 344, radius: 106},
+        {name: "Zimbeln", tune: "tuneCymbals", level: "levelCymbals", sing: "singCymbals", metal: "cymbals", color: "255, 240, 176", x: 346, y: 394, radius: 50}
     ]
 
-    /** the voice under a point of the surface and how far from its centre, 1 is the rim */
+    /** the voice under a point of the lake and how far from its centre, 1 is the rim */
     export const at = (x: number, y: number): { readonly voice: int, readonly distance: number } => {
         const distances = All.map(voice => Math.hypot(x - voice.x, y - voice.y) / voice.radius)
         const voice = distances.indexOf(Math.min(...distances))

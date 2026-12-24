@@ -1,54 +1,44 @@
 # Klangkreis
 
-Two large and four small singing bowls, a gong and a pair of small cymbals. They are struck or rubbed by hand, or by a
-sequencer of sixteen steps. Every sound is computed, no samples.
+Two large and four small singing bowls, a gong and a pair of small cymbals float on a lake. They are made for long tones that
+swell and breathe. Every sound is computed, no samples.
 
 ---
 
 ## 1. Playing
 
-Open the machine to see the bowls from above. Every finger plays on its own.
+Every finger plays on its own.
 
-- Tap **inside** a bowl to strike it, softly in the middle and harder further out.
-- Circle along the **rim** to rub it. The tone grows slowly, faster circles make it louder and brighter. At rest it fades.
+- Circle along the **rim** to rub a bowl. The tone grows slowly, faster circles make it louder and brighter.
+- **Let go while circling** and a light goes on rubbing by itself, the bowl sings as long as you like.
+- Tap the **rim** to take the light away, the tone fades.
+- Tap **inside** to strike, softly in the middle and harder further out.
 
-Without a step button lit, the keys 1 to 8 strike and 9 to 16 rub as long as they are held.
-
-The notes C1 to G1 of the piano roll strike the eight. Any other note plays a bowl tuned to that note.
+**Stimmungen** has ready made moods. **Stille** takes all lights away and damps everything. Nothing here needs the transport, but
+its stop button silences the lights until it plays again or a hand wakes them.
 
 ---
 
-## 2. Sound
+## 2. Notes
+
+A note makes a bowl of its own pitch sing for as long as it is held, up to eight at a time. The notes C1 to G1 strike the
+eight on the lake instead.
+
+---
+
+## 3. Sound
 
 | Knob | Controls |
 |------|----------|
-| **Tonhöhe** | Pitch of everything |
-| **Schweben** | How fast the tones beat |
+| **Anschwellen** | How slowly a tone grows, from about one second to twenty |
 | **Ausklang** | How long everything rings |
+| **Atem** | How deep the singing bowls rise and fall by themselves |
+| **Atemzug** | The seconds of one breath, a little different for each bowl |
+| **Schweben** | How fast the tones beat |
+| **Tonhöhe** | Pitch of everything |
 | **Klöppel** | From a soft felt to a hard wooden mallet |
+| **Wellen** | How strongly the others answer when the wave of a strike gets to them |
 | **Hall** | The room |
-| **Frei** | How loosely the sequence plays |
-| **Stimmung**, **Pegel** | Tuning and level of the bowl touched last |
+| **Singen**, **Stimmung**, **Pegel** | How strongly the bowl touched last sings by itself, its tuning and level |
 
----
-
-## 3. Steps
-
-**Anschlag**, **Reiben** and **Betont** turn the keys into the steps of the bowl touched last: strikes, rubbing and accents.
-Drag along the keys to paint. **Länge** leaves steps out, the round gets shorter. **●** records what is played by hand while the
-transport runs.
-
----
-
-## 4. Func
-
-Tap **Func**, then a key for the function printed on it: the length of a step from 1/16 to 1/2, a hand that damps
-everything, clearing the bowl, all steps or the length, and choosing a bowl without a sound. Clearing again brings back what was
-cleared.
-
----
-
-## 5. Memory
-
-**Speicher** and a key load one of 16 sequences, while playing at the next bar. **Func + Speicher** and a key copy the current
-sequence there.
+**Singen** can be automated to fade bowls in and out over a song.

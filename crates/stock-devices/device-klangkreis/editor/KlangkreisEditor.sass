@@ -1,0 +1,30 @@
+component
+  display: grid
+  grid-template-columns: 400px 300px
+  column-gap: 10px
+  box-sizing: border-box
+  height: 186px
+  padding: 0 6px 6px
+
+  > .lake
+    display: grid
+    min-height: 0
+    border-radius: 12px
+    background: radial-gradient(ellipse at 50% 50%, #1d3c56, #122440 55%, #0a1122)
+
+  > .shore
+    display: flex
+    flex-direction: column
+    justify-content: space-between
+    min-width: 0
+
+    > .knobs
+      display: grid
+      grid-template-columns: repeat(5, 1fr)
+      row-gap: 4px
+
+    > .actions
+      display: flex
+      align-items: center
+      justify-content: space-between
+      font-size: 12px

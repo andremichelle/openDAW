@@ -1,13 +1,18 @@
-import {Func, int} from "@opendaw/lib-std"
+import {Func, int, isDefined, Optional} from "@opendaw/lib-std"
 import {KlangkreisVoice, KlangkreisVoices} from "./KlangkreisVoices"
 
 type Scene = {
     readonly levels: ArrayLike<number>
+    /** how fast each is rubbed, by a finger or its own stick */
+    readonly speeds: ArrayLike<number>
+    /** whether a stick lies on it */
+    readonly sings: Func<int, boolean>
     readonly selected: int
     readonly seconds: number
     /** how often a voice was struck by hand */
     readonly struck: Func<int, int>
-    readonly sticks: ReadonlyArray<{ readonly voice: int, readonly angle: number }>
+    /** the angle of the finger on a rim */
+    readonly finger: Func<int, Optional<number>>
 }
 
 const Metals: Readonly<Record<KlangkreisVoice["metal"], ReadonlyArray<string>>> = {
@@ -16,9 +21,9 @@ const Metals: Readonly<Record<KlangkreisVoice["metal"], ReadonlyArray<string>>> 
     cymbals: ["#f7e6ad", "#a78743", "#e5cb7c", "#86682d"]
 }
 
-/** draws the eight from above, their rims tremble and rings spread while they sound */
+/** draws the lake: the eight on the water, the waves they make and the sticks on their rims */
 export class KlangkreisPainter {
-    static readonly #RingSeconds = 1.6
+    static readonly #WaveSeconds = 3.2
     static readonly #Turn = Math.PI * 2
 
     /** where the surface lies in a box of `width` by `height` */
@@ -30,55 +35,114 @@ export class KlangkreisPainter {
 
     readonly #levels = KlangkreisVoices.All.map(() => 0)
     readonly #struck = KlangkreisVoices.All.map(() => 0)
-    readonly #hits = KlangkreisVoices.All.map(() => Number.NEGATIVE_INFINITY)
-
-    /** whether a ring still spreads */
-    isMoving(seconds: number): boolean {return this.#hits.some(hit => seconds - hit < KlangkreisPainter.#RingSeconds)}
+    readonly #waves: Array<{ readonly voice: int, readonly start: number, readonly strength: number }> = []
+    // where the sticks are
+    readonly #angles = KlangkreisVoices.All.map((_, index) => index * 1.7)
+    #last: number = 0
 
     paint(context: CanvasRenderingContext2D, width: number, height: number, scene: Scene): void {
         const {scale, x, y} = KlangkreisPainter.fit(width, height)
+        const seconds = Math.min(0.1, scene.seconds - this.#last)
+        this.#last = scene.seconds
+        this.#observe(scene)
         context.clearRect(0, 0, width, height)
         context.save()
         context.translate(x, y)
         context.scale(scale, scale)
+        this.#paintWaves(context, scene.seconds)
         KlangkreisVoices.All.forEach((voice, index) => {
-            const level = scene.levels[index]
-            const struck = scene.struck(index)
-            // a jump of the level is a strike of the sequence
-            if (struck !== this.#struck[index] || level > this.#levels[index] * 1.25 + 0.02) {this.#hits[index] = scene.seconds}
-            this.#struck[index] = struck
-            this.#levels[index] = level
-            const glow = Math.min(1, Math.sqrt(level) * 1.5)
+            const glow = Math.min(1, Math.sqrt(scene.levels[index]) * 1.5)
             context.save()
-            context.translate(voice.x, voice.y)
+            // it bobs on the water
+            const lift = Math.sin(scene.seconds * 0.7 + index * 1.9) * 1.6
+            context.translate(voice.x, voice.y + lift)
             this.#paintHalo(context, voice, glow, index === scene.selected)
             if (voice.metal === "cymbals") {
                 this.#paintCymbals(context, voice)
             } else {
                 this.#paintRound(context, voice, glow, scene.seconds)
             }
-            this.#paintRings(context, voice, scene.seconds - this.#hits[index])
+            this.#paintStick(context, voice, index, scene, seconds)
             context.fillStyle = voice.metal !== "gong" ? "rgba(255, 236, 200, 0.85)" : "rgba(30, 16, 4, 0.8)"
-            context.font = `${voice.radius > 80 ? 15 : 12}px sans-serif`
+            context.font = `${voice.radius > 90 ? 16 : 13}px sans-serif`
             context.textAlign = "center"
             context.textBaseline = "middle"
             context.fillText(voice.name, 0, voice.metal === "cymbals" ? voice.radius + 14 : 0)
             context.restore()
         })
-        scene.sticks.forEach(({voice, angle}) => {
-            const {x, y, radius} = KlangkreisVoices.All[voice]
-            context.beginPath()
-            context.arc(x + Math.cos(angle) * radius * 0.95, y + Math.sin(angle) * radius * 0.95, 11, 0, KlangkreisPainter.#Turn)
-            context.fillStyle = "#7a4a25"
-            context.fill()
-            context.lineWidth = 3
-            context.strokeStyle = "#e9cfa4"
-            context.stroke()
-        })
         context.restore()
     }
 
-    #paintHalo(context: CanvasRenderingContext2D, {radius}: KlangkreisVoice, glow: number, selected: boolean): void {
+    // a hit by hand or a jump of the level makes a wave
+    #observe({levels, seconds, struck}: Scene): void {
+        KlangkreisVoices.All.forEach((_, voice) => {
+            const level = levels[voice]
+            const rise = level - this.#levels[voice]
+            const hits = struck(voice)
+            if (hits !== this.#struck[voice] || (rise > 0.004 && level > this.#levels[voice] * 1.2)) {
+                const strength = hits !== this.#struck[voice] ? 0.8 : Math.min(1, 0.15 + rise * 3)
+                this.#waves.push({voice, start: seconds, strength})
+            }
+            this.#struck[voice] = hits
+            this.#levels[voice] = level
+        })
+        while (this.#waves.length > 48 || (this.#waves.length > 0 && seconds - this.#waves[0].start > KlangkreisPainter.#WaveSeconds)) {
+            this.#waves.shift()
+        }
+    }
+
+    // they reach the others just when these answer
+    #paintWaves(context: CanvasRenderingContext2D, seconds: number): void {
+        this.#waves.forEach(({voice, start, strength}) => {
+            const {x, y, radius, color} = KlangkreisVoices.All[voice]
+            const age = seconds - start
+            const fade = (1 - age / KlangkreisPainter.#WaveSeconds) ** 2 * strength;
+            [0, 16, 32].forEach((behind, index) => {
+                const reach = age * KlangkreisVoices.WaveSpeed - behind
+                if (reach < radius * 0.9 || fade <= 0) {return}
+                context.beginPath()
+                context.arc(x, y, reach, 0, KlangkreisPainter.#Turn)
+                context.lineWidth = 2.5 - index * 0.6
+                context.strokeStyle = `rgba(${color}, ${fade * (0.55 - index * 0.14)})`
+                context.stroke()
+            })
+        })
+    }
+
+    // it pulls a light behind it, the longer the faster it goes
+    #paintStick(context: CanvasRenderingContext2D, {radius, color}: KlangkreisVoice, voice: int, {speeds, sings, finger}: Scene, seconds: number): void {
+        const touched = finger(voice)
+        const speed = speeds[voice]
+        if (isDefined(touched)) {
+            this.#angles[voice] = touched
+        } else if (sings(voice)) {
+            this.#angles[voice] += speed * 0.55 * KlangkreisPainter.#Turn * seconds
+        } else {
+            return
+        }
+        const angle = this.#angles[voice]
+        const reach = radius * 0.94
+        if (speed > 0.02) {
+            const length = speed * 2.4
+            const light = context.createConicGradient(angle - length, 0, 0)
+            light.addColorStop(0, `rgba(${color}, 0)`)
+            light.addColorStop(length / KlangkreisPainter.#Turn, `rgba(${color}, 0.9)`)
+            context.beginPath()
+            context.arc(0, 0, reach, angle - length, angle)
+            context.lineWidth = Math.max(4, radius * 0.1)
+            context.strokeStyle = light
+            context.stroke()
+        }
+        context.beginPath()
+        context.arc(Math.cos(angle) * reach, Math.sin(angle) * reach, Math.max(8, radius * 0.1), 0, KlangkreisPainter.#Turn)
+        context.fillStyle = speed > 0.02 ? "#fff6df" : "#8b7a62"
+        context.fill()
+        context.lineWidth = 3
+        context.strokeStyle = `rgba(${color}, 0.95)`
+        context.stroke()
+    }
+
+    #paintHalo(context: CanvasRenderingContext2D, {radius, color}: KlangkreisVoice, glow: number, selected: boolean): void {
         if (glow > 0) {
             const reach = radius + 22
             const halo = context.createRadialGradient(0, 0, radius * 0.9, 0, 0, reach)
@@ -93,7 +157,7 @@ export class KlangkreisPainter {
             context.beginPath()
             context.arc(0, 0, radius + 5, 0, KlangkreisPainter.#Turn)
             context.lineWidth = 2
-            context.strokeStyle = "rgba(255, 160, 60, 0.9)"
+            context.strokeStyle = `rgba(${color}, 0.95)`
             context.stroke()
         }
     }
@@ -173,18 +237,5 @@ export class KlangkreisPainter {
         const sheen = context.createConicGradient(-Math.PI * 0.75, 0, 0);
         [light, dark, warm, shade, light].forEach((color, index) => sheen.addColorStop(index / 4, color))
         return sheen
-    }
-
-    #paintRings(context: CanvasRenderingContext2D, {radius}: KlangkreisVoice, age: number): void {
-        const place = age / KlangkreisPainter.#RingSeconds
-        if (place >= 1) {return}
-        [0, 0.18, 0.36].filter(late => place > late).forEach(late => {
-            const spread = (place - late) / (1 - late)
-            context.beginPath()
-            context.arc(0, 0, radius * 0.86 * spread, 0, KlangkreisPainter.#Turn)
-            context.lineWidth = 2
-            context.strokeStyle = `rgba(255, 226, 170, ${(1 - spread) * 0.7})`
-            context.stroke()
-        })
     }
 }

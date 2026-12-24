@@ -52,53 +52,6 @@
                         "description": "Volume in dB (-36 to 6)"
                     }
                 },
-                "11": {
-                    "type": "int32",
-                    "name": "pattern-index",
-                    "pointerRules": {
-                        "accepts": [
-                            "Modulation",
-                            "Automation",
-                            "MIDIControl",
-                            "MacroMapping"
-                        ],
-                        "mandatory": false
-                    },
-                    "value": 0,
-                    "constraints": {
-                        "min": 0,
-                        "max": 15
-                    },
-                    "unit": "",
-                    "parameter": {
-                        "name": "Memory",
-                        "offset": 1,
-                        "description": "Active sequence (0 to 15)"
-                    }
-                },
-                "12": {
-                    "type": "int32",
-                    "name": "pace",
-                    "pointerRules": {
-                        "accepts": [
-                            "Modulation",
-                            "Automation",
-                            "MIDIControl",
-                            "MacroMapping"
-                        ],
-                        "mandatory": false
-                    },
-                    "value": 1,
-                    "constraints": {
-                        "min": 0,
-                        "max": 3
-                    },
-                    "unit": "",
-                    "parameter": {
-                        "name": "Pace",
-                        "description": "Length of a step: 0 = 1/16, 1 = 1/8, 2 = 1/4, 3 = 1/2"
-                    }
-                },
                 "13": {
                     "type": "float32",
                     "name": "pitch",
@@ -203,10 +156,10 @@
                         "description": "Level of the room (0.0 to 1.0)"
                     }
                 },
-                "18": {
+                "19": {
                     "type": "float32",
-                    "name": "human",
-                    "value": 0.2,
+                    "name": "waves",
+                    "value": 0.25,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -219,8 +172,8 @@
                     "constraints": "unipolar",
                     "unit": "%",
                     "parameter": {
-                        "name": "Human",
-                        "description": "How loosely the sequence plays (0.0 to 1.0)"
+                        "name": "Waves",
+                        "description": "How strongly a strike travels over the water to the others (0.0 to 1.0)"
                     }
                 },
                 "20": {
@@ -575,30 +528,229 @@
                         "description": "Level of Cymbals (0.0 to 1.0)"
                     }
                 },
-                "60": {
-                    "type": "array",
-                    "name": "patterns",
-                    "length": 16,
-                    "element": {
-                        "type": "object",
-                        "class": {
-                            "name": "KlangkreisPattern",
-                            "fields": {
-                                "1": {
-                                    "type": "array",
-                                    "name": "steps",
-                                    "length": 16,
-                                    "element": {
-                                        "type": "int32",
-                                        "value": 0,
-                                        "constraints": "any",
-                                        "unit": ""
-                                    }
-                                }
-                            }
-                        }
+                "40": {
+                    "type": "float32",
+                    "name": "swell",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
                     },
-                    "description": "16 sequences of steps"
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Swell",
+                        "description": "How slowly a rubbed voice grows (0.0 to 1.0)"
+                    }
+                },
+                "41": {
+                    "type": "float32",
+                    "name": "breath",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Breath",
+                        "description": "How deep the singing voices rise and fall by themselves (0.0 to 1.0)"
+                    }
+                },
+                "42": {
+                    "type": "float32",
+                    "name": "breath-time",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 4,
+                        "max": 60,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Breath Time",
+                        "description": "Seconds of one breath (4 to 60)"
+                    }
+                },
+                "50": {
+                    "type": "float32",
+                    "name": "sing-large",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Large",
+                        "description": "How strongly Large is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "51": {
+                    "type": "float32",
+                    "name": "sing-medium",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Medium",
+                        "description": "How strongly Medium is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "52": {
+                    "type": "float32",
+                    "name": "sing-small-a",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small A",
+                        "description": "How strongly Small A is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "53": {
+                    "type": "float32",
+                    "name": "sing-small-b",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small B",
+                        "description": "How strongly Small B is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "54": {
+                    "type": "float32",
+                    "name": "sing-small-c",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small C",
+                        "description": "How strongly Small C is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "55": {
+                    "type": "float32",
+                    "name": "sing-small-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small D",
+                        "description": "How strongly Small D is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "56": {
+                    "type": "float32",
+                    "name": "sing-gong",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Gong",
+                        "description": "How strongly Gong is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "57": {
+                    "type": "float32",
+                    "name": "sing-cymbals",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Cymbals",
+                        "description": "How strongly Cymbals is rubbed all the time (0.0 to 1.0)"
+                    }
                 }
             }
         },

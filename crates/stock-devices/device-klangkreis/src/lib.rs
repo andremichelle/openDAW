@@ -1,11 +1,10 @@
-//! Klangkreis: singing bowls, a gong and small cymbals, struck or rubbed by hand and by a sequence.
+//! Klangkreis: singing bowls, a gong and small cymbals, struck once or rubbed until they sing.
 
 #![cfg_attr(target_family = "wasm", no_std)]
 
 
 pub mod body;
 pub mod device;
-pub mod pattern;
 
 use abi::Instrument;
 use device::{Device, State};

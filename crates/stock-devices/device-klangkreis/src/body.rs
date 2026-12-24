@@ -33,11 +33,13 @@ pub struct Params {
     pub transpose: f32,
     pub beating: f32,
     pub decay: f32,
-    pub mallet: f32
+    pub mallet: f32,
+    /// how fast it starts to sing, 1 as its shape says
+    pub swell: f32
 }
 
 impl Default for Params {
-    fn default() -> Self {Self {transpose: 0.0, beating: 0.4, decay: 0.5, mallet: 0.4}}
+    fn default() -> Self {Self {transpose: 0.0, beating: 0.4, decay: 0.5, mallet: 0.4, swell: 1.0}}
 }
 
 #[derive(Clone, Copy)]
@@ -118,9 +120,6 @@ pub struct Body {
     level: [f32; PARTIALS],
     pending: [f32; PARTIALS],
     fall: [f32; PARTIALS],
-    // a strike that waits, in samples
-    delay: usize,
-    delayed: f32,
     knock: f32,
     knock_low: f32,
     noise: Mulberry32,
@@ -143,8 +142,6 @@ impl Body {
         self.imaginary = [0.0; PARTIALS];
         self.level = [0.0; PARTIALS];
         self.pending = [0.0; PARTIALS];
-        self.delay = 0;
-        self.delayed = 0.0;
         self.knock = 0.0;
         self.knock_low = 0.0;
         self.damped = false;
@@ -181,13 +178,8 @@ impl Body {
         }
     }
 
-    /// Hits the body with `velocity` after `delay` samples.
-    pub fn strike(&mut self, velocity: f32, delay: usize) {
-        if delay > 0 {
-            self.delay = delay;
-            self.delayed = velocity;
-            return;
-        }
+    /// Hits the body with `velocity`.
+    pub fn strike(&mut self, velocity: f32) {
         let hardness = self.params.mallet * 0.7 + velocity * 0.3;
         let soft = (1.0 - hardness) * (1.0 - hardness);
         let (slope, gain) = match self.shape.kind {
@@ -206,12 +198,11 @@ impl Body {
     /// A hand on the rim: it falls silent softly.
     pub fn damp(&mut self) {
         self.damped = true;
-        self.delay = 0;
         self.pending = [0.0; PARTIALS];
     }
 
     pub fn is_silent(&self) -> bool {
-        self.delay == 0 && self.loudness() == 0.0 && self.pending[..self.count].iter().all(|pending| *pending < SILENCE)
+        self.loudness() == 0.0 && self.pending[..self.count].iter().all(|pending| *pending < SILENCE)
     }
 
     pub fn loudness(&self) -> f32 {self.level[..self.count].iter().sum()}
@@ -239,7 +230,7 @@ impl Body {
             let target = partial.rub * gain * if partial.ratio > 1.5 {rub * rub} else {rub};
             if level < target {
                 let seed = level.max(target * 0.02);
-                next = next.max(seed + seed * (1.0 - seed / target) * self.shape.swell * (0.4 + rub) * seconds);
+                next = next.max(seed + seed * (1.0 - seed / target) * self.shape.swell * self.params.swell * (0.4 + rub) * seconds);
             }
         }
         if next < SILENCE {
@@ -260,10 +251,6 @@ impl Body {
 
     /// Adds up to `CONTROL` samples to `left` and `right`, `rub` is the speed of the stick on the rim.
     pub fn process(&mut self, rub: f32, gain: f32, left: &mut [f32], right: &mut [f32]) {
-        if self.delay > 0 {
-            self.delay = self.delay.saturating_sub(left.len());
-            if self.delay == 0 {self.strike(self.delayed, 0);}
-        }
         if rub > 0.0 {self.damped = false;}
         let count = self.count;
         let mut turn_real = [0.0; PARTIALS];

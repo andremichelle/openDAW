@@ -631,7 +631,7 @@ export interface Kessel extends Instrument {
 }
 
 /**
- * Singing bowls, a gong and small cymbals to strike and to rub, with a sequence
+ * Singing bowls, a gong and small cymbals to strike and to rub, for long tones that swell and breathe
  * @group Instruments
  */
 export interface Klangkreis extends Instrument {
@@ -639,10 +639,6 @@ export interface Klangkreis extends Instrument {
     readonly key: "Klangkreis"
     /** Volume in dB (-36 to 6) */
     volume: float
-    /** Active sequence (0 to 15) */
-    patternIndex: int
-    /** Length of a step: 0 = 1/16, 1 = 1/8, 2 = 1/4, 3 = 1/2 */
-    pace: int
     /** Transposes everything in semitones (-12 to 12) */
     pitch: float
     /** How fast the tones beat (0.0 to 1.0) */
@@ -653,8 +649,8 @@ export interface Klangkreis extends Instrument {
     mallet: unitValue
     /** Level of the room (0.0 to 1.0) */
     reverb: unitValue
-    /** How loosely the sequence plays (0.0 to 1.0) */
-    human: unitValue
+    /** How strongly a strike travels over the water to the others (0.0 to 1.0) */
+    waves: unitValue
     /** Tuning of Large in semitones (-12 to 12) */
     tuneLarge: float
     /** Tuning of Medium in semitones (-12 to 12) */
@@ -687,6 +683,28 @@ export interface Klangkreis extends Instrument {
     levelGong: unitValue
     /** Level of Cymbals (0.0 to 1.0) */
     levelCymbals: unitValue
+    /** How slowly a rubbed voice grows (0.0 to 1.0) */
+    swell: unitValue
+    /** How deep the singing voices rise and fall by themselves (0.0 to 1.0) */
+    breath: unitValue
+    /** Seconds of one breath (4 to 60) */
+    breathTime: float
+    /** How strongly Large is rubbed all the time (0.0 to 1.0) */
+    singLarge: unitValue
+    /** How strongly Medium is rubbed all the time (0.0 to 1.0) */
+    singMedium: unitValue
+    /** How strongly Small A is rubbed all the time (0.0 to 1.0) */
+    singSmallA: unitValue
+    /** How strongly Small B is rubbed all the time (0.0 to 1.0) */
+    singSmallB: unitValue
+    /** How strongly Small C is rubbed all the time (0.0 to 1.0) */
+    singSmallC: unitValue
+    /** How strongly Small D is rubbed all the time (0.0 to 1.0) */
+    singSmallD: unitValue
+    /** How strongly Gong is rubbed all the time (0.0 to 1.0) */
+    singGong: unitValue
+    /** How strongly Cymbals is rubbed all the time (0.0 to 1.0) */
+    singCymbals: unitValue
 }
 
 /**

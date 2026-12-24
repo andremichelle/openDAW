@@ -70,9 +70,7 @@ describe("Schema parity", () => {
             // the packed words of its sequences have no script API yet
             Knarz: Array.from({length: 8}, (_, pattern) => pattern).flatMap(pattern =>
                 Array.from({length: 48}, (_, step) => `patterns.${pattern}.steps.${step}`)),
-            // the packed words of its sequences have no script API yet
-            Klangkreis: Array.from({length: 16}, (_, pattern) => pattern).flatMap(pattern =>
-                Array.from({length: 16}, (_, step) => `patterns.${pattern}.steps.${step}`)),
+            Klangkreis: [],
             // the packed words of its sequences have no script API yet
             Schnipsel: Array.from({length: 16}, (_, pattern) => [
                 ...Array.from({length: 10}, (_, part) => `patterns.${pattern}.steps.${part}`),

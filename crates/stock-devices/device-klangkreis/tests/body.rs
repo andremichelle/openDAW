@@ -32,9 +32,9 @@ fn every_corner_is_audible_bounded_and_ends() {
     std::thread::scope(|scope| for ((kind, pitch), corner) in corners {
         scope.spawn(move || {
             let bit = |index: usize| (corner >> index & 1) as f32;
-            let params = Params {transpose: bit(0) * 24.0 - 12.0, beating: bit(1), decay: bit(2), mallet: bit(3)};
+            let params = Params {transpose: bit(0) * 24.0 - 12.0, beating: bit(1), decay: bit(2), mallet: bit(3), swell: 1.0};
             let mut body = body(kind, pitch, params);
-            body.strike(1.0, 0);
+            body.strike(1.0);
             let loudest = peak(&render(&mut body, 0.0, 1.0, CONTROL));
             assert!(loudest > 0.05 && loudest < 1.2, "{kind:?} {corner} {loudest}");
             render(&mut body, 0.0, 30.0, CONTROL);
@@ -47,7 +47,7 @@ fn every_corner_is_audible_bounded_and_ends() {
 fn a_strike_starts_without_a_jump() {
     for (kind, pitch) in KINDS {
         let mut body = body(kind, pitch, Params::default());
-        body.strike(1.0, 0);
+        body.strike(1.0);
         let samples = render(&mut body, 0.0, 0.01, CONTROL);
         println!("{kind:?} first {:?}", &samples[..3]);
         assert!(samples[0].abs() < 0.03, "{kind:?} {}", samples[0]);
@@ -73,7 +73,7 @@ fn rubbing_swells_slowly_to_the_pitch_and_holds() {
 fn a_bowl_beats_with_the_knob() {
     let swing = |beating| {
         let mut body = body(Kind::Bowl, 220.0, Params {beating, mallet: 0.0, decay: 1.0, ..Params::default()});
-        body.strike(0.3, 0);
+        body.strike(0.3);
         render(&mut body, 0.0, 1.0, CONTROL);
         let samples = render(&mut body, 0.0, 2.0, CONTROL);
         let levels: Vec<f32> = samples.chunks(2400).map(peak).collect();
@@ -87,7 +87,7 @@ fn a_bowl_beats_with_the_knob() {
 fn short_blocks_sound_like_long_ones() {
     let level = |chunk| {
         let mut body = body(Kind::Bowl, 220.0, Params::default());
-        body.strike(1.0, 0);
+        body.strike(1.0);
         render(&mut body, 0.0, 1.0, chunk);
         body.loudness()
     };
@@ -95,12 +95,21 @@ fn short_blocks_sound_like_long_ones() {
 }
 
 #[test]
-fn a_hand_ends_it_and_a_late_strike_waits() {
+fn a_hand_ends_it() {
     let mut body = body(Kind::Gong, 65.0, Params::default());
-    body.strike(1.0, 4_800);
-    assert!(peak(&render(&mut body, 0.0, 0.09, CONTROL)) == 0.0);
+    body.strike(1.0);
     assert!(peak(&render(&mut body, 0.0, 0.5, CONTROL)) > 0.05);
     body.damp();
     render(&mut body, 0.0, 1.5, CONTROL);
     assert!(body.is_silent());
+}
+
+#[test]
+fn a_slow_swell_takes_longer() {
+    let after = |swell| {
+        let mut body = body(Kind::Bowl, 220.0, Params {swell, ..Params::default()});
+        render(&mut body, 0.8, 1.5, CONTROL);
+        body.loudness()
+    };
+    assert!(after(0.25) < after(1.0) * 0.6, "{} {}", after(0.25), after(1.0));
 }

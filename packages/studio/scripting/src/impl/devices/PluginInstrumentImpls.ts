@@ -58,14 +58,12 @@ export class KesselImpl extends PluginInstrumentImpl implements Kessel {
 export class KlangkreisImpl extends PluginInstrumentImpl implements Klangkreis {
     declare readonly key: "Klangkreis"
     declare volume: float
-    declare patternIndex: int
-    declare pace: int
     declare pitch: float
     declare beating: unitValue
     declare decay: unitValue
     declare mallet: unitValue
     declare reverb: unitValue
-    declare human: unitValue
+    declare waves: unitValue
     declare tuneLarge: float
     declare tuneMedium: float
     declare tuneSmallA: float
@@ -82,6 +80,17 @@ export class KlangkreisImpl extends PluginInstrumentImpl implements Klangkreis {
     declare levelSmallD: unitValue
     declare levelGong: unitValue
     declare levelCymbals: unitValue
+    declare swell: unitValue
+    declare breath: unitValue
+    declare breathTime: float
+    declare singLarge: unitValue
+    declare singMedium: unitValue
+    declare singSmallA: unitValue
+    declare singSmallB: unitValue
+    declare singSmallC: unitValue
+    declare singSmallD: unitValue
+    declare singGong: unitValue
+    declare singCymbals: unitValue
 }
 
 export class KnarzImpl extends PluginInstrumentImpl implements Knarz {
