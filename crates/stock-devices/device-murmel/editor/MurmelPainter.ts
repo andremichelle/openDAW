@@ -1,4 +1,5 @@
 import {clamp, int, unitValue} from "@opendaw/lib-std"
+import {MarbleKnob} from "../../synth-parts/editor/MarbleKnob"
 import {MurmelLabels} from "./MurmelLabels"
 
 /** what a picture shows */
@@ -386,7 +387,7 @@ export namespace MurmelPainter {
             pen.fillStyle = side === 0 ? Yellow : Pink
             pen.fill()
         }
-        text(pen, MurmelLabels.stepOf(MurmelLabels.Times, distance), width / 2, 280, Yellow, 20)
+        text(pen, MarbleKnob.stepOf(MurmelLabels.Times, distance), width / 2, 280, Yellow, 20)
     }
 
     const carousel: Painter = (pen, width, {knobs: [rate, pull, around, amount], live, seconds}) => {

@@ -5,10 +5,11 @@ import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {Marble} from "../../synth-parts/editor/Marble"
 import {SoundChooser} from "../../synth-parts/editor/SoundChooser"
 import {MurmelHelp} from "./MurmelHelp"
 import {MurmelLabels} from "./MurmelLabels"
-import {MurmelMarble} from "./MurmelMarble"
+import {MurmelPainter} from "./MurmelPainter"
 import {MurmelPicture} from "./MurmelPicture"
 import {MurmelPlayer} from "./MurmelPlayer"
 import {MurmelSurface} from "./MurmelSurface"
@@ -28,7 +29,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             turned.terminate()
             const inner = scope()
             turned.own(Terminable.create(() => inner.terminate()))
-            replaceChildren(marbles, ...Machines[owner.getValue()].knobs.map((knob, index) => MurmelMarble(inner.context, index, Pages[0].paths[index], knob)))
+            replaceChildren(marbles, ...Machines[owner.getValue()].knobs.map((knob, index) => Marble(inner.context, MurmelPainter.Colors[index], Pages[0].paths[index], knob)))
         }),
         parameters.number("game").catchupAndSubscribe(owner => {
             const kind = owner.getValue()

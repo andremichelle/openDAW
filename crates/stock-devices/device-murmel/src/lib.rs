@@ -6,7 +6,6 @@ pub mod defaults;
 pub mod device;
 pub mod drum;
 pub mod effect;
-pub mod engine;
 pub mod game;
 pub mod voice;
 

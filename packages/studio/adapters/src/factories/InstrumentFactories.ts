@@ -290,6 +290,7 @@ export namespace InstrumentFactories {
     export const Knarz = pluginInstrument("Knarz")
     export const Schnipsel = pluginInstrument("Schnipsel")
     export const Wumms = pluginInstrument("Wumms")
+    export const Zappel = pluginInstrument("Zappel")
     export const OpenDrumKick = pluginInstrument("OpenDrumKick")
     export const OpenDrumSnare = pluginInstrument("OpenDrumSnare")
     export const OpenDrumClap = pluginInstrument("OpenDrumClap")
@@ -300,7 +301,7 @@ export namespace InstrumentFactories {
     export const OpenDrumCymbal = pluginInstrument("OpenDrumCymbal")
     export const OpenDrumBell = pluginInstrument("OpenDrumBell")
     export const OpenDrumPerc = pluginInstrument("OpenDrumPerc")
-    export const Named = {Apparat, Bernstein, Cubed, InstrumentComposite, Kessel, Klangkreis, Knarz, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Murmel, Nano, Playfield, Sampler, Schnipsel, Soundfont, Tape, Vaporisateur, Wclap, Wumms}
+    export const Named = {Apparat, Bernstein, Cubed, InstrumentComposite, Kessel, Klangkreis, Knarz, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Murmel, Nano, Playfield, Sampler, Schnipsel, Soundfont, Tape, Vaporisateur, Wclap, Wumms, Zappel}
     export type Keys = keyof typeof Named
     // by name, the names come from the served catalogue
     export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

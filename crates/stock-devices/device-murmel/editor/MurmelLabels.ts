@@ -1,9 +1,9 @@
 import {int, unitValue} from "@opendaw/lib-std"
+import {MarbleKnob} from "../../synth-parts/editor/MarbleKnob"
 
 /** what everything is called and does, in plain words */
 export namespace MurmelLabels {
-    /** `steps` names what a knob chooses from */
-    export type Knob = { readonly label: string, readonly hint: string, readonly steps?: ReadonlyArray<string> }
+    export type Knob = MarbleKnob
     type Four<T> = readonly [T, T, T, T]
     /** a machine, an effect or a game with its four knobs and where they stand when it is chosen */
     export type Kind = { readonly name: string, readonly hint: string, readonly knobs: Four<Knob>, readonly start: Four<unitValue> }
@@ -127,7 +127,4 @@ export namespace MurmelLabels {
 
     /** the knobs of a page while `kind` is chosen */
     export const knobsOf = ({choice, knobs}: Page, kind: int): Four<Knob> => choice?.kinds[kind].knobs ?? knobs ?? [nothing, nothing, nothing, nothing]
-
-    /** the name of the step a knob from 0 to 1 is on */
-    export const stepOf = (steps: ReadonlyArray<string>, value: unitValue): string => steps[Math.min(Math.floor(value * steps.length), steps.length - 1)]
 }

@@ -4,7 +4,7 @@ use core::cell::Cell;
 use abi::{Block, EventRecord};
 use dsp::capacitor_envelope::{Envelope, Times};
 use voicing::Voice;
-use crate::engine::{Machine, Tone, KNOBS};
+use dsp::toy_tones::{Machine, Tone, KNOBS};
 
 /// Samples between two updates of what moves.
 const CONTROL: usize = 16;

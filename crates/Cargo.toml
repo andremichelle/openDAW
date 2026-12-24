@@ -113,6 +113,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-murmel]
 opt-level = 3
+[profile.release.package.device-zappel]
+opt-level = 3
 [profile.release.package.device-klangkreis]
 opt-level = 3
 [profile.release.package.device-knarz]

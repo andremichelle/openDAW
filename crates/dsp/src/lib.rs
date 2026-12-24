@@ -39,6 +39,7 @@ pub mod slow_limiter;
 pub mod smooth;
 pub mod svf;
 pub mod tape_effects;
+pub mod toy_tones;
 pub mod tidal;
 pub mod vocoder;
 pub mod waveshaper;

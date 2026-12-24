@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
-import type {Bernstein, Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Murmel, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
+import type {Bernstein, Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Murmel, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms, Zappel} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -708,7 +708,165 @@ export class WummsImpl extends PluginInstrumentImpl implements Wumms {
     declare motion: boolean
 }
 
-export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | MurmelImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
+export class ZappelImpl extends PluginInstrumentImpl implements Zappel {
+    declare readonly key: "Zappel"
+    declare volume: float
+    declare patternIndex: int
+    declare chain: int
+    declare swing: unitValue
+    declare pump: unitValue
+    declare room: unitValue
+    declare echo: unitValue
+    declare root: int
+    declare scale: int
+    declare track: int
+    declare track1Sound: int
+    declare track1ToneA: unitValue
+    declare track1ToneB: unitValue
+    declare track1ToneC: unitValue
+    declare track1ToneD: unitValue
+    declare track1Attack: unitValue
+    declare track1Decay: unitValue
+    declare track1Dark: unitValue
+    declare track1Dirt: unitValue
+    declare track1Length: int
+    declare track1Speed: int
+    declare track1Octave: int
+    declare track1Loose: unitValue
+    declare track1Hall: unitValue
+    declare track1Echo: unitValue
+    declare track1Pan: bipolar
+    declare track1Level: unitValue
+    declare track1Mute: boolean
+    declare track2Sound: int
+    declare track2ToneA: unitValue
+    declare track2ToneB: unitValue
+    declare track2ToneC: unitValue
+    declare track2ToneD: unitValue
+    declare track2Attack: unitValue
+    declare track2Decay: unitValue
+    declare track2Dark: unitValue
+    declare track2Dirt: unitValue
+    declare track2Length: int
+    declare track2Speed: int
+    declare track2Octave: int
+    declare track2Loose: unitValue
+    declare track2Hall: unitValue
+    declare track2Echo: unitValue
+    declare track2Pan: bipolar
+    declare track2Level: unitValue
+    declare track2Mute: boolean
+    declare track3Sound: int
+    declare track3ToneA: unitValue
+    declare track3ToneB: unitValue
+    declare track3ToneC: unitValue
+    declare track3ToneD: unitValue
+    declare track3Attack: unitValue
+    declare track3Decay: unitValue
+    declare track3Dark: unitValue
+    declare track3Dirt: unitValue
+    declare track3Length: int
+    declare track3Speed: int
+    declare track3Octave: int
+    declare track3Loose: unitValue
+    declare track3Hall: unitValue
+    declare track3Echo: unitValue
+    declare track3Pan: bipolar
+    declare track3Level: unitValue
+    declare track3Mute: boolean
+    declare track4Sound: int
+    declare track4ToneA: unitValue
+    declare track4ToneB: unitValue
+    declare track4ToneC: unitValue
+    declare track4ToneD: unitValue
+    declare track4Attack: unitValue
+    declare track4Decay: unitValue
+    declare track4Dark: unitValue
+    declare track4Dirt: unitValue
+    declare track4Length: int
+    declare track4Speed: int
+    declare track4Octave: int
+    declare track4Loose: unitValue
+    declare track4Hall: unitValue
+    declare track4Echo: unitValue
+    declare track4Pan: bipolar
+    declare track4Level: unitValue
+    declare track4Mute: boolean
+    declare track5Sound: int
+    declare track5ToneA: unitValue
+    declare track5ToneB: unitValue
+    declare track5ToneC: unitValue
+    declare track5ToneD: unitValue
+    declare track5Attack: unitValue
+    declare track5Decay: unitValue
+    declare track5Dark: unitValue
+    declare track5Dirt: unitValue
+    declare track5Length: int
+    declare track5Speed: int
+    declare track5Octave: int
+    declare track5Loose: unitValue
+    declare track5Hall: unitValue
+    declare track5Echo: unitValue
+    declare track5Pan: bipolar
+    declare track5Level: unitValue
+    declare track5Mute: boolean
+    declare track6Sound: int
+    declare track6ToneA: unitValue
+    declare track6ToneB: unitValue
+    declare track6ToneC: unitValue
+    declare track6ToneD: unitValue
+    declare track6Attack: unitValue
+    declare track6Decay: unitValue
+    declare track6Dark: unitValue
+    declare track6Dirt: unitValue
+    declare track6Length: int
+    declare track6Speed: int
+    declare track6Octave: int
+    declare track6Loose: unitValue
+    declare track6Hall: unitValue
+    declare track6Echo: unitValue
+    declare track6Pan: bipolar
+    declare track6Level: unitValue
+    declare track6Mute: boolean
+    declare track7Sound: int
+    declare track7ToneA: unitValue
+    declare track7ToneB: unitValue
+    declare track7ToneC: unitValue
+    declare track7ToneD: unitValue
+    declare track7Attack: unitValue
+    declare track7Decay: unitValue
+    declare track7Dark: unitValue
+    declare track7Dirt: unitValue
+    declare track7Length: int
+    declare track7Speed: int
+    declare track7Octave: int
+    declare track7Loose: unitValue
+    declare track7Hall: unitValue
+    declare track7Echo: unitValue
+    declare track7Pan: bipolar
+    declare track7Level: unitValue
+    declare track7Mute: boolean
+    declare track8Sound: int
+    declare track8ToneA: unitValue
+    declare track8ToneB: unitValue
+    declare track8ToneC: unitValue
+    declare track8ToneD: unitValue
+    declare track8Attack: unitValue
+    declare track8Decay: unitValue
+    declare track8Dark: unitValue
+    declare track8Dirt: unitValue
+    declare track8Length: int
+    declare track8Speed: int
+    declare track8Octave: int
+    declare track8Loose: unitValue
+    declare track8Hall: unitValue
+    declare track8Echo: unitValue
+    declare track8Pan: bipolar
+    declare track8Level: unitValue
+    declare track8Mute: boolean
+}
+
+export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | MurmelImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl | ZappelImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -741,6 +899,7 @@ export namespace PluginInstrumentImpls {
             case "TubularDeviceBox": return Option.wrap(new TubularImpl(context, box, "Tubular"))
             case "VaporisateurDeviceBox": return Option.wrap(new VaporisateurImpl(context, box, "Vaporisateur"))
             case "WummsDeviceBox": return Option.wrap(new WummsImpl(context, box, "Wumms"))
+            case "ZappelDeviceBox": return Option.wrap(new ZappelImpl(context, box, "Zappel"))
             default: return Option.None
         }
     }

@@ -1,8 +1,8 @@
-//! The six sound machines. Each has four knobs from 0 to 1 and makes one note.
+//! Small sound machines, each with four knobs from 0 to 1 that make one note.
 
-use dsp::fast_math::fast_sin_tau;
-use dsp::shape_oscillator::{Oscillator, Wave};
-use dsp::svf::{Svf, SvfCoefficients};
+use crate::fast_math::fast_sin_tau;
+use crate::shape_oscillator::{Oscillator, Wave};
+use crate::svf::{Svf, SvfCoefficients};
 use math::random::Mulberry32;
 
 pub const KNOBS: usize = 4;
@@ -10,10 +10,10 @@ const PARTIALS: usize = 16;
 const CLOUD: usize = 6;
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
-pub enum Machine {#[default] String, Star, Cloud, Robot, Console, Bottle}
+pub enum Machine {#[default] String, Star, Cloud, Robot, Console, Bottle, Saw}
 
 impl Machine {
-    pub const ALL: [Self; 6] = [Self::String, Self::Star, Self::Cloud, Self::Robot, Self::Console, Self::Bottle];
+    pub const ALL: [Self; 7] = [Self::String, Self::Star, Self::Cloud, Self::Robot, Self::Console, Self::Bottle, Self::Saw];
 
     pub fn from_index(index: i32) -> Self {Self::ALL.get(index.max(0) as usize).copied().unwrap_or_default()}
 
@@ -25,7 +25,8 @@ impl Machine {
             Self::Cloud => 0.42,
             Self::Robot => 0.42,
             Self::Console => 0.3,
-            Self::Bottle => 0.3
+            Self::Bottle => 0.3,
+            Self::Saw => 0.34
         }
     }
 }
@@ -171,6 +172,22 @@ impl Tone {
                         *phase = (*phase + steps[index]) % 1.0;
                     }
                     both(index, value * shake);
+                }
+            }
+            Machine::Saw => {
+                // the filter bites open and closes again
+                let bite = libm::expf(-self.age * 9.0) * knobs[1] * 5.0;
+                let cutoff = 70.0 * libm::exp2f(knobs[0] * 7.0 + bite) + frequency * 0.5;
+                let setting = SvfCoefficients::new(cutoff.min(sample_rate * 0.4), 0.7 + knobs[2] * knobs[2] * 9.0, sample_rate);
+                let increment = (frequency / sample_rate).min(0.4);
+                let apart = 1.0 + knobs[3] * 0.012;
+                for index in 0..frames {
+                    let (first, _) = self.oscillators[0].next(increment, &Wave::SAW, None);
+                    let (second, _) = self.oscillators[1].next(increment * apart, &Wave::SAW, None);
+                    let (low, _) = self.oscillators[2].next(increment * 0.5, &Wave::SQUARE, None);
+                    let sum = first * 0.6 + second * 0.45 + low * 0.35;
+                    let value = self.filters[0].process(sum, &setting).low;
+                    both(index, self.filters[1].process(value, &setting).low);
                 }
             }
         }

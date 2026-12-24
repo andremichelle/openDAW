@@ -5,7 +5,7 @@ use dsp::fast_math::fast_sin_tau;
 use dsp::tape_effects::{read, saturate, Echo, Ensemble, Phaser};
 use dsp::RENDER_QUANTUM;
 use math::random::Mulberry32;
-use crate::engine::KNOBS;
+use dsp::toy_tones::KNOBS;
 use crate::game::STEPS;
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]

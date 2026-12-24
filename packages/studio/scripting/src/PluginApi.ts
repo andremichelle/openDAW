@@ -2984,6 +2984,323 @@ export interface Wumms extends Instrument {
 }
 
 /**
+ * A small groove machine: four drums and four instruments, magic on every step, and tricks to press while it plays
+ * @group Instruments
+ */
+export interface Zappel extends Instrument {
+    /** Always "Zappel" */
+    readonly key: "Zappel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active idea (0 to 7) */
+    patternIndex: int
+    /** How many ideas play in turn, a bar each (1 to 8) */
+    chain: int
+    /** How late every second step is (0.0 to 1.0) */
+    swing: unitValue
+    /** How far the first drum turns the instruments down (0.0 to 1.0) */
+    pump: unitValue
+    /** Size of the reverb (0.0 to 1.0) */
+    room: unitValue
+    /** Time between the echoes, 0 a sixteenth to 1 a half (0.0 to 1.0) */
+    echo: unitValue
+    /** Key, 0 is C (0 to 11) */
+    root: int
+    /** 0 major, 1 minor, 2 dorian, 3 pentatonic, 4 phrygian dominant, 5 lydian */
+    scale: int
+    /** track */
+    track: int
+    /** Sound of the track (0 to 7) */
+    track1Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track1ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track1ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track1ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track1ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track1Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track1Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track1Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track1Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track1Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track1Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track1Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track1Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track1Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track1Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track1Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track1Level: unitValue
+    /** Mutes the track */
+    track1Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track2Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track2ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track2ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track2ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track2ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track2Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track2Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track2Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track2Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track2Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track2Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track2Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track2Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track2Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track2Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track2Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track2Level: unitValue
+    /** Mutes the track */
+    track2Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track3Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track3ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track3ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track3ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track3ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track3Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track3Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track3Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track3Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track3Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track3Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track3Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track3Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track3Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track3Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track3Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track3Level: unitValue
+    /** Mutes the track */
+    track3Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track4Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track4ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track4ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track4ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track4ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track4Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track4Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track4Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track4Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track4Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track4Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track4Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track4Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track4Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track4Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track4Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track4Level: unitValue
+    /** Mutes the track */
+    track4Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track5Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track5ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track5ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track5ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track5ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track5Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track5Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track5Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track5Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track5Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track5Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track5Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track5Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track5Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track5Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track5Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track5Level: unitValue
+    /** Mutes the track */
+    track5Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track6Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track6ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track6ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track6ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track6ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track6Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track6Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track6Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track6Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track6Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track6Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track6Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track6Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track6Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track6Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track6Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track6Level: unitValue
+    /** Mutes the track */
+    track6Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track7Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track7ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track7ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track7ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track7ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track7Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track7Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track7Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track7Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track7Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track7Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track7Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track7Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track7Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track7Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track7Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track7Level: unitValue
+    /** Mutes the track */
+    track7Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track8Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track8ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track8ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track8ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track8ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track8Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track8Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track8Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track8Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track8Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track8Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track8Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track8Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track8Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track8Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track8Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track8Level: unitValue
+    /** Mutes the track */
+    track8Mute: boolean
+}
+
+/**
  * Distorts space and time
  * @group MIDI Effects
  */
@@ -3119,4 +3436,6 @@ export interface PluginInstruments {
     "Vaporisateur": Vaporisateur
     /** {@link Wumms} */
     "Wumms": Wumms
+    /** {@link Zappel} */
+    "Zappel": Zappel
 }

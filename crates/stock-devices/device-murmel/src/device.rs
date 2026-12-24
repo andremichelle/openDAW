@@ -8,7 +8,7 @@ use opendrum_device::Mapping;
 use voicing::arpeggio::Tick;
 use voicing::{Voicing, VoicingMode};
 use crate::effect::{self, Effect};
-use crate::engine::{Machine, KNOBS};
+use dsp::toy_tones::{Machine, KNOBS};
 use crate::game::{self, Game, PIECES};
 use crate::voice::{Params, ToyVoice};
 

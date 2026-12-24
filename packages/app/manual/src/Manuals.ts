@@ -129,6 +129,7 @@ export const Manuals: ReadonlyArray<Manual> = [
                     {type: "page", label: "Korpus", path: "/manuals/devices/instruments/korpus", icon: IconSymbol.DrumSet},
                     {type: "page", label: "MIDIOutput", path: "/manuals/devices/instruments/midioutput", icon: IconSymbol.Midi},
                     {type: "page", label: "Wumms", path: "/manuals/devices/instruments/wumms", icon: IconSymbol.DrumSet},
+                    {type: "page", label: "Zappel", path: "/manuals/devices/instruments/zappel", icon: IconSymbol.DrumSet},
                     {type: "page", label: "Nano", path: "/manuals/devices/instruments/nano", icon: IconSymbol.NanoWave},
                     {type: "page", label: "Neon", path: "/manuals/devices/instruments/neon", icon: IconSymbol.Neon},
                     {type: "page", label: "Tubular", path: "/manuals/devices/instruments/tubular", icon: IconSymbol.Tubular},

@@ -5,11 +5,11 @@ import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {InfoLine} from "../../synth-parts/editor/InfoLine"
+import {Marble} from "../../synth-parts/editor/Marble"
 import {PianoKeys} from "../../synth-parts/editor/PianoKeys"
 import {SoundChooser} from "../../synth-parts/editor/SoundChooser"
 import {MurmelHelp} from "./MurmelHelp"
 import {MurmelLabels} from "./MurmelLabels"
-import {MurmelMarble} from "./MurmelMarble"
 import {MurmelPainter} from "./MurmelPainter"
 import {MurmelPicture} from "./MurmelPicture"
 import {MurmelPlayer} from "./MurmelPlayer"
@@ -78,7 +78,7 @@ export namespace MurmelSurface {
             const inner = scope()
             turned.own(Terminable.create(() => inner.terminate()))
             replaceChildren(marbles, ...knobsOf(current, kind).map((knob, index) =>
-                info.explain(inner.context.lifecycle, MurmelMarble(inner.context, index, current.paths[index], knob), knob.label, knob.hint)))
+                info.explain(inner.context.lifecycle, Marble(inner.context, MurmelPainter.Colors[index], current.paths[index], knob), knob.label, knob.hint)))
         }
         lifecycle.own(page.catchupAndSubscribe(owner => {
             const index = owner.getValue()

@@ -4,7 +4,7 @@ use abi::EventRecord;
 use math::random::Mulberry32;
 use voicing::arpeggio::{Arpeggio, Order, Tick};
 use crate::drum::{self, Forces, Marble};
-use crate::engine::KNOBS;
+use dsp::toy_tones::KNOBS;
 
 pub const PIECES: usize = 12;
 const SOUNDING: usize = 24;
