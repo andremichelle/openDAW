@@ -1,13 +1,12 @@
-import {clamp, int, Subscription, Terminable} from "@opendaw/lib-std"
-import {Events} from "@opendaw/lib-dom"
+import {clamp, int} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {PadDrag} from "../../synth-parts/editor/PadDrag"
 import {BernsteinResponse} from "./BernsteinResponse"
 
 /** the amber screens: what the filter lets through and the shapes of the envelopes, with what sounds now */
 export namespace BernsteinDisplays {
     type Live = Float32Array
-    type Parameter = PluginEditorContext.Parameter<number>
     const Lines = "255, 183, 74"
     const [Lowest, Highest] = [20, 20000]
     const Decibels: readonly [number, number] = [-48, 24]
@@ -15,33 +14,6 @@ export namespace BernsteinDisplays {
     const LiveKey = 0
     const LiveCutoff = 2
     const WaveKey = 1
-
-    const drag = ({edit, mark}: PluginEditorContext, element: HTMLElement, cutoff: Parameter, resonance: Parameter): Subscription => {
-        const fingers = new Set<int>()
-        const move = ({clientX, clientY, pointerId}: PointerEvent) => {
-            if (!fingers.has(pointerId)) {return}
-            const {left, top, width, height} = element.getBoundingClientRect()
-            const x = clamp((clientX - left) / width, 0, 1)
-            edit(() => {
-                cutoff.setValue(clamp(Lowest * Math.exp(x * Math.log(Highest / Lowest)), Lowest, Highest))
-                resonance.setValue(clamp(1 - (clientY - top) / height, 0, 1))
-            }, false)
-        }
-        const end = ({pointerId}: PointerEvent) => {if (fingers.delete(pointerId)) {mark()}}
-        return Terminable.many(
-            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
-                if (event.button !== 0 || fingers.size > 0) {return}
-                event.preventDefault()
-                element.setPointerCapture(event.pointerId)
-                mark()
-                fingers.add(event.pointerId)
-                move(event)
-            }),
-            Events.subscribe(element, "pointermove", move),
-            Events.subscribe(element, "pointerup", end),
-            Events.subscribe(element, "pointercancel", end)
-        )
-    }
 
     /** `touch` lets a finger drag the edge: sideways the cutoff, up the resonance */
     export const filter = (context: PluginEditorContext, touch: boolean = false): HTMLElement => {
@@ -84,7 +56,12 @@ export namespace BernsteinDisplays {
             paint.lineWidth = 2 * devicePixelRatio
             paint.stroke()
         })
-        if (touch) {lifecycle.own(drag(context, display.element, cutoff, resonance))}
+        if (touch) {
+            lifecycle.own(PadDrag.attach(context, display.element, ({x, y}) => {
+                cutoff.setValue(clamp(Lowest * Math.exp(x * Math.log(Highest / Lowest)), Lowest, Highest))
+                resonance.setValue(y)
+            }))
+        }
         lifecycle.ownAll(
             ...[model, cutoff, resonance, character, highPass].map(parameter => parameter.subscribe(display.update)),
             project.floats(LiveKey, (values: Live) => {

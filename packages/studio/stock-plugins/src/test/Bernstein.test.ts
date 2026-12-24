@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import schema from "../../../../../crates/stock-devices/device-bernstein/schema.json"
 import {BernsteinDefaults} from "../../../../../crates/stock-devices/device-bernstein/editor/BernsteinDefaults"
 import {BernsteinResponse} from "../../../../../crates/stock-devices/device-bernstein/editor/BernsteinResponse"
-import {BernsteinKeyboard} from "../../../../../crates/stock-devices/device-bernstein/editor/BernsteinKeyboard"
+import {PianoKeyboard} from "../../../../../crates/stock-devices/synth-parts/editor/PianoKeyboard"
 import {BernsteinLabels} from "../../../../../crates/stock-devices/device-bernstein/editor/BernsteinLabels"
 import {BernsteinSounds} from "../../../../../crates/stock-devices/device-bernstein/editor/BernsteinSounds"
 
@@ -45,9 +45,9 @@ describe("Bernstein", () => {
 
     it("finds the black and the white keys", () => {
         const middle = (white: number) => (white + 0.5) / 15
-        expect([0, 1, 2, 3, 4, 5, 6, 7, 14].map(white => BernsteinKeyboard.keyAt(middle(white), 0.9))).toEqual([0, 2, 4, 5, 7, 9, 11, 12, 24])
-        expect([1, 2, 4, 5, 6, 8].map(right => BernsteinKeyboard.keyAt(right / 15, 0.2))).toEqual([1, 3, 6, 8, 10, 13])
-        expect(BernsteinKeyboard.keyAt(3 / 15 + 0.001, 0.2)).toBe(5)
-        expect(BernsteinKeyboard.keyAt(2, 0.9)).toBe(24)
+        expect([0, 1, 2, 3, 4, 5, 6, 7, 14].map(white => PianoKeyboard.keyAt(middle(white), 0.9))).toEqual([0, 2, 4, 5, 7, 9, 11, 12, 24])
+        expect([1, 2, 4, 5, 6, 8].map(right => PianoKeyboard.keyAt(right / 15, 0.2))).toEqual([1, 3, 6, 8, 10, 13])
+        expect(PianoKeyboard.keyAt(3 / 15 + 0.001, 0.2)).toBe(5)
+        expect(PianoKeyboard.keyAt(2, 0.9)).toBe(24)
     })
 })

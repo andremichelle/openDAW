@@ -1,20 +1,21 @@
-import css from "./BernsteinKeys.sass?inline"
+import css from "./PianoKeys.sass?inline"
 import {clamp, DefaultObservableValue, int, isDefined, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
-import {BernsteinKeyboard} from "./BernsteinKeyboard"
+import {PianoKeyboard} from "./PianoKeyboard"
 
-const className = Html.adoptStyleSheet(css, "BernsteinKeys")
+const className = Html.adoptStyleSheet(css, "PianoKeys")
 
 type Finger = { key: int, note: Terminable }
 
 /** two octaves to play, every finger on its own, sliding plays the next key, further down is louder */
-export namespace BernsteinKeys {
-    const {Blacks, BlackHeight, Whites, isBlack, keyAt, whiteKey} = BernsteinKeyboard
+export namespace PianoKeys {
+    const {Blacks, BlackHeight, Whites, isBlack, keyAt, whiteKey} = PianoKeyboard
     const Octaves: readonly [int, int] = [0, 6]
 
-    export const create = ({lifecycle, project}: PluginEditorContext): HTMLElement => {
+    /** `round` makes toy keys of them */
+    export const create = ({lifecycle, project}: PluginEditorContext, round: boolean = false): HTMLElement => {
         const octave = lifecycle.own(new DefaultObservableValue<int>(3))
         const root = (): int => (octave.getValue() + 1) * 12
         const whites = Array.from({length: Whites}, (_, index): readonly [int, HTMLElement] => [whiteKey(index), <div className="white"/>])
@@ -72,6 +73,6 @@ export namespace BernsteinKeys {
                 light()
             })
         )
-        return <div className={className}><div className="octaves">{shift("+", 1)}{shown}{shift("–", -1)}</div>{element}</div>
+        return <div className={Html.buildClassList(className, round && "round")}><div className="octaves">{shift("+", 1)}{shown}{shift("–", -1)}</div>{element}</div>
     }
 }

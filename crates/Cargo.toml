@@ -111,6 +111,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-bernstein]
 opt-level = 3
+[profile.release.package.device-murmel]
+opt-level = 3
 [profile.release.package.device-klangkreis]
 opt-level = 3
 [profile.release.package.device-knarz]

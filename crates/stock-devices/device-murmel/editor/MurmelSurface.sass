@@ -1,0 +1,150 @@
+component
+  --shell: #f3ecdd
+  display: grid
+  grid-template-rows: 38px 40px minmax(0, 1fr) 132px 122px
+  row-gap: 9px
+  width: 100%
+  height: 100%
+  box-sizing: border-box
+  padding: 10px 22px 14px
+  background: linear-gradient(#f7f1e4, #e9e0cd)
+  color: #2c2733
+  user-select: none
+  -webkit-user-select: none
+
+  .button
+    padding: 7px 15px
+    border-radius: 16px
+    background: #2c2733
+    color: #f3ecdd
+    font-size: 14px
+    line-height: 18px
+    white-space: nowrap
+    cursor: pointer
+
+  > .head
+    display: grid
+    grid-template-columns: 1fr 330px 1fr
+    align-items: center
+
+    > .brand
+      display: flex
+      align-items: center
+      gap: 7px
+      font-size: 25px
+      font-weight: 500
+      letter-spacing: 1px
+
+      > i
+        width: 12px
+        height: 12px
+        border-radius: 50%
+        background: var(--dot)
+
+    > .sounds
+      display: grid
+      height: 36px
+      color: #f3ecdd
+
+    > .actions
+      display: flex
+      align-items: center
+      justify-self: end
+      gap: 10px
+
+      > .help
+        padding: 5px
+        border-radius: 12px
+        background: #2c2733
+        font-size: 14px
+
+  > .tabs
+    display: grid
+    grid-template-columns: auto minmax(0, 1fr)
+    column-gap: 18px
+    align-items: center
+
+    > .pages
+      display: flex
+      gap: 6px
+
+      > .page
+        padding: 8px 17px
+        border-radius: 18px
+        background: rgba(#2c2733, 0.1)
+        font-size: 15px
+        line-height: 20px
+        cursor: pointer
+
+        &.selected
+          background: #2c2733
+          color: #f3ecdd
+
+    > .info
+      min-width: 0
+
+      > *
+        color: #5d5466
+
+        > b
+          color: #c2306a
+
+  > .stage
+    display: grid
+    grid-template-columns: minmax(0, 1fr) 236px
+    column-gap: 14px
+    min-height: 0
+
+    &.wide
+      grid-template-columns: minmax(0, 1fr)
+
+    // the host wraps what has its automation menu
+    > *
+      display: grid
+      min-width: 0
+      min-height: 0
+
+    .choices
+      display: grid
+      grid-auto-rows: minmax(0, 1fr)
+      row-gap: 6px
+      min-height: 0
+
+      .choice
+        display: flex
+        flex-direction: column
+        justify-content: center
+        min-height: 0
+        padding: 0 14px
+        border-radius: 14px
+        background: rgba(#2c2733, 0.08)
+        font-size: 15px
+        line-height: 18px
+        cursor: pointer
+
+        > small
+          color: #6d6475
+          font-size: 11px
+          line-height: 13px
+
+        &.selected
+          background: #2c2733
+          color: #f3ecdd
+
+          > small
+            color: #b9afc4
+
+      .hold
+        box-sizing: border-box
+        height: 100%
+        border: 2px dashed rgba(#2c2733, 0.35)
+
+        &.on
+          border-color: transparent
+          background: #4fd6b0
+
+  > .marbles
+    display: grid
+    grid-template-columns: repeat(4, 1fr)
+    align-items: center
+    font-size: 17px

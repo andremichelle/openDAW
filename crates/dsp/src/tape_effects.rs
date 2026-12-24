@@ -1,6 +1,12 @@
-//! What comes after the voices: an ensemble, an echo on tape and a hall.
+//! What comes after the voices of a synthesizer: an ensemble, a phaser and an echo on tape.
 
-use crate::filter::saturate;
+/// Close to tanh, one from three on.
+#[inline]
+pub fn saturate(value: f32) -> f32 {
+    let value = value.clamp(-3.0, 3.0);
+    let square = value * value;
+    value * (27.0 + square) / (27.0 + 9.0 * square)
+}
 
 /// Several slowly bent copies of the sound, as a chain of buckets makes them.
 pub struct Ensemble {
@@ -19,7 +25,7 @@ impl Ensemble {
             self.lines[1][self.position] = *right;
             if amount > 0.0 {
                 let tap = |line: usize, turn: f32, milliseconds: f32| {
-                    let bend = dsp::fast_math::fast_sin_tau((self.phase + turn) as f64) as f32;
+                    let bend = crate::fast_math::fast_sin_tau((self.phase + turn) as f64) as f32;
                     read(&self.lines[line], self.position, (milliseconds + bend * 1.9) * 0.001 * sample_rate)
                 };
                 // each side hears a little of the other
@@ -55,9 +61,9 @@ impl Phaser {
             self.phase += step;
             if self.phase >= 1.0 {self.phase -= 1.0;}
             for (side, sample) in [left, right].into_iter().enumerate() {
-                let bend = dsp::fast_math::fast_sin_tau((self.phase + side as f32 * 0.2) as f64) as f32;
+                let bend = crate::fast_math::fast_sin_tau((self.phase + side as f32 * 0.2) as f64) as f32;
                 // from 250 Hz to 3 kHz
-                let angle = core::f32::consts::PI * 866.0 * dsp::fast_math::fast_exp2(bend as f64 * 1.8) as f32 / sample_rate;
+                let angle = core::f32::consts::PI * 866.0 * crate::fast_math::fast_exp2(bend as f64 * 1.8) as f32 / sample_rate;
                 let factor = (angle - 1.0) / (angle + 1.0);
                 let mut value = *sample + saturate(self.last[side]) * amount * 0.6;
                 for state in self.stages[side].iter_mut() {
@@ -101,7 +107,7 @@ impl Echo {
             self.delay += (delay - self.delay) * slide;
             self.phase += 0.6 / sample_rate;
             if self.phase >= 1.0 {self.phase -= 1.0;}
-            let flutter = dsp::fast_math::fast_sin_tau(self.phase as f64) as f32 * 0.00025 * sample_rate;
+            let flutter = crate::fast_math::fast_sin_tau(self.phase as f64) as f32 * 0.00025 * sample_rate;
             let mut wet = [0.0; 2];
             for side in 0..2 {
                 let heard = read(&self.lines[side], self.position, self.delay + flutter + 16.0);
@@ -125,9 +131,9 @@ impl Echo {
     }
 }
 
-// the value `delay` samples ago between two of them
+/// The value `delay` samples ago between two of them
 #[inline]
-fn read(line: &[f32], position: usize, delay: f32) -> f32 {
+pub fn read(line: &[f32], position: usize, delay: f32) -> f32 {
     let whole = delay as usize;
     let part = delay - whole as f32;
     let at = |back: usize| line[(position + line.len() - back) % line.len()];

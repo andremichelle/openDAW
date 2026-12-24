@@ -13,6 +13,8 @@
 
 use abi::{Block, EventRecord};
 
+pub mod arpeggio;
+
 /// One synth voice's per-note DSP, driven by a [`VoicingStrategy`]. The framework calls `start` when a note is
 /// assigned to this voice, `stop` on note-off (enter the release), `force_stop` when the voice is stolen, and
 /// `process` each chunk; `process` returns `true` once the voice has fully decayed so the strategy can reclaim
@@ -538,6 +540,12 @@ impl<V: Voice + Default, const VOICES: usize, const STACK: usize> Voicing<V, VOI
         let [out_left, out_right] = output;
         self.polyphonic.process([&mut *out_left, &mut *out_right], block, shared);
         self.monophonic.process([&mut *out_left, &mut *out_right], block, shared);
+    }
+
+    /// Stops every note by force, without a click.
+    pub fn force_stop(&mut self) {
+        self.polyphonic.force_stop();
+        self.monophonic.force_stop();
     }
 
     /// Clear both strategies immediately (a transport stop).

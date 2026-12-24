@@ -1,12 +1,12 @@
-import css from "./BernsteinInfo.sass?inline"
+import css from "./InfoLine.sass?inline"
 import {Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 
-const className = Html.adoptStyleSheet(css, "BernsteinInfo")
+const className = Html.adoptStyleSheet(css, "InfoLine")
 
 /** a line that says what the control under the finger does */
-export class BernsteinInfo {
+export class InfoLine {
     readonly element: HTMLElement
     readonly #title: HTMLElement = <b/>
     readonly #text: HTMLElement = <span/>

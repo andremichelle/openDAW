@@ -2,13 +2,14 @@
 
 use core::cell::{Cell, RefCell};
 use abi::{Block, EventRecord};
+use dsp::capacitor_envelope::{Envelope, Times};
 use dsp::glide::Glide;
+use dsp::shape_oscillator::{Oscillator, Wave};
+use dsp::tape_effects::saturate;
 use dsp::RENDER_QUANTUM;
 use math::random::Mulberry32;
 use voicing::Voice;
-use crate::envelope::{Envelope, Times};
-use crate::filter::{saturate, Filter, HighPass, Model, Setting};
-use crate::oscillator::{Oscillator, Wave};
+use crate::filter::{Filter, HighPass, Model, Setting};
 
 /// Samples between two updates of the modulation.
 const CONTROL: usize = 8;

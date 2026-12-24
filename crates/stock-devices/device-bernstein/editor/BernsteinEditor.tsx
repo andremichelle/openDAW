@@ -4,7 +4,7 @@ import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
-import {BernsteinChooser} from "./BernsteinChooser"
+import {SoundChooser} from "../../synth-parts/editor/SoundChooser"
 import {BernsteinDisplays} from "./BernsteinDisplays"
 import {BernsteinHelp} from "./BernsteinHelp"
 import {BernsteinLabels} from "./BernsteinLabels"
@@ -21,7 +21,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     return (
         <div className={className} data-multi-touch>
             <div className="side">
-                {BernsteinChooser(context)}
+                {SoundChooser(context, BernsteinPlayer)}
                 <div className="screen">{BernsteinDisplays.filter(context)}</div>
                 <div className="actions">
                     {HelpDialog.button(context, "Bernstein", BernsteinHelp)}

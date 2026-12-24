@@ -6,11 +6,11 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {KeyChoice} from "../../step-machine/editor/KeyChoice"
-import {BernsteinChooser} from "./BernsteinChooser"
+import {SoundChooser} from "../../synth-parts/editor/SoundChooser"
 import {BernsteinDisplays} from "./BernsteinDisplays"
 import {BernsteinHelp} from "./BernsteinHelp"
-import {BernsteinInfo} from "./BernsteinInfo"
-import {BernsteinKeys} from "./BernsteinKeys"
+import {InfoLine} from "../../synth-parts/editor/InfoLine"
+import {PianoKeys} from "../../synth-parts/editor/PianoKeys"
 import {BernsteinLabels} from "./BernsteinLabels"
 import {BernsteinPlayer} from "./BernsteinPlayer"
 import {BernsteinSounds} from "./BernsteinSounds"
@@ -22,7 +22,7 @@ const className = Html.adoptStyleSheet(css, "BernsteinSurface")
 export namespace BernsteinSurface {
     const {Blend, Blocks, Filters, Knobs, LfoShapes, LfoSyncs, Orders, Oscillators, OscillatorKnobs, PageHints, Pages, Play, Times, Voicings} = BernsteinLabels
 
-    type Page = (context: PluginEditorContext, info: BernsteinInfo) => HTMLElement
+    type Page = (context: PluginEditorContext, info: InfoLine) => HTMLElement
     type Follow = (observer: (value: int) => void) => Subscription
 
     // builds the content of `element` again for every value
@@ -41,7 +41,7 @@ export namespace BernsteinSurface {
     const byParameter = ({parameters}: PluginEditorContext, path: string): Follow =>
         observer => parameters.number(path).catchupAndSubscribe(owner => observer(owner.getValue()))
 
-    const knob = (context: PluginEditorContext, info: BernsteinInfo, path: string, [label, hint] = Knobs[path]): HTMLElement =>
+    const knob = (context: PluginEditorContext, info: InfoLine, path: string, [label, hint] = Knobs[path]): HTMLElement =>
         info.explain(context.lifecycle, DefaultFactory.of(context).knob(context.parameters.number(path), {label}), label, hint)
 
     const choice = (context: PluginEditorContext, path: string, names: ReadonlyArray<string>): HTMLElement =>
@@ -53,7 +53,7 @@ export namespace BernsteinSurface {
         <div className="panel"><span className="title">{title}</span>{content}</div>
     )
 
-    const knobs = (context: PluginEditorContext, info: BernsteinInfo, ...paths: ReadonlyArray<string>): HTMLElement =>
+    const knobs = (context: PluginEditorContext, info: InfoLine, ...paths: ReadonlyArray<string>): HTMLElement =>
         <div className="knobs">{paths.map(path => knob(context, info, path))}</div>
 
     const play: Page = (context, info) => {
@@ -188,12 +188,12 @@ export namespace BernsteinSurface {
         const {lifecycle} = context
         const factory = DefaultFactory.of(context)
         const page = lifecycle.own(new DefaultObservableValue<int>(0))
-        const info = new BernsteinInfo()
+        const info = new InfoLine()
         return (
             <div className={className} data-multi-touch>
                 <div className="name">
                     <span className="brand">bernstein</span>
-                    {BernsteinChooser(context)}
+                    {SoundChooser(context, BernsteinPlayer)}
                     <div className="actions">
                         {factory.button("Überrasch mich", () => BernsteinPlayer.surprise(context), {framed: true, color: "orange"})}
                         {HelpDialog.button(context, "Bernstein", BernsteinHelp)}
@@ -207,7 +207,7 @@ export namespace BernsteinSurface {
                     info.show(Pages[index], PageHints[index])
                     return [Contents[index](scoped, info)]
                 })}
-                {BernsteinKeys.create(context)}
+                {PianoKeys.create(context)}
             </div>
         )
     }

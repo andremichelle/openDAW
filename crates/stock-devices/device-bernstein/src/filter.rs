@@ -1,5 +1,7 @@
 //! Four kinds of resonant filters, each driven in its own way. They run at twice the sample rate.
 
+use dsp::tape_effects::saturate;
+
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum Model {
     /// four stages into a soft transistor, the bass gets thin with resonance
@@ -17,14 +19,6 @@ impl Model {
     pub fn from_index(index: i32) -> Self {
         match index {1 => Self::Cascade, 2 => Self::Bite, 3 => Self::Wave, _ => Self::Ladder}
     }
-}
-
-/// Close to tanh, one from three on.
-#[inline]
-pub fn saturate(value: f32) -> f32 {
-    let value = value.clamp(-3.0, 3.0);
-    let square = value * value;
-    value * (27.0 + square) / (27.0 + 9.0 * square)
 }
 
 /// The settings a voice computes for a few samples.

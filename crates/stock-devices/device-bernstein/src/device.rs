@@ -3,11 +3,11 @@
 use abi::{bool_value, Block, EventRecord, ParamValue, EVENT_CHOKE, EVENT_NOTE_OFF, EVENT_NOTE_ON};
 use dsp::dattorro::DattorroReverbDsp;
 use dsp::slow_limiter::SlowLimiter;
+use dsp::tape_effects::{Echo, Ensemble, Phaser};
 use dsp::{midi_to_hz_base, ppqn, RENDER_QUANTUM};
 use opendrum_device::Mapping;
+use voicing::arpeggio::{Arpeggio, Order, Tick};
 use voicing::{VoiceUnison, Voicing, VoicingMode};
-use crate::arpeggio::{Arpeggio, Order, Tick};
-use crate::effects::{Echo, Ensemble, Phaser};
 use crate::filter::{Halver, Model};
 use crate::voice::{AnalogVoice, Oscillators, Params, BUS, OVERSAMPLING};
 

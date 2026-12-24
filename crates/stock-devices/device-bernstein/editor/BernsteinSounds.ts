@@ -1,8 +1,7 @@
-/** a ready made sound, everything it does not name is as in a new device */
-export type BernsteinSound = { readonly name: string, readonly knobs: Readonly<Record<string, number | boolean>> }
-export type BernsteinGroup = { readonly name: string, readonly sounds: ReadonlyArray<BernsteinSound> }
+import type {SoundGroup} from "../../synth-parts/editor/SoundPlayer"
 
-export const BernsteinSounds: ReadonlyArray<BernsteinGroup> = [
+/** the ready made sounds, each says what differs from a new device */
+export const BernsteinSounds: ReadonlyArray<SoundGroup> = [
     {name: "Von vorne", sounds: [{name: "Grundklang", knobs: {}}]},
     {
         name: "Flächen", sounds: [

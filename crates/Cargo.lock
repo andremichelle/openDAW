@@ -445,6 +445,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-murmel"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+ "voicing",
+]
+
+[[package]]
 name = "device-nano"
 version = "0.0.0"
 dependencies = [
@@ -1171,6 +1183,7 @@ version = "0.0.0"
 dependencies = [
  "abi",
  "libm",
+ "math",
 ]
 
 [[package]]

@@ -1,7 +1,7 @@
 import {clamp, int, isDefined} from "@opendaw/lib-std"
 
 /** where the keys of two octaves lie */
-export namespace BernsteinKeyboard {
+export namespace PianoKeyboard {
     export const Whites = 15
     export const BlackHeight = 0.6
     const WhiteSteps: ReadonlyArray<int> = [0, 2, 4, 5, 7, 9, 11]

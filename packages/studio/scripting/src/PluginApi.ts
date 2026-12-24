@@ -972,6 +972,67 @@ export interface MaximizerEffect extends AudioEffect {
 }
 
 /**
+ * A playful synthesizer: six small sound machines, four marbles as knobs, an effect, and games that turn held notes into tunes
+ * @group Instruments
+ */
+export interface Murmel extends Instrument {
+    /** Always "Murmel" */
+    readonly key: "Murmel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle */
+    machine: int
+    /** Knob 1 of the sound machine (0.0 to 1.0) */
+    soundA: unitValue
+    /** Knob 2 of the sound machine (0.0 to 1.0) */
+    soundB: unitValue
+    /** Knob 3 of the sound machine (0.0 to 1.0) */
+    soundC: unitValue
+    /** Knob 4 of the sound machine (0.0 to 1.0) */
+    soundD: unitValue
+    /** Attack in seconds (0.001 to 10) */
+    attack: float
+    /** Decay in seconds (0.001 to 10) */
+    decay: float
+    /** Sustain level (0.0 to 1.0) */
+    sustain: unitValue
+    /** Release in seconds (0.001 to 10) */
+    release: float
+    /** Speed of the wobble in Hz (0.05 to 20) */
+    wobbleRate: float
+    /** How far the wobble moves its target (0.0 to 1.0) */
+    wobbleAmount: unitValue
+    /** 0 sine, 1 triangle, 2 saw, 3 square, 4 random */
+    wobbleShape: int
+    /** Seconds until the wobble is at its full (0 to 5) */
+    wobbleDelay: float
+    /** 0 to 3 the knobs of the sound machine, 4 pitch, 5 level */
+    wobbleTarget: int
+    /** 0 off, 1 cave, 2 ping pong, 3 carousel, 4 worn tape, 5 stutter */
+    effect: int
+    /** Knob 1 of the effect (0.0 to 1.0) */
+    effectA: unitValue
+    /** Knob 2 of the effect (0.0 to 1.0) */
+    effectB: unitValue
+    /** Knob 3 of the effect (0.0 to 1.0) */
+    effectC: unitValue
+    /** Knob 4 of the effect (0.0 to 1.0) */
+    effectD: unitValue
+    /** 0 off, 1 marble drum, 2 bouncing ball, 3 caterpillar, 4 rain */
+    game: int
+    /** Knob 1 of the game (0.0 to 1.0) */
+    gameA: unitValue
+    /** Knob 2 of the game (0.0 to 1.0) */
+    gameB: unitValue
+    /** Knob 3 of the game (0.0 to 1.0) */
+    gameC: unitValue
+    /** Knob 4 of the game (0.0 to 1.0) */
+    gameD: unitValue
+    /** Notes stay in the game until they are played again */
+    hold: boolean
+}
+
+/**
  * Polyphonic sampler with root key, region, crossfade loop and envelope
  * @group Instruments
  */
@@ -3018,6 +3079,8 @@ export interface PluginInstruments {
     "Knarz": Knarz
     /** {@link Korpus} */
     "Korpus": Korpus
+    /** {@link Murmel} */
+    "Murmel": Murmel
     /** {@link Nano} */
     "Nano": Nano
     /** {@link Neon} */

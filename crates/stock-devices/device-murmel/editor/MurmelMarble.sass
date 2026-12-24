@@ -1,0 +1,54 @@
+component
+  display: grid
+  grid-template-rows: auto auto auto
+  justify-items: center
+  row-gap: 0.25em
+  min-width: 0
+  text-align: center
+  user-select: none
+  -webkit-user-select: none
+
+  > .label
+    font-size: 0.95em
+    line-height: 1.2em
+    font-weight: 500
+
+  > .value
+    font-size: 0.8em
+    line-height: 1.1em
+    opacity: 0.75
+
+  // the ring is as full as the knob is turned
+  .ring
+    display: grid
+    place-items: center
+    width: 5.2em
+    height: 5.2em
+    border-radius: 50%
+    background: conic-gradient(from 220deg, var(--marble) calc(var(--turn) * 280deg), rgba(#2c2733, 0.16) calc(var(--turn) * 280deg) 280deg, transparent 280deg)
+    cursor: pointer
+    touch-action: none
+
+    > .marble
+      position: relative
+      width: 4.1em
+      height: 4.1em
+      border-radius: 50%
+      background: radial-gradient(circle at 34% 28%, rgba(#fff, 0.95) 0 7%, rgba(#fff, 0.35) 16%, transparent 38%), radial-gradient(circle at 62% 74%, rgba(#fff, 0.28), transparent 42%), var(--marble)
+      box-shadow: 0 0 0 0.28em var(--shell), 0 0.22em 0.5em 0.2em rgba(#2c2733, 0.32), inset 0 -0.35em 0.6em rgba(#000, 0.22)
+
+      > .pointer
+        position: absolute
+        inset: 0
+        transform: rotate(calc(-140deg + var(--turn) * 280deg))
+
+        &::after
+          content: ""
+          position: absolute
+          top: 0.35em
+          left: 50%
+          width: 0.42em
+          height: 1.15em
+          margin-left: -0.21em
+          border-radius: 0.21em
+          background: #2c2733

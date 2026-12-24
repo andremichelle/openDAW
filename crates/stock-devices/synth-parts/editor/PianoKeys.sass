@@ -56,3 +56,32 @@ component
 
       &.on
         background: linear-gradient(#8a5510, #e39a2c)
+
+  &.round
+    > .octaves > .shift
+      border-radius: 14px
+      background: #2c2733
+      color: #f3ecdd
+
+    > .keys
+      column-gap: 5px
+
+      > .white
+        border: 2px solid rgba(#2c2733, 0.14)
+        border-radius: 8px 8px 22px 22px
+        background: #fffaf0
+
+        &.on
+          background: #ffc83d
+
+      > .black
+        top: 5px
+        left: calc(var(--at) / 15 * 100% - 2.3%)
+        width: 4.4%
+        height: 52%
+        border-radius: 22px
+        background: #2c2733
+        box-shadow: 0 0 0 3px #f3ecdd
+
+        &.on
+          background: #ff6f9f
