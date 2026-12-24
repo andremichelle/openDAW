@@ -38,3 +38,7 @@ Reimplemented from andremichelle/openDAW#545 on the current code. The last finis
 ## Switch the track on click release
 
 Pressing a region used to switch the device panel (and the content editor) to its track at once, so a device on another track vanished before a region could be dragged onto it. The switch now happens on pointerup when the pointer moved less than the 4 px drag threshold. Non-primary buttons still switch on press. Check: open a Playfield on track A, drag a region from track B onto it, the panel stays on A; a plain click on the region switches to B.
+
+## Drop audio regions onto Playfield pads and samplers
+
+While dragging an audio region, hovering a sample drop zone (Playfield pad, Nano, any `SampleSelector` target) highlights it with the same green as a dragged sample, the ghost snaps back and the cursor shows copy. Releasing there cancels the move and loads the region's audio into the target. Only the visible part of a cut region lands: `AudioRegionWindow.of` maps the region (tempo map or warp markers plus waveform offset) to a start and end in the file, which become the sampler's start and end. Targets register in `AudioRegionDrop` and are found with `elementFromPoint`. Check: cut a long sample, drag the middle part onto an empty Playfield pad on another track, the panel stays put and the pad plays only that part.
