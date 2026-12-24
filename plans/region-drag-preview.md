@@ -31,7 +31,7 @@ Requested by Igor, implemented with Claude Code.
 
 ## Track selection from lane clicks
 
-Reimplemented from andremichelle/openDAW#541 on the current pointer tool. A click (no movement, no Alt) on a region or its lane selects that region's track on release with the same rules as the track headers: plain click selects, Shift selects a range from the edited track, Ctrl/Cmd toggles. A drag, an Alt edit or a cancelled gesture leaves the track selection alone.
+Reimplemented from andremichelle/openDAW#541 on the current pointer tool. A click (no movement, no Alt) on a region or its lane selects that region's track on release with the same rules as the track headers: plain click selects, Shift selects a range from the edited track, Ctrl/Cmd toggles. As with the headers, a plain click also shows the track in the device panel, on empty lane space too, so the next Shift click ranges from it. A Shift click leaves the device panel where it is, so the range can be changed from the same start. A drag, an Alt edit or a cancelled gesture leaves the track selection alone.
 
 ## Switch the track on click release
 
