@@ -117,6 +117,7 @@ export const Manuals: ReadonlyArray<Manual> = [
                 label: "Instruments",
                 files: [
                     {type: "page", label: "Audio Track", path: "/manuals/devices/instruments/tape", icon: IconSymbol.Tape},
+                    {type: "page", label: "Bernstein", path: "/manuals/devices/instruments/bernstein", icon: IconSymbol.Piano},
                     {type: "page", label: "Apparat", path: "/manuals/devices/instruments/apparat", icon: IconSymbol.Code},
                     {type: "page", label: "Cubed", path: "/manuals/devices/instruments/cubed", icon: IconSymbol.Cube},
                     {type: "page", label: "Composite", path: "/manuals/devices/instruments/composite", icon: IconSymbol.Stack},

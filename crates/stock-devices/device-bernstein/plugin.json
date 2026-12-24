@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.bernstein",
+    "key": "Bernstein",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Bernstein",
+    "icon": "Piano",
+    "brief": "Analog Synthesizer",
+    "description": "A warm polyphonic synthesizer with three kinds of oscillators, four kinds of filters, analog drift, ensemble, echo and hall",
+    "manual": "manuals/devices/instruments/bernstein",
+    "tags": [
+        "synth",
+        "pad",
+        "bass"
+    ],
+    "boxType": "BernsteinDeviceBox",
+    "module": "device_bernstein.wasm",
+    "editor": "editor.js"
+}

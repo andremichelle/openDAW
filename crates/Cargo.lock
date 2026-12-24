@@ -251,6 +251,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-bernstein"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+ "voicing",
+]
+
+[[package]]
 name = "device-chord-keys"
 version = "0.0.0"
 dependencies = [

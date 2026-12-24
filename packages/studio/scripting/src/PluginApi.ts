@@ -89,6 +89,129 @@ export interface AutotuneEffect extends AudioEffect {
 }
 
 /**
+ * A warm polyphonic synthesizer with three kinds of oscillators, four kinds of filters, analog drift, ensemble, echo and hall
+ * @group Instruments
+ */
+export interface Bernstein extends Instrument {
+    /** Always "Bernstein" */
+    readonly key: "Bernstein"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** 0 three oscillators, 1 saw and pulse with a sub, 2 a swarm of saws */
+    oscillatorModel: int
+    /** 0 ladder, 1 cascade, 2 bite, 3 wave */
+    filterModel: int
+    /** 0 mono with legato, 1 poly */
+    voicingMode: int
+    /** Voices a note (1 to 4) */
+    unison: int
+    /** Unison detune in cents (0 to 60) */
+    detune: float
+    /** Stereo width of the voices (0.0 to 1.0) */
+    width: unitValue
+    /** Glide time, up to three seconds (0.0 to 1.0) */
+    glide: unitValue
+    /** How much the voices differ, as old circuits do (0.0 to 1.0) */
+    drift: unitValue
+    /** Octave of oscillator A (-2 to 2) */
+    octaveA: int
+    /** Octave of oscillator B (-2 to 2) */
+    octaveB: int
+    /** Octave of oscillator C (-2 to 2) */
+    octaveC: int
+    /** Tuning of oscillator A in semitones (-12 to 12) */
+    tuneA: float
+    /** Tuning of oscillator B in semitones (-12 to 12) */
+    tuneB: float
+    /** Tuning of oscillator C in semitones (-12 to 12) */
+    tuneC: float
+    /** Shape of oscillator A: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeA: unitValue
+    /** Shape of oscillator B: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeB: unitValue
+    /** Shape of oscillator C: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeC: unitValue
+    /** Level of oscillator A (0.0 to 1.0) */
+    levelA: unitValue
+    /** Level of oscillator B (0.0 to 1.0) */
+    levelB: unitValue
+    /** Level of oscillator C (0.0 to 1.0) */
+    levelC: unitValue
+    /** Level of the noise (0.0 to 1.0) */
+    noise: unitValue
+    /** Oscillator B restarts with A */
+    sync: boolean
+    /** How far the filter envelope raises oscillator B, up to three octaves (0.0 to 1.0) */
+    sweep: unitValue
+    /** Cutoff of the high pass in Hz (10 to 2000) */
+    highPass: float
+    /** Cutoff of the filter in Hz (20 to 20000) */
+    cutoff: float
+    /** Resonance */
+    resonance: unitValue
+    /** How hard the filter is driven (0.0 to 1.0) */
+    drive: unitValue
+    /** Ladder and cascade: slope from steep to flat, bite: low to high pass, wave: low pass, notch, high pass (0.0 to 1.0) */
+    character: unitValue
+    /** How far the filter envelope moves the cutoff (-1.0 to 1.0) */
+    filterEnvelope: float
+    /** How much the cutoff follows the key (0.0 to 1.0) */
+    filterKeys: unitValue
+    /** How much the velocity opens the filter (0.0 to 1.0) */
+    filterVelocity: unitValue
+    /** Amp Attack */
+    attack: float
+    /** Amp Decay */
+    decay: float
+    /** Amp Sustain */
+    sustain: unitValue
+    /** Amp Release */
+    release: float
+    /** How much the velocity sets the level (0.0 to 1.0) */
+    velocity: unitValue
+    /** Filter Attack */
+    filterAttack: float
+    /** Filter Decay */
+    filterDecay: float
+    /** Filter Sustain */
+    filterSustain: unitValue
+    /** Filter Release */
+    filterRelease: float
+    /** 0 sine, 1 triangle, 2 falling saw, 3 square, 4 random */
+    lfoAShape: int
+    /** LFO A Rate */
+    lfoARate: float
+    /** Seconds until it is all there (0 to 5) */
+    lfoADelay: float
+    /** Vibrato (0.0 to 1.0) */
+    lfoAPitch: unitValue
+    /** Moves the shapes of the oscillators (0.0 to 1.0) */
+    lfoAShapes: unitValue
+    /** 0 sine, 1 triangle, 2 falling saw, 3 square, 4 random */
+    lfoBShape: int
+    /** LFO B Rate */
+    lfoBRate: float
+    /** Moves the cutoff (0.0 to 1.0) */
+    lfoBFilter: unitValue
+    /** Tremolo (0.0 to 1.0) */
+    lfoBVolume: unitValue
+    /** Amount of the ensemble (0.0 to 1.0) */
+    chorus: unitValue
+    /** Chorus Rate */
+    chorusRate: float
+    /** Amount of the echo (0.0 to 1.0) */
+    echo: unitValue
+    /** 0 to 7: 1/16, 1/8 triplet, 1/8, 1/4 triplet, dotted 1/8, 1/4, dotted 1/4, 1/2 */
+    echoTime: int
+    /** Echo Feedback */
+    echoFeedback: unitValue
+    /** Amount of the hall (0.0 to 1.0) */
+    hall: unitValue
+    /** Hall Size */
+    hallSize: unitValue
+}
+
+/**
  * Plays the chords of a key from single keys
  * @group MIDI Effects
  */
@@ -2861,6 +2984,8 @@ export interface PluginMIDIEffects {
  * @group Instruments
  */
 export interface PluginInstruments {
+    /** {@link Bernstein} */
+    "Bernstein": Bernstein
     /** {@link Cubed} */
     "Cubed": Cubed
     /** {@link Guitar} */

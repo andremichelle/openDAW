@@ -2,6 +2,7 @@
 
 use abi::{Block, BlockFlags, EventRecord, FieldValue, ParamValue, EVENT_CHOKE, EVENT_NOTE_OFF, EVENT_NOTE_ON};
 use dsp::freeverb::FreeVerb;
+use dsp::slow_limiter::SlowLimiter;
 use opendrum_device::Mapping;
 use core::f32::consts::{PI, TAU};
 use crate::body::{Body, Kind, Params, Shape, CONTROL};
@@ -119,7 +120,7 @@ pub struct State {
     damp_id: u32,
     root_id: u32,
     root: f32,
-    limiter: Limiter,
+    limiter: SlowLimiter,
     broadcast: u32,
     sample_rate: f32,
     // samples until the room has died away
@@ -239,7 +240,7 @@ impl abi::Instrument for Device {
         state.damp_id = abi::observe_field(&[DAMP_FIELD]);
         state.root_id = abi::observe_field(&[ROOT_FIELD]);
         state.root = 0.0;
-        state.limiter = Limiter::new(sample_rate);
+        state.limiter = SlowLimiter::new(sample_rate);
         state.broadcast = abi::bind_broadcast(&[1], VOICES as u32 * 2);
     }
 
@@ -367,37 +368,6 @@ fn tuned(pitch: f32, root: f32) -> f32 {
     let nearest = libm::roundf(pitch);
     let steps = (nearest - key) as i32;
     root * PURE[steps.rem_euclid(12) as usize] * libm::exp2f(steps.div_euclid(12) as f32 + (pitch - nearest) / 12.0)
-}
-
-/// Turns down what gets too loud and slowly up again, so long tones stay clean.
-struct Limiter {
-    envelope: f32,
-    attack: f32,
-    release: f32
-}
-
-impl Limiter {
-    const CEILING: f32 = 0.7;
-
-    fn new(sample_rate: f32) -> Self {
-        Self {envelope: 0.0, attack: 1.0 - libm::expf(-1.0 / (0.002 * sample_rate)), release: libm::expf(-1.0 / (0.6 * sample_rate))}
-    }
-
-    fn process(&mut self, left: f32, right: f32) -> [f32; 2] {
-        let peak = left.abs().max(right.abs());
-        self.envelope = if peak > self.envelope {self.envelope + (peak - self.envelope) * self.attack} else {self.envelope * self.release};
-        let gain = Self::CEILING / self.envelope.max(Self::CEILING);
-        [limit(left * gain), limit(right * gain)]
-    }
-}
-
-/// Leaves quiet sound alone and bends what gets too loud, never over one.
-fn limit(value: f32) -> f32 {
-    const KNEE: f32 = 0.8;
-    let size = value.abs();
-    if size <= KNEE {return value;}
-    let over = (size - KNEE) / (1.0 - KNEE);
-    libm::copysignf(KNEE + (1.0 - KNEE) * over / (1.0 + over), value)
 }
 
 #[cfg(test)]

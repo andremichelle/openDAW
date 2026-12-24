@@ -33,6 +33,7 @@ pub mod resampler;
 pub mod resonator;
 pub mod rfft;
 pub mod simple_limiter;
+pub mod slow_limiter;
 pub mod smooth;
 pub mod svf;
 pub mod tidal;

@@ -205,6 +205,8 @@ const buildBoxes = () => {
     const wummsUnit = createUnit(21)
     const knarzUnit = createUnit(22)
     const schnipselUnit = createUnit(23)
+    const bernsteinUnit = createUnit(25)
+    const bernstein = PluginDevices.createInstrument(boxGraph, "BernsteinDeviceBox", UUID.generate(), box => box.host.refer(bernsteinUnit.input))
     const klangkreisUnit = createUnit(24)
     const klangkreis = PluginDevices.createInstrument(boxGraph, "KlangkreisDeviceBox", UUID.generate(), box => box.host.refer(klangkreisUnit.input))
     const schnipsel = PluginDevices.createInstrument(boxGraph, "SchnipselDeviceBox", UUID.generate(), box => box.host.refer(schnipselUnit.input))
@@ -220,7 +222,7 @@ const buildBoxes = () => {
     const macroModulator = MacroModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(2)})
     const randomModulator = RandomModulatorBox.create(boxGraph, UUID.generate(), box => {box.collection.refer(rootBox.modulators); box.index.setValue(3)})
     boxGraph.endTransaction()
-    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, cubed, kessel, klangkreis, knarz, schnipsel, wumms, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
+    return {boxGraph, zeitgeist, werkstatt, spielwerk, apparat, bernstein, cubed, kessel, klangkreis, knarz, schnipsel, wumms, korpus, guitar, soundfont, compressor, convolver, corrode, crusher, dattorro, delay, fold, gate, maximizer, neuralAmp, revamp, reverb,
         stereoTool, tidal, vocoder, waveshaper, autotune, arpeggio, pitch, noteFilter, scaleMatrix, chordKeys, euclid, velocity, vaporisateur, neon, tubular, surgeon, openDrumKick, openDrumSnare, openDrumClap, openDrumTom, openDrumRim, openDrumHat, openDrumShaker, openDrumCymbal, openDrumBell, openDrumPerc, nano, sampler, playfieldSample,
         lfoModulator, stepsModulator, macroModulator, randomModulator}
 }
@@ -592,6 +594,7 @@ const EXTRA_CASES: ReadonlyArray<{name: string, file: string, uuid: UUID.Bytes}>
     {name: "cubed", file: "device_cubed.wasm", uuid: boxes.cubed.address.uuid},
     {name: "kessel", file: "device_kessel.wasm", uuid: boxes.kessel.address.uuid},
     {name: "wumms", file: "device_wumms.wasm", uuid: boxes.wumms.address.uuid},
+    {name: "bernstein", file: "device_bernstein.wasm", uuid: boxes.bernstein.address.uuid},
     {name: "klangkreis", file: "device_klangkreis.wasm", uuid: boxes.klangkreis.address.uuid},
     {name: "knarz", file: "device_knarz.wasm", uuid: boxes.knarz.address.uuid},
     {name: "schnipsel", file: "device_schnipsel.wasm", uuid: boxes.schnipsel.address.uuid},

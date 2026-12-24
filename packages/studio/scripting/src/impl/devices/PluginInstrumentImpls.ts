@@ -4,9 +4,70 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
+import type {Bernstein, Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
+
+export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
+    declare readonly key: "Bernstein"
+    declare volume: float
+    declare oscillatorModel: int
+    declare filterModel: int
+    declare voicingMode: int
+    declare unison: int
+    declare detune: float
+    declare width: unitValue
+    declare glide: unitValue
+    declare drift: unitValue
+    declare octaveA: int
+    declare octaveB: int
+    declare octaveC: int
+    declare tuneA: float
+    declare tuneB: float
+    declare tuneC: float
+    declare shapeA: unitValue
+    declare shapeB: unitValue
+    declare shapeC: unitValue
+    declare levelA: unitValue
+    declare levelB: unitValue
+    declare levelC: unitValue
+    declare noise: unitValue
+    declare sync: boolean
+    declare sweep: unitValue
+    declare highPass: float
+    declare cutoff: float
+    declare resonance: unitValue
+    declare drive: unitValue
+    declare character: unitValue
+    declare filterEnvelope: float
+    declare filterKeys: unitValue
+    declare filterVelocity: unitValue
+    declare attack: float
+    declare decay: float
+    declare sustain: unitValue
+    declare release: float
+    declare velocity: unitValue
+    declare filterAttack: float
+    declare filterDecay: float
+    declare filterSustain: unitValue
+    declare filterRelease: float
+    declare lfoAShape: int
+    declare lfoARate: float
+    declare lfoADelay: float
+    declare lfoAPitch: unitValue
+    declare lfoAShapes: unitValue
+    declare lfoBShape: int
+    declare lfoBRate: float
+    declare lfoBFilter: unitValue
+    declare lfoBVolume: unitValue
+    declare chorus: unitValue
+    declare chorusRate: float
+    declare echo: unitValue
+    declare echoTime: int
+    declare echoFeedback: unitValue
+    declare hall: unitValue
+    declare hallSize: unitValue
+}
 
 export interface CubedImpl extends Cubed {}
 
@@ -607,12 +668,13 @@ export class WummsImpl extends PluginInstrumentImpl implements Wumms {
     declare motion: boolean
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
+export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
     export const create = (context: Context, box: InstrumentDeviceSchemaBox): Option<AnyPluginInstrumentImpl> => {
         switch (box.name) {
+            case "BernsteinDeviceBox": return Option.wrap(new BernsteinImpl(context, box, "Bernstein"))
             case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
             case "GuitarDeviceBox": return Option.wrap(new GuitarImpl(context, box, "Guitar"))
             case "KesselDeviceBox": return Option.wrap(new KesselImpl(context, box, "Kessel"))

@@ -1,0 +1,31 @@
+import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+
+export const BernsteinHelp: HelpDialog.Entries = [
+    ["Schnell loslegen", "Mit ‹ und › durch die fertigen Klänge gehen oder auf den Namen tippen. Dann unten auf den Tasten spielen."],
+    ["Tasten", "Weiter unten auf der Taste klingt kräftiger. Mehrere Finger spielen Akkorde, Rutschen spielt die nächste Taste. + und – wechseln die Oktave."],
+    ["So wandert der Klang", "Die Töne werden gemischt, das Filter nimmt etwas davon weg, die Hüllkurven formen den Verlauf, am Ende kommen Chor, Echo und Hall."],
+    ["Trio", "Drei Töne, jeder mit eigener Form. Der Klassiker für fette Bässe und Flächen."],
+    ["Puls", "Ein Ton aus Säge, Puls und Unterton. Schlank und seidig, mit viel Chor sofort eine Fläche."],
+    ["Schwarm", "Sieben Sägen auf einmal. „Streuung“ zieht sie auseinander, von eng bis riesig."],
+    ["Form", "Links weiches Dreieck, dann Säge, dann Rechteck, rechts dünner Puls. Alles dazwischen geht auch."],
+    ["Ton / Oktave", "Ton verstimmt in Halbtönen. Ganz wenig verstimmt klingt warm und breit."],
+    ["Sync und Schub B", "Ton B startet immer mit Ton A neu. „Schub B“ zieht ihn dabei hoch: das typische Schreien."],
+    ["Leiter", "Filter 1: cremig und rund. Mit viel Resonanz wird der Bass dünner und es pfeift."],
+    ["Samt", "Filter 2: sauber und weich, der Bass bleibt immer da. Gut für Flächen."],
+    ["Biss", "Filter 3: rau und frech. Resonanz und Druck hoch, dann kreischt es."],
+    ["Welle", "Filter 4: sanft. „Tief-Hoch“ geht von dumpf über hohl bis dünn."],
+    ["Filter / Resonanz", "Filter macht heller oder dunkler. Resonanz betont die Stelle, an der abgeschnitten wird."],
+    ["Druck", "Wie stark das Filter übersteuert wird. Mehr Druck klingt dichter und dreckiger."],
+    ["Flanke", "Links schneidet das Filter steil ab, rechts nur ganz sanft."],
+    ["Bass weg", "Nimmt unten Bass weg. Praktisch, damit Flächen dem Bass nicht im Weg sind."],
+    ["Hüllkurve", "Wie weit die Filter-Hüllkurve das Filter öffnet. Links von der Mitte schließt sie es."],
+    ["Tasten / Anschlag", "Tasten: hohe Noten klingen heller. Anschlag: kräftiges Spielen öffnet das Filter."],
+    ["Anstieg, Abfall, Halten, Ausklang", "Wie schnell der Klang kommt, wie schnell er danach zurückgeht, wo er bleibt und wie lange er nach dem Loslassen klingt"],
+    ["Schwinger 1", "Bewegt Tonhöhe (Vibrato) und Form. „Später“ blendet ihn langsam ein."],
+    ["Schwinger 2", "Bewegt Filter (Wah) und Lautstärke (Tremolo)"],
+    ["Eine / Viele", "Eine: immer nur ein Ton, gut für Bass und Melodie, mit „Gleiten“ rutscht er. Viele: Akkorde."],
+    ["Doppeln / Reibung / Breite", "Doppeln stapelt jeden Ton bis zu viermal, Reibung verstimmt die Stapel, Breite verteilt sie links und rechts. Vierfach braucht am meisten Rechenleistung."],
+    ["Eigenleben", "Jeder Ton ist ein klein wenig anders, wie bei alten Geräten. Das macht es lebendig."],
+    ["Chor, Echo, Hall", "Chor macht breit, Echo wiederholt im Takt, Hall gibt Raum. Mit „Wieder“ stellst du ein, wie oft das Echo kommt."],
+    ["Im Song", "Jeder Regler lässt sich automatisieren: lange draufdrücken. Besonders schön: „Filter“ über viele Takte langsam öffnen."]
+]
