@@ -41,7 +41,7 @@ export namespace SchnipselSurface {
             replaceChildren(matrix, ...Rows.flatMap(([title, knobs]) => [
                 <span className="title">{title}</span>,
                 ...knobs.map(([name, label]) => <div className="knob small">
-                    {scoped.knob(SchnipselPattern.knobOf(context, part, name), {label})}
+                    {scoped.knob(SchnipselPattern.knobOf(context, part, name), {label, guide: name === "Sample" ? SchnipselPattern.SampleGuide : undefined})}
                 </div>)
             ]))
             replaceChildren(slot,

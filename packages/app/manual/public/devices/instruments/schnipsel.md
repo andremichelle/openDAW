@@ -11,9 +11,24 @@ Choose a part with **Part ◀ ▶** or with **Func** and a key from 1 to 10. The
 
 | Section | Controls |
 |---------|----------|
-| Sample | **Sample** (own or one of 20 built in sounds), **Start Point**, **Length**, **Hi Cut** |
+| Sample | **Sample** (own or one of 150 built in sounds), **Start Point**, **Length**, **Hi Cut** |
 | Pitch | **Speed**, **EG Int**, **Attack**, **Decay** |
 | Amp | **Level**, **Pan**, **Attack**, **Decay** (fully right plays the whole sample) |
+
+The display names the part, its sound and the number of the sound. There are ten of each kind:
+
+| Number | Sounds | Number | Sounds |
+|--------|--------|--------|--------|
+| 1 to 10 | Kicks | 81 to 90 | Keys |
+| 11 to 20 | Snares | 91 to 100 | Pads |
+| 21 to 30 | Toms | 101 to 110 | Chords |
+| 31 to 40 | Claps, snaps | 111 to 120 | Synths |
+| 41 to 50 | Hats | 121 to 130 | Bowls, bells |
+| 51 to 60 | Cymbals | 131 to 140 | World |
+| 61 to 70 | Percussion | 141 to 150 | Atmosphere |
+| 71 to 80 | Bass | | |
+
+All tones are in A, chords in A minor.
 
 To use an own sample, open the machine and choose **Load** or **Rec**, or drop a file there. The keys C1 to A1 of the piano
 roll play the parts. Parts 9 and 10 end each other, like a closed and an open hat. Up to eight parts sound at once.

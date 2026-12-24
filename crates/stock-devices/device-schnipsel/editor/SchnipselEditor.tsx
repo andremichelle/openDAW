@@ -15,7 +15,7 @@ export default (context: PluginEditorContext): HTMLElement => {
     return MachineStrip(context, {
         name: "Schnipsel",
         groups: () => [
-            [`PART ${part.getValue() + 1}`, [knob("Sample", "Sample"), knob("Start", "Start"), knob("Length", "Length"), knob("HiCut", "Hi Cut")]],
+            [`PART ${part.getValue() + 1}`, [[...knob("Sample", "Sample"), SchnipselPattern.SampleGuide], knob("Start", "Start"), knob("Length", "Length"), knob("HiCut", "Hi Cut")]],
             ["PITCH", [knob("Speed", "Speed"), knob("PitchInt", "EG Int"), knob("PitchAttack", "Attack"), knob("PitchDecay", "Decay")]],
             ["AMP", [knob("Level", "Level"), knob("Pan", "Pan"), knob("Attack", "Attack"), knob("Decay", "Decay")]]
         ],

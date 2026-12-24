@@ -60,6 +60,7 @@ pub struct Pattern {
     skipped: [i32; PATTERN_COUNT],
     motion: [[i32; MOVES]; PATTERN_COUNT],
     sound: [[i32; PARTS * GROUPS]; PATTERN_COUNT],
+    sources: [[i32; PARTS]; PATTERN_COUNT],
     index: usize,
     pending_index: Option<usize>,
     jump: Option<Jump>,
@@ -75,7 +76,7 @@ impl Pattern {
     pub const fn new() -> Self {
         Self {
             steps: [[0; PARTS]; PATTERN_COUNT], skipped: [0; PATTERN_COUNT], motion: [[0; MOVES]; PATTERN_COUNT],
-            sound: [[0; PARTS * GROUPS]; PATTERN_COUNT], index: 0, pending_index: None, jump: None, step: -1, playing: 0
+            sound: [[0; PARTS * GROUPS]; PATTERN_COUNT], sources: [[0; PARTS]; PATTERN_COUNT], index: 0, pending_index: None, jump: None, step: -1, playing: 0
         }
     }
 
@@ -89,6 +90,7 @@ impl Pattern {
     pub fn set_skipped(&mut self, index: usize, mask: i32) {self.skipped[index] = mask & ALL_STEPS;}
     pub fn set_motion(&mut self, index: usize, words: &[i32]) {Self::write(&mut self.motion[index], words);}
     pub fn set_sound(&mut self, index: usize, words: &[i32]) {Self::write(&mut self.sound[index], words);}
+    pub fn set_sources(&mut self, index: usize, words: &[i32]) {Self::write(&mut self.sources[index], words);}
 
     pub fn hits(&self, StepEvent {pattern, slot}: StepEvent, part: usize) -> bool {self.steps[pattern][part] >> slot & 1 == 1}
 
@@ -110,8 +112,10 @@ impl Pattern {
     pub fn sound_of(&self, part: usize, knob: usize) -> Option<f32> {self.saved(part, knob).and_then(unpack)}
 
     pub fn source_of(&self, part: usize) -> Option<Source> {
-        let bits = self.saved(part, KNOBS)? - 1;
-        Some(Source {sample: (bits & 31) as usize, backwards: bits >> 5 & 1 == 1, looped: bits >> 6 & 1 == 1, reverb: bits >> 7 & 1 == 1})
+        let bits = if self.playing == self.selected() {0} else {self.sources[self.playing][part]};
+        // the sample from 1, 0 for none
+        let sample = (bits & 0xffff).checked_sub(1).filter(|sample| *sample >= 0)? as usize;
+        Some(Source {sample, backwards: bits >> 16 & 1 == 1, looped: bits >> 17 & 1 == 1, reverb: bits >> 18 & 1 == 1})
     }
 
     fn selected(&self) -> usize {self.pending_index.unwrap_or(self.index)}
@@ -242,11 +246,9 @@ mod tests {
         pattern.moves(StepEvent {pattern: 0, slot: 5}, |part, knob, value| moves.push((part, knob, value)));
         pattern.moves(StepEvent {pattern: 0, slot: 4}, |part, knob, value| moves.push((part, knob, value)));
         assert_eq!(moves, [(9, 3, 1.0)]);
-        let mut words = [0; PARTS * GROUPS];
-        words[GROUPS + 3] = (7 | 1 << 6) + 1 << 20;
-        pattern.set_sound(1, &words);
+        pattern.set_sources(1, &[0, 140 | 1 << 17]);
         slots(&mut pattern, 3840.0, 4080.0, 2);
-        assert_eq!(pattern.source_of(1), Some(Source {sample: 7, backwards: false, looped: true, reverb: false}));
+        assert_eq!(pattern.source_of(1), Some(Source {sample: 139, backwards: false, looped: true, reverb: false}));
         assert_eq!(pattern.source_of(0), None);
     }
 }

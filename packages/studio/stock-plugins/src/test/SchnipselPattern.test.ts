@@ -17,6 +17,10 @@ describe("SchnipselPattern", () => {
         expect([0, 1, 2].map(slot => SchnipselPattern.unpackValue(word, slot))).toEqual([1, 1023, 512])
         expect(SchnipselPattern.unpackValue(SchnipselPattern.packValue(word, 1, null), 1)).toBe(0)
     })
+    it("packs every sample beside its switches", () => {
+        expect(SchnipselPattern.packSource(0, [false, false, false])).toBe(1)
+        expect(SchnipselPattern.packSource(150, [true, false, true])).toBe(151 | 0b101 << 16)
+    })
     it("finds the nearest active step", () => {
         expect(SchnipselPattern.nearest(121, 0)).toBe(1)
         expect(SchnipselPattern.nearest(3750, 0)).toBe(0)
@@ -27,7 +31,7 @@ describe("SchnipselPattern", () => {
         expect(parts.length, name).toBe(SchnipselPattern.Parts)
         parts.forEach(({sample, steps, knobs, switches}) => {
             expect(steps, name).toMatch(/^[x.]{16}$/)
-            expect(sample >= 1 && sample <= 20, name).toBe(true)
+            expect(sample >= 1 && sample <= 150, name).toBe(true)
             expect(Object.keys(knobs ?? {}).every(knob => SchnipselPattern.Knobs.includes(knob)), name).toBe(true)
             expect((switches ?? []).every(name => ["Reverse", "Loop", "Reverb"].includes(name)), name).toBe(true)
         })

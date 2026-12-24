@@ -81,6 +81,14 @@ describe("Schnipsel", () => {
         expect(levels[0]).toBeGreaterThan(0.1)
         expect(levels[18]).toBeLessThan(0.001)
     })
+    it("plays a pad, a second sequence with the sound it was saved with", async () => {
+        const levels = peaks(await render({
+            steps: 32, ints: {chain: 2, part4Sample: 91, [RIM]: 1, "patterns.1.steps.3": 1 << 4, "patterns.1.sources.3": 62}
+        }))
+        expect(levels[4]).toBeGreaterThan(0.05)
+        expect(levels[20]).toBeGreaterThan(0.1)
+        expect(levels[23]).toBeLessThan(0.01)
+    })
     it("starts at the step it jumps to", async () => {
         const levels = peaks(await render({ints: {[RIM]: 1 << 5}, jump: 6}))
         expect(levels[0]).toBeGreaterThan(0.1)

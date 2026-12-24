@@ -75,7 +75,8 @@ describe("Schema parity", () => {
                 ...Array.from({length: 10}, (_, part) => `patterns.${pattern}.steps.${part}`),
                 `patterns.${pattern}.skipped`,
                 ...Array.from({length: 128}, (_, index) => `patterns.${pattern}.motion.${index}`),
-                ...Array.from({length: 40}, (_, index) => `patterns.${pattern}.sound.${index}`)
+                ...Array.from({length: 40}, (_, index) => `patterns.${pattern}.sound.${index}`),
+                ...Array.from({length: 10}, (_, part) => `patterns.${pattern}.sources.${part}`)
             ]).flat(),
             // the packed words of its sequences have no script API yet
             Wumms: Array.from({length: 16}, () => [["steps", 16], ["motion", 48], ["sound", 3]] as const).flatMap((lanes, pattern) =>

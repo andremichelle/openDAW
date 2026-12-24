@@ -1,6 +1,7 @@
 //! The built in sounds are audible, and a part plays its sample as its knobs say.
 
-use device_schnipsel::sounds::{render, SOUND_COUNT, SOUND_FRAMES};
+use device_schnipsel::sounds::{self, render, SOUND_COUNT};
+use device_schnipsel::tones::{range, Rendering, TONE_COUNT};
 use device_schnipsel::voice::{Knobs, Trigger, Voice, DECAY, DEFAULTS, HI_CUT, LENGTH, LEVEL, PAN, PITCH_INT, SPEED, START};
 
 const RATE: f32 = 48_000.0;
@@ -32,15 +33,40 @@ fn frequency(samples: &[f32]) -> f32 {
 
 #[test]
 fn every_sound_is_audible_and_ends() {
-    let mut frames = vec![0i16; SOUND_FRAMES];
     for index in 0..SOUND_COUNT {
-        let count = render(index, &mut frames);
+        let count = sounds::range(index).len();
+        let mut frames = vec![0i16; count];
+        let started = std::time::Instant::now();
+        render(index, &mut frames);
+        let took = started.elapsed().as_secs_f32() * 1000.0;
         let level = frames[..count].iter().map(|value| value.unsigned_abs()).max().unwrap_or(0) as f32 / 32768.0;
         let loud = frames[..count].iter().map(|value| (*value as f64 / 32768.0).powi(2)).sum::<f64>().sqrt();
-        println!("{index}: {count} frames, peak {level:.2}, energy {loud:.1}");
+        println!("{index}: {count} frames, peak {level:.2}, energy {loud:.1}, {took:.1} ms");
         assert!((0.35..0.99).contains(&level), "sound {index} peaks at {level}");
         assert!(frames[count - 1].abs() < 300, "sound {index} ends at {}", frames[count - 1]);
     }
+}
+
+#[test]
+fn every_tone_is_audible_wide_and_ends() {
+    let mut failures = Vec::new();
+    for index in 0..TONE_COUNT {
+        let [mut left, mut right] = [vec![0i16; range(index).len()], vec![0i16; range(index).len()]];
+        let mut rendering = Rendering::new(index);
+        let started = std::time::Instant::now();
+        while !rendering.advance([&mut left, &mut right], 512) {}
+        let took = started.elapsed().as_secs_f32() * 1000.0;
+        let level = left.iter().chain(right.iter()).map(|value| value.unsigned_abs()).max().unwrap_or(0) as f32 / 32768.0;
+        let loud = left.iter().map(|value| (*value as f64 / 32768.0).powi(2)).sum::<f64>().sqrt() / (left.len() as f64).sqrt();
+        let early = left[..1_600].iter().map(|value| value.unsigned_abs()).max().unwrap_or(0) as f32 / 32768.0;
+        println!("{index}: peak {level:.2}, rms {loud:.3}, start {early:.2}, {took:.1} ms");
+        if let Ok(folder) = std::env::var("TONES") {
+            let bytes: Vec<u8> = left.iter().zip(right.iter()).flat_map(|(left, right)| [left.to_le_bytes(), right.to_le_bytes()].concat()).collect();
+            std::fs::write(format!("{folder}/{index}.raw"), bytes).expect("written");
+        }
+        if !(0.3..0.98).contains(&level) || left[left.len() - 1].abs() > 30 {failures.push((index, level, left[left.len() - 1]));}
+    }
+    assert!(failures.is_empty(), "{failures:?}");
 }
 
 #[test]

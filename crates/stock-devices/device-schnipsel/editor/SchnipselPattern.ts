@@ -14,9 +14,13 @@ export namespace SchnipselPattern {
     /** the knobs a motion sequence records, in the order of the words */
     export const Knobs: ReadonlyArray<string> = ["Start", "Length", "HiCut", "Speed", "PitchInt", "PitchAttack", "PitchDecay", "Level", "Pan", "Attack", "Decay"]
     export const Switches = ["Reverse", "Loop", "Reverb"] as const
+    /** pixels to drag across all sounds, few enough to reach each */
+    export const SampleGuide = {trackLength: 750}
     const Groups = 4
     const Resolution = 1022
     const AllSteps = 0xffff
+    const SampleMask = 0xffff
+    const SwitchBit = 16
     const Plain: Readonly<Record<string, number>> = {
         Start: 0, Length: 1, HiCut: 1, Speed: 0, PitchInt: 0, PitchAttack: 0, PitchDecay: 0.4, Pan: 0, Attack: 0, Decay: 1, Delay: 0
     }
@@ -38,6 +42,10 @@ export namespace SchnipselPattern {
         (word & ~(0x3ff << (slot * 10))) | (isNull(bits) ? 0 : bits << (slot * 10))
     export const unpackValue = (word: int, slot: int): int => (word >> (slot * 10)) & 0x3ff
 
+    /** a sample with its switches, never 0 */
+    export const packSource = (sample: int, switches: ReadonlyArray<boolean>): int =>
+        switches.reduce((bits, on, index) => on ? bits | 1 << (index + SwitchBit) : bits, sample + 1)
+
     /** the slot a hit played at `position` belongs to, the nearest of the active steps */
     export const nearest = (position: ppqn, skipped: int): Optional<int> => {
         const active = Array.from({length: Steps}, (_, slot) => slot).filter(slot => !has(skipped, slot))
@@ -57,6 +65,7 @@ export namespace SchnipselPattern {
         context.fields.number(`patterns.${pattern}.motion.${index}`)
     const soundOf = (context: PluginEditorContext, part: int, group: int, pattern: int) =>
         context.fields.number(`patterns.${pattern}.sound.${part * Groups + group}`)
+    const sourceOf = (context: PluginEditorContext, part: int, pattern: int) => context.fields.number(`patterns.${pattern}.sources.${part}`)
     export const steps = (context: PluginEditorContext, pattern: int = current(context)): ReadonlyArray<int> =>
         Array.from({length: Parts}, (_, part) => stepsOf(context, part, pattern).getValue())
     export const motion = (context: PluginEditorContext, pattern: int = current(context)): ReadonlyArray<int> =>
@@ -76,9 +85,9 @@ export namespace SchnipselPattern {
         return true
     }
     export const saveSound = (context: PluginEditorContext, pattern: int): void => Array.from({length: Parts}, (_, part) => part).forEach(part => {
-        const source = Switches.reduce((bits, name, index) => switchOf(context, part, name).getValue() ? bits | 1 << (index + 5) : bits,
-            knobOf(context, part, "Sample").getValue()) + 1
-        const values = [...Knobs.map(name => quantize(knobOf(context, part, name).getUnitValue())), source]
+        const values = Knobs.map(name => quantize(knobOf(context, part, name).getUnitValue()))
+        sourceOf(context, part, pattern).setValue(packSource(knobOf(context, part, "Sample").getValue(),
+            Switches.map(name => switchOf(context, part, name).getValue())))
         Array.from({length: Groups}, (_, group) => soundOf(context, part, group, pattern).setValue(
             values.slice(group * 3, (group + 1) * 3).reduce((word, value, slot) => packValue(word, slot, value), 0)))
     })
@@ -91,10 +100,10 @@ export namespace SchnipselPattern {
             const parameter = knobOf(context, part, name)
             parameter.setValue(parameter.valueMapping.y((bits - 1) / Resolution))
         })
-        const source = read(Knobs.length)
+        const source = sourceOf(context, part, pattern).getValue()
         if (source === 0) {return}
-        knobOf(context, part, "Sample").setValue(source - 1 & 31)
-        Switches.forEach((name, index) => switchOf(context, part, name).setValue(has(source - 1, index + 5)))
+        knobOf(context, part, "Sample").setValue((source & SampleMask) - 1)
+        Switches.forEach((name, index) => switchOf(context, part, name).setValue(has(source, index + SwitchBit)))
     })
     export const load = (context: PluginEditorContext, first: int, last: int): void => {
         const {parameters} = context
@@ -123,7 +132,7 @@ export namespace SchnipselPattern {
         parts.forEach(({sample, steps, knobs, switches}, part) => {
             stepsOf(context, part).setValue(maskOf(steps))
             switchOf(context, part, "Mute").setValue(false)
-            if (knobOf(context, part, "Sample").getValue() === 0) {return}
+            if (knobOf(context, part, "Sample").getValue() === 0 && !context.project.audioFile(context.fields.pointer(nameOf(part, "File"))).isEmpty()) {return}
             knobOf(context, part, "Sample").setValue(sample)
             Object.entries({...Plain, Level: 0.75, ...knobs}).forEach(([name, value]) => knobOf(context, part, name).setValue(value))
             Switches.forEach(name => switchOf(context, part, name).setValue(switches?.includes(name) === true))

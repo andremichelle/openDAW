@@ -5,6 +5,7 @@
 pub mod device;
 pub mod pattern;
 pub mod sounds;
+pub mod tones;
 pub mod voice;
 
 use abi::Instrument;

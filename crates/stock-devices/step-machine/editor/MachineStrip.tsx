@@ -1,7 +1,7 @@
 import css from "./MachineStrip.sass?inline"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
-import {Exec, isDefined, ObservableValue, Provider, Terminable, Terminator} from "@opendaw/lib-std"
+import {Exec, isDefined, ObservableValue, Provider, Terminable, Terminator, ValueGuide} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "./HelpDialog"
@@ -10,7 +10,7 @@ const className = Html.adoptStyleSheet(css, "MachineStrip")
 
 type Construct = {
     name: string
-    groups: Provider<ReadonlyArray<readonly [name: string, knobs: ReadonlyArray<string | readonly [path: string, label: string]>]>>
+    groups: Provider<ReadonlyArray<readonly [name: string, knobs: ReadonlyArray<string | readonly [path: string, label: string, guide?: ValueGuide.Options]>]>>
     /** draws the knobs again */
     regroup?: ObservableValue<number>
     display: ObservableValue<string>
@@ -38,7 +38,7 @@ export const MachineStrip = (context: PluginEditorContext, {name, groups, regrou
                 <span>{title}</span>
                 <div>{knobs.map(knob => typeof knob === "string"
                     ? scoped.knob(parameters.number(knob))
-                    : scoped.knob(parameters.number(knob[0]), {label: knob[1]}))}</div>
+                    : scoped.knob(parameters.number(knob[0]), {label: knob[1], guide: knob[2]}))}</div>
             </div>
         )))
     }

@@ -82,8 +82,10 @@ export class SchnipselMachine {
                 values.set(knob, parameter.getValue())
                 this.#moveKnob(knob, before)
             })))
-            ;["Sample", "Delay"].forEach(name => inner.own(SchnipselPattern.knobOf(context, part.getValue(), name)
-                .subscribe(parameter => this.#print(parameter))))
+            inner.ownAll(
+                SchnipselPattern.knobOf(context, part.getValue(), "Delay").subscribe(parameter => this.#print(parameter)),
+                SchnipselPattern.knobOf(context, part.getValue(), "Sample").subscribe(() => this.display.show(this.#soundText()))
+            )
             keys.update()
         })
         const showMode = () => {
@@ -94,7 +96,7 @@ export class SchnipselMachine {
             index.catchupAndSubscribe(bindPattern),
             index.subscribe(showMode),
             part.catchupAndSubscribe(bindPart),
-            part.subscribe(owner => this.display.show(`PART ${owner.getValue() + 1}`)),
+            part.subscribe(() => this.display.show(this.#soundText())),
             parameters.number("chain").subscribe(showMode),
             this.mode.catchupAndSubscribe(showMode),
             this.shift.active.subscribe(keys.update),
@@ -539,13 +541,19 @@ export class SchnipselMachine {
         this.display.show(`${value}${unit === "%" ? "" : unit}`)
     }
 
+    // the part and its sound with the number to find it again
+    #soundText(): string {
+        const part = SchnipselPattern.selected(this.#context).getValue()
+        return `P${part + 1} ${SchnipselPattern.knobOf(this.#context, part, "Sample").getPrintValue().value}`
+    }
+
     #modeText(): string {
         const {parameters} = this.#context
         const mode = this.mode.getValue()
         const first = SchnipselPattern.current(this.#context) + 1
         const chain = parameters.number("chain").getValue()
         if (mode === "record") {return `REC ${this.#cursor + 1}`}
-        if (mode !== "keys" && mode !== "steps") {return ModeNames[mode]}
-        return chain === 1 ? `${ModeNames[mode]} ${SchnipselPattern.selected(this.#context).getValue() + 1}` : `${first}-${first + chain - 1}`
+        if (mode === "memory") {return `${ModeNames[mode]} ${chain === 1 ? first : `${first}-${first + chain - 1}`}`}
+        return mode === "keys" || mode === "steps" ? this.#soundText() : ModeNames[mode]
     }
 }

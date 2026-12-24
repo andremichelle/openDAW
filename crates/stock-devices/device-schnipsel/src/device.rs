@@ -7,6 +7,7 @@ use math::value_mapping::LinearInteger;
 use opendrum_device::Mapping;
 use crate::pattern::{Pattern, Source, StepEvent, PARTS, PATTERN_COUNT, STEPS};
 use crate::sounds::{self, SOUND_COUNT, SOUND_FRAMES, SOUND_RATE};
+use crate::tones::{self, Rendering, TONE_COUNT, TONE_FRAMES, TONE_RATE};
 use crate::voice::{Knobs, Trigger, Voice, DEFAULTS, KNOBS};
 
 const CHUNK: usize = 128;
@@ -16,6 +17,9 @@ const BIPOLAR: Mapping = Mapping::Linear(-1.0, 1.0);
 const ISOLATOR: Mapping = Mapping::Linear(-36.0, 6.0);
 /// The key that plays the first part (C1), the others follow.
 pub const ROOT_KEY: i32 = 36;
+/// The frames of a tone rendered with each audio block.
+const WORK: usize = 1024;
+const SAMPLE_COUNT: usize = SOUND_COUNT + TONE_COUNT;
 const MAX_VOICES: usize = 8;
 /// Open and closed hat: one ends the other.
 const EXCLUSIVE: [usize; 2] = [8, 9];
@@ -48,7 +52,7 @@ const KNOB_MAPPINGS: [Mapping; KNOBS] = [
     Mapping::Linear(0.0, 0.9), Mapping::Linear(0.01, 1.0), UNIT, Mapping::Linear(-24.0, 24.0), BIPOLAR, UNIT, UNIT, UNIT, BIPOLAR, UNIT, UNIT
 ];
 const PART_PARAMS: [(u16, Mapping, PartTarget); 17] = {
-    let mut params = [(1, Mapping::Index(SOUND_COUNT as i32 + 1), PartTarget::Sample); 17];
+    let mut params = [(1, Mapping::Index(SAMPLE_COUNT as i32 + 1), PartTarget::Sample); 17];
     let mut knob = 0;
     while knob < KNOBS {
         params[knob + 1] = (knob as u16 + 2, KNOB_MAPPINGS[knob], PartTarget::Knob(knob));
@@ -66,6 +70,7 @@ const STEP_WORDS: u16 = 1;
 const SKIPPED: u16 = 2;
 const MOTION: u16 = 3;
 const SOUND: u16 = 4;
+const SOURCES: u16 = 5;
 // no box fields: local values, delivered only by `override_device_field`
 const LIVE_FIELD: u16 = 91;
 const JUMP_FIELD: u16 = 92;
@@ -84,18 +89,53 @@ struct Part {
 }
 
 struct Bank {
-    frames: [[i16; SOUND_FRAMES]; SOUND_COUNT],
-    // 0 until it is rendered
-    lengths: [usize; SOUND_COUNT]
+    drums: [i16; SOUND_FRAMES],
+    ready: [bool; SOUND_COUNT],
+    tones: [[i16; TONE_FRAMES]; 2],
+    complete: [bool; TONE_COUNT],
+    rendering: Option<Rendering>
 }
 
 impl Bank {
+    /// Makes a sound ready to play now.
     fn prepare(&mut self, sample: usize) {
-        if sample == 0 || self.lengths[sample - 1] > 0 {return;}
-        self.lengths[sample - 1] = sounds::render(sample - 1, &mut self.frames[sample - 1]);
+        if sample > SOUND_COUNT {
+            let tone = sample - 1 - SOUND_COUNT;
+            if self.complete[tone] {return;}
+            let rendering = self.rendering.take_if(|rendering| rendering.index() == tone);
+            self.render(rendering.unwrap_or_else(|| Rendering::new(tone)), TONE_FRAMES);
+        } else if sample > 0 && !self.ready[sample - 1] {
+            sounds::render(sample - 1, &mut self.drums[sounds::range(sample - 1)]);
+            self.ready[sample - 1] = true;
+        }
     }
 
-    fn sound(&self, sample: usize) -> &[i16] {&self.frames[sample - 1][..self.lengths[sample - 1]]}
+    /// Renders a piece of a tone the parts are going to need.
+    fn work(&mut self, parts: &[Part; PARTS]) {
+        let rendering = self.rendering.take().or_else(|| parts.iter()
+            .filter_map(|part| part.source.sample.checked_sub(SOUND_COUNT + 1))
+            .find(|tone| !self.complete[*tone]).map(Rendering::new));
+        if let Some(rendering) = rendering {self.render(rendering, WORK);}
+    }
+
+    fn render(&mut self, mut rendering: Rendering, count: usize) {
+        let tone = rendering.index();
+        let [left, right] = &mut self.tones;
+        if rendering.advance([&mut left[tones::range(tone)], &mut right[tones::range(tone)]], count) {
+            self.complete[tone] = true;
+        } else {
+            self.rendering = Some(rendering);
+        }
+    }
+
+    fn planes(&self, sample: usize) -> ([&[i16]; 2], f32) {
+        if sample > SOUND_COUNT {
+            let range = tones::range(sample - 1 - SOUND_COUNT);
+            ([&self.tones[0][range.clone()], &self.tones[1][range]], TONE_RATE)
+        } else {
+            ([&self.drums[sounds::range(sample - 1)]; 2], SOUND_RATE)
+        }
+    }
 }
 
 struct Shelf {
@@ -134,6 +174,7 @@ pub struct State {
     skipped_ids: [u32; PATTERN_COUNT],
     motion_ids: [u32; PATTERN_COUNT],
     sound_ids: [u32; PATTERN_COUNT],
+    source_ids: [u32; PATTERN_COUNT],
     live_id: u32,
     jump_id: u32,
     step_broadcast: u32,
@@ -233,6 +274,7 @@ impl abi::Instrument for Device {
             low: [[Svf::default(); 2]; 2], high: [[Svf::default(); 2]; 2], low_cut: SvfCoefficients::new(BASS_HERTZ, 0.707, sample_rate),
             high_cut: SvfCoefficients::new(TREBLE_HERTZ, 0.707, sample_rate), gains: [1.0; 2]
         };
+        state.bank.rendering = None;
         state.reverb.init(sample_rate);
         state.reverb.room_size = 0.72;
         state.reverb.damp = 0.45;
@@ -251,6 +293,7 @@ impl abi::Instrument for Device {
             state.skipped_ids[pattern] = observe(SKIPPED);
             state.motion_ids[pattern] = observe(MOTION);
             state.sound_ids[pattern] = observe(SOUND);
+            state.source_ids[pattern] = observe(SOURCES);
         }
         state.live_id = abi::observe_field(&[LIVE_FIELD]);
         state.jump_id = abi::observe_field(&[JUMP_FIELD]);
@@ -270,6 +313,7 @@ impl abi::Instrument for Device {
             FieldValue::Ints(words) => {
                 if let Some(index) = find(&state.steps_ids) {state.pattern.set_steps(index, words);}
                 else if let Some(index) = find(&state.sound_ids) {state.pattern.set_sound(index, words);}
+                else if let Some(index) = find(&state.source_ids) {state.pattern.set_sources(index, words);}
                 else if let Some(index) = find(&state.motion_ids) {
                     state.pattern.set_motion(index, words);
                     if words.iter().all(|word| *word == 0) {for part in state.parts.iter_mut() {part.moved = [None; KNOBS];}}
@@ -305,6 +349,7 @@ impl abi::Instrument for Device {
     }
 
     fn process_audio(state: &mut State, output: [&mut [f32]; 2], _block: &Block) {
+        state.bank.work(&state.parts);
         let [left, right] = output;
         for (left, right) in left.chunks_mut(CHUNK).zip(right.chunks_mut(CHUNK)) {
             let frames = left.len();
@@ -320,8 +365,8 @@ impl abi::Instrument for Device {
                 let voice = &mut state.voices[part];
                 let rate = state.sample_rate;
                 if playing > 0 {
-                    let sound = state.bank.sound(playing);
-                    voice.process(&knobs, muted, [sound, sound], SOUND_RATE / rate, rate, target);
+                    let (planes, sound_rate) = state.bank.planes(playing);
+                    voice.process(&knobs, muted, planes, sound_rate / rate, rate, target);
                 } else if let Some(sample) = file.and_then(abi::resolve_sample) {
                     abi::with_planes!(sample, |first, second| voice.process(&knobs, muted, [first, second], sample.sample_rate / rate, rate, target));
                 } else {
@@ -396,8 +441,9 @@ impl abi::Instrument for Device {
             PartTarget::Delay => part.delay = mapping.value(value),
             PartTarget::Knob(knob) => part.knobs[knob] = mapping.value(value),
             PartTarget::Sample => {
-                part.source.sample = mapping.value(value).clamp(0.0, SOUND_COUNT as f32) as usize;
-                state.bank.prepare(part.source.sample);
+                part.source.sample = mapping.value(value).clamp(0.0, SAMPLE_COUNT as f32) as usize;
+                // a tone takes longer, it is rendered between the blocks
+                if part.source.sample <= SOUND_COUNT {state.bank.prepare(part.source.sample);}
             }
         }
     }
