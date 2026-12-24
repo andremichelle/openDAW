@@ -25,12 +25,12 @@ export default (context: PluginEditorContext): HTMLElement => {
                 <div className="screen">{BernsteinDisplays.filter(context)}</div>
                 <div className="actions">
                     {HelpDialog.button(context, "Bernstein", BernsteinHelp)}
-                    {factory.button("Open Synth", () => ui.window({title: "Bernstein", icon: "Piano", width: 1040, height: 690},
+                    {factory.button("Groß öffnen", () => ui.window({title: "Bernstein", icon: "Piano", width: 1040, height: 690},
                         windowed => BernsteinSurface.create(windowed)), {framed: true, color: "orange"})}
                 </div>
             </div>
             <div className="knobs">
-                {BernsteinLabels.Strip.map(([path, label]) => factory.knob(parameters.number(path), {label}))}
+                {BernsteinLabels.Strip.map(path => factory.knob(parameters.number(path), {label: BernsteinLabels.Knobs[path][0]}))}
             </div>
         </div>
     )

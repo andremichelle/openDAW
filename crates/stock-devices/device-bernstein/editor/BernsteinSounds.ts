@@ -153,5 +153,45 @@ export const BernsteinSounds: ReadonlyArray<BernsteinGroup> = [
                 }
             }
         ]
+    },
+    {
+        name: "Muster", sounds: [
+            {
+                name: "Sternenlauf", knobs: {
+                    volume: -1.5, arpeggio: 3, arpeggioTime: 0, arpeggioOctaves: 2, arpeggioLength: 0.35, shapeA: 0.4, shapeB: 0.7, octaveB: 1, levelB: 0.35, levelC: 0, filterModel: 1, cutoff: 500, resonance: 0.4, filterEnvelope: 0.42,
+                    attack: 0.001, decay: 0.5, sustain: 0.2, release: 0.5, filterAttack: 0.001, filterDecay: 0.3, filterSustain: 0, chorus: 0.3, echo: 0.45, echoTime: 4, echoFeedback: 0.55, hall: 0.4
+                }
+            },
+            {
+                name: "Dub Pumpe", knobs: {
+                    volume: 6, oscillatorModel: 1, levelB: 0.6, arpeggio: 5, arpeggioTime: 2, arpeggioLength: 0.25, filterModel: 0, highPass: 90, cutoff: 480, resonance: 0.4, drive: 0.4, filterEnvelope: 0.38,
+                    attack: 0.002, decay: 0.5, sustain: 0.3, release: 0.25, filterAttack: 0.002, filterDecay: 0.25, filterSustain: 0, lfoBSync: 1, lfoBFilter: 0.3, chorus: 0.3, phaser: 0.4, phaserRate: 0.12, echo: 0.55, echoTime: 4, echoFeedback: 0.65, hall: 0.35
+                }
+            },
+            {
+                name: "Wobbel im Takt", knobs: {
+                    volume: -2.5, voicingMode: 0, glide: 0.12, octaveA: -1, octaveB: -1, octaveC: -2, filterModel: 2, cutoff: 420, resonance: 0.55, drive: 0.6, feedback: 0.2, filterEnvelope: 0, attack: 0.004, sustain: 0.9, release: 0.15,
+                    lfoBSync: 6, lfoBShape: 0, lfoBFilter: 0.5, chorus: 0.1, hall: 0.05, width: 0.2
+                }
+            },
+            {
+                name: "Glasglocken", knobs: {
+                    volume: 0, arpeggio: 4, arpeggioTime: 2, arpeggioOctaves: 2, shapeA: 0, shapeB: 0, octaveB: 1, tuneB: 7.02, levelA: 0.5, levelB: 0.15, levelC: 0, ring: 0.6, cross: 0.12, filterModel: 1, cutoff: 6000, filterEnvelope: 0,
+                    attack: 0.001, decay: 1.2, sustain: 0, release: 1.2, chorus: 0.3, echo: 0.35, echoTime: 6, echoFeedback: 0.5, hall: 0.55, hallSize: 0.75
+                }
+            },
+            {
+                name: "Düsenflug", knobs: {
+                    volume: -5, oscillatorModel: 2, shapeA: 0.6, levelA: 0.9, levelB: 0.2, levelC: 0.2, noise: 0.08, filterModel: 1, highPass: 120, cutoff: 3000, filterEnvelope: 0.1, attack: 0.8, sustain: 1, release: 2.5,
+                    phaser: 0.85, phaserRate: 0.1, chorus: 0.4, hall: 0.45, width: 0.8
+                }
+            },
+            {
+                name: "Wilder Rückläufer", knobs: {
+                    volume: 3, voicingMode: 0, glide: 0.2, octaveA: -1, octaveB: -1, tuneB: 0.1, levelA: 0.5, levelB: 0.4, levelC: 0.3, feedback: 0.65, filterModel: 0, cutoff: 700, resonance: 0.35, drive: 0.55, filterEnvelope: 0.25,
+                    attack: 0.003, sustain: 0.8, release: 0.3, filterDecay: 0.6, echo: 0.25, chorus: 0.15, hall: 0.15
+                }
+            }
+        ]
     }
 ]

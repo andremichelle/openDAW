@@ -34,6 +34,8 @@ export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
     declare noise: unitValue
     declare sync: boolean
     declare sweep: unitValue
+    declare cross: unitValue
+    declare ring: unitValue
     declare highPass: float
     declare cutoff: float
     declare resonance: unitValue
@@ -42,6 +44,7 @@ export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
     declare filterEnvelope: float
     declare filterKeys: unitValue
     declare filterVelocity: unitValue
+    declare feedback: unitValue
     declare attack: float
     declare decay: float
     declare sustain: unitValue
@@ -60,6 +63,7 @@ export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
     declare lfoBRate: float
     declare lfoBFilter: unitValue
     declare lfoBVolume: unitValue
+    declare lfoBSync: int
     declare chorus: unitValue
     declare chorusRate: float
     declare echo: unitValue
@@ -67,6 +71,12 @@ export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
     declare echoFeedback: unitValue
     declare hall: unitValue
     declare hallSize: unitValue
+    declare phaser: unitValue
+    declare phaserRate: float
+    declare arpeggio: int
+    declare arpeggioTime: int
+    declare arpeggioOctaves: int
+    declare arpeggioLength: unitValue
 }
 
 export interface CubedImpl extends Cubed {}

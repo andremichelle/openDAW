@@ -28,9 +28,10 @@ describe("Bernstein", () => {
     })
 
     it("shows only knobs that exist", () => {
-        const {Blocks, Effects, Strip, Voices} = BernsteinLabels
-        const shown = [...Blocks.flatMap(blocks => blocks.flatMap(({knobs}) => knobs)), ...Effects, ...Strip, ...Voices]
-        shown.forEach(([path]) => expect(BernsteinDefaults).toHaveProperty(path))
+        const {Blocks, Knobs, Play, Strip} = BernsteinLabels
+        const shown = [...Blocks.flatMap(blocks => blocks.flatMap(({knobs}) => knobs)), ...Play.map(([path]) => path), ...Strip]
+        shown.forEach(path => expect(Knobs).toHaveProperty(path))
+        Object.keys(Knobs).forEach(path => expect(BernsteinDefaults).toHaveProperty(path))
     })
 
     it("draws low passes that fall and peak with resonance", () => {

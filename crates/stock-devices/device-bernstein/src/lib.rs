@@ -3,6 +3,7 @@
 
 #![cfg_attr(target_family = "wasm", no_std)]
 
+pub mod arpeggio;
 pub mod defaults;
 pub mod device;
 pub mod effects;

@@ -7,7 +7,7 @@ use dsp::RENDER_QUANTUM;
 use math::random::Mulberry32;
 use voicing::Voice;
 use crate::envelope::{Envelope, Times};
-use crate::filter::{Filter, HighPass, Model, Setting};
+use crate::filter::{saturate, Filter, HighPass, Model, Setting};
 use crate::oscillator::{Oscillator, Wave};
 
 /// Samples between two updates of the modulation.
@@ -62,6 +62,10 @@ pub struct Params {
     pub noise: f32,
     pub sync: bool,
     pub sweep: f32,
+    /// how far the first bends the others
+    pub cross: f32,
+    pub ring: f32,
+    pub feedback: f32,
     pub high_pass: f32,
     pub model: Model,
     pub cutoff: f32,
@@ -113,6 +117,8 @@ pub struct AnalogVoice {
     amp: Envelope,
     filter_envelope: Envelope,
     level: f32,
+    // the last output of the filter, for its feedback
+    output: f32,
     glide: Glide,
     faults: Faults,
     age: f32,
@@ -205,6 +211,8 @@ impl AnalogVoice {
         let loud = 1.0 - params.velocity * (1.0 - self.velocity);
         let target = if self.stopping {self.level * 0.85} else {amp * tremolo * loud * loud * self.gain};
         let steps = 1.0 / left.len() as f32;
+        let (cross, ring) = if params.oscillators == Oscillators::Three {(params.cross * params.cross * 4.0, params.ring)} else {(0.0, 0.0)};
+        let feedback = params.feedback * 1.6;
         let level_step = (target - self.level) * steps;
         let gain_steps = [(targets[0] - self.gains[0]) * steps, (targets[1] - self.gains[1]) * steps];
         for (level, tone) in self.levels.iter_mut().zip(&tones) {*level += (tone.level - *level) * 0.08;}
@@ -212,12 +220,20 @@ impl AnalogVoice {
         let panning = (if self.spread == 0.0 {self.faults.panning * 0.5} else {self.spread}) * params.width;
         let (gain_left, gain_right) = (libm::sqrtf(0.5 - panning * 0.5), libm::sqrtf(0.5 + panning * 0.5));
         for (left, right) in left.iter_mut().zip(right.iter_mut()) {
-            let mut sum = 0.0;
+            let mut sum = saturate(self.output) * feedback;
             let mut turned = None;
+            let mut first = 0.0;
             for (index, tone) in tones.iter().enumerate() {
-                if tone.increment == 0.0 || self.levels[index] < 1.0e-4 && index > 0 {continue;}
-                let (value, turn) = self.oscillators[index].next(tone.increment, &tone.wave, if tone.synced {turned} else {None});
-                if index == 0 {turned = turn;}
+                let needed = index == 0 || self.levels[index] >= 1.0e-4 || index == 1 && ring > 0.0;
+                if tone.increment == 0.0 || !needed {continue;}
+                let bend = (1.0 + first * cross).max(0.01);
+                let (value, turn) = self.oscillators[index].next((tone.increment * bend).min(0.45), &tone.wave, if tone.synced {turned} else {None});
+                if index == 0 {
+                    turned = turn;
+                    first = value;
+                } else if index == 1 {
+                    sum += first * value * ring;
+                }
                 sum += value * self.levels[index];
             }
             if self.noise_level > 1.0e-4 {sum += (self.noise.uniform() * 2.0 - 1.0) * self.noise_level;}
@@ -225,7 +241,8 @@ impl AnalogVoice {
             self.gains[0] += gain_steps[0];
             self.gains[1] += gain_steps[1];
             let thin = self.high_pass.process(sum * 0.5, self.gains[0]);
-            let output = self.filter.process(thin, self.gains[1], setting) * self.level;
+            self.output = self.filter.process(thin, self.gains[1], setting);
+            let output = self.output * self.level;
             *left += output * gain_left;
             *right += output * gain_right;
         }

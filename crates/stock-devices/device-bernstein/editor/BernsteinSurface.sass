@@ -1,7 +1,7 @@
 component
   display: grid
-  grid-template-rows: 36px auto auto auto minmax(0, 1fr)
-  row-gap: 7px
+  grid-template-rows: 36px 32px minmax(0, 1fr) 132px
+  row-gap: 8px
   width: 100%
   height: 100%
   box-sizing: border-box
@@ -10,8 +10,9 @@ component
   color: #eadbc4
 
   h5
-    font-size: 10.5px
-    line-height: 13px
+    font-size: 12px
+    line-height: 15px
+    letter-spacing: 0
 
   > .name
     display: grid
@@ -23,54 +24,70 @@ component
       font-size: 24px
       letter-spacing: 2px
 
-    > *:last-child
+    > .actions
+      display: flex
+      align-items: center
       justify-self: end
+      gap: 14px
+      font-size: 14px
 
-  > .row
+  > .tabs
     display: grid
-    column-gap: 7px
+    grid-template-columns: auto minmax(0, 1fr)
+    column-gap: 18px
+    align-items: center
+    font-size: 14px
 
-    &.sound
-      grid-template-columns: 530px 1fr
+  > .content
+    display: grid
+    min-height: 0
 
-    &.shapes
-      grid-template-columns: 1fr 1fr 266px 266px
-
-    &.end
-      grid-template-columns: 1fr 1.1fr
+  .page
+    display: flex
+    flex-direction: column
+    gap: 8px
+    min-height: 0
 
   .panel
     display: flex
     flex-direction: column
-    gap: 5px
+    justify-content: space-between
+    gap: 6px
     min-width: 0
-    padding: 5px 7px 6px
-    border-radius: 8px
+    min-height: 0
+    padding: 8px 12px
+    border-radius: 10px
     background: rgba(#000, 0.26)
     box-shadow: inset 0 1px 0 rgba(#fff, 0.05)
 
-    > .head
-      display: flex
-      align-items: center
-      justify-content: space-between
-      gap: 10px
-      min-height: 26px
-      font-size: 11px
-
-      > .title
-        margin-right: auto
-        color: #ffb74a
-        font-size: 13px
+    > .title
+      color: #ffb74a
+      font-size: 14px
+      line-height: 17px
 
   .knobs
     display: flex
     justify-content: space-around
-    font-size: 22px
+    align-items: center
+    font-size: 30px
+
+    > .slot
+      display: contents
+
+  .line
+    display: flex
+    align-items: center
+    gap: 10px
+    font-size: 12px
+
+    > span
+      width: 52px
+      color: #cbb592
 
   .screen
     display: grid
-    height: 52px
-    border-radius: 6px
+    min-height: 0
+    border-radius: 10px
     background: #1a0f05
     box-shadow: inset 0 1px 6px rgba(#000, 0.8)
 
@@ -80,58 +97,116 @@ component
       min-width: 0
       min-height: 0
 
-  .panel > .shapes
+  .two
     display: grid
-    align-items: center
-    height: 52px
-
-  .filter > .body
-    display: grid
-    grid-template-columns: 178px 1fr
+    grid-template-columns: 1fr 1fr
     column-gap: 8px
 
-    > .screen
-      height: 100%
+    .screen
+      flex: 1
 
-    > .knobs
+  .play
+    > .browser
       display: grid
-      grid-template-columns: repeat(4, 1fr)
-      row-gap: 4px
-      justify-items: center
+      grid-template-columns: 1fr 330px
+      column-gap: 8px
+      flex: 1
+      min-height: 0
 
-      > .slot
-        display: contents
+      > .panel
+        justify-content: flex-start
+        gap: 12px
 
-  .oscillators > .blocks
-    display: flex
-    flex: 1
-    justify-content: space-between
+        > .sounds
+          display: grid
+          flex: 1
+          min-height: 0
 
-    > .block
+    > .large
+      flex-direction: row
+      justify-content: space-around
+      font-size: 34px
+
+    .macro
       display: flex
       flex-direction: column
-      gap: 2px
-      text-align: center
-      font-size: 11px
-      color: #cbb592
+      align-items: center
+      gap: 5px
+
+      > .ends
+        display: flex
+        justify-content: space-between
+        gap: 14px
+        color: #b8a58a
+        font-size: 11px
+        line-height: 13px
+
+  .tones > .blocks
+    display: grid
+    grid-template-columns: repeat(4, 1fr)
+    column-gap: 8px
+    flex: 1
+    min-height: 0
+
+    > .panel
+      justify-content: flex-start
+      gap: 14px
+
+      > .knobs
+        display: grid
+        grid-template-columns: 1fr 1fr
+        flex: 1
+        align-content: space-evenly
+        justify-items: center
+        font-size: 38px
+
+      &.wide
+        grid-column: span 2
+
+        > .knobs
+          display: flex
+          font-size: 46px
+
+    .sync
+      display: grid
+      justify-content: center
+      font-size: 13px
+
+  .filter > .screen
+    flex: 1
+
+    > canvas
+      touch-action: none
+      cursor: pointer
+
+  .moves
+    > *
+      flex: 1
+
+    .arpeggio
+      display: grid
+      flex: 1
+      grid-template-columns: 1fr 260px
+      align-items: center
 
       > div
         display: grid
-        grid-template-columns: repeat(2, 60px)
-        row-gap: 2px
-        justify-items: center
-        align-items: center
-        font-size: 22px
+        row-gap: 14px
 
-      .sync
-        grid-column: span 2
-        font-size: 13px
-        white-space: nowrap
+      > .knobs
+        display: flex
 
-      &.wide > div
-        grid-template-columns: repeat(4, 62px)
-        margin: auto 0
-        font-size: 26px
+  .room
+    > *
+      flex: 1
 
-      &.wide.knobs-3 > div
-        grid-template-columns: repeat(3, 62px)
+    .voices
+      display: grid
+      grid-template-columns: auto 1fr
+      column-gap: 20px
+      align-items: center
+
+    > .effects
+      display: grid
+      grid-template-columns: 1fr 1fr 1fr 0.6fr
+      column-gap: 8px

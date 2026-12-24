@@ -547,6 +547,46 @@
                         "description": "How far the filter envelope raises oscillator B, up to three octaves (0.0 to 1.0)"
                     }
                 },
+                "35": {
+                    "type": "float32",
+                    "name": "cross",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Cross",
+                        "description": "How far oscillator A bends the pitch of B and C (0.0 to 1.0)"
+                    }
+                },
+                "36": {
+                    "type": "float32",
+                    "name": "ring",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Ring",
+                        "description": "Level of oscillator A times B (0.0 to 1.0)"
+                    }
+                },
                 "40": {
                     "type": "float32",
                     "name": "high-pass",
@@ -717,6 +757,26 @@
                     "parameter": {
                         "name": "Filter Velocity",
                         "description": "How much the velocity opens the filter (0.0 to 1.0)"
+                    }
+                },
+                "48": {
+                    "type": "float32",
+                    "name": "feedback",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Feedback",
+                        "description": "How much of the filter's output goes in again (0.0 to 1.0)"
                     }
                 },
                 "50": {
@@ -1121,6 +1181,29 @@
                         "description": "Tremolo (0.0 to 1.0)"
                     }
                 },
+                "69": {
+                    "type": "int32",
+                    "name": "lfo-b-sync",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "LFO B Sync",
+                        "description": "0 as its rate says, 1 to 7: one turn in four bars, two bars, a bar, 1/2, 1/4, 1/8, 1/16"
+                    }
+                },
                 "70": {
                     "type": "float32",
                     "name": "chorus",
@@ -1266,6 +1349,139 @@
                     "parameter": {
                         "name": "Hall Size",
                         "description": "Hall Size"
+                    }
+                },
+                "77": {
+                    "type": "float32",
+                    "name": "phaser",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Phaser",
+                        "description": "Amount of the phaser (0.0 to 1.0)"
+                    }
+                },
+                "78": {
+                    "type": "float32",
+                    "name": "phaser-rate",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0.02,
+                        "max": 8,
+                        "scaling": "exponential"
+                    },
+                    "unit": "Hz",
+                    "parameter": {
+                        "name": "Phaser Rate",
+                        "description": "Speed of the phaser in Hz (0.02 to 8)"
+                    }
+                },
+                "80": {
+                    "type": "int32",
+                    "name": "arpeggio",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Arpeggio",
+                        "description": "0 off, 1 up, 2 down, 3 up and down, 4 random, 5 as played"
+                    }
+                },
+                "81": {
+                    "type": "int32",
+                    "name": "arpeggio-time",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Arpeggio Time",
+                        "description": "0 to 7: 1/16, 1/8 triplet, 1/8, 1/4 triplet, dotted 1/8, 1/4, dotted 1/4, 1/2"
+                    }
+                },
+                "82": {
+                    "type": "int32",
+                    "name": "arpeggio-octaves",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Arpeggio Octaves",
+                        "description": "How many octaves it climbs (1 to 4)"
+                    }
+                },
+                "83": {
+                    "type": "float32",
+                    "name": "arpeggio-length",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Arpeggio Length",
+                        "description": "How long its notes last (0.0 to 1.0)"
                     }
                 }
             }

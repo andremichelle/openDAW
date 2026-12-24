@@ -143,6 +143,10 @@ export interface Bernstein extends Instrument {
     sync: boolean
     /** How far the filter envelope raises oscillator B, up to three octaves (0.0 to 1.0) */
     sweep: unitValue
+    /** How far oscillator A bends the pitch of B and C (0.0 to 1.0) */
+    cross: unitValue
+    /** Level of oscillator A times B (0.0 to 1.0) */
+    ring: unitValue
     /** Cutoff of the high pass in Hz (10 to 2000) */
     highPass: float
     /** Cutoff of the filter in Hz (20 to 20000) */
@@ -159,6 +163,8 @@ export interface Bernstein extends Instrument {
     filterKeys: unitValue
     /** How much the velocity opens the filter (0.0 to 1.0) */
     filterVelocity: unitValue
+    /** How much of the filter's output goes in again (0.0 to 1.0) */
+    feedback: unitValue
     /** Amp Attack */
     attack: float
     /** Amp Decay */
@@ -195,6 +201,8 @@ export interface Bernstein extends Instrument {
     lfoBFilter: unitValue
     /** Tremolo (0.0 to 1.0) */
     lfoBVolume: unitValue
+    /** 0 as its rate says, 1 to 7: one turn in four bars, two bars, a bar, 1/2, 1/4, 1/8, 1/16 */
+    lfoBSync: int
     /** Amount of the ensemble (0.0 to 1.0) */
     chorus: unitValue
     /** Chorus Rate */
@@ -209,6 +217,18 @@ export interface Bernstein extends Instrument {
     hall: unitValue
     /** Hall Size */
     hallSize: unitValue
+    /** Amount of the phaser (0.0 to 1.0) */
+    phaser: unitValue
+    /** Speed of the phaser in Hz (0.02 to 8) */
+    phaserRate: float
+    /** 0 off, 1 up, 2 down, 3 up and down, 4 random, 5 as played */
+    arpeggio: int
+    /** 0 to 7: 1/16, 1/8 triplet, 1/8, 1/4 triplet, dotted 1/8, 1/4, dotted 1/4, 1/2 */
+    arpeggioTime: int
+    /** How many octaves it climbs (1 to 4) */
+    arpeggioOctaves: int
+    /** How long its notes last (0.0 to 1.0) */
+    arpeggioLength: unitValue
 }
 
 /**

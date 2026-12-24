@@ -38,6 +38,45 @@ impl Ensemble {
     pub fn clear(&mut self) {for line in self.lines.iter_mut() {line.fill(0.0);}}
 }
 
+/// Notches that wander through the sound, a little apart on both sides.
+pub struct Phaser {
+    stages: [[f32; Self::STAGES]; 2],
+    last: [f32; 2],
+    phase: f32
+}
+
+impl Phaser {
+    const STAGES: usize = 6;
+
+    pub fn process(&mut self, left: &mut [f32], right: &mut [f32], amount: f32, rate: f32, sample_rate: f32) {
+        if amount == 0.0 {return;}
+        let step = rate / sample_rate;
+        for (left, right) in left.iter_mut().zip(right.iter_mut()) {
+            self.phase += step;
+            if self.phase >= 1.0 {self.phase -= 1.0;}
+            for (side, sample) in [left, right].into_iter().enumerate() {
+                let bend = dsp::fast_math::fast_sin_tau((self.phase + side as f32 * 0.2) as f64) as f32;
+                // from 250 Hz to 3 kHz
+                let angle = core::f32::consts::PI * 866.0 * dsp::fast_math::fast_exp2(bend as f64 * 1.8) as f32 / sample_rate;
+                let factor = (angle - 1.0) / (angle + 1.0);
+                let mut value = *sample + saturate(self.last[side]) * amount * 0.6;
+                for state in self.stages[side].iter_mut() {
+                    let output = factor * value + *state;
+                    *state = value - factor * output;
+                    value = output;
+                }
+                self.last[side] = value;
+                *sample += (value - *sample) * amount * 0.5;
+            }
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.stages = Default::default();
+        self.last = [0.0; 2];
+    }
+}
+
 /// Repeats that wander from side to side and get darker, a new time slides in as tape does.
 pub struct Echo {
     lines: [[f32; Self::SIZE]; 2],
