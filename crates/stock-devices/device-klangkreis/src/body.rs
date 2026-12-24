@@ -74,19 +74,25 @@ const CYMBALS: [Partial; 8] = [
     Partial {ratio: 6.3, detune: 2.9, strike: 0.08, rub: 0.0, ring: 0.12, bloom: 0.0}
 ];
 
-// a wide plate: many partials, the higher the later they come in
-fn gong(index: usize) -> Partial {
-    let place = index as f32;
-    let scatter = libm::sinf(place * 12.9898) * 0.21;
-    Partial {
-        ratio: if index == 0 {1.0} else {1.0 + place * 0.62 + place * place * 0.035 + scatter},
-        detune: 0.4 * libm::sinf(place * 7.3),
-        strike: 1.0 / (1.0 + place * 0.13),
-        rub: libm::expf(-place * 0.22),
-        ring: 1.0 / (1.0 + place * 0.085),
-        bloom: 0.01 + 0.55 * place / PARTIALS as f32
-    }
-}
+// a tuned gong: a deep tone and its octave carry it, a soft shimmer blooms above them after the hit
+const GONG: [Partial; 16] = [
+    Partial {ratio: 1.0, detune: 0.05, strike: 0.8, rub: 0.9, ring: 1.0, bloom: 0.012},
+    Partial {ratio: 1.5, detune: 0.09, strike: 0.16, rub: 0.06, ring: 0.62, bloom: 0.06},
+    Partial {ratio: 2.0, detune: 0.07, strike: 1.0, rub: 1.0, ring: 0.9, bloom: 0.015},
+    Partial {ratio: 2.51, detune: 0.13, strike: 0.1, rub: 0.03, ring: 0.5, bloom: 0.09},
+    Partial {ratio: 3.0, detune: 0.1, strike: 0.5, rub: 0.3, ring: 0.72, bloom: 0.04},
+    Partial {ratio: 4.0, detune: 0.14, strike: 0.51, rub: 0.12, ring: 0.56, bloom: 0.09},
+    Partial {ratio: 5.02, detune: 0.18, strike: 0.3, rub: 0.04, ring: 0.44, bloom: 0.15},
+    Partial {ratio: 6.05, detune: 0.24, strike: 0.195, rub: 0.015, ring: 0.36, bloom: 0.2},
+    Partial {ratio: 7.6, detune: 0.33, strike: 0.12, rub: 0.0, ring: 0.28, bloom: 0.27},
+    Partial {ratio: 9.1, detune: 0.42, strike: 0.09, rub: 0.0, ring: 0.23, bloom: 0.33},
+    Partial {ratio: 11.3, detune: 0.55, strike: 0.06, rub: 0.0, ring: 0.19, bloom: 0.4},
+    Partial {ratio: 13.9, detune: 0.7, strike: 0.042, rub: 0.0, ring: 0.16, bloom: 0.46},
+    Partial {ratio: 16.8, detune: 0.9, strike: 0.03, rub: 0.0, ring: 0.13, bloom: 0.52},
+    Partial {ratio: 20.4, detune: 1.1, strike: 0.019, rub: 0.0, ring: 0.11, bloom: 0.57},
+    Partial {ratio: 24.7, detune: 1.3, strike: 0.013, rub: 0.0, ring: 0.09, bloom: 0.62},
+    Partial {ratio: 30.0, detune: 1.6, strike: 0.009, rub: 0.0, ring: 0.08, bloom: 0.66}
+];
 
 fn partial(kind: Kind, index: usize) -> Partial {
     let paired = |mut partial: Partial| {
@@ -96,7 +102,7 @@ fn partial(kind: Kind, index: usize) -> Partial {
     match kind {
         Kind::Bowl => paired(BOWL[index / 2]),
         Kind::Cymbals => paired(CYMBALS[index / 2]),
-        Kind::Gong => gong(index)
+        Kind::Gong => paired(GONG[index / 2])
     }
 }
 
@@ -185,13 +191,14 @@ impl Body {
         let (slope, gain) = match self.shape.kind {
             Kind::Bowl => (0.55, 0.2),
             Kind::Cymbals => (0.9, 0.12),
-            Kind::Gong => (0.16, 0.1)
+            Kind::Gong => (0.1, 0.11)
         };
         for index in 0..self.count {
             let partial = partial(self.shape.kind, index);
             self.pending[index] += partial.strike * libm::expf(-(partial.ratio - 1.0) * slope * soft) * velocity * gain;
         }
-        self.knock = velocity * hardness * hardness * 0.12;
+        // a gong is hit with a soft beater, without a click
+        self.knock = if self.shape.kind == Kind::Gong {0.0} else {velocity * hardness * hardness * 0.12};
         self.damped = false;
     }
 

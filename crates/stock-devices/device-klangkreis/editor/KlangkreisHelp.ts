@@ -25,5 +25,5 @@ export const KlangkreisHelp: HelpDialog.Entries = [
     ["Singen / Stimmung / Pegel", "Für die Schale, die du zuletzt berührt hast: wie stark sie von alleine singt, ihre Tonhöhe und ihre Lautstärke"],
     ["Im Song", "„Singen“ lässt sich automatisieren wie jeder Regler. So blendest du Schalen langsam ein und aus."],
     ["Stopp in der Leiste oben", "Macht alles still. ▶ oder ein neues Reiben weckt die Lichter wieder."],
-    ["Piano Roll", "Jede Note lässt eine Schale in genau dieser Tonhöhe singen, solange die Note dauert. Lange Noten werden lange Flächen. C1 bis G1 schlagen dagegen die acht auf dem See an."]
+    ["Piano Roll", "Jede Note lässt eine Schale in genau dieser Tonhöhe singen, solange die Note dauert. Hast du eine Frequenz gewählt, stimmen sich die Noten passend dazu. Lange Noten werden lange Flächen. C1 bis G1 schlagen dagegen die acht auf dem See an."]
 ]

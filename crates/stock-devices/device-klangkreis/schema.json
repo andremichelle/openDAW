@@ -592,6 +592,14 @@
                         "description": "Seconds of one breath (4 to 60)"
                     }
                 },
+                "43": {
+                    "type": "float32",
+                    "name": "root",
+                    "value": 0,
+                    "constraints": "any",
+                    "unit": "Hz",
+                    "script": false
+                },
                 "50": {
                     "type": "float32",
                     "name": "sing-large",

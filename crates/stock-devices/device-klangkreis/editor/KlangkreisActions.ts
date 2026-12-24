@@ -23,8 +23,10 @@ export namespace KlangkreisActions {
         Object.entries(knobs).filter(([name]) => !own || name !== "pitch").forEach(([name, value]) => parameters.number(name).setValue(value))
     }
 
-    const applyTunes = (context: PluginEditorContext, tunes: ReadonlyArray<number>): void => context.edit(() => {
+    // the notes follow `root` too, 0 leaves them in equal steps
+    const applyTunes = (context: PluginEditorContext, tunes: ReadonlyArray<number>, root: number): void => context.edit(() => {
         context.parameters.number("pitch").setValue(0)
+        context.fields.number("root").setValue(root)
         tune(context, tunes)
     })
 
@@ -34,15 +36,15 @@ export namespace KlangkreisActions {
     export const frequencies = (context: PluginEditorContext, machine: KlangkreisMachine): ReadonlyArray<Entry> => {
         const {print, harmony, Solfeggio, Planets, Concert} = KlangkreisFrequencies
         const list = (frequencies: ReadonlyArray<KlangkreisFrequency>) => (): ReadonlyArray<Entry> => frequencies.map(({hertz, hint}) =>
-            ({label: `${print(hertz)} Hz · ${hint}`, action: () => applyTunes(context, harmony(hertz))}))
+            ({label: `${print(hertz)} Hz · ${hint}`, action: () => applyTunes(context, harmony(hertz), hertz)}))
         const voice = machine.voice.getValue()
         const hertz = machine.hertz(voice)
         return [
             {label: "Solfeggio", children: list(Solfeggio)},
             {label: "Planeten", children: list(Planets)},
             {label: "432 und 440 Hz", children: list(Concert)},
-            {label: `Alle passend zu ${KlangkreisVoices.All[voice].name} (${print(hertz)} Hz)`, separatorBefore: true, action: () => applyTunes(context, harmony(hertz, voice))},
-            {label: "Normale Stimmung", action: () => applyTunes(context, KlangkreisVoices.All.map(() => 0))}
+            {label: `Alle passend zu ${KlangkreisVoices.All[voice].name} (${print(hertz)} Hz)`, separatorBefore: true, action: () => applyTunes(context, harmony(hertz, voice), hertz)},
+            {label: "Normale Stimmung", action: () => applyTunes(context, KlangkreisVoices.All.map(() => 0), 0)}
         ]
     }
 }

@@ -113,3 +113,21 @@ fn a_slow_swell_takes_longer() {
     };
     assert!(after(0.25) < after(1.0) * 0.6, "{} {}", after(0.25), after(1.0));
 }
+
+#[test]
+fn a_gong_has_a_deep_tone() {
+    let mut body = body(Kind::Gong, 65.0, Params {beating: 0.0, ..Params::default()});
+    body.strike(0.8);
+    render(&mut body, 0.0, 0.2, CONTROL);
+    let samples = render(&mut body, 0.0, 1.0, CONTROL);
+    let energy = |frequency: f32| {
+        let (sine, cosine) = samples.iter().enumerate().fold((0.0, 0.0), |(sine, cosine), (index, value)| {
+            let angle = std::f32::consts::TAU * (frequency * index as f32 / RATE).fract();
+            (sine + value * angle.sin(), cosine + value * angle.cos())
+        });
+        (sine * sine + cosine * cosine) * 2.0 / RATE
+    };
+    let all: f32 = samples.iter().map(|value| value * value).sum();
+    let harmonic: f32 = (1..=4).map(|index| energy(65.0 * index as f32)).sum();
+    assert!(harmonic > all * 0.7, "{harmonic} {all}");
+}

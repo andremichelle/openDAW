@@ -70,6 +70,8 @@ const fn param(index: usize) -> (u16, Mapping, Target) {
         }
     }
 }
+/// The frequency the lake is tuned around, 0 leaves the notes in equal steps.
+const ROOT_FIELD: u16 = 43;
 // no box fields: how fast the editor rubs each voice, and a hand on all of them, delivered only by `override_device_field`
 const RUB_FIELDS: u16 = 90;
 const DAMP_FIELD: u16 = 98;
@@ -115,6 +117,9 @@ pub struct State {
     ids: [u32; PARAMS],
     rub_ids: [u32; VOICES],
     damp_id: u32,
+    root_id: u32,
+    root: f32,
+    limiter: Limiter,
     broadcast: u32,
     sample_rate: f32,
     // samples until the room has died away
@@ -171,7 +176,7 @@ impl State {
         for index in 1..MELODY {if cost(index) < cost(chosen) {chosen = index;}}
         let body = &mut self.bodies[VOICES + chosen];
         body.silence();
-        body.set_frequency(440.0 * libm::exp2f((pitch - 69.0) / 12.0));
+        body.set_frequency(tuned(pitch, self.root));
         body.strike(velocity * 0.12);
         self.held[chosen] = Some(Held {id, speed: 0.3 + velocity * 0.7});
     }
@@ -232,13 +237,18 @@ impl abi::Instrument for Device {
         for index in 0..PARAMS {state.ids[index] = abi::bind_parameter(&[param(index).0]);}
         for voice in 0..VOICES {state.rub_ids[voice] = abi::observe_field(&[RUB_FIELDS + voice as u16]);}
         state.damp_id = abi::observe_field(&[DAMP_FIELD]);
+        state.root_id = abi::observe_field(&[ROOT_FIELD]);
+        state.root = 0.0;
+        state.limiter = Limiter::new(sample_rate);
         state.broadcast = abi::bind_broadcast(&[1], VOICES as u32 * 2);
     }
 
     fn field_changed(state: &mut State, id: u32, value: FieldValue) {
         // the editor's live values arrive as floats
         let FieldValue::Float(value) = value else {return;};
-        if id == state.damp_id {
+        if id == state.root_id {
+            state.root = value;
+        } else if id == state.damp_id {
             if value == 0.0 {return;}
             state.travelling = [None; WAVES];
             for body in state.bodies.iter_mut() {body.damp();}
@@ -283,8 +293,9 @@ impl abi::Instrument for Device {
             let [mixed_left, mixed_right] = &mut mixed;
             state.reverb.process(&dry[0], &dry[1], mixed_left, mixed_right, 0, frames);
             for index in 0..frames {
-                left[index] += limit(mixed_left[index]) * state.gain;
-                right[index] += limit(mixed_right[index]) * state.gain;
+                let [limited_left, limited_right] = state.limiter.process(mixed_left[index], mixed_right[index]);
+                left[index] += limited_left * state.gain;
+                right[index] += limited_right * state.gain;
             }
         }
         let slot = abi::broadcast_ptr(state.broadcast);
@@ -344,9 +355,45 @@ impl abi::Instrument for Device {
 /// From a second or two to about twenty until a voice sings.
 fn swell_of(knob: f32) -> f32 {1.4 * libm::powf(20.0, -knob)}
 
+// the notes above a root in pure intervals, the ones of KlangkreisFrequencies.ts among them
+const PURE: [f32; 12] = [
+    1.0, 16.0 / 15.0, 9.0 / 8.0, 6.0 / 5.0, 5.0 / 4.0, 4.0 / 3.0, 45.0 / 32.0, 3.0 / 2.0, 8.0 / 5.0, 5.0 / 3.0, 9.0 / 5.0, 15.0 / 8.0
+];
+
+/// The frequency of a note. With a root the key next to it sounds the root itself and the others are pure to it.
+fn tuned(pitch: f32, root: f32) -> f32 {
+    if root <= 0.0 {return 440.0 * libm::exp2f((pitch - 69.0) / 12.0);}
+    let key = libm::roundf(69.0 + 12.0 * libm::log2f(root / 440.0));
+    let nearest = libm::roundf(pitch);
+    let steps = (nearest - key) as i32;
+    root * PURE[steps.rem_euclid(12) as usize] * libm::exp2f(steps.div_euclid(12) as f32 + (pitch - nearest) / 12.0)
+}
+
+/// Turns down what gets too loud and slowly up again, so long tones stay clean.
+struct Limiter {
+    envelope: f32,
+    attack: f32,
+    release: f32
+}
+
+impl Limiter {
+    const CEILING: f32 = 0.7;
+
+    fn new(sample_rate: f32) -> Self {
+        Self {envelope: 0.0, attack: 1.0 - libm::expf(-1.0 / (0.002 * sample_rate)), release: libm::expf(-1.0 / (0.6 * sample_rate))}
+    }
+
+    fn process(&mut self, left: f32, right: f32) -> [f32; 2] {
+        let peak = left.abs().max(right.abs());
+        self.envelope = if peak > self.envelope {self.envelope + (peak - self.envelope) * self.attack} else {self.envelope * self.release};
+        let gain = Self::CEILING / self.envelope.max(Self::CEILING);
+        [limit(left * gain), limit(right * gain)]
+    }
+}
+
 /// Leaves quiet sound alone and bends what gets too loud, never over one.
 fn limit(value: f32) -> f32 {
-    const KNEE: f32 = 0.6;
+    const KNEE: f32 = 0.8;
     let size = value.abs();
     if size <= KNEE {return value;}
     let over = (size - KNEE) / (1.0 - KNEE);
@@ -394,6 +441,19 @@ mod tests {
         Device::handle_event(&mut state, &event(EVENT_NOTE_OFF, 7, 60, 0.0));
         let faded = play(&mut state, 5);
         assert!(faded[4] < grown[5] * 0.1, "{faded:?}");
+    }
+
+    #[test]
+    fn notes_follow_the_root() {
+        assert!((tuned(69.0, 0.0) - 440.0).abs() < 0.01);
+        assert!((tuned(72.0, 528.0) - 528.0).abs() < 0.01);
+        assert!((tuned(79.0, 528.0) - 792.0).abs() < 0.01);
+        assert!((tuned(64.0, 528.0) - 330.0).abs() < 0.01);
+        assert!((tuned(48.0, 528.0) - 132.0).abs() < 0.01);
+        for pitch in 24..100 {
+            let cents = 1200.0 * libm::log2f(tuned(pitch as f32, 528.0) / tuned(pitch as f32, 0.0));
+            assert!(cents.abs() < 50.0, "{pitch} {cents}");
+        }
     }
 
     #[test]

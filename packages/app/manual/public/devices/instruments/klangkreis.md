@@ -33,7 +33,8 @@ exactly that frequency, the others follow in pure intervals. The words beside th
 
 In the window, double tap the Hz below the lake to type a frequency for the bowl touched last, or drag it. **Alle passend zu**
 tunes the others to that bowl. A frequency out of reach becomes its nearest octave. Turn **Schweben** down to hear one without its
-beating. Moods keep the frequencies you chose. Notes keep their usual pitch.
+beating. Moods keep the frequencies you chose. Notes follow as well: the key next to
+the frequency sounds exactly that, the others are pure intervals to it. **Normale Stimmung** takes all of it back.
 
 ---
 
