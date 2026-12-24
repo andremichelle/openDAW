@@ -95,11 +95,11 @@ export class RegionLoopDurationModifier implements RegionModifier {
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return RegionModifyStrategy.Identity}
 
-    update({clientX}: Dragging.Event): void {
+    update({clientX, shiftKey}: Dragging.Event): void {
         const {loopDuration} = this.#reference
         const clientRect = this.#element.getBoundingClientRect()
         const deltaDuration = this.#snapping.computeDelta(
-            this.#pointerPulse, clientX - clientRect.left, loopDuration)
+            this.#pointerPulse, clientX - clientRect.left, loopDuration, shiftKey)
         let change = false
         if (this.#deltaLoopDuration !== deltaDuration) {
             this.#deltaLoopDuration = deltaDuration

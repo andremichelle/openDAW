@@ -6,7 +6,6 @@ export const FpsOptions = [24, 25, 29.97, 30] as const
 export const OverlappingRegionsBehaviourOptions = ["clip", "push-existing", "keep-existing"] as const
 export const WclapZoomOptions = [50, 75, 100, 125] as const
 export const RegionStyleOptions = ["classic", "modern"] as const
-export const SnapBypassKeyOptions = ["shift", "control"] as const
 
 const regionHue = (type: TrackType) => z.number().int().min(0).max(360).catch(ColorCodes.forTrackType(type))
 
@@ -98,12 +97,10 @@ export const StudioSettingsSchema = z.object({
     }),
     "editing": z.object({
         "overlapping-regions-behaviour": z.enum(OverlappingRegionsBehaviourOptions),
-        "show-clipboard-menu": z.boolean(),
-        "snap-bypass-key": z.enum(SnapBypassKeyOptions).catch("shift")
+        "show-clipboard-menu": z.boolean()
     }).default({
         "overlapping-regions-behaviour": "clip",
-        "show-clipboard-menu": false,
-        "snap-bypass-key": "shift"
+        "show-clipboard-menu": false
     }),
     "webclap": z.object({
         "default-zoom": z.union(WclapZoomOptions.map(value => z.literal(value))).catch(({input}) => nearestWclapZoom(input))

@@ -7,7 +7,7 @@ import {
     AnyLoopableRegionBoxAdapter, AnyRegionBoxAdapter, TrackBoxAdapter, TrackType
 } from "@opendaw/studio-adapters"
 import {TrackBox} from "@opendaw/studio-boxes"
-import {Project, RegionModifyStrategy, StudioPreferences} from "@opendaw/studio-core"
+import {Project, RegionModifyStrategy} from "@opendaw/studio-core"
 import {Snapping} from "@/ui/timeline/Snapping.ts"
 import type {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
 import {RegionModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionModifier"
@@ -136,16 +136,14 @@ export class RegionMoveModifier implements RegionModifier {
         const indices = listed.map(([, index]) => index)
         const numTracks = this.#manager.numTracks()
         const canCreateTrack = this.#canCreateTrack(listed)
-        const snapOnShift = StudioPreferences.settings.editing["snap-bypass-key"] === "shift"
-        const unsnapped = snapOnShift ? shiftKey : ctrlKey
         // with Alt, Ctrl makes the copy mirrored instead of locking the track
-        const lockTrack = snapOnShift ? ctrlKey && !altKey : shiftKey
+        const lockTrack = ctrlKey && !altKey
         const deltaIndex: int = lockTrack ? 0 : ListedTracks.clampDelta(
             this.#manager.globalToIndex(clientY) - this.#pointerIndex, indices, canCreateTrack ? numTracks : numTracks - 1)
         const newTrack = canCreateTrack && indices[0] + deltaIndex === numTracks
         const deltaPosition: int = listed.reduce((delta, [adapter]) =>
             Math.max(delta, -adapter.position), this.#snapping
-            .computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, unsnapped))
+            .computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, shiftKey))
         let change = false
         if (this.#deltaPosition !== deltaPosition) {
             this.#deltaPosition = deltaPosition

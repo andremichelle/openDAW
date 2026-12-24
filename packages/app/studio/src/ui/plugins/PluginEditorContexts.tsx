@@ -73,6 +73,8 @@ import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {AudioRegionCut} from "@/ui/AudioRegionCut"
+import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
@@ -282,7 +284,10 @@ export namespace PluginEditorContexts {
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
                 recordSample: () => service.hasProfile ? RecordSampleDialog.open(service) : Promise.resolve(Option.None),
-                sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
+                sampleDrop: (target, highlight, locate) => Terminable.many(AudioRegionDrop.install(target, (clip, at) => {
+                    const place = locate(AudioRegionDrop.eventAt(target, at))
+                    AudioRegionCut.withSample(service, clip, sample => place([sample]))
+                }, highlight), DragAndDrop.installTarget(target, {
                     drag: (_event: DragEvent, data: AnyDragData): boolean =>
                         data.type === "sample" || data.type === "file"
                         || (data.type === "soundfont" && PluginPackages.byBoxType(box.name)
@@ -301,7 +306,7 @@ export namespace PluginEditorContexts {
                     },
                     enter: (allowDrop: boolean) => highlight.classList.toggle("accept", allowDrop),
                     leave: () => highlight.classList.remove("accept")
-                }),
+                })),
                 window: (spec, content) => PluginWindows.open(service, box, spec, session =>
                     content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}))),
                 header: element => {header?.push(element)},

@@ -1,36 +1,43 @@
-import {isDefined, Nullable, Option, Procedure, Terminable, unitValue} from "@opendaw/lib-std"
+import {Client, isDefined, Nullable, Option, Terminable, unitValue} from "@opendaw/lib-std"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 
 export namespace AudioRegionDrop {
     export type Clip = Readonly<{ file: AudioFileBox, start: unitValue, end: unitValue }>
-
-    const targets = new Map<Element, Procedure<Clip>>()
+    export type Receiver = (clip: Clip, at: Client) => void
 
     export interface Hover {
-        readonly element: Element
-        readonly drop: Procedure<Clip>
+        readonly highlight: Element
+        readonly drop: Receiver
     }
 
+    const targets = new Map<Element, Hover>()
+
     // an element that takes the audio of a timeline region dropped onto it
-    export const install = (element: Element, drop: Procedure<Clip>): Terminable => {
-        targets.set(element, drop)
+    export const install = (element: Element, drop: Receiver, highlight: Element = element): Terminable => {
+        const hover: Hover = {highlight, drop}
+        targets.set(element, hover)
         return Terminable.create(() => {
-            if (targets.get(element) === drop) {targets.delete(element)}
-            element.classList.remove("accept")
+            if (targets.get(element) === hover) {targets.delete(element)}
+            highlight.classList.remove("accept")
         })
     }
 
-    export const find = (owner: Document, clientX: number, clientY: number): Option<Hover> => {
+    export const find = (owner: Document, {clientX, clientY}: Client): Option<Hover> => {
         let element: Nullable<Element> = owner.elementFromPoint(clientX, clientY)
         while (isDefined(element)) {
-            const drop = targets.get(element)
-            if (isDefined(drop)) {return Option.wrap({element, drop})}
+            const hover = targets.get(element)
+            if (isDefined(hover)) {return Option.wrap(hover)}
             element = element.parentElement
         }
         return Option.None
     }
 
-    export const highlight = (element: Element, value: boolean): void => {
-        element.classList.toggle("accept", value)
+    // plugin editors locate a drop by a drag event and its target, a region drag has only a pointer
+    export const eventAt = (target: HTMLElement, {clientX, clientY}: Client): DragEvent => {
+        const event = new DragEvent("region-drop", {clientX, clientY, bubbles: true})
+        const hit = target.ownerDocument.elementFromPoint(clientX, clientY)
+        const receiver = isDefined(hit) && target.contains(hit) ? hit : target
+        receiver.dispatchEvent(event)
+        return event
     }
 }

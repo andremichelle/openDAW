@@ -3,9 +3,10 @@ import {isDefined, Lifecycle} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import {Colors} from "@opendaw/studio-enums"
-import {TimelineRange} from "@opendaw/studio-core"
+import {TimelineRange, TrackHeightDefaults} from "@opendaw/studio-core"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
 import {RegionMoveModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveModifier.ts"
+import {defaultTrackHeight} from "@/ui/timeline/tracks/audio-unit/FirstTrackRect"
 import {TimelineLabels} from "@/ui/timeline/TimelineLabels"
 
 const className = Html.adoptStyleSheet(css, "NewTrackPreview")
@@ -30,8 +31,8 @@ export const NewTrackPreview = ({lifecycle, manager, range, modifier}: Construct
         svg.classList.remove("hidden")
         const svgTop = svg.getBoundingClientRect().top
         const top = Math.floor(last.unwrap().element.getBoundingClientRect().bottom - svgTop) + 0.5
-        const height = first.trackBoxAdapter.mapOr(track => manager.getByIndex(track.listIndex)
-            .mapOr(context => context.size, 48), 48)
+        const remembered = TrackHeightDefaults.get()
+        const height = remembered === 0 ? defaultTrackHeight(svg) : remembered
         const left = Math.max(Math.floor(range.unitToX(0)), 0) + 0.5
         svg.appendChild(<rect x={left} y={top} width={Math.max(svg.clientWidth - left - 0.5, 1)} height={height - 1}
                               stroke={Colors.orange} fill={Colors.orange} fill-opacity={0.06}

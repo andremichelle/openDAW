@@ -1,4 +1,4 @@
-import {asDefined, int, isInstanceOf, Iterables, Option, unitValue} from "@opendaw/lib-std"
+import {asDefined, int, isInstanceOf, Iterables, Nullable, Option, unitValue} from "@opendaw/lib-std"
 import {LoopableRegion, ValueEvent} from "@opendaw/lib-dsp"
 import {AudioRegionBoxAdapter, NoteRegionBoxAdapter, ValueRegionBoxAdapter} from "@opendaw/studio-adapters"
 import {
@@ -24,6 +24,8 @@ import {AudioFadeHandles} from "@/ui/timeline/tracks/audio-unit/regions/AudioFad
 
 export namespace RegionRenderer {
     let audioRenderStrategy: AudioRenderer.Strategy = AudioRenderer.DefaultStrategy
+
+    let scratch: Nullable<HTMLCanvasElement> = null
 
     // noinspection JSUnusedGlobalSymbols
     export const setAudioRenderStrategy = (strategy: AudioRenderer.Strategy): void => {audioRenderStrategy = strategy}
@@ -188,8 +190,8 @@ export namespace RegionRenderer {
             renderRegions(context, strategy.selectedModifyStrategy(), false, false)
         } else {
             // the content renderers set their own alpha, so the preview is composited from a scratch canvas
-            const scratch: HTMLCanvasElement = document.createElement("canvas")
-            scratch.width = width
+            scratch ??= document.createElement("canvas")
+            scratch.width = width // clears
             scratch.height = height
             const scratchContext = asDefined(scratch.getContext("2d"), "scratch context")
             scratchContext.textBaseline = "middle"

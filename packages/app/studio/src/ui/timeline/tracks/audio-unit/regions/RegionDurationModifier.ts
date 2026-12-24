@@ -90,10 +90,10 @@ export class RegionDurationModifier implements RegionModifier {
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return RegionModifyStrategy.Identity}
 
-    update({clientX, ctrlKey: aligned}: Dragging.Event): void {
+    update({clientX, ctrlKey: aligned, shiftKey}: Dragging.Event): void {
         const originalDuration = this.#bounds[1] - this.#bounds[0]
         const deltaDuration = this.#snapping.computeDelta(
-            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left, originalDuration)
+            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left, originalDuration, shiftKey)
         let change = false
         if (this.#aligned !== aligned) {
             this.#aligned = aligned

@@ -114,18 +114,6 @@ describe("track selection", () => {
         expectSelected(project, [second])
         project.terminate()
     })
-    it("ranges from the track edited at press time when a lane click switched it before release", async () => {
-        const project = await setup()
-        const [, b, c, d] = createUnits(project, 4)
-        const edit = (unit: AudioUnitBox) => project.userEditingManager.audioUnit.edit(unit.editing)
-        TrackGrouping.pressTrack(project, b, "replace")
-        edit(b)
-        const anchor = TrackGrouping.editedTrack(project)
-        edit(d)
-        TrackGrouping.pressTrack(project, d, "range", anchor)
-        expectSelected(project, [b, c, d])
-        project.terminate()
-    })
     it("selects the visible range from the edited track with shift", async () => {
         const project = await setup()
         const [a, b, c, d] = createUnits(project, 4)

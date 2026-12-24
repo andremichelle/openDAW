@@ -11,11 +11,13 @@ import {DragAndDrop} from "@/ui/DragAndDrop"
 import {NanoFields, Sample} from "@opendaw/studio-adapters"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
+import {AudioRegionCut} from "@/ui/AudioRegionCut"
 
 export interface SampleSelectStrategy {
     isAttached(): boolean
     hasSample(): boolean
     replace(replacement: Option<AudioFileBox>): void
+    // a device without it gets a cut as a sample of its own
     trim?(start: unitValue, end: unitValue): void
 }
 
@@ -53,19 +55,23 @@ export namespace SampleSelectStrategy {
         })
     }
 
-    // a Nano plays only the part of its sample between start and end
+    // a Nano plays only the part of its sample between start and end, backwards when start is past end
     export const trimNano = (box: Box, start: unitValue, end: unitValue): void => NanoFields.asNano(box).ifSome(nano => {
         const {sampleStart, sampleEnd} = NanoFields.of(nano)
-        sampleStart.setValue(start)
-        sampleEnd.setValue(end)
+        const reversed = sampleStart.getValue() > sampleEnd.getValue()
+        sampleStart.setValue(reversed ? end : start)
+        sampleEnd.setValue(reversed ? start : end)
     })
+
+    const trimOf = (box: Box): SampleSelectStrategy["trim"] =>
+        NanoFields.isNano(box) ? (start, end) => trimNano(box, start, end) : undefined
 
     // For a pointer on a dedicated per-sample box (a Playfield slot): removing the sample removes the box.
     export const forPointerField = (filePointer: PointerField<Pointers.AudioFile>): SampleSelectStrategy => ({
         isAttached: (): boolean => filePointer.box.isAttached(),
         hasSample: (): boolean => filePointer.nonEmpty(),
         replace: (replacement: Option<AudioFileBox>): void => changePointer(filePointer, replacement),
-        trim: (start: unitValue, end: unitValue): void => trimNano(filePointer.box, start, end)
+        trim: trimOf(filePointer.box)
     })
 
     // For a pointer on a DEVICE box: removing the sample only empties the slot, never the device.
@@ -76,7 +82,7 @@ export namespace SampleSelectStrategy {
             none: () => clearPointer(filePointer),
             some: () => changePointer(filePointer, replacement)
         }),
-        trim: (start: unitValue, end: unitValue): void => trimNano(filePointer.box, start, end)
+        trim: trimOf(filePointer.box)
     })
 }
 
@@ -95,11 +101,14 @@ export class SampleSelector {
         const {project: {boxGraph, editing}} = this.#service
         const {uuid: uuidAsString, name} = sample
         const uuid = UUID.parse(uuidAsString)
-        editing.modify(() => this.#strategy.replace(Option.wrap(boxGraph.findBox<AudioFileBox>(uuid)
-            .unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {
-                box.fileName.setValue(name)
-                box.endInSeconds.setValue(sample.duration)
-            })))))
+        editing.modify(() => {
+            this.#strategy.replace(Option.wrap(boxGraph.findBox<AudioFileBox>(uuid)
+                .unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {
+                    box.fileName.setValue(name)
+                    box.endInSeconds.setValue(sample.duration)
+                }))))
+            this.#strategy.trim?.(0.0, 1.0)
+        })
     }
 
     replaceSample(replacement: Option<AudioFileBox>) {
@@ -108,12 +117,16 @@ export class SampleSelector {
         editing.modify(() => this.#strategy.replace(replacement))
     }
 
-    dropClip({file, start, end}: AudioRegionDrop.Clip): void {
+    dropClip(clip: AudioRegionDrop.Clip): void {
         if (!this.#service.hasProfile) {return}
         if (!this.#strategy.isAttached()) {return}
+        if (!isDefined(this.#strategy.trim)) {
+            AudioRegionCut.withSample(this.#service, clip, sample => this.newSample(sample))
+            return
+        }
         this.#service.project.editing.modify(() => {
-            this.#strategy.replace(Option.wrap(file))
-            this.#strategy.trim?.(start, end)
+            this.#strategy.replace(Option.wrap(clip.file))
+            this.#strategy.trim?.(clip.start, clip.end)
         })
     }
 

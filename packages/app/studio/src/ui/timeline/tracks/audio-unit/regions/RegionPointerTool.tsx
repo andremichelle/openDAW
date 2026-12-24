@@ -1,4 +1,5 @@
 import {
+    asDefined,
     clamp,
     EmptyExec,
     Exec,
@@ -38,9 +39,8 @@ import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackP
 import {Surface} from "@/ui/surface/Surface.tsx"
 import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 import {AudioRegionWindow} from "@/ui/timeline/tracks/audio-unit/regions/AudioRegionWindow"
+import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
-
-const MoveThreshold = 4 // pixels
 
 const CursorMap = Object.freeze({
     "position": "auto",
@@ -144,64 +144,35 @@ export namespace RegionPointerTool {
                 {element, snapping, pointerPulse, pointerIndex, reference})
                 .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier)).map(process => {
                     const preview = new Terminator()
-                    const state: { dragging: boolean, hover: Option<AudioRegionDrop.Hover> } = {dragging: false, hover: Option.None}
-                    const hover = (next: Option<AudioRegionDrop.Hover>): void => {
-                        const previous = state.hover.mapOr(({element}) => element, null)
-                        const current = next.mapOr(({element}) => element, null)
-                        if (previous === current) {return}
-                        if (isDefined(previous)) {AudioRegionDrop.highlight(previous, false)}
-                        if (isDefined(current)) {AudioRegionDrop.highlight(current, true)}
-                        state.hover = next
-                    }
-                    return {
-                        update: (dragEvent: Dragging.Event) => {
-                            if (!state.dragging) {
-                                const distance = Math.hypot(dragEvent.clientX - event.clientX, dragEvent.clientY - event.clientY)
-                                if (distance < MoveThreshold) {return}
-                                state.dragging = true
-                                const overlay = NewTrackPreview({lifecycle: preview, manager, range, modifier})
-                                element.appendChild(overlay)
-                                preview.own({terminate: () => overlay.remove()})
-                            }
-                            hover(isInstanceOf(reference, AudioRegionBoxAdapter)
-                                ? AudioRegionDrop.find(element.ownerDocument, dragEvent.clientX, dragEvent.clientY)
-                                : Option.None)
-                            process.update(state.hover.isEmpty() ? dragEvent
-                                : {...dragEvent, clientX: event.clientX, clientY: event.clientY})
-                            const cursor = modifier.copy || state.hover.nonEmpty() ? Cursor.CopyRegion : Cursor.MoveRegion
-                            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
+                    return RegionMoveDrag.create({
+                        process, origin: event, click,
+                        isCopy: () => modifier.copy,
+                        isOutside: at => RegionMoveDrag.isOutside(at, asDefined(element.parentElement, "no timeline").getBoundingClientRect(),
+                            element.getBoundingClientRect().left, manager.globalToIndex(at.clientY) === manager.numTracks()),
+                        findDrop: at => isInstanceOf(reference, AudioRegionBoxAdapter) && reference.optFile.nonEmpty()
+                            ? AudioRegionDrop.find(element.ownerDocument, at) : Option.None,
+                        dropOnto: ({drop}, at) => {
+                            if (!isInstanceOf(reference, AudioRegionBoxAdapter)) {return}
+                            const {start, end} = AudioRegionWindow.of(reference, project.tempoMap)
+                            reference.optFile.ifSome(({box: file}) => drop({file, start, end}, at))
                         },
-                        approve: () => {
-                            if (state.hover.nonEmpty() && isInstanceOf(reference, AudioRegionBoxAdapter)) {
-                                process.cancel?.()
-                                const {drop} = state.hover.unwrap()
-                                const {start, end} = AudioRegionWindow.of(reference, project.tempoMap)
-                                reference.optFile.ifSome(file => drop({file: file.box, start, end}))
-                            } else if (state.dragging) {
-                                process.approve?.()
-                            } else {
-                                process.cancel?.()
-                                click()
-                            }
+                        showCursor: cursor =>
+                            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document)),
+                        begin: () => {
+                            const overlay = NewTrackPreview({lifecycle: preview, manager, range, modifier})
+                            element.appendChild(overlay)
+                            preview.own({terminate: () => overlay.remove()})
                         },
-                        cancel: () => process.cancel?.(),
-                        finally: () => {
-                            hover(Option.None)
-                            preview.terminate()
-                            process.finally?.()
-                        }
-                    }
+                        finish: () => preview.terminate()
+                    })
                 }))
         }
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
-        const press: { armed: boolean, target: Nullable<RegionCaptureTarget>, clientX: number, clientY: number } = {
-            armed: false, target: null, clientX: 0, clientY: 0
-        }
         const focusTarget = (target: Nullable<RegionCaptureTarget>): void => {
             trackFocus.clear()
-            if (target === null) {return}
+            if (!isDefined(target)) {return}
             if (target.type === "region") {
                 target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
                 const optDeviceChain = target.region.trackBoxAdapter
@@ -228,26 +199,15 @@ export namespace RegionPointerTool {
                 trackFocus.focus(target.track.trackBoxAdapter)
             }
         }
-        const trackPress: { down: Nullable<PointerEvent>, anchor: Option<AudioUnitBox> } = {down: null, anchor: Option.None}
+        const selectTrack = (target: Nullable<RegionCaptureTarget>, event: PointerEvent): void => {
+            const unit: Option<AudioUnitBox> = target?.type === "region"
+                ? target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit)
+                : target?.type === "track" ? target.track.audioUnitBoxAdapter.map(adapter => adapter.box) : Option.None
+            unit.ifSome(box => TrackGrouping.pressTrack(project, box, TrackGrouping.trackPressOf(event))?.())
+        }
+        const press: { down: Nullable<PointerEvent>, target: Nullable<RegionCaptureTarget> } = {down: null, target: null}
         const lifecycle = new Terminator()
         lifecycle.ownAll(
-            // capture phase: the range anchor is read before the press switches the edited track
-            Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
-                trackPress.down = Events.isPrimaryButton(event) && !event.altKey ? event : null
-                trackPress.anchor = TrackGrouping.editedTrack(project)
-            }, {capture: true}),
-            Events.subscribe(element, "pointerup", (event: PointerEvent) => {
-                const down = trackPress.down
-                trackPress.down = null
-                if (!isDefined(down) || event.altKey
-                    || Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) >= MoveThreshold) {return}
-                const target = capturing.captureEvent(down)
-                const unit: Option<AudioUnitBox> = target?.type === "region"
-                    ? target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit)
-                    : target?.type === "track" ? target.track.audioUnitBoxAdapter.map(adapter => adapter.box) : Option.None
-                const press = TrackGrouping.trackPressOf(down)
-                unit.ifSome(box => TrackGrouping.pressTrack(project, box, press, trackPress.anchor)?.())
-            }),
             ClipboardManager.install(element, clipboardHandler),
             shortcuts.register(RegionsShortcuts["select-all"].shortcut, () => {
                 regionSelection.select(...manager.tracks()
@@ -273,16 +233,18 @@ export namespace RegionPointerTool {
                 loopRegionSelection(editing, timelineBox, regionSelection)),
             installRegionContextMenu({timelineBox, element, service, capturing, selection: regionSelection, range}),
             Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
-                press.armed = Events.isPrimaryButton(event)
-                press.target = capturing.captureEvent(event)
-                press.clientX = event.clientX
-                press.clientY = event.clientY
-                if (!press.armed) {focusTarget(press.target)}
+                const target = capturing.captureEvent(event)
+                press.down = Events.isPrimaryButton(event) ? event : null
+                press.target = target
+                if (!isDefined(press.down)) {focusTarget(target)}
             }),
             Events.subscribe(element, "pointerup", (event: PointerEvent) => {
-                if (!press.armed) {return}
-                press.armed = false
-                if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < MoveThreshold) {focusTarget(press.target)}
+                const {down, target} = press
+                press.down = null
+                if (!isDefined(down) || RegionMoveDrag.passed(down, event)) {return}
+                // the range of a Shift click starts at the edited track, focusing the target changes it
+                if (!down.altKey && !event.altKey) {selectTrack(target, down)}
+                focusTarget(target)
             }),
             Events.subscribe(element, "pointermove", (event: PointerEvent) => {
                 pointer.clientX = event.clientX
