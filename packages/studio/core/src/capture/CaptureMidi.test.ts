@@ -108,6 +108,23 @@ const shape = ({notes}: { notes: ReadonlyArray<{ position: ppqn, duration: ppqn 
 describe("CaptureMidi", () => {
     afterEach(() => {vi.restoreAllMocks()})
 
+    it("records the keys of a device like those of a keyboard, arming its track", async () => {
+        const {project, audioContext, capture, at} = await setup()
+        Object.assign(audioContext, {getOutputTimestamp: () => ({contextTime: performance.now() / 1000.0, performanceTime: performance.now()})})
+        capture.armed.setValue(false)
+        const {uuid} = capture.audioUnitBox.address
+        const own = project.captureDevices.midi(uuid).unwrap("capture")
+        expect(own.armed.getValue()).toBe(false)
+        at(1.0)
+        const held = project.captureDevices.playKey(uuid, 40, 0.5)
+        expect(own.armed.getValue()).toBe(true)
+        at(1.5)
+        held.terminate()
+        at(2.0)
+        const {notes} = own.resolveCapture().unwrap("nothing captured")
+        expect(notes.map(({pitch, velocity, duration}) => [pitch, velocity, Math.round(duration)])).toEqual([[40, 0.5, PPQN.Quarter]])
+    })
+
     it("captures in seconds at the tempo while the transport stands still", async () => {
         const {key, resolve, at} = await setup()
         key(60, 10.0, 10.25)

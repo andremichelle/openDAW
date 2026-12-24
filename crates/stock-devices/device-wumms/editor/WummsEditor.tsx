@@ -17,6 +17,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         ],
         display: machine.display.text,
         menu: {label: "Beats", entries: () => WummsActions.entries(context)},
+        pattern: () => WummsActions.pattern(context),
         help: WummsHelp,
         open: () => context.ui.window({title: "Wumms", icon: "DrumSet", width: 1040, height: 600}, windowed => WummsSurface.create(windowed)),
         buttons: WummsButtons.create(context, machine, true),

@@ -318,6 +318,7 @@ export namespace FrameContext {
                 },
                 sampleFrames: pointer => project.sampleFrames(pointer),
                 exportNotes: (name, duration, notes, target) => project.exportNotes(name, duration, notes, target),
+                toPianoRoll: EmptyExec,
                 selectedNotes: () => project.selectedNotes()
             },
             boxes: {

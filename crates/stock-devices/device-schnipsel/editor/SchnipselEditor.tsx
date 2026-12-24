@@ -22,6 +22,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         regroup: part,
         display: machine.display.text,
         menu: {label: "Beats", entries: () => SchnipselActions.entries(context)},
+        pattern: () => SchnipselActions.pattern(context),
         help: SchnipselHelp,
         open: () => context.ui.window({title: "Schnipsel", icon: "DrumSet", width: 1040, height: 600}, windowed => SchnipselSurface.create(windowed)),
         buttons: SchnipselButtons.create(context, machine, true),

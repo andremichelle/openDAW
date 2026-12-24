@@ -6,6 +6,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {MachineTempo} from "../../step-machine/editor/MachineTempo"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {SchnipselActions} from "./SchnipselActions"
 import {SchnipselButtons} from "./SchnipselButtons"
 import {SchnipselHelp} from "./SchnipselHelp"
@@ -61,6 +62,7 @@ export namespace SchnipselSurface {
                     {slot}
                     <div className="actions">
                         {factory.menuButton(<span>Beats</span>, () => SchnipselActions.entries(context), {color: "blue", tinyTriangle: true})}
+                        {PianoRollButton.create(context, () => SchnipselActions.pattern(context))}
                         {HelpDialog.button(context, "Schnipsel", SchnipselHelp)}
                     </div>
                 </div>

@@ -1,5 +1,6 @@
 import {int, isRecord} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {WummsExamples} from "./WummsExamples"
 import {WummsPattern} from "./WummsPattern"
 
@@ -13,12 +14,21 @@ export namespace WummsActions {
     const isCopied = (value: unknown): value is Copied => isRecord(value) && isWords(value.steps, WummsPattern.Steps)
         && isWords(value.motion, WummsPattern.Steps * WummsPattern.Groups)
 
+    export const pattern = (context: PluginEditorContext): PianoRollButton.Pattern => {
+        const words = WummsPattern.words(context)
+        const {on, skipped} = WummsPattern.Bits
+        return {
+            name: `Wumms ${WummsPattern.current(context) + 1}`, notes: WummsPattern.notes(context),
+            duration: words.filter(word => !WummsPattern.has(word, skipped)).length * WummsPattern.StepPulses,
+            clear: () => WummsPattern.setWords(context, words.map(word => WummsPattern.write(word, on, false)))
+        }
+    }
+
     export const entries = (context: PluginEditorContext): ReadonlyArray<PluginEditorContext.MenuEntry> => {
         const {ui, project, clipboard, edit} = context
         const exportTo = (target: "region" | "clip") => {
-            const notes = WummsPattern.notes(context)
-            const active = WummsPattern.words(context).filter(word => !WummsPattern.has(word, WummsPattern.Bits.skipped)).length
-            if (!project.exportNotes(`Wumms ${WummsPattern.current(context) + 1}`, active * WummsPattern.StepPulses, notes, target)) {
+            const {name, duration, notes} = pattern(context)
+            if (!project.exportNotes(name, duration, notes, target)) {
                 ui.notify("The track has no note lane", "Warning")
             }
         }

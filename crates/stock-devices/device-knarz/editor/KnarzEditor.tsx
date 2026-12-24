@@ -17,6 +17,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         ],
         display: machine.display.text,
         menu: {label: "Lines", entries: () => KnarzActions.entries(context)},
+        pattern: () => KnarzActions.pattern(context),
         help: KnarzHelp,
         open: () => context.ui.window({title: "Knarz", icon: "Sawtooth", width: 1040, height: 600}, windowed => KnarzSurface.create(windowed)),
         buttons: KnarzButtons.create(context, machine, true),

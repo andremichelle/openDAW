@@ -1,5 +1,6 @@
 import {int} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {KnarzExamples} from "./KnarzExamples"
 import {KnarzPattern} from "./KnarzPattern"
 
@@ -9,11 +10,16 @@ export namespace KnarzActions {
     const isWords = (value: unknown): value is ReadonlyArray<int> => Array.isArray(value)
         && value.length === KnarzPattern.Steps * KnarzPattern.Lanes && value.every(word => typeof word === "number")
 
+    export const pattern = (context: PluginEditorContext): PianoRollButton.Pattern => ({
+        name: `Knarz ${KnarzPattern.current(context) + 1}`, duration: KnarzPattern.Steps * KnarzPattern.StepPulses, notes: KnarzPattern.notes(context),
+        clear: () => KnarzPattern.setAll(context, KnarzPattern.all(context).map(word => KnarzPattern.write(word, KnarzPattern.Bits.on, false)))
+    })
+
     export const entries = (context: PluginEditorContext): ReadonlyArray<PluginEditorContext.MenuEntry> => {
         const {ui, project, clipboard, edit} = context
         const exportTo = (target: "region" | "clip") => {
-            if (!project.exportNotes(`Knarz ${KnarzPattern.current(context) + 1}`,
-                KnarzPattern.Steps * KnarzPattern.StepPulses, KnarzPattern.notes(context), target)) {
+            const {name, duration, notes} = pattern(context)
+            if (!project.exportNotes(name, duration, notes, target)) {
                 ui.notify("The track has no note lane", "Warning")
             }
         }

@@ -5,6 +5,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {MachineTempo} from "../../step-machine/editor/MachineTempo"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {KnarzActions} from "./KnarzActions"
 import {KnarzButtons} from "./KnarzButtons"
 import {KnarzHelp} from "./KnarzHelp"
@@ -32,6 +33,7 @@ export namespace KnarzSurface {
                     </div>
                     <div className="actions">
                         {factory.menuButton(<span>Lines</span>, () => KnarzActions.entries(context), {color: "blue", tinyTriangle: true})}
+                        {PianoRollButton.create(context, () => KnarzActions.pattern(context))}
                         {HelpDialog.button(context, "Knarz", KnarzHelp)}
                     </div>
                 </div>

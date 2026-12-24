@@ -382,6 +382,11 @@ export namespace PluginEditorContexts {
                 subscribeToUpdates,
                 exportNotes: (name, duration, notes, target) =>
                     PluginProjectQueries.exportNotes(service, unit(), name, duration, notes, target),
+                toPianoRoll: (name, duration, notes, clear) => {
+                    PluginProjectQueries.toPianoRoll(project, unit(), name, duration, notes, clear)
+                    PluginWindows.close(box)
+                    service.switchScreen("notes")
+                },
                 useSample: sample => PluginServices.useSample(project, sample),
                 isNoteOn: key => notes().isNoteOn(key),
                 subscribeToNotes: observer => notes().subscribe(() => observer()),

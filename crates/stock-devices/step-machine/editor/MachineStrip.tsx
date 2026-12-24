@@ -5,6 +5,7 @@ import {Exec, isDefined, ObservableValue, Provider, Terminable, Terminator, Valu
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "./HelpDialog"
+import {PianoRollButton} from "./PianoRollButton"
 
 const className = Html.adoptStyleSheet(css, "MachineStrip")
 
@@ -15,6 +16,8 @@ type Construct = {
     regroup?: ObservableValue<number>
     display: ObservableValue<string>
     menu: { readonly label: string, readonly entries: Provider<ReadonlyArray<PluginEditorContext.MenuEntry>> }
+    /** what goes to the piano roll */
+    pattern: Provider<PianoRollButton.Pattern>
     help: HelpDialog.Entries
     open: Exec
     buttons: ReadonlyArray<HTMLElement>
@@ -22,7 +25,7 @@ type Construct = {
 }
 
 /** a machine as a device: every knob in one row over the buttons and keys */
-export const MachineStrip = (context: PluginEditorContext, {name, groups, regroup, display, menu, help, open, buttons, keys}: Construct): HTMLElement => {
+export const MachineStrip = (context: PluginEditorContext, {name, groups, regroup, display, menu, pattern, help, open, buttons, keys}: Construct): HTMLElement => {
     const {parameters, ui, lifecycle} = context
     const factory = DefaultFactory.of(context)
     const screen: HTMLElement = <div className="display"/>
@@ -54,8 +57,9 @@ export const MachineStrip = (context: PluginEditorContext, {name, groups, regrou
                     {screen}
                     <div className="actions">
                         {factory.menuButton(<span>{menu.label}</span>, menu.entries, {color: "blue", tinyTriangle: true})}
+                        {PianoRollButton.create(context, pattern)}
                         {HelpDialog.button(context, name, help)}
-                        {factory.button("Open Machine", open, {framed: true, color: "orange"})}
+                        {factory.button("Open", open, {framed: true, color: "orange"})}
                     </div>
                 </div>
                 <div className="buttons">{buttons}</div>

@@ -1,5 +1,6 @@
 import {int, isRecord} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {KesselPattern} from "./KesselPattern"
 import {KesselVoices} from "./KesselVoices"
 
@@ -11,12 +12,19 @@ export namespace KesselActions {
     const isCopied = (value: unknown): value is Copied => isRecord(value) && typeof value.length === "number"
         && Array.isArray(value.steps) && value.steps.every(step => typeof step === "number")
 
+    export const pattern = (context: PluginEditorContext): PianoRollButton.Pattern => {
+        const length = KesselPattern.lengthOf(context).getValue()
+        return {
+            name: `Kessel ${KesselPattern.current(context) + 1}`, duration: length * KesselPattern.StepPulses, notes: KesselPattern.notes(context),
+            clear: () => KesselPattern.replace(context, [], length)
+        }
+    }
+
     export const entries = (context: PluginEditorContext, lane: int): ReadonlyArray<PluginEditorContext.MenuEntry> => {
         const {ui, project, clipboard} = context
         const exportTo = (target: "region" | "clip") => {
-            const length = KesselPattern.lengthOf(context).getValue()
-            if (!project.exportNotes(`Kessel ${KesselPattern.current(context) + 1}`, length * KesselPattern.StepPulses,
-                KesselPattern.notes(context), target)) {ui.notify("The track has no note lane", "Warning")}
+            const {name, duration, notes} = pattern(context)
+            if (!project.exportNotes(name, duration, notes, target)) {ui.notify("The track has no note lane", "Warning")}
         }
         const laneName = lane === KesselVoices.Accent ? "Accent" : KesselVoices.All[lane].name
         return [

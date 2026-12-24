@@ -1,10 +1,12 @@
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 
 export const SchnipselHelp: HelpDialog.Entries = [
     ["Schnell loslegen", "„Beats“ antippen, einen Beat wählen, ▶ drücken und an den Reglern drehen."],
+    ...PianoRollButton.Help,
     ["Zehn Parts", "Das Gerät spielt zehn Klänge (Parts). Jeder hat eigene Schritte und Regler. Die zwölf Regler gelten immer für den gewählten Part."],
     ["PART ◀ / ▶", "Wählt den vorigen oder nächsten Part. Schneller: FUNC, dann Taste 1–10."],
-    ["Eigener Klang", "„Open Machine“, oben „Load“ antippen und eine Datei wählen, oder „Rec“ und selbst aufnehmen. Der Klang gehört dann zum gewählten Part."],
+    ["Eigener Klang", "„Open“, oben „Load“ antippen und eine Datei wählen, oder „Rec“ und selbst aufnehmen. Der Klang gehört dann zum gewählten Part."],
     ["Sample (Regler)", "Ganz links (OWN) dein eigener Klang, danach 150 eingebaute Klänge. Die rote Anzeige nennt Part, Klang und Nummer: P1 KICK 001"],
     ["Klänge 1–70: Drums", "1–10 Kicks, 11–20 Snares, 21–30 Toms, 31–40 Claps und Snaps, 41–50 Hi-Hats, 51–60 Becken, 61–70 Percussion"],
     ["Klänge 71–110: Töne", "71–80 Bässe, 81–90 Keys (E-Piano, Klavier, Orgel), 91–100 Pads, 101–110 Akkorde für House und Dub"],

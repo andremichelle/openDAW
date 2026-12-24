@@ -1,5 +1,6 @@
 import {int, isRecord} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {SchnipselExamples} from "./SchnipselExamples"
 import {SchnipselPattern} from "./SchnipselPattern"
 
@@ -13,11 +14,16 @@ export namespace SchnipselActions {
     const isCopied = (value: unknown): value is Copied => isRecord(value) && isWords(value.steps, SchnipselPattern.Parts)
         && isWords(value.motion, SchnipselPattern.Moves) && typeof value.skipped === "number"
 
+    export const pattern = (context: PluginEditorContext): PianoRollButton.Pattern => ({
+        name: `Schnipsel ${SchnipselPattern.current(context) + 1}`, duration: SchnipselPattern.duration(context), notes: SchnipselPattern.notes(context),
+        clear: () => SchnipselPattern.setSteps(context, SchnipselPattern.steps(context).map(() => 0))
+    })
+
     export const entries = (context: PluginEditorContext): ReadonlyArray<PluginEditorContext.MenuEntry> => {
         const {ui, project, clipboard, edit} = context
         const exportTo = (target: "region" | "clip") => {
-            if (!project.exportNotes(`Schnipsel ${SchnipselPattern.current(context) + 1}`, SchnipselPattern.duration(context),
-                SchnipselPattern.notes(context), target)) {
+            const {name, duration, notes} = pattern(context)
+            if (!project.exportNotes(name, duration, notes, target)) {
                 ui.notify("The track has no note lane", "Warning")
             }
         }

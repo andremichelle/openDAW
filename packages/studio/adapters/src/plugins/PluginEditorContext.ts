@@ -528,6 +528,9 @@ export namespace PluginEditorContext {
         sampleFrames(pointer: Pointer): Promise<Option<AudioData>>
         /** a note region at the playhead (or a clip in the first free slot) in one edit, false without a notes track */
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
+        /** hands a pattern over to the timeline in one edit and opens it in the piano roll: its notes repeat for eight bars from the playhead's bar
+         * on, `clear` takes them out of the device so nothing plays twice, stock plugins only */
+        toPianoRoll(name: string, duration: ppqn, notes: ReadonlyArray<Note>, clear: Exec): void
         /** the notes of the first selected note region or clip, none without one */
         selectedNotes(): Option<Notes>
     }

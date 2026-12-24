@@ -1,7 +1,9 @@
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 
 export const KesselHelp: HelpDialog.Entries = [
     ["Tasten 1–16", "Ein Takt in 16 kleinen Schritten. Antippen setzt einen Schlag, nochmal tippen löscht ihn. Wischen malt mehrere."],
+    ...PianoRollButton.Help,
     ["BD, SD, …", "Die Instrumente. Antippen spielt den Klang und wählt aus, wessen Schläge die 16 Tasten zeigen."],
     ["BD · SD", "Bass Drum (Kick) · Snare Drum"],
     ["LT · MT · HT", "Tiefes, mittleres und hohes Tom, umschaltbar auf Conga"],

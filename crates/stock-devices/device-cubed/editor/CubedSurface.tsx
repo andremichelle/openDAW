@@ -5,6 +5,8 @@ import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
+import {CubedActions} from "./CubedActions"
 import {CubedHelp} from "./CubedHelp"
 import {CubedKnobs} from "./CubedKnobs"
 import {CubedPatterns} from "./CubedPatterns"
@@ -28,6 +30,7 @@ export namespace CubedSurface {
                 <div className="top">{CubedKnobs.create(context)}</div>
                 <div className="bar">
                     <PatternControls context={context} stepRange={stepRange}/>
+                    {PianoRollButton.create(context, () => CubedActions.pattern(context))}
                     {HelpDialog.button(context, "Cubed", CubedHelp)}
                     <div className="octave">
                         <span>Octave</span>

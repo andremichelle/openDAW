@@ -1,12 +1,12 @@
-import {asInstanceOf, int, isDefined, Option, panic, Terminable, unitValue, UUID} from "@opendaw/lib-std"
-import {ppqn} from "@opendaw/lib-dsp"
+import {asInstanceOf, Exec, int, isDefined, Option, panic, Terminable, unitValue, UUID} from "@opendaw/lib-std"
+import {ppqn, PPQN} from "@opendaw/lib-dsp"
 import {Box} from "@opendaw/lib-box"
 import {
     AudioBusBoxAdapter, AudioFileBoxAdapter, AudioUnitBoxAdapter, AutomatableParameterFieldAdapter, DeviceBoxUtils, DeviceHost, InstrumentCompositeCellBoxAdapter, InstrumentFactories,
-    NoteLifeCycle, PluginEditorContext, PresetEncoder, TrackType
+    PluginEditorContext, PresetEncoder, TrackType
 } from "@opendaw/studio-adapters"
 import {AudioFileBox, NoteClipBox, NoteEventBox, NoteEventCollectionBox, NoteRegionBox, TrackBox} from "@opendaw/studio-boxes"
-import {PluginPackages, PresetStorage, Project} from "@opendaw/studio-core"
+import {PluginPackages, PresetStorage, Project, RecordTrack} from "@opendaw/studio-core"
 import {StudioService} from "@/service/StudioService"
 import {DragSample} from "@/ui/AnyDragData"
 
@@ -39,6 +39,23 @@ export namespace PluginProjectQueries {
         return true
     }
 
+    // a pattern becomes a looped note region on the first notes track of the unit that is free there
+    export const toPianoRoll = (project: Project, unit: AudioUnitBoxAdapter, name: string, duration: ppqn,
+                                notes: ReadonlyArray<PluginEditorContext.Note>, clear: Exec): void => {
+        const {editing, api, engine, userEditingManager} = project
+        const position = Math.max(0, Math.floor(engine.position.getValue() / PPQN.Bar) * PPQN.Bar)
+        const length = Math.max(PPQN.Bar * 8, duration)
+        editing.modify(() => {
+            const free = unit.tracks.collection.adapters().find(track => track.type === TrackType.Notes && track.regions.collection.asArray()
+                .every(region => region.position + region.duration <= position || region.position >= position + length))
+            const track = free?.box ?? RecordTrack.createBelow(unit.box, TrackType.Notes)
+            const region = api.createNoteRegion({trackBox: track, position, duration: length, loopDuration: duration, name})
+            notes.forEach(note => api.createNoteEvent({owner: region, ...note}))
+            clear()
+            userEditingManager.timeline.edit(region)
+        })
+    }
+
     // the notes of the first selected note region or clip, none without one
     const isOnUnit = (selected: NoteRegionBox | NoteClipBox, unit: AudioUnitBoxAdapter): boolean =>
         (selected instanceof NoteRegionBox ? selected.regions : selected.clips).targetVertex
@@ -62,7 +79,7 @@ export namespace PluginProjectQueries {
     // a note played on the unit, held until the returned terminable ends or for `duration`
     export const audition = (project: Project, unit: AudioUnitBoxAdapter, pitch: int, velocity: unitValue, duration?: ppqn): Terminable => {
         const {engine} = project
-        if (!isDefined(duration)) {return NoteLifeCycle.start(signal => engine.noteSignal(signal), unit.uuid, pitch, velocity)}
+        if (!isDefined(duration)) {return project.captureDevices.playKey(unit.uuid, pitch, velocity)}
         engine.noteSignal({type: "note-audition", uuid: unit.uuid, pitch, duration, velocity})
         return Terminable.Empty
     }

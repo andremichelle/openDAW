@@ -1,7 +1,9 @@
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 
 export const CubedHelp: HelpDialog.Entries = [
     ["Raster", "Links die Töne, oben die 16 Schritte eines Takts. Antippen setzt einen Ton, nochmal tippen löscht ihn. Wischen malt."],
+    ...PianoRollButton.Help,
     ["Tasten 1–16", "Dasselbe in einer Reihe: Tippen schaltet einen Ton an oder aus, hoch- und runterziehen ändert die Tonhöhe."],
     ["Notes / Accent / Slide", "Was das Tippen auf die Tasten ändert: die Töne, die Betonung oder das Gleiten"],
     ["Wellenform", "Sägezahn klingt scharf und voll, Rechteck hohl"],

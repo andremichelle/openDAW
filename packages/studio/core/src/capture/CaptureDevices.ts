@@ -1,5 +1,6 @@
-import {asInstanceOf, isDefined, Maybe, Notifier, Option, SortedSet, Subscription, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, byte, isDefined, Maybe, Notifier, Option, SortedSet, Subscription, Terminable, unitValue, UUID} from "@opendaw/lib-std"
 import {AudioUnitBox, BoxVisitor, CaptureAudioBox, CaptureMidiBox} from "@opendaw/studio-boxes"
+import {NoteLifeCycle} from "@opendaw/studio-adapters"
 import {Project} from "../project"
 import {Capture} from "./Capture"
 import {CaptureMidi} from "./CaptureMidi"
@@ -50,6 +51,26 @@ export class CaptureDevices implements Terminable {
     get(uuid: UUID.Bytes): Option<Capture> {return this.#captures.opt(uuid)}
     audio(uuid: UUID.Bytes): Option<CaptureAudio> {
         return this.get(uuid).flatMap(capture => capture instanceof CaptureAudio ? Option.wrap(capture) : Option.None)
+    }
+
+    midi(uuid: UUID.Bytes): Option<CaptureMidi> {
+        return this.get(uuid).flatMap(capture => capture instanceof CaptureMidi ? Option.wrap(capture) : Option.None)
+    }
+
+    // A key held on a device itself. It arms the track, so what is played there gets recorded like any keyboard.
+    playKey(uuid: UUID.Bytes, pitch: byte, velocity: unitValue): Terminable {
+        return this.midi(uuid).match({
+            none: () => NoteLifeCycle.start(signal => this.#project.engine.noteSignal(signal), uuid, pitch, velocity),
+            some: capture => {
+                if (!capture.armed.getValue() && !this.#project.isRecording()) {
+                    this.#captures.values()
+                        .filter(other => other !== capture && other instanceof CaptureMidi)
+                        .forEach(other => other.armed.setValue(false))
+                    this.setArm(capture, false)
+                }
+                return NoteLifeCycle.start(signal => capture.notify(signal), uuid, pitch, velocity)
+            }
+        })
     }
 
     setArm(subject: Capture, exclusive: boolean): void {

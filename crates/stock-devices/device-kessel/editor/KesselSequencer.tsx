@@ -4,6 +4,7 @@ import {Events} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {KeyChoice} from "../../step-machine/editor/KeyChoice"
 import {StepStrips} from "../../step-machine/editor/StepStrip"
 import {KesselActions} from "./KesselActions"
@@ -11,7 +12,6 @@ import {KesselHelp} from "./KesselHelp"
 import {KesselPattern} from "./KesselPattern"
 import {KesselVoices} from "./KesselVoices"
 
-const PadPulses = 120
 
 /** the pads, step keys and pattern controls of one surface (the device or its window), working on one lane */
 export class KesselSequencer {
@@ -77,6 +77,7 @@ export class KesselSequencer {
                 framed: true, color: "shadow", activeColor: "red", tooltip: "Tap the pads while playing to write steps"
             }),
             factory.menuButton(<span>Pattern</span>, () => KesselActions.entries(context, this.lane.getValue()), {color: "blue", tinyTriangle: true}),
+            PianoRollButton.create(context, () => KesselActions.pattern(context)),
             HelpDialog.button(context, "Kessel", KesselHelp)
         ]
     }
@@ -92,7 +93,9 @@ export class KesselSequencer {
             const {keys, sound} = voice
             const second = isDefined(sound) && parameters.number(sound.path).getValue() === 1
             // a hit played in sounds with the pattern from the next round on
-            project.audition(keys[second ? 1 : 0], KesselVoices.PlainVelocity, PadPulses)
+            const note = project.audition(keys[second ? 1 : 0], KesselVoices.PlainVelocity)
+            const release = Terminable.many(
+                note, Events.subscribe(window, "pointerup", () => release.terminate()), Events.subscribe(window, "pointercancel", () => release.terminate()))
             if (this.#recording.getValue() && project.isPlaying.getValue()) {
                 const length = KesselPattern.lengthOf(this.#context).getValue()
                 const step = KesselPattern.nearestStep(project.position.getValue(), length)

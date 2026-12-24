@@ -6,6 +6,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {KeyChoice} from "../../step-machine/editor/KeyChoice"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {CubedActions} from "./CubedActions"
 import {CubedHelp} from "./CubedHelp"
 import {CubedKnobs} from "./CubedKnobs"
@@ -36,6 +37,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             </div>
             <div className="bar">
                 {KeyChoice.ofValue(lifecycle.own(new Terminator()), laneIndex, ["Notes", "Accent", "Slide"])}
+                {PianoRollButton.create(context, () => CubedActions.pattern(context))}
                 {HelpDialog.button(context, "Cubed", CubedHelp)}
                 {factory.button("Open Machine", () => ui.window({title: "Cubed", icon: "Cube", width: 1040, height: 620},
                     windowed => CubedSurface.create(windowed)), {framed: true, color: "orange"})}

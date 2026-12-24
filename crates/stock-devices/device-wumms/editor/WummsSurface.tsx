@@ -5,6 +5,7 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {MachineTempo} from "../../step-machine/editor/MachineTempo"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {WummsActions} from "./WummsActions"
 import {WummsButtons} from "./WummsButtons"
 import {WummsHelp} from "./WummsHelp"
@@ -45,6 +46,7 @@ export namespace WummsSurface {
                     <div className="name">
                         <div className="actions">
                             {factory.menuButton(<span>Beats</span>, () => WummsActions.entries(context), {color: "blue", tinyTriangle: true})}
+                            {PianoRollButton.create(context, () => WummsActions.pattern(context))}
                             {HelpDialog.button(context, "Wumms", WummsHelp)}
                         </div>
                         <div className="title">wumms</div>
