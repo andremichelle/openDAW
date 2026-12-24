@@ -141,7 +141,7 @@ export namespace PreferencesPageLabels {
         "appearance": {
             "color-scheme": ColorSchemes.map(value => ({
                 value,
-                label: value === "classic" ? "Classic" : value === "modern" ? "Modern" : "High Contrast"
+                label: value === "studio" ? "Studio" : value === "original" ? "Original" : value === "modern" ? "Modern" : "High Contrast"
             }))
         }
     }

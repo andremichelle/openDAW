@@ -179,6 +179,10 @@ export const GlobalShortcutsFactory = ShortcutValidator.validate({
         shortcut: Shortcut.of(Key.Digit7, {shift}),
         description: "Go to tap tempo"
     },
+    "workspace-screen-notes": {
+        shortcut: Shortcut.of(Key.Digit8, {shift}),
+        description: "Go to the piano roll"
+    },
     "capture-midi": {
         shortcut: Shortcut.of(Key.KeyM, {ctrl, shift}),
         description: "Commit captured MIDI notes"

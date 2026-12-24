@@ -6,15 +6,15 @@ component
   position: relative
   overflow: hidden
   flex: 0 0 0
-  border-radius: 1px
+  border-radius: 8px
 
   &.horizontal.closed
     > header
-      min-width: 1.5em
-      max-width: 1.5em
+      min-width: 24px
+      max-width: 24px
       min-height: 100%
       max-height: 100%
-      padding: 0.25em 0 0 0
+      padding: 0.5em 0 0 0
       flex-direction: column
 
       > span
@@ -29,21 +29,22 @@ component
 
   > header
     font-size: 0.75em
-    min-height: 1.5em
-    max-height: 1.5em
+    min-height: 24px
+    max-height: 24px
     min-width: 100%
     max-width: 100%
-    padding: 0 0 0 0.25em
+    padding: 0 0 0 0.625em
     margin-bottom: 1px
     display: flex
     align-items: center
-    gap: 0.375em
+    gap: 0.5em
     color: var(--color-gray)
     cursor: pointer
     @include colors.panel-background-bright
 
     > span
-      font-size: 0.875em
+      font-size: 1em
+      letter-spacing: 0.02em
       white-space: nowrap
 
     > div.controls

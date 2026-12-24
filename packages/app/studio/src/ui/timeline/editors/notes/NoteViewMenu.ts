@@ -8,9 +8,10 @@ import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader.ts"
 
 const NoteSizes = {
     "Small": 8,
-    "Default": 11,
-    "Big": 14,
-    "Large": 17
+    "Medium": 12,
+    "Default": 16,
+    "Large": 24,
+    "Huge": 32
 } as const
 
 export const installNoteViewMenu = (range: TimelineRange,

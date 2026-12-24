@@ -17,7 +17,17 @@ const DevicesPanel = PanelState.create({
     icon: IconSymbol.Flask,
     panelType: PanelType.DevicePanel,
     notPopoutable: true,
-    constrains: {type: "flex", minSize: 266, flex: 0}
+    constrains: {type: "flex", minSize: 272, flex: 0}
+})
+// closed at first, the notes get the height
+const NotesDevicesPanel = PanelState.create({
+    type: "panel",
+    name: "Devices",
+    icon: IconSymbol.Flask,
+    panelType: PanelType.DevicePanel,
+    notPopoutable: true,
+    constrains: {type: "flex", minSize: 272, flex: 0},
+    minimized: true
 })
 const NotepadPanel = PanelState.create({
     type: "panel",
@@ -51,10 +61,11 @@ const AnalysisPanel: PanelState = PanelState.create({
     notMinimizable: true,
     constrains: {type: "flex", minSize: 20, flex: 1}
 })*/
-const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, panelType: PanelType): Workspace.Screen => ({
+const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, panelType: PanelType,
+                      devices: PanelState, hidden?: true): Workspace.Screen => ({
     name: screenName,
     icon,
-    hidden: true,
+    hidden,
     content: {
         type: "layout",
         orientation: "horizontal",
@@ -72,7 +83,7 @@ const editorScreen = (screenName: string, panelName: string, icon: IconSymbol, p
                         notMinimizable: true,
                         constrains: {type: "flex", minSize: 0, flex: 1}
                     }),
-                    DevicesPanel
+                    devices
                 ],
                 constrains: {type: "flex", minSize: 0, flex: 1}
             }
@@ -113,14 +124,14 @@ export const DefaultWorkspace = Object.freeze({
                             name: "Timeline",
                             icon: IconSymbol.Timeline,
                             panelType: PanelType.Timeline,
-                            constrains: {type: "flex", minSize: 94, flex: 2}
+                            constrains: {type: "flex", minSize: 100, flex: 2}
                         }),
                         PanelState.create({
                             type: "panel",
                             name: "Editor",
                             icon: IconSymbol.Pencil,
                             panelType: PanelType.ContentEditor,
-                            constrains: {type: "flex", minSize: 248, flex: 1},
+                            constrains: {type: "flex", minSize: 254, flex: 1},
                             minimized: true
                         }),
                         DevicesPanel
@@ -139,6 +150,7 @@ export const DefaultWorkspace = Object.freeze({
             constrains: {type: "flex", minSize: 0, flex: 1}
         }
     },
+    "notes": editorScreen("Piano Roll", "Piano Roll", IconSymbol.Piano, PanelType.ContentEditor, NotesDevicesPanel),
     "mixer": {
         name: "Mixer",
         icon: IconSymbol.Mixing,
@@ -220,11 +232,11 @@ export const DefaultWorkspace = Object.freeze({
     },
     "piano": {
         name: "Piano Tutorial Mode",
-        icon: IconSymbol.Piano,
+        icon: IconSymbol.Book,
         content: PanelState.create({
             type: "panel",
             name: "Piano Tutorial Mode",
-            icon: IconSymbol.Piano,
+            icon: IconSymbol.Book,
             panelType: PanelType.MidiFall,
             constrains: {type: "flex", minSize: 0, flex: 1}
         })
@@ -275,9 +287,9 @@ export const DefaultWorkspace = Object.freeze({
             constrains: {type: "flex", minSize: 0, flex: 1}
         }
     },
-    "code": editorScreen("Code", "Code Editor", IconSymbol.Code, PanelType.CodeEditor),
-    "layers": editorScreen("Layers", "All Layers", IconSymbol.CompositeOverview, PanelType.CompositeOverview),
-    "midi-mapping": editorScreen("MIDI Mapping", "Mapping", IconSymbol.Midi, PanelType.MIDIMapping),
+    "code": editorScreen("Code", "Code Editor", IconSymbol.Code, PanelType.CodeEditor, DevicesPanel, true),
+    "layers": editorScreen("Layers", "All Layers", IconSymbol.CompositeOverview, PanelType.CompositeOverview, DevicesPanel, true),
+    "midi-mapping": editorScreen("MIDI Mapping", "Mapping", IconSymbol.Midi, PanelType.MIDIMapping, DevicesPanel, true),
     "tap": {
         name: "Match Tempo",
         icon: IconSymbol.Time,

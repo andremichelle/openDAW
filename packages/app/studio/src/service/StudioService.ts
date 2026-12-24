@@ -7,6 +7,7 @@ import {
     int,
     isAbsent,
     isDefined,
+    isInstanceOf,
     MutableObservableOption,
     Notifier,
     Nullable,
@@ -30,6 +31,7 @@ import {TimelineExtent} from "@/ui/timeline/TimelineExtent"
 import {PanelContents} from "@/ui/workspace/PanelContents.tsx"
 import {createPanelFactory} from "@/ui/workspace/PanelFactory.tsx"
 import {Spotlight} from "@/ui/spotlight/Spotlight"
+import {NoteEditorTarget} from "@/ui/timeline/editors/notes/NoteEditorTarget"
 import {Workspace} from "@/ui/workspace/Workspace.ts"
 import {TimelineTool} from "@/ui/timeline/TimelineTool"
 import {TimeSelection} from "@/ui/timeline/TimeSelection"
@@ -83,7 +85,7 @@ import {
 } from "@opendaw/studio-core"
 import {ProjectDialogs} from "@/project/ProjectDialogs"
 import {PresetService} from "@/ui/browse/PresetService"
-import {AudioFileBox, AudioUnitBox} from "@opendaw/studio-boxes"
+import {AudioFileBox, AudioUnitBox, NoteClipBox, NoteRegionBox} from "@opendaw/studio-boxes"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {Surface} from "@/ui/surface/Surface"
@@ -115,6 +117,9 @@ const snapping = new Snapping(range)
 
 // The offline analyzer (transient descriptors, tempo, material features) the core worker instantiates once.
 const STRETCH_WASM_URL = `${import.meta.env.BASE_URL}wasm-engine/wasm/stretch_wasm.wasm`
+
+// a lower window opens notes on their own screen
+const MinStackedHeight = 960
 
 export class StudioService implements ProjectEnv {
     readonly storeArmed = true
@@ -422,7 +427,21 @@ export class StudioService implements ProjectEnv {
         })
     }
 
-    switchScreen(key: Nullable<Workspace.ScreenKeys>): void {this.#navigation.switchScreen(key)}
+    switchScreen(key: Nullable<Workspace.ScreenKeys>): void {
+        if (key === "notes") {this.runIfProject(NoteEditorTarget.open)}
+        this.#navigation.switchScreen(key)
+    }
+
+    /** Shows what has been opened for editing. Notes get the whole screen where the stacked panels leave them no height. */
+    showContentEditor(): void {
+        const notes = this.runIfProject(({userEditingManager: {timeline}}) => timeline.get()
+            .mapOr(({box}) => isInstanceOf(box, NoteRegionBox) || isInstanceOf(box, NoteClipBox), false)).unwrapOrElse(false)
+        if (notes && window.innerHeight < MinStackedHeight) {
+            this.#navigation.switchScreen("notes")
+        } else {
+            this.panelLayout.showIfAvailable(PanelType.ContentEditor)
+        }
+    }
 
     registerFooter(factory: Provider<FooterLabel>): void {
         this.#factoryFooterLabel = Option.wrap(factory)

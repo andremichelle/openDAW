@@ -35,6 +35,7 @@ type Construct = {
 const ScreenShortcutKeys: Record<Workspace.ScreenKeys, keyof typeof GlobalShortcuts> = {
     "dashboard": "workspace-screen-dashboard",
     "default": "workspace-screen-default",
+    "notes": "workspace-screen-notes",
     "mixer": "workspace-screen-mixer",
     "modulation": "workspace-screen-modulation",
     "midi-mapping": "workspace-screen-default",

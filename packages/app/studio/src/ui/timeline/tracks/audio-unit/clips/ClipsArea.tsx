@@ -179,7 +179,7 @@ export const ClipsArea = ({lifecycle, service, manager, scrollModel, scrollConta
             if (target === null) {return}
             if (target.type === "clip") {
                 editing.modify(() => userEditingManager.timeline.edit(target.clip.box))
-                service.panelLayout.showIfAvailable(PanelType.ContentEditor)
+                service.showContentEditor()
             } else if (target.type === "track") {
                 editing.modify(() => {
                     const trackBoxAdapter = target.track.trackBoxAdapter
