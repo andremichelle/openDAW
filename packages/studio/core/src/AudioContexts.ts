@@ -5,7 +5,7 @@ export class AudioContexts {
     static #failureNotified: boolean = false
 
     static async resume(context: AudioContext): Promise<boolean> {
-        if (context.state !== "suspended") {return context.state === "running"}
+        if (context.state === "running" || context.state === "closed") {return context.state === "running"}
         const {status, error} = await Promises.tryCatch(context.resume())
         if (status === "resolved") {return true}
         console.warn("AudioContext.resume rejected", error, {

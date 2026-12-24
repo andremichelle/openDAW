@@ -35,5 +35,5 @@ export namespace DigitDragging {
                     hooks.end()
                 }
             })
-        }, {pointerLock: true})
+        }, {pointerLock: true, multiTouch: true})
 }

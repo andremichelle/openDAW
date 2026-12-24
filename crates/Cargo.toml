@@ -102,6 +102,23 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-cubed]
 opt-level = 3
+[profile.release.package.device-kessel]
+opt-level = 3
+[profile.release.package.device-schnipsel]
+opt-level = 3
+
+[profile.release.package.device-wumms]
+opt-level = 3
+[profile.release.package.device-bernstein]
+opt-level = 3
+[profile.release.package.device-murmel]
+opt-level = 3
+[profile.release.package.device-zappel]
+opt-level = 3
+[profile.release.package.device-klangkreis]
+opt-level = 3
+[profile.release.package.device-knarz]
+opt-level = 3
 [profile.release.package.device-surgeon]
 opt-level = 3
 [profile.release.package.device-guitar]

@@ -1,3 +1,4 @@
+import {OfficialSite} from "@/OfficialSite"
 import {EmptyExec, Errors, isDefined, Option, Provider, Terminable, Terminator} from "@opendaw/lib-std"
 import {AnimationFrame, Browser, Events} from "@opendaw/lib-dom"
 import {LogBuffer} from "@/errors/LogBuffer.ts"
@@ -316,7 +317,7 @@ export class ErrorHandler {
 
     #report(scope: string, error: ErrorInfo, extraLogs: ReadonlyArray<LogBuffer.Entry> = []): void {
         console.error(scope, error.name, error.message, error.stack)
-        if (!import.meta.env.PROD) {return}
+        if (!import.meta.env.PROD || !OfficialSite.isHere()) {return}
         const date = new Date().toISOString()
         const logs = [...LogBuffer.get(), ...extraLogs]
         this.#names().then(names => ReportScrubber.scrubber(names), () => null).then(scrub => {

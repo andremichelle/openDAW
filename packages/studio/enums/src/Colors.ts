@@ -1,20 +1,25 @@
 import {Color} from "@opendaw/lib-std"
 
-export const ColorSchemes = ["classic", "modern", "contrast"] as const
+export const ColorSchemes = ["studio", "original", "modern", "contrast"] as const
 
 export type ColorScheme = typeof ColorSchemes[number]
 
-export const DefaultColorScheme: ColorScheme = "classic"
+export const DefaultColorScheme: ColorScheme = "studio"
 
 type NeutralName = "bright" | "gray" | "dark" | "shadow" | "black" | "background" | "panelBackground"
     | "panelBackgroundBright" | "panelBackgroundDark" | "headerBackground" | "footerBackground"
 
 type Neutral = readonly [saturation: number, lightness: number]
 
-const NeutralHue = 197
+const NeutralHues: Record<ColorScheme, number> = {studio: 225, original: 197, modern: 197, contrast: 197}
 
 const Neutrals: Record<ColorScheme, Record<NeutralName, Neutral>> = {
-    classic: {
+    studio: {
+        bright: [12, 98], gray: [10, 86], dark: [8, 76], shadow: [7, 58], black: [7, 34],
+        background: [12, 6], panelBackground: [9, 15], panelBackgroundBright: [9, 22], panelBackgroundDark: [10, 11],
+        headerBackground: [9, 13], footerBackground: [10, 9]
+    },
+    original: {
         bright: [5, 100], gray: [31, 91], dark: [15, 84], shadow: [10, 60], black: [10, 30],
         background: [8, 9], panelBackground: [14, 12], panelBackgroundBright: [13, 16], panelBackgroundDark: [14, 11],
         headerBackground: [14, 3], footerBackground: [14, 9]
@@ -35,7 +40,7 @@ let scheme: ColorScheme = DefaultColorScheme
 
 const neutral = (name: NeutralName): Color => {
     const [saturation, lightness] = Neutrals[scheme][name]
-    return new Color(NeutralHue, saturation, lightness)
+    return new Color(NeutralHues[scheme], saturation, lightness)
 }
 
 export const Colors = {

@@ -1,5 +1,5 @@
 import css from "./ContentEditor.sass?inline"
-import {Lifecycle, Option, Terminator, ValueMapping} from "@opendaw/lib-std"
+import {Lifecycle, Option, RuntimeNotifier, Terminator, ValueMapping} from "@opendaw/lib-std"
 import {createElement, Frag, replaceChildren} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
 import {
@@ -11,6 +11,8 @@ import {
     ValueClipBox,
     ValueRegionBox
 } from "@opendaw/studio-boxes"
+import {Icon} from "@/ui/components/Icon.tsx"
+import {NoteEditorTarget} from "@/ui/timeline/editors/notes/NoteEditorTarget"
 import {NoteEditor} from "@/ui/timeline/editors/notes/NoteEditor.tsx"
 import {
     AudioClipBoxAdapter,
@@ -27,7 +29,7 @@ import {MenuItem, TimelineRange} from "@opendaw/studio-core"
 import {TimeAxis} from "@/ui/timeline/TimeAxis.tsx"
 import {TimelineRangeSlider} from "@/ui/timeline/TimelineRangeSlider.tsx"
 import {ValueEventsEditor} from "./value/ValueEventsEditor.tsx"
-import {FlexSpacer} from "@opendaw/plugin-ui"
+import {Button, FlexSpacer} from "@opendaw/plugin-ui"
 import {PPQN} from "@opendaw/lib-dsp"
 import {AudioEditor} from "@/ui/timeline/editors/audio/AudioEditor.tsx"
 import {MenuButton} from "@/ui/components/MenuButton"
@@ -42,7 +44,7 @@ import {
     ValueEventOwnerReader
 } from "@/ui/timeline/editors/EventOwnerReader.ts"
 import {RegionReader} from "@/ui/timeline/editors/RegionReader.ts"
-import {Colors, Pointers} from "@opendaw/studio-enums"
+import {Colors, IconSymbol, Pointers} from "@opendaw/studio-enums"
 import {ParameterValueEditing} from "@/ui/timeline/editors/value/ParameterValueEditing.ts"
 import {Browser, deferNextFrame, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {ContentEditorShortcuts} from "@/ui/shortcuts/ContentEditorShortcuts"
@@ -239,6 +241,13 @@ export const ContentEditor = ({lifecycle, service}: Construct) => {
                     <div className="empty-header"/>
                     <div className="label">
                         <p className="help-section">Double-click a region or clip to edit</p>
+                        <Button lifecycle={lifecycle} appearance={{framed: true, color: Colors.green}}
+                                onClick={() => {
+                                    if (NoteEditorTarget.open(service.project)) {return}
+                                    RuntimeNotifier.notify({message: "Add an instrument first.", icon: "Info"})
+                                }}>
+                            <Icon symbol={IconSymbol.Piano}/> Open the notes
+                        </Button>
                     </div>
                 </Frag>
             ))

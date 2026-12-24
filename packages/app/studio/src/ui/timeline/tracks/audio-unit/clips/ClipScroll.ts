@@ -1,5 +1,6 @@
 import {clamp, Lifecycle} from "@opendaw/lib-std"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {Events, Html} from "@opendaw/lib-dom"
 import {StudioService} from "@/service/StudioService"
 import {ClipWidth} from "./constants"
@@ -11,6 +12,7 @@ export const installClipScroll = (lifecycle: Lifecycle, service: StudioService, 
     const clips = service.timeline.clips
     const constrain = () => clips.scroll.setValue(clipScrollPosition(
         clips.scroll.getValue(), Math.max(clips.columns.getValue(), clips.count.getValue()), element.clientWidth))
+    TouchGestures.enable(element)
     lifecycle.ownAll(
         Html.watchResize(element, constrain),
         Events.subscribe(element, "wheel", (event: WheelEvent) => {

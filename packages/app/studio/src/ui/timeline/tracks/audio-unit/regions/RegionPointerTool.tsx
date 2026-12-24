@@ -217,10 +217,8 @@ export namespace RegionPointerTool {
                 const target = capturing.captureEvent(event)
                 if (target === null) {return}
                 if (target?.type === "region") {
-                    editing.modify(() => {
-                        userEditingManager.timeline.edit(target.region.box)
-                        service.panelLayout.showIfAvailable(PanelType.ContentEditor)
-                    })
+                    editing.modify(() => userEditingManager.timeline.edit(target.region.box))
+                    service.showContentEditor()
                 } else if (target.type === "track") {
                     if (target.track.audioUnitBoxAdapter.mapOr(unit => audioUnitFreeze.isFrozen(unit), false)) {return}
                     const {trackBoxAdapter} = target.track
@@ -237,8 +235,8 @@ export namespace RegionPointerTool {
                         .ifSome(region => {
                             selection.select(region)
                             userEditingManager.timeline.edit(region)
-                            service.panelLayout.showIfAvailable(PanelType.ContentEditor)
                         }))
+                    service.showContentEditor()
                 }
             }),
             Dragging.attach(element, (event: PointerEvent) => {

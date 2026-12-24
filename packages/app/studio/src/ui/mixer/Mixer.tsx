@@ -15,6 +15,7 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 import {GroupRails} from "@/ui/timeline/tracks/audio-unit/GroupRails"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {dynamicImportWithRetry} from "@/ui/components/dynamicImportWithRetry"
 import {Icon} from "@/ui/components/Icon"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -149,6 +150,7 @@ export const Mixer = ({lifecycle, service}: Construct) => {
     })
     let scrollIntoViewEnabled: boolean = true
     const {editing, boxGraph, rootBoxAdapter, userEditingManager, boxAdapters} = project
+    TouchGestures.enable(element)
     lifecycle.ownAll(
         ClipboardManager.install(element, AudioUnitsClipboard.createHandler({
             getEnabled: () => true,

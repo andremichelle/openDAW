@@ -1,0 +1,650 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "KnarzDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Memory",
+                        "offset": 1,
+                        "description": "Active sequence (0 to 7)"
+                    }
+                },
+                "20": {
+                    "type": "int32",
+                    "name": "octave",
+                    "value": 1,
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Octave",
+                        "description": "Octave of the notes the keys play (0 to 5)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "peak",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Peak",
+                        "description": "Emphasis at the cutoff (0.0 to 1.0)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "cutoff",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Cutoff",
+                        "description": "Brightness (0.0 to 1.0)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Attack",
+                        "description": "How slowly a note rises (0.0 to 1.0)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "decay",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "How long a note falls (0.0 to 1.0)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "eg-int",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "EG Int",
+                        "description": "How far the envelope opens the cutoff (0.0 to 1.0)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "lfo-rate",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Rate",
+                        "description": "Speed of the LFO (0.0 to 1.0)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "lfo-int",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Int",
+                        "description": "Depth of the LFO (0.0 to 1.0)"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "pitch1",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch 1",
+                        "anchor": 0.5,
+                        "description": "Pitch of oscillator 1 in semitones (-12 to 12)"
+                    }
+                },
+                "29": {
+                    "type": "float32",
+                    "name": "pitch2",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch 2",
+                        "anchor": 0.5,
+                        "description": "Pitch of oscillator 2 in semitones (-12 to 12)"
+                    }
+                },
+                "30": {
+                    "type": "float32",
+                    "name": "pitch3",
+                    "value": -12,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch 3",
+                        "anchor": 0.5,
+                        "description": "Pitch of oscillator 3 in semitones (-12 to 12)"
+                    }
+                },
+                "31": {
+                    "type": "int32",
+                    "name": "wave1",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Wave 1",
+                        "labels": [
+                            "Saw",
+                            "Square"
+                        ],
+                        "description": "Wave of oscillator 1: 0 = Saw, 1 = Square"
+                    }
+                },
+                "32": {
+                    "type": "int32",
+                    "name": "wave2",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Wave 2",
+                        "labels": [
+                            "Saw",
+                            "Square"
+                        ],
+                        "description": "Wave of oscillator 2: 0 = Saw, 1 = Square"
+                    }
+                },
+                "33": {
+                    "type": "int32",
+                    "name": "wave3",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Wave 3",
+                        "labels": [
+                            "Saw",
+                            "Square"
+                        ],
+                        "description": "Wave of oscillator 3: 0 = Saw, 1 = Square"
+                    }
+                },
+                "34": {
+                    "type": "boolean",
+                    "name": "mute1",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Mute 1",
+                        "description": "Mutes oscillator 1"
+                    }
+                },
+                "35": {
+                    "type": "boolean",
+                    "name": "mute2",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Mute 2",
+                        "description": "Mutes oscillator 2"
+                    }
+                },
+                "36": {
+                    "type": "boolean",
+                    "name": "mute3",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Mute 3",
+                        "description": "Mutes oscillator 3"
+                    }
+                },
+                "37": {
+                    "type": "int32",
+                    "name": "group",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 2,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1,
+                            2
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "VCO Group",
+                        "labels": [
+                            "1|2|3",
+                            "1+2|3",
+                            "1+2+3"
+                        ],
+                        "description": "Oscillators sharing a sequence: 0 = none, 1 = 1 and 2, 2 = all"
+                    }
+                },
+                "38": {
+                    "type": "boolean",
+                    "name": "lfo-amp",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "LFO Amp",
+                        "description": "The LFO moves the volume"
+                    }
+                },
+                "39": {
+                    "type": "boolean",
+                    "name": "lfo-pitch",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "LFO Pitch",
+                        "description": "The LFO moves the pitch"
+                    }
+                },
+                "40": {
+                    "type": "boolean",
+                    "name": "lfo-cutoff",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "LFO Cutoff",
+                        "description": "The LFO moves the cutoff"
+                    }
+                },
+                "41": {
+                    "type": "int32",
+                    "name": "lfo-wave",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "LFO Wave",
+                        "labels": [
+                            "Triangle",
+                            "Square"
+                        ],
+                        "description": "Wave of the LFO: 0 = Triangle, 1 = Square"
+                    }
+                },
+                "42": {
+                    "type": "boolean",
+                    "name": "sustain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Sustain",
+                        "description": "Holds a note until it ends"
+                    }
+                },
+                "43": {
+                    "type": "boolean",
+                    "name": "amp-eg",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "Amp EG",
+                        "description": "The envelope moves the volume"
+                    }
+                },
+                "60": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 8,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "KnarzPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 48,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "8 sequences, sixteen steps for each of the three oscillators in turn"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

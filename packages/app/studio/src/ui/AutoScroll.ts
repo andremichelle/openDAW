@@ -65,6 +65,7 @@ export const installAutoScroll = (target: Element, autoScroller: AutoScroller, o
             Events.subscribe(owner, "dragover", dragOverListener, {capture: true}),
             Events.subscribe(owner, "pointermove", moveListener, {capture: true}),
             Events.subscribe(owner, "pointerup", upListener),
+            Events.subscribe(owner, "pointercancel", upListener),
             Events.subscribe(owner, "dragend", upListener),
             Events.subscribe(owner, "drop", upListener, {capture: true})
         )

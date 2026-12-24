@@ -1,17 +1,20 @@
 import css from "./PanelPlaceholder.sass?inline"
-import {DefaultObservableValue, isDefined, Lifecycle, Nullable, ObservableValue, Optional, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, isDefined, Lifecycle, Nullable, ObservableValue, Option, Optional, Terminator} from "@opendaw/lib-std"
 import {Icon} from "@/ui/components/Icon.tsx"
 import {appendChildren, createElement, DomElement, Frag, Group, replaceChildren} from "@opendaw/lib-jsx"
 import {PanelContents} from "@/ui/workspace/PanelContents.tsx"
+import {PanelResizing} from "@/ui/workspace/PanelResizing.ts"
 import {Workspace} from "@/ui/workspace/Workspace.ts"
 import {PanelState} from "@/ui/workspace/PanelState.ts"
 import {AxisProperty} from "@/ui/workspace/AxisProperty.ts"
 import {ContextMenu, MenuItem} from "@opendaw/studio-core"
 import {ContentGlue} from "@/ui/workspace/ContentGlue.ts"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {Browser, Events, Html} from "@opendaw/lib-dom"
+import {Browser, Dragging, Events, Html} from "@opendaw/lib-dom"
 import {AwarenessUserState, RoomAwareness} from "@/service/RoomAwareness"
 import FlexLayoutConstrains = Workspace.FlexLayoutConstrains
+
+const DragSlop = 6
 
 const className = Html.adoptStyleSheet(css, "PanelPlaceholder")
 
@@ -27,7 +30,7 @@ type Construct = {
 export const PanelPlaceholder =
     ({lifecycle, panelContents, orientation, siblings, panelState, roomAwareness}: Construct) => {
         const {icon, name, constrains, minimizable, popoutable} = panelState
-        const HeaderSize = 18
+        const HeaderSize = 24
         const container = <Group/>
         const element: DomElement = <div className={Html.buildClassList(className, orientation)}
                                          data-panel-type={name}/>
@@ -133,10 +136,22 @@ export const PanelPlaceholder =
             }
         }))
         appendChildren(element, <Frag>{header}{container}</Frag>)
-        lifecycle.own(Events.subscribe(header, "pointerdown", event => {
-            if (!Events.isPrimaryButton(event)) {return}
-            handler.toggleMinimize()
+        // a tap opens and closes the panel, dragging the header moves its upper border
+        let dragged = false
+        lifecycle.own(Dragging.attach(header, beginEvent => {
+            const resizing = orientation === "vertical"
+                ? PanelResizing.begin(siblings, siblings.findIndex(glue => glue.element === element), panelContents, orientation, beginEvent)
+                : Option.None
+            dragged = false
+            return Option.wrap({
+                update: (event: Dragging.Event): void => {
+                    dragged ||= Math.hypot(event.clientX - beginEvent.clientX, event.clientY - beginEvent.clientY) > DragSlop
+                    if (dragged) {resizing.ifSome(process => process.update(event))}
+                }
+            })
         }))
+        // earlier than the click the panel would move away and the click reach what is there then
+        lifecycle.own(Events.subscribe(header, "click", () => {if (!dragged) {handler.toggleMinimize()}}))
         lifecycle.own(ContextMenu.subscribe(header, collector => collector.addItems(
             MenuItem.default({
                 label: "Popout into new browser window",

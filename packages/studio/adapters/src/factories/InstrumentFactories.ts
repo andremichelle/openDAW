@@ -273,8 +273,8 @@ export namespace InstrumentFactories {
             PluginDevices.createStockInstrument(boxGraph, "SurgeonDeviceBox", host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
     })
-    // an openDrum instrument of its plugin, started as its plugin.json says
-    const openDrum = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => stockInstrument(key, {
+    // an instrument of its plugin, started as its plugin.json says
+    const pluginInstrument = (key: string): InstrumentFactory<void, InstrumentDeviceSchemaBox> => stockInstrument(key, {
         trackType: TrackType.Notes,
         create: (boxGraph: BoxGraph<BoxIO.TypeMap>,
                  host: Field<Pointers.InstrumentHost | Pointers.AudioOutput>,
@@ -283,17 +283,25 @@ export namespace InstrumentFactories {
             PluginDevices.createStockInstrument(boxGraph, `${key}DeviceBox`, host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
     })
-    export const OpenDrumKick = openDrum("OpenDrumKick")
-    export const OpenDrumSnare = openDrum("OpenDrumSnare")
-    export const OpenDrumClap = openDrum("OpenDrumClap")
-    export const OpenDrumTom = openDrum("OpenDrumTom")
-    export const OpenDrumRim = openDrum("OpenDrumRim")
-    export const OpenDrumHat = openDrum("OpenDrumHat")
-    export const OpenDrumShaker = openDrum("OpenDrumShaker")
-    export const OpenDrumCymbal = openDrum("OpenDrumCymbal")
-    export const OpenDrumBell = openDrum("OpenDrumBell")
-    export const OpenDrumPerc = openDrum("OpenDrumPerc")
-    export const Named = {Apparat, Cubed, InstrumentComposite, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Nano, Playfield, Sampler, Soundfont, Tape, Vaporisateur, Wclap}
+    export const Kessel = pluginInstrument("Kessel")
+    export const Bernstein = pluginInstrument("Bernstein")
+    export const Klangkreis = pluginInstrument("Klangkreis")
+    export const Murmel = pluginInstrument("Murmel")
+    export const Knarz = pluginInstrument("Knarz")
+    export const Schnipsel = pluginInstrument("Schnipsel")
+    export const Wumms = pluginInstrument("Wumms")
+    export const Zappel = pluginInstrument("Zappel")
+    export const OpenDrumKick = pluginInstrument("OpenDrumKick")
+    export const OpenDrumSnare = pluginInstrument("OpenDrumSnare")
+    export const OpenDrumClap = pluginInstrument("OpenDrumClap")
+    export const OpenDrumTom = pluginInstrument("OpenDrumTom")
+    export const OpenDrumRim = pluginInstrument("OpenDrumRim")
+    export const OpenDrumHat = pluginInstrument("OpenDrumHat")
+    export const OpenDrumShaker = pluginInstrument("OpenDrumShaker")
+    export const OpenDrumCymbal = pluginInstrument("OpenDrumCymbal")
+    export const OpenDrumBell = pluginInstrument("OpenDrumBell")
+    export const OpenDrumPerc = pluginInstrument("OpenDrumPerc")
+    export const Named = {Apparat, Bernstein, Cubed, InstrumentComposite, Kessel, Klangkreis, Knarz, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Murmel, Nano, Playfield, Sampler, Schnipsel, Soundfont, Tape, Vaporisateur, Wclap, Wumms, Zappel}
     export type Keys = keyof typeof Named
     // by name, the names come from the served catalogue
     export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)

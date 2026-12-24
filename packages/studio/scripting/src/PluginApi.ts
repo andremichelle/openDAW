@@ -89,6 +89,149 @@ export interface AutotuneEffect extends AudioEffect {
 }
 
 /**
+ * A warm polyphonic synthesizer with three kinds of oscillators, four kinds of filters, analog drift, ensemble, echo and hall
+ * @group Instruments
+ */
+export interface Bernstein extends Instrument {
+    /** Always "Bernstein" */
+    readonly key: "Bernstein"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** 0 three oscillators, 1 saw and pulse with a sub, 2 a swarm of saws */
+    oscillatorModel: int
+    /** 0 ladder, 1 cascade, 2 bite, 3 wave */
+    filterModel: int
+    /** 0 mono with legato, 1 poly */
+    voicingMode: int
+    /** Voices a note (1 to 4) */
+    unison: int
+    /** Unison detune in cents (0 to 60) */
+    detune: float
+    /** Stereo width of the voices (0.0 to 1.0) */
+    width: unitValue
+    /** Glide time, up to three seconds (0.0 to 1.0) */
+    glide: unitValue
+    /** How much the voices differ, as old circuits do (0.0 to 1.0) */
+    drift: unitValue
+    /** Octave of oscillator A (-2 to 2) */
+    octaveA: int
+    /** Octave of oscillator B (-2 to 2) */
+    octaveB: int
+    /** Octave of oscillator C (-2 to 2) */
+    octaveC: int
+    /** Tuning of oscillator A in semitones (-12 to 12) */
+    tuneA: float
+    /** Tuning of oscillator B in semitones (-12 to 12) */
+    tuneB: float
+    /** Tuning of oscillator C in semitones (-12 to 12) */
+    tuneC: float
+    /** Shape of oscillator A: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeA: unitValue
+    /** Shape of oscillator B: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeB: unitValue
+    /** Shape of oscillator C: triangle, saw, square, narrow pulse (0.0 to 1.0) */
+    shapeC: unitValue
+    /** Level of oscillator A (0.0 to 1.0) */
+    levelA: unitValue
+    /** Level of oscillator B (0.0 to 1.0) */
+    levelB: unitValue
+    /** Level of oscillator C (0.0 to 1.0) */
+    levelC: unitValue
+    /** Level of the noise (0.0 to 1.0) */
+    noise: unitValue
+    /** Oscillator B restarts with A */
+    sync: boolean
+    /** How far the filter envelope raises oscillator B, up to three octaves (0.0 to 1.0) */
+    sweep: unitValue
+    /** How far oscillator A bends the pitch of B and C (0.0 to 1.0) */
+    cross: unitValue
+    /** Level of oscillator A times B (0.0 to 1.0) */
+    ring: unitValue
+    /** Cutoff of the high pass in Hz (10 to 2000) */
+    highPass: float
+    /** Cutoff of the filter in Hz (20 to 20000) */
+    cutoff: float
+    /** Resonance */
+    resonance: unitValue
+    /** How hard the filter is driven (0.0 to 1.0) */
+    drive: unitValue
+    /** Ladder and cascade: slope from steep to flat, bite: low to high pass, wave: low pass, notch, high pass (0.0 to 1.0) */
+    character: unitValue
+    /** How far the filter envelope moves the cutoff (-1.0 to 1.0) */
+    filterEnvelope: float
+    /** How much the cutoff follows the key (0.0 to 1.0) */
+    filterKeys: unitValue
+    /** How much the velocity opens the filter (0.0 to 1.0) */
+    filterVelocity: unitValue
+    /** How much of the filter's output goes in again (0.0 to 1.0) */
+    feedback: unitValue
+    /** Amp Attack */
+    attack: float
+    /** Amp Decay */
+    decay: float
+    /** Amp Sustain */
+    sustain: unitValue
+    /** Amp Release */
+    release: float
+    /** How much the velocity sets the level (0.0 to 1.0) */
+    velocity: unitValue
+    /** Filter Attack */
+    filterAttack: float
+    /** Filter Decay */
+    filterDecay: float
+    /** Filter Sustain */
+    filterSustain: unitValue
+    /** Filter Release */
+    filterRelease: float
+    /** 0 sine, 1 triangle, 2 falling saw, 3 square, 4 random */
+    lfoAShape: int
+    /** LFO A Rate */
+    lfoARate: float
+    /** Seconds until it is all there (0 to 5) */
+    lfoADelay: float
+    /** Vibrato (0.0 to 1.0) */
+    lfoAPitch: unitValue
+    /** Moves the shapes of the oscillators (0.0 to 1.0) */
+    lfoAShapes: unitValue
+    /** 0 sine, 1 triangle, 2 falling saw, 3 square, 4 random */
+    lfoBShape: int
+    /** LFO B Rate */
+    lfoBRate: float
+    /** Moves the cutoff (0.0 to 1.0) */
+    lfoBFilter: unitValue
+    /** Tremolo (0.0 to 1.0) */
+    lfoBVolume: unitValue
+    /** 0 as its rate says, 1 to 7: one turn in four bars, two bars, a bar, 1/2, 1/4, 1/8, 1/16 */
+    lfoBSync: int
+    /** Amount of the ensemble (0.0 to 1.0) */
+    chorus: unitValue
+    /** Chorus Rate */
+    chorusRate: float
+    /** Amount of the echo (0.0 to 1.0) */
+    echo: unitValue
+    /** 0 to 7: 1/16, 1/8 triplet, 1/8, 1/4 triplet, dotted 1/8, 1/4, dotted 1/4, 1/2 */
+    echoTime: int
+    /** Echo Feedback */
+    echoFeedback: unitValue
+    /** Amount of the hall (0.0 to 1.0) */
+    hall: unitValue
+    /** Hall Size */
+    hallSize: unitValue
+    /** Amount of the phaser (0.0 to 1.0) */
+    phaser: unitValue
+    /** Speed of the phaser in Hz (0.02 to 8) */
+    phaserRate: float
+    /** 0 off, 1 up, 2 down, 3 up and down, 4 random, 5 as played */
+    arpeggio: int
+    /** 0 to 7: 1/16, 1/8 triplet, 1/8, 1/4 triplet, dotted 1/8, 1/4, dotted 1/4, 1/2 */
+    arpeggioTime: int
+    /** How many octaves it climbs (1 to 4) */
+    arpeggioOctaves: int
+    /** How long its notes last (0.0 to 1.0) */
+    arpeggioLength: unitValue
+}
+
+/**
  * Plays the chords of a key from single keys
  * @group MIDI Effects
  */
@@ -560,6 +703,215 @@ export interface Guitar extends Instrument {
 }
 
 /**
+ * An analog style drum machine with eleven voices, accent and a 16 step sequencer
+ * @group Instruments
+ */
+export interface Kessel extends Instrument {
+    /** Always "Kessel" */
+    readonly key: "Kessel"
+    /** How much louder accented steps play (0.0 to 1.0) */
+    accent: unitValue
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active pattern (0 to 15) */
+    patternIndex: int
+    /** Bass drum level (0.0 to 1.0) */
+    kickLevel: unitValue
+    /** Bass drum tuning in semitones (-12 to 12) */
+    kickTune: float
+    /** Bass drum click (0.0 to 1.0) */
+    kickTone: unitValue
+    /** Bass drum decay (0.0 to 1.0) */
+    kickDecay: unitValue
+    /** Snare drum level (0.0 to 1.0) */
+    snareLevel: unitValue
+    /** Snare drum tone (0.0 to 1.0) */
+    snareTone: unitValue
+    /** Snare drum noise (0.0 to 1.0) */
+    snareSnappy: unitValue
+    /** Low tom level (0.0 to 1.0) */
+    lowLevel: unitValue
+    /** Low tom tuning in semitones (-7 to 7) */
+    lowTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    lowSound: 0 | 1
+    /** Mid tom level (0.0 to 1.0) */
+    midLevel: unitValue
+    /** Mid tom tuning in semitones (-7 to 7) */
+    midTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    midSound: 0 | 1
+    /** High tom level (0.0 to 1.0) */
+    highLevel: unitValue
+    /** High tom tuning in semitones (-7 to 7) */
+    highTune: float
+    /** Sound: 0 = Tom, 1 = Conga */
+    highSound: 0 | 1
+    /** Rim shot level (0.0 to 1.0) */
+    rimLevel: unitValue
+    /** Sound: 0 = Rim, 1 = Clave */
+    rimSound: 0 | 1
+    /** Clap level (0.0 to 1.0) */
+    clapLevel: unitValue
+    /** Sound: 0 = Clap, 1 = Maracas */
+    clapSound: 0 | 1
+    /** Cowbell level (0.0 to 1.0) */
+    bellLevel: unitValue
+    /** Cymbal level (0.0 to 1.0) */
+    cymbalLevel: unitValue
+    /** Cymbal tone (0.0 to 1.0) */
+    cymbalTone: unitValue
+    /** Cymbal decay (0.0 to 1.0) */
+    cymbalDecay: unitValue
+    /** Open hi-hat level (0.0 to 1.0) */
+    openLevel: unitValue
+    /** Open hi-hat decay (0.0 to 1.0) */
+    openDecay: unitValue
+    /** Closed hi-hat level (0.0 to 1.0) */
+    closedLevel: unitValue
+    /** The groove its pattern plays through, null for none. Set a groove of the project or null. */
+    readonly groove: Nullable<AnyGroove>
+}
+
+/**
+ * Singing bowls, a gong and small cymbals to strike and to rub, for long tones that swell and breathe
+ * @group Instruments
+ */
+export interface Klangkreis extends Instrument {
+    /** Always "Klangkreis" */
+    readonly key: "Klangkreis"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Transposes everything in semitones (-12 to 12) */
+    pitch: float
+    /** How fast the tones beat (0.0 to 1.0) */
+    beating: unitValue
+    /** How long everything rings (0.0 to 1.0) */
+    decay: unitValue
+    /** From a soft felt to a hard wooden mallet (0.0 to 1.0) */
+    mallet: unitValue
+    /** Level of the room (0.0 to 1.0) */
+    reverb: unitValue
+    /** How strongly a strike travels over the water to the others (0.0 to 1.0) */
+    waves: unitValue
+    /** Tuning of Large in semitones (-12 to 12) */
+    tuneLarge: float
+    /** Tuning of Medium in semitones (-12 to 12) */
+    tuneMedium: float
+    /** Tuning of Small A in semitones (-12 to 12) */
+    tuneSmallA: float
+    /** Tuning of Small B in semitones (-12 to 12) */
+    tuneSmallB: float
+    /** Tuning of Small C in semitones (-12 to 12) */
+    tuneSmallC: float
+    /** Tuning of Small D in semitones (-12 to 12) */
+    tuneSmallD: float
+    /** Tuning of Gong in semitones (-12 to 12) */
+    tuneGong: float
+    /** Tuning of Cymbals in semitones (-12 to 12) */
+    tuneCymbals: float
+    /** Level of Large (0.0 to 1.0) */
+    levelLarge: unitValue
+    /** Level of Medium (0.0 to 1.0) */
+    levelMedium: unitValue
+    /** Level of Small A (0.0 to 1.0) */
+    levelSmallA: unitValue
+    /** Level of Small B (0.0 to 1.0) */
+    levelSmallB: unitValue
+    /** Level of Small C (0.0 to 1.0) */
+    levelSmallC: unitValue
+    /** Level of Small D (0.0 to 1.0) */
+    levelSmallD: unitValue
+    /** Level of Gong (0.0 to 1.0) */
+    levelGong: unitValue
+    /** Level of Cymbals (0.0 to 1.0) */
+    levelCymbals: unitValue
+    /** How slowly a rubbed voice grows (0.0 to 1.0) */
+    swell: unitValue
+    /** How deep the singing voices rise and fall by themselves (0.0 to 1.0) */
+    breath: unitValue
+    /** Seconds of one breath (4 to 60) */
+    breathTime: float
+    /** How strongly Large is rubbed all the time (0.0 to 1.0) */
+    singLarge: unitValue
+    /** How strongly Medium is rubbed all the time (0.0 to 1.0) */
+    singMedium: unitValue
+    /** How strongly Small A is rubbed all the time (0.0 to 1.0) */
+    singSmallA: unitValue
+    /** How strongly Small B is rubbed all the time (0.0 to 1.0) */
+    singSmallB: unitValue
+    /** How strongly Small C is rubbed all the time (0.0 to 1.0) */
+    singSmallC: unitValue
+    /** How strongly Small D is rubbed all the time (0.0 to 1.0) */
+    singSmallD: unitValue
+    /** How strongly Gong is rubbed all the time (0.0 to 1.0) */
+    singGong: unitValue
+    /** How strongly Cymbals is rubbed all the time (0.0 to 1.0) */
+    singCymbals: unitValue
+}
+
+/**
+ * A bass machine with three oscillators, a sequence for each of them, one filter, envelope and LFO
+ * @group Instruments
+ */
+export interface Knarz extends Instrument {
+    /** Always "Knarz" */
+    readonly key: "Knarz"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 7) */
+    patternIndex: int
+    /** Octave of the notes the keys play (0 to 5) */
+    octave: int
+    /** Emphasis at the cutoff (0.0 to 1.0) */
+    peak: unitValue
+    /** Brightness (0.0 to 1.0) */
+    cutoff: unitValue
+    /** How slowly a note rises (0.0 to 1.0) */
+    attack: unitValue
+    /** How long a note falls (0.0 to 1.0) */
+    decay: unitValue
+    /** How far the envelope opens the cutoff (0.0 to 1.0) */
+    egInt: unitValue
+    /** Speed of the LFO (0.0 to 1.0) */
+    lfoRate: unitValue
+    /** Depth of the LFO (0.0 to 1.0) */
+    lfoInt: unitValue
+    /** Pitch of oscillator 1 in semitones (-12 to 12) */
+    pitch1: float
+    /** Pitch of oscillator 2 in semitones (-12 to 12) */
+    pitch2: float
+    /** Pitch of oscillator 3 in semitones (-12 to 12) */
+    pitch3: float
+    /** Wave of oscillator 1: 0 = Saw, 1 = Square */
+    wave1: 0 | 1
+    /** Wave of oscillator 2: 0 = Saw, 1 = Square */
+    wave2: 0 | 1
+    /** Wave of oscillator 3: 0 = Saw, 1 = Square */
+    wave3: 0 | 1
+    /** Mutes oscillator 1 */
+    mute1: boolean
+    /** Mutes oscillator 2 */
+    mute2: boolean
+    /** Mutes oscillator 3 */
+    mute3: boolean
+    /** Oscillators sharing a sequence: 0 = none, 1 = 1 and 2, 2 = all */
+    group: 0 | 1 | 2
+    /** The LFO moves the volume */
+    lfoAmp: boolean
+    /** The LFO moves the pitch */
+    lfoPitch: boolean
+    /** The LFO moves the cutoff */
+    lfoCutoff: boolean
+    /** Wave of the LFO: 0 = Triangle, 1 = Square */
+    lfoWave: 0 | 1
+    /** Holds a note until it ends */
+    sustain: boolean
+    /** The envelope moves the volume */
+    ampEg: boolean
+}
+
+/**
  * Struck, plucked, blown and bowed physical models
  * @group Instruments
  */
@@ -617,6 +969,67 @@ export interface MaximizerEffect extends AudioEffect {
     lookahead: boolean
     /** Threshold in dB (-24 to 0, default 0) */
     threshold: float
+}
+
+/**
+ * A playful synthesizer: six small sound machines, four marbles as knobs, an effect, and games that turn held notes into tunes
+ * @group Instruments
+ */
+export interface Murmel extends Instrument {
+    /** Always "Murmel" */
+    readonly key: "Murmel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle */
+    machine: int
+    /** Knob 1 of the sound machine (0.0 to 1.0) */
+    soundA: unitValue
+    /** Knob 2 of the sound machine (0.0 to 1.0) */
+    soundB: unitValue
+    /** Knob 3 of the sound machine (0.0 to 1.0) */
+    soundC: unitValue
+    /** Knob 4 of the sound machine (0.0 to 1.0) */
+    soundD: unitValue
+    /** Attack in seconds (0.001 to 10) */
+    attack: float
+    /** Decay in seconds (0.001 to 10) */
+    decay: float
+    /** Sustain level (0.0 to 1.0) */
+    sustain: unitValue
+    /** Release in seconds (0.001 to 10) */
+    release: float
+    /** Speed of the wobble in Hz (0.05 to 20) */
+    wobbleRate: float
+    /** How far the wobble moves its target (0.0 to 1.0) */
+    wobbleAmount: unitValue
+    /** 0 sine, 1 triangle, 2 saw, 3 square, 4 random */
+    wobbleShape: int
+    /** Seconds until the wobble is at its full (0 to 5) */
+    wobbleDelay: float
+    /** 0 to 3 the knobs of the sound machine, 4 pitch, 5 level */
+    wobbleTarget: int
+    /** 0 off, 1 cave, 2 ping pong, 3 carousel, 4 worn tape, 5 stutter */
+    effect: int
+    /** Knob 1 of the effect (0.0 to 1.0) */
+    effectA: unitValue
+    /** Knob 2 of the effect (0.0 to 1.0) */
+    effectB: unitValue
+    /** Knob 3 of the effect (0.0 to 1.0) */
+    effectC: unitValue
+    /** Knob 4 of the effect (0.0 to 1.0) */
+    effectD: unitValue
+    /** 0 off, 1 marble drum, 2 bouncing ball, 3 caterpillar, 4 rain */
+    game: int
+    /** Knob 1 of the game (0.0 to 1.0) */
+    gameA: unitValue
+    /** Knob 2 of the game (0.0 to 1.0) */
+    gameB: unitValue
+    /** Knob 3 of the game (0.0 to 1.0) */
+    gameC: unitValue
+    /** Knob 4 of the game (0.0 to 1.0) */
+    gameD: unitValue
+    /** Notes stay in the game until they are played again */
+    hold: boolean
 }
 
 /**
@@ -1524,6 +1937,393 @@ export interface ScaleMatrixEffect extends MIDIEffect {
 }
 
 /**
+ * A sample machine with ten parts, own samples, step and motion sequences, chains and a reverb
+ * @group Instruments
+ */
+export interface Schnipsel extends Instrument {
+    /** Always "Schnipsel" */
+    readonly key: "Schnipsel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 15) */
+    patternIndex: int
+    /** How far every second step moves, in steps (-0.75 to 0.75) */
+    swing: float
+    /** How many sequences play one after the other (1 to 16) */
+    chain: int
+    /** Level of the low range in dB, -36 is off */
+    bass: float
+    /** Level of the high range in dB, -36 is off */
+    treble: float
+    /** From dry to only the reverb, for the parts with reverb (0.0 to 1.0) */
+    reverbMix: unitValue
+    /** Plays the recorded knob movements */
+    motion: boolean
+    /** part */
+    part: int
+    /** The own sample of part 1 (null = none) */
+    part1OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part1Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part1Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part1Length: float
+    /** Darker to the left, open at 1.0 */
+    part1HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part1Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part1PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part1PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part1PitchDecay: unitValue
+    /** Volume of the part */
+    part1Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part1Pan: bipolar
+    /** Attack of the volume */
+    part1Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part1Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part1Delay: unitValue
+    /** Plays the sample backwards */
+    part1Reverse: boolean
+    /** Repeats the sample */
+    part1Loop: boolean
+    /** Sends the part through the reverb */
+    part1Reverb: boolean
+    /** Mutes the part */
+    part1Mute: boolean
+    /** The own sample of part 2 (null = none) */
+    part2OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part2Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part2Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part2Length: float
+    /** Darker to the left, open at 1.0 */
+    part2HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part2Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part2PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part2PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part2PitchDecay: unitValue
+    /** Volume of the part */
+    part2Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part2Pan: bipolar
+    /** Attack of the volume */
+    part2Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part2Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part2Delay: unitValue
+    /** Plays the sample backwards */
+    part2Reverse: boolean
+    /** Repeats the sample */
+    part2Loop: boolean
+    /** Sends the part through the reverb */
+    part2Reverb: boolean
+    /** Mutes the part */
+    part2Mute: boolean
+    /** The own sample of part 3 (null = none) */
+    part3OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part3Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part3Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part3Length: float
+    /** Darker to the left, open at 1.0 */
+    part3HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part3Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part3PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part3PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part3PitchDecay: unitValue
+    /** Volume of the part */
+    part3Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part3Pan: bipolar
+    /** Attack of the volume */
+    part3Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part3Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part3Delay: unitValue
+    /** Plays the sample backwards */
+    part3Reverse: boolean
+    /** Repeats the sample */
+    part3Loop: boolean
+    /** Sends the part through the reverb */
+    part3Reverb: boolean
+    /** Mutes the part */
+    part3Mute: boolean
+    /** The own sample of part 4 (null = none) */
+    part4OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part4Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part4Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part4Length: float
+    /** Darker to the left, open at 1.0 */
+    part4HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part4Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part4PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part4PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part4PitchDecay: unitValue
+    /** Volume of the part */
+    part4Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part4Pan: bipolar
+    /** Attack of the volume */
+    part4Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part4Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part4Delay: unitValue
+    /** Plays the sample backwards */
+    part4Reverse: boolean
+    /** Repeats the sample */
+    part4Loop: boolean
+    /** Sends the part through the reverb */
+    part4Reverb: boolean
+    /** Mutes the part */
+    part4Mute: boolean
+    /** The own sample of part 5 (null = none) */
+    part5OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part5Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part5Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part5Length: float
+    /** Darker to the left, open at 1.0 */
+    part5HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part5Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part5PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part5PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part5PitchDecay: unitValue
+    /** Volume of the part */
+    part5Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part5Pan: bipolar
+    /** Attack of the volume */
+    part5Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part5Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part5Delay: unitValue
+    /** Plays the sample backwards */
+    part5Reverse: boolean
+    /** Repeats the sample */
+    part5Loop: boolean
+    /** Sends the part through the reverb */
+    part5Reverb: boolean
+    /** Mutes the part */
+    part5Mute: boolean
+    /** The own sample of part 6 (null = none) */
+    part6OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part6Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part6Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part6Length: float
+    /** Darker to the left, open at 1.0 */
+    part6HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part6Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part6PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part6PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part6PitchDecay: unitValue
+    /** Volume of the part */
+    part6Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part6Pan: bipolar
+    /** Attack of the volume */
+    part6Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part6Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part6Delay: unitValue
+    /** Plays the sample backwards */
+    part6Reverse: boolean
+    /** Repeats the sample */
+    part6Loop: boolean
+    /** Sends the part through the reverb */
+    part6Reverb: boolean
+    /** Mutes the part */
+    part6Mute: boolean
+    /** The own sample of part 7 (null = none) */
+    part7OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part7Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part7Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part7Length: float
+    /** Darker to the left, open at 1.0 */
+    part7HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part7Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part7PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part7PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part7PitchDecay: unitValue
+    /** Volume of the part */
+    part7Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part7Pan: bipolar
+    /** Attack of the volume */
+    part7Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part7Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part7Delay: unitValue
+    /** Plays the sample backwards */
+    part7Reverse: boolean
+    /** Repeats the sample */
+    part7Loop: boolean
+    /** Sends the part through the reverb */
+    part7Reverb: boolean
+    /** Mutes the part */
+    part7Mute: boolean
+    /** The own sample of part 8 (null = none) */
+    part8OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part8Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part8Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part8Length: float
+    /** Darker to the left, open at 1.0 */
+    part8HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part8Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part8PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part8PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part8PitchDecay: unitValue
+    /** Volume of the part */
+    part8Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part8Pan: bipolar
+    /** Attack of the volume */
+    part8Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part8Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part8Delay: unitValue
+    /** Plays the sample backwards */
+    part8Reverse: boolean
+    /** Repeats the sample */
+    part8Loop: boolean
+    /** Sends the part through the reverb */
+    part8Reverb: boolean
+    /** Mutes the part */
+    part8Mute: boolean
+    /** The own sample of part 9 (null = none) */
+    part9OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part9Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part9Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part9Length: float
+    /** Darker to the left, open at 1.0 */
+    part9HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part9Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part9PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part9PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part9PitchDecay: unitValue
+    /** Volume of the part */
+    part9Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part9Pan: bipolar
+    /** Attack of the volume */
+    part9Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part9Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part9Delay: unitValue
+    /** Plays the sample backwards */
+    part9Reverse: boolean
+    /** Repeats the sample */
+    part9Loop: boolean
+    /** Sends the part through the reverb */
+    part9Reverb: boolean
+    /** Mutes the part */
+    part9Mute: boolean
+    /** The own sample of part 10 (null = none) */
+    part10OwnSample: Nullable<Sample>
+    /** The own sample (0) or one of the built in sounds (1 to 150), ten of a kind */
+    part10Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    /** Where the sample starts (0.0 to 0.9) */
+    part10Start: float
+    /** How much of the sample plays (0.01 to 1.0) */
+    part10Length: float
+    /** Darker to the left, open at 1.0 */
+    part10HiCut: unitValue
+    /** Playback speed in semitones (-24 to 24) */
+    part10Speed: float
+    /** How far the pitch envelope bends (-1.0 to 1.0) */
+    part10PitchInt: bipolar
+    /** Attack of the pitch envelope */
+    part10PitchAttack: unitValue
+    /** Decay of the pitch envelope, 1.0 is off */
+    part10PitchDecay: unitValue
+    /** Volume of the part */
+    part10Level: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    part10Pan: bipolar
+    /** Attack of the volume */
+    part10Attack: unitValue
+    /** Decay of the volume, 1.0 is off */
+    part10Decay: unitValue
+    /** How late the sample starts, up to half a second */
+    part10Delay: unitValue
+    /** Plays the sample backwards */
+    part10Reverse: boolean
+    /** Repeats the sample */
+    part10Loop: boolean
+    /** Sends the part through the reverb */
+    part10Reverb: boolean
+    /** Mutes the part */
+    part10Mute: boolean
+}
+
+/**
  * Plays the instruments of a SoundFont file, General MIDI sets included
  * @group Instruments
  */
@@ -2139,6 +2939,368 @@ export interface WaveshaperEffect extends AudioEffect {
 }
 
 /**
+ * A kick and bass drum machine with a resonator, motion sequence and touch effects
+ * @group Instruments
+ */
+export interface Wumms extends Instrument {
+    /** Always "Wumms" */
+    readonly key: "Wumms"
+    /** How much louder accented steps play (0.0 to 1.0) */
+    accent: unitValue
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 15) */
+    patternIndex: int
+    /** How far every second step moves, in steps (-0.75 to 0.75) */
+    swing: float
+    /** How many sequences play one after the other (1 to 16) */
+    chain: int
+    /** Resonator pitch in semitones above A0 (0 to 60) */
+    pitch: float
+    /** How far the pitch falls into the note (0.0 to 1.0) */
+    bend: unitValue
+    /** How long the pitch takes to fall (0.0 to 1.0) */
+    time: unitValue
+    /** Brightness of the pulse (0.0 to 1.0) */
+    pulseColour: unitValue
+    /** Volume of the pulse (0.0 to 1.0) */
+    pulseLevel: unitValue
+    /** How slowly the volume rises (0.0 to 1.0) */
+    attack: unitValue
+    /** How long the hit rings (0.0 to 1.0) */
+    decay: unitValue
+    /** Amount of distortion (0.0 to 1.0) */
+    drive: unitValue
+    /** Brightness of the whole sound (0.0 to 1.0) */
+    tone: unitValue
+    /** Roll: 0 = Off, 1 to 6 = 1/4, 1/2, 1/1, 4/3, 2/1, 3/1 hits a step */
+    roll: 0 | 1 | 2 | 3 | 4 | 5 | 6
+    /** Octaves up (0 to 2) */
+    octave: int
+    /** Holds the volume until the step ends */
+    sustain: boolean
+    /** Plays the recorded knob movements */
+    motion: boolean
+}
+
+/**
+ * A small groove machine: four drums and four instruments, magic on every step, and tricks to press while it plays
+ * @group Instruments
+ */
+export interface Zappel extends Instrument {
+    /** Always "Zappel" */
+    readonly key: "Zappel"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active idea (0 to 7) */
+    patternIndex: int
+    /** How many ideas play in turn, a bar each (1 to 8) */
+    chain: int
+    /** How late every second step is (0.0 to 1.0) */
+    swing: unitValue
+    /** How far the first drum turns the instruments down (0.0 to 1.0) */
+    pump: unitValue
+    /** Size of the reverb (0.0 to 1.0) */
+    room: unitValue
+    /** Time between the echoes, 0 a sixteenth to 1 a half (0.0 to 1.0) */
+    echo: unitValue
+    /** Key, 0 is C (0 to 11) */
+    root: int
+    /** 0 major, 1 minor, 2 dorian, 3 pentatonic, 4 phrygian dominant, 5 lydian */
+    scale: int
+    /** track */
+    track: int
+    /** Sound of the track (0 to 7) */
+    track1Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track1ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track1ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track1ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track1ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track1Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track1Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track1Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track1Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track1Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track1Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track1Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track1Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track1Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track1Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track1Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track1Level: unitValue
+    /** Mutes the track */
+    track1Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track2Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track2ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track2ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track2ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track2ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track2Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track2Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track2Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track2Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track2Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track2Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track2Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track2Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track2Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track2Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track2Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track2Level: unitValue
+    /** Mutes the track */
+    track2Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track3Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track3ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track3ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track3ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track3ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track3Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track3Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track3Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track3Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track3Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track3Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track3Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track3Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track3Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track3Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track3Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track3Level: unitValue
+    /** Mutes the track */
+    track3Mute: boolean
+    /** Sound of the track (0 to 7) */
+    track4Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track4ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track4ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track4ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track4ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track4Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track4Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track4Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track4Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track4Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track4Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track4Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track4Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track4Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track4Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track4Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track4Level: unitValue
+    /** Mutes the track */
+    track4Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track5Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track5ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track5ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track5ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track5ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track5Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track5Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track5Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track5Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track5Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track5Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track5Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track5Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track5Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track5Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track5Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track5Level: unitValue
+    /** Mutes the track */
+    track5Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track6Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track6ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track6ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track6ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track6ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track6Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track6Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track6Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track6Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track6Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track6Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track6Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track6Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track6Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track6Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track6Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track6Level: unitValue
+    /** Mutes the track */
+    track6Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track7Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track7ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track7ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track7ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track7ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track7Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track7Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track7Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track7Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track7Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track7Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track7Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track7Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track7Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track7Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track7Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track7Level: unitValue
+    /** Mutes the track */
+    track7Mute: boolean
+    /** Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw */
+    track8Sound: int
+    /** Knob 1 of the sound (0.0 to 1.0) */
+    track8ToneA: unitValue
+    /** Knob 2 of the sound (0.0 to 1.0) */
+    track8ToneB: unitValue
+    /** Knob 3 of the sound (0.0 to 1.0) */
+    track8ToneC: unitValue
+    /** Knob 4 of the sound (0.0 to 1.0) */
+    track8ToneD: unitValue
+    /** How slowly a note begins (0.0 to 1.0) */
+    track8Attack: unitValue
+    /** How long a note sounds (0.0 to 1.0) */
+    track8Decay: unitValue
+    /** Takes the highs away (0.0 to 1.0) */
+    track8Dark: unitValue
+    /** Overdrives the track (0.0 to 1.0) */
+    track8Dirt: unitValue
+    /** Steps until the track begins again (1 to 16) */
+    track8Length: int
+    /** 0 quarter, 1 half, 2 normal, 3 one and a half, 4 double */
+    track8Speed: int
+    /** Octaves up or down (-2 to 2) */
+    track8Octave: int
+    /** How freely it plays (0.0 to 1.0) */
+    track8Loose: unitValue
+    /** How much goes to the reverb (0.0 to 1.0) */
+    track8Hall: unitValue
+    /** How much goes to the echo (0.0 to 1.0) */
+    track8Echo: unitValue
+    /** Position between left and right (-1.0 to 1.0) */
+    track8Pan: bipolar
+    /** Volume of the track (0.0 to 1.0) */
+    track8Level: unitValue
+    /** Mutes the track */
+    track8Mute: boolean
+}
+
+/**
  * Distorts space and time
  * @group MIDI Effects
  */
@@ -2220,12 +3382,22 @@ export interface PluginMIDIEffects {
  * @group Instruments
  */
 export interface PluginInstruments {
+    /** {@link Bernstein} */
+    "Bernstein": Bernstein
     /** {@link Cubed} */
     "Cubed": Cubed
     /** {@link Guitar} */
     "Guitar": Guitar
+    /** {@link Kessel} */
+    "Kessel": Kessel
+    /** {@link Klangkreis} */
+    "Klangkreis": Klangkreis
+    /** {@link Knarz} */
+    "Knarz": Knarz
     /** {@link Korpus} */
     "Korpus": Korpus
+    /** {@link Murmel} */
+    "Murmel": Murmel
     /** {@link Nano} */
     "Nano": Nano
     /** {@link Neon} */
@@ -2252,6 +3424,8 @@ export interface PluginInstruments {
     "OpenDrumTom": OpenDrumTom
     /** {@link Sampler} */
     "Sampler": Sampler
+    /** {@link Schnipsel} */
+    "Schnipsel": Schnipsel
     /** {@link Soundfont} */
     "Soundfont": Soundfont
     /** {@link Surgeon} */
@@ -2260,4 +3434,8 @@ export interface PluginInstruments {
     "Tubular": Tubular
     /** {@link Vaporisateur} */
     "Vaporisateur": Vaporisateur
+    /** {@link Wumms} */
+    "Wumms": Wumms
+    /** {@link Zappel} */
+    "Zappel": Zappel
 }

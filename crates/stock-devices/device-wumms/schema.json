@@ -1,0 +1,493 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "WummsDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "accent",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Accent",
+                        "description": "How much louder accented steps play (0.0 to 1.0)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Memory",
+                        "offset": 1,
+                        "description": "Active sequence (0 to 15)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "swing",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -0.75,
+                        "max": 0.75,
+                        "scaling": "linear"
+                    },
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Swing",
+                        "anchor": 0.5,
+                        "description": "How far every second step moves, in steps (-0.75 to 0.75)"
+                    }
+                },
+                "14": {
+                    "type": "int32",
+                    "name": "chain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 1,
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Chain",
+                        "description": "How many sequences play one after the other (1 to 16)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "pitch",
+                    "value": 8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 60,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch",
+                        "description": "Resonator pitch in semitones above A0 (0 to 60)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "bend",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Bend",
+                        "description": "How far the pitch falls into the note (0.0 to 1.0)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "time",
+                    "value": 0.2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Time",
+                        "description": "How long the pitch takes to fall (0.0 to 1.0)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "pulse-colour",
+                    "value": 0.55,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Colour",
+                        "description": "Brightness of the pulse (0.0 to 1.0)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "pulse-level",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Volume of the pulse (0.0 to 1.0)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Attack",
+                        "description": "How slowly the volume rises (0.0 to 1.0)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "How long the hit rings (0.0 to 1.0)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "drive",
+                    "value": 0.25,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Drive",
+                        "description": "Amount of distortion (0.0 to 1.0)"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "tone",
+                    "value": 0.85,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tone",
+                        "description": "Brightness of the whole sound (0.0 to 1.0)"
+                    }
+                },
+                "30": {
+                    "type": "int32",
+                    "name": "roll",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Roll",
+                        "description": "Roll: 0 = Off, 1 to 6 = 1/4, 1/2, 1/1, 4/3, 2/1, 3/1 hits a step",
+                        "labels": [
+                            "Off",
+                            "1/4",
+                            "1/2",
+                            "1/1",
+                            "4/3",
+                            "2/1",
+                            "3/1"
+                        ]
+                    }
+                },
+                "31": {
+                    "type": "int32",
+                    "name": "octave",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Octave",
+                        "description": "Octaves up (0 to 2)"
+                    }
+                },
+                "32": {
+                    "type": "boolean",
+                    "name": "sustain",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": false,
+                    "parameter": {
+                        "name": "Sustain",
+                        "description": "Holds the volume until the step ends"
+                    }
+                },
+                "33": {
+                    "type": "boolean",
+                    "name": "motion",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": true,
+                    "parameter": {
+                        "name": "Motion",
+                        "description": "Plays the recorded knob movements"
+                    }
+                },
+                "60": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 16,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "WummsPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 16,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                },
+                                "2": {
+                                    "type": "array",
+                                    "name": "motion",
+                                    "length": 48,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                },
+                                "3": {
+                                    "type": "array",
+                                    "name": "sound",
+                                    "length": 3,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "16 sequences of steps, their recorded knob movements and the knobs they were saved with"
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

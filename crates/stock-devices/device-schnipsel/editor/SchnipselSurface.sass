@@ -1,0 +1,144 @@
+component
+  display: flex
+  flex-direction: column
+  width: 100%
+  height: 100%
+  box-sizing: border-box
+  padding: 10px 12px 12px
+  gap: 10px
+  background: #d8d3c6
+  color: #24252a
+
+  h5
+    font-size: 11px
+    line-height: 14px
+
+  > .head
+    display: grid
+    grid-template-columns: auto 1fr auto
+    align-items: center
+    column-gap: 18px
+    padding: 4px 10px
+    border-radius: 6px
+    background: #1b1c20
+    color: #ddd6c8
+
+    > .name
+      font-size: 28px
+      line-height: 30px
+      color: var(--color-orange)
+
+    > .slot
+      display: grid
+      grid-template-columns: auto 1fr auto
+      align-items: center
+      column-gap: 12px
+      min-width: 0
+
+      > .part
+        color: var(--color-orange)
+        font-size: 14px
+
+      > .delay
+        font-size: 17px
+
+    > .actions
+      display: flex
+      gap: 12px
+      font-size: 13px
+
+  > .panel
+    display: grid
+    flex: 1
+    grid-template-columns: 210px 1fr 390px
+    column-gap: 12px
+    min-height: 0
+
+    > .isolator
+      display: flex
+      flex-direction: column
+      justify-content: space-between
+      padding: 8px
+      border-radius: 6px
+      background: #1b1c20
+      color: #ddd6c8
+
+      > .legend
+        font-size: 12px
+        text-align: center
+
+      > .knobs
+        display: grid
+        grid-template-columns: 1fr 1fr
+        justify-items: center
+
+      > .display
+        height: 62px
+        border-radius: 4px
+        background: #2a0a08
+        color: #ff4a36
+        font-family: monospace
+        font-size: 24px
+        line-height: 62px
+        text-align: center
+        text-shadow: 0 0 8px rgba(#ff4a36, 0.6)
+        white-space: nowrap
+
+    > .matrix
+      display: grid
+      grid-template-columns: 22px repeat(4, 1fr)
+      justify-items: center
+      align-items: center
+      padding: 6px 8px 6px 4px
+      border-radius: 6px
+      background: #1b1c20
+      color: #ddd6c8
+
+      > .title
+        color: var(--color-orange)
+        font-size: 12px
+        writing-mode: vertical-rl
+        transform: rotate(180deg)
+
+    > .right
+      display: flex
+      flex-direction: column
+      justify-content: space-between
+      padding: 8px 12px
+      border-radius: 6px
+      background: #1b1c20
+      color: #ddd6c8
+
+      > .master
+        display: grid
+        grid-template-columns: repeat(4, 1fr)
+        justify-items: center
+        align-items: center
+
+        > .tempo
+          display: flex
+          flex-direction: column
+          align-items: center
+          gap: 14px
+          font-size: 12px
+
+      > .buttons
+        display: grid
+        grid-template-columns: repeat(4, 1fr)
+        gap: 12px 12px
+
+    .knob
+      &.small
+        font-size: 27px
+
+      &.medium
+        font-size: 30px
+
+      &.large
+        font-size: 40px
+
+  > .keys
+    padding: 8px
+    border-radius: 6px
+    background: #1b1c20
+    color: #ddd6c8

@@ -1,3 +1,4 @@
+import {OfficialSite} from "@/OfficialSite"
 import css from "./Footer.sass?inline"
 import {createElement, Frag, LocalLink, replaceChildren, RouteLocation} from "@opendaw/lib-jsx"
 import {isDefined, isNotNull, isNull, Lifecycle, Nullable, Option, RuntimeNotifier, Terminator, TimeSpan} from "@opendaw/lib-std"
@@ -323,6 +324,7 @@ export const Footer = ({lifecycle, service}: Construct) => {
             <div style={{flex: "1"}}/>
             <div style={{color: Colors.cream.toString()}}>
                 <LocalLink href="/privacy">Privacy</LocalLink> · <LocalLink href="/imprint">Imprint</LocalLink>
+                {OfficialSite.isHere() ? null : <span> · <a href={OfficialSite.ForkSource} target="_blank">Modified copy, source code</a></span>}
             </div>
         </footer>
     )

@@ -18,3 +18,20 @@ export const renderTimeGrid = (context: CanvasRenderingContext2D,
         context.fillRect(x, top, devicePixelRatio, bottom - top)
     }, {minLength: 16, snapInterval: snapValue})
 }
+
+const BarColor = "rgba(255, 255, 255, 0.26)"
+const BeatColor = "rgba(255, 255, 255, 0.12)"
+const StepColor = "rgba(255, 255, 255, 0.05)"
+
+/** The grid of the piano roll: bars stand out from beats, beats from steps. */
+export const renderNoteGrid = (context: CanvasRenderingContext2D,
+                               signatureTrack: SignatureTrackAdapter,
+                               range: TimelineRange,
+                               snapping: Snapping,
+                               top: number,
+                               bottom: number) =>
+    TimeGrid.fragment(signatureTrack, range, ({pulse, isBar, isBeat}) => {
+        const x = Math.floor(range.unitToX(pulse) * devicePixelRatio)
+        context.fillStyle = isBar ? BarColor : isBeat ? BeatColor : StepColor
+        context.fillRect(x, top, devicePixelRatio, bottom - top)
+    }, {minLength: 16, snapInterval: snapping.value(0)})

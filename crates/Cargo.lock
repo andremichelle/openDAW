@@ -251,6 +251,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-bernstein"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+ "voicing",
+]
+
+[[package]]
 name = "device-chord-keys"
 version = "0.0.0"
 dependencies = [
@@ -366,6 +378,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-kessel"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum",
+ "opendrum-device",
+]
+
+[[package]]
+name = "device-klangkreis"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+]
+
+[[package]]
+name = "device-knarz"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-korpus"
 version = "0.0.0"
 dependencies = [
@@ -396,6 +442,18 @@ dependencies = [
  "dsp",
  "libm",
  "math",
+]
+
+[[package]]
+name = "device-murmel"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+ "voicing",
 ]
 
 [[package]]
@@ -573,6 +631,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-schnipsel"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-sine"
 version = "0.0.0"
 dependencies = [
@@ -709,6 +779,30 @@ name = "device-werkstatt"
 version = "0.0.0"
 dependencies = [
  "abi",
+]
+
+[[package]]
+name = "device-wumms"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum",
+ "opendrum-device",
+]
+
+[[package]]
+name = "device-zappel"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum",
+ "opendrum-device",
 ]
 
 [[package]]
@@ -1102,6 +1196,7 @@ version = "0.0.0"
 dependencies = [
  "abi",
  "libm",
+ "math",
 ]
 
 [[package]]

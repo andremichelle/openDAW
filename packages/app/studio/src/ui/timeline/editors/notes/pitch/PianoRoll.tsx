@@ -1,6 +1,7 @@
 import css from "./PianoRoll.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
-import {int, Lifecycle, Option} from "@opendaw/lib-std"
+import {TouchGestures} from "@/ui/TouchGestures"
+import {Lifecycle, Option} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner.ts"
 import {MidiKeys} from "@opendaw/lib-dsp"
@@ -13,6 +14,15 @@ import {Colors} from "@opendaw/studio-enums"
 
 const className = Html.adoptStyleSheet(css, "PianoRoll")
 
+const WhiteKey = "hsl(40, 6%, 86%)"
+const BlackKey = "hsl(220, 6%, 12%)"
+const KeyGap = "hsl(40, 4%, 58%)"
+const FaintName = "rgba(0, 0, 0, 0.4)"
+const OutOfScale = "rgb(208, 72, 72)"
+const BlackKeyRatio = 0.6
+const MinNameHeight = 14
+const MaxFontSize = 12
+
 type Construct = {
     lifecycle: Lifecycle
     positioner: PitchPositioner
@@ -24,39 +34,45 @@ type Construct = {
 export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRef}: Construct) => {
     const canvas: HTMLCanvasElement = <canvas/>
     const canvasPainter = lifecycle.own(new CanvasPainter(canvas, painter => {
-        const context = painter.context
+        const {context} = painter
         const {canvas: {width}} = context
-        const pitchToY = (pitch: int) => positioner.pitchToY(pitch) * devicePixelRatio
+        const rowHeight = positioner.noteHeight * devicePixelRatio
+        const blackWidth = Math.round(width * BlackKeyRatio)
+        const rows = positioner.visibleRows
+        const fontSize = Math.min(positioner.noteHeight * 0.75, MaxFontSize) * devicePixelRatio
         context.textBaseline = "middle"
         context.textAlign = "right"
-        const fontSize = positioner.noteHeight * 0.95 * devicePixelRatio
         context.font = `${fontSize}px ${Fonts.Rubik["font-family"]}, sans-serif`
-        const topNote = positioner.yToPitch(0)
-        const bottomNote = positioner.yToPitch(canvas.clientHeight)
-        const noteTrackHeight = (positioner.noteHeight - 1) * devicePixelRatio
-        for (let note = bottomNote; note <= topNote; note++) {
-            const noteToY = pitchToY(note)
-            context.fillStyle = MidiKeys.isBlackKey(note) ? "rgba(255,255,255,0.02)" : "rgba(255,255,255,0.5)"
-            context.fillRect(0, noteToY, width, noteTrackHeight)
+        for (const note of rows) {
+            const y = positioner.pitchToY(note) * devicePixelRatio
+            const black = MidiKeys.isBlackKey(note)
+            const pressed = noteReceiver.isNoteOn(note)
+            context.fillStyle = pressed && !black ? Colors.blue.toString() : WhiteKey
+            context.fillRect(0, y, width, rowHeight)
+            context.fillStyle = KeyGap
+            if (black) {
+                // the white keys meet behind the black one
+                context.fillRect(blackWidth, y + rowHeight / 2, width - blackWidth, devicePixelRatio)
+                context.fillStyle = pressed ? Colors.blue.toString() : BlackKey
+                context.fillRect(0, y, blackWidth, rowHeight - devicePixelRatio)
+            } else if (positioner.isFolded || note % 12 === 0 || note % 12 === 5) {
+                context.fillRect(0, y + rowHeight - devicePixelRatio, width, devicePixelRatio)
+            }
             if (!scale.has(note)) {
-                context.fillStyle = "rgb(192, 64, 64)"
-                context.fillRect(width - devicePixelRatio * 3, noteToY, devicePixelRatio * 3, noteTrackHeight)
+                context.fillStyle = OutOfScale
+                context.fillRect(width - devicePixelRatio * 4, y, devicePixelRatio * 4, rowHeight)
             }
-            if (noteReceiver.isNoteOn(note)) {
-                context.fillStyle = Colors.blue.toString()
-                context.fillRect(0, noteToY, width, noteTrackHeight)
-            }
-        }
-        context.fillStyle = "rgba(0, 0, 0, 0.66)"
-        for (let note = bottomNote; note <= topNote; note++) {
-            if (note % 12 === 0) {
-                const noteToY = pitchToY(note)
-                const label = MidiKeys.toFullString(note)
-                context.fillText(label, width - devicePixelRatio * 2, noteToY + noteTrackHeight / 2 + 1)
+            const isC = note % 12 === 0
+            if (isC || positioner.isFolded || (!black && positioner.noteHeight >= MinNameHeight)) {
+                const right = black ? blackWidth : width - devicePixelRatio * 2
+                context.fillStyle = black ? WhiteKey : isC || positioner.isFolded ? BlackKey : FaintName
+                context.fillText(isC || positioner.isFolded ? MidiKeys.toFullString(note) : MidiKeys.Names.English[note % 12],
+                    right - devicePixelRatio * 3, y + rowHeight / 2 + devicePixelRatio)
             }
         }
     }))
     const element = <div className={className}>{canvas}</div>
+    TouchGestures.enable(canvas)
     lifecycle.ownAll(
         Events.subscribe(canvas, "wheel", (event: WheelEvent) => {
             event.preventDefault()

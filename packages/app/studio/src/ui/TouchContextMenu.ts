@@ -6,6 +6,10 @@ export namespace TouchContextMenu {
     export const DURATION = 500
     export const SLOP = 10
 
+    // A pen on a graphics tablet has its own button, only a pen on the screen needs the long-press.
+    const isLongPress = ({pointerType}: PointerEvent): boolean =>
+        pointerType === "touch" || (pointerType === "pen" && navigator.maxTouchPoints > 0)
+
     export const install = (owner: WindowProxy): Terminable => {
         const terminator = new Terminator()
         let timeoutId: Nullable<ReturnType<typeof setTimeout>> = null
@@ -35,7 +39,7 @@ export namespace TouchContextMenu {
             Events.subscribe(owner, "pointerdown", (event: PointerEvent) => {
                 cancel()
                 suppressCompat = false
-                if (event.pointerType !== "touch" || isNull(event.target) || Events.isTextInput(event.target)) {return}
+                if (!isLongPress(event) || isNull(event.target) || Events.isTextInput(event.target)) {return}
                 const target = event.target
                 originX = event.clientX
                 originY = event.clientY

@@ -10,6 +10,8 @@ import {ObservableModifyContext} from "@/ui/timeline/ObservableModifyContext.ts"
 import {NoteModifier} from "@/ui/timeline/editors/notes/NoteModifier.ts"
 import {BasicTab} from "@/ui/timeline/editors/notes/tabs/BasicTab.tsx"
 import {RandomTab} from "@/ui/timeline/editors/notes/tabs/RandomTab.tsx"
+import {NoteToolbar} from "@/ui/timeline/editors/notes/pitch/NoteToolbar"
+import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner.ts"
 import {ScaleTab} from "@/ui/timeline/editors/notes/tabs/ScaleTab.tsx"
 import {SplitTab} from "@/ui/timeline/editors/notes/tabs/SplitTab.tsx"
 
@@ -25,13 +27,16 @@ type Construct = {
     editing: Editing
     modifyContext: ObservableModifyContext<NoteModifier>
     selection: Selection<NoteEventBoxAdapter>
+    positioner: PitchPositioner
     scale: ScaleConfig
     followKey: MutableObservableValue<boolean>
     tab: MutableObservableValue<NoteEditorTab>
     seed: MutableObservableValue<number>
 }
 
-export const PitchEditorHeader = ({lifecycle, editing, modifyContext, selection, scale, followKey, tab, seed}: Construct) => {
+export const PitchEditorHeader = ({
+                                      lifecycle, editing, modifyContext, selection, positioner, scale, followKey, tab, seed
+                                  }: Construct) => {
     const panels: ReadonlyArray<[NoteEditorTab, HTMLElement]> = [
         ["basic", <BasicTab lifecycle={lifecycle} editing={editing} modifyContext={modifyContext} selection={selection}/>],
         ["random", <RandomTab lifecycle={lifecycle} editing={editing} modifyContext={modifyContext} selection={selection}
@@ -43,6 +48,7 @@ export const PitchEditorHeader = ({lifecycle, editing, modifyContext, selection,
         .forEach(([value, panel]) => panel.classList.toggle("active", value === owner.getValue()))))
     return (
         <div className={className}>
+            <NoteToolbar lifecycle={lifecycle} positioner={positioner}/>
             <RadioGroup lifecycle={lifecycle}
                         model={tab}
                         className="tabs"

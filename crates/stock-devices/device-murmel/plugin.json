@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.murmel",
+    "key": "Murmel",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Murmel",
+    "icon": "Piano",
+    "brief": "Toy Synthesizer",
+    "description": "A playful synthesizer: six small sound machines, four marbles as knobs, an effect, and games that turn held notes into tunes",
+    "manual": "manuals/devices/instruments/murmel",
+    "tags": [
+        "synth",
+        "toy",
+        "generative"
+    ],
+    "boxType": "MurmelDeviceBox",
+    "module": "device_murmel.wasm",
+    "editor": "editor.js"
+}

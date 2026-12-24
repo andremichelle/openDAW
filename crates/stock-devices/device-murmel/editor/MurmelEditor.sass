@@ -1,0 +1,41 @@
+component
+  --shell: #f3ecdd
+  display: grid
+  grid-template-columns: 190px 250px 200px
+  column-gap: 12px
+  box-sizing: border-box
+  height: 186px
+  padding: 10px 12px
+  border-radius: 0 0 8px 8px
+  background: linear-gradient(#f7f1e4, #e9e0cd)
+  color: #2c2733
+
+  > .side
+    display: grid
+    grid-template-rows: 34px 1fr auto
+    row-gap: 8px
+
+    > .sounds
+      display: grid
+      color: #f3ecdd
+
+    > .game
+      align-self: center
+      font-size: 13px
+      line-height: 18px
+      text-align: center
+
+    > .actions
+      display: flex
+      align-items: center
+      justify-content: space-between
+      padding: 6px 8px
+      border-radius: 14px
+      background: #2c2733
+      font-size: 13px
+
+  > .marbles
+    display: grid
+    grid-template-columns: 1fr 1fr
+    align-content: space-between
+    font-size: 10.5px

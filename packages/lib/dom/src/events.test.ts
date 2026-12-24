@@ -45,6 +45,17 @@ describe("Events double press", () => {
         press(target, "pointerdown", 112, 108, 2100, "mouse")
         expect(listener, "a mouse stays precise").toHaveBeenCalledTimes(1)
     })
+    it("gives a finger and a pen more time for a double tap", () => {
+        const target = new EventTarget()
+        const listener = vi.fn()
+        Events.subscribeDblDwn(target, listener)
+        press(target, "pointerdown", 100, 100, 1000, "pen")
+        press(target, "pointerdown", 100, 100, 1300, "pen")
+        expect(listener).toHaveBeenCalledTimes(1)
+        press(target, "pointerdown", 100, 100, 3000, "mouse")
+        press(target, "pointerdown", 100, 100, 3300, "mouse")
+        expect(listener, "a mouse stays quick").toHaveBeenCalledTimes(1)
+    })
     it("fires once for a triple click", () => {
         const target = new EventTarget()
         const listener = vi.fn()

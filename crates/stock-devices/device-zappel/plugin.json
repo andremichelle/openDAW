@@ -1,0 +1,19 @@
+{
+    "id": "opendaw.zappel",
+    "key": "Zappel",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Zappel",
+    "icon": "DrumSet",
+    "brief": "Groove Machine",
+    "description": "A small groove machine: four drums and four instruments, magic on every step, and tricks to press while it plays",
+    "manual": "manuals/devices/instruments/zappel",
+    "tags": [
+        "drums",
+        "synth",
+        "sequencer"
+    ],
+    "boxType": "ZappelDeviceBox",
+    "module": "device_zappel.wasm",
+    "editor": "editor.js"
+}

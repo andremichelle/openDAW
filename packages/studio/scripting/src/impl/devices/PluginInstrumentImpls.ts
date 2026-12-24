@@ -3,10 +3,81 @@
 import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
-import type {Sample, SoundfontFile} from "../../Api"
-import type {Cubed, Guitar, Korpus, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Soundfont, Surgeon, Tubular, Vaporisateur} from "../../PluginApi"
+import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
+import type {Bernstein, Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Murmel, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms, Zappel} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
+
+export class BernsteinImpl extends PluginInstrumentImpl implements Bernstein {
+    declare readonly key: "Bernstein"
+    declare volume: float
+    declare oscillatorModel: int
+    declare filterModel: int
+    declare voicingMode: int
+    declare unison: int
+    declare detune: float
+    declare width: unitValue
+    declare glide: unitValue
+    declare drift: unitValue
+    declare octaveA: int
+    declare octaveB: int
+    declare octaveC: int
+    declare tuneA: float
+    declare tuneB: float
+    declare tuneC: float
+    declare shapeA: unitValue
+    declare shapeB: unitValue
+    declare shapeC: unitValue
+    declare levelA: unitValue
+    declare levelB: unitValue
+    declare levelC: unitValue
+    declare noise: unitValue
+    declare sync: boolean
+    declare sweep: unitValue
+    declare cross: unitValue
+    declare ring: unitValue
+    declare highPass: float
+    declare cutoff: float
+    declare resonance: unitValue
+    declare drive: unitValue
+    declare character: unitValue
+    declare filterEnvelope: float
+    declare filterKeys: unitValue
+    declare filterVelocity: unitValue
+    declare feedback: unitValue
+    declare attack: float
+    declare decay: float
+    declare sustain: unitValue
+    declare release: float
+    declare velocity: unitValue
+    declare filterAttack: float
+    declare filterDecay: float
+    declare filterSustain: unitValue
+    declare filterRelease: float
+    declare lfoAShape: int
+    declare lfoARate: float
+    declare lfoADelay: float
+    declare lfoAPitch: unitValue
+    declare lfoAShapes: unitValue
+    declare lfoBShape: int
+    declare lfoBRate: float
+    declare lfoBFilter: unitValue
+    declare lfoBVolume: unitValue
+    declare lfoBSync: int
+    declare chorus: unitValue
+    declare chorusRate: float
+    declare echo: unitValue
+    declare echoTime: int
+    declare echoFeedback: unitValue
+    declare hall: unitValue
+    declare hallSize: unitValue
+    declare phaser: unitValue
+    declare phaserRate: float
+    declare arpeggio: int
+    declare arpeggioTime: int
+    declare arpeggioOctaves: int
+    declare arpeggioLength: unitValue
+}
 
 export interface CubedImpl extends Cubed {}
 
@@ -18,6 +89,109 @@ export interface GuitarImpl extends Guitar {}
 
 export class GuitarImpl extends PluginInstrumentImpl {
     declare readonly key: "Guitar"
+}
+
+export class KesselImpl extends PluginInstrumentImpl implements Kessel {
+    declare readonly key: "Kessel"
+    declare accent: unitValue
+    declare volume: float
+    declare patternIndex: int
+    declare kickLevel: unitValue
+    declare kickTune: float
+    declare kickTone: unitValue
+    declare kickDecay: unitValue
+    declare snareLevel: unitValue
+    declare snareTone: unitValue
+    declare snareSnappy: unitValue
+    declare lowLevel: unitValue
+    declare lowTune: float
+    declare lowSound: 0 | 1
+    declare midLevel: unitValue
+    declare midTune: float
+    declare midSound: 0 | 1
+    declare highLevel: unitValue
+    declare highTune: float
+    declare highSound: 0 | 1
+    declare rimLevel: unitValue
+    declare rimSound: 0 | 1
+    declare clapLevel: unitValue
+    declare clapSound: 0 | 1
+    declare bellLevel: unitValue
+    declare cymbalLevel: unitValue
+    declare cymbalTone: unitValue
+    declare cymbalDecay: unitValue
+    declare openLevel: unitValue
+    declare openDecay: unitValue
+    declare closedLevel: unitValue
+    declare readonly groove: Nullable<AnyGroove>
+}
+
+export class KlangkreisImpl extends PluginInstrumentImpl implements Klangkreis {
+    declare readonly key: "Klangkreis"
+    declare volume: float
+    declare pitch: float
+    declare beating: unitValue
+    declare decay: unitValue
+    declare mallet: unitValue
+    declare reverb: unitValue
+    declare waves: unitValue
+    declare tuneLarge: float
+    declare tuneMedium: float
+    declare tuneSmallA: float
+    declare tuneSmallB: float
+    declare tuneSmallC: float
+    declare tuneSmallD: float
+    declare tuneGong: float
+    declare tuneCymbals: float
+    declare levelLarge: unitValue
+    declare levelMedium: unitValue
+    declare levelSmallA: unitValue
+    declare levelSmallB: unitValue
+    declare levelSmallC: unitValue
+    declare levelSmallD: unitValue
+    declare levelGong: unitValue
+    declare levelCymbals: unitValue
+    declare swell: unitValue
+    declare breath: unitValue
+    declare breathTime: float
+    declare singLarge: unitValue
+    declare singMedium: unitValue
+    declare singSmallA: unitValue
+    declare singSmallB: unitValue
+    declare singSmallC: unitValue
+    declare singSmallD: unitValue
+    declare singGong: unitValue
+    declare singCymbals: unitValue
+}
+
+export class KnarzImpl extends PluginInstrumentImpl implements Knarz {
+    declare readonly key: "Knarz"
+    declare volume: float
+    declare patternIndex: int
+    declare octave: int
+    declare peak: unitValue
+    declare cutoff: unitValue
+    declare attack: unitValue
+    declare decay: unitValue
+    declare egInt: unitValue
+    declare lfoRate: unitValue
+    declare lfoInt: unitValue
+    declare pitch1: float
+    declare pitch2: float
+    declare pitch3: float
+    declare wave1: 0 | 1
+    declare wave2: 0 | 1
+    declare wave3: 0 | 1
+    declare mute1: boolean
+    declare mute2: boolean
+    declare mute3: boolean
+    declare group: 0 | 1 | 2
+    declare lfoAmp: boolean
+    declare lfoPitch: boolean
+    declare lfoCutoff: boolean
+    declare lfoWave: 0 | 1
+    declare sustain: boolean
+    declare ampEg: boolean
 }
 
 export class KorpusImpl extends PluginInstrumentImpl implements Korpus {
@@ -41,6 +215,36 @@ export class KorpusImpl extends PluginInstrumentImpl implements Korpus {
     declare tuneB: float
     declare levelA: unitValue
     declare stroke: unitValue
+}
+
+export class MurmelImpl extends PluginInstrumentImpl implements Murmel {
+    declare readonly key: "Murmel"
+    declare volume: float
+    declare machine: int
+    declare soundA: unitValue
+    declare soundB: unitValue
+    declare soundC: unitValue
+    declare soundD: unitValue
+    declare attack: float
+    declare decay: float
+    declare sustain: unitValue
+    declare release: float
+    declare wobbleRate: float
+    declare wobbleAmount: unitValue
+    declare wobbleShape: int
+    declare wobbleDelay: float
+    declare wobbleTarget: int
+    declare effect: int
+    declare effectA: unitValue
+    declare effectB: unitValue
+    declare effectC: unitValue
+    declare effectD: unitValue
+    declare game: int
+    declare gameA: unitValue
+    declare gameB: unitValue
+    declare gameC: unitValue
+    declare gameD: unitValue
+    declare hold: boolean
 }
 
 export class NanoImpl extends PluginInstrumentImpl implements Nano {
@@ -265,6 +469,199 @@ export class SamplerImpl extends PluginInstrumentImpl {
     declare readonly key: "Sampler"
 }
 
+export class SchnipselImpl extends PluginInstrumentImpl implements Schnipsel {
+    declare readonly key: "Schnipsel"
+    declare volume: float
+    declare patternIndex: int
+    declare swing: float
+    declare chain: int
+    declare bass: float
+    declare treble: float
+    declare reverbMix: unitValue
+    declare motion: boolean
+    declare part: int
+    declare part1OwnSample: Nullable<Sample>
+    declare part1Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part1Start: float
+    declare part1Length: float
+    declare part1HiCut: unitValue
+    declare part1Speed: float
+    declare part1PitchInt: bipolar
+    declare part1PitchAttack: unitValue
+    declare part1PitchDecay: unitValue
+    declare part1Level: unitValue
+    declare part1Pan: bipolar
+    declare part1Attack: unitValue
+    declare part1Decay: unitValue
+    declare part1Delay: unitValue
+    declare part1Reverse: boolean
+    declare part1Loop: boolean
+    declare part1Reverb: boolean
+    declare part1Mute: boolean
+    declare part2OwnSample: Nullable<Sample>
+    declare part2Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part2Start: float
+    declare part2Length: float
+    declare part2HiCut: unitValue
+    declare part2Speed: float
+    declare part2PitchInt: bipolar
+    declare part2PitchAttack: unitValue
+    declare part2PitchDecay: unitValue
+    declare part2Level: unitValue
+    declare part2Pan: bipolar
+    declare part2Attack: unitValue
+    declare part2Decay: unitValue
+    declare part2Delay: unitValue
+    declare part2Reverse: boolean
+    declare part2Loop: boolean
+    declare part2Reverb: boolean
+    declare part2Mute: boolean
+    declare part3OwnSample: Nullable<Sample>
+    declare part3Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part3Start: float
+    declare part3Length: float
+    declare part3HiCut: unitValue
+    declare part3Speed: float
+    declare part3PitchInt: bipolar
+    declare part3PitchAttack: unitValue
+    declare part3PitchDecay: unitValue
+    declare part3Level: unitValue
+    declare part3Pan: bipolar
+    declare part3Attack: unitValue
+    declare part3Decay: unitValue
+    declare part3Delay: unitValue
+    declare part3Reverse: boolean
+    declare part3Loop: boolean
+    declare part3Reverb: boolean
+    declare part3Mute: boolean
+    declare part4OwnSample: Nullable<Sample>
+    declare part4Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part4Start: float
+    declare part4Length: float
+    declare part4HiCut: unitValue
+    declare part4Speed: float
+    declare part4PitchInt: bipolar
+    declare part4PitchAttack: unitValue
+    declare part4PitchDecay: unitValue
+    declare part4Level: unitValue
+    declare part4Pan: bipolar
+    declare part4Attack: unitValue
+    declare part4Decay: unitValue
+    declare part4Delay: unitValue
+    declare part4Reverse: boolean
+    declare part4Loop: boolean
+    declare part4Reverb: boolean
+    declare part4Mute: boolean
+    declare part5OwnSample: Nullable<Sample>
+    declare part5Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part5Start: float
+    declare part5Length: float
+    declare part5HiCut: unitValue
+    declare part5Speed: float
+    declare part5PitchInt: bipolar
+    declare part5PitchAttack: unitValue
+    declare part5PitchDecay: unitValue
+    declare part5Level: unitValue
+    declare part5Pan: bipolar
+    declare part5Attack: unitValue
+    declare part5Decay: unitValue
+    declare part5Delay: unitValue
+    declare part5Reverse: boolean
+    declare part5Loop: boolean
+    declare part5Reverb: boolean
+    declare part5Mute: boolean
+    declare part6OwnSample: Nullable<Sample>
+    declare part6Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part6Start: float
+    declare part6Length: float
+    declare part6HiCut: unitValue
+    declare part6Speed: float
+    declare part6PitchInt: bipolar
+    declare part6PitchAttack: unitValue
+    declare part6PitchDecay: unitValue
+    declare part6Level: unitValue
+    declare part6Pan: bipolar
+    declare part6Attack: unitValue
+    declare part6Decay: unitValue
+    declare part6Delay: unitValue
+    declare part6Reverse: boolean
+    declare part6Loop: boolean
+    declare part6Reverb: boolean
+    declare part6Mute: boolean
+    declare part7OwnSample: Nullable<Sample>
+    declare part7Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part7Start: float
+    declare part7Length: float
+    declare part7HiCut: unitValue
+    declare part7Speed: float
+    declare part7PitchInt: bipolar
+    declare part7PitchAttack: unitValue
+    declare part7PitchDecay: unitValue
+    declare part7Level: unitValue
+    declare part7Pan: bipolar
+    declare part7Attack: unitValue
+    declare part7Decay: unitValue
+    declare part7Delay: unitValue
+    declare part7Reverse: boolean
+    declare part7Loop: boolean
+    declare part7Reverb: boolean
+    declare part7Mute: boolean
+    declare part8OwnSample: Nullable<Sample>
+    declare part8Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part8Start: float
+    declare part8Length: float
+    declare part8HiCut: unitValue
+    declare part8Speed: float
+    declare part8PitchInt: bipolar
+    declare part8PitchAttack: unitValue
+    declare part8PitchDecay: unitValue
+    declare part8Level: unitValue
+    declare part8Pan: bipolar
+    declare part8Attack: unitValue
+    declare part8Decay: unitValue
+    declare part8Delay: unitValue
+    declare part8Reverse: boolean
+    declare part8Loop: boolean
+    declare part8Reverb: boolean
+    declare part8Mute: boolean
+    declare part9OwnSample: Nullable<Sample>
+    declare part9Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part9Start: float
+    declare part9Length: float
+    declare part9HiCut: unitValue
+    declare part9Speed: float
+    declare part9PitchInt: bipolar
+    declare part9PitchAttack: unitValue
+    declare part9PitchDecay: unitValue
+    declare part9Level: unitValue
+    declare part9Pan: bipolar
+    declare part9Attack: unitValue
+    declare part9Decay: unitValue
+    declare part9Delay: unitValue
+    declare part9Reverse: boolean
+    declare part9Loop: boolean
+    declare part9Reverb: boolean
+    declare part9Mute: boolean
+    declare part10OwnSample: Nullable<Sample>
+    declare part10Sample: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 28 | 29 | 30 | 31 | 32 | 33 | 34 | 35 | 36 | 37 | 38 | 39 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 58 | 59 | 60 | 61 | 62 | 63 | 64 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 94 | 95 | 96 | 97 | 98 | 99 | 100 | 101 | 102 | 103 | 104 | 105 | 106 | 107 | 108 | 109 | 110 | 111 | 112 | 113 | 114 | 115 | 116 | 117 | 118 | 119 | 120 | 121 | 122 | 123 | 124 | 125 | 126 | 127 | 128 | 129 | 130 | 131 | 132 | 133 | 134 | 135 | 136 | 137 | 138 | 139 | 140 | 141 | 142 | 143 | 144 | 145 | 146 | 147 | 148 | 149 | 150
+    declare part10Start: float
+    declare part10Length: float
+    declare part10HiCut: unitValue
+    declare part10Speed: float
+    declare part10PitchInt: bipolar
+    declare part10PitchAttack: unitValue
+    declare part10PitchDecay: unitValue
+    declare part10Level: unitValue
+    declare part10Pan: bipolar
+    declare part10Attack: unitValue
+    declare part10Decay: unitValue
+    declare part10Delay: unitValue
+    declare part10Reverse: boolean
+    declare part10Loop: boolean
+    declare part10Reverb: boolean
+    declare part10Mute: boolean
+}
+
 export class SoundfontImpl extends PluginInstrumentImpl implements Soundfont {
     declare readonly key: "Soundfont"
     declare file: Nullable<SoundfontFile>
@@ -289,15 +686,200 @@ export class VaporisateurImpl extends PluginInstrumentImpl {
     declare readonly key: "Vaporisateur"
 }
 
-export type AnyPluginInstrumentImpl = CubedImpl | GuitarImpl | KorpusImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl
+export class WummsImpl extends PluginInstrumentImpl implements Wumms {
+    declare readonly key: "Wumms"
+    declare accent: unitValue
+    declare volume: float
+    declare patternIndex: int
+    declare swing: float
+    declare chain: int
+    declare pitch: float
+    declare bend: unitValue
+    declare time: unitValue
+    declare pulseColour: unitValue
+    declare pulseLevel: unitValue
+    declare attack: unitValue
+    declare decay: unitValue
+    declare drive: unitValue
+    declare tone: unitValue
+    declare roll: 0 | 1 | 2 | 3 | 4 | 5 | 6
+    declare octave: int
+    declare sustain: boolean
+    declare motion: boolean
+}
+
+export class ZappelImpl extends PluginInstrumentImpl implements Zappel {
+    declare readonly key: "Zappel"
+    declare volume: float
+    declare patternIndex: int
+    declare chain: int
+    declare swing: unitValue
+    declare pump: unitValue
+    declare room: unitValue
+    declare echo: unitValue
+    declare root: int
+    declare scale: int
+    declare track: int
+    declare track1Sound: int
+    declare track1ToneA: unitValue
+    declare track1ToneB: unitValue
+    declare track1ToneC: unitValue
+    declare track1ToneD: unitValue
+    declare track1Attack: unitValue
+    declare track1Decay: unitValue
+    declare track1Dark: unitValue
+    declare track1Dirt: unitValue
+    declare track1Length: int
+    declare track1Speed: int
+    declare track1Octave: int
+    declare track1Loose: unitValue
+    declare track1Hall: unitValue
+    declare track1Echo: unitValue
+    declare track1Pan: bipolar
+    declare track1Level: unitValue
+    declare track1Mute: boolean
+    declare track2Sound: int
+    declare track2ToneA: unitValue
+    declare track2ToneB: unitValue
+    declare track2ToneC: unitValue
+    declare track2ToneD: unitValue
+    declare track2Attack: unitValue
+    declare track2Decay: unitValue
+    declare track2Dark: unitValue
+    declare track2Dirt: unitValue
+    declare track2Length: int
+    declare track2Speed: int
+    declare track2Octave: int
+    declare track2Loose: unitValue
+    declare track2Hall: unitValue
+    declare track2Echo: unitValue
+    declare track2Pan: bipolar
+    declare track2Level: unitValue
+    declare track2Mute: boolean
+    declare track3Sound: int
+    declare track3ToneA: unitValue
+    declare track3ToneB: unitValue
+    declare track3ToneC: unitValue
+    declare track3ToneD: unitValue
+    declare track3Attack: unitValue
+    declare track3Decay: unitValue
+    declare track3Dark: unitValue
+    declare track3Dirt: unitValue
+    declare track3Length: int
+    declare track3Speed: int
+    declare track3Octave: int
+    declare track3Loose: unitValue
+    declare track3Hall: unitValue
+    declare track3Echo: unitValue
+    declare track3Pan: bipolar
+    declare track3Level: unitValue
+    declare track3Mute: boolean
+    declare track4Sound: int
+    declare track4ToneA: unitValue
+    declare track4ToneB: unitValue
+    declare track4ToneC: unitValue
+    declare track4ToneD: unitValue
+    declare track4Attack: unitValue
+    declare track4Decay: unitValue
+    declare track4Dark: unitValue
+    declare track4Dirt: unitValue
+    declare track4Length: int
+    declare track4Speed: int
+    declare track4Octave: int
+    declare track4Loose: unitValue
+    declare track4Hall: unitValue
+    declare track4Echo: unitValue
+    declare track4Pan: bipolar
+    declare track4Level: unitValue
+    declare track4Mute: boolean
+    declare track5Sound: int
+    declare track5ToneA: unitValue
+    declare track5ToneB: unitValue
+    declare track5ToneC: unitValue
+    declare track5ToneD: unitValue
+    declare track5Attack: unitValue
+    declare track5Decay: unitValue
+    declare track5Dark: unitValue
+    declare track5Dirt: unitValue
+    declare track5Length: int
+    declare track5Speed: int
+    declare track5Octave: int
+    declare track5Loose: unitValue
+    declare track5Hall: unitValue
+    declare track5Echo: unitValue
+    declare track5Pan: bipolar
+    declare track5Level: unitValue
+    declare track5Mute: boolean
+    declare track6Sound: int
+    declare track6ToneA: unitValue
+    declare track6ToneB: unitValue
+    declare track6ToneC: unitValue
+    declare track6ToneD: unitValue
+    declare track6Attack: unitValue
+    declare track6Decay: unitValue
+    declare track6Dark: unitValue
+    declare track6Dirt: unitValue
+    declare track6Length: int
+    declare track6Speed: int
+    declare track6Octave: int
+    declare track6Loose: unitValue
+    declare track6Hall: unitValue
+    declare track6Echo: unitValue
+    declare track6Pan: bipolar
+    declare track6Level: unitValue
+    declare track6Mute: boolean
+    declare track7Sound: int
+    declare track7ToneA: unitValue
+    declare track7ToneB: unitValue
+    declare track7ToneC: unitValue
+    declare track7ToneD: unitValue
+    declare track7Attack: unitValue
+    declare track7Decay: unitValue
+    declare track7Dark: unitValue
+    declare track7Dirt: unitValue
+    declare track7Length: int
+    declare track7Speed: int
+    declare track7Octave: int
+    declare track7Loose: unitValue
+    declare track7Hall: unitValue
+    declare track7Echo: unitValue
+    declare track7Pan: bipolar
+    declare track7Level: unitValue
+    declare track7Mute: boolean
+    declare track8Sound: int
+    declare track8ToneA: unitValue
+    declare track8ToneB: unitValue
+    declare track8ToneC: unitValue
+    declare track8ToneD: unitValue
+    declare track8Attack: unitValue
+    declare track8Decay: unitValue
+    declare track8Dark: unitValue
+    declare track8Dirt: unitValue
+    declare track8Length: int
+    declare track8Speed: int
+    declare track8Octave: int
+    declare track8Loose: unitValue
+    declare track8Hall: unitValue
+    declare track8Echo: unitValue
+    declare track8Pan: bipolar
+    declare track8Level: unitValue
+    declare track8Mute: boolean
+}
+
+export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | MurmelImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl | ZappelImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
     export const create = (context: Context, box: InstrumentDeviceSchemaBox): Option<AnyPluginInstrumentImpl> => {
         switch (box.name) {
+            case "BernsteinDeviceBox": return Option.wrap(new BernsteinImpl(context, box, "Bernstein"))
             case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
             case "GuitarDeviceBox": return Option.wrap(new GuitarImpl(context, box, "Guitar"))
+            case "KesselDeviceBox": return Option.wrap(new KesselImpl(context, box, "Kessel"))
+            case "KlangkreisDeviceBox": return Option.wrap(new KlangkreisImpl(context, box, "Klangkreis"))
+            case "KnarzDeviceBox": return Option.wrap(new KnarzImpl(context, box, "Knarz"))
             case "KorpusDeviceBox": return Option.wrap(new KorpusImpl(context, box, "Korpus"))
+            case "MurmelDeviceBox": return Option.wrap(new MurmelImpl(context, box, "Murmel"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
             case "NeonDeviceBox": return Option.wrap(new NeonImpl(context, box, "Neon"))
             case "OpenDrumBellDeviceBox": return Option.wrap(new OpenDrumBellImpl(context, box, "OpenDrumBell"))
@@ -311,10 +893,13 @@ export namespace PluginInstrumentImpls {
             case "OpenDrumSnareDeviceBox": return Option.wrap(new OpenDrumSnareImpl(context, box, "OpenDrumSnare"))
             case "OpenDrumTomDeviceBox": return Option.wrap(new OpenDrumTomImpl(context, box, "OpenDrumTom"))
             case "SamplerDeviceBox": return Option.wrap(new SamplerImpl(context, box, "Sampler"))
+            case "SchnipselDeviceBox": return Option.wrap(new SchnipselImpl(context, box, "Schnipsel"))
             case "SoundfontDeviceBox": return Option.wrap(new SoundfontImpl(context, box, "Soundfont"))
             case "SurgeonDeviceBox": return Option.wrap(new SurgeonImpl(context, box, "Surgeon"))
             case "TubularDeviceBox": return Option.wrap(new TubularImpl(context, box, "Tubular"))
             case "VaporisateurDeviceBox": return Option.wrap(new VaporisateurImpl(context, box, "Vaporisateur"))
+            case "WummsDeviceBox": return Option.wrap(new WummsImpl(context, box, "Wumms"))
+            case "ZappelDeviceBox": return Option.wrap(new ZappelImpl(context, box, "Zappel"))
             default: return Option.None
         }
     }

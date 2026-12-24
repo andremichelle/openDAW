@@ -1,0 +1,16 @@
+[package]
+name = "device-schnipsel"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+libm = "0.2"
+abi = {path = "../../abi"}
+dsp = {path = "../../dsp"}
+math = {path = "../../math"}
+opendrum = {path = "../opendrum/opendrum"}
+opendrum-device = {path = "../opendrum/opendrum-device"}

@@ -17,7 +17,6 @@ import {Surface} from "@/ui/surface/Surface.tsx"
 import {Layers} from "@/ui/surface/Layers.tsx"
 import {replaceChildren} from "@opendaw/lib-jsx"
 import {
-    AudioContexts,
     AudioWorklets,
     BufferUnderrunDetector,
     CloudAuthManager,
@@ -37,6 +36,7 @@ import {CommunitySampleAPI} from "@/community/CommunitySampleAPI"
 import {AnimationFrame, Browser, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {AudioOutputDevice} from "@/audio/AudioOutputDevice"
 import {reportVisitor} from "@/VisitorReporter"
+import {OfficialSite} from "@/OfficialSite"
 import {FontLoader} from "@/ui/FontLoader"
 import {ErrorHandler} from "@/errors/ErrorHandler.ts"
 import {ReportNames} from "@/errors/ReportNames"
@@ -50,6 +50,10 @@ import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
+import {TouchGestures} from "@/ui/TouchGestures"
+import {TouchBlur} from "@/ui/TouchBlur"
+import {PageZoom} from "@/ui/PageZoom"
+import {AudioSessions} from "@/audio/AudioSessions"
 import {WasmEngine} from "@opendaw/studio-core-wasm"
 import {MasteringDeviceBoxType, MasteringDeviceUrl} from "@opendaw/studio-matchering/device-url"
 import JobWorkerUrl from "@opendaw/lib-wasm-worker/worker.js?worker&url"
@@ -91,6 +95,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     console.debug("agent", Browser.userAgent)
     const sampleRate = Browser.isFirefox() ? undefined : 48000
     console.debug("requesting custom sampleRate", sampleRate ?? "'No (Firefox)'")
+    AudioSessions.install()
     const context = new AudioContext({sampleRate, latencyHint: 0})
     console.debug(`AudioContext state: ${context.state}, sampleRate: ${context.sampleRate}`)
     if (context.sampleRate < 44100) {
@@ -108,7 +113,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     // purge identifiers written by the old client-side counting (§25 TDDDG)
     localStorage.removeItem("__id__")
     localStorage.removeItem("reported-latencies")
-    reportVisitor()
+    if (OfficialSite.isHere()) {reportVisitor()}
     const audioWorklets = await Promises.tryCatch(AudioWorklets.createFor(context))
     if (audioWorklets.status === "rejected") {
         return panic(audioWorklets.error)
@@ -149,14 +154,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         }).finally()
         return
     }
-    if (context.state === "suspended") {
-        const resumeOnClick = async () => {
-            if (!await AudioContexts.resume(context)) {return}
-            console.debug(`AudioContext resumed (${context.state})`)
-            window.removeEventListener("click", resumeOnClick, {capture: true})
-        }
-        window.addEventListener("click", resumeOnClick, {capture: true})
-    }
+    AudioSessions.keepRunning(context)
     const audioDevices = await AudioOutputDevice.create(context)
     FactoryCatalog.install({
         samples: () => Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
@@ -214,6 +212,9 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
                     menu.own(AnimationFrame.add(() => {if (!target.isConnected) {menu.terminate()}}))
                 }
             }),
+            PageZoom.prevent(surface.owner),
+            TouchBlur.install(surface.owner),
+            TouchGestures.install(surface.owner),
             TouchContextMenu.install(surface.owner))
     }, errorHandler)
     Surface.subscribeKeyboard("keydown", event => ShortcutManager.get().handleEvent(event), Number.MAX_SAFE_INTEGER)
@@ -252,7 +253,8 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
             return
         }
         const checkExtensions = setInterval(() => {
-            if (document.scripts.length > 1) {
+            // coi.js is our own second script (index.html)
+            if (Array.from(document.scripts).filter(({src}) => !src.endsWith("/coi.js")).length > 1) {
                 Dialogs.info({
                     headline: "Warning",
                     message: "Please disable extensions to avoid undefined behavior.",

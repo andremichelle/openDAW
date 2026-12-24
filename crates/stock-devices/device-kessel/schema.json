@@ -1,0 +1,769 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "KesselDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "accent",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Accent",
+                        "description": "How much louder accented steps play (0.0 to 1.0)"
+                    }
+                },
+                "11": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 15
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Pattern",
+                        "offset": 1,
+                        "description": "Active pattern (0 to 15)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "kick-level",
+                    "value": 0.8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Bass drum level (0.0 to 1.0)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "kick-tune",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "description": "Bass drum tuning in semitones (-12 to 12)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "kick-tone",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tone",
+                        "description": "Bass drum click (0.0 to 1.0)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "kick-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "Bass drum decay (0.0 to 1.0)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "snare-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Snare drum level (0.0 to 1.0)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "snare-tone",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tone",
+                        "description": "Snare drum tone (0.0 to 1.0)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "snare-snappy",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Snappy",
+                        "description": "Snare drum noise (0.0 to 1.0)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "low-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Low tom level (0.0 to 1.0)"
+                    }
+                },
+                "28": {
+                    "type": "float32",
+                    "name": "low-tune",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -7,
+                        "max": 7,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "description": "Low tom tuning in semitones (-7 to 7)"
+                    }
+                },
+                "29": {
+                    "type": "int32",
+                    "name": "low-sound",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Sound",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Tom",
+                            "Conga"
+                        ],
+                        "description": "Sound: 0 = Tom, 1 = Conga"
+                    }
+                },
+                "30": {
+                    "type": "float32",
+                    "name": "mid-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Mid tom level (0.0 to 1.0)"
+                    }
+                },
+                "31": {
+                    "type": "float32",
+                    "name": "mid-tune",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -7,
+                        "max": 7,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "description": "Mid tom tuning in semitones (-7 to 7)"
+                    }
+                },
+                "32": {
+                    "type": "int32",
+                    "name": "mid-sound",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Sound",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Tom",
+                            "Conga"
+                        ],
+                        "description": "Sound: 0 = Tom, 1 = Conga"
+                    }
+                },
+                "33": {
+                    "type": "float32",
+                    "name": "high-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "High tom level (0.0 to 1.0)"
+                    }
+                },
+                "34": {
+                    "type": "float32",
+                    "name": "high-tune",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -7,
+                        "max": 7,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune",
+                        "anchor": 0.5,
+                        "description": "High tom tuning in semitones (-7 to 7)"
+                    }
+                },
+                "35": {
+                    "type": "int32",
+                    "name": "high-sound",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Sound",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Tom",
+                            "Conga"
+                        ],
+                        "description": "Sound: 0 = Tom, 1 = Conga"
+                    }
+                },
+                "36": {
+                    "type": "float32",
+                    "name": "rim-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Rim shot level (0.0 to 1.0)"
+                    }
+                },
+                "37": {
+                    "type": "int32",
+                    "name": "rim-sound",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Sound",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Rim",
+                            "Clave"
+                        ],
+                        "description": "Sound: 0 = Rim, 1 = Clave"
+                    }
+                },
+                "38": {
+                    "type": "float32",
+                    "name": "clap-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Clap level (0.0 to 1.0)"
+                    }
+                },
+                "39": {
+                    "type": "int32",
+                    "name": "clap-sound",
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "value": 0,
+                    "constraints": {
+                        "values": [
+                            0,
+                            1
+                        ]
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Sound",
+                        "anchor": 0.5,
+                        "labels": [
+                            "Clap",
+                            "Maracas"
+                        ],
+                        "description": "Sound: 0 = Clap, 1 = Maracas"
+                    }
+                },
+                "40": {
+                    "type": "float32",
+                    "name": "bell-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Cowbell level (0.0 to 1.0)"
+                    }
+                },
+                "41": {
+                    "type": "float32",
+                    "name": "cymbal-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Cymbal level (0.0 to 1.0)"
+                    }
+                },
+                "42": {
+                    "type": "float32",
+                    "name": "cymbal-tone",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Tone",
+                        "description": "Cymbal tone (0.0 to 1.0)"
+                    }
+                },
+                "43": {
+                    "type": "float32",
+                    "name": "cymbal-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "Cymbal decay (0.0 to 1.0)"
+                    }
+                },
+                "44": {
+                    "type": "float32",
+                    "name": "open-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Open hi-hat level (0.0 to 1.0)"
+                    }
+                },
+                "45": {
+                    "type": "float32",
+                    "name": "open-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "Open hi-hat decay (0.0 to 1.0)"
+                    }
+                },
+                "46": {
+                    "type": "float32",
+                    "name": "closed-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level",
+                        "description": "Closed hi-hat level (0.0 to 1.0)"
+                    }
+                },
+                "60": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 16,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "KesselPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "int32",
+                                    "name": "length",
+                                    "value": 16,
+                                    "constraints": {
+                                        "min": 1,
+                                        "max": 32
+                                    },
+                                    "unit": ""
+                                },
+                                "2": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 32,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "16 patterns, a step holds one bit a voice and bit 11 for the accent"
+                },
+                "70": {
+                    "type": "pointer",
+                    "name": "groove",
+                    "pointerType": "Groove",
+                    "mandatory": false,
+                    "fallback": false,
+                    "description": "The groove its pattern plays through, null for none. Set a groove of the project or null."
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

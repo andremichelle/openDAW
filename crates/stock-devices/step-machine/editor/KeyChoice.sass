@@ -1,0 +1,15 @@
+@use "machine"
+
+component
+  display: flex
+  gap: 2px
+
+  > .key
+    @include machine.key
+    padding: 0 9px
+    height: 26px
+    white-space: nowrap
+
+    &.selected
+      background: var(--color-orange)
+      color: rgba(black, 0.8)

@@ -382,10 +382,17 @@ export namespace PluginEditorContexts {
                 subscribeToUpdates,
                 exportNotes: (name, duration, notes, target) =>
                     PluginProjectQueries.exportNotes(service, unit(), name, duration, notes, target),
+                toPianoRoll: (name, duration, notes, clear) => {
+                    PluginProjectQueries.toPianoRoll(project, unit(), name, duration, notes, clear)
+                    PluginWindows.close(box)
+                    service.switchScreen("notes")
+                },
                 useSample: sample => PluginServices.useSample(project, sample),
                 isNoteOn: key => notes().isNoteOn(key),
                 subscribeToNotes: observer => notes().subscribe(() => observer()),
                 bpm: project.timelineBox.bpm,
+                play: playing => {if (playing) {engine.play()} else {engine.stop()}},
+                setTempo: bpm => project.timelineBox.bpm.setValue(bpm),
                 previewSample: pointer => pointerOf(pointer).targetVertex
                     .ifSome(({box: target}) => service.samplePlayback.toggle(UUID.toString(target.address.uuid))),
                 stopPreview: () => service.samplePlayback.eject(),

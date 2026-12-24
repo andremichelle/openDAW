@@ -1,0 +1,129 @@
+component
+  display: flex
+  flex-direction: column
+  gap: 1px
+  user-select: none
+  -webkit-user-select: none
+
+  > .row, > .legends, > .lamps
+    display: grid
+    grid-template-columns: repeat(16, 1fr)
+    column-gap: 4px
+
+  > .row
+    height: var(--key-height, 104px)
+    touch-action: none
+    cursor: pointer
+
+    > .key
+      display: flex
+      flex-direction: column
+      align-items: center
+      justify-content: space-between
+      min-width: 0
+      padding: var(--key-padding, 6px 0 4px)
+      box-sizing: border-box
+      border-radius: 4px
+      border: 1px solid #ddd6c8
+      background: #ddd6c8
+      color: rgba(black, 0.8)
+      pointer-events: none
+
+      &.black
+        background: #17181b
+        color: #ddd6c8
+
+      &.first
+        margin-left: 5px
+
+      > .led
+        width: 7px
+        height: 7px
+        border-radius: 50%
+        background: rgba(#7a6a3c, 0.55)
+
+      > .text
+        font-size: 13px
+        line-height: 13px
+
+      > .print
+        display: flex
+        align-items: center
+        justify-content: center
+        height: 18px
+        font-size: 8.5px
+        line-height: 9px
+        text-align: center
+        white-space: pre-line
+
+      &.lit > .led
+        background: var(--color-orange)
+        box-shadow: 0 0 7px 1px var(--color-orange)
+
+      &.selected
+        border-color: var(--color-orange)
+        box-shadow: 0 0 0 2px var(--color-orange)
+
+      &.dim
+        opacity: 0.4
+
+  > .legends
+    font-size: 9px
+    line-height: 10px
+    text-align: center
+
+    > *
+      min-width: 0
+      border-top: 1px solid currentColor
+      white-space: nowrap
+
+    > .gap
+      visibility: hidden
+
+    > .span-2
+      grid-column: span 2
+
+    > .span-3
+      grid-column: span 3
+
+    > .span-4
+      grid-column: span 4
+
+    > .span-5
+      grid-column: span 5
+
+    > .span-6
+      grid-column: span 6
+
+    > .span-7
+      grid-column: span 7
+
+    > .span-8
+      grid-column: span 8
+
+    > .span-9
+      grid-column: span 9
+
+    > .span-10
+      grid-column: span 10
+
+  > .lamps
+    justify-items: center
+
+    .lamp
+      box-sizing: border-box
+      width: 7px
+      height: 7px
+      border-radius: 50%
+      border: 1px solid rgba(#7a6a3c, 0.9)
+      background: rgba(#7a6a3c, 0.55)
+
+      &.active
+        border-color: var(--color-orange)
+        background: var(--color-orange)
+        box-shadow: 0 0 7px 1px var(--color-orange)
+
+      &.playing
+        border-color: var(--color-green)
+        background: var(--color-green)
+        box-shadow: 0 0 7px 1px var(--color-green)

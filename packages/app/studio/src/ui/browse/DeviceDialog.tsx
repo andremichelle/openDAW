@@ -13,7 +13,7 @@ import {
     Terminator
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Events, Html} from "@opendaw/lib-dom"
+import {Browser, Events, Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ContextMenu, MenuItem, PresetEntry, StudioPreferences} from "@opendaw/studio-core"
 import {Devices, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
@@ -578,6 +578,12 @@ export namespace DeviceDialog {
         render()
         renderTags()
         renderCard()
+        // the built-in devices never wait for a slow or unreachable server
+        const patience = setTimeout(() => {
+            ready.value = true
+            render()
+        }, 1000)
+        lifecycle.own({terminate: () => clearTimeout(patience)})
         // the community's newest presets while connected (asked again at most once a minute)
         service.presets.refreshCommunity()
         Promise.all([
@@ -596,6 +602,7 @@ export namespace DeviceDialog {
             })
         ]).then(([_, scripts, wclaps, soundfonts, odplugs]) => {
             if (!dialog.open) {return}
+            clearTimeout(patience)
             ready.value = true
             sources.setValue({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
             Promise.all(DeviceCatalog.entriesFor(slot, sources.getValue())
@@ -615,7 +622,12 @@ export namespace DeviceDialog {
         Surface.get().body.appendChild(dialog)
         dialog.showModal()
         lifecycle.own(followLayout(dialog, list))
-        search.focus()
-        search.querySelector("input")?.select()
+        // focusing the search opens the on-screen keyboard, which hides half of the list
+        if (Browser.isCoarsePointer()) {
+            Html.unfocus(window)
+        } else {
+            search.focus()
+            search.querySelector("input")?.select()
+        }
     }
 }

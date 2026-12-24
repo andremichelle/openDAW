@@ -1,0 +1,32 @@
+component
+  --gap: 4px
+  --label: 10px
+  --dial: 9.5px
+  display: grid
+  grid-template-columns: 470px 200px 132px
+  column-gap: 12px
+  box-sizing: border-box
+  height: 186px
+  padding: 8px 12px
+  border-radius: 0 0 8px 8px
+  background: linear-gradient(#2a2d34, #202329)
+  color: #dfe3ea
+
+  > .band
+    display: grid
+    grid-template-rows: minmax(0, 1fr) 52px
+    row-gap: 4px
+    min-height: 0
+
+  > .actions
+    display: flex
+    flex-direction: column
+    align-items: stretch
+    justify-content: space-between
+    padding: 4px 0
+    font-size: 12px
+    text-align: center
+
+    > .idea
+      font-size: 12px
+      line-height: 16px

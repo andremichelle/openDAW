@@ -1,6 +1,7 @@
 import {ByteArrayInput, ByteArrayOutput, clamp, EmptyExec, Errors, Func, Option, tryCatch} from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {AblPattern} from "./AblPattern"
 import {CubedPatternData} from "./CubedPatternData"
 import {CubedPatternNotes} from "./CubedPatternNotes"
@@ -30,6 +31,14 @@ export namespace CubedActions {
         ? Option.None
         : Option.wrap({length: clamp(length, 1, steps.length), steps}))
 
+    export const pattern = (context: PluginEditorContext): PianoRollButton.Pattern => {
+        const data = CubedPatterns.read(context)
+        return {
+            name: `Pattern ${CubedPatterns.current(context) + 1}`, duration: CubedPatternNotes.durationOf(data), notes: CubedPatternNotes.toNotes(data),
+            clear: () => CubedPatterns.clear(context)
+        }
+    }
+
     export const entries = (context: PluginEditorContext, origin: HTMLElement): ReadonlyArray<Entry> => {
         const {ui, project, clipboard} = context
         const notify = (message: string, icon: string): void => ui.notify(message, icon, origin)
@@ -53,10 +62,9 @@ export namespace CubedActions {
                     "Inverting would move notes out of the MIDI range")
             }), EmptyExec)
         }
-        const name = (): string => `Pattern ${CubedPatterns.current(context) + 1}`
         const exportTo = (target: "region" | "clip"): void => {
-            const data = CubedPatterns.read(context)
-            if (!project.exportNotes(name(), CubedPatternNotes.durationOf(data), CubedPatternNotes.toNotes(data), target)) {
+            const {name, duration, notes} = pattern(context)
+            if (!project.exportNotes(name, duration, notes, target)) {
                 notify("The track has no note lane", "Warning")
             }
         }

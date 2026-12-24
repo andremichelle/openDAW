@@ -1,5 +1,6 @@
 import css from "./PitchEditor.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {
     byte,
@@ -41,14 +42,18 @@ import {installContextMenu} from "@/ui/timeline/editors/notes/pitch/PitchContext
 import {NoteEventBox, NoteEventGroupBox} from "@opendaw/studio-boxes"
 import {NoteCreateModifier} from "@/ui/timeline/editors/notes/NoteCreateModifier.ts"
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader.ts"
-import {CssUtils, Dragging, Events, Html, ShortcutManager} from "@opendaw/lib-dom"
+import {AnimationFrame, CssUtils, Dragging, Events, Html, ShortcutManager} from "@opendaw/lib-dom"
 import {ppqn} from "@opendaw/lib-dsp"
 import {Surface} from "@/ui/surface/Surface"
 import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
+import {NoteTools} from "@/ui/timeline/editors/notes/NoteTools"
 import {NoteDrawDefaults} from "@/ui/timeline/editors/notes/NoteDrawDefaults.ts"
 import {ContentEditorShortcuts} from "@/ui/shortcuts/ContentEditorShortcuts"
 
 const className = Html.adoptStyleSheet(css, "PitchEditor")
+
+const TapSlop = 8
+const TapMs = 400
 
 const CursorMap = {
     "note-end": "e-resize",
@@ -81,7 +86,7 @@ export const PitchEditor = ({
     const locator = createPitchSelectionLocator(reader, range, positioner.valueAxis, capturing)
     const hoverGroup = lifecycle.own(new MutableObservableOption<NoteEventGroupBox>())
     const pitchPainter = createNotePitchPainter(
-        {canvas, modifyContext, positioner, scale, range, snapping, reader, hoverGroup})
+        {modifyContext, positioner, scale, range, snapping, reader, hoverGroup})
     const renderer = lifecycle.own(new CanvasPainter(canvas, painter => {
         if (isNotNull(previewNote)) {
             const position = previewNote.position
@@ -91,7 +96,7 @@ export const PitchEditor = ({
             const x1 = Math.floor(range.unitToX(complete + reader.offset) * devicePixelRatio)
             const y0 = positioner.pitchToY(previewNote.pitch) * devicePixelRatio
             const y1 = y0 + (positioner.noteHeight - 1) * devicePixelRatio
-            context.fillStyle = "rgba(255, 255, 255, 0.08)"
+            context.fillStyle = "rgba(255, 255, 255, 0.12)"
             context.fillRect(x0, y0, x1 - x0, y1 - y0)
         }
         pitchPainter(painter)
@@ -103,8 +108,26 @@ export const PitchEditor = ({
             uuid: reader.trackBoxAdapter.unwrap("trackBoxAdapter").audioUnit.address.uuid, pitch, duration, velocity
         })
     }
+    const isDrawing = ({altKey}: { altKey: boolean }) => altKey || NoteTools.drawing.getValue()
+    let tapped: Nullable<{ event: NoteEventBoxAdapter, clientX: number, clientY: number, time: number }> = null
     // before selection
     lifecycle.ownAll(
+        // before the drag that creates a note, which is not to be removed by its own tap
+        Events.subscribe(canvas, "pointerdown", ({clientX, clientY, button, shiftKey, timeStamp: time}) => {
+            const target = capturing.captureEvent({clientX, clientY})
+            tapped = NoteTools.drawing.getValue() && button === 0 && !shiftKey
+            && isNotNull(target) && target.type !== "loop-duration"
+                ? {event: target.event, clientX, clientY, time} : null
+        }),
+        Events.subscribe(canvas, "pointercancel", () => tapped = null),
+        Events.subscribe(canvas, "pointerup", ({clientX, clientY, timeStamp}) => {
+            if (isNull(tapped)) {return}
+            const {event: {box}, clientX: x, clientY: y, time} = tapped
+            tapped = null
+            if (Math.hypot(clientX - x, clientY - y) > TapSlop || timeStamp - time > TapMs) {return}
+            // the drag of this pointer ends first
+            AnimationFrame.once(() => {if (box.isAttached()) {editing.modify(() => box.delete())}})
+        }),
         installAutoScroll(canvas, (_deltaX, deltaY) => {
             // A create drag reads the vertical distance as velocity and keeps the pitch it started on
             if (modifyContext.modifier.mapOr(modifier => isInstanceOf(modifier, NoteCreateModifier), false)) {return}
@@ -123,7 +146,7 @@ export const PitchEditor = ({
             }))
         }, {permanentUpdates: true}),
         Dragging.attach(canvas, event => {
-            if (!event.altKey) {return Option.None}
+            if (!isDrawing(event)) {return Option.None}
             const target = capturing.captureEvent(event)
             if (target !== null) {return Option.None}
             const clientRect = canvas.getBoundingClientRect()
@@ -182,6 +205,7 @@ export const PitchEditor = ({
         renderer.requestUpdate()
     }
     const shortcuts = ShortcutManager.get().createContext(canvas, "PitchEditor")
+    TouchGestures.enable(canvas)
     lifecycle.ownAll(
         shortcuts,
         shortcuts.register(NoteEditorShortcuts["increment-note-semitone"].shortcut, () =>
@@ -218,6 +242,7 @@ export const PitchEditor = ({
             positioner.scrollModel.moveBy(WheelScrolling.y(event))
         }, {passive: false}),
         Events.subscribeDblDwn(canvas, event => {
+            if (NoteTools.drawing.getValue()) {return}
             const target = capturing.captureEvent(event)
             if (target === null) {
                 const rect = canvas.getBoundingClientRect()
@@ -312,7 +337,7 @@ export const PitchEditor = ({
             const target = capturing.captureEvent(event)
             hoverGroup.wrapOption(isNotNull(target) && target.type !== "loop-duration"
                 ? target.event.group : Option.None)
-            if (event.altKey && event.buttons === 0) {
+            if (isDrawing(event) && event.buttons === 0) {
                 updatePreview()
             }
         }),
@@ -323,7 +348,7 @@ export const PitchEditor = ({
         }),
         installCursor(canvas, capturing, {
             get: (target, event) =>
-                target === null ? event.altKey && event.buttons === 0
+                target === null ? isDrawing(event) && event.buttons === 0
                     ? Cursor.Pencil
                     : null : CursorMap[target.type]
         }),

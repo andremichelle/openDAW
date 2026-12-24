@@ -1,0 +1,69 @@
+component
+  display: flex
+  flex-direction: column
+  width: 100%
+  height: 100%
+  box-sizing: border-box
+  padding: 10px 12px
+  gap: 6px
+  background: radial-gradient(ellipse at 50% 55%, #1d3c56, #122440 48%, #0a1122 82%)
+  color: #dbe6fb
+
+  h5
+    font-size: 11px
+    line-height: 14px
+
+  > .name
+    display: flex
+    align-items: center
+    gap: 18px
+    font-size: 15px
+
+    > .title
+      margin-right: auto
+      color: #fffce8
+      font-size: 24px
+      line-height: 28px
+      letter-spacing: 1px
+
+  > .lake
+    display: grid
+    flex: 1
+    min-height: 0
+
+  > .shore
+    display: grid
+    grid-template-columns: 1fr 236px
+    column-gap: 12px
+
+    > .knobs, > .voice
+      display: flex
+      align-items: center
+      justify-content: space-around
+      font-size: 27px
+
+    > .voice
+      position: relative
+      padding-top: 26px
+      border-radius: 16px
+      background: rgba(#bed7ff, 0.08)
+
+      > .title
+        position: absolute
+        top: 3px
+        display: flex
+        align-items: center
+        justify-content: center
+        gap: 8px
+        width: 100%
+        color: var(--voice-color)
+        font-size: 13px
+
+        label
+          min-width: 76px
+          padding: 2px 8px
+          box-sizing: border-box
+          background: rgba(#000, 0.3)
+          color: #fffce8
+          font-size: 13px
+          line-height: 18px

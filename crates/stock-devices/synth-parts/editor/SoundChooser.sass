@@ -1,0 +1,26 @@
+component
+  display: grid
+  grid-template-columns: 40px minmax(0, 1fr) 40px
+  align-items: center
+  height: 34px
+  border-radius: 6px
+  background: #1a0f05
+  box-shadow: inset 0 1px 5px rgba(#000, 0.8)
+  color: #ffb74a
+  user-select: none
+  -webkit-user-select: none
+
+  > .arrow
+    display: grid
+    place-items: center
+    height: 100%
+    font-size: 18px
+    cursor: pointer
+
+  > .name
+    display: flex
+    justify-content: center
+    color: #ffb74a
+    font-size: 14px
+    white-space: nowrap
+    text-shadow: 0 0 8px rgba(#ffb74a, 0.5)

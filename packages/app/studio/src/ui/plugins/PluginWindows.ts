@@ -28,4 +28,6 @@ export namespace PluginWindows {
         )
         windows.add({uuid: box.address.uuid, handle})
     }
+
+    export const close = (box: SchemaBox): void => windows.opt(box.address.uuid).ifSome(({handle}) => handle.close())
 }

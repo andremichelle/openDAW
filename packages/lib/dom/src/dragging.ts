@@ -21,6 +21,7 @@ export namespace Dragging {
     }
 
     export interface ProcessOptions {
+        /** fingers beside the first one drag too, one per target */
         multiTouch?: boolean
         immediate?: boolean
         permanentUpdates?: boolean
@@ -43,6 +44,7 @@ export namespace Dragging {
             if (event.defaultPrevented) {return}
             if (options?.multiTouch !== true && !event.isPrimary) {return}
             if (event.buttons !== 1 || !Events.isPrimaryButton(event)) {return}
+            if (!event.isPrimary && cancelActive !== EmptyExec) {return}
             cancelActive()
             const option: Option<Process> = factory(event)
             if (option.isEmpty()) {return}

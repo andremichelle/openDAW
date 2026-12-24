@@ -1,6 +1,7 @@
 import css from "./DevicePanel.sass?inline"
 import {
     asDefined,
+    clamp,
     isAbsent,
     isDefined,
     isInstanceOf,
@@ -48,11 +49,18 @@ import {DevicesClipboard, Project, ProjectProfile} from "@opendaw/studio-core"
 import {ShadertoyPreview} from "@/ui/devices/panel/ShadertoyPreview"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
+import {TouchGestures} from "@/ui/TouchGestures"
 import {InsertButton} from "@/ui/devices/panel/InsertButton"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 
 const className = Html.adoptStyleSheet(css, "DevicePanel")
+
+// the height the devices are made for
+const StageHeight = 240
+const MaxScale = 3.0
+// the insert buttons beside a device
+const SideSpace = 64
 
 type Construct = {
     lifecycle: Lifecycle
@@ -111,6 +119,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         </div>
     )
     const scrollModel = new ScrollModel()
+    let scale = 1.0
     const updateScroller = (): void => {
         scrollModel.visibleSize = devices.clientWidth
         scrollModel.contentSize = containers.clientWidth
@@ -150,7 +159,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
                 const editor = mount.editor()
                 if (!isInstanceOf(editor, Element) || !editor.isConnected || devices.clientWidth === 0) {return}
                 pendingReveal.clear()
-                const offset = editor.getBoundingClientRect().left - containers.getBoundingClientRect().left
+                const offset = (editor.getBoundingClientRect().left - containers.getBoundingClientRect().left) / scale
                 scrollModel.position = offset - (devices.clientWidth - editor.clientWidth) / 2
             }
         })
@@ -327,8 +336,8 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             })
         })
     )
-    const element: HTMLElement = (
-        <div className={className} data-device-panel>
+    const stage: HTMLElement = (
+        <div className="stage">
             <div className="devices">
                 {devices}
                 <Scroller lifecycle={lifecycle} model={scrollModel} floating={true}
@@ -338,6 +347,21 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             <ShadertoyPreview lifecycle={lifecycle} service={service}/>
         </div>
     )
+    const element: HTMLElement = <div className={className} data-device-panel>{stage}</div>
+    // an editor's wrappers have no box of their own
+    const widestChild = (parent: Element): number => Array.from(parent.children).reduce((width, child) => Math.max(width,
+        isInstanceOf(child, HTMLElement) && child.offsetWidth > 0 ? child.offsetWidth : widestChild(child)), 0)
+    // the devices grow with the panel as long as the widest of them fits
+    const updateScale = (): void => {
+        const {clientWidth, clientHeight} = element
+        if (clientWidth === 0 || clientHeight === 0) {return}
+        const widest = Math.max(...[midiEffectsContainer, instrumentContainer, audioEffectsContainer].map(widestChild))
+        const fit = clientWidth / (widest + channelStripContainer.offsetWidth + SideSpace)
+        scale = clamp(Math.min(clientHeight / StageHeight, fit), 1.0, MaxScale)
+        stage.style.width = `${clientWidth / scale}px`
+        stage.style.transform = scale === 1.0 ? "" : `scale(${scale})`
+        stage.style.top = `${Math.max(0, (clientHeight - StageHeight * scale) / 2)}px`
+    }
     updateDom.request()
     const getCurrentDeviceHost = (): Option<DeviceHost> => {
         const profile = service.projectProfileService.getValue()
@@ -355,6 +379,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     // global "copy-device" shortcut takes over and duplicates the whole audio unit instead. Higher priority than
     // the global context so it is consulted first while focus is inside the panel.
     const effectShortcuts = ShortcutManager.get().createContext(element, "DevicePanel/Effects", 1)
+    TouchGestures.enable(element)
     lifecycle.ownAll(
         instrumentShortcuts,
         effectShortcuts,
@@ -389,10 +414,14 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             AnimationFrame.once(revealPending)
         }, "reveal-device"),
         Html.watchResize(element, () => {
+            updateScale()
             updateScroller()
             revealPending()
         }),
-        Html.watchResize(containers, updateScroller),
+        Html.watchResize(containers, () => {
+            updateScale()
+            updateScroller()
+        }),
         scrollModel.subscribe(() => devices.scrollLeft = scrollModel.position),
         Events.subscribe(element, "wheel", (event: WheelEvent) => {
             if (event.altKey) {

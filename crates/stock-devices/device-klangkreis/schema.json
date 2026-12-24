@@ -1,0 +1,780 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "KlangkreisDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "pitch",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Pitch",
+                        "description": "Transposes everything in semitones (-12 to 12)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "beating",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Beating",
+                        "description": "How fast the tones beat (0.0 to 1.0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Decay",
+                        "description": "How long everything rings (0.0 to 1.0)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "mallet",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Mallet",
+                        "description": "From a soft felt to a hard wooden mallet (0.0 to 1.0)"
+                    }
+                },
+                "17": {
+                    "type": "float32",
+                    "name": "reverb",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Reverb",
+                        "description": "Level of the room (0.0 to 1.0)"
+                    }
+                },
+                "19": {
+                    "type": "float32",
+                    "name": "waves",
+                    "value": 0.25,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Waves",
+                        "description": "How strongly a strike travels over the water to the others (0.0 to 1.0)"
+                    }
+                },
+                "20": {
+                    "type": "float32",
+                    "name": "tune-large",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Large",
+                        "description": "Tuning of Large in semitones (-12 to 12)"
+                    }
+                },
+                "21": {
+                    "type": "float32",
+                    "name": "tune-medium",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Medium",
+                        "description": "Tuning of Medium in semitones (-12 to 12)"
+                    }
+                },
+                "22": {
+                    "type": "float32",
+                    "name": "tune-small-a",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Small A",
+                        "description": "Tuning of Small A in semitones (-12 to 12)"
+                    }
+                },
+                "23": {
+                    "type": "float32",
+                    "name": "tune-small-b",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Small B",
+                        "description": "Tuning of Small B in semitones (-12 to 12)"
+                    }
+                },
+                "24": {
+                    "type": "float32",
+                    "name": "tune-small-c",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Small C",
+                        "description": "Tuning of Small C in semitones (-12 to 12)"
+                    }
+                },
+                "25": {
+                    "type": "float32",
+                    "name": "tune-small-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Small D",
+                        "description": "Tuning of Small D in semitones (-12 to 12)"
+                    }
+                },
+                "26": {
+                    "type": "float32",
+                    "name": "tune-gong",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Gong",
+                        "description": "Tuning of Gong in semitones (-12 to 12)"
+                    }
+                },
+                "27": {
+                    "type": "float32",
+                    "name": "tune-cymbals",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Cymbals",
+                        "description": "Tuning of Cymbals in semitones (-12 to 12)"
+                    }
+                },
+                "30": {
+                    "type": "float32",
+                    "name": "level-large",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Large",
+                        "description": "Level of Large (0.0 to 1.0)"
+                    }
+                },
+                "31": {
+                    "type": "float32",
+                    "name": "level-medium",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Medium",
+                        "description": "Level of Medium (0.0 to 1.0)"
+                    }
+                },
+                "32": {
+                    "type": "float32",
+                    "name": "level-small-a",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Small A",
+                        "description": "Level of Small A (0.0 to 1.0)"
+                    }
+                },
+                "33": {
+                    "type": "float32",
+                    "name": "level-small-b",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Small B",
+                        "description": "Level of Small B (0.0 to 1.0)"
+                    }
+                },
+                "34": {
+                    "type": "float32",
+                    "name": "level-small-c",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Small C",
+                        "description": "Level of Small C (0.0 to 1.0)"
+                    }
+                },
+                "35": {
+                    "type": "float32",
+                    "name": "level-small-d",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Small D",
+                        "description": "Level of Small D (0.0 to 1.0)"
+                    }
+                },
+                "36": {
+                    "type": "float32",
+                    "name": "level-gong",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Gong",
+                        "description": "Level of Gong (0.0 to 1.0)"
+                    }
+                },
+                "37": {
+                    "type": "float32",
+                    "name": "level-cymbals",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Cymbals",
+                        "description": "Level of Cymbals (0.0 to 1.0)"
+                    }
+                },
+                "40": {
+                    "type": "float32",
+                    "name": "swell",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Swell",
+                        "description": "How slowly a rubbed voice grows (0.0 to 1.0)"
+                    }
+                },
+                "41": {
+                    "type": "float32",
+                    "name": "breath",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Breath",
+                        "description": "How deep the singing voices rise and fall by themselves (0.0 to 1.0)"
+                    }
+                },
+                "42": {
+                    "type": "float32",
+                    "name": "breath-time",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 4,
+                        "max": 60,
+                        "scaling": "exponential"
+                    },
+                    "unit": "s",
+                    "parameter": {
+                        "name": "Breath Time",
+                        "description": "Seconds of one breath (4 to 60)"
+                    }
+                },
+                "43": {
+                    "type": "float32",
+                    "name": "root",
+                    "value": 0,
+                    "constraints": "any",
+                    "unit": "Hz",
+                    "script": false
+                },
+                "50": {
+                    "type": "float32",
+                    "name": "sing-large",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Large",
+                        "description": "How strongly Large is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "51": {
+                    "type": "float32",
+                    "name": "sing-medium",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Medium",
+                        "description": "How strongly Medium is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "52": {
+                    "type": "float32",
+                    "name": "sing-small-a",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small A",
+                        "description": "How strongly Small A is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "53": {
+                    "type": "float32",
+                    "name": "sing-small-b",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small B",
+                        "description": "How strongly Small B is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "54": {
+                    "type": "float32",
+                    "name": "sing-small-c",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small C",
+                        "description": "How strongly Small C is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "55": {
+                    "type": "float32",
+                    "name": "sing-small-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Small D",
+                        "description": "How strongly Small D is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "56": {
+                    "type": "float32",
+                    "name": "sing-gong",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Gong",
+                        "description": "How strongly Gong is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "57": {
+                    "type": "float32",
+                    "name": "sing-cymbals",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Cymbals",
+                        "description": "How strongly Cymbals is rubbed all the time (0.0 to 1.0)"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]

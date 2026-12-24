@@ -7,3 +7,4 @@ publish = false
 [dependencies]
 abi = {path = "../abi"}
 libm = "0.2"
+math = {path = "../math"}

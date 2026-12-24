@@ -6,6 +6,7 @@ import {
     isDefined,
     isInstanceOf,
     Lifecycle,
+    NumberComparator,
     panic,
     Terminable,
     Terminator,
@@ -35,6 +36,7 @@ import {createPitchMenu} from "@/ui/timeline/editors/notes/pitch/PitchMenu.ts"
 import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
 import {NoteGrouping} from "@/ui/timeline/editors/notes/NoteGrouping.ts"
 import {EditWrapper} from "@/ui/wrapper/EditWrapper.ts"
+import {NoteTools} from "@/ui/timeline/editors/notes/NoteTools"
 import {NoteDrawDefaults} from "@/ui/timeline/editors/notes/NoteDrawDefaults.ts"
 
 const className = Html.adoptStyleSheet(css, "NoteEditor")
@@ -143,6 +145,7 @@ export const NoteEditor =
                                    selection={selection}
                                    editing={editing}
                                    modifyContext={modifyContext}
+                                   positioner={pitchPositioner}
                                    scale={scale}
                                    followKey={followKey}
                                    tab={tab}
@@ -169,7 +172,13 @@ export const NoteEditor =
                              stepRecording={stepRecording}/>
             </div>
         )
+        const updateRows = () => {
+            const pitches = NoteTools.folded.getValue() ? reader.content.events.asArray().map(({pitch}) => pitch) : []
+            pitchPositioner.rows = Array.from(new Set(pitches)).sort(NumberComparator)
+        }
         lifecycle.ownAll(
+            NoteTools.folded.catchupAndSubscribe(updateRows),
+            reader.subscribeChange(updateRows),
             selection.catchupAndSubscribe({
                 onSelected: (adapter: NoteEventBoxAdapter) => {
                     adapter.onSelected()

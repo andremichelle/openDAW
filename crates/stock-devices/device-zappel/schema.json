@@ -1,0 +1,3248 @@
+[
+    {
+        "type": "box",
+        "class": {
+            "name": "ZappelDeviceBox",
+            "fields": {
+                "1": {
+                    "type": "pointer",
+                    "name": "host",
+                    "pointerType": "InstrumentHost",
+                    "mandatory": true
+                },
+                "2": {
+                    "type": "string",
+                    "name": "label"
+                },
+                "3": {
+                    "type": "string",
+                    "name": "icon"
+                },
+                "4": {
+                    "type": "boolean",
+                    "name": "enabled",
+                    "value": true
+                },
+                "5": {
+                    "type": "boolean",
+                    "name": "minimized",
+                    "value": false
+                },
+                "10": {
+                    "type": "float32",
+                    "name": "volume",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -36,
+                        "max": 6,
+                        "scaling": "linear"
+                    },
+                    "unit": "dB",
+                    "parameter": {
+                        "name": "Volume",
+                        "description": "Volume in dB (-36 to 6)"
+                    }
+                },
+                "11": {
+                    "type": "int32",
+                    "name": "pattern-index",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Idea",
+                        "description": "Active idea (0 to 7)",
+                        "offset": 1
+                    }
+                },
+                "12": {
+                    "type": "int32",
+                    "name": "chain",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 8
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Chain",
+                        "description": "How many ideas play in turn, a bar each (1 to 8)"
+                    }
+                },
+                "13": {
+                    "type": "float32",
+                    "name": "swing",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Swing",
+                        "description": "How late every second step is (0.0 to 1.0)"
+                    }
+                },
+                "14": {
+                    "type": "float32",
+                    "name": "pump",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Pump",
+                        "description": "How far the first drum turns the instruments down (0.0 to 1.0)"
+                    }
+                },
+                "15": {
+                    "type": "float32",
+                    "name": "room",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Room",
+                        "description": "Size of the reverb (0.0 to 1.0)"
+                    }
+                },
+                "16": {
+                    "type": "float32",
+                    "name": "echo",
+                    "value": 0.55,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Echo",
+                        "description": "Time between the echoes, 0 a sixteenth to 1 a half (0.0 to 1.0)"
+                    }
+                },
+                "17": {
+                    "type": "int32",
+                    "name": "root",
+                    "value": 9,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 11
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Root",
+                        "description": "Key, 0 is C (0 to 11)"
+                    }
+                },
+                "18": {
+                    "type": "int32",
+                    "name": "scale",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 5
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Scale",
+                        "description": "0 major, 1 minor, 2 dorian, 3 pentatonic, 4 phrygian dominant, 5 lydian"
+                    }
+                },
+                "19": {
+                    "type": "int32",
+                    "name": "track",
+                    "value": 0,
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": ""
+                },
+                "60": {
+                    "type": "array",
+                    "name": "patterns",
+                    "length": 8,
+                    "element": {
+                        "type": "object",
+                        "class": {
+                            "name": "ZappelPattern",
+                            "fields": {
+                                "1": {
+                                    "type": "array",
+                                    "name": "steps",
+                                    "length": 144,
+                                    "element": {
+                                        "type": "int32",
+                                        "value": 0,
+                                        "constraints": "any",
+                                        "unit": ""
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "description": "8 ideas, sixteen steps for each of the eight tracks and then for the tricks"
+                },
+                "100": {
+                    "type": "int32",
+                    "name": "track1-sound",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 1 Sound",
+                        "description": "Sound of the track (0 to 7)"
+                    }
+                },
+                "101": {
+                    "type": "float32",
+                    "name": "track1-tone-a",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "102": {
+                    "type": "float32",
+                    "name": "track1-tone-b",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "103": {
+                    "type": "float32",
+                    "name": "track1-tone-c",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "104": {
+                    "type": "float32",
+                    "name": "track1-tone-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "105": {
+                    "type": "float32",
+                    "name": "track1-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "106": {
+                    "type": "float32",
+                    "name": "track1-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "107": {
+                    "type": "float32",
+                    "name": "track1-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "108": {
+                    "type": "float32",
+                    "name": "track1-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "109": {
+                    "type": "int32",
+                    "name": "track1-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 1 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "110": {
+                    "type": "int32",
+                    "name": "track1-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 1 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "111": {
+                    "type": "int32",
+                    "name": "track1-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 1 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "112": {
+                    "type": "float32",
+                    "name": "track1-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "113": {
+                    "type": "float32",
+                    "name": "track1-hall",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "114": {
+                    "type": "float32",
+                    "name": "track1-echo",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "115": {
+                    "type": "float32",
+                    "name": "track1-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "116": {
+                    "type": "float32",
+                    "name": "track1-level",
+                    "value": 0.8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 1 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "117": {
+                    "type": "boolean",
+                    "name": "track1-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 1 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "120": {
+                    "type": "int32",
+                    "name": "track2-sound",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 2 Sound",
+                        "description": "Sound of the track (0 to 7)"
+                    }
+                },
+                "121": {
+                    "type": "float32",
+                    "name": "track2-tone-a",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "122": {
+                    "type": "float32",
+                    "name": "track2-tone-b",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "123": {
+                    "type": "float32",
+                    "name": "track2-tone-c",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "124": {
+                    "type": "float32",
+                    "name": "track2-tone-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "125": {
+                    "type": "float32",
+                    "name": "track2-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "126": {
+                    "type": "float32",
+                    "name": "track2-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "127": {
+                    "type": "float32",
+                    "name": "track2-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "128": {
+                    "type": "float32",
+                    "name": "track2-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "129": {
+                    "type": "int32",
+                    "name": "track2-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 2 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "130": {
+                    "type": "int32",
+                    "name": "track2-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 2 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "131": {
+                    "type": "int32",
+                    "name": "track2-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 2 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "132": {
+                    "type": "float32",
+                    "name": "track2-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "133": {
+                    "type": "float32",
+                    "name": "track2-hall",
+                    "value": 0.15,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "134": {
+                    "type": "float32",
+                    "name": "track2-echo",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "135": {
+                    "type": "float32",
+                    "name": "track2-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "136": {
+                    "type": "float32",
+                    "name": "track2-level",
+                    "value": 0.7,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 2 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "137": {
+                    "type": "boolean",
+                    "name": "track2-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 2 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "140": {
+                    "type": "int32",
+                    "name": "track3-sound",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 3 Sound",
+                        "description": "Sound of the track (0 to 7)"
+                    }
+                },
+                "141": {
+                    "type": "float32",
+                    "name": "track3-tone-a",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "142": {
+                    "type": "float32",
+                    "name": "track3-tone-b",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "143": {
+                    "type": "float32",
+                    "name": "track3-tone-c",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "144": {
+                    "type": "float32",
+                    "name": "track3-tone-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "145": {
+                    "type": "float32",
+                    "name": "track3-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "146": {
+                    "type": "float32",
+                    "name": "track3-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "147": {
+                    "type": "float32",
+                    "name": "track3-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "148": {
+                    "type": "float32",
+                    "name": "track3-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "149": {
+                    "type": "int32",
+                    "name": "track3-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 3 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "150": {
+                    "type": "int32",
+                    "name": "track3-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 3 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "151": {
+                    "type": "int32",
+                    "name": "track3-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 3 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "152": {
+                    "type": "float32",
+                    "name": "track3-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "153": {
+                    "type": "float32",
+                    "name": "track3-hall",
+                    "value": 0.05,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "154": {
+                    "type": "float32",
+                    "name": "track3-echo",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "155": {
+                    "type": "float32",
+                    "name": "track3-pan",
+                    "value": 0.15,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "156": {
+                    "type": "float32",
+                    "name": "track3-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 3 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "157": {
+                    "type": "boolean",
+                    "name": "track3-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 3 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "160": {
+                    "type": "int32",
+                    "name": "track4-sound",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 7
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 4 Sound",
+                        "description": "Sound of the track (0 to 7)"
+                    }
+                },
+                "161": {
+                    "type": "float32",
+                    "name": "track4-tone-a",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "162": {
+                    "type": "float32",
+                    "name": "track4-tone-b",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "163": {
+                    "type": "float32",
+                    "name": "track4-tone-c",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "164": {
+                    "type": "float32",
+                    "name": "track4-tone-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "165": {
+                    "type": "float32",
+                    "name": "track4-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "166": {
+                    "type": "float32",
+                    "name": "track4-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "167": {
+                    "type": "float32",
+                    "name": "track4-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "168": {
+                    "type": "float32",
+                    "name": "track4-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "169": {
+                    "type": "int32",
+                    "name": "track4-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 4 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "170": {
+                    "type": "int32",
+                    "name": "track4-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 4 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "171": {
+                    "type": "int32",
+                    "name": "track4-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 4 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "172": {
+                    "type": "float32",
+                    "name": "track4-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "173": {
+                    "type": "float32",
+                    "name": "track4-hall",
+                    "value": 0.2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "174": {
+                    "type": "float32",
+                    "name": "track4-echo",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "175": {
+                    "type": "float32",
+                    "name": "track4-pan",
+                    "value": -0.25,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "176": {
+                    "type": "float32",
+                    "name": "track4-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 4 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "177": {
+                    "type": "boolean",
+                    "name": "track4-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 4 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "180": {
+                    "type": "int32",
+                    "name": "track5-sound",
+                    "value": 6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 5 Sound",
+                        "description": "Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw"
+                    }
+                },
+                "181": {
+                    "type": "float32",
+                    "name": "track5-tone-a",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "182": {
+                    "type": "float32",
+                    "name": "track5-tone-b",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "183": {
+                    "type": "float32",
+                    "name": "track5-tone-c",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "184": {
+                    "type": "float32",
+                    "name": "track5-tone-d",
+                    "value": 0.25,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "185": {
+                    "type": "float32",
+                    "name": "track5-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "186": {
+                    "type": "float32",
+                    "name": "track5-decay",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "187": {
+                    "type": "float32",
+                    "name": "track5-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "188": {
+                    "type": "float32",
+                    "name": "track5-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "189": {
+                    "type": "int32",
+                    "name": "track5-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 5 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "190": {
+                    "type": "int32",
+                    "name": "track5-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 5 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "191": {
+                    "type": "int32",
+                    "name": "track5-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 5 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "192": {
+                    "type": "float32",
+                    "name": "track5-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "193": {
+                    "type": "float32",
+                    "name": "track5-hall",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "194": {
+                    "type": "float32",
+                    "name": "track5-echo",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "195": {
+                    "type": "float32",
+                    "name": "track5-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "196": {
+                    "type": "float32",
+                    "name": "track5-level",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 5 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "197": {
+                    "type": "boolean",
+                    "name": "track5-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 5 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "200": {
+                    "type": "int32",
+                    "name": "track6-sound",
+                    "value": 1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 6 Sound",
+                        "description": "Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw"
+                    }
+                },
+                "201": {
+                    "type": "float32",
+                    "name": "track6-tone-a",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "202": {
+                    "type": "float32",
+                    "name": "track6-tone-b",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "203": {
+                    "type": "float32",
+                    "name": "track6-tone-c",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "204": {
+                    "type": "float32",
+                    "name": "track6-tone-d",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "205": {
+                    "type": "float32",
+                    "name": "track6-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "206": {
+                    "type": "float32",
+                    "name": "track6-decay",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "207": {
+                    "type": "float32",
+                    "name": "track6-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "208": {
+                    "type": "float32",
+                    "name": "track6-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "209": {
+                    "type": "int32",
+                    "name": "track6-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 6 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "210": {
+                    "type": "int32",
+                    "name": "track6-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 6 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "211": {
+                    "type": "int32",
+                    "name": "track6-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 6 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "212": {
+                    "type": "float32",
+                    "name": "track6-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "213": {
+                    "type": "float32",
+                    "name": "track6-hall",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "214": {
+                    "type": "float32",
+                    "name": "track6-echo",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "215": {
+                    "type": "float32",
+                    "name": "track6-pan",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "216": {
+                    "type": "float32",
+                    "name": "track6-level",
+                    "value": 0.65,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 6 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "217": {
+                    "type": "boolean",
+                    "name": "track6-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 6 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "220": {
+                    "type": "int32",
+                    "name": "track7-sound",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 7 Sound",
+                        "description": "Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw"
+                    }
+                },
+                "221": {
+                    "type": "float32",
+                    "name": "track7-tone-a",
+                    "value": 0.55,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "222": {
+                    "type": "float32",
+                    "name": "track7-tone-b",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "223": {
+                    "type": "float32",
+                    "name": "track7-tone-c",
+                    "value": 0.05,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "224": {
+                    "type": "float32",
+                    "name": "track7-tone-d",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "225": {
+                    "type": "float32",
+                    "name": "track7-attack",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "226": {
+                    "type": "float32",
+                    "name": "track7-decay",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "227": {
+                    "type": "float32",
+                    "name": "track7-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "228": {
+                    "type": "float32",
+                    "name": "track7-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "229": {
+                    "type": "int32",
+                    "name": "track7-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 7 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "230": {
+                    "type": "int32",
+                    "name": "track7-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 7 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "231": {
+                    "type": "int32",
+                    "name": "track7-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 7 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "232": {
+                    "type": "float32",
+                    "name": "track7-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "233": {
+                    "type": "float32",
+                    "name": "track7-hall",
+                    "value": 0.35,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "234": {
+                    "type": "float32",
+                    "name": "track7-echo",
+                    "value": 0.4,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "235": {
+                    "type": "float32",
+                    "name": "track7-pan",
+                    "value": -0.2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "236": {
+                    "type": "float32",
+                    "name": "track7-level",
+                    "value": 0.55,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 7 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "237": {
+                    "type": "boolean",
+                    "name": "track7-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 7 Mute",
+                        "description": "Mutes the track"
+                    }
+                },
+                "240": {
+                    "type": "int32",
+                    "name": "track8-sound",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 6
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 8 Sound",
+                        "description": "Sound of the track, 0 string, 1 star, 2 cloud, 3 robot, 4 console, 5 bottle, 6 saw"
+                    }
+                },
+                "241": {
+                    "type": "float32",
+                    "name": "track8-tone-a",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Tone A",
+                        "description": "Knob 1 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "242": {
+                    "type": "float32",
+                    "name": "track8-tone-b",
+                    "value": 0.5,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Tone B",
+                        "description": "Knob 2 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "243": {
+                    "type": "float32",
+                    "name": "track8-tone-c",
+                    "value": 0.3,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Tone C",
+                        "description": "Knob 3 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "244": {
+                    "type": "float32",
+                    "name": "track8-tone-d",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Tone D",
+                        "description": "Knob 4 of the sound (0.0 to 1.0)"
+                    }
+                },
+                "245": {
+                    "type": "float32",
+                    "name": "track8-attack",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Attack",
+                        "description": "How slowly a note begins (0.0 to 1.0)"
+                    }
+                },
+                "246": {
+                    "type": "float32",
+                    "name": "track8-decay",
+                    "value": 0.7,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Decay",
+                        "description": "How long a note sounds (0.0 to 1.0)"
+                    }
+                },
+                "247": {
+                    "type": "float32",
+                    "name": "track8-dark",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Dark",
+                        "description": "Takes the highs away (0.0 to 1.0)"
+                    }
+                },
+                "248": {
+                    "type": "float32",
+                    "name": "track8-dirt",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Dirt",
+                        "description": "Overdrives the track (0.0 to 1.0)"
+                    }
+                },
+                "249": {
+                    "type": "int32",
+                    "name": "track8-length",
+                    "value": 16,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 1,
+                        "max": 16
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 8 Length",
+                        "description": "Steps until the track begins again (1 to 16)"
+                    }
+                },
+                "250": {
+                    "type": "int32",
+                    "name": "track8-speed",
+                    "value": 2,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": 0,
+                        "max": 4
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 8 Speed",
+                        "description": "0 quarter, 1 half, 2 normal, 3 one and a half, 4 double"
+                    }
+                },
+                "251": {
+                    "type": "int32",
+                    "name": "track8-octave",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -2,
+                        "max": 2
+                    },
+                    "unit": "",
+                    "parameter": {
+                        "name": "Track 8 Octave",
+                        "description": "Octaves up or down (-2 to 2)"
+                    }
+                },
+                "252": {
+                    "type": "float32",
+                    "name": "track8-loose",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Loose",
+                        "description": "How freely it plays (0.0 to 1.0)"
+                    }
+                },
+                "253": {
+                    "type": "float32",
+                    "name": "track8-hall",
+                    "value": 0.45,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Hall",
+                        "description": "How much goes to the reverb (0.0 to 1.0)"
+                    }
+                },
+                "254": {
+                    "type": "float32",
+                    "name": "track8-echo",
+                    "value": 0.1,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Echo",
+                        "description": "How much goes to the echo (0.0 to 1.0)"
+                    }
+                },
+                "255": {
+                    "type": "float32",
+                    "name": "track8-pan",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "bipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Pan",
+                        "description": "Position between left and right (-1.0 to 1.0)",
+                        "anchor": 0.5
+                    }
+                },
+                "256": {
+                    "type": "float32",
+                    "name": "track8-level",
+                    "value": 0.6,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Track 8 Level",
+                        "description": "Volume of the track (0.0 to 1.0)"
+                    }
+                },
+                "257": {
+                    "type": "boolean",
+                    "name": "track8-mute",
+                    "value": false,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "parameter": {
+                        "name": "Track 8 Mute",
+                        "description": "Mutes the track"
+                    }
+                }
+            }
+        },
+        "pointerRules": {
+            "accepts": [
+                "Device",
+                "Selection",
+                "MetaData",
+                "SideChain"
+            ],
+            "mandatory": false
+        },
+        "tags": {
+            "type": "device",
+            "device-type": "instrument",
+            "content": "notes"
+        }
+    }
+]
