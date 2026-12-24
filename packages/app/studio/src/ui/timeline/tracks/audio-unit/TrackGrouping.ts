@@ -2,7 +2,7 @@ import {asDefined, Client, Exec, isDefined, Lifecycle, Notifier, Nullable, Optio
 import {AnimationFrame, Dragging, Events, Keyboard} from "@opendaw/lib-dom"
 import {AudioUnitGroups, Devices, UnionBoxTypes} from "@opendaw/studio-adapters"
 import {AudioUnitBox, TrackBox} from "@opendaw/studio-boxes"
-import {ContextMenu, MenuItem, Project, TrackHeightDefaults} from "@opendaw/studio-core"
+import {ContextMenu, MenuItem, Project} from "@opendaw/studio-core"
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {GroupDropLayout} from "./GroupDropLayout"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
@@ -127,7 +127,6 @@ export namespace TrackGrouping {
     }
 
     export const placePasted = (project: Project, unit: AudioUnitBox): void => {
-        TrackHeightDefaults.applyUnit(project.userEditingManager.viewStates, unit)
         project.api.placeAudioUnitsAt([unit], project.api.insertionAfterSelection())
         selectTracks(project, [unit])
     }

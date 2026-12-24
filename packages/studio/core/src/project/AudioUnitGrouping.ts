@@ -1,4 +1,3 @@
-import {TrackHeightDefaults} from "../TrackHeightDefaults"
 import {Arrays, asDefined, asInstanceOf, isDefined, Option, Optional} from "@opendaw/lib-std"
 import {AudioBusFactory, AudioUnitGroups, TransferAudioUnits} from "@opendaw/studio-adapters"
 import {AudioBusBox, AuxSendBox, AudioUnitBox} from "@opendaw/studio-boxes"
@@ -69,7 +68,7 @@ export class AudioUnitGrouping {
         while (AudioUnitGroups.parent(anchor).unwrapOrUndefined() !== parent) {anchor = asDefined(AudioUnitGroups.parent(anchor).unwrapOrUndefined())}
         const bus = AudioBusFactory.create(skeleton, this.#uniqueGroupName("Group Bus"), IconSymbol.Merge, AudioUnitType.Bus, Colors.orange,
             isDefined(parent) ? AudioUnitGroups.bus(parent).unwrapOrUndefined() : undefined)
-        const group = TrackHeightDefaults.applyBus(this.project.userEditingManager.viewStates, bus)
+        const group = asInstanceOf(bus.output.targetVertex.unwrap().box, AudioUnitBox)
         group.volume.setValue(0) // unity gain: grouping alone must not change the level
         this.move([group], parent, anchor)
         this.move(selected, group)
@@ -129,8 +128,6 @@ export class AudioUnitGrouping {
         walk()
         copies.filter(copy => AudioUnitGroups.isGroup(copy)).forEach(copy => AudioUnitGroups.bus(copy)
             .ifSome(bus => bus.label.setValue(this.#uniqueGroupName(bus.label.getValue(), bus))))
-        const {viewStates} = this.project.userEditingManager
-        copies.forEach(copy => TrackHeightDefaults.applyUnit(viewStates, copy))
         return roots.map(unit => asDefined(mapping.get(unit)))
     }
 

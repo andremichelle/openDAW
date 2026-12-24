@@ -11,6 +11,7 @@ import {
     Terminator,
     Unhandled
 } from "@opendaw/lib-std"
+import {ppqn} from "@opendaw/lib-dsp"
 import {createElement} from "@opendaw/lib-jsx"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, RegionEditing, TrackType} from "@opendaw/studio-adapters"
@@ -167,6 +168,10 @@ export namespace RegionPointerTool {
                     })
                 }))
         }
+        const cutPosition = ({clientX, shiftKey}: CursorEvent): ppqn => {
+            const x = clientX - element.getBoundingClientRect().left
+            return shiftKey ? Math.round(range.xToUnit(x)) : snapping.xToUnitRound(x)
+        }
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
@@ -318,11 +323,10 @@ export namespace RegionPointerTool {
                         regionSelection.deselectAll()
                         regionSelection.select(target.region)
                     }
-                    const clientRect = element.getBoundingClientRect()
-                    const pointerPulse = snapping.xToUnitRound(event.clientX - clientRect.left)
+                    const position = cutPosition(event)
                     const cut = () => editing.modify(() => regionSelection.selected()
                         .slice()
-                        .forEach(region => RegionEditing.cut(region, pointerPulse, !event.shiftKey)))
+                        .forEach(region => RegionEditing.cut(region, position, !Keyboard.isControlKey(event))))
                     const move = startMove(event, target.region, cut)
                     if (move.nonEmpty()) {return move}
                     cut()
@@ -348,7 +352,7 @@ export namespace RegionPointerTool {
         lifecycle.ownAll(
             installCursor(element, capturing, {
                 get: (target: Nullable<RegionCaptureTarget>, event: CursorEvent) => {
-                    const units = snapping.xToUnitRound(event.clientX - element.getBoundingClientRect().left)
+                    const units = cutPosition(event)
                     markerPosition.setValue(
                         event.altKey && target !== null && target.type === "region"
                         && target.region.position < units && units < target.region.complete

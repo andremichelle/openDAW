@@ -2,7 +2,6 @@ import {asDefined, clamp, Lifecycle, MutableObservableValue, Option} from "@open
 import {AnimationFrame, Dragging, Events} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {MaxTrackHeight} from "@opendaw/studio-enums"
-import {TrackHeightDefaults} from "@opendaw/studio-core"
 import {TrackHeaderClassName} from "./TrackStyles"
 import type {TracksManager} from "./TracksManager"
 import {StudioService} from "@/service/StudioService"
@@ -17,10 +16,7 @@ export const installTrackResize = (lifecycle: Lifecycle, service: StudioService,
     header.appendChild(resizer)
     const {editing} = service.project
     const {scrollableContainer, scrollModel} = trackManager
-    const reset = () => {
-        if (height.getValue() !== 0) {editing.modify(() => height.setValue(0))}
-        TrackHeightDefaults.remember(0)
-    }
+    const reset = () => {if (height.getValue() !== 0) {editing.modify(() => height.setValue(0))}}
     lifecycle.ownAll(
         height.catchupAndSubscribe(owner => {
             const value = owner.getValue()
@@ -72,10 +68,7 @@ export const installTrackResize = (lifecycle: Lifecycle, service: StudioService,
                     pointerY = clientY
                     apply()
                 },
-                approve: () => {
-                    editing.mark()
-                    if (height.getValue() !== original) {TrackHeightDefaults.remember(height.getValue())}
-                },
+                approve: () => editing.mark(),
                 cancel: () => editing.modify(() => height.setValue(original), false),
                 finally: () => autoScroll.terminate()
             } satisfies Dragging.Process)

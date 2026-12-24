@@ -1,13 +1,11 @@
-import {TrackHeightDefaults} from "../TrackHeightDefaults"
 import {AudioUnitBox, TrackBox} from "@opendaw/studio-boxes"
 import {asInstanceOf, Editing, int, isDefined, Nullable, UUID} from "@opendaw/lib-std"
-import {TrackType, UnionBoxTypes, ViewStates} from "@opendaw/studio-adapters"
+import {TrackType, UnionBoxTypes} from "@opendaw/studio-adapters"
 
 export namespace RecordTrack {
     const TAKE_LABEL = /^Take (\d{1,9})$/
 
     export const findOrCreate = (editing: Editing,
-                                 viewStates: ViewStates,
                                  audioUnitBox: AudioUnitBox,
                                  type: TrackType,
                                  excludeTrack: Nullable<TrackBox> = null): TrackBox => {
@@ -23,8 +21,7 @@ export namespace RecordTrack {
             }
             index = Math.max(index, trackBox.index.getValue())
         }
-        return editing.modify(() => TrackHeightDefaults.apply(viewStates, createAt(audioUnitBox, type, index + 1)))
-            .unwrap("Could not create TrackBox")
+        return editing.modify(() => createAt(audioUnitBox, type, index + 1)).unwrap("Could not create TrackBox")
     }
 
     export const nextIndex = (audioUnitBox: AudioUnitBox): int => audioUnitBox.tracks.pointerHub.incoming()

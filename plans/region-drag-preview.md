@@ -9,7 +9,7 @@ Requested by Igor, implemented with Claude Code.
 - Shift drags without snapping, like in the note and automation editors. Ctrl (Cmd) keeps the region on its own track. Shift also turns snapping off while resizing a region (start, end, loop, content start).
 - The cursor shows an arrow with a move badge, or with a plus badge when the drop copies.
 - Alt (Option) copies. It can be held before the drag starts or pressed during it. Alt + Ctrl (Cmd) makes a mirrored copy (then Ctrl does not lock the track).
-- Alt + click without moving still cuts the region, as before. The cut now happens on release instead of press.
+- Alt + click without moving still cuts the region, as before. The cut now happens on release instead of press. Shift cuts at the exact pointer position without snapping, and the cut line follows it. Ctrl (Cmd) leaves the two halves linked, like the mirrored copy.
 - Dragging below the last track shows a dashed orange "New track" lane, starting where regions can begin, with the dimmed regions in it. Releasing there duplicates the region's instrument like Duplicate AudioUnit (Ctrl+D), without its regions and clips, places the copy at the end of the track list where the placeholder was, and moves (or copies) the regions onto the matching track of the copy, in one undo step. Automation regions cannot leave their parameter. Only a selection from one track can create a track.
 - Over anything but the timeline (device panel, mixer, browser, the space beside the lanes below the last track) the preview and the placeholder go away, the cursor says "not allowed" and a release changes nothing.
 - Escape cancels the drag. Since the track is only created on release, a cancelled drag leaves nothing behind.
@@ -18,6 +18,7 @@ Requested by Igor, implemented with Claude Code.
 
 - Ctrl used to copy and Ctrl + Shift to mirror (issue 514). Now Alt copies, Alt + Ctrl mirrors, Shift bypasses snapping and Ctrl locks the track.
 - Alt + press used to cut immediately. Now Alt + drag copies and Alt + click cuts on release.
+- Alt + Shift + click used to cut without consolidating. Now it cuts without snapping, and Alt + Ctrl + click cuts without consolidating.
 
 ## Acceptance test
 
@@ -26,15 +27,11 @@ Requested by Igor, implemented with Claude Code.
 3. Hold Alt before pressing, drag: the cursor shows the plus badge, release leaves the original and adds a copy.
 4. Drag below the last track: a dashed "New track" lane appears. Release creates the track with the region. Undo removes both.
 5. Do the same and press Escape before releasing: nothing changes, no track is created.
-6. Alt + click on a region without moving: the region is cut at the pointer.
+6. Alt + click on a region without moving: the region is cut at the nearest grid line. With Shift the cut line leaves the grid and the cut lands on it.
 
 ## Track selection from lane clicks
 
 Reimplemented from andremichelle/openDAW#541 on the current pointer tool. A click (no movement, no Alt) on a region or its lane selects that region's track on release with the same rules as the track headers: plain click selects, Shift selects a range from the edited track, Ctrl/Cmd toggles. A drag, an Alt edit or a cancelled gesture leaves the track selection alone.
-
-## Remember the last track height
-
-Reimplemented from andremichelle/openDAW#545 on the current code. The last finished track resize is remembered (`timeline.default-track-height`, no Preferences control) and new tracks, lanes, buses, groups, recorded takes, automation lanes and MIDI imports start at that height as the local user's view state. A double-click reset remembers 0, the theme default, which writes no view state. Duplicated, pasted, preset and dropped-below-the-last-track instruments start at it too, not at their source height. Existing tracks keep their heights. Check: resize a track, duplicate it, add an instrument and an automation lane, reload, the new ones use the remembered height.
 
 ## Switch the track on click release
 

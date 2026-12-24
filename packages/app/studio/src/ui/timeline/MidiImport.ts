@@ -20,7 +20,7 @@ import {PPQN, ppqn} from "@opendaw/lib-dsp"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {Promises, Wait} from "@opendaw/lib-runtime"
 import {Files} from "@opendaw/lib-dom"
-import {Project, RegionColorDefaults, TrackHeightDefaults} from "@opendaw/studio-core"
+import {Project, RegionColorDefaults} from "@opendaw/studio-core"
 import {ControlType, MidiFile} from "@opendaw/lib-midi"
 
 export namespace MidiImport {
@@ -110,13 +110,12 @@ export namespace MidiImport {
                     } else if (fromLane) {
                         trackBox = project.api.createNoteTrack(audioUnitBoxAdapter.box, trackIndex++)
                     } else {
-                        trackBox = TrackHeightDefaults.apply(project.userEditingManager.viewStates,
-                            TrackBox.create(boxGraph, UUID.generate(), box => {
-                                box.type.setValue(TrackType.Notes)
-                                box.tracks.refer(audioUnitBoxAdapter.box.tracks)
-                                box.index.setValue(trackIndex++)
-                                box.target.refer(audioUnitBoxAdapter.box)
-                            }))
+                        trackBox = TrackBox.create(boxGraph, UUID.generate(), box => {
+                            box.type.setValue(TrackType.Notes)
+                            box.tracks.refer(audioUnitBoxAdapter.box.tracks)
+                            box.index.setValue(trackIndex++)
+                            box.target.refer(audioUnitBoxAdapter.box)
+                        })
                     }
                     const collection = NoteEventCollectionBox.create(boxGraph, UUID.generate())
                     notes.forEach(({position, duration: noteDuration, pitch, velocity}) => {
