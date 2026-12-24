@@ -1,6 +1,6 @@
 import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {AudioUnitInsertion, PluginLoader, PluginPackages, PresetSource, PresetStorage, TrackHeightDefaults} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
 import {CommunityConnection} from "@/community/CommunityConnection"
@@ -87,6 +87,7 @@ export namespace PresetApplication {
             const attempt = PresetDecoder.replaceAudioUnit(
                 bytes, product.audioUnitBox,
                 {keepMIDIEffects: true, keepAudioEffects: true})
+            TrackHeightDefaults.applyUnit(project.userEditingManager.viewStates, product.audioUnitBox)
             if (attempt.isFailure()) {
                 RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
             }

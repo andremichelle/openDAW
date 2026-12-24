@@ -129,6 +129,8 @@ export class AudioUnitGrouping {
         walk()
         copies.filter(copy => AudioUnitGroups.isGroup(copy)).forEach(copy => AudioUnitGroups.bus(copy)
             .ifSome(bus => bus.label.setValue(this.#uniqueGroupName(bus.label.getValue(), bus))))
+        const {viewStates} = this.project.userEditingManager
+        copies.forEach(copy => TrackHeightDefaults.applyUnit(viewStates, copy))
         return roots.map(unit => asDefined(mapping.get(unit)))
     }
 

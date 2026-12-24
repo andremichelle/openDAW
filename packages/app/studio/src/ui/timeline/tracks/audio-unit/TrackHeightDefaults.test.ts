@@ -1,8 +1,8 @@
 import {afterEach, describe, expect, it} from "vitest"
-import {isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {BoxGraph} from "@opendaw/lib-box"
-import {InstrumentFactories, ProjectSkeleton} from "@opendaw/studio-adapters"
-import {ViewStateBox} from "@opendaw/studio-boxes"
+import {InstrumentFactories, PresetEncoder, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {TrackBox, ViewStateBox} from "@opendaw/studio-boxes"
 import type {ProjectEnv} from "@opendaw/studio-core"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
@@ -71,6 +71,37 @@ describe("new track height defaults", () => {
         project.editing.modify(() => viewStates.height(trackBox).setValue(120))
         TrackHeightDefaults.remember(80)
         expect(viewStates.height(trackBox).getValue()).toBe(120)
+        project.terminate()
+    })
+    it("gives duplicated instruments the remembered height", async () => {
+        const {TrackHeightDefaults} = await import("@opendaw/studio-core")
+        const project = await createProject()
+        const {viewStates} = project.userEditingManager
+        const {audioUnitBox} = project.editing.modify(() => project.api.createInstrument(InstrumentFactories.Nano)).unwrap()
+        TrackHeightDefaults.remember(77)
+        const [copy] = project.editing.modify(() => project.grouping.duplicate([audioUnitBox])).unwrap()
+        const tracks = copy.tracks.pointerHub.incoming()
+        expect(tracks.length).toBe(1)
+        tracks.forEach(({box}) => expect(viewStates.height(asInstanceOf(box, TrackBox)).getValue()).toBe(77))
+        project.terminate()
+    })
+    it("gives an instrument added from a preset the remembered height", async () => {
+        const {TrackHeightDefaults} = await import("@opendaw/studio-core")
+        const {DeviceSlot} = await import("@/ui/browse/DeviceSlot")
+        const project = await createProject()
+        const {viewStates} = project.userEditingManager
+        const {audioUnitBox} = project.editing.modify(() => project.api.createInstrument(InstrumentFactories.Nano)).unwrap()
+        const bytes = PresetEncoder.encode(audioUnitBox)
+        TrackHeightDefaults.remember(77)
+        const placed = project.editing.modify(() => DeviceSlot.placePreset(project,
+            {type: "new-instrument", insertion: project.api.insertionAfterEditing()}, bytes, "Nano", false)).unwrap()
+        expect(placed).toBe(true)
+        const added = project.rootBoxAdapter.audioUnits.adapters()
+            .filter(unit => unit.isInstrument && unit.box !== audioUnitBox)
+        expect(added.length).toBe(1)
+        const tracks = added[0].box.tracks.pointerHub.incoming()
+        expect(tracks.length).toBe(1)
+        tracks.forEach(({box}) => expect(viewStates.height(asInstanceOf(box, TrackBox)).getValue()).toBe(77))
         project.terminate()
     })
     it("remembers whole pixels", async () => {

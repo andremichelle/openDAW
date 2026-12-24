@@ -243,6 +243,7 @@ export class ProjectApi {
         const destination = parent.flatMap(AudioUnitGroups.bus).unwrapOrUndefined()
         const imported = PresetDecoder.decode(bytes, this.#project.skeleton, undefined, destination)
         this.placeAudioUnitsAt(AudioUnitGroups.roots(imported), insertion)
+        imported.forEach(unit => TrackHeightDefaults.applyUnit(this.#project.userEditingManager.viewStates, unit))
         return imported
     }
 

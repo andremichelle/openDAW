@@ -1,3 +1,4 @@
+import {TrackHeightDefaults} from "../TrackHeightDefaults"
 import {asInstanceOf, Attempt, Attempts, isAbsent, isDefined, isInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {Box, Field, IndexedBox, Vertex} from "@opendaw/lib-box"
 import {AudioUnitType, Pointers} from "@opendaw/studio-enums"
@@ -79,6 +80,7 @@ export namespace PlayfieldPadToUnit {
             box.tracks.refer(unit.tracks)
             box.target.refer(unit)
         })
+        TrackHeightDefaults.apply(project.userEditingManager.viewStates, noteTrack)
         moveNotes(project, tracks.filter(track => track.type.getValue() === TrackType.Notes), noteTrack, cell)
         IndexedBox.collectIndexedBoxes(unit.tracks).forEach((box, index) => box.index.setValue(index))
         IndexedBox.collectIndexedBoxes(source.tracks).forEach((box, index) => box.index.setValue(index))
