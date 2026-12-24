@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.klangkreis",
+    "key": "Klangkreis",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Klangkreis",
+    "icon": "Bell",
+    "brief": "Singing Bowls",
+    "description": "Singing bowls, a gong and small cymbals to strike and to rub, with a sequence",
+    "manual": "manuals/devices/instruments/klangkreis",
+    "tags": [
+        "percussion",
+        "synth"
+    ],
+    "boxType": "KlangkreisDeviceBox",
+    "module": "device_klangkreis.wasm",
+    "editor": "editor.js"
+}

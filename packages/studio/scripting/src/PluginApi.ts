@@ -631,6 +631,65 @@ export interface Kessel extends Instrument {
 }
 
 /**
+ * Singing bowls, a gong and small cymbals to strike and to rub, with a sequence
+ * @group Instruments
+ */
+export interface Klangkreis extends Instrument {
+    /** Always "Klangkreis" */
+    readonly key: "Klangkreis"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 15) */
+    patternIndex: int
+    /** Length of a step: 0 = 1/16, 1 = 1/8, 2 = 1/4, 3 = 1/2 */
+    pace: int
+    /** Transposes everything in semitones (-12 to 12) */
+    pitch: float
+    /** How fast the tones beat (0.0 to 1.0) */
+    beating: unitValue
+    /** How long everything rings (0.0 to 1.0) */
+    decay: unitValue
+    /** From a soft felt to a hard wooden mallet (0.0 to 1.0) */
+    mallet: unitValue
+    /** Level of the room (0.0 to 1.0) */
+    reverb: unitValue
+    /** How loosely the sequence plays (0.0 to 1.0) */
+    human: unitValue
+    /** Tuning of Large in semitones (-12 to 12) */
+    tuneLarge: float
+    /** Tuning of Medium in semitones (-12 to 12) */
+    tuneMedium: float
+    /** Tuning of Small A in semitones (-12 to 12) */
+    tuneSmallA: float
+    /** Tuning of Small B in semitones (-12 to 12) */
+    tuneSmallB: float
+    /** Tuning of Small C in semitones (-12 to 12) */
+    tuneSmallC: float
+    /** Tuning of Small D in semitones (-12 to 12) */
+    tuneSmallD: float
+    /** Tuning of Gong in semitones (-12 to 12) */
+    tuneGong: float
+    /** Tuning of Cymbals in semitones (-12 to 12) */
+    tuneCymbals: float
+    /** Level of Large (0.0 to 1.0) */
+    levelLarge: unitValue
+    /** Level of Medium (0.0 to 1.0) */
+    levelMedium: unitValue
+    /** Level of Small A (0.0 to 1.0) */
+    levelSmallA: unitValue
+    /** Level of Small B (0.0 to 1.0) */
+    levelSmallB: unitValue
+    /** Level of Small C (0.0 to 1.0) */
+    levelSmallC: unitValue
+    /** Level of Small D (0.0 to 1.0) */
+    levelSmallD: unitValue
+    /** Level of Gong (0.0 to 1.0) */
+    levelGong: unitValue
+    /** Level of Cymbals (0.0 to 1.0) */
+    levelCymbals: unitValue
+}
+
+/**
  * A bass machine with three oscillators, a sequence for each of them, one filter, envelope and LFO
  * @group Instruments
  */
@@ -2790,6 +2849,8 @@ export interface PluginInstruments {
     "Guitar": Guitar
     /** {@link Kessel} */
     "Kessel": Kessel
+    /** {@link Klangkreis} */
+    "Klangkreis": Klangkreis
     /** {@link Knarz} */
     "Knarz": Knarz
     /** {@link Korpus} */

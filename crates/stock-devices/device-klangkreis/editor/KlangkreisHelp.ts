@@ -1,0 +1,30 @@
+import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+
+export const KlangkreisHelp: HelpDialog.Entries = [
+    ["Schnell loslegen", "„Open Machine“ antippen. In die Mitte einer Schale tippen schlägt sie an, am Rand im Kreis fahren lässt sie singen."],
+    ["Fertige Abläufe", "„Abläufe“ antippen, einen wählen, ▶ drücken. Dann spielen die Schalen von alleine."],
+    ["In die Mitte tippen", "Anschlagen. Ganz in der Mitte leise, weiter außen kräftiger."],
+    ["Am Rand kreisen", "Reiben mit dem Klöppel: Der Ton wächst langsam an. Schneller kreisen macht lauter und heller, stehen bleiben lässt ihn ausklingen."],
+    ["Mehrere Finger", "Mehrere Schalen gleichzeitig reiben oder anschlagen geht, auch zusammen mit Reglern und Tasten."],
+    ["Tonhöhe", "Stimmt alles zusammen höher oder tiefer"],
+    ["Schweben", "Wie schnell der Ton an- und abschwillt, das „Wau-wau-wau“. Links ganz ruhig."],
+    ["Ausklang", "Wie lange alles nachklingt"],
+    ["Klöppel", "Links weicher Filz, dunkel. Rechts hartes Holz, hell."],
+    ["Hall", "Wie viel Raumklang dazukommt"],
+    ["Frei", "Wie locker der Ablauf gespielt wird: Schläge kommen etwas später und verschieden laut, wie von Hand."],
+    ["Stimmung / Pegel", "Tonhöhe und Lautstärke der Schale, die du zuletzt berührt hast. Ihr Name steht darüber."],
+    ["▶ / ●", "Play und Stopp / Aufnahme: Bei ● werden deine Schläge und dein Reiben in die Schritte geschrieben."],
+    ["Die 16 Tasten", "Ist kein Schritt-Knopf an, schlagen 1 bis 8 die Klänge an und 9 bis 16 reiben sie, solange du drückst."],
+    ["ANSCHLAG", "Die Tasten sind die 16 Schritte der gewählten Schale. Antippen setzt einen Schlag, Wischen malt."],
+    ["REIBEN", "Genauso, aber die Schale wird in diesen Schritten gerieben. Mehrere nebeneinander geben einen langen Ton."],
+    ["BETONT", "Welche Schritte kräftiger sind"],
+    ["LÄNGE", "Schritte ganz weglassen. Die Runde wird dadurch kürzer."],
+    ["SPEICHER", "16 Plätze für Abläufe, Taste antippen lädt. Mit FUNC davor: SICHERN, dann kopiert die Taste den Ablauf dorthin."],
+    ["FUNC", "Einmal antippen, dann gilt für die nächste Taste das klein Gedruckte darauf"],
+    ["FUNC + 1–4", "Wie lang ein Schritt dauert. 1/2 ist sehr langsam, da dauert eine Runde acht Takte."],
+    ["FUNC + 5 Dämpfen", "Die Hand auflegen: alles verklingt gleich"],
+    ["FUNC + 6 / 7 / 8", "Löscht die Schritte der gewählten Schale, alle Schritte oder die LÄNGE. Nochmal holt es zurück."],
+    ["FUNC + 9–16", "Eine Schale wählen, ohne sie anzuschlagen"],
+    ["Lampen", "Orange: Diese Funktion ist an. Grün: Hier ist der Ablauf gerade."],
+    ["Piano Roll", "Die Noten C1 bis G1 spielen die acht Klänge. Alle anderen Tasten spielen eine Schale in genau dieser Tonhöhe, so kannst du Melodien setzen."]
+]

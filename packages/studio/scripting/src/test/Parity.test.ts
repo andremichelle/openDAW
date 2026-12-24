@@ -42,7 +42,7 @@ describe("Schema parity", () => {
     beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
-        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Kessel", "Knarz", "Schnipsel", "Wumms", "Guitar", "Apparat", "InstrumentComposite",
+        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Kessel", "Klangkreis", "Knarz", "Schnipsel", "Wumms", "Guitar", "Apparat", "InstrumentComposite",
             "OpenDrumKick", "OpenDrumSnare", "OpenDrumClap", "OpenDrumTom", "OpenDrumRim", "OpenDrumHat", "OpenDrumShaker", "OpenDrumCymbal", "OpenDrumBell", "OpenDrumPerc"]
         const plain: Record<string, ReadonlyArray<string>> = {}
         keys.forEach(key => {plain[key] = assertMirrored(project.addInstrumentUnit(key).instrument)})
@@ -70,6 +70,9 @@ describe("Schema parity", () => {
             // the packed words of its sequences have no script API yet
             Knarz: Array.from({length: 8}, (_, pattern) => pattern).flatMap(pattern =>
                 Array.from({length: 48}, (_, step) => `patterns.${pattern}.steps.${step}`)),
+            // the packed words of its sequences have no script API yet
+            Klangkreis: Array.from({length: 16}, (_, pattern) => pattern).flatMap(pattern =>
+                Array.from({length: 16}, (_, step) => `patterns.${pattern}.steps.${step}`)),
             // the packed words of its sequences have no script API yet
             Schnipsel: Array.from({length: 16}, (_, pattern) => [
                 ...Array.from({length: 10}, (_, part) => `patterns.${pattern}.steps.${part}`),

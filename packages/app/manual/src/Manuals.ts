@@ -122,6 +122,7 @@ export const Manuals: ReadonlyArray<Manual> = [
                     {type: "page", label: "Composite", path: "/manuals/devices/instruments/composite", icon: IconSymbol.Stack},
                     {type: "page", label: "Guitar", path: "/manuals/devices/instruments/guitar", icon: IconSymbol.Guitar},
                     {type: "page", label: "Kessel", path: "/manuals/devices/instruments/kessel", icon: IconSymbol.DrumSet},
+                    {type: "page", label: "Klangkreis", path: "/manuals/devices/instruments/klangkreis", icon: IconSymbol.Bell},
                     {type: "page", label: "Knarz", path: "/manuals/devices/instruments/knarz", icon: IconSymbol.Sawtooth},
                     {type: "page", label: "Korpus", path: "/manuals/devices/instruments/korpus", icon: IconSymbol.DrumSet},
                     {type: "page", label: "MIDIOutput", path: "/manuals/devices/instruments/midioutput", icon: IconSymbol.Midi},
