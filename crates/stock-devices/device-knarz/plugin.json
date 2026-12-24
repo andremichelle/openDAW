@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.knarz",
+    "key": "Knarz",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Knarz",
+    "icon": "Sawtooth",
+    "brief": "Bass Machine",
+    "description": "A bass machine with three oscillators, a sequence for each of them, one filter, envelope and LFO",
+    "manual": "manuals/devices/instruments/knarz",
+    "tags": [
+        "bass",
+        "synth"
+    ],
+    "boxType": "KnarzDeviceBox",
+    "module": "device_knarz.wasm",
+    "editor": "editor.js"
+}

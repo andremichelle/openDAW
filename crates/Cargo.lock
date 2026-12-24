@@ -378,6 +378,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-knarz"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-korpus"
 version = "0.0.0"
 dependencies = [

@@ -106,6 +106,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-wumms]
 opt-level = 3
+[profile.release.package.device-knarz]
+opt-level = 3
 [profile.release.package.device-surgeon]
 opt-level = 3
 [profile.release.package.device-guitar]

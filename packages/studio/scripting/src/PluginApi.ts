@@ -631,6 +631,67 @@ export interface Kessel extends Instrument {
 }
 
 /**
+ * A bass machine with three oscillators, a sequence for each of them, one filter, envelope and LFO
+ * @group Instruments
+ */
+export interface Knarz extends Instrument {
+    /** Always "Knarz" */
+    readonly key: "Knarz"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Active sequence (0 to 7) */
+    patternIndex: int
+    /** Octave of the notes the keys play (0 to 5) */
+    octave: int
+    /** Emphasis at the cutoff (0.0 to 1.0) */
+    peak: unitValue
+    /** Brightness (0.0 to 1.0) */
+    cutoff: unitValue
+    /** How slowly a note rises (0.0 to 1.0) */
+    attack: unitValue
+    /** How long a note falls (0.0 to 1.0) */
+    decay: unitValue
+    /** How far the envelope opens the cutoff (0.0 to 1.0) */
+    egInt: unitValue
+    /** Speed of the LFO (0.0 to 1.0) */
+    lfoRate: unitValue
+    /** Depth of the LFO (0.0 to 1.0) */
+    lfoInt: unitValue
+    /** Pitch of oscillator 1 in semitones (-12 to 12) */
+    pitch1: float
+    /** Pitch of oscillator 2 in semitones (-12 to 12) */
+    pitch2: float
+    /** Pitch of oscillator 3 in semitones (-12 to 12) */
+    pitch3: float
+    /** Wave of oscillator 1: 0 = Saw, 1 = Square */
+    wave1: 0 | 1
+    /** Wave of oscillator 2: 0 = Saw, 1 = Square */
+    wave2: 0 | 1
+    /** Wave of oscillator 3: 0 = Saw, 1 = Square */
+    wave3: 0 | 1
+    /** Mutes oscillator 1 */
+    mute1: boolean
+    /** Mutes oscillator 2 */
+    mute2: boolean
+    /** Mutes oscillator 3 */
+    mute3: boolean
+    /** Oscillators sharing a sequence: 0 = none, 1 = 1 and 2, 2 = all */
+    group: 0 | 1 | 2
+    /** The LFO moves the volume */
+    lfoAmp: boolean
+    /** The LFO moves the pitch */
+    lfoPitch: boolean
+    /** The LFO moves the cutoff */
+    lfoCutoff: boolean
+    /** Wave of the LFO: 0 = Triangle, 1 = Square */
+    lfoWave: 0 | 1
+    /** Holds a note until it ends */
+    sustain: boolean
+    /** The envelope moves the volume */
+    ampEg: boolean
+}
+
+/**
  * Struck, plucked, blown and bowed physical models
  * @group Instruments
  */
@@ -2342,6 +2403,8 @@ export interface PluginInstruments {
     "Guitar": Guitar
     /** {@link Kessel} */
     "Kessel": Kessel
+    /** {@link Knarz} */
+    "Knarz": Knarz
     /** {@link Korpus} */
     "Korpus": Korpus
     /** {@link Nano} */

@@ -3,7 +3,8 @@ component
   flex-direction: column
   justify-content: space-between
   gap: 6px
-  width: 800px
+  width: 716px
+  box-sizing: border-box
   padding: 2px 6px 6px
 
   > .knobs
@@ -24,12 +25,12 @@ component
       > div
         display: grid
         grid-auto-flow: column
-        grid-auto-columns: 60px
+        grid-auto-columns: 57px
 
   > .controls
     display: grid
-    grid-template-columns: 220px 1fr
-    column-gap: 12px
+    grid-template-columns: 176px 1fr
+    column-gap: 10px
 
     > .side
       display: flex
@@ -52,19 +53,10 @@ component
         justify-content: space-between
         font-size: 11px
 
-    > .buttons > *
-      > *
-        gap: 1px
-
-        > *:nth-child(1)
-          font-size: 9px
-          line-height: 11px
-
-        > *:nth-child(2)
-          height: 22px
-
-        > *:nth-child(3)
-          font-size: 8px
+    > .buttons
+      display: grid
+      grid-template-columns: repeat(8, 1fr)
+      column-gap: 6px
 
   > .keys > * > *
     height: 66px

@@ -1,10 +1,10 @@
 import css from "./WummsSurface.sass?inline"
-import {clamp, MutableObservableValue} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
+import {MachineTempo} from "../../step-machine/editor/MachineTempo"
 import {WummsActions} from "./WummsActions"
 import {WummsButtons} from "./WummsButtons"
 import {WummsHelp} from "./WummsHelp"
@@ -14,16 +14,6 @@ const className = Html.adoptStyleSheet(css, "WummsSurface")
 
 /** the whole machine: knobs, display, buttons and keys where the hardware of this kind has them */
 export namespace WummsSurface {
-    const tempoModel = ({project, edit}: PluginEditorContext): MutableObservableValue<number> => {
-        const model: MutableObservableValue<number> = {
-            getValue: () => Math.round(project.bpm.getValue()),
-            setValue: bpm => edit(() => project.setTempo(clamp(bpm, 30, 600))),
-            subscribe: observer => project.bpm.subscribe(() => observer(model)),
-            catchupAndSubscribe: observer => project.bpm.catchupAndSubscribe(() => observer(model))
-        }
-        return model
-    }
-
     export const create = (context: PluginEditorContext): HTMLElement => {
         const {lifecycle, parameters} = context
         const factory = DefaultFactory.of(context)
@@ -38,7 +28,7 @@ export namespace WummsSurface {
             Events.subscribe(element, "pointerdown", () => machine.shiftOctave(direction))
         lifecycle.ownAll(
             shift(down, -1), shift(up, 1),
-            machine.display.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}),
+            machine.display.text.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}),
             machine.func.catchupAndSubscribe(owner => octave.classList.toggle("shown", owner.getValue()))
         )
         return (
@@ -69,7 +59,7 @@ export namespace WummsSurface {
                     <div className="master">
                         {knob("accent", "small")}
                         {knob("swing", "small")}
-                        <div className="tempo"><span>Tempo</span>{factory.numberInput(tempoModel(context), {min: 30, max: 600})}</div>
+                        <div className="tempo"><span>Tempo</span>{factory.numberInput(MachineTempo.model(context), MachineTempo.Range)}</div>
                         {knob("volume", "medium")}
                     </div>
                     {display}

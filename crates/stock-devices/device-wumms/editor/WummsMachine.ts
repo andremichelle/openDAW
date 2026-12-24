@@ -1,6 +1,8 @@
-import {clamp, DefaultObservableValue, int, isDefined, Option, Terminable, Terminator} from "@opendaw/lib-std"
+import {clamp, DefaultObservableValue, int, isDefined, Terminable, Terminator} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {KeyTouch, KeyView, MachineKeys, MachineKeysFactory} from "../../step-machine/editor/MachineKeys"
+import {MachineClears} from "../../step-machine/editor/MachineClears"
+import {MachineDisplay} from "../../step-machine/editor/MachineDisplay"
 import {StepStrips} from "../../step-machine/editor/StepStrip"
 import {WummsPattern} from "./WummsPattern"
 
@@ -18,7 +20,6 @@ const Prints: ReadonlyArray<string> = ["1/4", "1/2", "1/1", "4/3", "2/1", "3/1",
     "ON/OFF", "CLEAR", "ACT.\nSTEP", "ACCENT", "SLIDE", "BEND\nREV.", "ALL"]
 const HeldField = 90
 const LiveField = 91
-const ValueMillis = 1500
 
 /** what the keys and buttons of one surface (the device or its window) do */
 export class WummsMachine {
@@ -26,17 +27,16 @@ export class WummsMachine {
     /** the next key or button uses its second function */
     readonly func: DefaultObservableValue<boolean>
     readonly recording: DefaultObservableValue<boolean>
-    readonly display: DefaultObservableValue<string>
+    readonly display: MachineDisplay
     readonly keys: MachineKeys
     readonly #context: PluginEditorContext
     readonly #touched: Map<int, int> = new Map()
     // knobs being recorded and how many steps each still writes
     readonly #armed: Map<int, int> = new Map()
-    readonly #cleared: Map<string, () => void> = new Map()
+    readonly #clears: MachineClears
     readonly #picked: { fingers: int, first: int, last: int } = {fingers: 0, first: 0, last: 0}
     #before: WummsMode = "steps"
     #touchId: int = 0
-    #hideValue: Terminable = Terminable.Empty
 
     constructor(context: PluginEditorContext) {
         const {parameters, project} = context
@@ -45,7 +45,8 @@ export class WummsMachine {
         this.mode = lifecycle.own(new DefaultObservableValue<WummsMode>("steps"))
         this.func = lifecycle.own(new DefaultObservableValue<boolean>(false))
         this.recording = lifecycle.own(new DefaultObservableValue<boolean>(false))
-        this.display = lifecycle.own(new DefaultObservableValue<string>(""))
+        this.display = new MachineDisplay(lifecycle, () => this.#modeText())
+        this.#clears = new MachineClears(context)
         this.keys = MachineKeysFactory.create({
             lifecycle, prints: Prints, view: column => this.#view(column), press: column => this.#press(column)
         })
@@ -56,7 +57,7 @@ export class WummsMachine {
             Array.from({length: WummsPattern.Steps}, (_, slot) => inner.own(WummsPattern.stepOf(context, slot).subscribe(keys.update)))
             keys.update()
         })
-        const showMode = () => this.#showMode()
+        const showMode = () => this.display.rest()
         lifecycle.ownAll(
             index.catchupAndSubscribe(bind),
             index.subscribe(showMode),
@@ -75,14 +76,13 @@ export class WummsMachine {
             parameters.boolean("motion").subscribe(keys.update),
             this.recording.subscribe(owner => {if (!owner.getValue()) {this.#disarm()}}),
             Terminable.create(() => {
-                this.#hideValue.terminate()
                 if (this.#touched.size > 0) {project.override(HeldField, 0)}
                 this.#disarm()
             })
         )
         WummsPattern.Knobs.forEach((name, knob) => lifecycle.own(parameters.number(name).subscribe(parameter => {
             const {value, unit} = parameter.getPrintValue()
-            this.#showValue(`${value}${unit === "%" ? "" : unit}`)
+            this.display.show(`${value}${unit === "%" ? "" : unit}`)
             if (this.recording.getValue() && project.isPlaying.getValue()) {this.#arm(knob)}
         })))
         let shown = -1
@@ -121,7 +121,7 @@ export class WummsMachine {
 
     clearMotion(): void {
         const silent = new Array<int>(WummsPattern.Steps * WummsPattern.Groups).fill(0)
-        this.#clear("motion", WummsPattern.motion(this.#context), silent, values => WummsPattern.setMotion(this.#context, values))
+        this.#clears.clear("motion", WummsPattern.motion(this.#context), silent, values => WummsPattern.setMotion(this.#context, values))
     }
 
     #view(column: int): KeyView {
@@ -203,7 +203,7 @@ export class WummsMachine {
                 const next = clamp(note + semitones, 0, 48)
                 context.edit(() => field.setValue(WummsPattern.withNote(field.getValue(), next) | Bits.on), !state.lifted)
                 state.lifted = true
-                this.#showValue(WummsPattern.noteName(next))
+                this.display.show(WummsPattern.noteName(next))
             } : undefined,
             end: () => {if (state.painted === 0 && !state.lifted) {set(start)}}
         }
@@ -286,7 +286,7 @@ export class WummsMachine {
             end: () => {
                 if (--picked.fingers > 0) {return}
                 this.#context.edit(() => WummsPattern.load(this.#context, picked.first, picked.last))
-                this.#cleared.clear()
+                this.#clears.forget()
                 this.mode.setValue(this.#before)
             }
         }
@@ -304,7 +304,7 @@ export class WummsMachine {
         if (column < 8) {return edit(() => octave.setValue(octave.getValue() === column - 5 ? 0 : column - 5))}
         const clearBit = (bit: int) => {
             const words = WummsPattern.words(context)
-            this.#clear(String(bit), words, words.map(word => WummsPattern.write(word, bit, false)),
+            this.#clears.clear(String(bit), words, words.map(word => WummsPattern.write(word, bit, false)),
                 values => WummsPattern.setWords(context, values))
         }
         switch (column) {
@@ -317,20 +317,8 @@ export class WummsMachine {
             case 14: return clearBit(Bits.reverse)
             default: {
                 const words = WummsPattern.words(context)
-                return this.#clear("all", words, words.map(() => 0), values => WummsPattern.setWords(context, values))
+                return this.#clears.clear("all", words, words.map(() => 0), values => WummsPattern.setWords(context, values))
             }
-        }
-    }
-
-    // clearing again what is already clear brings it back
-    #clear(name: string, values: ReadonlyArray<int>, empty: ReadonlyArray<int>, set: (values: ReadonlyArray<int>) => void): void {
-        const {edit} = this.#context
-        if (values.every((value, index) => value === empty[index])) {
-            Option.wrap(this.#cleared.get(name)).ifSome(restore => edit(restore))
-            this.#cleared.delete(name)
-        } else {
-            this.#cleared.set(name, () => set(values))
-            edit(() => set(empty))
         }
     }
 
@@ -365,19 +353,11 @@ export class WummsMachine {
         if (this.#armed.size === 0) {this.recording.setValue(false)}
     }
 
-    #showMode(): void {
+    #modeText(): string {
         const {parameters} = this.#context
         const mode = this.mode.getValue()
         const first = parameters.number("patternIndex").getValue() + 1
         const chain = parameters.number("chain").getValue()
-        this.display.setValue(mode === "memory" || mode === "write" ? ModeNames[mode]
-            : chain > 1 ? `${first}-${first + chain - 1}` : ModeNames[mode])
-    }
-
-    #showValue(text: string): void {
-        this.#hideValue.terminate()
-        this.display.setValue(text)
-        const id = setTimeout(() => this.#showMode(), ValueMillis)
-        this.#hideValue = Terminable.create(() => clearTimeout(id))
+        return mode === "memory" || mode === "write" || chain === 1 ? ModeNames[mode] : `${first}-${first + chain - 1}`
     }
 }

@@ -1,4 +1,4 @@
-import {clamp, int, isDefined, Nullable, Optional, unitValue} from "@opendaw/lib-std"
+import {clamp, int, isDefined, isNull, Nullable, Optional, unitValue} from "@opendaw/lib-std"
 import type {ppqn} from "@opendaw/lib-dsp"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {WummsExample} from "./WummsExamples"
@@ -28,7 +28,7 @@ export namespace WummsPattern {
 
     /** 0 is no value */
     export const packKnob = (word: int, slot: int, unit: Nullable<unitValue>): int =>
-        (word & ~(0x3ff << (slot * 10))) | ((unit === null ? 0 : Math.round(clamp(unit, 0, 1) * Resolution) + 1) << (slot * 10))
+        (word & ~(0x3ff << (slot * 10))) | ((isNull(unit) ? 0 : Math.round(clamp(unit, 0, 1) * Resolution) + 1) << (slot * 10))
     export const unpackKnob = (word: int, slot: int): Optional<unitValue> => {
         const bits = (word >> (slot * 10)) & 0x3ff
         return bits === 0 ? undefined : (bits - 1) / Resolution

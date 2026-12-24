@@ -1,0 +1,135 @@
+component
+  display: flex
+  flex-direction: column
+  width: 100%
+  height: 100%
+  box-sizing: border-box
+  padding: 12px
+  gap: 10px
+  background: #1b1c20
+  color: #ddd6c8
+
+  h5
+    font-size: 11px
+    line-height: 14px
+
+  .group
+    display: grid
+    grid-template-rows: 18px 1fr
+    justify-items: center
+    align-items: center
+
+    > span
+      grid-column: 1 / -1
+      font-size: 13px
+
+  .knob
+    &.small
+      font-size: 28px
+
+    &.medium
+      font-size: 38px
+
+    &.large
+      font-size: 62px
+
+  > .top, > .middle, > .buttons
+    display: grid
+    grid-template-columns: repeat(10, 1fr)
+    column-gap: 10px
+
+  > .top
+    flex: 1
+    align-items: stretch
+    border-bottom: 1px solid rgba(#ddd6c8, 0.5)
+
+    > .title
+      grid-column: span 2
+      display: flex
+      flex-direction: column
+      justify-content: center
+      gap: 10px
+
+      > span:first-child
+        font-size: 34px
+        line-height: 32px
+        color: var(--color-orange)
+
+      > span:last-child
+        font-size: 10px
+
+    > .tempo
+      display: flex
+      flex-direction: column
+      align-items: center
+      justify-content: center
+      gap: 14px
+      font-size: 12px
+      border-left: 1px solid rgba(#ddd6c8, 0.5)
+
+    > .eg
+      grid-column: span 3
+      grid-template-columns: repeat(3, 1fr)
+      border-right: 1px solid rgba(#ddd6c8, 0.5)
+
+    > .actions
+      grid-column: span 4
+      display: flex
+      justify-content: flex-end
+      align-items: flex-start
+      gap: 10px
+      font-size: 13px
+
+  > .middle
+    flex: 1.5
+
+    > .vcf
+      grid-column: span 3
+      grid-template-columns: 1fr 2fr
+
+    > .two
+      grid-column: span 2
+      grid-template-columns: repeat(2, 1fr)
+
+    > .three
+      grid-column: span 3
+      grid-template-columns: repeat(3, 1fr)
+
+  > .buttons > .display
+    grid-column: span 2
+    display: flex
+    align-items: center
+    justify-content: center
+    border-radius: 4px
+    background: #2a0a08
+    color: #ff4a36
+    font-family: monospace
+    font-size: 34px
+    text-shadow: 0 0 8px rgba(#ff4a36, 0.6)
+    white-space: nowrap
+
+  > .keys
+    > *:first-child > *
+      height: 104px
+
+    > .legends
+      display: grid
+      grid-template-columns: repeat(16, 1fr)
+      column-gap: 4px
+      padding-top: 4px
+      font-size: 10px
+      text-align: center
+
+      > *
+        border-top: 1px solid rgba(#ddd6c8, 0.6)
+        padding-top: 2px
+        white-space: nowrap
+
+      > .two
+        grid-column: span 2
+
+      > .three
+        grid-column: span 3
+
+      > .four
+        grid-column: span 4
