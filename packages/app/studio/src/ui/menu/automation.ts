@@ -1,4 +1,4 @@
-import {ContextMenu, MenuItem, MIDILearning} from "@opendaw/studio-core"
+import {ContextMenu, MenuItem, MIDILearning, Project, TrackHeightDefaults} from "@opendaw/studio-core"
 import {
     AudioUnitTracks,
     AutomatableParameterFieldAdapter,
@@ -6,13 +6,18 @@ import {
     FxBundlerBox,
     ModulatorBoxAdapter,
     Modulators,
+    ParameterTracks,
     TrackType
 } from "@opendaw/studio-adapters"
 import {PrimitiveValues} from "@opendaw/lib-box"
 import {ModulatorReveal} from "@/ui/modulation/ModulatorReveal.ts"
-import {Editing, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Editing, isDefined, isInstanceOf, Option, Terminable, UUID} from "@opendaw/lib-std"
 import {FxBundlerMacroBox} from "@opendaw/studio-boxes"
 import {MapTarget} from "@/ui/midi-mapping/MapTarget.ts"
+
+const createLane = <T extends PrimitiveValues>(tracks: ParameterTracks, parameter: AutomatableParameterFieldAdapter<T>) =>
+    TrackHeightDefaults.apply(asInstanceOf(parameter.context, Project).userEditingManager.viewStates,
+        tracks.create(TrackType.Value, parameter.field))
 
 export const attachParameterContextMenu = <T extends PrimitiveValues>(editing: Editing,
                                                                       midiDevices: MIDILearning,
@@ -37,7 +42,7 @@ export const parameterContextItems = <T extends PrimitiveValues>(editing: Editin
             ? MenuItem.default({label: "Create Automation", hidden: disableAutomation})
                 .setTriggerProcedure(() => editing.modify(() => {
                     if (parameter.track.nonEmpty()) {return}
-                    tracks.create(TrackType.Value, field)
+                    createLane(tracks, parameter)
                 }))
             : MenuItem.default({label: "Remove Automation", hidden: disableAutomation})
                 .setTriggerProcedure(() => editing.modify(() =>
@@ -71,7 +76,7 @@ const modulatorParameterItems = <T extends PrimitiveValues>(editing: Editing,
         automation.isEmpty()
             ? MenuItem.default({label: "Create Automation", selectable: owner.nonEmpty()})
                 .setTriggerProcedure(() => editing.modify(() =>
-                    owner.ifSome(tracks => tracks.create(TrackType.Value, field))))
+                    owner.ifSome(tracks => createLane(tracks, parameter))))
             : MenuItem.default({label: "Remove Automation"})
                 .setTriggerProcedure(() => editing.modify(() =>
                     automation.ifSome(track => owner.unwrap("no lane owner").delete(track)))),
