@@ -35,7 +35,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                     {factory.menuButton(<span>Frequenzen</span>, frequencies, {color: "blue", tinyTriangle: true})}
                     {factory.button("Stille", () => machine.hush(), {framed: true, color: "orange"})}
                     {HelpDialog.button(context, "Klangkreis", KlangkreisHelp)}
-                    {factory.button("Open Machine", () => ui.window({title: "Klangkreis", icon: "Bell", width: 1040, height: 690},
+                    {factory.button("Groß öffnen", () => ui.window({title: "Klangkreis", icon: "Bell", width: 1040, height: 690},
                         windowed => KlangkreisSurface.create(windowed)), {framed: true, color: "orange"})}
                 </div>
             </div>

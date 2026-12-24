@@ -1,10 +1,15 @@
-//! The voices: decaying sines for the drums, filtered noise for snare, clap and maracas, six squares for the metal.
+//! The voices: every channel is played by the openDrum engine of its kind, set to what opendrum-lab measured on the hardware.
 //! Every channel is monophonic, a new hit cuts the ringing one without a click.
 
-use core::f32::consts::TAU;
-use dsp::noise::WhiteNoise;
-use dsp::svf::{Svf, SvfCoefficients};
-use opendrum::common::square;
+use opendrum::bell::{Bell, BellParams};
+use opendrum::clap::{Clap, ClapParams};
+use opendrum::cymbal::{Cymbal, CymbalParams};
+use opendrum::hat::{Hat, HatParams};
+use opendrum::kick::{Kick, KickParams};
+use opendrum::rim::{Rim, RimParams};
+use opendrum::shaker::{Shaker, ShakerParams};
+use opendrum::snare::{Snare, SnareParams};
+use opendrum::tom::{Tom, TomParams};
 
 pub const CHANNELS: usize = 11;
 
@@ -20,8 +25,17 @@ pub const CYMBAL: usize = 8;
 pub const OPEN: usize = 9;
 pub const CLOSED: usize = 10;
 
-const METAL: [f32; 6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0];
-const SILENCE: f32 = 0.0001;
+const TOMS: usize = 3;
+/// The most samples rendered at once.
+const CHUNK: usize = 128;
+// only the kick's rumble follows the tempo, and this one has none
+const BPM: f32 = 120.0;
+// an accent is as much louder as it says
+const VELOCITY: f32 = 1.0;
+// balances the channels at equal levels
+const GAINS: [f32; CHANNELS] = [1.05, 1.1, 0.85, 0.85, 0.85, 0.75, 0.95, 0.85, 0.7, 0.85, 0.85];
+const SECOND_GAINS: [f32; CHANNELS] = [1.05, 1.1, 0.72, 0.75, 0.7, 0.75, 0.65, 0.85, 0.7, 0.85, 0.85];
+const JOIN_SECONDS: f32 = 0.001;
 
 #[derive(Clone, Copy)]
 pub struct Params {
@@ -32,7 +46,7 @@ pub struct Params {
     pub snare_tone: f32,
     pub snare_snappy: f32,
     /// Low, mid and high tom in semitones.
-    pub tom_tune: [f32; 3],
+    pub tom_tune: [f32; TOMS],
     pub cymbal_tone: f32,
     pub cymbal_decay: f32,
     pub open_decay: f32
@@ -42,246 +56,196 @@ impl Default for Params {
     fn default() -> Self {
         Self {
             level: [0.75; CHANNELS], kick_tune: 0.0, kick_tone: 0.4, kick_decay: 0.5, snare_tone: 0.5, snare_snappy: 0.5,
-            tom_tune: [0.0; 3], cymbal_tone: 0.5, cymbal_decay: 0.5, open_decay: 0.5
+            tom_tune: [0.0; TOMS], cymbal_tone: 0.5, cymbal_decay: 0.5, open_decay: 0.5
         }
     }
 }
 
-/// A level that falls by the same ratio every sample.
-#[derive(Clone, Copy, Default)]
-struct Fall {level: f32, ratio: f32}
+fn exponential(unit: f32, min: f32, max: f32) -> f32 {min * libm::powf(max / min, unit)}
+fn semitones(value: f32) -> f32 {libm::exp2f(value / 12.0)}
+fn squared(value: f32) -> f32 {value * value}
 
-impl Fall {
-    /// `time` is the seconds to 1/e.
-    fn new(level: f32, time: f32, sample_rate: f32) -> Self {
-        Self {level, ratio: libm::expf(-1.0 / (time * sample_rate))}
+impl Params {
+    fn kick(&self) -> KickParams {
+        KickParams {
+            tune: 50.0 * semitones(self.kick_tune), pitch: 26.8 + 3.4 * self.kick_tone, sweep: 0.0025, drift: 5.0,
+            decay: exponential(self.kick_decay, 0.11, 3.6), click: 0.02 + 0.5 * squared(self.kick_tone),
+            tone: exponential(self.kick_tone, 1000.0, 3000.0), skin: 0.15, velocity: VELOCITY, ..KickParams::default()
+        }
     }
 
-    #[inline]
-    fn next(&mut self) -> f32 {
-        let level = self.level;
-        self.level *= self.ratio;
-        level
+    fn snare(&self) -> SnareParams {
+        SnareParams {
+            tune: 172.0, ratio: 1.974, balance: 0.1 + 0.6 * self.snare_tone, pitch: 3.0, sweep: 0.004, decay: 0.21,
+            level: if self.snare_snappy < 0.01 {opendrum::snare::LEVEL_OFF} else {-14.0 + 13.0 * self.snare_snappy},
+            wire_decay: 0.16 + 0.12 * self.snare_snappy, width: 0.35, curve: -0.3, click: 0.1 + 0.2 * self.snare_tone, tone: 4500.0,
+            velocity: VELOCITY, ..SnareParams::default()
+        }
     }
+
+    fn tom(&self, slot: usize, conga: bool) -> TomParams {
+        let tuned = semitones(self.tom_tune[slot]);
+        let base = TomParams {velocity: VELOCITY, ..TomParams::default()};
+        if conga {
+            TomParams {
+                tune: [200.6, 281.3, 412.6][slot] * tuned, pitch: 1.0, sweep: 0.01, decay: [0.57, 0.3, 0.27][slot],
+                noise: -48.0, ..base
+            }
+        } else {
+            TomParams {
+                tune: [89.2, 136.0, 188.2][slot] * tuned, pitch: 5.0, sweep: 0.012, drift: 1.0, decay: [0.65, 0.42, 0.33][slot],
+                noise: -30.0, noise_decay: 0.25, ..base
+            }
+        }
+    }
+
+    fn rim(&self, claves: bool) -> RimParams {
+        let base = RimParams {velocity: VELOCITY, ..RimParams::default()};
+        if claves {RimParams {tune: 2422.0, ratio: 1.02, balance: 0.0, ring: 0.09, ring_high: 0.03, decay: 0.05, drive: 0.0, click: 0.0, cut: 900.0, ..base}}
+        else {RimParams {tune: 476.0, ..base}}
+    }
+
+    fn clap(&self) -> ClapParams {ClapParams {velocity: VELOCITY, ..ClapParams::default()}}
+    fn shaker(&self) -> ShakerParams {ShakerParams {velocity: VELOCITY, ..ShakerParams::default()}}
+    fn bell(&self) -> BellParams {BellParams {velocity: VELOCITY, ..BellParams::default()}}
+
+    fn cymbal(&self) -> CymbalParams {
+        CymbalParams {tone: self.cymbal_tone, decay: exponential(self.cymbal_decay, 0.35, 2.6), velocity: VELOCITY, ..CymbalParams::default()}
+    }
+
+    fn open(&self) -> HatParams {HatParams {decay: exponential(self.open_decay, 0.12, 1.2), velocity: VELOCITY, ..HatParams::default()}}
+    fn closed(&self) -> HatParams {HatParams {decay: 0.07, velocity: VELOCITY, ..HatParams::default()}}
 }
 
+/// Leads what a cut hit had reached over to the new one.
 #[derive(Clone, Copy, Default)]
-struct Channel {
-    active: bool,
-    /// Conga, clave or maracas instead of tom, rim or clap.
-    second: bool,
-    velocity: f32,
-    elapsed: u32,
-    phases: [f32; 2],
-    falls: [Fall; 4],
-    frequency: f32,
-    noise: WhiteNoise,
-    filters: [Svf; 2],
-    last: f32,
-    tail: f32
-}
+struct Join {begins: bool, last: f32, rest: f32}
 
-impl Channel {
-    #[inline]
-    fn sine(&mut self, index: usize, step: f32) -> f32 {
-        let value = libm::sinf(self.phases[index] * TAU);
-        self.phases[index] += step;
-        if self.phases[index] >= 1.0 {self.phases[index] -= 1.0;}
-        value
-    }
-
-    fn is_faded(&self) -> bool {
-        self.falls.iter().all(|fall| fall.level < SILENCE) && libm::fabsf(self.tail) < SILENCE
+impl Join {
+    fn process(&mut self, ratio: f32, samples: &mut [f32]) {
+        if self.begins {
+            self.rest = self.last - samples[0];
+            self.begins = false;
+        }
+        for value in samples.iter_mut() {
+            *value += self.rest;
+            self.rest *= ratio;
+        }
+        self.last = samples[samples.len() - 1];
     }
 }
 
 pub struct Voices {
     sample_rate: f32,
-    channels: [Channel; CHANNELS],
-    metal: [f32; 6],
-    tail_ratio: f32,
-    hits: u32,
-    clap: SvfCoefficients,
-    maracas: SvfCoefficients,
-    snare: SvfCoefficients,
-    tom: SvfCoefficients,
-    rim: SvfCoefficients,
-    bell: SvfCoefficients,
-    metal_low: SvfCoefficients,
-    metal_high: SvfCoefficients,
-    hat: SvfCoefficients
+    joins: [Join; CHANNELS],
+    kick: Kick,
+    snare: Snare,
+    toms: [Tom; TOMS],
+    rim: Rim,
+    clap: Clap,
+    shaker: Shaker,
+    bell: Bell,
+    cymbal: Cymbal,
+    open: Hat,
+    closed: Hat,
+    /// Conga instead of tom, claves instead of rim, as last hit.
+    second: [bool; CHANNELS]
 }
 
 impl Voices {
     pub fn new(sample_rate: f32) -> Self {
-        let filter = |cutoff: f32, q: f32| SvfCoefficients::new(cutoff, q, sample_rate);
         Self {
-            sample_rate, channels: [Channel::default(); CHANNELS], metal: [0.0; 6],
-            tail_ratio: libm::expf(-1.0 / (0.001 * sample_rate)), hits: 0,
-            clap: filter(1100.0, 1.4), maracas: filter(6500.0, 0.7), snare: filter(1800.0, 0.7), tom: filter(500.0, 0.7),
-            rim: filter(500.0, 0.7), bell: filter(1400.0, 0.9), metal_low: filter(3440.0, 1.6),
-            metal_high: filter(8000.0, 1.6), hat: filter(7500.0, 0.8)
+            sample_rate, joins: [Join::default(); CHANNELS], kick: Kick::new(sample_rate), snare: Snare::new(sample_rate), toms: core::array::from_fn(|_| Tom::new(sample_rate)),
+            rim: Rim::new(sample_rate), clap: Clap::new(sample_rate), shaker: Shaker::new(sample_rate), bell: Bell::new(sample_rate),
+            cymbal: Cymbal::new(sample_rate), open: Hat::new(sample_rate), closed: Hat::new(sample_rate), second: [false; CHANNELS]
         }
     }
 
-    pub fn is_silent(&self) -> bool {self.channels.iter().all(|channel| !channel.active)}
+    /// Makes one engine after the other ready, all at once are too large for the stack.
+    pub fn reset(&mut self, sample_rate: f32) {
+        self.sample_rate = sample_rate;
+        self.joins = [Join::default(); CHANNELS];
+        self.kick = Kick::new(sample_rate);
+        self.snare = Snare::new(sample_rate);
+        for tom in self.toms.iter_mut() {*tom = Tom::new(sample_rate);}
+        self.rim = Rim::new(sample_rate);
+        self.clap = Clap::new(sample_rate);
+        self.shaker = Shaker::new(sample_rate);
+        self.bell = Bell::new(sample_rate);
+        self.cymbal = Cymbal::new(sample_rate);
+        self.open = Hat::new(sample_rate);
+        self.closed = Hat::new(sample_rate);
+        self.second = [false; CHANNELS];
+    }
+
+    pub fn is_silent(&self) -> bool {
+        self.kick.is_silent() && self.snare.is_silent() && self.toms.iter().all(|tom| tom.is_silent()) && self.rim.is_silent()
+            && self.clap.is_silent() && self.shaker.is_silent() && self.bell.is_silent() && self.cymbal.is_silent()
+            && self.open.is_silent() && self.closed.is_silent()
+    }
 
     pub fn trigger(&mut self, index: usize, second: bool, velocity: f32, params: &Params) {
-        let rate = self.sample_rate;
-        self.hits = self.hits.wrapping_add(1);
-        // the closed hat closes the open one
-        if index == CLOSED && self.channels[OPEN].active {
-            for fall in self.channels[OPEN].falls.iter_mut() {fall.ratio = libm::expf(-1.0 / (0.004 * rate));}
-        }
-        let hits = self.hits;
-        let channel = &mut self.channels[index];
-        let tail = channel.last;
-        *channel = Channel {active: true, second, velocity, tail, last: tail, ..Channel::default()};
-        channel.noise.reset(hits.wrapping_mul(0x9E37_79B9));
-        let fall = |level: f32, time: f32| Fall::new(level, time, rate);
-        let semitones = |value: f32| libm::exp2f(value / 12.0);
+        self.second[index] = second;
+        self.joins[index].begins = true;
         match index {
-            KICK => {
-                channel.frequency = 49.0 * semitones(params.kick_tune);
-                channel.falls = [fall(1.0, 0.035 * libm::powf(16.0, params.kick_decay)), Fall::new(1.0, 0.007, rate),
-                    fall(0.15 + params.kick_tone, 0.0015), Fall::default()];
+            KICK => self.kick.note_on(0, velocity, 0.0, &params.kick()),
+            SNARE => self.snare.note_on(0, velocity, 0.0, &params.snare()),
+            LOW | MID | HIGH => self.toms[index - LOW].note_on(0, velocity, 0.0, &params.tom(index - LOW, second)),
+            RIM => self.rim.note_on(0, velocity, 0.0, &params.rim(second)),
+            CLAP if second => {
+                self.clap.choke();
+                self.shaker.note_on(0, velocity, 0.0, &params.shaker());
             }
-            SNARE => channel.falls = [
-                fall(1.0 - 0.7 * params.snare_tone, 0.055), fall(0.3 + 0.7 * params.snare_tone, 0.032),
-                fall(params.snare_snappy, 0.035 + 0.06 * params.snare_snappy), Fall::default()
-            ],
-            LOW | MID | HIGH => {
-                let slot = index - LOW;
-                let base = if second {[185.0, 275.0, 405.0]} else {[88.0, 131.0, 184.0]};
-                let time = if second {[0.075, 0.058, 0.042]} else {[0.15, 0.115, 0.09]};
-                channel.frequency = base[slot] * semitones(params.tom_tune[slot]);
-                channel.falls = [fall(1.0, time[slot]), Fall::new(if second {0.05} else {0.35}, 0.03, rate),
-                    fall(if second {0.0} else {0.12}, 0.07), Fall::default()];
+            CLAP => {
+                self.shaker.choke();
+                self.clap.note_on(0, velocity, 0.0, &params.clap());
             }
-            RIM => channel.falls = if second {[fall(1.0, 0.016), Fall::default(), Fall::default(), Fall::default()]}
-                else {[fall(1.0, 0.006), fall(0.8, 0.009), Fall::default(), Fall::default()]},
-            // the claps restart the first fall while they last, the second is the room
-            CLAP => channel.falls = if second {[fall(1.0, 0.016), Fall::default(), Fall::default(), Fall::default()]}
-                else {[fall(1.0, 0.004), fall(0.22, 0.09), Fall::default(), Fall::default()]},
-            BELL => channel.falls = [fall(0.6, 0.012), fall(0.5, 0.12), Fall::default(), Fall::default()],
-            CYMBAL => {
-                let time = 0.12 * libm::powf(7.0, params.cymbal_decay);
-                channel.falls = [fall(1.0 - 0.8 * params.cymbal_tone, time), fall(0.2 + 0.8 * params.cymbal_tone, time * 0.6),
-                    fall(0.8, 0.03), Fall::default()];
+            BELL => self.bell.note_on(0, velocity, 0.0, &params.bell()),
+            CYMBAL => self.cymbal.note_on(0, velocity, 0.0, &params.cymbal()),
+            OPEN => self.open.note_on(0, velocity, 0.0, &params.open()),
+            _ => {
+                // the closed hat closes the open one
+                self.open.choke();
+                self.closed.note_on(0, velocity, 0.0, &params.closed());
             }
-            OPEN => channel.falls = [fall(1.0, 0.05 * libm::powf(7.0, params.open_decay)), Fall::default(), Fall::default(), Fall::default()],
-            _ => channel.falls = [fall(1.0, 0.018), Fall::default(), Fall::default(), Fall::default()]
         }
     }
 
     /// Adds every sounding channel to `output`.
     pub fn process(&mut self, params: &Params, output: &mut [f32]) {
-        for index in KICK..=CLAP {
-            if self.channels[index].active {self.process_drum(index, GAINS[index] * squared(params.level[index]), output);}
-        }
-        if self.channels[BELL..].iter().any(|channel| channel.active) {self.process_metal(params, output);}
-        for channel in self.channels.iter_mut() {
-            if channel.active && channel.is_faded() {*channel = Channel::default();}
-        }
+        for chunk in output.chunks_mut(CHUNK) {self.process_chunk(params, chunk);}
     }
 
-    fn process_drum(&mut self, index: usize, gain: f32, output: &mut [f32]) {
-        let rate = self.sample_rate;
-        let tail_ratio = self.tail_ratio;
-        let (clap, maracas, snare, tom, rim) = (self.clap, self.maracas, self.snare, self.tom, self.rim);
-        let gap = (0.0105 * rate) as u32;
-        let channel = &mut self.channels[index];
-        for value in output.iter_mut() {
-            let raw = match index {
-                KICK => {
-                    let bend = channel.falls[1].next();
-                    let step = channel.frequency * (1.0 + 2.2 * bend) / rate;
-                    let body = channel.sine(0, step) * channel.falls[0].next();
-                    let click = channel.noise.next() * 0.3 + 0.7;
-                    // a soft ceiling thickens the loud start
-                    libm::tanhf(1.4 * body) * 0.8 + click * channel.falls[2].next() * 0.7
-                }
-                SNARE => {
-                    let low = channel.sine(0, 182.0 / rate) * channel.falls[0].next();
-                    let high = channel.sine(1, 332.0 / rate) * channel.falls[1].next();
-                    let noise = channel.noise.next() * channel.falls[2].next();
-                    0.6 * (low + high) + 0.9 * channel.filters[0].process(noise, &snare).high
-                }
-                LOW | MID | HIGH => {
-                    let step = channel.frequency * (1.0 + channel.falls[1].next()) / rate;
-                    let body = channel.sine(0, step) * channel.falls[0].next();
-                    let noise = channel.noise.next() * channel.falls[2].next();
-                    body + channel.filters[0].process(noise, &tom).low
-                }
-                RIM if channel.second => channel.sine(0, 2500.0 / rate) * channel.falls[0].next(),
-                RIM => {
-                    let ring = channel.sine(0, 1667.0 / rate) * channel.falls[0].next() + channel.sine(1, 455.0 / rate) * channel.falls[1].next();
-                    channel.filters[0].process(libm::tanhf(2.5 * ring), &rim).high
-                }
-                _ if channel.second => {
-                    let rise = (channel.elapsed as f32 / (0.006 * rate)).min(1.0);
-                    let noise = channel.noise.next() * channel.falls[0].next() * rise;
-                    channel.filters[0].process(noise, &maracas).high
-                }
-                _ => {
-                    // three claps, the last one falls slower
-                    if channel.elapsed > 0 && channel.elapsed <= gap * 3 && channel.elapsed % gap == 0 {
-                        let last = channel.elapsed == gap * 3;
-                        let peak = channel.falls[1].level / 0.22 * libm::expf(channel.elapsed as f32 / (0.09 * rate));
-                        channel.falls[0] = Fall::new(peak, if last {0.02} else {0.004}, rate);
-                    }
-                    let level = channel.falls[0].next() + channel.falls[1].next();
-                    let noise = channel.noise.next();
-                    channel.filters[0].process(noise, &clap).band * level
+    fn process_chunk(&mut self, params: &Params, output: &mut [f32]) {
+        let mut rendered = [0.0; CHUNK];
+        let rendered = &mut rendered[..output.len()];
+        let ratio = libm::expf(-1.0 / (JOIN_SECONDS * self.sample_rate));
+        let gain = |index: usize, second: bool| (if second {SECOND_GAINS[index]} else {GAINS[index]}) * squared(params.level[index]);
+        macro_rules! add {
+            ($engine:expr, $channel:expr, $second:expr, $params:expr $(, $bpm:expr)?) => {
+                if $engine.is_silent() {
+                    if !$second {self.joins[$channel] = Join::default();}
+                } else {
+                    $engine.process(&$params, $($bpm,)? rendered);
+                    if $second == self.second[$channel] {self.joins[$channel].process(ratio, rendered);}
+                    let gain = gain($channel, $second);
+                    for (sum, value) in output.iter_mut().zip(rendered.iter()) {*sum += *value * gain;}
                 }
             };
-            channel.elapsed = channel.elapsed.saturating_add(1);
-            channel.last = raw * channel.velocity + channel.tail;
-            channel.tail *= tail_ratio;
-            *value += channel.last * gain;
         }
-    }
-
-    // cowbell, cymbal and both hats share the six oscillators, like the hardware
-    fn process_metal(&mut self, params: &Params, output: &mut [f32]) {
-        let rate = self.sample_rate;
-        let steps = METAL.map(|frequency| frequency / rate);
-        let gain = |index: usize| GAINS[index] * squared(params.level[index]);
-        let gains = [gain(BELL), gain(CYMBAL), gain(OPEN), gain(CLOSED)];
-        for value in output.iter_mut() {
-            let mut bank = [0.0; 6];
-            for index in 0..6 {
-                bank[index] = square(self.metal[index], steps[index]);
-                self.metal[index] += steps[index];
-                if self.metal[index] >= 1.0 {self.metal[index] -= 1.0;}
-            }
-            let metal = bank.iter().sum::<f32>() / 6.0;
-            for (slot, channel) in self.channels[BELL..].iter_mut().enumerate() {
-                if !channel.active {continue;}
-                let raw = match slot + BELL {
-                    BELL => {
-                        let level = channel.falls[0].next() + channel.falls[1].next();
-                        channel.filters[0].process((bank[4] + bank[5]) * 0.5, &self.bell).band * level
-                    }
-                    CYMBAL => {
-                        let low = channel.filters[0].process(metal, &self.metal_low).band;
-                        let high = channel.filters[1].process(metal, &self.metal_high).high;
-                        low * (channel.falls[0].next() + channel.falls[2].next()) + high * channel.falls[1].next()
-                    }
-                    _ => {
-                        let high = channel.filters[0].process(metal, &self.metal_high).band;
-                        channel.filters[1].process(high, &self.hat).high * channel.falls[0].next()
-                    }
-                };
-                channel.last = raw * channel.velocity + channel.tail;
-                channel.tail *= self.tail_ratio;
-                *value += channel.last * gains[slot];
-            }
+        add!(self.kick, KICK, false, params.kick(), BPM);
+        add!(self.snare, SNARE, false, params.snare());
+        for (slot, tom) in self.toms.iter_mut().enumerate() {
+            let second = self.second[LOW + slot];
+            add!(tom, LOW + slot, second, params.tom(slot, second));
         }
+        let claves = self.second[RIM];
+        add!(self.rim, RIM, claves, params.rim(claves));
+        add!(self.clap, CLAP, false, params.clap());
+        add!(self.shaker, CLAP, true, params.shaker());
+        add!(self.bell, BELL, false, params.bell());
+        add!(self.cymbal, CYMBAL, false, params.cymbal());
+        add!(self.open, OPEN, false, params.open());
+        add!(self.closed, CLOSED, false, params.closed());
     }
 }
-
-// balances the channels at equal levels
-const GAINS: [f32; CHANNELS] = [1.0, 0.75, 0.8, 0.75, 0.7, 0.6, 1.0, 0.9, 1.0, 1.6, 1.6];
-
-fn squared(value: f32) -> f32 {value * value}

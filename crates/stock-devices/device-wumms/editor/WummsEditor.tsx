@@ -3,7 +3,9 @@ import {MachineStrip} from "../../step-machine/editor/MachineStrip"
 import {WummsActions} from "./WummsActions"
 import {WummsButtons} from "./WummsButtons"
 import {WummsHelp} from "./WummsHelp"
+import {WummsHints} from "./WummsHints"
 import {WummsMachine} from "./WummsMachine"
+import {WummsPlayer} from "./WummsSounds"
 import {WummsSurface} from "./WummsSurface"
 
 // the device, its window shows the machine as a whole
@@ -16,6 +18,8 @@ export default (context: PluginEditorContext): HTMLElement => {
             ["RESONATOR", ["pitch", "bend", "time"]], ["", ["accent", "swing", "volume"]]
         ],
         display: machine.display.text,
+        hints: WummsHints,
+        sounds: WummsPlayer,
         menu: {label: "Beats", entries: () => WummsActions.entries(context)},
         pattern: () => WummsActions.pattern(context),
         help: WummsHelp,

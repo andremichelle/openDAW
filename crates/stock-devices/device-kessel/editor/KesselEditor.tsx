@@ -4,7 +4,9 @@ import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {InfoLine} from "../../synth-parts/editor/InfoLine"
 import {KesselActions} from "./KesselActions"
+import {KesselHints} from "./KesselHints"
 import {KesselPattern} from "./KesselPattern"
 import {KesselSequencer} from "./KesselSequencer"
 import {KesselSurface} from "./KesselSurface"
@@ -18,6 +20,8 @@ export default (context: PluginEditorContext): HTMLElement => {
     const factory = DefaultFactory.of(context)
     const sequencer = new KesselSequencer(context)
     const patternIndex = parameters.number("patternIndex")
+    const info = new InfoLine()
+    info.show(...KesselHints.Start)
     const voice: HTMLElement = <div className="voice"/>
     const shown = lifecycle.own(new Terminator())
     lifecycle.own(sequencer.lane.catchupAndSubscribe(owner => {
@@ -29,7 +33,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             none: () => replaceChildren(voice, <div className="title">Accent</div>),
             some: ({name, knobs, sound}) => replaceChildren(voice,
                 <div className="title">{name}</div>,
-                ...knobs.map(path => scoped.knob(parameters.number(path))),
+                ...knobs.map(path => KesselHints.explain(info, scope.context.lifecycle, path, scoped.knob(parameters.number(path)))),
                 isDefined(sound) && KesselSurface.soundSwitch(scope.context, sound))
         })
     }))
@@ -37,9 +41,10 @@ export default (context: PluginEditorContext): HTMLElement => {
         <div className={className} data-multi-touch>
             <div className="top">
                 {voice}
+                <div className="info">{info.element}</div>
                 <div className="globals">
-                    {factory.knob(parameters.number("accent"), {color: "red"})}
-                    {factory.knob(parameters.number("volume"), {color: "green"})}
+                    {KesselHints.explain(info, lifecycle, "accent", factory.knob(parameters.number("accent"), {color: "red"}))}
+                    {KesselHints.explain(info, lifecycle, "volume", factory.knob(parameters.number("volume"), {color: "green"}))}
                 </div>
             </div>
             <div className="bar">
@@ -51,7 +56,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                 </div>
                 {sequencer.controls()}
                 <div className="open">
-                    {factory.button("Open Machine", () => ui.window({title: "Kessel", icon: "DrumSet", width: 1040, height: 520},
+                    {factory.button("Groß öffnen", () => ui.window({title: "Kessel", icon: "DrumSet", width: 1040, height: 550},
                         windowed => KesselSurface.create(windowed)), {framed: true, color: "orange"})}
                 </div>
             </div>

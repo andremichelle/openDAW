@@ -39,7 +39,7 @@ export default (context: PluginEditorContext): HTMLElement => {
                 {KeyChoice.ofValue(lifecycle.own(new Terminator()), laneIndex, ["Notes", "Accent", "Slide"])}
                 {PianoRollButton.create(context, () => CubedActions.pattern(context))}
                 {HelpDialog.button(context, "Cubed", CubedHelp)}
-                {factory.button("Open Machine", () => ui.window({title: "Cubed", icon: "Cube", width: 1040, height: 620},
+                {factory.button("Groß öffnen", () => ui.window({title: "Cubed", icon: "Cube", width: 1040, height: 620},
                     windowed => CubedSurface.create(windowed)), {framed: true, color: "orange"})}
             </div>
             {CubedSteps.strip(context, stepRange, lane).element}

@@ -5,11 +5,14 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {MachineTempo} from "../../step-machine/editor/MachineTempo"
+import {MachineScreen} from "../../step-machine/editor/MachineScreen"
 import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {WummsActions} from "./WummsActions"
 import {WummsButtons} from "./WummsButtons"
 import {WummsHelp} from "./WummsHelp"
+import {WummsHints} from "./WummsHints"
 import {WummsMachine} from "./WummsMachine"
+import {WummsPlayer} from "./WummsSounds"
 
 const className = Html.adoptStyleSheet(css, "WummsSurface")
 
@@ -19,9 +22,9 @@ export namespace WummsSurface {
         const {lifecycle, parameters} = context
         const factory = DefaultFactory.of(context)
         const machine = new WummsMachine(context)
+        const screen = new MachineScreen(context, machine.display.text, WummsHints)
         const knob = (path: string, size: "small" | "medium" | "large") =>
-            <div className={`knob ${size}`}>{factory.knob(parameters.number(path))}</div>
-        const display: HTMLElement = <div className="display"/>
+            <div className={`knob ${size}`}>{screen.explain(lifecycle, path, factory.knob(parameters.number(path)))}</div>
         const down: HTMLElement = <div className="shift">−</div>
         const up: HTMLElement = <div className="shift">+</div>
         const octave: HTMLElement = <div className="octave"><span>OCTAVE</span>{down}{up}</div>
@@ -29,7 +32,6 @@ export namespace WummsSurface {
             Events.subscribe(element, "pointerdown", () => machine.shiftOctave(direction))
         lifecycle.ownAll(
             shift(down, -1), shift(up, 1),
-            machine.display.text.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}),
             machine.shift.active.catchupAndSubscribe(owner => octave.classList.toggle("shown", owner.getValue()))
         )
         return (
@@ -46,7 +48,8 @@ export namespace WummsSurface {
                     <div className="name">
                         <div className="actions">
                             {factory.menuButton(<span>Beats</span>, () => WummsActions.entries(context), {color: "blue", tinyTriangle: true})}
-                            {PianoRollButton.create(context, () => WummsActions.pattern(context))}
+                            {factory.menuButton(<span>Klänge</span>, () => WummsPlayer.menu(context), {color: "blue", tinyTriangle: true})}
+                        {PianoRollButton.create(context, () => WummsActions.pattern(context))}
                             {HelpDialog.button(context, "Wumms", WummsHelp)}
                         </div>
                         <div className="title">wumms</div>
@@ -64,7 +67,7 @@ export namespace WummsSurface {
                         <div className="tempo"><span>Tempo</span>{factory.numberInput(MachineTempo.model(context), MachineTempo.Range)}</div>
                         {knob("volume", "medium")}
                     </div>
-                    {display}
+                    <div className="display">{screen.element}</div>
                     <div className="buttons">{WummsButtons.create(context, machine)}</div>
                 </div>
                 {machine.keys.element}

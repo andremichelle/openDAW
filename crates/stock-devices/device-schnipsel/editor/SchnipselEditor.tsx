@@ -3,6 +3,7 @@ import {MachineStrip} from "../../step-machine/editor/MachineStrip"
 import {SchnipselActions} from "./SchnipselActions"
 import {SchnipselButtons} from "./SchnipselButtons"
 import {SchnipselHelp} from "./SchnipselHelp"
+import {SchnipselHints} from "./SchnipselHints"
 import {SchnipselMachine} from "./SchnipselMachine"
 import {SchnipselPattern} from "./SchnipselPattern"
 import {SchnipselSurface} from "./SchnipselSurface"
@@ -21,6 +22,7 @@ export default (context: PluginEditorContext): HTMLElement => {
         ],
         regroup: part,
         display: machine.display.text,
+        hints: SchnipselHints,
         menu: {label: "Beats", entries: () => SchnipselActions.entries(context)},
         pattern: () => SchnipselActions.pattern(context),
         help: SchnipselHelp,

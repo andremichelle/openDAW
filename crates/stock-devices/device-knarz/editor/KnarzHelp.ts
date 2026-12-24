@@ -3,6 +3,8 @@ import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 
 export const KnarzHelp: HelpDialog.Entries = [
     ["Schnell loslegen", "„Lines“ antippen, eine Basslinie wählen, ▶ drücken und an Cutoff und Peak drehen."],
+    ["Klänge", "Fertige Bässe zum Aussuchen. Deine Basslinie bleibt dabei stehen."],
+    ["Was macht der Regler?", "Leg den Finger darauf, dann steht es im roten Display."],
     ...PianoRollButton.Help,
     ["VCO", "Die drei Oszillatoren, also die Tonquellen. Pitch 1–3 verstimmt jeden um bis zu eine Oktave."],
     ["VCF Cutoff / Peak", "Der Filter. Cutoff: links dumpf, rechts hell. Peak: lässt ihn schmatzen."],

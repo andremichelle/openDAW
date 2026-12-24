@@ -3,7 +3,9 @@ import {MachineStrip} from "../../step-machine/editor/MachineStrip"
 import {KnarzActions} from "./KnarzActions"
 import {KnarzButtons} from "./KnarzButtons"
 import {KnarzHelp} from "./KnarzHelp"
+import {KnarzHints} from "./KnarzHints"
 import {KnarzMachine} from "./KnarzMachine"
+import {KnarzPlayer} from "./KnarzSounds"
 import {KnarzSurface} from "./KnarzSurface"
 
 // the device, its window shows the machine as a whole
@@ -16,6 +18,8 @@ export default (context: PluginEditorContext): HTMLElement => {
             ["VCO", ["pitch1", "pitch2", "pitch3"]], ["", ["volume"]]
         ],
         display: machine.display.text,
+        hints: KnarzHints,
+        sounds: KnarzPlayer,
         menu: {label: "Lines", entries: () => KnarzActions.entries(context)},
         pattern: () => KnarzActions.pattern(context),
         help: KnarzHelp,

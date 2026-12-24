@@ -1,4 +1,5 @@
-//! The sound: a resonator falling from Bend to Pitch, a pulse on its attack, drive and a tone filter.
+//! The sound: a resonator falling from Bend to Pitch as measured drums do (evenly in Hz, then a slow rest), a pulse on its
+//! attack, drive and a tone filter.
 
 use dsp::svf::{Svf, SvfCoefficients};
 use opendrum::common::{drive_makeup, Drive, DRIVE_BIAS};
@@ -17,11 +18,14 @@ pub const TONE: usize = 8;
 
 /// Pitch in semitones above A0, the others 0 to 1.
 pub type Knobs = [f32; KNOBS];
-pub const DEFAULTS: Knobs = [8.0, 0.45, 0.35, 0.5, 0.4, 0.0, 0.5, 0.2, 0.8];
+pub const DEFAULTS: Knobs = [8.0, 0.45, 0.2, 0.55, 0.35, 0.0, 0.5, 0.25, 0.85];
 
 const LOWEST: f32 = 27.5;
 const BEND_OCTAVES: f32 = 5.0;
 const REVERSE_OCTAVES: f32 = 2.5;
+// the last bit of the fall takes longer
+const DRIFT_OCTAVES: f32 = 0.12;
+const DRIFT_TIMES: f32 = 8.0;
 const DRIVE_DECIBEL: f32 = 36.0;
 const PULSE_SECONDS: f32 = 0.0015;
 const PULSE_GAIN: f32 = 1.4;
@@ -59,6 +63,7 @@ pub struct Voice {
     amp: f32,
     rising: bool,
     bend: f32,
+    drift: f32,
     gate: f32,
     pulse: f32,
     residue: f32,
@@ -74,7 +79,7 @@ fn saturate(value: f32) -> f32 {libm::tanhf(value * BODY_BEND) / libm::tanhf(BOD
 impl Voice {
     pub fn new(sample_rate: f32) -> Self {
         Self {
-            sample_rate, phase: 0.0, note: 0.0, target: 0.0, velocity: 0.0, reverse: false, amp: 0.0, rising: false, bend: 0.0,
+            sample_rate, phase: 0.0, note: 0.0, target: 0.0, velocity: 0.0, reverse: false, amp: 0.0, rising: false, bend: 0.0, drift: 0.0,
             gate: 0.0, pulse: 0.0, residue: 0.0, last: 0.0, pulse_filter: Svf::default(), tone_filter: Svf::default(),
             drive: Drive::new(DC_BLOCK)
         }
@@ -93,6 +98,7 @@ impl Voice {
         self.reverse = hit.reverse;
         self.note = hit.note;
         self.bend = 1.0;
+        self.drift = 1.0;
         self.rising = true;
         self.amp = 0.0;
         // the new hit starts at zero, what sounded before fades from where it was
@@ -114,7 +120,12 @@ impl Voice {
         let step = 1.0 / rate;
         let falling = |seconds: f32| libm::expf(-1.0 / (seconds * rate));
         let bend_octaves = if self.reverse {-REVERSE_OCTAVES} else {BEND_OCTAVES} * knobs[BEND];
-        let bend_fall = falling(exponential(knobs[TIME], 0.004, 0.35));
+        // how much higher the hit starts, less one
+        let bend_ratio = libm::exp2f(bend_octaves) - 1.0;
+        let bend_seconds = exponential(knobs[TIME], 0.004, 0.35);
+        let bend_fall = falling(bend_seconds);
+        let drift_fall = falling((bend_seconds * DRIFT_TIMES).min(0.4));
+        let drift_octaves = DRIFT_OCTAVES * (bend_octaves * 0.5).clamp(-1.0, 1.0);
         let attack = step / exponential(knobs[ATTACK], 0.0005, 0.3);
         let decay = falling(exponential(knobs[DECAY], 0.02, 1.5));
         let glide = 1.0 - libm::expf(-(CONTROL as f32) / (GLIDE_SECONDS * rate));
@@ -126,12 +137,13 @@ impl Voice {
         let frames = output.len();
         for control in dry[..frames].chunks_mut(CONTROL) {
             self.note += (self.target - self.note) * glide;
-            let pitch = (knobs[PITCH] + self.note) / 12.0 + octaves + bend_octaves * self.bend;
-            let increment = (LOWEST * libm::powf(2.0, pitch) * step).min(0.45);
+            let pitch = (knobs[PITCH] + self.note) / 12.0 + octaves + drift_octaves * self.drift;
+            let increment = (LOWEST * libm::powf(2.0, pitch) * (1.0 + bend_ratio * self.bend) * step).min(0.45);
             for sample in control.iter_mut() {
                 self.phase += increment;
                 if self.phase >= 1.0 {self.phase -= 1.0;}
                 self.bend *= bend_fall;
+                self.drift *= drift_fall;
                 if self.rising {
                     self.amp += attack;
                     if self.amp >= 1.0 {

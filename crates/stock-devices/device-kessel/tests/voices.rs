@@ -62,5 +62,5 @@ fn the_clap_has_several_onsets() {
         let start = (milliseconds * RATE / 1000.0) as usize;
         samples[start..start + 120].iter().map(|value| value.abs()).sum::<f32>()
     };
-    assert!(level(11.0) > level(7.5) && level(21.5) > level(18.0) && level(32.0) > level(28.5));
+    assert!(level(12.0) > level(8.5) && level(23.5) > level(20.0) && level(35.0) > level(31.5));
 }

@@ -35,4 +35,4 @@ The closed hat cuts the open one.
 There are 16 patterns of 1 to 32 steps. While playing, another pattern starts at the next bar. **Rec** writes the pads you
 tap while playing to the nearest step. The **Pattern** menu has example beats, copy, paste, clear and the export to notes.
 
-**Open Machine** shows every voice with all its knobs in one window.
+**Groß öffnen** shows every voice with all its knobs in one window.

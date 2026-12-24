@@ -5,11 +5,14 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {HelpDialog} from "../../step-machine/editor/HelpDialog"
 import {MachineTempo} from "../../step-machine/editor/MachineTempo"
+import {MachineScreen} from "../../step-machine/editor/MachineScreen"
 import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 import {KnarzActions} from "./KnarzActions"
 import {KnarzButtons} from "./KnarzButtons"
 import {KnarzHelp} from "./KnarzHelp"
+import {KnarzHints} from "./KnarzHints"
 import {KnarzMachine} from "./KnarzMachine"
+import {KnarzPlayer} from "./KnarzSounds"
 
 const className = Html.adoptStyleSheet(css, "KnarzSurface")
 
@@ -19,10 +22,9 @@ export namespace KnarzSurface {
         const {lifecycle, parameters} = context
         const factory = DefaultFactory.of(context)
         const machine = new KnarzMachine(context)
+        const screen = new MachineScreen(context, machine.display.text, KnarzHints)
         const knob = (path: string, size: "small" | "medium" | "large") =>
-            <div className={`knob ${size}`}>{factory.knob(parameters.number(path))}</div>
-        const display: HTMLElement = <div className="display"/>
-        lifecycle.own(machine.display.text.catchupAndSubscribe(owner => {display.textContent = owner.getValue()}))
+            <div className={`knob ${size}`}>{screen.explain(lifecycle, path, factory.knob(parameters.number(path)))}</div>
         return (
             <div className={className} data-multi-touch>
                 <div className="top">
@@ -33,6 +35,7 @@ export namespace KnarzSurface {
                     </div>
                     <div className="actions">
                         {factory.menuButton(<span>Lines</span>, () => KnarzActions.entries(context), {color: "blue", tinyTriangle: true})}
+                        {factory.menuButton(<span>Klänge</span>, () => KnarzPlayer.menu(context), {color: "blue", tinyTriangle: true})}
                         {PianoRollButton.create(context, () => KnarzActions.pattern(context))}
                         {HelpDialog.button(context, "Knarz", KnarzHelp)}
                     </div>
@@ -47,7 +50,7 @@ export namespace KnarzSurface {
                     <div className="group"><span/>{knob("volume", "medium")}</div>
                 </div>
                 <div className="buttons">
-                    {display}
+                    <div className="display">{screen.element}</div>
                     {KnarzButtons.create(context, machine)}
                 </div>
                 {machine.keys.element}

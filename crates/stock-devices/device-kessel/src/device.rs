@@ -62,7 +62,7 @@ impl abi::Instrument for Device {
     const GENERATES: bool = true;
 
     fn init(state: &mut State, sample_rate: f32) {
-        state.voices = Voices::new(sample_rate);
+        state.voices.reset(sample_rate);
         state.params = Params::default();
         state.kit = Kit {accent: 0.6, second: [false; CHANNELS]};
         state.gain = 1.0;
@@ -126,14 +126,14 @@ impl abi::Instrument for Device {
             EVENT_NOTE_ON => if let Some((channel, second)) = channel_of(event.pitch) {
                 state.voices.trigger(channel, second, event.velocity, &state.params);
             },
-            EVENT_CHOKE => state.voices = Voices::new(state.sample_rate),
+            EVENT_CHOKE => state.voices.reset(state.sample_rate),
             // a hit rings out
             _ => {}
         }
     }
 
     fn reset(state: &mut State) {
-        state.voices = Voices::new(state.sample_rate);
+        state.voices.reset(state.sample_rate);
         state.pattern.reset();
     }
 

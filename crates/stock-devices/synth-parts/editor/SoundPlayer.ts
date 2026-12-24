@@ -11,13 +11,13 @@ export type Surprise = readonly [amount: number, highest: number]
 
 /** chooses the ready made sounds of a synthesizer */
 export class SoundPlayer {
-    readonly #defaults: Readonly<Record<string, number | boolean>>
+    readonly defaults: Readonly<Record<string, number | boolean>>
     readonly #groups: ReadonlyArray<SoundGroup>
     readonly #surprises: Readonly<Record<string, Surprise>>
     readonly #all: ReadonlyArray<Sound>
 
     constructor(defaults: Readonly<Record<string, number | boolean>>, groups: ReadonlyArray<SoundGroup>, surprises: Readonly<Record<string, Surprise>>) {
-        this.#defaults = defaults
+        this.defaults = defaults
         this.#groups = groups
         this.#surprises = surprises
         this.#all = groups.flatMap(({sounds}) => sounds)
@@ -65,5 +65,5 @@ export class SoundPlayer {
         }))
     }
 
-    #settings({knobs}: Sound): ReadonlyArray<[string, number | boolean]> {return Object.entries({...this.#defaults, ...knobs})}
+    #settings({knobs}: Sound): ReadonlyArray<[string, number | boolean]> {return Object.entries({...this.defaults, ...knobs})}
 }

@@ -191,7 +191,7 @@
                 "22": {
                     "type": "float32",
                     "name": "time",
-                    "value": 0.35,
+                    "value": 0.2,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -211,7 +211,7 @@
                 "23": {
                     "type": "float32",
                     "name": "pulse-colour",
-                    "value": 0.5,
+                    "value": 0.55,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -231,7 +231,7 @@
                 "24": {
                     "type": "float32",
                     "name": "pulse-level",
-                    "value": 0.4,
+                    "value": 0.35,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -291,7 +291,7 @@
                 "27": {
                     "type": "float32",
                     "name": "drive",
-                    "value": 0.2,
+                    "value": 0.25,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -311,7 +311,7 @@
                 "28": {
                     "type": "float32",
                     "name": "tone",
-                    "value": 0.8,
+                    "value": 0.85,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",

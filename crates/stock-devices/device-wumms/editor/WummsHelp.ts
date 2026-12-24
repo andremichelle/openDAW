@@ -3,6 +3,8 @@ import {PianoRollButton} from "../../step-machine/editor/PianoRollButton"
 
 export const WummsHelp: HelpDialog.Entries = [
     ["Schnell loslegen", "„Beats“ antippen, einen Beat wählen, ▶ drücken und an den Reglern drehen."],
+    ["Klänge", "Fertige Kicks zum Aussuchen: klassisch, weich, hart, verrückt. Dein Beat bleibt dabei stehen."],
+    ["Was macht der Regler?", "Leg den Finger darauf, dann steht es im roten Display."],
     ...PianoRollButton.Help,
     ["PULSE Colour / Level", "Der Klick ganz am Anfang: wie hell und wie laut er ist"],
     ["AMP Attack / Decay", "Attack: wie weich der Ton einsetzt. Decay: wie lange er ausklingt."],
