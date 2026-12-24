@@ -176,6 +176,38 @@ export namespace RegionPointerTool {
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
+        const press: { armed: boolean, target: Nullable<RegionCaptureTarget>, clientX: number, clientY: number } = {
+            armed: false, target: null, clientX: 0, clientY: 0
+        }
+        const focusTarget = (target: Nullable<RegionCaptureTarget>): void => {
+            trackFocus.clear()
+            if (target === null) {return}
+            if (target.type === "region") {
+                target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
+                const optDeviceChain = target.region.trackBoxAdapter
+                    .flatMap(track => track.optAudioUnit)
+                    .map(unit => unit.editing)
+                const switchDeviceChain = optDeviceChain
+                    .mapOr(vertex => !userEditingManager.audioUnit.isEditing(vertex), false)
+                // If the ContentEditor panel is open, clicking a region
+                // (whether already selected or not) brings it into
+                // edit-mode. No-op when that region is already the
+                // current edit target.
+                const switchRegion = service.panelLayout.getByType(PanelType.ContentEditor).isVisible
+                    && !userEditingManager.timeline.isEditing(target.region.box)
+                if (switchDeviceChain || switchRegion) {
+                    // Sealed into its own history entry: the edit pointers write unmarked, and a leftover
+                    // unmarked pending is folded into the NEXT marked modify, so an unsealed switch rides along
+                    // with whatever the user edits next and undoing that edit jumps region and device chain back.
+                    editing.modify(() => {
+                        if (switchDeviceChain) {userEditingManager.audioUnit.edit(optDeviceChain.unwrap("editing"))}
+                        if (switchRegion) {userEditingManager.timeline.edit(target.region.box)}
+                    })
+                }
+            } else if (target.type === "track") {
+                trackFocus.focus(target.track.trackBoxAdapter)
+            }
+        }
         const trackPress: { down: Nullable<PointerEvent>, anchor: Option<AudioUnitBox> } = {down: null, anchor: Option.None}
         const lifecycle = new Terminator()
         lifecycle.ownAll(
@@ -221,34 +253,16 @@ export namespace RegionPointerTool {
                 loopRegionSelection(editing, timelineBox, regionSelection)),
             installRegionContextMenu({timelineBox, element, service, capturing, selection: regionSelection, range}),
             Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
-                const target = capturing.captureEvent(event)
-                trackFocus.clear()
-                if (target === null) {return}
-                if (target.type === "region") {
-                    target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
-                    const optDeviceChain = target.region.trackBoxAdapter
-                        .flatMap(track => track.optAudioUnit)
-                        .map(unit => unit.editing)
-                    const switchDeviceChain = optDeviceChain
-                        .mapOr(vertex => !userEditingManager.audioUnit.isEditing(vertex), false)
-                    // If the ContentEditor panel is open, clicking a region
-                    // (whether already selected or not) brings it into
-                    // edit-mode. No-op when that region is already the
-                    // current edit target.
-                    const switchRegion = service.panelLayout.getByType(PanelType.ContentEditor).isVisible
-                        && !userEditingManager.timeline.isEditing(target.region.box)
-                    if (switchDeviceChain || switchRegion) {
-                        // Sealed into its own history entry: the edit pointers write unmarked, and a leftover
-                        // unmarked pending is folded into the NEXT marked modify, so an unsealed switch rides along
-                        // with whatever the user edits next and undoing that edit jumps region and device chain back.
-                        editing.modify(() => {
-                            if (switchDeviceChain) {userEditingManager.audioUnit.edit(optDeviceChain.unwrap("editing"))}
-                            if (switchRegion) {userEditingManager.timeline.edit(target.region.box)}
-                        })
-                    }
-                } else if (target.type === "track") {
-                    trackFocus.focus(target.track.trackBoxAdapter)
-                }
+                press.armed = Events.isPrimaryButton(event)
+                press.target = capturing.captureEvent(event)
+                press.clientX = event.clientX
+                press.clientY = event.clientY
+                if (!press.armed) {focusTarget(press.target)}
+            }),
+            Events.subscribe(element, "pointerup", (event: PointerEvent) => {
+                if (!press.armed) {return}
+                press.armed = false
+                if (Math.hypot(event.clientX - press.clientX, event.clientY - press.clientY) < MoveThreshold) {focusTarget(press.target)}
             }),
             Events.subscribe(element, "pointermove", (event: PointerEvent) => {
                 pointer.clientX = event.clientX
