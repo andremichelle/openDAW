@@ -1,3 +1,4 @@
+import {TrackHeightDefaults} from "../TrackHeightDefaults"
 import {
     Arrays,
     asInstanceOf,
@@ -187,6 +188,7 @@ export class ProjectApi {
             box.tracks.refer(audioUnitBox.tracks)
             box.target.refer(audioUnitBox)
         })
+        TrackHeightDefaults.apply(userEditingManager.viewStates, trackBox)
         userEditingManager.audioUnit.edit(audioUnitBox.editing)
         return {audioUnitBox, instrumentBox, trackBox}
     }
@@ -924,12 +926,13 @@ export class ProjectApi {
         trackType: TrackType,
     }): TrackBox {
         const index = IndexedBox.insertOrder(field, insertIndex)
-        return TrackBox.create(this.#project.boxGraph, UUID.generate(), box => {
-            box.index.setValue(index)
-            box.type.setValue(trackType)
-            box.tracks.refer(field)
-            box.target.refer(target ?? field.box)
-        })
+        return TrackHeightDefaults.apply(this.#project.userEditingManager.viewStates,
+            TrackBox.create(this.#project.boxGraph, UUID.generate(), box => {
+                box.index.setValue(index)
+                box.type.setValue(trackType)
+                box.tracks.refer(field)
+                box.target.refer(target ?? field.box)
+            }))
     }
 
     #trackTypeToCapture(boxGraph: BoxGraph, trackType: TrackType): Option<CaptureBox> {
