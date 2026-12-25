@@ -420,6 +420,8 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                 return `${this.#labelOf(notice.device)} was reset because its output overflowed in a feedback loop.`
             case "plugin-non-finite":
                 return `${this.#labelOf(notice.device)} produced invalid output and was reset.`
+            case "model-rejected":
+                return `${this.#labelOf(notice.device)} could not load this model and passes the signal through.`
             case "device-unavailable":
                 return `${PluginCatalogue.byBoxType(notice.boxType).mapOr(({name}) => name, notice.boxType)} could not be loaded and stays silent (${notice.reason}).`
         }

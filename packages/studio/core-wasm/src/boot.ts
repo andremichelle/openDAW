@@ -27,7 +27,9 @@ export type WasmEngineModules = {
 export const describeEngineTrap = (engine: EngineExports, memory: WebAssembly.Memory, error: unknown): unknown => {
     console.warn(`[EngineTrap] memory ${(memory.buffer.byteLength / 0x100000).toFixed(1)} MB`)
     const message = tryCatch(() => readPanicMessage(engine, memory))
-    if (message.status === "failure" || message.value.length === 0) {return error}
+    if (message.status === "failure" || message.value.length === 0) {
+        return error instanceof Error ? error : new Error(`engine threw ${String(error)}`)
+    }
     return new Error(`wasm panic: ${message.value}`, {cause: error})
 }
 
@@ -70,7 +72,8 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
     jobBridges.attachEngine(engine)
     const scriptBridges = new ScriptBridges(memory, engine, sampleRate,
         (uuid, message) => engineToClient.deviceMessage(uuid, message), broadcaster)
-    const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate, trackNamLoad)
+    const namBridges = new NamBridges(memory, () => engineToClient.fetchNamWasm(), sampleRate, trackNamLoad,
+        device => engineToClient.notice({type: "model-rejected", device}))
     const bridgesFor = (boxType: string): BridgeImports => ({
         ...(SCRIPT_BRIDGE_DEVICES.includes(boxType) ? scriptBridges.imports() : {}),
         ...(NAM_BRIDGE_DEVICES.includes(boxType) ? namBridges.imports() : {}),

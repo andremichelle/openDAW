@@ -14,7 +14,7 @@
 // model delivery; until it is ready `host_nam_process` reports not-loaded and the device passes through,
 // mirroring the TS processor while its wasm fetch is in flight.
 
-import {EmptyProcedure, isDefined, Nullable, Procedure, UUID} from "@opendaw/lib-std"
+import {EmptyProcedure, isDefined, Nullable, Procedure, tryCatch, UUID} from "@opendaw/lib-std"
 import {createNamModule, EmscriptenModule, NamWasmModule} from "@opendaw/nam-wasm"
 
 // One NeuralAmp device's JS-side state, keyed by the handle `host_nam_create` returned. `instances` mirrors
@@ -41,6 +41,7 @@ export class NamBridges {
     readonly #fetchWasm: () => Promise<ArrayBuffer>
     readonly #sampleRate: number
     readonly #track: Procedure<Promise<unknown>>
+    readonly #rejected: Procedure<string>
     readonly #bridges = new Map<number, Bridge>()
     readonly #byUuid = new Map<string, number>()
     #nextHandle = 1
@@ -52,11 +53,13 @@ export class NamBridges {
     constructor(memory: WebAssembly.Memory,
                 fetchWasm: () => Promise<ArrayBuffer>,
                 sampleRate: number,
-                track: Procedure<Promise<unknown>> = EmptyProcedure) {
+                track: Procedure<Promise<unknown>> = EmptyProcedure,
+                rejected: Procedure<string> = EmptyProcedure) {
         this.#memory = memory
         this.#fetchWasm = fetchWasm
         this.#sampleRate = sampleRate
         this.#track = track
+        this.#rejected = rejected
     }
 
     /// Resolves once no module fetch/instantiation is in flight (models are applied synchronously when it
@@ -128,6 +131,7 @@ export class NamBridges {
             bridge.instances[1] = module.createInstance()
             if (isDefined(bridge.json) && bridge.loaded) {
                 bridge.loaded = this.#loadInto(bridge.instances[1], bridge.json) && bridge.loaded
+                if (!bridge.loaded) {this.#rejected(bridge.uuid)}
             }
         }
     }
@@ -209,6 +213,7 @@ export class NamBridges {
         if (bridge.instances[1] >= 0) {
             bridge.loaded = this.#loadInto(bridge.instances[1], bridge.json) && bridge.loaded
         }
+        if (!bridge.loaded) {this.#rejected(bridge.uuid)}
     }
 
     #unloadInstances(bridge: Bridge): void {
@@ -228,9 +233,11 @@ export class NamBridges {
         const jsonPtr = emscripten._malloc(json.length + 1)
         emscripten.HEAPU8.set(json, jsonPtr)
         emscripten.HEAPU8[jsonPtr + json.length] = 0
-        const loaded = emscripten._nam_loadModel(instance, jsonPtr)
+        // a C++ exception arrives as a bare number
+        const {status, value, error} = tryCatch(() => emscripten._nam_loadModel(instance, jsonPtr))
         emscripten._free(jsonPtr)
-        if (!loaded) {console.error("NAM loadModel failed")}
-        return !!loaded
+        if (status === "success" && value) {return true}
+        console.error("NAM loadModel failed", status === "failure" ? error : "")
+        return false
     }
 }
