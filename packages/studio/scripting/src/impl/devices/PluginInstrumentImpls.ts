@@ -326,6 +326,8 @@ export class ObertongesangImpl extends PluginInstrumentImpl implements Obertonge
     declare size: unitValue
     declare throat: unitValue
     declare air: unitValue
+    declare press: unitValue
+    declare trill: unitValue
     declare swell: unitValue
     declare decay: unitValue
     declare breath: unitValue

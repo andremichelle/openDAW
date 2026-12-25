@@ -1321,6 +1321,10 @@ export interface Obertongesang extends Instrument {
     throat: unitValue
     /** How much breath is heard */
     air: unitValue
+    /** From a relaxed voice to a tight, buzzing throat */
+    press: unitValue
+    /** The tongue makes the overtone hop */
+    trill: unitValue
     /** How slowly the tone grows */
     swell: unitValue
     /** How slowly the tone fades */

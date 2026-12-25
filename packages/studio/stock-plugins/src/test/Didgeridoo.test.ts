@@ -2,7 +2,7 @@ import {describe, expect, it} from "vitest"
 import schema from "../../../../../crates/stock-devices/device-didgeridoo/schema.json"
 import {DidgeridooDefaults} from "../../../../../crates/stock-devices/device-didgeridoo/editor/DidgeridooDefaults"
 import {DidgeridooSounds} from "../../../../../crates/stock-devices/device-didgeridoo/editor/DidgeridooPlayer"
-import {DidgeridooCalls} from "../../../../../crates/stock-devices/device-didgeridoo/editor/DidgeridooCalls"
+import {DidgeridooField} from "../../../../../crates/stock-devices/device-didgeridoo/editor/DidgeridooField"
 
 const camel = (name: string) => name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase())
 const parameters = Object.values(schema[0].class.fields).flatMap(field => "parameter" in field && "value" in field ? [field] : [])
@@ -26,10 +26,15 @@ describe("Didgeridoo", () => {
         }))
     })
 
-    it("has a place of its own for the mouth and every stone", () => {
-        const {All, Mouth, Radius} = DidgeridooCalls
-        const places = [{x: Mouth.x, y: Mouth.y, radius: Mouth.radius}, ...All.map(({x, y}) => ({x, y, radius: Radius}))]
-        places.forEach((place, index) => places.slice(index + 1).forEach(other =>
-            expect(Math.hypot(place.x - other.x, place.y - other.y)).toBeGreaterThan(place.radius + other.radius)))
+    it("has a place of its own for everything and finds the mouth again", () => {
+        const {Large, Small, openAt, placeOf, tongueAt} = DidgeridooField;
+        [Large, Small].forEach(({rhythms, speed, mouth, calls}) => {
+            const boxes = [...rhythms, ...speed, mouth, ...calls]
+            boxes.forEach((box, index) => boxes.slice(index + 1).forEach(other =>
+                expect(box.x + box.width <= other.x || other.x + other.width <= box.x || box.y + box.height <= other.y || other.y + other.height <= box.y).toBe(true)))
+            const place = placeOf(mouth, 0.3, 0.8)
+            expect(tongueAt(mouth, place)).toBeCloseTo(0.3)
+            expect(openAt(mouth, place)).toBeCloseTo(0.8)
+        })
     })
 })

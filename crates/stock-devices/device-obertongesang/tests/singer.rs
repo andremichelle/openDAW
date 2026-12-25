@@ -25,7 +25,7 @@ fn every_corner_is_audible_bounded_and_ends() {
                 let mut singer: Singer = unsafe {core::mem::zeroed()};
                 singer.init(3, RATE);
                 let song = Song {
-                    frequency, level: 1.0, vowel: part(0), open: part(1), overtone, focus: part(2), throat: part(3), air: part(4)
+                    frequency, level: 1.0, vowel: part(0), open: part(1), overtone, focus: part(2), throat: part(3), press: part(2), trill: part(0), air: part(4)
                 };
                 let peak = play(&mut singer, song, 0.5);
                 assert!(peak > 0.02 && peak < 2.0, "{song:?} {peak}");

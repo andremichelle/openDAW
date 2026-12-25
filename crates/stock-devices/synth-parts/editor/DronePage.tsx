@@ -1,6 +1,6 @@
 import editorCss from "./DroneEditor.sass?inline"
 import surfaceCss from "./DroneSurface.sass?inline"
-import {Func, isDefined} from "@opendaw/lib-std"
+import {isDefined} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
@@ -14,6 +14,8 @@ import type {SoundPlayer} from "./SoundPlayer"
 const editorClass = Html.adoptStyleSheet(editorCss, "DroneEditor")
 const surfaceClass = Html.adoptStyleSheet(surfaceCss, "DroneSurface")
 
+type DroneKnob = readonly [path: string, label: string]
+
 /** an instrument of one long tone with a picture to play it on */
 export type DroneInstrument = {
     readonly name: string
@@ -21,19 +23,19 @@ export type DroneInstrument = {
     /** its frequency without a change of pitch */
     readonly base: number
     readonly player: SoundPlayer
-    /** the device shows the first ten, its window all */
-    readonly knobs: ReadonlyArray<readonly [path: string, label: string]>
-    /** what is chosen from a list in the window */
-    readonly choices: ReadonlyArray<{ readonly path: string, readonly names: ReadonlyArray<string> }>
+    /** the ten of the device */
+    readonly knobs: ReadonlyArray<DroneKnob>
+    /** all of them in its window, by what they change */
+    readonly groups: ReadonlyArray<{ readonly name: string, readonly knobs: ReadonlyArray<DroneKnob> }>
+    /** what the device chooses from a list, its window has it on the picture */
+    readonly choice?: { readonly path: string, readonly names: ReadonlyArray<string> }
     readonly help: HelpDialog.Entries
-    readonly picture: Func<DroneMachine, HTMLElement>
+    readonly picture: (machine: DroneMachine, large: boolean) => HTMLElement
 }
 
 /** the two pages of such an instrument */
 export namespace DronePage {
     type Create = (context: PluginEditorContext) => DroneInstrument
-
-    const DeviceKnobs = 10
 
     const playButton = (context: PluginEditorContext, machine: DroneMachine): HTMLElement => {
         const text: HTMLElement = <span/>
@@ -55,7 +57,7 @@ export namespace DronePage {
     export const editor = (context: PluginEditorContext, create: Create): HTMLElement => {
         const {parameters, ui} = context
         const factory = DefaultFactory.of(context)
-        const {name, icon, base, player, knobs, help, picture} = create(context)
+        const {name, icon, base, player, knobs, choice, help, picture} = create(context)
         const machine = new DroneMachine(context, base)
         ui.deviceMenu(() => [
             {label: "Klänge", separatorBefore: true, children: () => player.menu(context)},
@@ -63,14 +65,15 @@ export namespace DronePage {
         ], {last: true})
         return (
             <div className={editorClass} data-multi-touch>
-                <div className="picture">{picture(machine)}</div>
+                <div className="picture">{picture(machine, false)}</div>
                 <div className="side">
                     <div className="sounds">{SoundChooser(context, player)}{playButton(context, machine)}</div>
                     <div className="knobs">
-                        {knobs.slice(0, DeviceKnobs).map(([path, label]) => factory.knob(parameters.number(path), {label}))}
+                        {knobs.map(([path, label]) => factory.knob(parameters.number(path), {label}))}
                     </div>
                     <div className="actions">
                         {frequencyButton(context, machine)}
+                        {isDefined(choice) ? factory.parameterDropDown(parameters.number(choice.path), choice.names) : undefined}
                         {HelpDialog.button(context, name, help)}
                         {factory.button("Groß öffnen", () => ui.window({title: name, icon, width: 1040, height: 690},
                             windowed => surface(windowed, create)), {framed: true, color: "orange"})}
@@ -84,7 +87,7 @@ export namespace DronePage {
     export const surface = (context: PluginEditorContext, create: Create): HTMLElement => {
         const {parameters} = context
         const factory = DefaultFactory.of(context)
-        const {name, base, player, knobs, choices, help, picture} = create(context)
+        const {name, base, player, groups, help, picture} = create(context)
         const machine = new DroneMachine(context, base)
         const pitch = parameters.number("pitch")
         const hertz = factory.valueLabel({
@@ -102,14 +105,20 @@ export namespace DronePage {
                 <div className="name">
                     <span className="title">{name.toLowerCase()}</span>
                     <div className="sounds">{SoundChooser(context, player)}</div>
-                    {choices.map(({path, names}) => factory.parameterDropDown(parameters.number(path), names))}
                     <div className="hertz">{hertz}</div>
                     {frequencyButton(context, machine)}
                     {playButton(context, machine)}
                     {HelpDialog.button(context, name, help)}
                 </div>
-                <div className="picture">{picture(machine)}</div>
-                <div className="knobs">{knobs.map(([path, label]) => factory.knob(parameters.number(path), {label}))}</div>
+                <div className="picture">{picture(machine, true)}</div>
+                <div className="groups">
+                    {groups.map(({name, knobs}) => (
+                        <div className="group">
+                            <span>{name}</span>
+                            <div className="knobs">{knobs.map(([path, label]) => factory.knob(parameters.number(path), {label}))}</div>
+                        </div>
+                    ))}
+                </div>
             </div>
         )
     }

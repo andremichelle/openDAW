@@ -40,11 +40,29 @@ component
     display: grid
     flex: 1
     min-height: 0
-    overflow: hidden
-    border-radius: 16px
 
-  > .knobs
+  > .groups
     display: flex
-    align-items: center
-    justify-content: space-around
-    font-size: 26px
+    justify-content: space-between
+    gap: 8px
+
+    > .group
+      flex: 1 1 auto
+      display: flex
+      flex-direction: column
+      align-items: center
+      gap: 4px
+      padding: 5px 4px 6px
+      border-radius: 10px
+      background: rgba(#fff, 0.05)
+      font-size: 13px
+      line-height: 16px
+
+      > .knobs
+        display: flex
+        justify-content: space-evenly
+        width: 100%
+        font-size: 24px
+
+        > *
+          min-width: 56px

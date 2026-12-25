@@ -97,7 +97,7 @@
                 "20": {
                     "type": "float32",
                     "name": "vowel",
-                    "value": 0.25,
+                    "value": 0.2,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -161,7 +161,7 @@
                 "23": {
                     "type": "float32",
                     "name": "focus",
-                    "value": 0.65,
+                    "value": 0.75,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -221,7 +221,7 @@
                 "30": {
                     "type": "float32",
                     "name": "size",
-                    "value": 0.5,
+                    "value": 0,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -261,7 +261,7 @@
                 "32": {
                     "type": "float32",
                     "name": "air",
-                    "value": 0.2,
+                    "value": 0.06,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -278,10 +278,50 @@
                         "description": "How much breath is heard"
                     }
                 },
+                "33": {
+                    "type": "float32",
+                    "name": "press",
+                    "value": 0.8,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Press",
+                        "description": "From a relaxed voice to a tight, buzzing throat"
+                    }
+                },
+                "34": {
+                    "type": "float32",
+                    "name": "trill",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Gallop",
+                        "description": "The tongue makes the overtone hop"
+                    }
+                },
                 "40": {
                     "type": "float32",
                     "name": "swell",
-                    "value": 0.5,
+                    "value": 0.25,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -301,7 +341,7 @@
                 "41": {
                     "type": "float32",
                     "name": "decay",
-                    "value": 0.5,
+                    "value": 0.4,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -321,7 +361,7 @@
                 "42": {
                     "type": "float32",
                     "name": "breath",
-                    "value": 0.5,
+                    "value": 0.25,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",
@@ -365,7 +405,7 @@
                 "50": {
                     "type": "float32",
                     "name": "reverb",
-                    "value": 0.45,
+                    "value": 0.3,
                     "pointerRules": {
                         "accepts": [
                             "Modulation",

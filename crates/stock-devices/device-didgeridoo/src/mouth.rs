@@ -162,15 +162,15 @@ impl Mouth {
         let dull = SvfCoefficients::new(1300.0 + 7500.0 * open, 0.6, rate);
         // lips press harder the harder one blows
         let gap = 0.68 - 0.2 * blow.level.min(1.0) + 0.15 * self.horn;
-        let (lips_mean, throat_mean) = (VocalFolds::mean(gap, 0.0), VocalFolds::mean(0.6, 0.0));
+        let (lips_mean, throat_mean) = (VocalFolds::mean(gap, 0.33, 0.0), VocalFolds::mean(0.6, 0.33, 0.0));
         // the horn hits the tube's own tone and the voice comes on top
         let loud = 0.3 * (1.0 - 0.62 * self.horn) * (1.0 - 0.4 * self.voice);
         let mut peak = 0.0f32;
         for output in output.iter_mut() {
             self.level += level_step;
             self.voice += voice_step;
-            let lips = self.lips.next(lip_step, gap, 0.0);
-            let throat = self.throat.next(voice_pitch, 0.6, 0.0);
+            let lips = self.lips.next(lip_step, gap, 0.33, 0.0);
+            let throat = self.throat.next(voice_pitch, 0.6, 0.33, 0.0);
             // the lips let the voice through in their own rhythm, this makes the growl
             let sung = self.voice * (throat.edge * 0.5 + (throat.flow - throat_mean) * lips.edge * 1.6);
             let air = self.noise.next() * (0.02 + 0.2 * blow.air) * (0.25 + lips.flow);

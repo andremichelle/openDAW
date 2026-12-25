@@ -1,6 +1,6 @@
 # Didgeridoo
 
-A wooden tube that hums without end. **Spielen** starts it, a finger in the large circle shapes the mouth.
+A wooden tube that hums without end. **Spielen** starts it, a finger on the field with the lips shapes the mouth.
 
 ---
 
@@ -11,13 +11,13 @@ A wooden tube that hums without end. **Spielen** starts it, a finger in the larg
 | **Left to right** | From a dark "u" to a bright "i" |
 | **Up to down** | From shut lips to a wide open mouth |
 
-Without **Spielen** it sounds as long as the finger stays in the circle.
+Without **Spielen** it sounds as long as the finger stays on the field.
 
 ---
 
 ## 2. Calls
 
-The stones **Dingo**, **Kookaburra** and **Frosch** call animals into the tube as long as they are held. **Horn** blows it so hard that it
+The pads **Dingo**, **Kookaburra** and **Frosch** call animals into the tube as long as they are held. **Horn** blows it so hard that it
 jumps to its high tone.
 
 ---
@@ -26,9 +26,9 @@ jumps to its high tone.
 
 - **Knurren** hums a fifth above, both together growl.
 - **Luft** is the breath you hear.
-- **Rhythmus** is how strong the chosen rhythm moves the tone. The rhythm and its speed are chosen at the top of the window, they follow the tempo of the song.
+- **Rhythmus** is how strong the chosen rhythm moves the tone. The rhythm and its speed are chosen at the left of the window, they follow the tempo of the song.
 - **Atem** and **Atemzug** let the tone swell with the breath of the player.
-- **Anschwellen** and **Ausklang** are how slowly it comes and goes.
+- **Beginn** and **Ausklang** are how slowly it comes and goes.
 
 ---
 

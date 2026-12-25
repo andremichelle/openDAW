@@ -82,6 +82,7 @@ impl Choir {
                 open,
                 focus: if index == HIGH {0.0} else {song.focus},
                 throat: if index == HIGH {0.0} else {song.throat},
+                press: if index == HIGH {0.0} else {song.press},
                 ..song
             }, [libm::cosf(angle) * core::f32::consts::SQRT_2, libm::sinf(angle) * core::f32::consts::SQRT_2], left, right);
         }

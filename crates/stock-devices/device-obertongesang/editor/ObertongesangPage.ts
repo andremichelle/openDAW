@@ -11,12 +11,17 @@ export namespace ObertongesangPage {
         base: 130.81,
         player: ObertongesangPlayer,
         knobs: [
-            ["focus", "Oberton"], ["wander", "Wandern"], ["chant", "Om"], ["size", "Chor"], ["throat", "Kehle"],
-            ["breath", "Atem"], ["breathTime", "Atemzug"], ["pitch", "Tonhöhe"], ["reverb", "Hall"], ["volume", "Volumen"],
-            ["air", "Luft"], ["swell", "Anschwellen"], ["decay", "Ausklang"]
+            ["press", "Pressen"], ["throat", "Untertöne"], ["focus", "Pfiff"], ["wander", "Wandern"], ["trill", "Galopp"],
+            ["size", "Chor"], ["breath", "Atem"], ["pitch", "Tonhöhe"], ["reverb", "Hall"], ["volume", "Volumen"]
         ],
-        choices: [],
+        groups: [
+            {name: "Kehle", knobs: [["press", "Pressen"], ["throat", "Untertöne"], ["air", "Luft"]]},
+            {name: "Mund", knobs: [["vowel", "u bis i"], ["open", "Öffnung"]]},
+            {name: "Pfiff", knobs: [["wander", "Wandern"], ["trill", "Galopp"]]},
+            {name: "Atem", knobs: [["breath", "Stärke"], ["breathTime", "Länge"], ["chant", "Om"], ["swell", "Beginn"], ["decay", "Ausklang"]]},
+            {name: "Klang", knobs: [["pitch", "Tonhöhe"], ["size", "Chor"], ["reverb", "Hall"], ["volume", "Volumen"]]}
+        ],
         help: ObertongesangHelp,
-        picture: machine => ObertongesangPicture(context, machine)
+        picture: (machine, large) => ObertongesangPicture(context, machine, large)
     })
 }

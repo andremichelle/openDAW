@@ -2,8 +2,7 @@ import {describe, expect, it} from "vitest"
 import schema from "../../../../../crates/stock-devices/device-obertongesang/schema.json"
 import {ObertongesangDefaults} from "../../../../../crates/stock-devices/device-obertongesang/editor/ObertongesangDefaults"
 import {ObertongesangSounds} from "../../../../../crates/stock-devices/device-obertongesang/editor/ObertongesangPlayer"
-import {DroneStage} from "../../../../../crates/stock-devices/synth-parts/editor/DroneStage"
-import {ObertongesangSky} from "../../../../../crates/stock-devices/device-obertongesang/editor/ObertongesangSky"
+import {ObertongesangField} from "../../../../../crates/stock-devices/device-obertongesang/editor/ObertongesangField"
 
 const camel = (name: string) => name.replace(/-(.)/g, (_, letter: string) => letter.toUpperCase())
 const parameters = Object.values(schema[0].class.fields).flatMap(field => "parameter" in field && "value" in field ? [field] : [])
@@ -27,15 +26,13 @@ describe("Obertongesang", () => {
         }))
     })
 
-    it("finds every star again at its place", () => {
-        const {Lowest, Highest, isSky, overtoneAt, placeOf} = ObertongesangSky
-        Array.from({length: Highest - Lowest + 1}, (_, index) => index + Lowest).forEach(overtone => {
-            const place = placeOf(overtone)
-            expect(overtoneAt(place)).toBe(overtone)
-            expect(isSky(place)).toBe(true)
-            expect(place.x > 40 && place.x < DroneStage.Width - 40 && place.y > 40 && place.y < DroneStage.Height - 40).toBe(true)
+    it("finds every overtone again at its place", () => {
+        const {Large, Small, Lowest, Highest, columnOf, focusAt, heightOf, overtoneAt} = ObertongesangField;
+        [Large, Small].forEach(({field}) => {
+            Array.from({length: Highest - Lowest + 1}, (_, index) => index + Lowest).forEach(overtone =>
+                expect(overtoneAt(field, {x: columnOf(field, overtone), y: 0})).toBe(overtone))
+            expect([overtoneAt(field, {x: -50, y: 0}), overtoneAt(field, {x: 2000, y: 0})]).toEqual([Lowest, Highest])
+            expect(focusAt(field, {x: 0, y: heightOf(field, 0.4)})).toBeCloseTo(0.4)
         })
-        expect(isSky(ObertongesangSky.Mouth)).toBe(false)
-        expect([overtoneAt({x: 10, y: 589}), overtoneAt({x: 1190, y: 589})]).toEqual([Lowest, Highest])
     })
 })

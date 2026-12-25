@@ -13,16 +13,16 @@ pub const BASE: f32 = 130.81;
 const TONES: usize = 6;
 const DRONE: usize = 0;
 const UNIT: Mapping = Mapping::Linear(0.0, 1.0);
-/// The overtones a wandering tongue likes, they make a pentatonic scale. WASM CONTRACT: the golden ones of ObertongesangSky.ts
+/// The overtones a wandering tongue likes, they make a pentatonic scale. WASM CONTRACT: the golden ones of ObertongesangField.ts
 const LIKED: [f32; 8] = [4.0, 5.0, 6.0, 8.0, 9.0, 10.0, 12.0, 16.0];
 /// Further up it is no whistle anymore.
 const HIGHEST: f32 = 2700.0;
 
 #[derive(Clone, Copy, PartialEq)]
-enum Target {Volume, Pitch, Vowel, Open, Overtone, Focus, Wander, Chant, Size, Throat, Air, Swell, Decay, Breath, BreathTime, Reverb, Drone}
+enum Target {Volume, Pitch, Vowel, Open, Overtone, Focus, Wander, Chant, Size, Throat, Press, Trill, Air, Swell, Decay, Breath, BreathTime, Reverb, Drone}
 
 // WASM CONTRACT: the field keys and ranges of schema.json
-const PARAMS: [(u16, Mapping, Target); 17] = [
+const PARAMS: [(u16, Mapping, Target); 19] = [
     (10, Mapping::Linear(-36.0, 6.0), Target::Volume),
     (11, Mapping::Linear(-12.0, 12.0), Target::Pitch),
     (12, UNIT, Target::Drone),
@@ -35,6 +35,8 @@ const PARAMS: [(u16, Mapping, Target); 17] = [
     (30, UNIT, Target::Size),
     (31, UNIT, Target::Throat),
     (32, UNIT, Target::Air),
+    (33, UNIT, Target::Press),
+    (34, UNIT, Target::Trill),
     (40, UNIT, Target::Swell),
     (41, UNIT, Target::Decay),
     (42, UNIT, Target::Breath),
@@ -68,6 +70,8 @@ pub struct State {
     chant: f32,
     size: f32,
     throat: f32,
+    press: f32,
+    trill: f32,
     air: f32,
     swell: f32,
     decay: f32,
@@ -233,6 +237,8 @@ impl abi::Instrument for Device {
                     overtone: state.shown_overtone.min(HIGHEST / tone.frequency).max(2.0),
                     focus: state.focus,
                     throat: state.throat,
+                    press: state.press,
+                    trill: state.trill,
                     air: state.air
                 }, state.size, breath, dry_left, dry_right);
             }
@@ -287,6 +293,8 @@ impl abi::Instrument for Device {
             Target::Chant => state.chant = real,
             Target::Size => state.size = real,
             Target::Throat => state.throat = real,
+            Target::Press => state.press = real,
+            Target::Trill => state.trill = real,
             Target::Air => state.air = real,
             Target::Swell => state.swell = swell_of(real),
             Target::Decay => state.decay = decay_of(real),
