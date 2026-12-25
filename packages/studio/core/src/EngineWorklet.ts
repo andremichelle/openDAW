@@ -423,6 +423,8 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
                 return `${device} was reset because its output overflowed in a feedback loop.`
             case "plugin-non-finite":
                 return `${device} produced invalid output and was reset.`
+            case "model-rejected":
+                return `${device} could not load this model and passes the signal through.`
         }
     }
 

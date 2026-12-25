@@ -106,6 +106,7 @@ export type EngineNotice =
     | { readonly type: "sidechain-loop", readonly device: string, readonly source: string }
     | { readonly type: "non-finite", readonly device: string }
     | { readonly type: "plugin-non-finite", readonly device: string }
+    | { readonly type: "model-rejected", readonly device: string }
 
 export interface EngineToClient {
     log(message: string): void
