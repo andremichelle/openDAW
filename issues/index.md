@@ -1,12 +1,12 @@
 # openDAW issues
 
-All 422 GitHub issues (pull requests excluded), fetched 2026-11-09. Open issues have one file each with summary, analysis and a possible solution. Closed issues are listed below only.
+All 422 GitHub issues (pull requests excluded), fetched 2026-11-09, 663 to 674 added 2026-12-25. Open issues have one file each with summary, analysis and a possible solution. Closed issues are listed below only.
 
-## Open (54)
+## Open (66)
 
-Complexity: small 15, medium 18, large 17, unknown 4
+Complexity: small 23, medium 21, large 17, unknown 5
 
-Status: fixed 7, probably-fixed 1, ready 17, partially-done 11, discussion 10, needs-info 6, blocked 2
+Status: fixed 7, probably-fixed 1, ready 26, partially-done 12, discussion 11, needs-info 7, blocked 2
 
 Sorted by status (fixed, probably fixed and ready first), then complexity.
 
@@ -23,6 +23,12 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [84](0084.md) | Store project's editing progress in IndexedDB | feature | project storage | ready | small | Keep a backup of unsaved project edits when the tab is closed anyway, and offer to restore it on the next start. |
 | [464](0464.md) | Need support for sf2 files | bug | soundfont | ready | small | Importing some .sf2 files fails with "Missing required 'INAM' sub-chunk" because the file has an empty name chunk. |
 | [532](0532.md) | Autotune: choose a custom set of notes | feature | devices | ready | small | Autotune should offer a Custom scale where the user picks exactly which of the 12 notes to correct to, independent of the project key. |
+| [664](0664.md) | Do not expand windows after opening a project | feature | UI | ready | small | Opening a project always opens the Editor panel and the clips when the project has content for them, even if they were closed before. |
+| [667](0667.md) | Keyboard shortcut for Snap On/Off | feature | timeline | ready | small | There is no key to switch snapping off and back on. |
+| [668](0668.md) | Quick method for playing an audio clip on timeline | feature | timeline | ready | small | Play from the start of the selected region without moving the playhead in the ruler. |
+| [669](0669.md) | Keyboard shortcuts for Stop and Loop in Sample Editor not working | bug | sample editor | ready | small | In the Sample Editor the Stop and Loop keys act on the project behind the page instead of the sample. |
+| [671](0671.md) | Can't see Project Name while in a project | feature | UI | ready | small | The project name is only in the footer, the browser tab always shows the same title. |
+| [674](0674.md) | SF2 imported not playing properly | bug | soundfont | ready | small | Settings in the global zone of an SF2 instrument and loop offsets of its zones are dropped, so loops and envelopes are lost and notes are cut short. |
 | [38](0038.md) | Automation Region Editor - Specify Automation Region Unit and Resolution | feature | automation | ready | medium | Let automation (especially MIDI Output CC parameters) use a coarser value resolution, an on/off mode, or a native 0 to 127 unit instead of percent. |
 | [90](0090.md) | Request - Mid-Side EQ | feature | devices | ready | medium | An EQ that edits the mid and side signals separately, like a switchable Revamp with M and S modes. |
 | [201](0201.md) | classic time stretch | feature | audio engine | ready | medium | Add a granular time stretch mode with short grains that advance steadily through the audio, with an adjustable grain rate in sync or Hz. |
@@ -32,12 +38,16 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [388](0388.md) | Shared source files you can link to in the scripting editors | feature | scripting | ready | medium | A library of shared source files that scripts can include, with types read by the editor for auto completion. |
 | [460](0460.md) | Ripple Cut | feature | timeline | ready | medium | Deleting a region should optionally close the gap by moving later regions left (ripple delete). |
 | [513](0513.md) | Keep frozen state of an audio-unit | feature | audio engine | ready | medium | A frozen audio unit is unfrozen after the project is reloaded, the frozen state should be saved and restored on load. |
+| [663](0663.md) | Zoom in Playfield Devices&All Layer window | feature | devices | ready | medium | The waveform of a Playfield pad cannot be zoomed, so start and end of a long sample cannot be set precisely. |
+| [670](0670.md) | Clearer visual hint with track mute & solo | feature | timeline | ready | medium | Muted tracks and tracks silenced by a solo look the same as sounding ones in the timeline. |
+| [672](0672.md) | Let keyboard Up&Down to navigate between tracks | feature | timeline | ready | medium | Up and Down should step through the tracks, Devices and Editor follow. |
 | [270](0270.md) | automating enable/disable of effects is not possible | feature | devices | ready | large | Allow automating the enabled (bypass) state of audio effects, with a click free fade and a cleared effect state when turned on. |
 | [277](0277.md) | werkstatt midi input | feature | scripting | ready | large | Let Werkstatt audio effect scripts receive notes from a MIDI track, for example to trigger an envelope that modulates a ring modulator. |
 | [487](0487.md) | Scriptable devices: local storage API to save and load data such as patterns and waveforms | feature | scripting | ready | large | Scriptable devices get a private per script library in OPFS, reachable from script views, to save and reload data such as patterns and waveforms across projects. |
 | [489](0489.md) | Scriptable modulator: a script-driven modulation source in the modulation tab, with its own custom views | feature | modulation | ready | large | A Script modulator type in the modulation tab whose value per update tick comes from a user script, with custom views like the script devices. |
 | [512](0512.md) | midi output should be able to record audio from hardware | feature | MIDI | ready | large | Let a MIDI Output unit also record and monitor the hardware synth's audio return into an audio track of the same unit. |
 | [57](0057.md) | Drag existing effects between tracks | feature | devices | partially-done | small | Drag an existing effect from one track onto another track (move, Alt to copy) instead of cut and paste. |
+| [665](0665.md) | Automatically select a track after clicked its midi clip/empty region or created a new track | feature | timeline | partially-done | small | Clicking a region already shows its track in Devices, clicking an empty lane does not. |
 | [185](0185.md) | Clip view issues | bug | timeline | partially-done | medium | Clips can be moved into hidden clip columns, and the clip view can be widened until the arrangement is pushed off screen. |
 | [188](0188.md) | Request - Real time Audio Pitch shifter | feature | devices | partially-done | medium | A real time audio pitch shifter effect with semitones, cents, mix, output and a low latency and a quality mode. |
 | [352](0352.md) | CUBED / general improvements | feature | devices | partially-done | medium | Collection of pattern editing ideas for the CUBED 303 device: MIDI export and import, octave shift, double, reverse and invert. |
@@ -49,6 +59,7 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [203](0203.md) | Analyser Device | feature | devices | partially-done | large | An analyser with oscilloscope, spectrum, spectrogram, phase scope, pitch detector and loudness, ideally able to compare several tracks. |
 | [300](0300.md) | Grouped tracks | feature | timeline | partially-done | large | Folder style group tracks in the timeline that collapse their children and route them through a shared bus. |
 | [255](0255.md) | Implement dough-samples to default openDAW samples | feature | cloud | discussion | small | Add Strudel's dough-samples collection to the default openDAW sample library. |
+| [666](0666.md) | Automatically arm a selected track | feature | recording | discussion | small | Selecting a track should arm it, so the keyboard plays it right away. |
 | [149](0149.md) | Separate envelopes for volume and filter in Vaporisatur | feature | devices | discussion | medium | Vaporisateur uses one ADSR for both amplitude and filter cutoff, users ask for a separate filter envelope. |
 | [327](0327.md) | Add a "deleted tracks" pan | feature | timeline | discussion | medium | Tracks disappear unnoticed, the reporter asks for a recycle bin panel to listen to and restore deleted tracks. |
 | [245](0245.md) | Podcast Recording | feature | recording | discussion | large | Collection of podcast production ideas (track roles, chapter markers, soundboard, voice effects, chapter export) plus questions on multi hour recordings and a native capture backend. |
@@ -64,6 +75,7 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [404](0404.md) | OpenDAW sometimes hangs while loading a project | bug | project loading | needs-info | unknown | Opening a project sometimes stays on the Loading dialog forever, a page reload fixes it. |
 | [516](0516.md) | Safari: input peak meter reacts about 500 ms late | bug | recording | needs-info | unknown | In Safari the input peak meter of an armed audio track lags about 500 ms behind the sound, recording itself is aligned. |
 | [627](0627.md) | Latency adds up really bad in iOS Browsers | bug | audio output | needs-info | unknown | On iPad Safari, adding Surge XT raises the latency to about 1 s until the tab is closed, likely a WebKit stall backlog from the plugin load in the audio thread. |
+| [673](0673.md) | Project size won't shrink down after deleting imported SF2 | bug | project storage | needs-info | unknown | A bundle stays at 38.6 MB after the imported soundfonts were deleted, the cause is not found yet. |
 | [518](0518.md) | latency issues on linux | bug | audio output | blocked | small | 40 to 50 ms output latency and a 115 ms round trip on Linux (Fedora, PipeWire, Chromium based Helium, Scarlett Solo). |
 | [23](0023.md) | Native Version | feature | desktop | blocked | large | Request for a locally installable openDAW for Linux, for offline use and better audio performance. |
 
