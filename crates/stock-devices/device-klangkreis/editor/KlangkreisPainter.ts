@@ -1,4 +1,5 @@
 import {Func, int, isDefined, Optional} from "@opendaw/lib-std"
+import {KlangkreisScenery} from "./KlangkreisScenery"
 import {KlangkreisVoice, KlangkreisVoices} from "./KlangkreisVoices"
 
 type Scene = {
@@ -17,13 +18,15 @@ type Scene = {
     readonly finger: Func<int, Optional<number>>
 }
 
-const Metals: Readonly<Record<KlangkreisVoice["metal"], ReadonlyArray<string>>> = {
+type Metal = "bowl" | "gong" | "cymbals"
+
+const Metals: Readonly<Record<Metal, ReadonlyArray<string>>> = {
     bowl: ["#f0cd86", "#8a5c26", "#d9a950", "#6d451b"],
     gong: ["#d99a55", "#6b3a18", "#b87433", "#532b11"],
     cymbals: ["#f7e6ad", "#a78743", "#e5cb7c", "#86682d"]
 }
 
-/** draws the lake: the eight on the water, the waves they make and the sticks on their rims */
+/** draws the lake: all on the water, the waves they make and the sticks on their rims */
 export class KlangkreisPainter {
     static readonly #WaveSeconds = 3.2
     static readonly #Turn = Math.PI * 2
@@ -35,11 +38,17 @@ export class KlangkreisPainter {
         return {scale, x: (width - Width * scale) / 2, y: (height - Height * scale) / 2}
     }
 
+    // the water shows between its parts
+    static #isOpen(look: KlangkreisVoice["look"]): boolean {
+        return look === "cymbals" || look === "rain" || look === "chimes" || look === "strings"
+    }
+
     readonly #levels = KlangkreisVoices.All.map(() => 0)
     readonly #struck = KlangkreisVoices.All.map(() => 0)
     readonly #waves: Array<{ readonly voice: int, readonly start: number, readonly strength: number }> = []
     // where the sticks are
     readonly #angles = KlangkreisVoices.All.map((_, index) => index * 1.7)
+    readonly #scenery = new KlangkreisScenery()
     #last: number = 0
 
     paint(context: CanvasRenderingContext2D, width: number, height: number, scene: Scene): void {
@@ -59,20 +68,29 @@ export class KlangkreisPainter {
             const lift = Math.sin(scene.seconds * 0.7 + index * 1.9) * 1.6
             context.translate(voice.x, voice.y + lift)
             this.#paintHalo(context, voice, glow, index === scene.selected)
-            if (voice.metal === "cymbals") {
-                this.#paintCymbals(context, voice)
+            if (voice.look === "cymbals") {
+                this.#paintCymbals(context, voice.radius)
+            } else if (voice.look === "bowl" || voice.look === "gong") {
+                this.#paintRound(context, voice.radius, voice.look, glow, scene.seconds)
             } else {
-                this.#paintRound(context, voice, glow, scene.seconds)
+                this.#scenery.paint(context, voice.look, voice.radius, {glow, speed: scene.speeds[index], seconds: scene.seconds})
             }
             this.#paintStick(context, voice, index, scene, seconds)
-            context.fillStyle = voice.metal !== "gong" ? "rgba(255, 236, 200, 0.85)" : "rgba(30, 16, 4, 0.8)"
+            const dark = voice.look === "gong" || voice.look === "crystal" || voice.look === "drum"
+            const below = KlangkreisPainter.#isOpen(voice.look)
+            context.fillStyle = dark ? "rgba(30, 16, 4, 0.8)" : "rgba(255, 236, 200, 0.85)"
             context.font = `${voice.radius > 90 ? 16 : 13}px sans-serif`
             context.textAlign = "center"
             context.textBaseline = "middle"
-            const middle = voice.metal === "cymbals" ? voice.radius + 14 : 0
-            context.fillText(voice.name, 0, middle === 0 ? -9 : middle)
+            const hertz = scene.hertz(index)
+            const top = voice.look === "strings" ? voice.radius * 0.68 : below ? voice.radius + 14 : hertz === "" ? 0 : -9
+            if (voice.look === "ocean") {
+                context.shadowColor = "#0a2a48"
+                context.shadowBlur = 8
+            }
+            context.fillText(voice.name, 0, top)
             context.globalAlpha = 0.75
-            context.fillText(scene.hertz(index), 0, middle + (middle === 0 ? 11 : 17))
+            context.fillText(hertz, 0, top + (below ? 16 : 20))
             context.restore()
         })
         context.restore()
@@ -147,11 +165,12 @@ export class KlangkreisPainter {
         context.stroke()
     }
 
-    #paintHalo(context: CanvasRenderingContext2D, {radius, color}: KlangkreisVoice, glow: number, selected: boolean): void {
+    #paintHalo(context: CanvasRenderingContext2D, {radius, color, look}: KlangkreisVoice, glow: number, selected: boolean): void {
         if (glow > 0) {
             const reach = radius + 22
-            const halo = context.createRadialGradient(0, 0, radius * 0.9, 0, 0, reach)
-            halo.addColorStop(0, `rgba(255, 178, 74, ${glow * 0.75})`)
+            const open = KlangkreisPainter.#isOpen(look)
+            const halo = context.createRadialGradient(0, 0, open ? 0 : radius * 0.9, 0, 0, reach)
+            halo.addColorStop(0, `rgba(255, 178, 74, ${glow * (open ? 0.45 : 0.75)})`)
             halo.addColorStop(1, "rgba(255, 178, 74, 0)")
             context.fillStyle = halo
             context.beginPath()
@@ -179,7 +198,7 @@ export class KlangkreisPainter {
         return path
     }
 
-    #paintRound(context: CanvasRenderingContext2D, {radius, metal}: KlangkreisVoice, glow: number, seconds: number): void {
+    #paintRound(context: CanvasRenderingContext2D, radius: number, metal: Metal, glow: number, seconds: number): void {
         const bend = glow * 0.014 * Math.sin(seconds * 34)
         context.fillStyle = this.#sheen(context, metal)
         context.fill(this.#outline(radius, bend))
@@ -208,7 +227,7 @@ export class KlangkreisPainter {
         }
     }
 
-    #paintCymbals(context: CanvasRenderingContext2D, {radius, metal}: KlangkreisVoice): void {
+    #paintCymbals(context: CanvasRenderingContext2D, radius: number): void {
         const size = radius * 0.62
         context.beginPath()
         context.moveTo(-radius * 0.3, -radius * 0.38)
@@ -216,7 +235,7 @@ export class KlangkreisPainter {
         context.lineWidth = 3
         context.strokeStyle = "#8c3b2a"
         context.stroke()
-        const sheen = this.#sheen(context, metal);
+        const sheen = this.#sheen(context, "cymbals");
         [-1, 1].forEach(side => {
             context.save()
             context.translate(side * radius * 0.3, side * radius * 0.38)
@@ -237,7 +256,7 @@ export class KlangkreisPainter {
     }
 
     // light from two sides on turned metal
-    #sheen(context: CanvasRenderingContext2D, metal: KlangkreisVoice["metal"]): CanvasGradient {
+    #sheen(context: CanvasRenderingContext2D, metal: Metal): CanvasGradient {
         const [light, dark, warm, shade] = Metals[metal]
         const sheen = context.createConicGradient(-Math.PI * 0.75, 0, 0);
         [light, dark, warm, shade, light].forEach((color, index) => sheen.addColorStop(index / 4, color))

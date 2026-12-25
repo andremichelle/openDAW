@@ -13,7 +13,7 @@ const SEED: f32 = 1.0e-4;
 const BEATING: f32 = 4.0;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Kind {Bowl, Gong, Cymbals}
+pub enum Kind {Deep, Bowl, Small, Crystal, Gong, Cymbals, Strings}
 
 /// What a kind of body sounds like at its own size.
 #[derive(Clone, Copy)]
@@ -63,15 +63,57 @@ const BOWL: [Partial; 6] = [
     Partial {ratio: 16.2, detune: 2.7, strike: 0.07, rub: 0.0, ring: 0.07, bloom: 0.0}
 ];
 
-const CYMBALS: [Partial; 8] = [
-    Partial {ratio: 1.0, detune: 2.0, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.0},
-    Partial {ratio: 1.42, detune: 1.3, strike: 0.12, rub: 0.04, ring: 0.5, bloom: 0.0},
-    Partial {ratio: 2.32, detune: 2.6, strike: 0.45, rub: 0.25, ring: 0.6, bloom: 0.0},
-    Partial {ratio: 2.67, detune: 1.7, strike: 0.14, rub: 0.05, ring: 0.4, bloom: 0.0},
-    Partial {ratio: 3.2, detune: 3.1, strike: 0.26, rub: 0.06, ring: 0.35, bloom: 0.0},
-    Partial {ratio: 4.1, detune: 2.2, strike: 0.2, rub: 0.02, ring: 0.25, bloom: 0.0},
-    Partial {ratio: 5.4, detune: 3.7, strike: 0.12, rub: 0.0, ring: 0.18, bloom: 0.0},
-    Partial {ratio: 6.3, detune: 2.9, strike: 0.08, rub: 0.0, ring: 0.12, bloom: 0.0}
+// the large one: its overtones are pure to the others and stay soft, so it carries them
+const DEEP: [Partial; 6] = [
+    Partial {ratio: 1.0, detune: 0.35, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.006},
+    Partial {ratio: 2.002, detune: 0.5, strike: 0.24, rub: 0.16, ring: 0.8, bloom: 0.01},
+    Partial {ratio: 3.005, detune: 0.62, strike: 0.4, rub: 0.2, ring: 0.62, bloom: 0.006},
+    Partial {ratio: 5.01, detune: 0.95, strike: 0.14, rub: 0.03, ring: 0.36, bloom: 0.004},
+    Partial {ratio: 8.02, detune: 1.3, strike: 0.06, rub: 0.0, ring: 0.2, bloom: 0.003},
+    Partial {ratio: 12.05, detune: 1.8, strike: 0.025, rub: 0.0, ring: 0.1, bloom: 0.003}
+];
+
+const SMALL: [Partial; 4] = [
+    Partial {ratio: 1.0, detune: 0.3, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.003},
+    Partial {ratio: 2.667, detune: 0.55, strike: 0.3, rub: 0.14, ring: 0.5, bloom: 0.002},
+    Partial {ratio: 5.34, detune: 0.9, strike: 0.08, rub: 0.01, ring: 0.25, bloom: 0.002},
+    Partial {ratio: 9.0, detune: 1.3, strike: 0.025, rub: 0.0, ring: 0.1, bloom: 0.002}
+];
+
+const CRYSTAL: [Partial; 4] = [
+    Partial {ratio: 1.0, detune: 0.14, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.05},
+    Partial {ratio: 2.0, detune: 0.2, strike: 0.06, rub: 0.05, ring: 0.7, bloom: 0.06},
+    Partial {ratio: 3.0, detune: 0.3, strike: 0.05, rub: 0.03, ring: 0.5, bloom: 0.05},
+    Partial {ratio: 5.01, detune: 0.5, strike: 0.012, rub: 0.0, ring: 0.3, bloom: 0.04}
+];
+
+const CYMBALS: [Partial; 6] = [
+    Partial {ratio: 1.0, detune: 0.55, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.002},
+    Partial {ratio: 1.502, detune: 0.4, strike: 0.04, rub: 0.03, ring: 0.5, bloom: 0.002},
+    Partial {ratio: 2.667, detune: 0.8, strike: 0.26, rub: 0.1, ring: 0.6, bloom: 0.002},
+    Partial {ratio: 4.01, detune: 1.1, strike: 0.09, rub: 0.02, ring: 0.4, bloom: 0.002},
+    Partial {ratio: 5.34, detune: 1.3, strike: 0.045, rub: 0.0, ring: 0.28, bloom: 0.002},
+    Partial {ratio: 8.02, detune: 1.7, strike: 0.015, rub: 0.0, ring: 0.15, bloom: 0.002}
+];
+
+// many strings of one tone, their overtones take turns
+const STRINGS: [Partial; 16] = [
+    Partial {ratio: 1.00002, detune: 0.088, strike: 1.0, rub: 1.0, ring: 1.0, bloom: 0.032},
+    Partial {ratio: 2.00016, detune: 0.118, strike: 0.555, rub: 0.66, ring: 0.732, bloom: 0.054},
+    Partial {ratio: 3.00054, detune: 0.143, strike: 0.393, rub: 0.517, ring: 0.61, bloom: 0.076},
+    Partial {ratio: 4.00128, detune: 0.175, strike: 0.308, rub: 0.435, ring: 0.536, bloom: 0.098},
+    Partial {ratio: 5.0024999999999995, detune: 0.179, strike: 0.178, rub: 0.381, ring: 0.485, bloom: 0.12},
+    Partial {ratio: 6.00432, detune: 0.214, strike: 0.218, rub: 0.341, ring: 0.447, bloom: 0.142},
+    Partial {ratio: 7.00686, detune: 0.135, strike: 0.191, rub: 0.156, ring: 0.417, bloom: 0.164},
+    Partial {ratio: 8.01024, detune: 0.196, strike: 0.171, rub: 0.287, ring: 0.392, bloom: 0.186},
+    Partial {ratio: 9.014579999999999, detune: 0.271, strike: 0.154, rub: 0.268, ring: 0.372, bloom: 0.208},
+    Partial {ratio: 10.02, detune: 0.246, strike: 0.099, rub: 0.251, ring: 0.355, bloom: 0.23},
+    Partial {ratio: 11.026620000000001, detune: 0.298, strike: 0.13, rub: 0.237, ring: 0.34, bloom: 0.252},
+    Partial {ratio: 12.034559999999999, detune: 0.188, strike: 0.121, rub: 0.225, ring: 0.327, bloom: 0.274},
+    Partial {ratio: 13.04394, detune: 0.256, strike: 0.113, rub: 0.215, ring: 0.315, bloom: 0.296},
+    Partial {ratio: 14.054879999999999, detune: 0.227, strike: 0.106, rub: 0.103, ring: 0.305, bloom: 0.318},
+    Partial {ratio: 15.067499999999999, detune: 0.291, strike: 0.07, rub: 0.197, ring: 0.296, bloom: 0.34},
+    Partial {ratio: 16.08192, detune: 0.308, strike: 0.095, rub: 0.189, ring: 0.287, bloom: 0.362}
 ];
 
 // a tuned gong: a deep tone and its octave carry it, a soft shimmer blooms above them after the hit
@@ -94,20 +136,46 @@ const GONG: [Partial; 16] = [
     Partial {ratio: 30.0, detune: 1.6, strike: 0.009, rub: 0.0, ring: 0.08, bloom: 0.66}
 ];
 
-fn partial(kind: Kind, index: usize) -> Partial {
-    let paired = |mut partial: Partial| {
-        if index % 2 == 1 {partial.detune = -partial.detune;}
-        partial
-    };
-    match kind {
-        Kind::Bowl => paired(BOWL[index / 2]),
-        Kind::Cymbals => paired(CYMBALS[index / 2]),
-        Kind::Gong => paired(GONG[index / 2])
+/// How a kind answers a hand.
+struct Touch {
+    // how much of the high ones a soft mallet takes
+    slope: f32,
+    strike: f32,
+    rub: f32,
+    // the click of the mallet
+    knock: f32
+}
+
+impl Kind {
+    const fn partials(self) -> &'static [Partial] {
+        match self {
+            Kind::Deep => &DEEP,
+            Kind::Bowl => &BOWL,
+            Kind::Small => &SMALL,
+            Kind::Crystal => &CRYSTAL,
+            Kind::Gong => &GONG,
+            Kind::Cymbals => &CYMBALS,
+            Kind::Strings => &STRINGS
+        }
+    }
+
+    const fn touch(self) -> Touch {
+        match self {
+            Kind::Deep => Touch {slope: 0.35, strike: 0.28, rub: 0.27, knock: 0.03},
+            Kind::Bowl => Touch {slope: 0.55, strike: 0.2, rub: 0.26, knock: 0.12},
+            Kind::Small => Touch {slope: 0.8, strike: 0.19, rub: 0.2, knock: 0.03},
+            Kind::Crystal => Touch {slope: 0.5, strike: 0.22, rub: 0.26, knock: 0.0},
+            Kind::Gong => Touch {slope: 0.1, strike: 0.11, rub: 0.13, knock: 0.0},
+            Kind::Cymbals => Touch {slope: 0.9, strike: 0.1, rub: 0.045, knock: 0.02},
+            Kind::Strings => Touch {slope: 0.05, strike: 0.15, rub: 0.13, knock: 0.0}
+        }
     }
 }
 
-const fn count_of(kind: Kind) -> usize {
-    match kind {Kind::Bowl => 12, Kind::Cymbals => 16, Kind::Gong => PARTIALS}
+fn partial(kind: Kind, index: usize) -> Partial {
+    let mut partial = kind.partials()[index / 2];
+    if index % 2 == 1 {partial.detune = -partial.detune;}
+    partial
 }
 
 #[derive(Clone, Copy)]
@@ -136,7 +204,7 @@ impl Body {
     pub fn init(&mut self, shape: Shape, sample_rate: f32) {
         self.shape = shape;
         self.sample_rate = sample_rate;
-        self.count = count_of(shape.kind);
+        self.count = shape.kind.partials().len() * 2;
         self.params = Params::default();
         self.noise = Mulberry32::new(shape.frequency as u32);
         self.silence();
@@ -188,17 +256,12 @@ impl Body {
     pub fn strike(&mut self, velocity: f32) {
         let hardness = self.params.mallet * 0.7 + velocity * 0.3;
         let soft = (1.0 - hardness) * (1.0 - hardness);
-        let (slope, gain) = match self.shape.kind {
-            Kind::Bowl => (0.55, 0.2),
-            Kind::Cymbals => (0.9, 0.12),
-            Kind::Gong => (0.1, 0.11)
-        };
+        let Touch {slope, strike, knock, ..} = self.shape.kind.touch();
         for index in 0..self.count {
             let partial = partial(self.shape.kind, index);
-            self.pending[index] += partial.strike * libm::expf(-(partial.ratio - 1.0) * slope * soft) * velocity * gain;
+            self.pending[index] += partial.strike * libm::expf(-(partial.ratio - 1.0) * slope * soft) * velocity * strike;
         }
-        // a gong is hit with a soft beater, without a click
-        self.knock = if self.shape.kind == Kind::Gong {0.0} else {velocity * hardness * hardness * 0.12};
+        self.knock = velocity * hardness * hardness * knock;
         self.damped = false;
     }
 
@@ -232,9 +295,8 @@ impl Body {
             self.pending[index] = 0.0;
         }
         if rub > 0.0 && !self.damped {
-            let gain = match self.shape.kind {Kind::Bowl => 0.26, Kind::Cymbals => 0.09, Kind::Gong => 0.13};
             // the higher ones only join under a fast stick
-            let target = partial.rub * gain * if partial.ratio > 1.5 {rub * rub} else {rub};
+            let target = partial.rub * self.shape.kind.touch().rub * if partial.ratio > 1.5 {rub * rub} else {rub};
             if level < target {
                 let seed = level.max(target * 0.02);
                 next = next.max(seed + seed * (1.0 - seed / target) * self.shape.swell * self.params.swell * (0.4 + rub) * seconds);

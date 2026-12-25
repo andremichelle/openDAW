@@ -1,3 +1,4 @@
+import {Arrays} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {KlangkreisFrequencies, KlangkreisFrequency} from "./KlangkreisFrequencies"
 import {KlangkreisMachine} from "./KlangkreisMachine"
@@ -39,11 +40,15 @@ export namespace KlangkreisActions {
             ({label: `${print(hertz)} Hz · ${hint}`, action: () => applyTunes(context, harmony(hertz), hertz)}))
         const voice = machine.voice.getValue()
         const hertz = machine.hertz(voice)
+        const {name, pitched} = KlangkreisVoices.All[voice]
+        const others: ReadonlyArray<Entry> = pitched
+            ? [{label: `Alle passend zu ${name} (${print(hertz)} Hz)`, separatorBefore: true, action: () => applyTunes(context, harmony(hertz, voice), hertz)}]
+            : Arrays.empty()
         return [
             {label: "Solfeggio", children: list(Solfeggio)},
             {label: "Planeten", children: list(Planets)},
             {label: "432 und 440 Hz", children: list(Concert)},
-            {label: `Alle passend zu ${KlangkreisVoices.All[voice].name} (${print(hertz)} Hz)`, separatorBefore: true, action: () => applyTunes(context, harmony(hertz, voice), hertz)},
+            ...others,
             {label: "Normale Stimmung", action: () => applyTunes(context, KlangkreisVoices.All.map(() => 0), 0)}
         ]
     }

@@ -1,7 +1,7 @@
 # Klangkreis
 
-Two large and four small singing bowls, a gong and a pair of small cymbals float on a lake. They are made for long tones that
-swell and breathe. Every sound is computed, no samples.
+Everything a sound bath is played on floats on a lake: six singing bowls, a crystal bowl, a gong, small cymbals, a monochord,
+chimes, a rain stick, an ocean drum and a frame drum. They are made for long tones that swell and breathe. Every sound is computed, no samples.
 
 ---
 
@@ -14,6 +14,13 @@ Every finger plays on its own.
 - Tap the **rim** to take the light away, the tone fades.
 - Tap **inside** to strike, softly in the middle and harder further out.
 
+| | Tap | Circle, or leave a light on it |
+|---|---|---|
+| **Regenmacher** | Turns the rain stick once | It rains |
+| **Meerestrommel** | One wave | The sea rises and falls |
+| **Klangspiel** | Brushes along the tubes | Wind takes them at random |
+| **Trommel** | One beat | Fingers roll on the skin, a light keeps a slow beat |
+
 **Stimmungen** has ready made moods. **Stille** takes all lights away and damps everything. Nothing here needs the transport, but
 its stop button silences the lights until it plays again or a hand wakes them.
 
@@ -22,7 +29,7 @@ its stop button silences the lights until it plays again or a hand wakes them.
 ## 2. Notes
 
 A note makes a bowl of its own pitch sing for as long as it is held, up to eight at a time. The notes C1 to G1 strike the
-eight on the lake instead.
+bowls, gong and cymbals on the lake instead, F#0 to B0 the monochord, crystal bowl, rain stick, ocean drum, chimes and frame drum.
 
 ---
 

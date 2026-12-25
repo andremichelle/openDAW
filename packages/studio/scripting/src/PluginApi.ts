@@ -774,7 +774,7 @@ export interface Kessel extends Instrument {
 }
 
 /**
- * Singing bowls, a gong and small cymbals to strike and to rub, for long tones that swell and breathe
+ * Singing bowls, a gong, a monochord, a rain stick and more to strike and to rub, for long tones that swell and breathe
  * @group Instruments
  */
 export interface Klangkreis extends Instrument {
@@ -848,6 +848,42 @@ export interface Klangkreis extends Instrument {
     singGong: unitValue
     /** How strongly Cymbals is rubbed all the time (0.0 to 1.0) */
     singCymbals: unitValue
+    /** Tuning of Monochord in semitones (-12 to 12) */
+    tuneMonochord: float
+    /** Tuning of Crystal in semitones (-12 to 12) */
+    tuneCrystal: float
+    /** Tuning of Rain in semitones (-12 to 12) */
+    tuneRain: float
+    /** Tuning of Ocean in semitones (-12 to 12) */
+    tuneOcean: float
+    /** Tuning of Chimes in semitones (-12 to 12) */
+    tuneChimes: float
+    /** Tuning of Drum in semitones (-12 to 12) */
+    tuneDrum: float
+    /** Level of Monochord (0.0 to 1.0) */
+    levelMonochord: unitValue
+    /** Level of Crystal (0.0 to 1.0) */
+    levelCrystal: unitValue
+    /** Level of Rain (0.0 to 1.0) */
+    levelRain: unitValue
+    /** Level of Ocean (0.0 to 1.0) */
+    levelOcean: unitValue
+    /** Level of Chimes (0.0 to 1.0) */
+    levelChimes: unitValue
+    /** Level of Drum (0.0 to 1.0) */
+    levelDrum: unitValue
+    /** How strongly Monochord is rubbed all the time (0.0 to 1.0) */
+    singMonochord: unitValue
+    /** How strongly Crystal is rubbed all the time (0.0 to 1.0) */
+    singCrystal: unitValue
+    /** How strongly Rain is rubbed all the time (0.0 to 1.0) */
+    singRain: unitValue
+    /** How strongly Ocean is rubbed all the time (0.0 to 1.0) */
+    singOcean: unitValue
+    /** How strongly Chimes is rubbed all the time (0.0 to 1.0) */
+    singChimes: unitValue
+    /** How strongly Drum is rubbed all the time (0.0 to 1.0) */
+    singDrum: unitValue
 }
 
 /**

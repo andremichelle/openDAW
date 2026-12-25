@@ -60,6 +60,10 @@ describe("Klangkreis", () => {
         expect(levels[30]).toBeGreaterThan(0.05)
         expect(levels[30]).toBeGreaterThan(levels[4] * 3)
     })
+    it("rains by itself while the transport plays", async () => {
+        const levels = peaks(await render({floats: {...quiet, singRain: 0.7}, steps: 32}))
+        expect(Math.min(...levels.slice(20))).toBeGreaterThan(0.01)
+    })
     it("sings by itself while the transport plays", async () => {
         const levels = peaks(await render({floats: {...quiet, singSmallC: 0.7}, steps: 32}))
         expect(levels[30]).toBeGreaterThan(0.05)

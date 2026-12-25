@@ -4,9 +4,10 @@ import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
 import {KlangkreisVoices} from "./KlangkreisVoices"
 
 const Voices = KlangkreisVoices.All.length
-// the lowest key of the eight
-const RootKey = 36
-const RubFields = 90
+// the first eight and the later ones have their keys and fields in two places
+const FirstVoices = 8
+const keyOf = (voice: int): int => voice < FirstVoices ? 36 + voice : 30 + voice - FirstVoices
+const rubFieldOf = (voice: int): int => voice < FirstVoices ? 90 + voice : 100 + voice - FirstVoices
 const DampField = 98
 
 export type KlangkreisFinger = {
@@ -52,14 +53,14 @@ export class KlangkreisMachine {
     strike(voice: int, velocity: unitValue): Terminable {
         this.voice.setValue(voice)
         this.#struck[voice]++
-        return this.#context.project.audition(RootKey + voice, velocity)
+        return this.#context.project.audition(keyOf(voice), velocity)
     }
 
     rub(voice: int): KlangkreisFinger {
         const id = this.#fingerId++
         this.voice.setValue(voice)
         // a soft touch, it wakes the bowl
-        const touch = this.#context.project.audition(RootKey + voice, 0.08)
+        const touch = this.#context.project.audition(keyOf(voice), 0.08)
         const end = () => {
             touch.terminate()
             this.#fingers.delete(id)
@@ -99,7 +100,7 @@ export class KlangkreisMachine {
             const sent = this.#sent[voice]
             if (speed === sent || (speed > 0 && Math.abs(speed - sent) < 0.02)) {return}
             this.#sent[voice] = speed
-            this.#context.project.override(RubFields + voice, speed)
+            this.#context.project.override(rubFieldOf(voice), speed)
         })
     }
 }

@@ -27,7 +27,7 @@ export const KlangkreisVoiceKnobs = (context: PluginEditorContext, machine: Klan
             set: value => tune.setValue(clamp(tuneTo(index, value / 2 ** (pitch.getValue() / 12)), -12, 12))
         }, update => Terminable.many(tune.subscribe(() => update()), pitch.subscribe(() => update())))
         element.style.setProperty("--voice-color", `rgb(${voice.color})`)
-        replaceChildren(element, <div className="title"><span>{voice.name}</span>{hertz}</div>,
+        replaceChildren(element, <div className="title"><span>{voice.name}</span>{voice.pitched ? hertz : null}</div>,
             ...KlangkreisKnobs.ofVoice(voice).map(([path, label]) => scoped.knob(parameters.number(path), {label})))
     }))
     return element

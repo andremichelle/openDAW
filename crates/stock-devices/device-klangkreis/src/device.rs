@@ -6,14 +6,20 @@ use dsp::slow_limiter::SlowLimiter;
 use opendrum_device::Mapping;
 use core::f32::consts::{PI, TAU};
 use crate::body::{Body, Kind, Params, Shape, CONTROL};
+use crate::scene::{self, Motion, Scene};
 
-pub const VOICES: usize = 8;
+/// What rings, then what pours and beats.
+const RINGING: usize = 10;
+const SCENES: usize = 4;
+pub const VOICES: usize = RINGING + SCENES;
 const UNIT: Mapping = Mapping::Linear(0.0, 1.0);
 const SEMITONES: Mapping = Mapping::Linear(-12.0, 12.0);
-/// The keys that strike the eight, every other key makes a bowl of its own pitch sing.
+/// The keys that strike the first eight, the others lie below. Every other key makes a bowl of its own pitch sing.
 const FIRST_KEY: u32 = 36;
+const LOWEST_KEY: u32 = 30;
+const FIRST_VOICES: usize = 8;
 const MELODY: usize = 8;
-const BODIES: usize = VOICES + MELODY;
+const BODIES: usize = RINGING + MELODY;
 const REVERB_SECONDS: f32 = 8.0;
 const REVERB_GAIN: f32 = 5.0;
 /// Strikes on their way over the water.
@@ -21,25 +27,32 @@ const WAVES: usize = 64;
 
 // WASM CONTRACT: the order, places and speed of KlangkreisVoices.ts, in its units and units per second
 const PLACES: [(f32, f32); VOICES] = [
-    (520.0, 258.0), (300.0, 160.0), (742.0, 128.0), (722.0, 374.0), (920.0, 176.0), (898.0, 356.0), (134.0, 344.0), (346.0, 394.0)
+    (600.0, 300.0), (347.0, 174.0), (850.0, 130.0), (835.0, 430.0), (1033.0, 231.0), (1010.0, 480.0), (118.0, 426.0), (330.0, 480.0),
+    (180.0, 245.0), (700.0, 510.0), (90.0, 110.0), (1112.0, 364.0), (600.0, 80.0), (480.0, 500.0)
 ];
-const WAVE_SPEED: f32 = 260.0;
+const WAVE_SPEED: f32 = 300.0;
 /// How far a wave gets.
-const WAVE_REACH: f32 = 900.0;
+const WAVE_REACH: f32 = 1040.0;
 
 // WASM CONTRACT: the frequencies of KlangkreisVoices.ts
-const SHAPES: [Shape; VOICES] = [
-    Shape {kind: Kind::Bowl, frequency: 130.81, ring: 30.0, swell: 1.7, panning: 0.0},
+const SHAPES: [Shape; RINGING] = [
+    Shape {kind: Kind::Deep, frequency: 130.81, ring: 30.0, swell: 1.7, panning: 0.0},
     Shape {kind: Kind::Bowl, frequency: 196.0, ring: 24.0, swell: 2.1, panning: -0.35},
     Shape {kind: Kind::Bowl, frequency: 329.63, ring: 17.0, swell: 2.8, panning: 0.35},
     Shape {kind: Kind::Bowl, frequency: 392.0, ring: 15.0, swell: 3.1, panning: 0.3},
     Shape {kind: Kind::Bowl, frequency: 440.0, ring: 14.0, swell: 3.4, panning: 0.65},
-    Shape {kind: Kind::Bowl, frequency: 587.33, ring: 12.0, swell: 3.8, panning: 0.6},
+    Shape {kind: Kind::Small, frequency: 587.33, ring: 13.0, swell: 3.8, panning: 0.6},
     Shape {kind: Kind::Gong, frequency: 65.41, ring: 20.0, swell: 1.5, panning: -0.55},
-    Shape {kind: Kind::Cymbals, frequency: 2093.0, ring: 9.0, swell: 3.5, panning: -0.3}
+    Shape {kind: Kind::Cymbals, frequency: 1567.98, ring: 10.0, swell: 3.0, panning: -0.3},
+    Shape {kind: Kind::Strings, frequency: 65.41, ring: 16.0, swell: 2.2, panning: -0.45},
+    Shape {kind: Kind::Crystal, frequency: 261.63, ring: 26.0, swell: 1.6, panning: 0.15}
 ];
-/// The breaths of the eight in parts of the set time, never in step with each other.
-const BREATHS: [f32; VOICES] = [1.0, 0.809, 0.618, 0.71, 0.527, 0.467, 1.272, 0.913];
+/// Kind, frequency and panning. Rain and ocean have no pitch, theirs is where they are bright.
+const SCENERY: [(scene::Kind, f32, f32); SCENES] = [
+    (scene::Kind::Rain, 2600.0, -0.4), (scene::Kind::Ocean, 2000.0, 0.4), (scene::Kind::Chimes, 523.25, 0.0), (scene::Kind::Drum, 98.0, -0.1)
+];
+/// The breaths of the voices in parts of the set time, never in step with each other.
+const BREATHS: [f32; VOICES] = [1.0, 0.809, 0.618, 0.71, 0.527, 0.467, 1.272, 0.913, 1.13, 0.87, 0.94, 0.66, 0.76, 1.41];
 
 /// What a parameter sets.
 #[derive(Clone, Copy, PartialEq)]
@@ -47,6 +60,11 @@ enum Target {Volume, Pitch, Beating, Decay, Mallet, Reverb, Waves, Swell, Breath
 
 const GLOBALS: usize = 10;
 const PARAMS: usize = GLOBALS + VOICES * 3;
+
+// the first eight and the ones that came later have their fields in two places
+const fn field_of(voice: usize, first: u16, later: u16) -> u16 {
+    if voice < FIRST_VOICES {first + voice as u16} else {later + (voice - FIRST_VOICES) as u16}
+}
 
 // WASM CONTRACT: the field keys and ranges of schema.json
 const fn param(index: usize) -> (u16, Mapping, Target) {
@@ -64,9 +82,9 @@ const fn param(index: usize) -> (u16, Mapping, Target) {
         _ => {
             let voice = (index - GLOBALS) % VOICES;
             match (index - GLOBALS) / VOICES {
-                0 => (20 + voice as u16, SEMITONES, Target::Tune(voice)),
-                1 => (30 + voice as u16, UNIT, Target::Level(voice)),
-                _ => (50 + voice as u16, UNIT, Target::Sing(voice))
+                0 => (field_of(voice, 20, 60), SEMITONES, Target::Tune(voice)),
+                1 => (field_of(voice, 30, 70), UNIT, Target::Level(voice)),
+                _ => (field_of(voice, 50, 80), UNIT, Target::Sing(voice))
             }
         }
     }
@@ -75,6 +93,7 @@ const fn param(index: usize) -> (u16, Mapping, Target) {
 const ROOT_FIELD: u16 = 43;
 // no box fields: how fast the editor rubs each voice, and a hand on all of them, delivered only by `override_device_field`
 const RUB_FIELDS: u16 = 90;
+const LATER_RUB_FIELDS: u16 = 100;
 const DAMP_FIELD: u16 = 98;
 
 #[derive(Clone, Copy)]
@@ -99,6 +118,7 @@ struct Stick {
 
 pub struct State {
     bodies: [Body; BODIES],
+    scenes: [Scene; SCENES],
     params: Params,
     tunes: [f32; VOICES],
     levels: [f32; VOICES],
@@ -131,13 +151,17 @@ pub struct State {
 impl State {
     fn apply_params(&mut self) {
         for (index, body) in self.bodies.iter_mut().enumerate() {
-            let tune = self.tunes.get(index).copied().unwrap_or(0.0);
+            let tune = if index < RINGING {self.tunes[index]} else {0.0};
             body.set_params(Params {transpose: self.params.transpose + tune, ..self.params});
+        }
+        for (index, scene) in self.scenes.iter_mut().enumerate() {
+            scene.set_params(Params {transpose: self.params.transpose + self.tunes[RINGING + index], ..self.params});
         }
     }
 
     fn silence(&mut self) {
         for body in self.bodies.iter_mut() {body.silence();}
+        for scene in self.scenes.iter_mut() {scene.silence();}
         self.travelling = [None; WAVES];
         self.held = [None; MELODY];
         for stick in self.sticks.iter_mut() {stick.speed = 0.0;}
@@ -147,35 +171,45 @@ impl State {
 
     // the others answer softly when the wave gets to them, their answers make no waves
     fn strike(&mut self, voice: usize, velocity: f32) {
-        self.bodies[voice].strike(velocity);
+        self.hit(voice, velocity);
+        if pours(voice) {return;}
         let (x, y) = PLACES[voice];
         for (other, (other_x, other_y)) in PLACES.iter().enumerate() {
             let distance = libm::hypotf(other_x - x, other_y - y);
-            let answer = velocity * self.waves * 0.5 * (1.0 - distance / WAVE_REACH);
-            if other == voice || answer < 0.01 {continue;}
+            let answer = velocity * self.waves * push_of(voice) * (1.0 - distance / WAVE_REACH);
+            if other == voice || answer < 0.01 || !answers(other) {continue;}
             let Some(free) = self.travelling.iter_mut().find(|wave| wave.is_none()) else {return;};
             *free = Some(Wave {voice: other, velocity: answer, samples: (distance / WAVE_SPEED * self.sample_rate) as usize});
         }
     }
 
+    fn hit(&mut self, voice: usize, velocity: f32) {
+        if voice < RINGING {self.bodies[voice].strike(velocity)} else {self.scenes[voice - RINGING].strike(velocity)}
+    }
+
+    fn loudness(&self, voice: usize) -> f32 {
+        if voice < RINGING {self.bodies[voice].loudness()} else {self.scenes[voice - RINGING].loudness()}
+    }
+
     fn travel(&mut self, frames: usize) {
-        for slot in self.travelling.iter_mut() {
-            let Some(wave) = slot else {continue;};
+        for index in 0..WAVES {
+            let Some(wave) = &mut self.travelling[index] else {continue;};
             if wave.samples > frames {
                 wave.samples -= frames;
             } else {
-                self.bodies[wave.voice].strike(wave.velocity);
-                *slot = None;
+                let Wave {voice, velocity, ..} = *wave;
+                self.travelling[index] = None;
+                self.hit(voice, velocity);
             }
         }
     }
 
     fn sing(&mut self, id: u32, pitch: f32, velocity: f32) {
         // the quietest that nobody holds
-        let cost = |index: usize| self.bodies[VOICES + index].loudness() + if self.held[index].is_some() {100.0} else {0.0};
+        let cost = |index: usize| self.bodies[RINGING + index].loudness() + if self.held[index].is_some() {100.0} else {0.0};
         let mut chosen = 0;
         for index in 1..MELODY {if cost(index) < cost(chosen) {chosen = index;}}
-        let body = &mut self.bodies[VOICES + chosen];
+        let body = &mut self.bodies[RINGING + chosen];
         body.silence();
         body.set_frequency(tuned(pitch, self.root));
         body.strike(velocity * 0.12);
@@ -203,6 +237,14 @@ impl State {
     }
 }
 
+const fn pours(voice: usize) -> bool {matches!(voice, 10 | 11)}
+
+/// How hard a strike pushes the water, the light ones hardly do.
+const fn push_of(voice: usize) -> f32 {if matches!(voice, 7 | 12) {0.15} else {0.5}}
+
+/// Whether a wave makes it sound, rain, ocean and drum wait for a hand.
+const fn answers(voice: usize) -> bool {voice < RINGING || voice == 12}
+
 pub struct Device;
 
 impl abi::Instrument for Device {
@@ -215,6 +257,7 @@ impl abi::Instrument for Device {
             let shape = SHAPES.get(index).copied().unwrap_or(Shape {panning: 0.0, ..SHAPES[2]});
             body.init(shape, sample_rate);
         }
+        for (scene, (kind, frequency, panning)) in state.scenes.iter_mut().zip(SCENERY) {scene.init(kind, frequency, panning, sample_rate);}
         state.params = Params {swell: swell_of(0.5), ..Params::default()};
         state.tunes = [0.0; VOICES];
         state.levels = [0.75; VOICES];
@@ -236,7 +279,7 @@ impl abi::Instrument for Device {
         state.reverb.damp = 0.35;
         state.apply_params();
         for index in 0..PARAMS {state.ids[index] = abi::bind_parameter(&[param(index).0]);}
-        for voice in 0..VOICES {state.rub_ids[voice] = abi::observe_field(&[RUB_FIELDS + voice as u16]);}
+        for voice in 0..VOICES {state.rub_ids[voice] = abi::observe_field(&[field_of(voice, RUB_FIELDS, LATER_RUB_FIELDS)]);}
         state.damp_id = abi::observe_field(&[DAMP_FIELD]);
         state.root_id = abi::observe_field(&[ROOT_FIELD]);
         state.root = 0.0;
@@ -253,6 +296,7 @@ impl abi::Instrument for Device {
             if value == 0.0 {return;}
             state.travelling = [None; WAVES];
             for body in state.bodies.iter_mut() {body.damp();}
+            for scene in state.scenes.iter_mut() {scene.damp();}
         } else if let Some(voice) = state.rub_ids.iter().position(|bound| *bound == id) {
             state.hands[voice] = value.clamp(0.0, 1.0);
         }
@@ -272,18 +316,28 @@ impl abi::Instrument for Device {
             state.travel(frames);
             let mut dry = [[0.0f32; CONTROL]; 2];
             let mut sounding = false;
-            for index in 0..BODIES {
-                let (speed, level) = if index < VOICES {
-                    let (speed, breath) = state.rub(index, frames as f32 / state.sample_rate);
-                    (speed, state.levels[index] * state.levels[index] * 1.8 * breath)
+            let [dry_left, dry_right] = &mut dry;
+            let (dry_left, dry_right) = (&mut dry_left[..frames], &mut dry_right[..frames]);
+            for voice in 0..VOICES {
+                let (speed, breath) = state.rub(voice, frames as f32 / state.sample_rate);
+                let level = state.levels[voice] * state.levels[voice] * 1.8 * breath;
+                if voice < RINGING {
+                    let body = &mut state.bodies[voice];
+                    if speed == 0.0 && body.is_silent() {continue;}
+                    body.process(speed, level, dry_left, dry_right);
                 } else {
-                    (state.held[index - VOICES].map_or(0.0, |held| held.speed), 1.0)
-                };
-                let body = &mut state.bodies[index];
+                    let scene = &mut state.scenes[voice - RINGING];
+                    if speed == 0.0 && scene.is_silent() {continue;}
+                    let steady = if state.hands[voice] > 0.0 {None} else {Some(state.sticks[voice].strength)};
+                    scene.process(Motion {speed, steady}, level, dry_left, dry_right);
+                }
+                sounding = true;
+            }
+            for (body, held) in state.bodies[RINGING..].iter_mut().zip(state.held.iter()) {
+                let speed = held.map_or(0.0, |held| held.speed);
                 if speed == 0.0 && body.is_silent() {continue;}
                 sounding = true;
-                let [dry_left, dry_right] = &mut dry;
-                body.process(speed, level, &mut dry_left[..frames], &mut dry_right[..frames]);
+                body.process(speed, 1.0, dry_left, dry_right);
             }
             if sounding {state.reverb_left = (REVERB_SECONDS * state.sample_rate) as usize;}
             if state.reverb_left == 0 {continue;}
@@ -303,7 +357,7 @@ impl abi::Instrument for Device {
         if slot != 0 {
             let slots = unsafe {core::slice::from_raw_parts_mut(slot as *mut f32, VOICES * 2)};
             for voice in 0..VOICES {
-                slots[voice] = state.bodies[voice].loudness() * state.sticks[voice].gain;
+                slots[voice] = state.loudness(voice) * state.sticks[voice].gain;
                 slots[VOICES + voice] = state.sticks[voice].speed;
             }
         }
@@ -311,7 +365,9 @@ impl abi::Instrument for Device {
 
     fn handle_event(state: &mut State, event: &EventRecord) {
         match event.kind {
-            EVENT_NOTE_ON if (FIRST_KEY..FIRST_KEY + VOICES as u32).contains(&event.pitch) =>
+            EVENT_NOTE_ON if (LOWEST_KEY..FIRST_KEY).contains(&event.pitch) =>
+                state.strike((event.pitch - LOWEST_KEY) as usize + FIRST_VOICES, event.velocity),
+            EVENT_NOTE_ON if (FIRST_KEY..FIRST_KEY + FIRST_VOICES as u32).contains(&event.pitch) =>
                 state.strike((event.pitch - FIRST_KEY) as usize, event.velocity),
             EVENT_NOTE_ON => state.sing(event.id, event.pitch as f32 + event.cent / 100.0, event.velocity),
             EVENT_NOTE_OFF => for held in state.held.iter_mut() {
@@ -458,7 +514,7 @@ mod tests {
         let mut state = device();
         state.resting = false;
         for stick in state.sticks.iter_mut() {stick.strength = 1.0;}
-        for pitch in 36..56 {Device::handle_event(&mut state, &event(EVENT_NOTE_ON, pitch, pitch, 1.0));}
+        for pitch in 30..56 {Device::handle_event(&mut state, &event(EVENT_NOTE_ON, pitch, pitch, 1.0));}
         assert!(play(&mut state, 5).iter().all(|peak| *peak < 1.0));
     }
 }

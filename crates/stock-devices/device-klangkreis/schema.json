@@ -759,6 +759,390 @@
                         "name": "Sing Cymbals",
                         "description": "How strongly Cymbals is rubbed all the time (0.0 to 1.0)"
                     }
+                },
+                "60": {
+                    "type": "float32",
+                    "name": "tune-monochord",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Monochord",
+                        "description": "Tuning of Monochord in semitones (-12 to 12)"
+                    }
+                },
+                "61": {
+                    "type": "float32",
+                    "name": "tune-crystal",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Crystal",
+                        "description": "Tuning of Crystal in semitones (-12 to 12)"
+                    }
+                },
+                "62": {
+                    "type": "float32",
+                    "name": "tune-rain",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Rain",
+                        "description": "Tuning of Rain in semitones (-12 to 12)"
+                    }
+                },
+                "63": {
+                    "type": "float32",
+                    "name": "tune-ocean",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Ocean",
+                        "description": "Tuning of Ocean in semitones (-12 to 12)"
+                    }
+                },
+                "64": {
+                    "type": "float32",
+                    "name": "tune-chimes",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Chimes",
+                        "description": "Tuning of Chimes in semitones (-12 to 12)"
+                    }
+                },
+                "65": {
+                    "type": "float32",
+                    "name": "tune-drum",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": {
+                        "min": -12,
+                        "max": 12,
+                        "scaling": "linear"
+                    },
+                    "unit": "st",
+                    "parameter": {
+                        "name": "Tune Drum",
+                        "description": "Tuning of Drum in semitones (-12 to 12)"
+                    }
+                },
+                "70": {
+                    "type": "float32",
+                    "name": "level-monochord",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Monochord",
+                        "description": "Level of Monochord (0.0 to 1.0)"
+                    }
+                },
+                "71": {
+                    "type": "float32",
+                    "name": "level-crystal",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Crystal",
+                        "description": "Level of Crystal (0.0 to 1.0)"
+                    }
+                },
+                "72": {
+                    "type": "float32",
+                    "name": "level-rain",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Rain",
+                        "description": "Level of Rain (0.0 to 1.0)"
+                    }
+                },
+                "73": {
+                    "type": "float32",
+                    "name": "level-ocean",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Ocean",
+                        "description": "Level of Ocean (0.0 to 1.0)"
+                    }
+                },
+                "74": {
+                    "type": "float32",
+                    "name": "level-chimes",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Chimes",
+                        "description": "Level of Chimes (0.0 to 1.0)"
+                    }
+                },
+                "75": {
+                    "type": "float32",
+                    "name": "level-drum",
+                    "value": 0.75,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Level Drum",
+                        "description": "Level of Drum (0.0 to 1.0)"
+                    }
+                },
+                "80": {
+                    "type": "float32",
+                    "name": "sing-monochord",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Monochord",
+                        "description": "How strongly Monochord is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "81": {
+                    "type": "float32",
+                    "name": "sing-crystal",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Crystal",
+                        "description": "How strongly Crystal is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "82": {
+                    "type": "float32",
+                    "name": "sing-rain",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Rain",
+                        "description": "How strongly Rain is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "83": {
+                    "type": "float32",
+                    "name": "sing-ocean",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Ocean",
+                        "description": "How strongly Ocean is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "84": {
+                    "type": "float32",
+                    "name": "sing-chimes",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Chimes",
+                        "description": "How strongly Chimes is rubbed all the time (0.0 to 1.0)"
+                    }
+                },
+                "85": {
+                    "type": "float32",
+                    "name": "sing-drum",
+                    "value": 0,
+                    "pointerRules": {
+                        "accepts": [
+                            "Modulation",
+                            "Automation",
+                            "MIDIControl",
+                            "MacroMapping"
+                        ],
+                        "mandatory": false
+                    },
+                    "constraints": "unipolar",
+                    "unit": "%",
+                    "parameter": {
+                        "name": "Sing Drum",
+                        "description": "How strongly Drum is rubbed all the time (0.0 to 1.0)"
+                    }
                 }
             }
         },

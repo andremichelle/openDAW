@@ -15,7 +15,7 @@ const className = Html.adoptStyleSheet(css, "KlangkreisLake")
 type Hand = { readonly release: Exec, readonly rim?: { readonly voice: int, readonly stick: KlangkreisStick, readonly finger: KlangkreisFinger } }
 
 /**
- * The bowls, gong and cymbals on the water. The middle strikes, circling along the rim rubs and the stick goes on when
+ * The instruments on the water. The middle strikes, circling along the rim rubs and the stick goes on when
  * the finger lets go while it moves. A tap on the rim takes it away.
  */
 export const KlangkreisLake = (context: PluginEditorContext, machine: KlangkreisMachine): HTMLElement => {
@@ -31,7 +31,7 @@ export const KlangkreisLake = (context: PluginEditorContext, machine: Klangkreis
     const painter = new KlangkreisPainter()
     const clock = {last: performance.now()}
     const canvas = DefaultFactory.of(context).canvas(({context, width, height}) => painter.paint(context, width, height, {
-        levels, speeds, selected: machine.voice.getValue(), hertz: voice => `${KlangkreisFrequencies.print(machine.hertz(voice))} Hz`, seconds: clock.last / 1000,
+        levels, speeds, selected: machine.voice.getValue(), hertz: voice => All[voice].pitched ? `${KlangkreisFrequencies.print(machine.hertz(voice))} Hz` : "", seconds: clock.last / 1000,
         struck: voice => machine.struck(voice), sings: voice => machine.sings(voice),
         finger: voice => Array.from(hands.values()).find(({rim}) => rim?.voice === voice)?.rim?.stick.angle
     }))

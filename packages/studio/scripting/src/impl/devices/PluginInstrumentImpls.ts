@@ -162,6 +162,24 @@ export class KlangkreisImpl extends PluginInstrumentImpl implements Klangkreis {
     declare singSmallD: unitValue
     declare singGong: unitValue
     declare singCymbals: unitValue
+    declare tuneMonochord: float
+    declare tuneCrystal: float
+    declare tuneRain: float
+    declare tuneOcean: float
+    declare tuneChimes: float
+    declare tuneDrum: float
+    declare levelMonochord: unitValue
+    declare levelCrystal: unitValue
+    declare levelRain: unitValue
+    declare levelOcean: unitValue
+    declare levelChimes: unitValue
+    declare levelDrum: unitValue
+    declare singMonochord: unitValue
+    declare singCrystal: unitValue
+    declare singRain: unitValue
+    declare singOcean: unitValue
+    declare singChimes: unitValue
+    declare singDrum: unitValue
 }
 
 export class KnarzImpl extends PluginInstrumentImpl implements Knarz {

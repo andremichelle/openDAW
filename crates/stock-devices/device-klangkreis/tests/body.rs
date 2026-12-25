@@ -3,7 +3,10 @@
 use device_klangkreis::body::{Body, Kind, Params, Shape, CONTROL};
 
 const RATE: f32 = 48_000.0;
-const KINDS: [(Kind, f32); 3] = [(Kind::Bowl, 220.0), (Kind::Gong, 65.0), (Kind::Cymbals, 2093.0)];
+const KINDS: [(Kind, f32); 7] = [
+    (Kind::Deep, 130.0), (Kind::Bowl, 220.0), (Kind::Small, 587.0), (Kind::Crystal, 261.0), (Kind::Gong, 65.0), (Kind::Cymbals, 1568.0),
+    (Kind::Strings, 65.0)
+];
 
 fn body(kind: Kind, frequency: f32, params: Params) -> Body {
     // SAFETY: the engine hands out a zeroed state as well, `init` fills it

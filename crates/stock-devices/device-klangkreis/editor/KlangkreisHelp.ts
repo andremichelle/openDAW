@@ -6,6 +6,12 @@ export const KlangkreisHelp: HelpDialog.Entries = [
     ["Im Kreisen loslassen", "Das Licht kreist von alleine weiter und die Schale singt, solange du willst."],
     ["Rand antippen", "Nimmt das Licht wieder weg, der Ton klingt aus. Beim Kreisen erst anhalten und dann loslassen geht auch."],
     ["In die Schale tippen", "Anschlagen. Ganz in der Mitte leise, weiter außen kräftiger."],
+    ["Regenmacher", "Tippen dreht ihn einmal um, dann rieselt es ein paar Sekunden. Am Rand kreisen: Es regnet, solange du kreist."],
+    ["Meerestrommel", "Tippen macht eine Welle. Am Rand kreisen: Die Kugeln rollen und es rauscht auf und ab."],
+    ["Klangspiel", "Tippen streicht über die Röhrchen. Am Rand kreisen ist Wind, dann klingeln sie zufällig. Die Töne passen immer zu den Schalen."],
+    ["Trommel", "Eine große Schamanentrommel. Tippen schlägt sie an, am Rand kreisen wirbelt mit den Fingern. Lässt du im Kreisen los, trommelt sie ruhig weiter. „Singen“ stellt ein, wie schnell und wie laut."],
+    ["Monochord", "Viele Saiten auf einem Ton: ein warmer, tiefer Klangteppich. Lässt sich reiben und anschlagen."],
+    ["Kristallschale", "Fast ein reiner Ton, sehr weich. Klingt am schönsten gerieben."],
     ["Stille", "Nimmt alle Lichter weg und dämpft alles"],
     ["Mehrere Finger", "Mehrere Schalen gleichzeitig reiben oder anschlagen geht, auch zusammen mit Reglern."],
     ["Anschwellen", "Wie langsam ein Ton wächst: links gut eine Sekunde, rechts etwa zwanzig"],
@@ -25,5 +31,5 @@ export const KlangkreisHelp: HelpDialog.Entries = [
     ["Singen / Stimmung / Pegel", "Für die Schale, die du zuletzt berührt hast: wie stark sie von alleine singt, ihre Tonhöhe und ihre Lautstärke"],
     ["Im Song", "„Singen“ lässt sich automatisieren wie jeder Regler. So blendest du Schalen langsam ein und aus."],
     ["Stopp in der Leiste oben", "Macht alles still. ▶ oder ein neues Reiben weckt die Lichter wieder."],
-    ["Piano Roll", "Jede Note lässt eine Schale in genau dieser Tonhöhe singen, solange die Note dauert. Hast du eine Frequenz gewählt, stimmen sich die Noten passend dazu. Lange Noten werden lange Flächen. C1 bis G1 schlagen dagegen die acht auf dem See an."]
+    ["Piano Roll", "Jede Note lässt eine Schale in genau dieser Tonhöhe singen, solange die Note dauert. Hast du eine Frequenz gewählt, stimmen sich die Noten passend dazu. Lange Noten werden lange Flächen. C1 bis G1 schlagen dagegen die Schalen, den Gong und die Zimbeln auf dem See an, die sechs Tasten darunter (F#0 bis B0) Monochord, Kristallschale, Regenmacher, Meerestrommel, Klangspiel und Trommel."]
 ]

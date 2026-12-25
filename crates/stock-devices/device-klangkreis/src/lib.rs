@@ -1,10 +1,11 @@
-//! Klangkreis: singing bowls, a gong and small cymbals, struck once or rubbed until they sing.
+//! Klangkreis: what a sound bath is played on, singing bowls, a gong, a monochord, a rain stick and more.
 
 #![cfg_attr(target_family = "wasm", no_std)]
 
 
 pub mod body;
 pub mod device;
+pub mod scene;
 
 use abi::Instrument;
 use device::{Device, State};

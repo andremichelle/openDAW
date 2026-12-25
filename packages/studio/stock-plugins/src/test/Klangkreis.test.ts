@@ -10,7 +10,7 @@ describe("Klangkreis", () => {
         [...Solfeggio, ...Planets, ...Concert, {hertz: 40, hint: "low"}, {hertz: 270, hint: "gap"}, {hertz: 3000, hint: "high"}].forEach(({hertz}) => {
             const tunes = harmony(hertz)
             expect(tunes.every(tune => Math.abs(tune) <= 12), `${hertz}`).toBe(true)
-            const sounding = tunes.map((tune, voice) => hertzOf(voice, tune))
+            const sounding = tunes.map((tune, voice) => hertzOf(voice, tune)).filter((_, voice) => KlangkreisVoices.All[voice].pitched)
             expect(Math.min(...sounding.map(value => Math.abs(value - hertz))), `${hertz}`).toBeLessThan(0.001)
             // apart from octaves only the root, third, fifth and sixth
             const pure = [0, Math.log2(5 / 4), Math.log2(3 / 2), Math.log2(5 / 3), 1]
@@ -21,18 +21,18 @@ describe("Klangkreis", () => {
             })
         })
     })
-    it("gives each voice its own frequency", () => {
+    it("gives each of the first eight its own frequency", () => {
         const {Solfeggio, harmony, hertzOf} = KlangkreisFrequencies
         Solfeggio.filter(({hertz}) => hertz !== 285).forEach(({hertz}) =>
-            expect(new Set(harmony(hertz).map((tune, voice) => Math.round(hertzOf(voice, tune)))).size, `${hertz}`).toBe(8))
+            expect(new Set(harmony(hertz).slice(0, 8).map((tune, voice) => Math.round(hertzOf(voice, tune)))).size, `${hertz}`).toBe(8))
     })
     it("folds a frequency out of reach by octaves", () => {
         const {tuneTo, hertzOf} = KlangkreisFrequencies
         expect(hertzOf(0, tuneTo(0, 528))).toBeCloseTo(132)
         expect(hertzOf(5, tuneTo(5, 528))).toBeCloseTo(528)
     })
-    it("has moods that set all of the eight and the same knobs", () => KlangkreisMoods.forEach(({name, sings, tunes, knobs}) => {
-        expect([sings.length, tunes.length], name).toEqual([8, 8])
+    it("has moods that set all voices and the same knobs", () => KlangkreisMoods.forEach(({name, sings, tunes, knobs}) => {
+        expect([sings.length, tunes.length], name).toEqual([KlangkreisVoices.All.length, KlangkreisVoices.All.length])
         expect(sings.some(sing => sing > 0) && sings.every(sing => sing >= 0 && sing <= 1), name).toBe(true)
         expect(Object.keys(knobs).sort(), name).toEqual(Object.keys(KlangkreisMoods[0].knobs).sort())
     }))
