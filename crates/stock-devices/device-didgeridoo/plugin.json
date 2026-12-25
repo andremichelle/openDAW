@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.didgeridoo",
+    "key": "Didgeridoo",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Didgeridoo",
+    "icon": "Tubular",
+    "brief": "Breathing Drone",
+    "description": "A wooden tube that hums without end, with a mouth to shape, a voice to growl and animals to call",
+    "manual": "manuals/devices/instruments/didgeridoo",
+    "tags": [
+        "synth"
+    ],
+    "boxType": "DidgeridooDeviceBox",
+    "module": "device_didgeridoo.wasm",
+    "editor": "editor.js"
+}

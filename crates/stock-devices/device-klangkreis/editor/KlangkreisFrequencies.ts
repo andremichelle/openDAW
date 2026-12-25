@@ -1,9 +1,6 @@
 import {clamp, int} from "@opendaw/lib-std"
 import {KlangkreisVoices} from "./KlangkreisVoices"
 
-/** a frequency many know by name, `hint` is what it traditionally stands for */
-export type KlangkreisFrequency = { readonly hertz: number, readonly hint: string }
-
 /** tunes in semitones from and to frequencies, the voices in pure intervals around one of them */
 export namespace KlangkreisFrequencies {
     // the intervals to the root, pure ones of a pentatonic scale, 0 for what has no pitch
@@ -15,19 +12,6 @@ export namespace KlangkreisFrequencies {
 
     export const Lowest = 33
     export const Highest = 3136
-
-    export const Solfeggio: ReadonlyArray<KlangkreisFrequency> = [
-        {hertz: 174, hint: "Geborgenheit"}, {hertz: 285, hint: "Erneuerung"}, {hertz: 396, hint: "Loslassen"},
-        {hertz: 417, hint: "Veränderung"}, {hertz: 528, hint: "Liebe, Wandlung"}, {hertz: 639, hint: "Verbindung"},
-        {hertz: 741, hint: "Klarheit"}, {hertz: 852, hint: "Intuition"}, {hertz: 963, hint: "Einheit"}
-    ]
-    export const Planets: ReadonlyArray<KlangkreisFrequency> = [
-        {hertz: 136.1, hint: "Erdenjahr, Om"}, {hertz: 194.18, hint: "Erdentag"}, {hertz: 172.06, hint: "Platonisches Jahr"},
-        {hertz: 126.22, hint: "Sonne"}, {hertz: 210.42, hint: "Mond"}, {hertz: 141.27, hint: "Merkur"},
-        {hertz: 221.23, hint: "Venus"}, {hertz: 144.72, hint: "Mars"}, {hertz: 183.58, hint: "Jupiter"},
-        {hertz: 147.85, hint: "Saturn"}, {hertz: 207.36, hint: "Uranus"}, {hertz: 211.44, hint: "Neptun"}
-    ]
-    export const Concert: ReadonlyArray<KlangkreisFrequency> = [{hertz: 432, hint: "„Naturton“ A"}, {hertz: 440, hint: "Kammerton A"}]
 
     export const hertzOf = (voice: int, semitones: number): number => KlangkreisVoices.All[voice].hertz * 2 ** (semitones / 12)
 
@@ -48,6 +32,4 @@ export namespace KlangkreisFrequencies {
         const root = hertz / 2 ** Math.floor(Math.log2(hertz / LowestRoot))
         return Ratios.map((ratio, index) => ratio === 0 ? 0 : clamp(tuneTo(index, index === voice ? hertz : root * ratio), -Reach, Reach))
     }
-
-    export const print = (hertz: number): string => hertz < 1000 ? String(Math.round(hertz * 100) / 100) : hertz.toFixed(0)
 }

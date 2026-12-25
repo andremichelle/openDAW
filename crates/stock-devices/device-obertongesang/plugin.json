@@ -1,0 +1,17 @@
+{
+    "id": "opendaw.obertongesang",
+    "key": "Obertongesang",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Obertongesang",
+    "icon": "Vocoder",
+    "brief": "Overtone Singing",
+    "description": "Singers on one deep tone who whistle a second one out of it, with vowels, aum and a choir",
+    "manual": "manuals/devices/instruments/obertongesang",
+    "tags": [
+        "synth"
+    ],
+    "boxType": "ObertongesangDeviceBox",
+    "module": "device_obertongesang.wasm",
+    "editor": "editor.js"
+}

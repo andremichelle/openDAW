@@ -340,6 +340,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-didgeridoo"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-euclid"
 version = "0.0.0"
 dependencies = [
@@ -493,6 +504,17 @@ version = "0.0.0"
 dependencies = [
  "abi",
  "math",
+]
+
+[[package]]
+name = "device-obertongesang"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
 ]
 
 [[package]]

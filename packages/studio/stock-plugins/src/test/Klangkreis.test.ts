@@ -1,4 +1,5 @@
 import {describe, expect, it} from "vitest"
+import {NamedFrequencies} from "../../../../../crates/stock-devices/synth-parts/editor/NamedFrequencies"
 import {KlangkreisFrequencies} from "../../../../../crates/stock-devices/device-klangkreis/editor/KlangkreisFrequencies"
 import {KlangkreisMoods} from "../../../../../crates/stock-devices/device-klangkreis/editor/KlangkreisMoods"
 import {KlangkreisStick} from "../../../../../crates/stock-devices/device-klangkreis/editor/KlangkreisStick"
@@ -6,7 +7,8 @@ import {KlangkreisVoices} from "../../../../../crates/stock-devices/device-klang
 
 describe("Klangkreis", () => {
     it("sounds each known frequency itself with the others in pure intervals", () => {
-        const {Solfeggio, Planets, Concert, harmony, hertzOf} = KlangkreisFrequencies;
+        const {Solfeggio, Planets, Concert} = NamedFrequencies
+        const {harmony, hertzOf} = KlangkreisFrequencies;
         [...Solfeggio, ...Planets, ...Concert, {hertz: 40, hint: "low"}, {hertz: 270, hint: "gap"}, {hertz: 3000, hint: "high"}].forEach(({hertz}) => {
             const tunes = harmony(hertz)
             expect(tunes.every(tune => Math.abs(tune) <= 12), `${hertz}`).toBe(true)
@@ -22,7 +24,8 @@ describe("Klangkreis", () => {
         })
     })
     it("gives each of the first eight its own frequency", () => {
-        const {Solfeggio, harmony, hertzOf} = KlangkreisFrequencies
+        const {Solfeggio} = NamedFrequencies
+        const {harmony, hertzOf} = KlangkreisFrequencies
         Solfeggio.filter(({hertz}) => hertz !== 285).forEach(({hertz}) =>
             expect(new Set(harmony(hertz).slice(0, 8).map((tune, voice) => Math.round(hertzOf(voice, tune)))).size, `${hertz}`).toBe(8))
     })

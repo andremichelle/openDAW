@@ -1,0 +1,43 @@
+component
+  display: grid
+  grid-template-columns: 370px 348px
+  column-gap: 12px
+  box-sizing: border-box
+  height: 186px
+  padding: 0 6px 6px
+
+  > .picture
+    display: grid
+    min-width: 0
+    min-height: 0
+    overflow: hidden
+    border-radius: 12px
+
+  > .side
+    display: flex
+    flex-direction: column
+    justify-content: space-between
+    min-width: 0
+
+    > .sounds
+      display: grid
+      grid-template-columns: minmax(0, 1fr) 96px
+      align-items: center
+      justify-items: end
+      column-gap: 8px
+      font-size: 12px
+
+      > :first-child
+        width: 100%
+        height: 26px
+
+    > .knobs
+      display: grid
+      grid-template-columns: repeat(5, 1fr)
+      row-gap: 2px
+
+    > .actions
+      display: flex
+      align-items: center
+      justify-content: space-between
+      font-size: 12px

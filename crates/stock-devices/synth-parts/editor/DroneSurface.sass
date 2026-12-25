@@ -1,0 +1,50 @@
+component
+  display: flex
+  flex-direction: column
+  width: 100%
+  height: 100%
+  box-sizing: border-box
+  padding: 10px 12px
+  gap: 8px
+  background: #0d1020
+  color: #dbe6fb
+
+  h5
+    font-size: 11px
+    line-height: 14px
+
+  > .name
+    display: flex
+    align-items: center
+    gap: 16px
+    font-size: 14px
+
+    > .title
+      margin-right: auto
+      color: #fffce8
+      font-size: 22px
+      line-height: 28px
+      letter-spacing: 1px
+
+    > .sounds
+      width: 240px
+
+    > .hertz label
+      min-width: 76px
+      padding: 2px 8px
+      box-sizing: border-box
+      background: rgba(#000, 0.3)
+      color: #fffce8
+
+  > .picture
+    display: grid
+    flex: 1
+    min-height: 0
+    overflow: hidden
+    border-radius: 16px
+
+  > .knobs
+    display: flex
+    align-items: center
+    justify-content: space-around
+    font-size: 26px

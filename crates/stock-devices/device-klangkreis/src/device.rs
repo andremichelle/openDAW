@@ -1,8 +1,7 @@
 //! The device around the bodies: parameters, notes, the hands of the editor, breath, waves and the room.
 
 use abi::{Block, BlockFlags, EventRecord, FieldValue, ParamValue, EVENT_CHOKE, EVENT_NOTE_OFF, EVENT_NOTE_ON};
-use dsp::freeverb::FreeVerb;
-use dsp::slow_limiter::SlowLimiter;
+use dsp::drone_room::DroneRoom;
 use opendrum_device::Mapping;
 use core::f32::consts::{PI, TAU};
 use crate::body::{Body, Kind, Params, Shape, CONTROL};
@@ -20,8 +19,6 @@ const LOWEST_KEY: u32 = 30;
 const FIRST_VOICES: usize = 8;
 const MELODY: usize = 8;
 const BODIES: usize = RINGING + MELODY;
-const REVERB_SECONDS: f32 = 8.0;
-const REVERB_GAIN: f32 = 5.0;
 /// Strikes on their way over the water.
 const WAVES: usize = 64;
 
@@ -140,12 +137,9 @@ pub struct State {
     damp_id: u32,
     root_id: u32,
     root: f32,
-    limiter: SlowLimiter,
     broadcast: u32,
     sample_rate: f32,
-    // samples until the room has died away
-    reverb_left: usize,
-    reverb: FreeVerb
+    room: DroneRoom
 }
 
 impl State {
@@ -165,8 +159,7 @@ impl State {
         self.travelling = [None; WAVES];
         self.held = [None; MELODY];
         for stick in self.sticks.iter_mut() {stick.speed = 0.0;}
-        if self.reverb_left > 0 {self.reverb.clear();}
-        self.reverb_left = 0;
+        self.room.clear();
     }
 
     // the others answer softly when the wave gets to them, their answers make no waves
@@ -273,17 +266,13 @@ impl abi::Instrument for Device {
         state.resting = true;
         state.started = false;
         state.sample_rate = sample_rate;
-        state.reverb_left = 0;
-        state.reverb.init(sample_rate);
-        state.reverb.room_size = 0.85;
-        state.reverb.damp = 0.35;
+        state.room.init(sample_rate);
         state.apply_params();
         for index in 0..PARAMS {state.ids[index] = abi::bind_parameter(&[param(index).0]);}
         for voice in 0..VOICES {state.rub_ids[voice] = abi::observe_field(&[field_of(voice, RUB_FIELDS, LATER_RUB_FIELDS)]);}
         state.damp_id = abi::observe_field(&[DAMP_FIELD]);
         state.root_id = abi::observe_field(&[ROOT_FIELD]);
         state.root = 0.0;
-        state.limiter = SlowLimiter::new(sample_rate);
         state.broadcast = abi::bind_broadcast(&[1], VOICES as u32 * 2);
     }
 
@@ -339,19 +328,7 @@ impl abi::Instrument for Device {
                 sounding = true;
                 body.process(speed, 1.0, dry_left, dry_right);
             }
-            if sounding {state.reverb_left = (REVERB_SECONDS * state.sample_rate) as usize;}
-            if state.reverb_left == 0 {continue;}
-            state.reverb_left = state.reverb_left.saturating_sub(frames);
-            state.reverb.dry_gain = 1.0 - state.reverb_mix * 0.5;
-            state.reverb.wet_gain = state.reverb_mix * REVERB_GAIN;
-            let mut mixed = [[0.0f32; CONTROL]; 2];
-            let [mixed_left, mixed_right] = &mut mixed;
-            state.reverb.process(&dry[0], &dry[1], mixed_left, mixed_right, 0, frames);
-            for index in 0..frames {
-                let [limited_left, limited_right] = state.limiter.process(mixed_left[index], mixed_right[index]);
-                left[index] += limited_left * state.gain;
-                right[index] += limited_right * state.gain;
-            }
+            state.room.process([&*dry_left, &*dry_right], sounding, state.reverb_mix, state.gain, [left, right]);
         }
         let slot = abi::broadcast_ptr(state.broadcast);
         if slot != 0 {

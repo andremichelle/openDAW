@@ -4,7 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
-import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
+import {NamedFrequencies} from "../../synth-parts/editor/NamedFrequencies"
 import {KlangkreisFinger, KlangkreisMachine} from "./KlangkreisMachine"
 import {KlangkreisPainter} from "./KlangkreisPainter"
 import {KlangkreisStick} from "./KlangkreisStick"
@@ -31,7 +31,7 @@ export const KlangkreisLake = (context: PluginEditorContext, machine: Klangkreis
     const painter = new KlangkreisPainter()
     const clock = {last: performance.now()}
     const canvas = DefaultFactory.of(context).canvas(({context, width, height}) => painter.paint(context, width, height, {
-        levels, speeds, selected: machine.voice.getValue(), hertz: voice => All[voice].pitched ? `${KlangkreisFrequencies.print(machine.hertz(voice))} Hz` : "", seconds: clock.last / 1000,
+        levels, speeds, selected: machine.voice.getValue(), hertz: voice => All[voice].pitched ? `${NamedFrequencies.print(machine.hertz(voice))} Hz` : "", seconds: clock.last / 1000,
         struck: voice => machine.struck(voice), sings: voice => machine.sings(voice),
         finger: voice => Array.from(hands.values()).find(({rim}) => rim?.voice === voice)?.rim?.stick.angle
     }))

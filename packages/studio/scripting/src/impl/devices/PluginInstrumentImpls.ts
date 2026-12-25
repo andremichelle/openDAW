@@ -4,7 +4,7 @@ import type {bipolar, float, int, unitValue, Nullable} from "@opendaw/lib-std"
 import {Option} from "@opendaw/lib-std"
 import {InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import type {AnyGroove, Sample, SoundfontFile} from "../../Api"
-import type {Bernstein, Cubed, Guitar, Kessel, Klangkreis, Knarz, Korpus, Murmel, Nano, Neon, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms, Zappel} from "../../PluginApi"
+import type {Bernstein, Cubed, Didgeridoo, Guitar, Kessel, Klangkreis, Knarz, Korpus, Murmel, Nano, Neon, Obertongesang, OpenDrumBell, OpenDrumClap, OpenDrumCymbal, OpenDrumHat, OpenDrumKick, OpenDrumPerc, OpenDrumRim, OpenDrumShaker, OpenDrumSnare, OpenDrumTom, Sampler, Schnipsel, Soundfont, Surgeon, Tubular, Vaporisateur, Wumms, Zappel} from "../../PluginApi"
 import {Context} from "../Context"
 import {PluginInstrumentImpl} from "./PluginInstrumentImpl"
 
@@ -83,6 +83,25 @@ export interface CubedImpl extends Cubed {}
 
 export class CubedImpl extends PluginInstrumentImpl {
     declare readonly key: "Cubed"
+}
+
+export class DidgeridooImpl extends PluginInstrumentImpl implements Didgeridoo {
+    declare readonly key: "Didgeridoo"
+    declare volume: float
+    declare pitch: float
+    declare drone: boolean
+    declare tongue: unitValue
+    declare open: unitValue
+    declare voice: unitValue
+    declare air: unitValue
+    declare rhythm: int
+    declare speed: int
+    declare depth: unitValue
+    declare swell: unitValue
+    declare decay: unitValue
+    declare breath: unitValue
+    declare breathTime: float
+    declare reverb: unitValue
 }
 
 export interface GuitarImpl extends Guitar {}
@@ -291,6 +310,27 @@ export interface NeonImpl extends Neon {}
 
 export class NeonImpl extends PluginInstrumentImpl {
     declare readonly key: "Neon"
+}
+
+export class ObertongesangImpl extends PluginInstrumentImpl implements Obertongesang {
+    declare readonly key: "Obertongesang"
+    declare volume: float
+    declare pitch: float
+    declare drone: boolean
+    declare vowel: unitValue
+    declare open: unitValue
+    declare overtone: float
+    declare focus: unitValue
+    declare wander: unitValue
+    declare chant: unitValue
+    declare size: unitValue
+    declare throat: unitValue
+    declare air: unitValue
+    declare swell: unitValue
+    declare decay: unitValue
+    declare breath: unitValue
+    declare breathTime: float
+    declare reverb: unitValue
 }
 
 export class OpenDrumBellImpl extends PluginInstrumentImpl implements OpenDrumBell {
@@ -884,7 +924,7 @@ export class ZappelImpl extends PluginInstrumentImpl implements Zappel {
     declare track8Mute: boolean
 }
 
-export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | MurmelImpl | NanoImpl | NeonImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl | ZappelImpl
+export type AnyPluginInstrumentImpl = BernsteinImpl | CubedImpl | DidgeridooImpl | GuitarImpl | KesselImpl | KlangkreisImpl | KnarzImpl | KorpusImpl | MurmelImpl | NanoImpl | NeonImpl | ObertongesangImpl | OpenDrumBellImpl | OpenDrumClapImpl | OpenDrumCymbalImpl | OpenDrumHatImpl | OpenDrumKickImpl | OpenDrumPercImpl | OpenDrumRimImpl | OpenDrumShakerImpl | OpenDrumSnareImpl | OpenDrumTomImpl | SamplerImpl | SchnipselImpl | SoundfontImpl | SurgeonImpl | TubularImpl | VaporisateurImpl | WummsImpl | ZappelImpl
 
 export namespace PluginInstrumentImpls {
     // the facade of a stock plugin's instrument box
@@ -892,6 +932,7 @@ export namespace PluginInstrumentImpls {
         switch (box.name) {
             case "BernsteinDeviceBox": return Option.wrap(new BernsteinImpl(context, box, "Bernstein"))
             case "CubedDeviceBox": return Option.wrap(new CubedImpl(context, box, "Cubed"))
+            case "DidgeridooDeviceBox": return Option.wrap(new DidgeridooImpl(context, box, "Didgeridoo"))
             case "GuitarDeviceBox": return Option.wrap(new GuitarImpl(context, box, "Guitar"))
             case "KesselDeviceBox": return Option.wrap(new KesselImpl(context, box, "Kessel"))
             case "KlangkreisDeviceBox": return Option.wrap(new KlangkreisImpl(context, box, "Klangkreis"))
@@ -900,6 +941,7 @@ export namespace PluginInstrumentImpls {
             case "MurmelDeviceBox": return Option.wrap(new MurmelImpl(context, box, "Murmel"))
             case "NanoDeviceBox": return Option.wrap(new NanoImpl(context, box, "Nano"))
             case "NeonDeviceBox": return Option.wrap(new NeonImpl(context, box, "Neon"))
+            case "ObertongesangDeviceBox": return Option.wrap(new ObertongesangImpl(context, box, "Obertongesang"))
             case "OpenDrumBellDeviceBox": return Option.wrap(new OpenDrumBellImpl(context, box, "OpenDrumBell"))
             case "OpenDrumClapDeviceBox": return Option.wrap(new OpenDrumClapImpl(context, box, "OpenDrumClap"))
             case "OpenDrumCymbalDeviceBox": return Option.wrap(new OpenDrumCymbalImpl(context, box, "OpenDrumCymbal"))

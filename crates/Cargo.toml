@@ -117,6 +117,10 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.device-klangkreis]
 opt-level = 3
+[profile.release.package.device-didgeridoo]
+opt-level = 3
+[profile.release.package.device-obertongesang]
+opt-level = 3
 [profile.release.package.device-knarz]
 opt-level = 3
 [profile.release.package.device-surgeon]

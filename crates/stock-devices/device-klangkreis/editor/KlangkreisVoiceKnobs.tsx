@@ -2,6 +2,7 @@ import {clamp, Terminable, Terminator} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {NamedFrequencies} from "../../synth-parts/editor/NamedFrequencies"
 import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
 import {KlangkreisKnobs} from "./KlangkreisKnobs"
 import {KlangkreisMachine} from "./KlangkreisMachine"
@@ -20,9 +21,9 @@ export const KlangkreisVoiceKnobs = (context: PluginEditorContext, machine: Klan
         const index = owner.getValue()
         const voice = KlangkreisVoices.All[index]
         const [tune, pitch] = [parameters.number(voice.tune), parameters.number("pitch")]
-        const {Lowest, Highest, print, tuneTo} = KlangkreisFrequencies
+        const {Lowest, Highest, tuneTo} = KlangkreisFrequencies
         const hertz = scoped.valueLabel({
-            min: Lowest / 2, max: Highest * 2, step: 1, print: value => [print(value), "Hz"],
+            min: Lowest / 2, max: Highest * 2, step: 1, print: value => [NamedFrequencies.print(value), "Hz"],
             get: () => machine.hertz(index),
             set: value => tune.setValue(clamp(tuneTo(index, value / 2 ** (pitch.getValue() / 12)), -12, 12))
         }, update => Terminable.many(tune.subscribe(() => update()), pitch.subscribe(() => update())))

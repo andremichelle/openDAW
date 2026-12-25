@@ -1,6 +1,7 @@
 import {Arrays} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
-import {KlangkreisFrequencies, KlangkreisFrequency} from "./KlangkreisFrequencies"
+import {NamedFrequencies} from "../../synth-parts/editor/NamedFrequencies"
+import {KlangkreisFrequencies} from "./KlangkreisFrequencies"
 import {KlangkreisMachine} from "./KlangkreisMachine"
 import {KlangkreisMood, KlangkreisMoods} from "./KlangkreisMoods"
 import {KlangkreisVoices} from "./KlangkreisVoices"
@@ -35,9 +36,8 @@ export namespace KlangkreisActions {
         KlangkreisMoods.map(mood => ({label: mood.name, action: () => context.edit(() => applyMood(context, mood))}))
 
     export const frequencies = (context: PluginEditorContext, machine: KlangkreisMachine): ReadonlyArray<Entry> => {
-        const {print, harmony, Solfeggio, Planets, Concert} = KlangkreisFrequencies
-        const list = (frequencies: ReadonlyArray<KlangkreisFrequency>) => (): ReadonlyArray<Entry> => frequencies.map(({hertz, hint}) =>
-            ({label: `${print(hertz)} Hz · ${hint}`, action: () => applyTunes(context, harmony(hertz), hertz)}))
+        const {harmony} = KlangkreisFrequencies
+        const {menu, print} = NamedFrequencies
         const voice = machine.voice.getValue()
         const hertz = machine.hertz(voice)
         const {name, pitched} = KlangkreisVoices.All[voice]
@@ -45,9 +45,7 @@ export namespace KlangkreisActions {
             ? [{label: `Alle passend zu ${name} (${print(hertz)} Hz)`, separatorBefore: true, action: () => applyTunes(context, harmony(hertz, voice), hertz)}]
             : Arrays.empty()
         return [
-            {label: "Solfeggio", children: list(Solfeggio)},
-            {label: "Planeten", children: list(Planets)},
-            {label: "432 und 440 Hz", children: list(Concert)},
+            ...menu(hertz => applyTunes(context, harmony(hertz), hertz)),
             ...others,
             {label: "Normale Stimmung", action: () => applyTunes(context, KlangkreisVoices.All.map(() => 0), 0)}
         ]

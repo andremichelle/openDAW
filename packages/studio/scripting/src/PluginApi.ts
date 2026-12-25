@@ -466,6 +466,45 @@ export interface DelayEffect extends AudioEffect {
 }
 
 /**
+ * A wooden tube that hums without end, with a mouth to shape, a voice to growl and animals to call
+ * @group Instruments
+ */
+export interface Didgeridoo extends Instrument {
+    /** Always "Didgeridoo" */
+    readonly key: "Didgeridoo"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Semitones from a low D (-12 to 12) */
+    pitch: float
+    /** It plays by itself, without notes */
+    drone: boolean
+    /** The vowel in the mouth, dark u to bright i */
+    tongue: unitValue
+    /** From shut lips to a wide open mouth */
+    open: unitValue
+    /** A voice humming along, both together growl */
+    voice: unitValue
+    /** How much breath is heard */
+    air: unitValue
+    /** 0 none, 1 waves, 2 threes, 3 gallop, 4 heart beat, 5 dream time */
+    rhythm: int
+    /** A cycle lasts 0: 16, 1: 8, 2: 4, 3: 2, 4: 1 beats */
+    speed: int
+    /** How strong the rhythm is */
+    depth: unitValue
+    /** How slowly the tone grows */
+    swell: unitValue
+    /** How slowly the tone fades */
+    decay: unitValue
+    /** How much it swells with the breath of the player */
+    breath: unitValue
+    /** Seconds of one breath (3 to 40) */
+    breathTime: float
+    /** The room around it */
+    reverb: unitValue
+}
+
+/**
  * The rhythm of a Euclid lane in one pattern
  * @group MIDI Effect Parts
  */
@@ -1249,6 +1288,49 @@ export interface NoteFilterEffect extends MIDIEffect {
     transpose: int
     /** Key every passing note plays as when {@link set} is true (0 to 127, default 60) */
     targetKey: int
+}
+
+/**
+ * Singers on one deep tone who whistle a second one out of it, with vowels, aum and a choir
+ * @group Instruments
+ */
+export interface Obertongesang extends Instrument {
+    /** Always "Obertongesang" */
+    readonly key: "Obertongesang"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Semitones from the C below middle C (-12 to 12) */
+    pitch: float
+    /** It sings by itself, without notes */
+    drone: boolean
+    /** u, o, a, e, i */
+    vowel: unitValue
+    /** From a hum to a wide open mouth */
+    open: unitValue
+    /** Which harmonic is whistled (4 to 16) */
+    overtone: float
+    /** How clearly the overtone stands out */
+    focus: unitValue
+    /** The overtone moves by itself, further up is faster */
+    wander: unitValue
+    /** Every breath sings aum */
+    chant: unitValue
+    /** From one singer to four */
+    size: unitValue
+    /** Adds the octave below */
+    throat: unitValue
+    /** How much breath is heard */
+    air: unitValue
+    /** How slowly the tone grows */
+    swell: unitValue
+    /** How slowly the tone fades */
+    decay: unitValue
+    /** How much the singers fade when they breathe in */
+    breath: unitValue
+    /** Seconds of one breath (4 to 40) */
+    breathTime: float
+    /** The room around it */
+    reverb: unitValue
 }
 
 /**
@@ -3422,6 +3504,8 @@ export interface PluginInstruments {
     "Bernstein": Bernstein
     /** {@link Cubed} */
     "Cubed": Cubed
+    /** {@link Didgeridoo} */
+    "Didgeridoo": Didgeridoo
     /** {@link Guitar} */
     "Guitar": Guitar
     /** {@link Kessel} */
@@ -3438,6 +3522,8 @@ export interface PluginInstruments {
     "Nano": Nano
     /** {@link Neon} */
     "Neon": Neon
+    /** {@link Obertongesang} */
+    "Obertongesang": Obertongesang
     /** {@link OpenDrumBell} */
     "OpenDrumBell": OpenDrumBell
     /** {@link OpenDrumClap} */
