@@ -5,6 +5,8 @@ import type {PluginEditorContext} from "@opendaw/studio-adapters"
 export type NamedFrequency = { readonly hertz: number, readonly hint: string }
 
 export namespace NamedFrequencies {
+    const Notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+
     export const Solfeggio: ReadonlyArray<NamedFrequency> = [
         {hertz: 174, hint: "Geborgenheit"}, {hertz: 285, hint: "Erneuerung"}, {hertz: 396, hint: "Loslassen"},
         {hertz: 417, hint: "Veränderung"}, {hertz: 528, hint: "Liebe, Wandlung"}, {hertz: 639, hint: "Verbindung"},
@@ -19,6 +21,12 @@ export namespace NamedFrequencies {
     export const Concert: ReadonlyArray<NamedFrequency> = [{hertz: 432, hint: "„Naturton“ A"}, {hertz: 440, hint: "Kammerton A"}]
 
     export const print = (hertz: number): string => hertz < 1000 ? String(Math.round(hertz * 100) / 100) : hertz.toFixed(0)
+
+    /** the nearest note, 440 Hz is A2 as in the piano roll */
+    export const noteOf = (hertz: number): string => {
+        const key = Math.round(69 + 12 * Math.log2(hertz / 440))
+        return `${Notes[key % 12]}${Math.floor(key / 12) - 2}`
+    }
 
     /** the menu to choose one */
     export const menu = (choose: Procedure<number>): ReadonlyArray<PluginEditorContext.MenuEntry> => {

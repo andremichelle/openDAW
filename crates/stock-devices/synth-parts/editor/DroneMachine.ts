@@ -8,7 +8,7 @@ const HandField = 90
 /** plays a drone that goes on by itself, from the device or its window */
 export class DroneMachine {
     /** what the device says about itself: level, whether it plays, then its own */
-    readonly shown = new Float32Array(6)
+    readonly shown = new Float32Array(16)
     readonly #context: PluginEditorContext
     readonly #base: number
     readonly #changed: Notifier<void>

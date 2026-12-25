@@ -742,6 +742,37 @@ export interface Guitar extends Instrument {
 }
 
 /**
+ * Tuned steel to touch, a handpan or a tongue drum whose tones always fit together, for calm melodies over long tones
+ * @group Instruments
+ */
+export interface Handpan extends Instrument {
+    /** Always "Handpan" */
+    readonly key: "Handpan"
+    /** Volume in dB (-36 to 6) */
+    volume: float
+    /** Semitones from the D below middle C (-12 to 12) */
+    pitch: float
+    /** It plays by itself, without notes */
+    drone: boolean
+    /** 0 handpan, 1 tongue drum */
+    kind: int
+    /** 0 Kurd, 1 Celtic, 2 Pygmy, 3 pentatonic, 4 major, 5 Hijaz */
+    scale: int
+    /** From a soft finger tip to a hard mallet */
+    touch: unitValue
+    /** How long the tones ring */
+    ring: unitValue
+    /** How much the tones beat */
+    shimmer: unitValue
+    /** The air inside and how much the other fields answer */
+    body: unitValue
+    /** How lively it plays by itself */
+    pace: unitValue
+    /** The room around it */
+    reverb: unitValue
+}
+
+/**
  * An analog style drum machine with eleven voices, accent and a 16 step sequencer
  * @group Instruments
  */
@@ -3512,6 +3543,8 @@ export interface PluginInstruments {
     "Didgeridoo": Didgeridoo
     /** {@link Guitar} */
     "Guitar": Guitar
+    /** {@link Handpan} */
+    "Handpan": Handpan
     /** {@link Kessel} */
     "Kessel": Kessel
     /** {@link Klangkreis} */

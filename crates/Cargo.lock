@@ -389,6 +389,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "device-handpan"
+version = "0.0.0"
+dependencies = [
+ "abi",
+ "dsp",
+ "libm",
+ "math",
+ "opendrum-device",
+]
+
+[[package]]
 name = "device-kessel"
 version = "0.0.0"
 dependencies = [

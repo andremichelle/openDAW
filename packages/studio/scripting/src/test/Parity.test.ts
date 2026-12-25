@@ -42,7 +42,7 @@ describe("Schema parity", () => {
     beforeAll(installStockScripts)
     it("mirrors every automatable instrument parameter", () => {
         const {project} = createFixture()
-        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Bernstein", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Didgeridoo", "Kessel", "Klangkreis", "Knarz", "Murmel", "Obertongesang", "Schnipsel", "Wumms", "Zappel", "Guitar", "Apparat", "InstrumentComposite",
+        const keys: ReadonlyArray<keyof Instruments> = ["Vaporisateur", "Bernstein", "Playfield", "Nano", "Sampler", "Soundfont", "MIDIOutput", "Tape", "Neon", "Tubular", "Surgeon", "Cubed", "Didgeridoo", "Handpan", "Kessel", "Klangkreis", "Knarz", "Murmel", "Obertongesang", "Schnipsel", "Wumms", "Zappel", "Guitar", "Apparat", "InstrumentComposite",
             "OpenDrumKick", "OpenDrumSnare", "OpenDrumClap", "OpenDrumTom", "OpenDrumRim", "OpenDrumHat", "OpenDrumShaker", "OpenDrumCymbal", "OpenDrumBell", "OpenDrumPerc"]
         const plain: Record<string, ReadonlyArray<string>> = {}
         keys.forEach(key => {plain[key] = assertMirrored(project.addInstrumentUnit(key).instrument)})
@@ -73,6 +73,7 @@ describe("Schema parity", () => {
             Bernstein: [],
             Murmel: [],
             Didgeridoo: [],
+            Handpan: [],
             Obertongesang: [],
             // the packed words of its steps have no script API yet
             Zappel: Array.from({length: 8}, (_, pattern) => pattern).flatMap(pattern =>

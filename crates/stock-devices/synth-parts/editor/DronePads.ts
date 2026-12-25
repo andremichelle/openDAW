@@ -18,12 +18,12 @@ export namespace DronePads {
         return Array.from({length: count}, (_, index) => ({x, y: y + index * (row + gap), width, height: row}))
     }
 
-    export const headline = (context: CanvasRenderingContext2D, text: string, x: number): void => {
+    export const headline = (context: CanvasRenderingContext2D, text: string, x: number, y: number = 0): void => {
         context.fillStyle = "#c9d3ee"
         context.font = "19px sans-serif"
         context.textAlign = "left"
         context.textBaseline = "middle"
-        context.fillText(text, x + 2, Head / 2 - 2)
+        context.fillText(text, x + 2, y + Head / 2 - 2)
     }
 
     export const paint = (context: CanvasRenderingContext2D, {x, y, width, height}: StageBox, look: Look, lit: boolean, name: string, hint: string = ""): void => {
@@ -36,11 +36,11 @@ export namespace DronePads {
         context.textBaseline = "middle"
         context.font = "bold 22px sans-serif"
         const middle = y + height / 2
-        context.fillText(name, x + width / 2, hint === "" ? middle : middle - 13)
+        context.fillText(name, x + width / 2, hint === "" ? middle : middle - 9)
         if (hint === "") {return}
         context.globalAlpha = 0.8
         context.font = "17px sans-serif"
-        context.fillText(hint, x + width / 2, middle + 14)
+        context.fillText(hint, x + width / 2, middle + 13)
         context.globalAlpha = 1
     }
 }

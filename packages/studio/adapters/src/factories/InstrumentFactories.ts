@@ -286,6 +286,7 @@ export namespace InstrumentFactories {
     export const Kessel = pluginInstrument("Kessel")
     export const Bernstein = pluginInstrument("Bernstein")
     export const Didgeridoo = pluginInstrument("Didgeridoo")
+    export const Handpan = pluginInstrument("Handpan")
     export const Klangkreis = pluginInstrument("Klangkreis")
     export const Obertongesang = pluginInstrument("Obertongesang")
     export const Murmel = pluginInstrument("Murmel")
@@ -303,10 +304,13 @@ export namespace InstrumentFactories {
     export const OpenDrumCymbal = pluginInstrument("OpenDrumCymbal")
     export const OpenDrumBell = pluginInstrument("OpenDrumBell")
     export const OpenDrumPerc = pluginInstrument("OpenDrumPerc")
-    export const Named = {Apparat, Bernstein, Cubed, Didgeridoo, InstrumentComposite, Kessel, Klangkreis, Knarz, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Murmel, Nano, Obertongesang, Playfield, Sampler, Schnipsel, Soundfont, Tape, Vaporisateur, Wclap, Wumms, Zappel}
+    export const Named = {Apparat, Bernstein, Cubed, Didgeridoo, Handpan, InstrumentComposite, Kessel, Klangkreis, Knarz, Korpus, Neon, Tubular, Guitar, Surgeon, OpenDrumKick, OpenDrumPerc, OpenDrumBell, OpenDrumCymbal, OpenDrumShaker, OpenDrumHat, OpenDrumRim, OpenDrumTom, OpenDrumClap, OpenDrumSnare, MIDIOutput, Murmel, Nano, Obertongesang, Playfield, Sampler, Schnipsel, Soundfont, Tape, Vaporisateur, Wclap, Wumms, Zappel}
     export type Keys = keyof typeof Named
+    // no longer offered, projects that have them still play
+    const Retired: ReadonlySet<string> = new Set(["Didgeridoo", "Obertongesang"])
     // by name, the names come from the served catalogue
     export const sorted = (): ReadonlyArray<[Keys, InstrumentFactory]> => (Object.entries(Named) as Array<[Keys, InstrumentFactory]>)
+        .filter(([key]) => !Retired.has(key))
         .sort(([, left], [, right]) => left.defaultName.localeCompare(right.defaultName))
 
     export const keyOfBox = (box: Box): Optional<Keys> => {

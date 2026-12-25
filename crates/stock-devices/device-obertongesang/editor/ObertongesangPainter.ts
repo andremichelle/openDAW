@@ -1,5 +1,6 @@
 import {int, unitValue} from "@opendaw/lib-std"
 import {DronePads, StageBox} from "../../synth-parts/editor/DronePads"
+import {NamedFrequencies} from "../../synth-parts/editor/NamedFrequencies"
 import {ObertongesangField} from "./ObertongesangField"
 
 type Scene = {
@@ -18,7 +19,6 @@ type Scene = {
 
 /** draws the voices and the overtones as pillars of light over the steppe */
 export class ObertongesangPainter {
-    static readonly #Notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
     static readonly #Look: DronePads.Look = {rest: "#1d2749", lit: "#ffcf7d", text: "#dbe6fb", litText: "#1a1c38"}
 
     readonly #layout: ObertongesangField.Layout
@@ -96,7 +96,7 @@ export class ObertongesangPainter {
             if (!large) {return}
             context.globalAlpha = 0.85
             context.font = "17px sans-serif"
-            context.fillText(ObertongesangPainter.#noteOf(hertz * number), middle, floor + 45)
+            context.fillText(NamedFrequencies.noteOf(hertz * number), middle, floor + 45)
             context.globalAlpha = 1
         })
     }
@@ -111,10 +111,5 @@ export class ObertongesangPainter {
         context.arc(columnOf(field, chosen), heightOf(field, focus), 13 + Math.sin(seconds * 6) * this.#glow * 1.5, 0, Math.PI * 2)
         context.fill()
         context.shadowBlur = 0
-    }
-
-    static #noteOf(hertz: number): string {
-        const key = Math.round(69 + 12 * Math.log2(hertz / 440))
-        return `${ObertongesangPainter.#Notes[key % 12]}${Math.floor(key / 12) - 1}`
     }
 }

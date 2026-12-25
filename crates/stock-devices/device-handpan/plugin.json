@@ -1,0 +1,18 @@
+{
+    "id": "opendaw.handpan",
+    "key": "Handpan",
+    "version": "1.0.0",
+    "kind": "instrument",
+    "name": "Handpan",
+    "icon": "Sun",
+    "brief": "Handpan & Tongue Drum",
+    "description": "Tuned steel to touch, a handpan or a tongue drum whose tones always fit together, for calm melodies over long tones",
+    "manual": "manuals/devices/instruments/handpan",
+    "tags": [
+        "percussion",
+        "synth"
+    ],
+    "boxType": "HandpanDeviceBox",
+    "module": "device_handpan.wasm",
+    "editor": "editor.js"
+}
