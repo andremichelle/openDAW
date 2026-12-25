@@ -31,12 +31,18 @@ import {SampleEdits} from "@/ui/pages/sample-editor/SampleEdits"
 import {SamplePainter} from "@/ui/pages/sample-editor/SamplePainter"
 import {SamplePlayer} from "@/ui/pages/sample-editor/SamplePlayer"
 import {SampleRecorder} from "@/ui/pages/sample-editor/SampleRecorder"
+import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {ShortcutTooltip} from "@/ui/shortcuts/ShortcutTooltip"
 import {SampleViewport} from "@/ui/pages/sample-editor/SampleViewport"
 
 const className = Html.adoptStyleSheet(css, "SampleEditorPage")
 
 const OverviewEdgeWidth = 4
 const SelectionEdgeWidth = 4
+const ProjectKeys = [
+    "restart-recording", "start-recording-direct", "toggle-mute", "toggle-solo", "group-tracks", "ungroup-tracks",
+    "add-instrument", "add-audio-track", "copy-device", "capture-midi"
+] as const
 const ctrl = true
 const shift = true
 
@@ -156,12 +162,13 @@ export const SampleEditorPage: PageFactory<StudioService> = ({lifecycle, service
             }, console.warn)
     }
     const stop = (): void => player.stop()
-    const play = (): void => current().ifSome(document => {
-        if (player.isPlaying.getValue()) {return stop()}
+    const playFrom = (position: Option<int>): void => current().ifSome(document => {
         const {from, to} = document.selection.getValue()
         const range = to > from ? {from, to} : {from, to: document.audio.numberOfFrames}
-        player.play(document.audio, range, loop.getValue() && to > from)
+        const start = position.mapOr(frame => frame >= range.from && frame < range.to ? frame : range.from, range.from)
+        player.play(document.audio, range, loop.getValue() && to > from, start)
     })
+    const play = (): void => player.isPlaying.getValue() ? stop() : playFrom(Option.None)
     const edit = (procedure: (document: SampleDocument) => void): void => current().ifSome(document => {
         stop()
         procedure(document)
@@ -267,14 +274,19 @@ export const SampleEditorPage: PageFactory<StudioService> = ({lifecycle, service
     const shortcuts = ShortcutManager.get().createContext(Predicates.alwaysTrue, "SampleEditor", 1000)
     lifecycle.ownAll(
         shortcuts,
-        shortcuts.register(Shortcut.of(Key.Space), play),
+        // keys that would change the project behind the page, first so the page's own keys win
+        ...ProjectKeys.map(key => shortcuts.register(GlobalShortcuts[key].shortcut, EmptyExec)),
+        shortcuts.register(GlobalShortcuts["toggle-playback"].shortcut, play),
+        shortcuts.register(GlobalShortcuts["stop-playback"].shortcut, stop),
+        shortcuts.register(GlobalShortcuts["toggle-loop"].shortcut, () => loop.setValue(!loop.getValue())),
         shortcuts.register(Shortcut.of(Key.DeleteAction), remove),
         shortcuts.register(Shortcut.of(Key.KeyA, {ctrl}), () => current().ifSome(document => document.selectAll())),
         shortcuts.register(Shortcut.of(Key.KeyZ, {ctrl}), undo, {allowRepeat: true}),
         shortcuts.register(Shortcut.of(Key.KeyZ, {ctrl, shift}), redo, {allowRepeat: true}),
         shortcuts.register(Shortcut.of(Key.KeyS, {ctrl}), save),
         shortcuts.register(Shortcut.of(Key.KeyS, {ctrl, shift}), saveAs),
-        shortcuts.register(Shortcut.of(Key.KeyR), toggleRecording),
+        shortcuts.register(GlobalShortcuts["start-recording"].shortcut, toggleRecording),
+        loop.subscribe(() => {if (player.isPlaying.getValue()) {playFrom(player.position())}}),
         Surface.subscribeKeyboard("keydown", event => {
             if (!Keyboard.isControlKey(event) || event.shiftKey || event.altKey || Events.isTextInput(event.target)
                 || isDefined(document.querySelector("dialog[open]"))) {return}
@@ -456,21 +468,21 @@ export const SampleEditorPage: PageFactory<StudioService> = ({lifecycle, service
                     <Button lifecycle={lifecycle} onClick={toggleRecording}
                             onInit={element => lifecycle.own(isRecording.catchupAndSubscribe(owner =>
                                 element.classList.toggle("active", owner.getValue())))}
-                            appearance={{color: Colors.shadow, activeColor: Colors.red, tooltip: "Record (R)"}}>
+                            appearance={{color: Colors.shadow, activeColor: Colors.red, tooltip: ShortcutTooltip.create("Record", GlobalShortcuts["start-recording"].shortcut)}}>
                         <Icon symbol={IconSymbol.Record}/>
                     </Button>
                     <Button lifecycle={lifecycle} onClick={play} disabled={noDocument}
                             onInit={element => lifecycle.own(player.isPlaying.catchupAndSubscribe(owner =>
                                 element.classList.toggle("active", owner.getValue())))}
-                            appearance={{color: Colors.shadow, activeColor: Colors.green, tooltip: "Play (Space)"}}>
+                            appearance={{color: Colors.shadow, activeColor: Colors.green, tooltip: ShortcutTooltip.create("Play", GlobalShortcuts["toggle-playback"].shortcut)}}>
                         <Icon symbol={IconSymbol.Play}/>
                     </Button>
                     <Button lifecycle={lifecycle} onClick={stop} disabled={noDocument}
-                            appearance={{color: Colors.shadow, tooltip: "Stop"}}>
+                            appearance={{color: Colors.shadow, tooltip: ShortcutTooltip.create("Stop", GlobalShortcuts["stop-playback"].shortcut)}}>
                         <Icon symbol={IconSymbol.Stop}/>
                     </Button>
                     <Checkbox lifecycle={lifecycle} model={loop}
-                              appearance={{color: Colors.shadow, activeColor: Colors.blue, tooltip: "Loop selection"}}>
+                              appearance={{color: Colors.shadow, activeColor: Colors.blue, tooltip: ShortcutTooltip.create("Loop selection", GlobalShortcuts["toggle-loop"].shortcut)}}>
                         <Icon symbol={IconSymbol.Loop}/>
                     </Checkbox>
                     <div className="meter">{meterBar}</div>
