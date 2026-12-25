@@ -1,6 +1,6 @@
 import {asDefined} from "@opendaw/lib-std"
 import {IconSymbol} from "@opendaw/studio-enums"
-import {CssUtils} from "@opendaw/lib-dom"
+import {Browser, CssUtils} from "@opendaw/lib-dom"
 
 const iconSymbolToCursor = (symbol: IconSymbol, hotspotX: number, hotspotY: number, fallback: CssUtils.Cursor = "auto") => {
     const cursor: Element = asDefined(document.getElementById(
@@ -17,8 +17,17 @@ const iconSymbolToCursor = (symbol: IconSymbol, hotspotX: number, hotspotY: numb
         .replace("currentColor", "white"))}') ${hotspotX} ${hotspotY}, ${fallback}`
 }
 
+const arrowWithBadge = (badge: string, fallback: CssUtils.Cursor) => {
+    const [body, edge] = Browser.isMacOS() ? ["black", "white"] : ["white", "black"] // like the system arrow
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">`
+        + `<path d="M2 1.5 L2 16.5 L5.6 13.2 L8.1 18.9 L10.6 17.8 L8.2 12.3 L13.2 12.3 Z" fill="${body}" stroke="${edge}"`
+        + ` stroke-width="1.2" stroke-linejoin="round"/>`
+        + `<path d="${badge}" fill="white" stroke="black" stroke-width="1" stroke-linejoin="round"/></svg>`
+    return `url('data:image/svg+xml,${encodeURIComponent(svg)}') 2 2, ${fallback}`
+}
+
 export const enum Cursor {
-    Pencil, Scissors, ExpandWidth, LoopEnd, LoopStart, Speaker, Erase, PencilStep
+    Pencil, Scissors, ExpandWidth, LoopEnd, LoopStart, Speaker, Erase, PencilStep, MoveRegion, CopyRegion
 }
 
 export const installCursors = () => {
@@ -30,4 +39,8 @@ export const installCursors = () => {
     CssUtils.registerCustomCursor(Cursor.LoopStart, iconSymbolToCursor(IconSymbol.LoopStart, 12, 8, "auto"))
     CssUtils.registerCustomCursor(Cursor.Speaker, iconSymbolToCursor(IconSymbol.Speaker, 10, 10, "pointer"))
     CssUtils.registerCustomCursor(Cursor.Erase, iconSymbolToCursor(IconSymbol.Eraser, 10, 10, "auto"))
+    CssUtils.registerCustomCursor(Cursor.MoveRegion, arrowWithBadge(
+        "M14.5 12.5 L19.5 12.5 L22 15 L22 23 L14.5 23 Z M19.5 12.5 L19.5 15 L22 15", "move"))
+    CssUtils.registerCustomCursor(Cursor.CopyRegion, arrowWithBadge(
+        "M15.5 12.5 H19.5 V15.5 H22.5 V19.5 H19.5 V22.5 H15.5 V19.5 H12.5 V15.5 H15.5 Z", "copy"))
 }

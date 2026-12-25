@@ -13,11 +13,19 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 
 ### Timeline Regions
 
-* Hold ⌘ and drag to copy a region / clip
-* Hold ⌘+Shift and drag to copy a region / clip as mirrored
+* Hold ⌥ and drag to copy a region
+* Hold ⌥+⌘ and drag to copy a region as mirrored
+* Hold ⌘ and drag to copy a clip
+* Hold ⌘+Shift and drag to copy a clip as mirrored
+* Hold ⌘ while dragging a region to keep it on its track
+* Hold Shift while dragging to disable snapping (move, resize)
+* Press Esc while dragging to cancel
+* Drag a region below the last track to create a new track with the same instrument
+* Drag an audio region onto a sample slot (Playfield pad, Nano, Sampler) to load the part it plays
 * Hold Shift and scroll wheel to zoom horizontally
 * Hold ⌥ and click to cut a region
-* Hold ⌥+Shift and click to cut a region without consolidating
+* Hold ⌥+Shift and click to cut a region without snapping
+* Hold ⌥+⌘ and click to cut a region without consolidating
 * Press V for the Pointer tool, T for the [Time Selection](/manuals/time-selection) tool
 * Hold Shift while drawing a time selection to cover all tracks and the global tracks
 * Press Delete to delete the time selection, ⌘+I to insert time, ⌥+I to insert time filled with new regions

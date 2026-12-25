@@ -95,10 +95,10 @@ export class RegionStartModifier implements RegionModifier {
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return RegionModifyStrategy.Identity}
 
-    update({clientX, ctrlKey}: Dragging.Event): void {
+    update({clientX, ctrlKey, shiftKey}: Dragging.Event): void {
         const aligned = ctrlKey
         const deltaStart = this.#snapping.computeDelta(
-            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left, this.#reference.position)
+            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left, this.#reference.position, shiftKey)
         let change = false
         if (this.#aligned !== aligned) {
             this.#aligned = aligned

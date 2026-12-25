@@ -1,4 +1,4 @@
-import {DefaultObservableValue, int, Lifecycle, ObservableValue, Option, Terminator} from "@opendaw/lib-std"
+import {DefaultObservableValue, int, Lifecycle, ObservableValue, Option, Terminator, unitValue} from "@opendaw/lib-std"
 import {createElement, replaceChildren} from "@opendaw/lib-jsx"
 import {
     InstrumentCompositeCellBoxAdapter,
@@ -48,7 +48,10 @@ export const Slot = (
                     })
                 }
             }
-        })
+        }),
+        trim: (start: unitValue, end: unitValue) => PlayfieldPads.padsOf(adapter.box)
+            .filter(cell => cell.index.getValue() === octave.getValue() * 12 + semitone)
+            .forEach(cell => PlayfieldPads.nanoBoxOf(cell).ifSome(box => SampleSelectStrategy.trimNano(box, start, end)))
     })
     const sampleLifecycle = lifecycle.own(new Terminator())
     const group = <div style={{

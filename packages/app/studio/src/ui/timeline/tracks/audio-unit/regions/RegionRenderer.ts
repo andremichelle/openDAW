@@ -1,4 +1,4 @@
-import {int, isInstanceOf, Iterables, Option, unitValue} from "@opendaw/lib-std"
+import {asDefined, int, isInstanceOf, Iterables, Nullable, Option, unitValue} from "@opendaw/lib-std"
 import {LoopableRegion, ValueEvent} from "@opendaw/lib-dsp"
 import {AudioRegionBoxAdapter, NoteRegionBoxAdapter, ValueRegionBoxAdapter} from "@opendaw/studio-adapters"
 import {
@@ -14,6 +14,7 @@ import {
     ValueStreamRenderer
 } from "@opendaw/studio-core"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
+import {RegionModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionModifier.ts"
 import {Context2d} from "@opendaw/lib-dom"
 import {RegionPaintBucket} from "@/ui/timeline/tracks/audio-unit/regions/RegionPaintBucket"
 import {RegionLabel} from "@/ui/timeline/RegionLabel"
@@ -23,6 +24,8 @@ import {AudioFadeHandles} from "@/ui/timeline/tracks/audio-unit/regions/AudioFad
 
 export namespace RegionRenderer {
     let audioRenderStrategy: AudioRenderer.Strategy = AudioRenderer.DefaultStrategy
+
+    let scratch: Nullable<HTMLCanvasElement> = null
 
     // noinspection JSUnusedGlobalSymbols
     export const setAudioRenderStrategy = (strategy: AudioRenderer.Strategy): void => {audioRenderStrategy = strategy}
@@ -66,7 +69,8 @@ export namespace RegionRenderer {
                 {minLength: 32}
             )
         }
-        const renderRegions = (strategy: RegionModifyStrategy, filterSelected: boolean, hideSelected: boolean): void => {
+        const renderRegions = (context: CanvasRenderingContext2D, strategy: RegionModifyStrategy,
+                               filterSelected: boolean, hideSelected: boolean): void => {
             const optTrack = tracks.getByIndex(strategy.translateTrackIndex(index))
             if (optTrack.isEmpty()) {return}
             const trackBoxAdapter = optTrack.unwrap().trackBoxAdapter
@@ -177,10 +181,25 @@ export namespace RegionRenderer {
             }
         }
 
-        const modifier: Option<RegionModifyStrategies> = tracks.currentRegionModifier
-        const strategy = modifier.unwrapOrElse(RegionModifyStrategies.Identity)
+        const modifier: Option<RegionModifier> = tracks.currentRegionModifier
+        const strategy = modifier.mapOr<RegionModifyStrategies>(current => current, RegionModifyStrategies.Identity)
+        const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
-        renderRegions(strategy.unselectedModifyStrategy(), true, !strategy.showOrigin())
-        renderRegions(strategy.selectedModifyStrategy(), false, false)
+        renderRegions(context, strategy.unselectedModifyStrategy(), true, !strategy.showOrigin() && previewOpacity === 1.0)
+        if (previewOpacity === 1.0) {
+            renderRegions(context, strategy.selectedModifyStrategy(), false, false)
+        } else {
+            // the content renderers set their own alpha, so the preview is composited from a scratch canvas
+            scratch ??= document.createElement("canvas")
+            scratch.width = width // clears
+            scratch.height = height
+            const scratchContext = asDefined(scratch.getContext("2d"), "scratch context")
+            scratchContext.textBaseline = "middle"
+            scratchContext.font = context.font
+            renderRegions(scratchContext, strategy.selectedModifyStrategy(), false, false)
+            context.globalAlpha = previewOpacity
+            context.drawImage(scratch, 0, 0)
+            context.globalAlpha = 1.0
+        }
     }
 }

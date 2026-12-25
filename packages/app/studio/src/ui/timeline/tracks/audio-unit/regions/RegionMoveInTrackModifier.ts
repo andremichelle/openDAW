@@ -72,10 +72,10 @@ export class RegionMoveInTrackModifier implements RegionModifier {
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return RegionModifyStrategy.Identity}
 
-    update({clientX}: Dragging.Event): void {
+    update({clientX, shiftKey}: Dragging.Event): void {
         const clientRect = this.#element.getBoundingClientRect()
         const deltaPosition = this.#adapters.reduce((delta, adapter) => Math.max(delta, -adapter.position),
-            this.#snapping.computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position))
+            this.#snapping.computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, shiftKey))
         if (this.#deltaPosition !== deltaPosition) {
             this.#deltaPosition = deltaPosition
             this.#dispatchChange()
