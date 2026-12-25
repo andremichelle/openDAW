@@ -123,8 +123,9 @@ export class NoteMoveModifier implements NoteModifier {
             change = true
         }
         if (this.#deltaPitch !== deltaPitch) {
+            const pitch = clamp(this.#reference.pitch + deltaPitch, 0, 127)
+            if (pitch !== clamp(this.#reference.pitch + this.#deltaPitch, 0, 127)) {this.#pitchChanged.notify(pitch)}
             this.#deltaPitch = deltaPitch
-            this.#pitchChanged.notify(this.#reference.pitch + deltaPitch)
             change = true
         }
         if (this.#copy !== ctrlKey) {

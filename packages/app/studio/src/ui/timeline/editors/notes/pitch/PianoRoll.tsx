@@ -1,6 +1,6 @@
 import css from "./PianoRoll.sass?inline"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
-import {int, Lifecycle, Option} from "@opendaw/lib-std"
+import {int, Lifecycle, Option, Terminable, Terminator} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner.ts"
 import {MidiKeys} from "@opendaw/lib-dsp"
@@ -57,6 +57,7 @@ export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRe
         }
     }))
     const element = <div className={className}>{canvas}</div>
+    const heldKey = lifecycle.own(new Terminator())
     lifecycle.ownAll(
         Events.subscribe(canvas, "wheel", (event: WheelEvent) => {
             event.preventDefault()
@@ -66,6 +67,7 @@ export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRe
             const capture = captureRef.current
             let pitch = positioner.yToPitch(clientY - canvas.getBoundingClientRect().top)
             capture.notify(NoteSignal.on(capture.uuid, pitch, 1.0))
+            heldKey.own(Terminable.create(() => capture.notify(NoteSignal.off(capture.uuid, pitch))))
             return Option.wrap({
                 update: ({clientY}: Dragging.Event) => {
                     const newPitch = positioner.yToPitch(clientY - canvas.getBoundingClientRect().top)
@@ -75,7 +77,7 @@ export const PianoRoll = ({lifecycle, positioner, scale, noteReceiver, captureRe
                         capture.notify(NoteSignal.on(capture.uuid, pitch, 1.0))
                     }
                 },
-                finally: () => capture.notify(NoteSignal.off(capture.uuid, pitch))
+                finally: () => heldKey.terminate()
             })
         }),
         scale.subscribe(() => canvasPainter.requestUpdate()),
