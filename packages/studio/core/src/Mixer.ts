@@ -94,6 +94,13 @@ export class Mixer implements Terminable {
         })
     }
 
+    // muted, or left out by a solo elsewhere
+    isSilent(adapter: AudioUnitBoxAdapter): boolean {
+        const {mute, solo} = adapter.namedParameter
+        return mute.getControlledValue()
+            || this.#solo.size > 0 && !solo.getControlledValue() && !this.#virtualSolo.has(adapter) && !adapter.isOutput
+    }
+
     terminate(): void {this.#terminator.terminate()}
 
     #updateStates(): void {
@@ -181,14 +188,8 @@ export class Mixer implements Terminable {
 
     #updateChannelStripViews(): void {
         this.#states.forEach(({adapter, views}) => {
-            const {mute, solo} = adapter.namedParameter
-            if (mute.getControlledValue()) {
-                views.forEach(view => view.silent(true))
-            } else {
-                const isSolo = solo.getControlledValue() || this.#virtualSolo.has(adapter)
-                const value = this.#solo.size > 0 && !isSolo && !adapter.isOutput
-                views.forEach(view => view.silent(value))
-            }
+            const silent = this.isSilent(adapter)
+            views.forEach(view => view.silent(silent))
         })
     }
 }

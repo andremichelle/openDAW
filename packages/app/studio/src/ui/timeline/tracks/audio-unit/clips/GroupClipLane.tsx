@@ -72,7 +72,7 @@ export const GroupClipLane = ({lifecycle, service, unit, selection}: Construct):
             play.setAttribute("aria-label", `${state === "idle" ? "Launch" : "Stop"} group bus scene ${index + 1}${appearance.label === "" ? "" : `: ${appearance.label}`}`)
             play.setAttribute("aria-pressed", String(state !== "idle"))
             preview.replaceChildren(...contents.map(clip => <span style={{
-                backgroundColor: `hsl(${clip.hue}, ${clip.mute || !clip.trackBoxAdapter.unwrap().enabled.getValue() ? 5 : 60}%, 60%)`
+                backgroundColor: `hsl(${clip.hue}, ${launcher.isSilent(clip) ? 5 : 60}%, 60%)`
             }}/>))
         })
         const deferred = runtime.own(deferNextFrame(update))

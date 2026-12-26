@@ -15,9 +15,11 @@ export namespace GroupOverviewUpdates {
             members = next
             descendants.terminate()
             members.forEach(member => {
-                const tracks = project.boxAdapters.adapterFor(member, AudioUnitBoxAdapter).tracks
+                const adapter = project.boxAdapters.adapterFor(member, AudioUnitBoxAdapter)
+                const {tracks} = adapter
                 const subscriptions = new Map<TrackBoxAdapter, Terminable>()
                 descendants.ownAll(
+                    project.mixer.registerChannelStrip(adapter, {silent: () => redraw()}),
                     {terminate: () => subscriptions.forEach(subscription => subscription.terminate())},
                     tracks.catchupAndSubscribe({
                         onAdd: track => {

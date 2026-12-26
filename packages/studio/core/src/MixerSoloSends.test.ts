@@ -64,6 +64,12 @@ describe("Mixer solo with sends", () => {
         project.editing.modify(() => sender.solo.setValue(true))
         flushFrame()
         expect([silent.get(sender), silent.get(fx), silent.get(other)]).toEqual([false, false, true])
+        const isSilent = (unit: AudioUnitBox) => project.mixer.isSilent(project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter))
+        expect([sender, fx, other].map(isSilent)).toEqual([false, false, true])
+        project.editing.modify(() => sender.mute.setValue(true))
+        expect(isSilent(sender)).toBe(true)
+        project.editing.modify(() => sender.mute.setValue(false))
+        expect(isSilent(sender)).toBe(false)
         project.editing.modify(() => {
             sender.solo.setValue(false)
             other.solo.setValue(true)

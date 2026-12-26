@@ -27,11 +27,12 @@ export const GroupOverview = ({lifecycle, service, unit}: Construct): HTMLElemen
             context.fillRect(Math.floor(range.unitToX(pulse)), 0, 1, height), {minLength: 32})
         if (collapsed.getValue()) {
             const lanes = AudioUnitGroups.subtree(project.rootBox, unit).filter(child => child !== unit)
-                .flatMap(child => project.boxAdapters.adapterFor(child, AudioUnitBoxAdapter).tracks.values()
+                .map(child => project.boxAdapters.adapterFor(child, AudioUnitBoxAdapter))
+                .flatMap(child => child.tracks.values()
                     .filter(track => track.type === TrackType.Notes || track.type === TrackType.Audio)
                     .map(track => track.regions.collection.asArray().map(region => ({
                         position: region.position, complete: region.complete, hue: region.hue,
-                        mute: region.mute || !track.enabled.getValue()
+                        mute: region.mute || !track.enabled.getValue() || project.mixer.isSilent(child)
                     }))))
             for (const line of GroupOverviewLayout.lines(lanes, height, width, value => range.unitToX(value))) {
                 context.fillStyle = RegionPaintBucket.create({hue: line.hue, mute: line.muted}, false, false).labelBackground
