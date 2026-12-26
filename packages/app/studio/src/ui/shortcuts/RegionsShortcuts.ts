@@ -19,6 +19,10 @@ export const RegionsShortcutsFactory = ShortcutValidator.validate({
     "loop-selection": {
         shortcut: Shortcut.of(Key.KeyL, {ctrl: true, shift: true}),
         description: "Loop selected regions"
+    },
+    "play-selection": {
+        shortcut: Shortcut.of(Key.Space, {shift: true}),
+        description: "Play from the start of the selected regions"
     }
 })
 
