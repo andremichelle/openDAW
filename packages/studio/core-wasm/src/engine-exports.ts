@@ -224,6 +224,7 @@ export type EngineExports = {
     set_allow_takes: (enabled: number) => void
     set_pause_on_loop_disabled: (enabled: number) => void
     set_truncate_notes_at_region_end: (enabled: number) => void
+    set_chase_notes: (enabled: number) => void
     // a LOCAL value for a device's observed plain field (not written to the box), 1 if delivered
     override_device_field: (uuidPtr: number, key: number, kind: FieldKind, bits: number) => number
     // PANIC readout: the engine's panic handler (and a device's, via the shared host_panic deposit) formats

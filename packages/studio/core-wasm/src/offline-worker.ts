@@ -235,6 +235,8 @@ Communicator.executor<OfflineEngineProtocol>(
                 createWclapBridges(memory, config.sampleRate, engineToClient, track), () => null, jobs, track)
             // nothing here has a quantum to keep, and a render must not start without its samples
             engine.set_sample_float_budget(0xFFFFFFFF)
+            engine.set_chase_notes(config.playback.chaseNotes ? 1 : 0)
+            engine.set_truncate_notes_at_region_end(config.playback.truncateNotesAtRegionEnd ? 1 : 0)
             // The metronome is OFF unless the export configuration asks for it: a mixdown must never pick up a
             // click by accident. The LIVE engine takes these off the "engine-preferences" channel, which an
             // offline render has no host for, so they are settled once here (TS ExportMetronomeConfiguration).

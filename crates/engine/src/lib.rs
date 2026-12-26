@@ -1768,6 +1768,7 @@ struct Engine {
     // The `playback.truncateNotesAtRegionEnd` preference (TS reads it live per block), shared with
     // every note sequencer via `bind_truncate_preference`.
     pub(crate) truncate_pref: Rc<Cell<bool>>,
+    pub(crate) chase_pref: Rc<Cell<bool>>,
     // `TimelineBox.seed`, shared with every note sequencer via `bind_seed` (the chance decisions).
     pub(crate) note_seed: Rc<Cell<u32>>,
     // Armed by a unit's SOLO field edit (and by any reconcile that changed routing): the next
@@ -1875,6 +1876,7 @@ impl Engine {
             clip_sequencer: Rc::new(RefCell::new(engine_env::clip_sequencer::ClipSequencer::new())),
             clip_read: engine_env::note_sequencer::ClipRead::Advance,
             truncate_pref: Rc::new(Cell::new(false)),
+            chase_pref: Rc::new(Cell::new(true)),
             note_seed: Rc::new(Cell::new(0)),
             solo_dirty: Rc::new(Cell::new(false)),
             unit_changes: Rc::new(RefCell::new(Members::default())),
@@ -3907,6 +3909,15 @@ pub extern "C" fn set_truncate_notes_at_region_end(enabled: i32) {
     unsafe {
         if let Some(engine) = ENGINE.get().as_ref() {
             engine.truncate_pref.set(enabled != 0)
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn set_chase_notes(enabled: i32) {
+    unsafe {
+        if let Some(engine) = ENGINE.get().as_ref() {
+            engine.chase_pref.set(enabled != 0)
         }
     }
 }

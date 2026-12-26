@@ -24,10 +24,12 @@ pub trait ClipInfo {
 
 /// One section of a block's pulse range on one track: play `clip` (or the timeline regions when `None`)
 /// for `[from, to)`. (TS `Section`.)
+#[derive(Clone, Copy)]
 pub struct Section {
     pub clip: Option<ClipKey>,
     pub from: f64,
-    pub to: f64
+    pub to: f64,
+    pub started: bool
 }
 
 struct TrackState {
@@ -40,11 +42,11 @@ struct TrackState {
     // several sequencers can pull the same track per block (composite slots), so a repeated `iterate`
     // over the same range must replay without re-advancing the state machine.
     cached_range: Option<(f64, f64)>,
-    cached_sections: [Option<(Option<ClipKey>, f64, f64)>; 3],
+    cached_sections: CachedSections,
     shared: SharedRead
 }
 
-type CachedSections = [Option<(Option<ClipKey>, f64, f64)>; 3];
+type CachedSections = [Option<Section>; 3];
 
 const SHARED_BLOCKS: usize = 8;
 const SHARED_TRANSITIONS: usize = 8;
@@ -197,21 +199,20 @@ impl ClipSequencer {
                    visit: &mut dyn FnMut(Section)) {
         let changes = &mut self.changes;
         let Some(state) = self.states.iter_mut().find(|state| &state.uuid == track) else {
-            visit(Section {clip: None, from: p0, to: p1});
+            visit(Section {clip: None, from: p0, to: p1, started: false});
             return;
         };
         if state.cached_range == Some((p0, p1)) {
             for cached in state.cached_sections.iter().flatten() {
-                let (clip, from, to) = *cached;
-                visit(Section {clip, from, to});
+                visit(*cached);
             }
             return;
         }
-        let mut sections: [Option<(Option<ClipKey>, f64, f64)>; 3] = [None; 3];
+        let mut sections: CachedSections = [None; 3];
         let mut count = 0;
         let mut visit = |section: Section| {
             if count < sections.len() {
-                sections[count] = Some((section.clip, section.from, section.to));
+                sections[count] = Some(section);
                 count += 1;
             }
             visit(section);
@@ -224,7 +225,7 @@ impl ClipSequencer {
             let schedule_end = quantize_floor(p1, schedule_duration);
             if schedule_end >= p0 {
                 if p0 < schedule_end {
-                    visit(Section {clip: state.playing, from: p0, to: schedule_end});
+                    visit(Section {clip: state.playing, from: p0, to: schedule_end, started: false});
                 }
                 state.waiting = None;
                 if let Some(playing) = state.playing.take() {
@@ -234,9 +235,9 @@ impl ClipSequencer {
                     state.playing = Some(clip);
                     changes.push((clip, Change::Started));
                 }
-                visit(Section {clip: state.playing, from: schedule_end, to: p1});
+                visit(Section {clip: state.playing, from: schedule_end, to: p1, started: true});
             } else {
-                visit(Section {clip: state.playing, from: p0, to: p1});
+                visit(Section {clip: state.playing, from: p0, to: p1, started: false});
             }
         } else if let Some(playing) = state.playing {
             let (duration, looped) = match info.resolve(&playing) {
@@ -244,22 +245,22 @@ impl ClipSequencer {
                 None => (BAR, true) // vanished mid-play: `forget` cleans up off-render
             };
             if looped {
-                visit(Section {clip: state.playing, from: p0, to: p1});
+                visit(Section {clip: state.playing, from: p0, to: p1, started: false});
             } else {
                 let schedule_end = quantize_floor(p0, duration) + duration;
                 if schedule_end <= p1 {
-                    visit(Section {clip: state.playing, from: p0, to: schedule_end});
+                    visit(Section {clip: state.playing, from: p0, to: schedule_end, started: false});
                     state.playing = None;
                     changes.push((playing, Change::Stopped));
                     if schedule_end < p1 {
-                        visit(Section {clip: None, from: schedule_end, to: p1});
+                        visit(Section {clip: None, from: schedule_end, to: p1, started: false});
                     }
                 } else {
-                    visit(Section {clip: state.playing, from: p0, to: p1});
+                    visit(Section {clip: state.playing, from: p0, to: p1, started: false});
                 }
             }
         } else {
-            visit(Section {clip: None, from: p0, to: p1});
+            visit(Section {clip: None, from: p0, to: p1, started: false});
         }
         state.cached_range = Some((p0, p1));
         state.cached_sections = sections;
@@ -277,7 +278,7 @@ impl ClipSequencer {
         let mut count = 0;
         self.iterate(track, p0, p1, info, &mut |section| {
             if count < sections.len() {
-                sections[count] = Some((section.clip, section.from, section.to));
+                sections[count] = Some(section);
                 count += 1;
             }
         });
@@ -286,10 +287,10 @@ impl ClipSequencer {
             state.shared.transitions = [None; SHARED_TRANSITIONS];
         }
         let mut current = before;
-        for (clip, from, _) in sections.iter().flatten() {
-            if *clip != current {
-                state.shared.push_transition(Transition {position: *from, before: current});
-                current = *clip;
+        for section in sections.iter().flatten() {
+            if section.clip != current {
+                state.shared.push_transition(Transition {position: section.from, before: current});
+                current = section.clip;
             }
         }
         if state.playing != current {
@@ -304,12 +305,12 @@ impl ClipSequencer {
     /// handovers, the part ahead by the handover rule on a COPY of the live state.
     pub fn sections_shared(&self, track: &TrackKey, p0: f64, p1: f64, info: &dyn ClipInfo, visit: &mut dyn FnMut(Section)) {
         let Some(state) = self.states.iter().find(|state| &state.uuid == track) else {
-            visit(Section {clip: None, from: p0, to: p1});
+            visit(Section {clip: None, from: p0, to: p1, started: false});
             return;
         };
         if let Some(sections) = state.shared.find_block(p0, p1) {
-            for (clip, from, to) in sections.iter().flatten() {
-                visit(Section {clip: *clip, from: *from, to: *to});
+            for section in sections.iter().flatten() {
+                visit(*section);
             }
             return;
         }
@@ -353,7 +354,7 @@ impl ClipSequencer {
             }
             let to = if next < count { points[next].0 } else { p1 };
             if from < to {
-                visit(Section {clip, from, to});
+                visit(Section {clip, from, to, started: index > 0});
             }
             index = next;
         }
