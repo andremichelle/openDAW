@@ -1,12 +1,12 @@
 # openDAW issues
 
-All 422 GitHub issues (pull requests excluded), fetched 2026-11-09, 663 to 674 added 2026-12-25. Open issues have one file each with summary, analysis and a possible solution. Closed issues are listed below only.
+All 423 GitHub issues (pull requests excluded), fetched 2026-11-09, 663 to 674 added 2026-12-25, 675 added 2026-12-26. Open issues have one file each with summary, analysis and a possible solution. Closed issues are listed below only.
 
-## Open (66)
+## Open (67)
 
-Complexity: small 23, medium 21, large 17, unknown 5
+Complexity: small 24, medium 21, large 17, unknown 5
 
-Status: fixed 7, probably-fixed 1, ready 26, partially-done 12, discussion 11, needs-info 7, blocked 2
+Status: fixed 17, probably-fixed 1, ready 17, partially-done 12, discussion 12, needs-info 6, blocked 2
 
 Sorted by status (fixed, probably fixed and ready first), then complexity.
 
@@ -19,16 +19,20 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [577](0577.md) | A capture's monitor pan follows a different law from the channel strip's: hard left or right is +6 dB for a mono input | bug | monitoring | fixed | small | The monitor pan used a StereoPannerNode, +6 dB at hard pan for a mono input in Chrome, a different law per browser. |
 | [578](0578.md) | With requestChannels 1 and a two-channel stream, direct monitoring is not mixed down | bug | monitoring | fixed | small | Direct monitoring tapped the raw input, not the mono mixdown that is recorded and effects-monitored. |
 | [579](0579.md) | Arming a capture whose input is refused leaves it armed with no stream | bug | recording | fixed | small | A refused microphone left the capture armed without a stream, the only signal was an unhandled rejection. |
+| [663](0663.md) | Zoom in Playfield Devices&All Layer window | feature | devices | fixed | medium | The waveform of a Playfield pad cannot be zoomed, so start and end of a long sample cannot be set precisely. |
+| [664](0664.md) | Do not expand windows after opening a project | feature | UI | fixed | small | Opening a project always opens the Editor panel and the clips when the project has content for them, even if they were closed before. |
+| [667](0667.md) | Keyboard shortcut for Snap On/Off | feature | timeline | fixed | small | There is no key to switch snapping off and back on. |
+| [668](0668.md) | Quick method for playing an audio clip on timeline | feature | timeline | fixed | small | Play from the start of the selected region without moving the playhead in the ruler. |
+| [669](0669.md) | Keyboard shortcuts for Stop and Loop in Sample Editor not working | bug | sample editor | fixed | small | In the Sample Editor the Stop and Loop keys act on the project behind the page instead of the sample. |
+| [670](0670.md) | Clearer visual hint with track mute & solo | feature | timeline | fixed | medium | Muted tracks and tracks silenced by a solo look the same as sounding ones in the timeline. |
+| [671](0671.md) | Can't see Project Name while in a project | feature | UI | fixed | small | The project name is only in the footer, the browser tab always shows the same title. |
+| [672](0672.md) | Let keyboard Up&Down to navigate between tracks | feature | timeline | fixed | medium | Up and Down should step through the tracks, Devices and Editor follow. |
+| [674](0674.md) | SF2 imported not playing properly | bug | soundfont | fixed | small | Settings in the global zone of an SF2 instrument and loop offsets of its zones are dropped, so loops and envelopes are lost and notes are cut short. |
+| [675](0675.md) | Need a way to cut a note in midi clip editor | feature | note editor | fixed | small | A long note could not be cut in two, it had to be shortened and a second one drawn. |
 | [325](0325.md) | Shared transport / synced listening for Live Rooms | feature | live room | probably-fixed | small | Live room participants want to listen to the project together, roughly in sync, by sharing transport play, stop and position. |
 | [84](0084.md) | Store project's editing progress in IndexedDB | feature | project storage | ready | small | Keep a backup of unsaved project edits when the tab is closed anyway, and offer to restore it on the next start. |
 | [464](0464.md) | Need support for sf2 files | bug | soundfont | ready | small | Importing some .sf2 files fails with "Missing required 'INAM' sub-chunk" because the file has an empty name chunk. |
 | [532](0532.md) | Autotune: choose a custom set of notes | feature | devices | ready | small | Autotune should offer a Custom scale where the user picks exactly which of the 12 notes to correct to, independent of the project key. |
-| [664](0664.md) | Do not expand windows after opening a project | feature | UI | ready | small | Opening a project always opens the Editor panel and the clips when the project has content for them, even if they were closed before. |
-| [667](0667.md) | Keyboard shortcut for Snap On/Off | feature | timeline | ready | small | There is no key to switch snapping off and back on. |
-| [668](0668.md) | Quick method for playing an audio clip on timeline | feature | timeline | ready | small | Play from the start of the selected region without moving the playhead in the ruler. |
-| [669](0669.md) | Keyboard shortcuts for Stop and Loop in Sample Editor not working | bug | sample editor | ready | small | In the Sample Editor the Stop and Loop keys act on the project behind the page instead of the sample. |
-| [671](0671.md) | Can't see Project Name while in a project | feature | UI | ready | small | The project name is only in the footer, the browser tab always shows the same title. |
-| [674](0674.md) | SF2 imported not playing properly | bug | soundfont | ready | small | Settings in the global zone of an SF2 instrument and loop offsets of its zones are dropped, so loops and envelopes are lost and notes are cut short. |
 | [38](0038.md) | Automation Region Editor - Specify Automation Region Unit and Resolution | feature | automation | ready | medium | Let automation (especially MIDI Output CC parameters) use a coarser value resolution, an on/off mode, or a native 0 to 127 unit instead of percent. |
 | [90](0090.md) | Request - Mid-Side EQ | feature | devices | ready | medium | An EQ that edits the mid and side signals separately, like a switchable Revamp with M and S modes. |
 | [201](0201.md) | classic time stretch | feature | audio engine | ready | medium | Add a granular time stretch mode with short grains that advance steadily through the audio, with an adjustable grain rate in sync or Hz. |
@@ -38,9 +42,6 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [388](0388.md) | Shared source files you can link to in the scripting editors | feature | scripting | ready | medium | A library of shared source files that scripts can include, with types read by the editor for auto completion. |
 | [460](0460.md) | Ripple Cut | feature | timeline | ready | medium | Deleting a region should optionally close the gap by moving later regions left (ripple delete). |
 | [513](0513.md) | Keep frozen state of an audio-unit | feature | audio engine | ready | medium | A frozen audio unit is unfrozen after the project is reloaded, the frozen state should be saved and restored on load. |
-| [663](0663.md) | Zoom in Playfield Devices&All Layer window | feature | devices | ready | medium | The waveform of a Playfield pad cannot be zoomed, so start and end of a long sample cannot be set precisely. |
-| [670](0670.md) | Clearer visual hint with track mute & solo | feature | timeline | ready | medium | Muted tracks and tracks silenced by a solo look the same as sounding ones in the timeline. |
-| [672](0672.md) | Let keyboard Up&Down to navigate between tracks | feature | timeline | ready | medium | Up and Down should step through the tracks, Devices and Editor follow. |
 | [270](0270.md) | automating enable/disable of effects is not possible | feature | devices | ready | large | Allow automating the enabled (bypass) state of audio effects, with a click free fade and a cleared effect state when turned on. |
 | [277](0277.md) | werkstatt midi input | feature | scripting | ready | large | Let Werkstatt audio effect scripts receive notes from a MIDI track, for example to trigger an envelope that modulates a ring modulator. |
 | [487](0487.md) | Scriptable devices: local storage API to save and load data such as patterns and waveforms | feature | scripting | ready | large | Scriptable devices get a private per script library in OPFS, reachable from script views, to save and reload data such as patterns and waveforms across projects. |
@@ -69,13 +70,13 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [452](0452.md) | Client-Side Audio-to-MIDI Transcription via MuScriptor ONNX / WebGPU | feature | AI tools | discussion | large | Client side audio to MIDI transcription with the MuScriptor model via ONNX Runtime Web and WebGPU. |
 | [498](0498.md) | Add MIDI sustain support | feature | MIDI | discussion | large | A sustain pedal on a MIDI keyboard (CC64) should hold notes in openDAW, live, while recording and on playback. |
 | [485](0485.md) | Adding Vibe Plugin support for opendaw | question | plugins | discussion | unknown | Kilian asks whether openDAW could load his VibePlugin format (.vstai, WASM plus HTML UI) or offer a plugin browser. |
+| [673](0673.md) | Project size won't shrink down after deleting imported SF2 | bug | project storage | discussion | unknown | Not a bug: the bundle holds no soundfont, its size comes from samples and a plugin the project still uses. |
 | [493](0493.md) | A MIDI note played during the count-in is dropped, or snapped to the downbeat; the audio recorder keeps the same pickup | question | recording | needs-info | small | MIDI recording drops notes played during the count-in and writes held notes at the downbeat, while the audio recorder keeps the count-in head behind the waveform offset. |
 | [535](0535.md) | Compressor live stream: add the input and output peak since the last frame | feature | devices | needs-info | small | Riffle wants faster input and output levels from the compressor live stream so ghost notes and gaps between hits show in its compressor display. |
 | [102](0102.md) | Request - Volume Envelope Device | feature | devices | needs-info | medium | An audio effect that shapes the volume with a drawn one shot envelope, like a single cycle of Tidal. |
 | [404](0404.md) | OpenDAW sometimes hangs while loading a project | bug | project loading | needs-info | unknown | Opening a project sometimes stays on the Loading dialog forever, a page reload fixes it. |
 | [516](0516.md) | Safari: input peak meter reacts about 500 ms late | bug | recording | needs-info | unknown | In Safari the input peak meter of an armed audio track lags about 500 ms behind the sound, recording itself is aligned. |
 | [627](0627.md) | Latency adds up really bad in iOS Browsers | bug | audio output | needs-info | unknown | On iPad Safari, adding Surge XT raises the latency to about 1 s until the tab is closed, likely a WebKit stall backlog from the plugin load in the audio thread. |
-| [673](0673.md) | Project size won't shrink down after deleting imported SF2 | bug | project storage | needs-info | unknown | A bundle stays at 38.6 MB after the imported soundfonts were deleted, the cause is not found yet. |
 | [518](0518.md) | latency issues on linux | bug | audio output | blocked | small | 40 to 50 ms output latency and a 115 ms round trip on Linux (Fedora, PipeWire, Chromium based Helium, Scarlett Solo). |
 | [23](0023.md) | Native Version | feature | desktop | blocked | large | Request for a locally installable openDAW for Linux, for offline use and better audio performance. |
 
