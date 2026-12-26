@@ -560,7 +560,6 @@ export class StudioService implements ProjectEnv {
                 this.timeline.clips.columns.setValue(Math.max(8, maxClipIndex + 1))
                 if (maxClipIndex > 0) {
                     this.timeline.clips.count.setValue(Math.max(maxClipIndex + 1, 3))
-                    this.timeline.clips.visible.setValue(true)
                 } else {
                     this.timeline.clips.count.setValue(3)
                 }
@@ -634,7 +633,7 @@ export class StudioService implements ProjectEnv {
                     project,
                     snapping.registerSignatureTrackAdapter(project.timelineBoxAdapter.signatureTrack),
                     TrackGrouping.deselectHiddenTracks(project),
-                    userEditingManager.timeline.catchupAndSubscribe(option => option
+                    userEditingManager.timeline.subscribe(option => option
                         .ifSome(() => AnimationFrame.once(() => this.panelLayout.showIfAvailable(PanelType.ContentEditor)))),
                     TimelineExtent.install(project, range)
                 )
