@@ -10,8 +10,9 @@ import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {AnimationFrame, Events, Html} from "@opendaw/lib-dom"
 import {Runtime} from "@opendaw/lib-runtime"
+import {ProjectTitle} from "@/service/ProjectTitle"
 import {FooterLabel} from "@/service/FooterLabel"
-import {MenuItem, ProjectMeta, StudioPreferences} from "@opendaw/studio-core"
+import {MenuItem, StudioPreferences} from "@opendaw/studio-core"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioData} from "@opendaw/lib-dsp"
 import {FooterItem} from "@/ui/FooterItem"
@@ -153,9 +154,8 @@ export const Footer = ({lifecycle, service}: Construct) => {
                                     profileLifecycle.terminate()
                                     if (optProfile.nonEmpty()) {
                                         const profile = optProfile.unwrap()
-                                        const observer = (meta: ProjectMeta) => value.textContent = meta.name
-                                        profileLifecycle.own(profile.subscribeMetaData(observer))
-                                        observer(profile.meta)
+                                        profileLifecycle.own(ProjectTitle.catchupAndSubscribe(profile,
+                                            title => {value.textContent = title}))
                                     } else {
                                         value.textContent = "⏏︎"
                                     }

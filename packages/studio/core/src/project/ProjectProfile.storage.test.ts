@@ -62,6 +62,22 @@ describe("ProjectProfile on a full disk", () => {
     })
     afterEach(() => vi.restoreAllMocks())
 
+    it("tells its observers after a save that nothing is unsaved, and stays unsaved when the save fails", async () => {
+        const profile = createProfile(true)
+        const {editing, timelineBox: {bpm}} = profile.project
+        const states: Array<boolean> = []
+        profile.subscribeMetaData(() => states.push(profile.hasUnsavedChanges()))
+        editing.modify(() => bpm.setValue(100))
+        expect(profile.hasUnsavedChanges()).toBe(true)
+        await profile.save()
+        expect(states).toEqual([false])
+        editing.modify(() => bpm.setValue(101))
+        disk.free = -1000000
+        await expect(profile.save()).rejects.toThrow("No space")
+        expect(states).toEqual([false])
+        expect(profile.hasUnsavedChanges()).toBe(true)
+    })
+
     it("leaves nothing behind when the first save of a project does not fit", async () => {
         const profile = createProfile(false)
         disk.free = 10

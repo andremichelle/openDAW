@@ -47,6 +47,7 @@ import {
     NamWasm, PluginLoader, PluginPackages, PluginTravel, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage
 } from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
+import {ProjectTitle} from "@/service/ProjectTitle"
 import {Tour} from "@/ui/tour/Tour"
 import {Menu} from "@/ui/components/Menu"
 import {TouchContextMenu} from "@/ui/TouchContextMenu"
@@ -193,6 +194,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         sampleManager, soundfontManager, chainedSampleProvider, chainedSoundfontProvider, chainedWclapProvider,
         cloudAuthManager, buildInfo)
     StudioShortcutManager.install(service)
+    ProjectTitle.install(service.projectProfileService, document)
     if (isDefined(context.playbackStats)) {
         new BufferUnderrunDetector(context.playbackStats, service.engine)
     }
