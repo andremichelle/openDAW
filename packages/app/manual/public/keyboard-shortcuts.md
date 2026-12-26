@@ -20,6 +20,7 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 * Hold ⌥+Shift and click to cut a region without consolidating
 * Press Shift+Space to play from the start of the selected regions
 * Press N to turn snapping off and back on
+* Press ↑ or ↓ to select the track above or below, an open Editor shows its region at the playhead
 * Press V for the Pointer tool, T for the [Time Selection](/manuals/time-selection) tool
 * Hold Shift while drawing a time selection to cover all tracks and the global tracks
 * Press Delete to delete the time selection, ⌘+I to insert time, ⌥+I to insert time filled with new regions

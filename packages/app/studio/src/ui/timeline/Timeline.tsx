@@ -9,7 +9,10 @@ import {PrimaryTracks} from "./tracks/primary/PrimaryTracks"
 import {AudioUnitsTimeline} from "./tracks/audio-unit/AudioUnitsTimeline.tsx"
 import {ClipsHeader} from "@/ui/timeline/tracks/audio-unit/clips/ClipsHeader.tsx"
 import {ppqn} from "@opendaw/lib-dsp"
-import {deferNextFrame, Html} from "@opendaw/lib-dom"
+import {deferNextFrame, Html, ShortcutManager} from "@opendaw/lib-dom"
+import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {PanelType} from "@/ui/workspace/PanelType"
+import {TrackNavigation} from "./tracks/audio-unit/TrackNavigation"
 
 const className = Html.adoptStyleSheet(css, "Timeline")
 
@@ -39,7 +42,16 @@ export const Timeline = ({lifecycle, service}: Construct) => {
     const {request} = lifecycle.own(deferNextFrame(() =>
         element.classList.toggle("primary-tracks-visible", markers.getValue() || tempo.getValue() || signature.getValue()
             || key.getValue() || chords.getValue())))
+    const selectTrack = (direction: 1 | -1) => TrackNavigation.step(project, direction).ifSome(unit => {
+        timeline.revealAudioUnit.notify(unit.address.uuid)
+        if (service.panelLayout.getByType(PanelType.ContentEditor).isVisible) {
+            TrackNavigation.editRegionAt(project, unit, engine.position.getValue())
+        }
+    })
+    const {global: shortcuts} = ShortcutManager.get()
     lifecycle.ownAll(
+        shortcuts.register(GlobalShortcuts["select-previous-track"].shortcut, () => selectTrack(-1)),
+        shortcuts.register(GlobalShortcuts["select-next-track"].shortcut, () => selectTrack(1)),
         Html.watchResize(element, () => {
             const cursorHeight = element.clientHeight
                 - timelineHeader.clientHeight

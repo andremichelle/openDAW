@@ -14,6 +14,14 @@ export const GlobalShortcutsFactory = ShortcutValidator.validate({
         shortcut: Shortcut.of(Key.KeyG, {ctrl, shift}),
         description: "Remove the selected group buses (keep tracks)"
     },
+    "select-previous-track": {
+        shortcut: Shortcut.of(Key.ArrowUp),
+        description: "Select the track above"
+    },
+    "select-next-track": {
+        shortcut: Shortcut.of(Key.ArrowDown),
+        description: "Select the track below"
+    },
     "project-undo": {
         shortcut: Shortcut.of(Key.KeyZ, {ctrl}),
         description: "Undo last action"

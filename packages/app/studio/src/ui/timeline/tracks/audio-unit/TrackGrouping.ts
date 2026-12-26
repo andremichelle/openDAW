@@ -17,7 +17,7 @@ export namespace TrackGrouping {
         audioUnitSelection.select(...next)
     }
 
-    const editedTrack = (project: Project): Option<AudioUnitBox> => project.userEditingManager.audioUnit.get()
+    export const editedTrack = (project: Project): Option<AudioUnitBox> => project.userEditingManager.audioUnit.get()
         .map(vertex => project.boxAdapters.adapterFor(vertex.box, Devices.isHost).audioUnitBoxAdapter().box)
 
     export const deselectHiddenTracks = (project: Project): Terminable => {
