@@ -161,7 +161,9 @@ export namespace PreferencesPageLabels {
             fields: {
                 timestampEnabled: "Start playback from last start position",
                 pauseOnLoopDisabled: "Pause on loop end if loop is disabled",
-                truncateNotesAtRegionEnd: "Stop notes at region end"
+                truncateNotesAtRegionEnd: "Stop notes at region end",
+                chaseNotes: "Play notes that started before the playhead",
+                chaseNotesOnLoopWrap: "Play notes that started before the loop start on each loop wrap"
             }
         },
         debug: {

@@ -2,6 +2,7 @@
 //! loop end into a partial block, then position jumps back to the loop start and keeps filling the
 //! quantum; and on a wrap the bpm is re-evaluated at the loop start (the discontinuity).
 
+use engine_env::block_flags::BlockFlags;
 use transport::transport::{Block, Transport, RENDER_QUANTUM};
 use value::event::EventCollection;
 use value::value::{Interpolation, ValueEvent};
@@ -176,4 +177,51 @@ fn a_wrap_on_the_quantum_boundary_flags_the_next_quantum_discontinuous() {
     let second = render(&mut transport, None);
     assert_eq!(second[0].p0, 0.0, "resumes at the loop start");
     assert!(second[0].discontinuous, "the block resuming at the loop start is discontinuous");
+}
+
+fn jump_flags(blocks: &[Block]) -> Vec<(bool, bool)> {
+    blocks.iter().map(|block| BlockFlags(block.event_flags())).map(|flags| (flags.discontinuous(), flags.has(BlockFlags::LOOP_WRAP))).collect()
+}
+
+#[test]
+fn only_the_block_a_loop_wrap_starts_carries_the_wrap_flag() {
+    let mut transport = Transport::new(48_000.0, 120.0);
+    transport.set_loop_enabled(true);
+    transport.set_loop_from(0.0);
+    transport.set_loop_to(3.0);
+    transport.play();
+    assert_eq!(jump_flags(&render(&mut transport, None)), vec![(false, false), (true, true)]);
+    transport.seek(1.0);
+    assert_eq!(jump_flags(&render(&mut transport, None)), vec![(true, false), (true, true), (true, true)], "the seek block is no wrap, the wraps after it are");
+}
+
+#[test]
+fn a_seek_less_than_a_frame_before_the_loop_end_lands_on_the_wrap_block_without_the_wrap_flag() {
+    let mut transport = Transport::new(48_000.0, 120.0);
+    transport.set_loop_enabled(true);
+    transport.set_loop_from(0.0);
+    transport.set_loop_to(3.0);
+    transport.play();
+    transport.seek(2.99);
+    let blocks = render(&mut transport, None);
+    assert_eq!(blocks[0].p0, 0.0, "no block before the wrap");
+    assert_eq!(jump_flags(&blocks), vec![(true, false), (true, true)], "the next wrap in the quantum is a wrap only");
+}
+
+#[test]
+fn a_wrap_on_the_quantum_boundary_carries_the_wrap_flag_unless_a_seek_follows() {
+    let next_flags = |seek: Option<f64>| {
+        let mut transport = Transport::new(48_000.0, 120.0);
+        transport.set_loop_enabled(true);
+        transport.set_loop_from(0.0);
+        transport.set_loop_to(5.12);
+        transport.play();
+        assert_eq!(jump_flags(&render(&mut transport, None)), vec![(false, false)]);
+        if let Some(position) = seek {
+            transport.seek(position);
+        }
+        jump_flags(&render(&mut transport, None))[0]
+    };
+    assert_eq!(next_flags(None), (true, true));
+    assert_eq!(next_flags(Some(1.0)), (true, false));
 }
