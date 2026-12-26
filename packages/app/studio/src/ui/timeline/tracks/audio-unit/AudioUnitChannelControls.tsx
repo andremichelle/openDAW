@@ -139,7 +139,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
                         const button: HTMLElement = (
                             <Button lifecycle={lifecycle}
                                     onClick={({shiftKey}) => captureDevices.setArm(capture, !shiftKey)}
-                                    appearance={{activeColor: Colors.red, framed: true}}>
+                                    appearance={{color: Colors.shadow, activeColor: Colors.red, framed: true}}>
                                 <Icon symbol={IconSymbol.Record}/>
                             </Button>)
                         lifecycle.ownAll(
