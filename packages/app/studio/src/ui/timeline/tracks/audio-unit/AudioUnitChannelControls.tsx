@@ -58,7 +58,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
                            tracks={tracks} parameter={mute}>
             <Checkbox lifecycle={lifecycle}
                       model={EditWrapper.forAutomatableParameter(editing, mute)}
-                      appearance={{activeColor: Colors.orange, framed: true}}>
+                      appearance={{color: Colors.shadow, activeColor: Colors.orange, framed: true}}>
                 <Icon symbol={IconSymbol.Mute}/>
             </Checkbox>
         </AutomationControl>
@@ -70,7 +70,7 @@ export const AudioUnitChannelControls = ({lifecycle, service, adapter}: Construc
             <Checkbox lifecycle={lifecycle}
                       model={exclusiveSolo.model}
                       onInit={exclusiveSolo.onInit}
-                      appearance={{activeColor: Colors.yellow, framed: true}}>
+                      appearance={{color: Colors.shadow, activeColor: Colors.yellow, framed: true}}>
                 <Icon symbol={IconSymbol.Solo}/>
             </Checkbox>
         </AutomationControl>
