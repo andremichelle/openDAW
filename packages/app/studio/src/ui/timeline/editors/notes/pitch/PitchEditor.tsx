@@ -4,6 +4,8 @@ import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {WheelAxis} from "@/ui/timeline/WheelAxis"
 import {
     byte,
+    DefaultObservableValue,
+    EmptyExec,
     isInstanceOf,
     isNotNull,
     isNull,
@@ -42,10 +44,12 @@ import {installContextMenu} from "@/ui/timeline/editors/notes/pitch/PitchContext
 import {NoteEventBox, NoteEventGroupBox} from "@opendaw/studio-boxes"
 import {NoteCreateModifier} from "@/ui/timeline/editors/notes/NoteCreateModifier.ts"
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader.ts"
-import {CssUtils, Dragging, Events, Html, ShortcutManager} from "@opendaw/lib-dom"
+import {CssUtils, Dragging, Events, Html, Keyboard, ShortcutManager} from "@opendaw/lib-dom"
 import {ppqn} from "@opendaw/lib-dsp"
 import {Surface} from "@/ui/surface/Surface"
 import {NoteEditorShortcuts} from "@/ui/shortcuts/NoteEditorShortcuts"
+import {NoteCutting} from "@/ui/timeline/editors/notes/NoteCutting.ts"
+import {CutCursor} from "@/ui/timeline/CutCursor.tsx"
 import {NoteDrawDefaults} from "@/ui/timeline/editors/notes/NoteDrawDefaults.ts"
 import {ContentEditorShortcuts} from "@/ui/shortcuts/ContentEditorShortcuts"
 
@@ -81,6 +85,7 @@ export const PitchEditor = ({
     TutorialTargets.offer(lifecycle, TutorialTargets.noteEditor, {canvas, range, snapping, positioner, reader})
     const capturing = createPitchEventCapturing(canvas, positioner, range, reader)
     const locator = createPitchSelectionLocator(reader, range, positioner.valueAxis, capturing)
+    const cutPosition = lifecycle.own(new DefaultObservableValue<Nullable<ppqn>>(null))
     const hoverGroup = lifecycle.own(new MutableObservableOption<NoteEventGroupBox>())
     const pitchPainter = createNotePitchPainter(
         {canvas, modifyContext, positioner, scale, range, snapping, reader, hoverGroup})
@@ -105,6 +110,10 @@ export const PitchEditor = ({
             uuid: reader.trackBoxAdapter.unwrap("trackBoxAdapter").audioUnit.address.uuid, pitch, duration, velocity
         })
     }
+    const cutPositionAt = (clientX: number, unsnapped: boolean): ppqn => {
+        const x = clientX - canvas.getBoundingClientRect().left
+        return Math.round(unsnapped ? range.xToUnit(x) : snapping.xToUnitRound(x)) - reader.offset
+    }
     // before selection
     lifecycle.ownAll(
         installAutoScroll(canvas, (_deltaX, deltaY) => {
@@ -124,6 +133,14 @@ export const PitchEditor = ({
                 reference: target.reader
             }))
         }, {permanentUpdates: true}),
+        Dragging.attach(canvas, event => {
+            if (!event.altKey || Keyboard.isControlKey(event)) {return Option.None}
+            const target = capturing.captureEvent(event)
+            if (isNull(target) || target.type === "loop-duration") {return Option.None}
+            NoteCutting.cut(editing, selection, target.event, cutPositionAt(event.clientX, event.shiftKey))
+            cutPosition.setValue(null)
+            return Option.wrap({update: EmptyExec}) // prevent selection and move
+        }),
         Dragging.attach(canvas, event => {
             if (!event.altKey) {return Option.None}
             const target = capturing.captureEvent(event)
@@ -250,7 +267,7 @@ export const PitchEditor = ({
                 if (adapterOpt.nonEmpty()) {
                     auditionNote(pitch, duration, velocity)
                 }
-            } else if (target.type !== "loop-duration") {
+            } else if (target.type !== "loop-duration" && !event.altKey) {
                 editing.modify(() => target.event.box.delete())
             }
         }),
@@ -324,10 +341,17 @@ export const PitchEditor = ({
             renderer.requestUpdate()
         }),
         installCursor(canvas, capturing, {
-            get: (target, event) =>
-                target === null ? event.altKey && event.buttons === 0
-                    ? Cursor.Pencil
-                    : null : CursorMap[target.type]
+            get: (target, event) => {
+                const position = cutPositionAt(event.clientX, event.shiftKey)
+                const cuts = isNotNull(target) && target.type !== "loop-duration" && target.event.canCut(position)
+                    && event.altKey && !Keyboard.isControlKey(event) && event.buttons === 0
+                cutPosition.setValue(cuts ? position + reader.offset : null)
+                if (cuts) {return Cursor.Scissors}
+                return isNull(target)
+                    ? event.altKey && event.buttons === 0 ? Cursor.Pencil : null
+                    : CursorMap[target.type]
+            },
+            leave: () => cutPosition.setValue(null)
         }),
         Events.subscribe(canvas, "keyup", () => {
             previewNote = null
@@ -343,6 +367,7 @@ export const PitchEditor = ({
     return (
         <div className={className} tabIndex={-1}>
             {canvas}
+            <CutCursor lifecycle={lifecycle} position={cutPosition} range={range}/>
             <Scroller lifecycle={lifecycle}
                       model={positioner.scrollModel}
                       floating/>

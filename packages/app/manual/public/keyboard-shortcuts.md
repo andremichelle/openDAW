@@ -26,6 +26,8 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 
 * Hold ⌘ and drag to copy notes
 * Hold ⌘⌥ and drag to copy notes without selecting the copies
+* Hold ⌥ and click a note to cut it, with all other selected notes under the cut (not in a Play One group)
+* Hold ⌥+Shift and click a note to cut it without snapping
 * Hold Shift while dragging to disable snapping (move, resize, draw)
 
 ### Note Properties (Velocity/Expression)
