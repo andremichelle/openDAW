@@ -1,5 +1,6 @@
-import {Option, unitValue} from "@opendaw/lib-std"
+import {Option, Range, unitValue} from "@opendaw/lib-std"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
+import {WaveformZoom} from "./WaveformZoom"
 
 export type Region = { start: unitValue, end: unitValue }
 export type LoopRange = { lo: unitValue, hi: unitValue, fade: unitValue }
@@ -28,7 +29,7 @@ export namespace Waveform {
         })
     }
 
-    export const paint = (context: PluginEditorContext,
+    export const paint = (context: PluginEditorContext, range: Range,
                           {context: canvas, devicePixelRatio, width, height}: PluginEditorContext.Canvas): void => {
         const {project, fields, parameters, theme} = context
         canvas.clearRect(0, 0, width, height)
@@ -39,35 +40,35 @@ export namespace Waveform {
             const fullHeight = height
             const rowHeight = fullHeight / numChannels
             const layout: PluginEditorContext.PeaksLayout = {u0: 0.0, u1: 0.0, x0: 0.0, x1: 0.0, v0: +1.1, v1: -1.1, y0: 0.0, y1: 0.0}
-            const renderRange = (from: number, to: number, xFrom: number, xTo: number) => {
+            const toX = (position: unitValue): number => WaveformZoom.toUnit(range, position) * wd
+            const renderRange = (from: unitValue, to: unitValue) => {
+                const visibleFrom = Math.max(from, range.min)
+                const visibleTo = Math.min(to, range.max)
+                if (visibleTo <= visibleFrom) {return}
                 for (let channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                    layout.u0 = from
-                    layout.u1 = to
-                    layout.x0 = xFrom
-                    layout.x1 = xTo
+                    layout.u0 = visibleFrom * numFrames
+                    layout.u1 = visibleTo * numFrames
+                    layout.x0 = toX(visibleFrom)
+                    layout.x1 = toX(visibleTo)
                     layout.y0 = rowHeight * channelIndex
                     layout.y1 = rowHeight * (channelIndex + 1)
                     peaks.paint(canvas, channelIndex, layout)
                 }
             }
-            const u0 = start * numFrames
-            const u1 = end * numFrames
-            const x0 = start * wd
-            const x1 = end * wd
             canvas.fillStyle = theme.color("blue")
-            renderRange(u0, u1, x0, x1)
-            canvas.fillRect(Math.round(x0), 0, 1, fullHeight)
-            canvas.fillRect(Math.round(x1), 0, 1, fullHeight)
+            renderRange(start, end)
+            canvas.fillRect(Math.round(toX(start)), 0, 1, fullHeight)
+            canvas.fillRect(Math.round(toX(end)), 0, 1, fullHeight)
             canvas.globalAlpha = 0.25
-            if (u0 > 0.0) {renderRange(0.0, u0, 0.0, x0)}
-            if (u1 < numFrames) {renderRange(u1, numFrames, x1, wd)}
+            renderRange(0.0, start)
+            renderRange(end, 1.0)
             canvas.globalAlpha = 1.0
             if (parameters.boolean("loop").getValue()) {
                 loopRangeOf(context).ifSome(({lo, hi, fade}) => {
-                    const xLo = Math.round(lo * wd)
-                    const xHi = Math.round(hi * wd)
-                    const xFadeIn = Math.round((lo + fade) * wd)
-                    const xFadeOut = Math.round((hi - fade) * wd)
+                    const xLo = Math.round(toX(lo))
+                    const xHi = Math.round(toX(hi))
+                    const xFadeIn = Math.round(toX(lo + fade))
+                    const xFadeOut = Math.round(toX(hi - fade))
                     canvas.fillStyle = theme.color("green")
                     canvas.globalAlpha = 0.2
                     canvas.fillRect(xLo, 0, xFadeIn - xLo, fullHeight)
@@ -76,6 +77,11 @@ export namespace Waveform {
                     canvas.fillRect(xLo, 0, 1, fullHeight)
                     canvas.fillRect(xHi, 0, 1, fullHeight)
                 })
+            }
+            if (WaveformZoom.isZoomed(range)) {
+                const barHeight = 2 * devicePixelRatio
+                canvas.fillStyle = theme.color("shadow")
+                canvas.fillRect(range.min * width, height - barHeight, Math.max(range.length * width, barHeight), barHeight)
             }
         })
     }

@@ -30,7 +30,7 @@ The main interface showing all sample pads in a 4x3 grid (one octave).
 Each pad displays:
 
 - **Header**: {icon:Play} icon and sample name (click to preview)
-- **Waveform**: Visual representation of the sample with playback position
+- **Waveform**: Visual representation of the sample with playback position. In the opened pad, ⌘/Ctrl or Shift and the scroll wheel, or a pinch, zoom in at the pointer to set start and end precisely.
 - **Note**: MIDI note assignment (e.g., C3, D#4)
 - **M** (Mute): Silences the pad
 - **S** (Solo): Solos the pad, muting all others

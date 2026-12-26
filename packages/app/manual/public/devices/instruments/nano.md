@@ -28,6 +28,7 @@ The display shows the loaded sample. The bright part is the region that plays, t
 - **Drag & drop**: Drop an audio file or a sample from the browser onto the display
 - **Click**: Browse for a sample while the display is empty
 - **Drag a marker**: Move the region start or end, or a loop point, directly on the waveform. Region markers take precedence when both are close.
+- **Zoom**: ⌘/Ctrl or Shift and the scroll wheel, or a pinch, zoom in at the pointer. While zoomed, scroll sideways or hold ⌥ and scroll to move along the sample, a bar at the bottom shows the visible part. Double-click shows the whole sample again.
 - **Right-click**: Context menu for sample options
 - Blue lines show the read position of every playing voice
 - With the loop on, green lines mark the loop points and the shaded areas show where the crossfade happens
