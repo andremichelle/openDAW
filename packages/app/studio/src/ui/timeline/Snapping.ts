@@ -36,6 +36,7 @@ export class Snapping implements Observable<Snapping> {
 
     #enabled: boolean = true
     #index: int = 0 | 0
+    #indexBeforeOff: int = 0 | 0
 
     constructor(range: TimelineRange) {
         this.#range = range
@@ -48,6 +49,7 @@ export class Snapping implements Observable<Snapping> {
     get index(): int {return this.#index}
     set index(value: int) {
         if (this.#index === value) {return}
+        if (this.#index !== this.#offIndex) {this.#indexBeforeOff = this.#index}
         this.#index = value
         this.#notifier.notify(this)
     }
@@ -56,6 +58,7 @@ export class Snapping implements Observable<Snapping> {
     // Units run coarse to fine as the index grows (Smart, Bar, 1/2, ... 1/128).
     stepFiner(): void {this.index = Math.min(this.#units.length - 1, this.#index + 1)}
     stepCoarser(): void {this.index = Math.max(0, this.#index - 1)}
+    toggle(): void {this.index = this.#index === this.#offIndex ? this.#indexBeforeOff : this.#offIndex}
 
     value(position: ppqn): ppqn {return this.#enabled ? this.#units[this.#index].ppqn(position) : 1}
 
@@ -125,6 +128,8 @@ export class Snapping implements Observable<Snapping> {
     }
 
     terminate(): void {this.#notifier.terminate()}
+
+    get #offIndex(): int {return this.#units.length - 1}
 
     #initUnits() {
         const range: TimelineRange = this.#range

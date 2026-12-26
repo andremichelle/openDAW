@@ -18,6 +18,7 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 * Hold Shift and scroll wheel to zoom horizontally
 * Hold ⌥ and click to cut a region
 * Hold ⌥+Shift and click to cut a region without consolidating
+* Press N to turn snapping off and back on
 * Press V for the Pointer tool, T for the [Time Selection](/manuals/time-selection) tool
 * Hold Shift while drawing a time selection to cover all tracks and the global tracks
 * Press Delete to delete the time selection, ⌘+I to insert time, ⌥+I to insert time filled with new regions

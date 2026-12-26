@@ -23,6 +23,10 @@ export namespace CommonShortcuts {
         "snapping-coarser": {
             shortcut: Shortcut.of(Key.Period, {shift}),
             description: "Use a coarser snapping grid"
+        },
+        "snapping-toggle": {
+            shortcut: Shortcut.of(Key.KeyN),
+            description: "Turn snapping off and back on"
         }
     }
 

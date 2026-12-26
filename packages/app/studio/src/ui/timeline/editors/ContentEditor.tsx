@@ -286,7 +286,8 @@ export const ContentEditor = ({lifecycle, service}: Construct) => {
         }, {allowRepeat: true}),
         shortcuts.register(ContentEditorShortcuts["zoom-to-loop-duration"].shortcut, zoomToLoopDuration),
         shortcuts.register(ContentEditorShortcuts["snapping-finer"].shortcut, () => snapping.stepFiner(), {allowRepeat: true}),
-        shortcuts.register(ContentEditorShortcuts["snapping-coarser"].shortcut, () => snapping.stepCoarser(), {allowRepeat: true})
+        shortcuts.register(ContentEditorShortcuts["snapping-coarser"].shortcut, () => snapping.stepCoarser(), {allowRepeat: true}),
+        shortcuts.register(ContentEditorShortcuts["snapping-toggle"].shortcut, () => snapping.toggle())
     )
     return element
 }
