@@ -183,6 +183,15 @@ describe("MIDILearning", () => {
         expect(volumeUnitValue(project)).toBe(before)
     })
 
+    it("drives a mapping learned from channel pressure", async () => {
+        const project = await createLearnedProject()
+        project.editing.modify(() => controllerBox(project).controlId.setValue(MidiData.ChannelPressureControlId))
+        project.midiLearning.receive(MidiData.channelPressure(0, 127), "")
+        expect(volumeUnitValue(project)).toBeCloseTo(1.0, 6)
+        project.midiLearning.receive(MidiData.control(0, 7, 0), "")
+        expect(volumeUnitValue(project)).toBeCloseTo(1.0, 6)
+    })
+
     it("lists its controller boxes and notifies changes on add and remove", async () => {
         const project = await createLearnedProject()
         let changes = 0
@@ -237,6 +246,15 @@ describe("MIDILearning map mode", () => {
         expect(boxes.length).toBe(1)
         expect(boxes[0].controlId.getValue()).toBe(21)
         expect(boxes[0].deviceChannel.getValue()).toBe(0)
+    })
+
+    it("binds the selected target to aftertouch", async () => {
+        const project = await enterMapMode()
+        project.midiLearning.receive(MidiData.channelPressure(3, 64), "")
+        const boxes = panningBoxes(project)
+        expect(boxes.length).toBe(1)
+        expect(boxes[0].controlId.getValue()).toBe(MidiData.ChannelPressureControlId)
+        expect(boxes[0].deviceChannel.getValue()).toBe(3)
     })
 
     it("keeps the same box when the mapped knob moves again", async () => {
