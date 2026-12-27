@@ -6,7 +6,7 @@ All 423 GitHub issues (pull requests excluded), fetched 2026-11-09, 663 to 674 a
 
 Complexity: small 24, medium 21, large 17, unknown 5
 
-Status: fixed 17, probably-fixed 1, ready 17, partially-done 12, discussion 12, needs-info 6, blocked 2
+Status: fixed 18, probably-fixed 1, ready 17, partially-done 12, discussion 11, needs-info 6, blocked 2
 
 Sorted by status (fixed, probably fixed and ready first), then complexity.
 
@@ -21,6 +21,7 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [579](0579.md) | Arming a capture whose input is refused leaves it armed with no stream | bug | recording | fixed | small | A refused microphone left the capture armed without a stream, the only signal was an unhandled rejection. |
 | [663](0663.md) | Zoom in Playfield Devices&All Layer window | feature | devices | fixed | medium | The waveform of a Playfield pad cannot be zoomed, so start and end of a long sample cannot be set precisely. |
 | [664](0664.md) | Do not expand windows after opening a project | feature | UI | fixed | small | Opening a project always opens the Editor panel and the clips when the project has content for them, even if they were closed before. |
+| [666](0666.md) | Automatically arm a selected track | feature | recording | fixed | small | Selecting a track should arm it, so the keyboard plays it right away. |
 | [667](0667.md) | Keyboard shortcut for Snap On/Off | feature | timeline | fixed | small | There is no key to switch snapping off and back on. |
 | [668](0668.md) | Quick method for playing an audio clip on timeline | feature | timeline | fixed | small | Play from the start of the selected region without moving the playhead in the ruler. |
 | [669](0669.md) | Keyboard shortcuts for Stop and Loop in Sample Editor not working | bug | sample editor | fixed | small | In the Sample Editor the Stop and Loop keys act on the project behind the page instead of the sample. |
@@ -60,7 +61,6 @@ Sorted by status (fixed, probably fixed and ready first), then complexity.
 | [203](0203.md) | Analyser Device | feature | devices | partially-done | large | An analyser with oscilloscope, spectrum, spectrogram, phase scope, pitch detector and loudness, ideally able to compare several tracks. |
 | [300](0300.md) | Grouped tracks | feature | timeline | partially-done | large | Folder style group tracks in the timeline that collapse their children and route them through a shared bus. |
 | [255](0255.md) | Implement dough-samples to default openDAW samples | feature | cloud | discussion | small | Add Strudel's dough-samples collection to the default openDAW sample library. |
-| [666](0666.md) | Automatically arm a selected track | feature | recording | discussion | small | Selecting a track should arm it, so the keyboard plays it right away. |
 | [149](0149.md) | Separate envelopes for volume and filter in Vaporisatur | feature | devices | discussion | medium | Vaporisateur uses one ADSR for both amplitude and filter cutoff, users ask for a separate filter envelope. |
 | [327](0327.md) | Add a "deleted tracks" pan | feature | timeline | discussion | medium | Tracks disappear unnoticed, the reporter asks for a recycle bin panel to listen to and restore deleted tracks. |
 | [245](0245.md) | Podcast Recording | feature | recording | discussion | large | Collection of podcast production ideas (track roles, chapter markers, soundboard, voice effects, chapter export) plus questions on multi hour recordings and a native capture backend. |

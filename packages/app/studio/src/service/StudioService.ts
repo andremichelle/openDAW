@@ -95,6 +95,7 @@ import {CompositeOverviewState} from "@/ui/composite-overview/CompositeOverviewS
 import {RoomAwareness} from "@/service/RoomAwareness"
 import {MidiAccessOnLoad} from "@/service/MidiAccessOnLoad"
 import {ArmedCaptures} from "@/service/ArmedCaptures"
+import {SelectedTrackArming} from "@/service/SelectedTrackArming"
 import type {ChatService} from "@/chat/ChatService"
 import {CallService} from "@/call/CallService"
 import {FollowService} from "@/follow/FollowService"
@@ -639,6 +640,7 @@ export class StudioService implements ProjectEnv {
                 )
                 this.#navigation.onProjectOpened()
                 ArmedCaptures.restore(project)
+                lifeTime.own(SelectedTrackArming.install(project))
                 MidiAccessOnLoad.check(project).finally()
             } else {
                 this.engine.releaseWorklet()

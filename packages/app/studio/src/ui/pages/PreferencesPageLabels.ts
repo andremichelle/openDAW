@@ -81,7 +81,8 @@ export namespace PreferencesPageLabels {
             label: "Editing",
             fields: {
                 "overlapping-regions-behaviour": "Overlapping regions behaviour",
-                "show-clipboard-menu": "Show clipboard menu (Cut, Copy, Paste)"
+                "show-clipboard-menu": "Show clipboard menu (Cut, Copy, Paste)",
+                "arm-selected-track": "Arm the selected note track"
             }
         },
         "webclap": {

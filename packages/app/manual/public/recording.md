@@ -14,6 +14,10 @@ To record audio or MIDI, you must first arm the target instrument. Each audio-un
 the track header controls. Click it to arm the track for recording. To arm multiple tracks simultaneously, hold
 **Shift** while clicking additional arm buttons.
 
+To play every instrument as soon as you select its track, turn on **Preferences > Editing > Arm the selected note track**.
+The note track armed before is disarmed. Audio tracks are not armed this way and keep their state.
+Nothing changes while you record.
+
 The arm button displays a horizontal peak meter showing input levels when an audio source is connected.
 
 ## Capture Device Selection
