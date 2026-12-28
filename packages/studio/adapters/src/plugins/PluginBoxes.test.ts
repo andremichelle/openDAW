@@ -2,7 +2,7 @@
 // moved and removed with the collection renumbered, and a pointer's target by uuid for clipboard data.
 import {describe, expect, it} from "vitest"
 import {asInstanceOf, Option, UUID} from "@opendaw/lib-std"
-import {BoxGraph, DeviceFields, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
+import {Address, BoxGraph, DeviceFields, Int32Field, PointerField, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginBoxes} from "./PluginBoxes"
 
@@ -99,6 +99,20 @@ describe("PluginBoxes", () => {
         graph.beginTransaction()
         PluginBoxes.refer(graph, groove, UUID.toString(host.address.uuid))
         PluginBoxes.refer(graph, groove, undefined)
+        graph.endTransaction()
+        expect(PluginBoxes.targetOf(groove)).toBeUndefined()
+    })
+    it("names a target the graph does not hold, as an editor's frame refers to a sidechain source or a sample", () => {
+        const {graph, host} = setup()
+        const groove = asInstanceOf(host.field("groove").unwrap("groove"), PointerField)
+        const uuid = UUID.generate()
+        graph.beginTransaction()
+        groove.targetAddress = Option.wrap(Address.compose(uuid))
+        expect(PluginBoxes.targetOf(groove)).toBe(UUID.toString(uuid))
+        graph.endTransaction()
+        expect(PluginBoxes.targetOf(groove)).toBe(UUID.toString(uuid))
+        graph.beginTransaction()
+        groove.defer()
         graph.endTransaction()
         expect(PluginBoxes.targetOf(groove)).toBeUndefined()
     })

@@ -58,8 +58,9 @@ export namespace PluginBoxes {
         }, box.field(first).unwrapOrElse(missing))
     }
 
+    // by address, an editor's frame does not hold boxes outside its device
     export const targetOf = (pointer: PointerField): Optional<string> =>
-        pointer.targetVertex.mapOr(vertex => UUID.toString(vertex.box.address.uuid), undefined)
+        pointer.targetAddress.mapOr(({uuid}) => UUID.toString(uuid), undefined)
 
     // refers `pointer` to the box with `uuid` when it may point there, defers it otherwise
     export const refer = (graph: BoxGraph, pointer: PointerField, uuid: Optional<string>): void =>
