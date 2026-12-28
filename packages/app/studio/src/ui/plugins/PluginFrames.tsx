@@ -150,6 +150,7 @@ export namespace PluginFrames {
     export const create = (construct: Construct): HTMLElement => {
         const {lifecycle, service, adapter, box, ownTypes, editor, host, view} = construct
         const {project: {editing, midiLearning}} = service
+        const draft = editing.draft()
         const graph = box.graph
         const parameters: ReadonlyArray<Parameter> = [...adapter.parameters.knobs, ...adapter.parameters.switches]
         const keyOf = (parameter: Parameter): string => FrameProtocol.keyOf(parameter.field.address.fieldKeys)
@@ -351,7 +352,7 @@ export namespace PluginFrames {
                 : undefined).map(({position}) => position)
             const created = used.filter(sample => graph.findBox(UUID.parse(sample.uuid)).isEmpty())
             state.applying = true
-            const result = tryCatch(() => editing.modify(() => {
+            const result = tryCatch(() => draft.modify(() => {
                 used.forEach(sample => PluginServices.useSample(service.project, sample))
                 tasks.forEach(task => {
                     if (task.type === "update-primitive") {
@@ -450,7 +451,7 @@ export namespace PluginFrames {
                 case "revert":
                     if (!state.pending) {return}
                     state.pending = false
-                    editing.revertPending()
+                    draft.revertPending()
                     return echo(send)
                 case "size":
                     if (view?.kind === "window") {return}

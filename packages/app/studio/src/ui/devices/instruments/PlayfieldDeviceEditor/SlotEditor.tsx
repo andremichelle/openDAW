@@ -34,6 +34,7 @@ type Construct = {
 export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
     const {project} = service
     const {editing, midiLearning, userEditingManager} = project
+    const sampleRange = editing.draft()
     const deviceAdapter = adapter.device()
     const {
         sampleStart, sampleEnd, attack, release,
@@ -101,7 +102,7 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
                     const {left, width} = waveformCanvas.getBoundingClientRect()
                     range.width = width
                     const ratio = clamp(range.xToValue(clientX - min - left), 0.0, 1.0)
-                    editing.modify(() => {
+                    sampleRange.modify(() => {
                         if (dir === -1) {
                             sampleStart.setValue(ratio)
                         } else {
@@ -109,8 +110,8 @@ export const SlotEditor = ({lifecycle, service, adapter}: Construct) => {
                         }
                     }, false)
                 },
-                cancel: () => editing.revertPending(),
-                approve: () => editing.mark()
+                cancel: () => sampleRange.revertPending(),
+                approve: () => sampleRange.mark()
             } satisfies Dragging.Process)
         }),
         adapter.box.device.subscribe((pointer: PointerField<Pointers.Sample>) => {
