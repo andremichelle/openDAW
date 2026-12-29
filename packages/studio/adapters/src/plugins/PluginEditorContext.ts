@@ -42,8 +42,6 @@ export interface PluginEditorContext {
     readonly project: PluginEditorContext.Project
     /** the plugin's own boxes in collection fields */
     readonly boxes: PluginEditorContext.Boxes
-    /** the presets the plugin brings along (plugin.json) */
-    readonly presets: PluginEditorContext.Presets
     /** the studio's clipboard */
     readonly clipboard: PluginEditorContext.Clipboard
     /** the plugin's keyboard shortcuts */
@@ -58,8 +56,6 @@ export interface PluginEditorContext {
     mark(): void
     /** drops the edits since the last mark (a cancelled drag) */
     revert(): void
-    /** undoes the last step of the project, as the studio's own Undo, call it from a click */
-    undo(): void
     /** one of the plugin's editorWorkers (plugin.json) in a worker of its own, ended with the editor or by terminate */
     wasmWorker(file: string): PluginEditorContext.WasmWorker
     /** a context whose controls end when the scope does (a section shown while its tab is selected) */
@@ -340,8 +336,6 @@ export namespace PluginEditorContext {
         soundfont(file: Pointer, presetIndex: Value<number>): HTMLElement
         /** the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack */
         neuralAmpModel(pointer: Pointer): HTMLElement
-        /** the studio's buttons to the previous and the next of the plugin's presets, with the name of the current one */
-        presetSteps(): HTMLElement
         /** opens a menu of `entries` below `anchor` (a table cell choosing a value) */
         openMenu(anchor: HTMLElement, entries: ReadonlyArray<MenuEntry>): void
         /** the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit */
@@ -393,6 +387,9 @@ export namespace PluginEditorContext {
                content: Func<PluginEditorContext, HTMLElement>): void
         /** an element in the device's header, beside its name */
         header(element: HTMLElement): void
+        /** shows buttons to the previous and the next of the plugin's presets in the device's header, beside the preset menu,
+            nothing without presets or in a window */
+        presetSteps(): void
         /** dragging `element` drags the sample `pointer` refers to, as the sample browser does (onto a track, a sampler) */
         sampleSource(element: HTMLElement, pointer: Provider<Optional<Pointer>>): Subscription
         /** the studio's notification, `origin` places it at an element */
@@ -532,42 +529,6 @@ export namespace PluginEditorContext {
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
         /** the notes of the first selected note region or clip, none without one */
         selectedNotes(): Option<Notes>
-    }
-
-    /** a preset of the plugin's preset file */
-    export interface PresetEntry {
-        /** its name */
-        readonly name: string
-        /** its group in the preset menu */
-        readonly group?: string
-        /** who made it */
-        readonly author?: string
-    }
-
-    /** the preset the device has */
-    export interface Preset extends PresetEntry {
-        /** its place in `list` */
-        readonly index: int
-        /** whether a value was changed since it was chosen */
-        readonly changed: boolean
-    }
-
-    /** the presets the plugin brings along, for buttons of the plugin's own; `ui.presetSteps` is the finished control */
-    export interface Presets {
-        /** all of them in the order of the preset menu, group after group, empty without a preset file */
-        list(): ReadonlyArray<PresetEntry>
-        /** the preset the device has, none before one was chosen */
-        current(): Option<Preset>
-        /** takes the next (1) or the previous (-1) in the order of the preset menu as one undo step, round at the ends */
-        step(direction: -1 | 1): void
-        /** takes the preset at `index` of the list as one undo step */
-        choose(index: int): void
-        /** sets everything a preset sets to its default as one undo step, no preset is the current one then */
-        reset(): void
-        /** takes only the fields at `paths` from the preset at `index`, of several presets in one undo step */
-        mix(parts: ReadonlyArray<{ readonly index: int, readonly paths: ReadonlyArray<string> }>): void
-        /** the current preset now and whenever it changes */
-        catchupAndSubscribe(observer: Procedure<Option<Preset>>): Subscription
     }
 
     /** the plugin's own boxes in a collection field, as the script context has them */

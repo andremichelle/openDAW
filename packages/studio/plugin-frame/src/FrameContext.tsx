@@ -7,7 +7,7 @@ import {
     Address, BooleanField, DeviceSchemaBox, Field, Float32Field, Int32Field, PointerField, PointerTypes, PrimitiveField, SchemaBox, StringField
 } from "@opendaw/lib-box"
 import {PluginBoxes, PluginEditorContext, type Sample, SchemaParameters} from "@opendaw/studio-adapters"
-import {ControlSourceIndicator, DefaultTheme, Edits, RelativeUnitValueDragging, NamModelControls, PresetSteps, SampleDropZone,
+import {ControlSourceIndicator, DefaultTheme, Edits, RelativeUnitValueDragging, NamModelControls, SampleDropZone,
     SoundfontControls, UiHost} from "@opendaw/plugin-ui"
 import {createElement} from "@opendaw/lib-jsx"
 import {FrameProtocol} from "./FrameProtocol"
@@ -175,7 +175,6 @@ export namespace FrameContext {
                     }))
                     return view.element
                 },
-                presetSteps: () => PresetSteps({lifecycle, presets: project.presets}),
                 openMenu: (anchor, entries) => {overlays.openMenu(anchor, entries)},
                 sidechainEntries: (pointer, select) => project.sidechainEntries(pointer, select, procedure => edit(procedure)),
                 sampleDropZone: (pointer, entries) => {
@@ -250,6 +249,7 @@ export namespace FrameContext {
                 window: ({title, icon, width, height}, content) =>
                     send({type: "window", name: exportOf(content), title, icon, width, height}),
                 header: element => {if (root) {overlays.header(element)}},
+                presetSteps: () => {if (root) {send({type: "preset-steps"})}},
                 sampleSource: (element, pointer) => {
                     element.draggable = true
                     return Events.subscribe(element, "dragstart", (event: DragEvent) => {
@@ -331,7 +331,6 @@ export namespace FrameContext {
                 },
                 releaseSample: uuid => {files.releases.add(uuid)}
             },
-            presets: project.presets,
             clipboard: project.clipboard,
             shortcuts: project.shortcuts,
             services: {
@@ -348,7 +347,6 @@ export namespace FrameContext {
             edit,
             mark,
             revert,
-            undo: () => send({type: "undo"}),
             development,
             wasmWorker: file => lifecycle.own(project.wasmWorker(file)),
             scope: () => {

@@ -29,6 +29,7 @@ import {parameterContextItems} from "@/ui/menu/automation"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
 import {PluginFrameProject} from "@/ui/plugins/PluginFrameProject"
+import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
 import {PluginServices} from "@/ui/plugins/PluginServices"
 import {PluginDialogs} from "@/ui/plugins/PluginDialogs"
 import {PluginFrameNotifier} from "@/ui/plugins/PluginFrameNotifier"
@@ -89,7 +90,7 @@ export namespace PluginFrames {
 
     // a frame asks for these only right after the user operated it
     const GESTURE_TYPES: ReadonlySet<string> = new Set([
-        "dialog", "window", "select", "text-input", "menu", "open-files", "save-file", "undo"
+        "dialog", "window", "select", "text-input", "menu", "open-files", "save-file"
     ])
     // at most one of these is open per frame
     const MODAL_TYPES: ReadonlySet<string> = new Set([
@@ -268,11 +269,14 @@ export namespace PluginFrames {
         }
         const deviceMenu: { id: int, first: unknown, last: unknown } = {id: -1, first: [], last: []}
         const headerButton: HTMLButtonElement = (<button className={`${headerClassName} hidden`}/>)
+        // shown once the editor asks for it
+        const presetSteps: HTMLElement = (<div hidden/>)
         if (isDefined(host)) {
             host.ui.deviceMenu(() => entriesOf(state.send, deviceMenu.id, deviceMenu.first, 0))
             host.ui.deviceMenu(() => entriesOf(state.send, deviceMenu.id, deviceMenu.last, 0), {last: true})
             lifecycle.own(Events.subscribe(headerButton, "click", () => state.send({type: "header-click"})))
             host.ui.header(headerButton)
+            host.ui.header(presetSteps)
         }
         // the frame of a dialog or window the frame opens, built from an export of the same editor module
         const viewOf = (scope: Terminator, kind: "dialog" | "window", name: string, input: JSONValue,
@@ -504,6 +508,12 @@ export namespace PluginFrames {
                 case "header":
                     headerButton.textContent = text(message.label, 64)
                     headerButton.classList.toggle("hidden", headerButton.textContent === "")
+                    return
+                case "preset-steps":
+                    if (isDefined(host) && presetSteps.hidden) {
+                        presetSteps.append(PluginPresetSteps({lifecycle, project: service.project, box}))
+                        presetSteps.hidden = false
+                    }
                     return
                 case "notify":
                     RuntimeNotifier.notify({

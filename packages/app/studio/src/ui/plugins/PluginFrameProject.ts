@@ -8,14 +8,13 @@ import {Pointers} from "@opendaw/studio-enums"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {
     AudioFileBoxAdapter, AutomatableParameterFieldAdapter, NoteStreamReceiver, PluginCatalogue, PluginDeviceAdapter, PluginDevices,
-    PluginEditorContext, PluginPresetPart, Sample
+    PluginEditorContext, Sample
 } from "@opendaw/studio-adapters"
 import {ClipboardEntry, ClipboardManager, PluginPackages} from "@opendaw/studio-core"
 import {FrameProtocol} from "@opendaw/plugin-frame"
 import {StudioService} from "@/service/StudioService"
 import {PatternSwitch} from "@/ui/devices/PatternSwitch"
 import {PluginClipboard} from "@/ui/plugins/PluginClipboard"
-import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {PluginProjectQueries} from "@/ui/plugins/PluginProjectQueries"
 import {GrooveMenus} from "@/ui/grooves/GrooveMenus"
 import {Dialogs} from "@/ui/components/dialogs"
@@ -79,7 +78,7 @@ export class PluginFrameProject implements Terminable {
     readonly #soundfonts: PluginFrameSoundfonts
     readonly #namModels: PluginFrameNamModels
     readonly #grooveEditors: PluginFrameGrooveEditors
-    readonly #last: { unit: string, preset: string, grooves: string, sidechains: string, clipboard: Optional<ClipboardEntry> }
+    readonly #last: { unit: string, grooves: string, sidechains: string, clipboard: Optional<ClipboardEntry> }
     readonly #selects: { open: int }
     readonly #waiting: { count: int }
 
@@ -105,7 +104,7 @@ export class PluginFrameProject implements Terminable {
         this.#namModels = new PluginFrameNamModels(service, send, key => this.#fieldAt(key))
         this.#grooveEditors = new PluginFrameGrooveEditors(service, send,
             key => Option.wrap(this.#groovePointers().find(pointer => pointer.address.toString() === key)))
-        this.#last = {unit: "", preset: "", grooves: "", sidechains: "", clipboard: undefined}
+        this.#last = {unit: "", grooves: "", sidechains: "", clipboard: undefined}
         this.#selects = {open: 0}
         this.#waiting = {count: 0}
         const {project} = service
@@ -139,8 +138,6 @@ export class PluginFrameProject implements Terminable {
         chords()
         tempo()
         this.#sendUnit()
-        send({type: "presets", list: PluginPresetChoice.list(box)})
-        this.#sendPreset()
         this.#sendGrooves()
         this.#sendSidechains()
         this.sendAudioFiles()
@@ -157,7 +154,6 @@ export class PluginFrameProject implements Terminable {
             chordTrack.subscribe(chords),
             boxGraph.subscribeToAllUpdates({onUpdate: () => updated.request()}),
             updated,
-            PluginPresetChoice.subscribe(project, box, () => this.#sendPreset()),
             AnimationFrame.add(() => this.#relayClipboard()),
             AnimationFrame.add(() => {
                 this.sendAudioFiles()
@@ -238,21 +234,6 @@ export class PluginFrameProject implements Terminable {
                 return true
             case "stop-preview":
                 this.#service.samplePlayback.eject()
-                return true
-            case "preset-step":
-                PluginPresetChoice.step(this.#service.project, this.#box, message.direction === -1 ? -1 : 1)
-                return true
-            case "preset-choose":
-                PluginPresetChoice.choose(this.#service.project, this.#box, Number(message.index))
-                return true
-            case "preset-reset":
-                PluginPresetChoice.reset(this.#service.project, this.#box)
-                return true
-            case "preset-mix":
-                this.#mixPresets(message.parts)
-                return true
-            case "undo":
-                this.#service.project.editing.undo()
                 return true
             case "save-preset":
                 this.#savePreset(message)
@@ -404,21 +385,6 @@ export class PluginFrameProject implements Terminable {
                 : source.type === "group" ? contains(source.children(), depth + 1) : false)
         return this.#pointersOf(PluginDevices.isSideChain).some(field => field.address.equals(pointer))
             && contains(sidechainSources(this.#service.project.rootBoxAdapter, deviceHost), 0)
-    }
-
-    #sendPreset(): void {
-        const message: FrameProtocol.HostMessage = {type: "preset", current: PluginPresetChoice.current(this.#box).unwrapOrUndefined()}
-        const json = JSON.stringify(message)
-        if (json === this.#last.preset) {return}
-        this.#last.preset = json
-        this.#send(message)
-    }
-
-    #mixPresets(parts: unknown): void {
-        const isPart = (part: unknown): part is PluginPresetPart => isRecord(part) && typeof part.index === "number"
-            && Array.isArray(part.paths) && part.paths.length <= PluginFrameProject.#MAX_TEXT && part.paths.every(path => typeof path === "string")
-        if (!Array.isArray(parts) || parts.length > 64 || !parts.every(isPart)) {return}
-        PluginPresetChoice.mix(this.#service.project, this.#box, parts)
     }
 
     #sendUnit(): void {

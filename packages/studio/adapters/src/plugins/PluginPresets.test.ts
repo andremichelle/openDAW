@@ -88,7 +88,7 @@ describe("PluginPresets", () => {
         PluginPresets.apply(box, twin, twin.presets[1])
         expect(PluginPresets.current(box, twin, twin.presets[1]).unwrap().preset.name).toBe("Twin")
     })
-    it("steps in the order of the menu, round at the ends", () => {
+    it("steps in the order of the menu, no further than its ends", () => {
         const box = deviceOf(new BoxGraph(Option.None))
         const walk = (direction: -1 | 1, count: number): ReadonlyArray<string> => {
             const state: { chosen?: PluginPreset } = {}
@@ -98,19 +98,12 @@ describe("PluginPresets", () => {
                 return state.chosen.name
             })
         }
-        expect(walk(1, 5)).toEqual(["Low", "Lower", "High", "Loose", "Low"])
-        expect(walk(-1, 4)).toEqual(["Loose", "High", "Lower", "Low"])
+        expect(PluginPresets.step(box, file, undefined, -1).isEmpty()).toBe(true)
+        expect(walk(1, 4)).toEqual(["Low", "Lower", "High", "Loose"])
+        expect(PluginPresets.step(box, file, loose, 1).isEmpty()).toBe(true)
+        expect(walk(-1, 3)).toEqual(["High", "Lower", "Low"])
+        expect(PluginPresets.step(box, file, undefined, -1).isEmpty()).toBe(true)
         expect(PluginPresets.step(box, {presets: []}, undefined, 1).isEmpty()).toBe(true)
-        expect(PluginPresets.step(deviceOf(new BoxGraph(Option.None)), file, undefined, -1).unwrap()).toBe(loose)
-    })
-    it("takes some fields of several presets", () => {
-        const box = deviceOf(new BoxGraph(Option.None))
-        // in the order of the menu: Low, Lower, High, Loose
-        PluginPresets.mix(box, file, [{index: 0, paths: ["gain"]}, {index: 2, paths: ["depth"]}, {index: 3, paths: ["steps.1.on"]}])
-        expect(["gain", "depth", "steps.1.on"].map(path => valueOf(box, path))).toEqual([Number.NEGATIVE_INFINITY, 0.25, true])
-        expect(() => PluginPresets.mix(box, file, [{index: 9, paths: []}])).toThrow(/no preset 9/)
-        expect(() => PluginPresets.mix(box, file, [{index: 0, paths: ["depth"]}, {index: 0, paths: ["wheel"]}])).toThrow(/'wheel' is no value/)
-        expect(valueOf(box, "depth")).toBe(0.25)
     })
     it("refuses a file of another shape", () => {
         expect(() => PluginPresets.parse([])).toThrow(/needs a list 'presets'/)

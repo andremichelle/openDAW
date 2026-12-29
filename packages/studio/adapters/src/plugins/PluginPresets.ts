@@ -27,9 +27,6 @@ export type PluginPresetFile = {
     readonly presets: ReadonlyArray<PluginPreset>
 }
 
-/** some fields of the preset at `index`, in the order of the menu */
-export type PluginPresetPart = { readonly index: number, readonly paths: ReadonlyArray<string> }
-
 export type PluginPresetGroup = { readonly name: string, readonly presets: ReadonlyArray<PluginPreset> }
 
 // The presets a plugin brings along, all in one file that is read when the plugin loads
@@ -106,21 +103,6 @@ export namespace PluginPresets {
     const same = (value: PrimitiveValues, other: PrimitiveValues): boolean =>
         typeof value === "number" ? Math.fround(value) === Math.fround(Number(other)) : value === other
 
-    // Sets only the fields at `paths` as the preset at `index` has them, part after part. Call it in a transaction.
-    export const mix = (box: SchemaBox, file: PluginPresetFile, parts: ReadonlyArray<PluginPresetPart>): void => {
-        const defaults = defaultsOf(box.name, file)
-        const list = ordered(file)
-        const values = parts.flatMap(({index, paths}) => {
-            const preset = list[index] ?? panic(`There is no preset ${index}`)
-            return paths.map((path): [string, PluginPresetValue] => {
-                const value = preset.values[path] ?? defaults.get(path)
-                return typeof value === "number" || typeof value === "boolean" || typeof value === "string"
-                    ? [path, value] : panic(`'${path}' is no value a preset sets`)
-            })
-        })
-        PluginDevices.applyCreate(box, Object.fromEntries(values), {})
-    }
-
     // The preset whose values the device has, `chosen` before others with the same values. A device no preset fits has
     // the changed `chosen`, none without one
     export const current = (box: SchemaBox, file: PluginPresetFile, chosen: Optional<PluginPreset>)
@@ -136,10 +118,9 @@ export namespace PluginPresets {
         return Option.wrap(fitting ?? known.at(0)).map(preset => ({preset, changed: !isDefined(fitting)}))
     }
 
-    // the preset after (1) or before (-1) the current one, round at the ends, without one the first or the last
+    // the preset after (1) or before (-1) the current one, none at the ends of the list. Without a current one the first comes next
     export const step = (box: SchemaBox, file: PluginPresetFile, chosen: Optional<PluginPreset>, direction: -1 | 1): Option<PluginPreset> => {
         const list = ordered(file)
-        const index = current(box, file, chosen).mapOr(({preset}) => list.indexOf(preset), direction === 1 ? -1 : 0)
-        return Option.wrap(list.at((index + direction) % list.length))
+        return Option.wrap(list[current(box, file, chosen).mapOr(({preset}) => list.indexOf(preset), -1) + direction])
     }
 }

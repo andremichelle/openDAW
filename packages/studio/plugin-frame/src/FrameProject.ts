@@ -29,7 +29,6 @@ export class FrameProject {
     readonly #updates: Notifier<void>
     readonly #keyNotifier: Notifier<void>
     readonly #chordNotifier: Notifier<void>
-    readonly #presets: { list: ReadonlyArray<PluginEditorContext.PresetEntry>, current: Option<PluginEditorContext.Preset>, readonly notifier: Notifier<Option<PluginEditorContext.Preset>> }
     readonly #tempoNotifier: Notifier<void>
     readonly #streams: Map<int, Stream>
     readonly #reads: Map<int, Procedure<Optional<string>>>
@@ -64,7 +63,6 @@ export class FrameProject {
         this.#updates = new Notifier()
         this.#keyNotifier = new Notifier()
         this.#chordNotifier = new Notifier()
-        this.#presets = {list: [], current: Option.None, notifier: new Notifier()}
         this.#tempoNotifier = new Notifier()
         this.#streams = new Map()
         this.#reads = new Map()
@@ -123,22 +121,6 @@ export class FrameProject {
     subscribeToUpdates(observer: Exec): Subscription {return this.#updates.subscribe(observer)}
 
     noteName(note: int): Option<string> {return Option.wrap(this.#state.unit.noteNames[note])}
-
-    get presets(): PluginEditorContext.Presets {
-        const presets = this.#presets
-        return {
-            list: () => presets.list,
-            current: () => presets.current,
-            step: direction => this.#send({type: "preset-step", direction}),
-            choose: index => this.#send({type: "preset-choose", index}),
-            reset: () => this.#send({type: "preset-reset"}),
-            mix: parts => this.#send({type: "preset-mix", parts}),
-            catchupAndSubscribe: observer => {
-                observer(presets.current)
-                return presets.notifier.subscribe(observer)
-            }
-        }
-    }
 
     // the name of the groove a pointer refers to, "None" without one
     grooveName(pointer: PluginEditorContext.Pointer): string {return this.#grooveOf(pointer).name}
@@ -555,14 +537,6 @@ export class FrameProject {
                 this.#tempoNotifier.notify()
                 return true
             }
-            case "presets":
-                this.#presets.list = message.list
-                this.#presets.notifier.notify(this.#presets.current)
-                return true
-            case "preset":
-                this.#presets.current = Option.wrap(message.current)
-                this.#presets.notifier.notify(this.#presets.current)
-                return true
             case "unit": {
                 const {noteNames, hasNotesTrack, selectedNotes, automated, padKey} = message
                 this.#state.unit = {noteNames, hasNotesTrack, selectedNotes, automated, padKey}

@@ -209,9 +209,6 @@ export namespace FrameProtocol {
         // the keys of the unit's notes that sound, while the frame watches them
         | { readonly type: "notes", readonly on: ReadonlyArray<int> }
         | { readonly type: "select-result", readonly id: int, readonly index: Optional<int> }
-        // the presets the plugin brings along, then the one the device has
-        | { readonly type: "presets", readonly list: ReadonlyArray<PluginEditorContext.PresetEntry> }
-        | { readonly type: "preset", readonly current: Optional<PluginEditorContext.Preset> }
         | { readonly type: "preset-saved", readonly id: int, readonly error: Optional<string> }
         | { readonly type: "sidechains", readonly sidechains: ReadonlyArray<Sidechain> }
         | { readonly type: "audio-file" } & AudioFile
@@ -233,11 +230,6 @@ export namespace FrameProtocol {
         | { readonly type: "size", readonly width: number, readonly height: number }
         | Transaction
         | { readonly type: "mark" }
-        | { readonly type: "undo" }
-        | { readonly type: "preset-step", readonly direction: -1 | 1 }
-        | { readonly type: "preset-choose", readonly index: int }
-        | { readonly type: "preset-reset" }
-        | { readonly type: "preset-mix", readonly parts: ReadonlyArray<{ readonly index: int, readonly paths: ReadonlyArray<string> }> }
         | { readonly type: "revert" }
         | { readonly type: "error", readonly message: string }
         | { readonly type: "restart", readonly message: string }
@@ -273,6 +265,8 @@ export namespace FrameProtocol {
     }
         // the button the editor puts in the device's header, drawn by the studio
         | { readonly type: "header", readonly label: string }
+        // the studio's step buttons for the plugin's presets in the device's header
+        | { readonly type: "preset-steps" }
         | { readonly type: "notify", readonly message: string, readonly icon: Optional<string> }
         | {
         readonly type: "notifier-info", readonly id: int, readonly headline: Optional<string>, readonly message: string,
