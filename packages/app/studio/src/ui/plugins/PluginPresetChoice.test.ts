@@ -1,6 +1,7 @@
 import {beforeAll, describe, expect, it, vi} from "vitest"
 import {asInstanceOf, DefaultObservableValue, Exec, Option, UUID} from "@opendaw/lib-std"
 import {EffectDeviceSchemaBox, PrimitiveField, SchemaRegistry} from "@opendaw/lib-box"
+import {AnimationFrame} from "@opendaw/lib-dom"
 import {Pointers} from "@opendaw/studio-enums"
 
 vi.hoisted(() => {
@@ -9,6 +10,7 @@ vi.hoisted(() => {
 
 import {PluginBoxes, PluginCatalogue, PluginDevices, PluginPresets, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {PluginPresetFiles, PresetEntry} from "@opendaw/studio-core"
+import {PresetOrigins} from "@/ui/browse/PresetOrigins"
 import {PluginPresetChoice} from "./PluginPresetChoice"
 
 const NAME = "acme.steps:StepsDeviceBox"
@@ -28,7 +30,8 @@ describe("PluginPresetChoice", () => {
                     1: {type: "pointer", name: "host", pointerType: Pointers.AudioEffectHost, mandatory: true},
                     2: {type: "int32", name: "index", constraints: "index", unit: ""}, 3: {type: "string", name: "label"},
                     4: {type: "boolean", name: "enabled", value: true}, 5: {type: "boolean", name: "minimized", value: false},
-                    10: {type: "float32", name: "depth", value: 0.5, constraints: "unipolar", unit: ""}
+                    10: {type: "float32", name: "depth", value: 0.5, constraints: "unipolar", unit: ""},
+                    11: {type: "float32", name: "rate", value: 0.5, constraints: "unipolar", unit: ""}
                 }
             }
         })
@@ -45,12 +48,16 @@ describe("PluginPresetChoice", () => {
         const devices: Array<EffectDeviceSchemaBox> = []
         modify(() => devices.push(PluginDevices.createEffect(boxGraph, NAME, UUID.generate(), box => box.host.refer(primaryAudioUnitBox.audioEffects))))
         const [box] = devices
-        const setDepth = (value: number): void => modify(() => asInstanceOf(PluginBoxes.fieldAt(box, "depth"), PrimitiveField).setValue(value))
+        const communityIndex = new DefaultObservableValue<ReadonlyArray<PresetEntry>>([])
+        const set = (path: string) => (value: number): void => modify(() => asInstanceOf(PluginBoxes.fieldAt(box, path), PrimitiveField).setValue(value))
+        const [setDepth, setRate] = [set("depth"), set("rate")]
         const construct = {
             project: {editing: {modify}}, adapter: {type: "audio-effect", box}, box, presets: {
-                presetsFor: () => saved, cursorFor: () => Option.None, clearCursor: () => {}, userIndex: new DefaultObservableValue([]),
+                presetsFor: () => [...saved, ...communityIndex.getValue()], beforePreset: () => PluginPresetChoice.begin(box), clearCursor: () => {},
+                userIndex: new DefaultObservableValue([]), cloudIndex: new DefaultObservableValue([]), communityIndex,
                 applyPresetTo: async (_: unknown, preset: PresetEntry) => {
                     await Promise.resolve()
+                    PluginPresetChoice.begin(box)
                     setDepth(depths[preset.uuid])
                     PluginPresetChoice.choose(box, preset)
                 }
@@ -61,7 +68,7 @@ describe("PluginPresetChoice", () => {
             await PluginPresetChoice.step(construct, direction)
             return now()
         }
-        return {construct, box, setDepth, now, step}
+        return {construct, box, boxGraph, primaryAudioUnitBox, modify, communityIndex, setDepth, setRate, now, step}
     }
 
     it("goes through the user's presets, then the plugin's, and back", async () => {
@@ -95,5 +102,76 @@ describe("PluginPresetChoice", () => {
     it("has the plugin's alone when nothing was saved", async () => {
         const {step} = create([])
         expect([await step(1), await step(1), await step(1)]).toEqual(["First", "Second", "Second"])
+    })
+    it("goes on from the preset an undo brings back", async () => {
+        const {construct, now, step, setDepth, setRate} = create(mine)
+        await step(1)
+        await step(1)
+        await step(1)
+        setDepth(depths.b)
+        expect(now()).toBe("Mine Too")
+        setDepth(depths.a)
+        expect(now()).toBe("Mine")
+        expect(PluginPresetChoice.next(construct, 1).unwrap().name).toBe("Mine Too")
+        setRate(0.9)
+        expect(now()).toBe("Mine *")
+        setRate(0.5)
+        setDepth(0.5)
+        expect(now()).toBeUndefined()
+        expect(PluginPresetChoice.next(construct, 1).unwrap().name).toBe("Mine")
+    })
+    it("knows no preset of a device that was there before", async () => {
+        const {construct, box, boxGraph, primaryAudioUnitBox, modify, step} = create(mine)
+        await step(1)
+        const devices: Array<EffectDeviceSchemaBox> = []
+        modify(() => {
+            box.delete()
+            devices.push(PluginDevices.createEffect(boxGraph, NAME, UUID.generate(), box => box.host.refer(primaryAudioUnitBox.audioEffects)))
+        })
+        const [fresh] = devices
+        const other = {...construct, adapter: {type: "audio-effect", box: fresh}, box: fresh} as unknown as PluginPresetChoice.Construct
+        expect(PluginPresetChoice.nameOf(other).isEmpty()).toBe(true)
+        expect(PluginPresetChoice.next(other, 1).unwrap().name).toBe("Mine")
+    })
+    it("knows the preset a new device was placed with", () => {
+        const {construct, boxGraph, primaryAudioUnitBox, modify} = create(mine)
+        const devices: Array<EffectDeviceSchemaBox> = []
+        PresetOrigins.placing(boxGraph, mine[1], () => modify(() =>
+            devices.push(PluginDevices.createEffect(boxGraph, NAME, UUID.generate(), box => box.host.refer(primaryAudioUnitBox.audioEffects)))))
+        const [placed] = devices
+        expect(PluginPresetChoice.nameOf({...construct, box: placed}).unwrap()).toBe("Mine Too")
+    })
+    it("hears of the Community's presets when they arrive", async () => {
+        vi.spyOn(AnimationFrame, "once").mockImplementation(exec => {setTimeout(exec, 0)})
+        const {construct, communityIndex} = create([])
+        const lengths: Array<string> = []
+        const subscription = PluginPresetChoice.catchupAndSubscribe(construct, () =>
+            lengths.push(PluginPresetChoice.next(construct, 1).mapOr(({name}) => name, "-")))
+        communityIndex.setValue([entry("c", "Shared")])
+        await vi.waitFor(() => expect(lengths).toEqual(["First", "Shared"]))
+        subscription.terminate()
+    })
+    it("shares with the preset an undo brings back, also after a knob was turned", () => {
+        const {box, setDepth, setRate} = create(mine)
+        const nameOf = () => PresetOrigins.find(box, mine, () => true)?.name
+        const load = (preset: PresetEntry) => {
+            PresetOrigins.begin(box)
+            setDepth(depths[preset.uuid])
+            PresetOrigins.load(box, preset)
+        }
+        load(mine[0])
+        load(mine[1])
+        expect(nameOf()).toBe("Mine Too")
+        setDepth(depths.a)
+        expect(nameOf()).toBe("Mine")
+        setRate(0.9)
+        expect(nameOf()).toBe("Mine")
+        setRate(0.5)
+        setDepth(0.5)
+        expect(nameOf()).toBeUndefined()
+        load({...mine[1], source: "community"})
+        expect(nameOf()).toBeUndefined()
+        setDepth(depths.a)
+        expect(nameOf()).toBe("Mine")
     })
 })

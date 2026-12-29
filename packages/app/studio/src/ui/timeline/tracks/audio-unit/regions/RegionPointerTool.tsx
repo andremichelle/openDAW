@@ -167,7 +167,7 @@ export namespace RegionPointerTool {
                 if (target.type === "region") {
                     target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
                     TrackGrouping.editContent(project, target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit),
-                        target.region.box, service.panelLayout.getByType(PanelType.ContentEditor).isVisible)
+                        target.region.box, service.panelLayout.getByType(PanelType.ContentEditor).isVisible, event)
                 } else if (target.type === "track") {
                     trackFocus.focus(target.track.trackBoxAdapter)
                     TrackGrouping.pressLane(project, target.track.trackBoxAdapter.optAudioUnit, event)

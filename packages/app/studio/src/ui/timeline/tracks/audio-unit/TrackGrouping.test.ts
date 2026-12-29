@@ -37,6 +37,9 @@ const expectSelected = (project: Project, expected: ReadonlyArray<AudioUnitBox>)
     expect(toKeys(project.audioUnitSelection.selected())).toEqual(toKeys(expected))
 }
 
+const press = (init: Partial<PointerEvent> = {}): PointerEvent =>
+    ({button: 0, shiftKey: false, ctrlKey: false, metaKey: false, ...init}) as PointerEvent
+
 describe("track selection", () => {
     it("selects only the pressed track and adds or removes with toggle", async () => {
         const project = await setup()
@@ -70,14 +73,14 @@ describe("track selection", () => {
             project.userEditingManager.audioUnit.edit(a.editing)
             TrackGrouping.selectTracks(project, [a])
         })
-        TrackGrouping.editContent(project, Option.wrap(b), region, false)
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
         expectSelected(project, [b])
         expect(isEditing(b)).toBe(true)
         expect(project.userEditingManager.timeline.isEditing(region)).toBe(false)
         project.editing.undo()
         expectSelected(project, [a])
         expect(isEditing(a)).toBe(true)
-        TrackGrouping.editContent(project, Option.wrap(b), region, true)
+        TrackGrouping.editContent(project, Option.wrap(b), region, true, press())
         expect(project.userEditingManager.timeline.isEditing(region)).toBe(true)
         project.terminate()
     })
@@ -92,11 +95,32 @@ describe("track selection", () => {
             project.userEditingManager.audioUnit.edit(b.editing)
             TrackGrouping.selectTracks(project, [a])
         })
-        TrackGrouping.editContent(project, Option.wrap(b), region, false)
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
         expectSelected(project, [b])
         project.editing.modify(() => TrackGrouping.selectTracks(project, [b, c]))
-        TrackGrouping.editContent(project, Option.wrap(b), region, false)
+        TrackGrouping.editContent(project, Option.wrap(b), region, false, press())
         expectSelected(project, [b, c])
+        project.terminate()
+    })
+    it("Shift, Cmd and right-click on a region leave the track selection alone, its devices show", async () => {
+        const project = await setup()
+        const [a, b, c] = createUnits(project, 3)
+        const region = project.editing.modify(() => {
+            const track = project.api.createNoteTrack(c)
+            return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
+        }).unwrap()
+        const {userEditingManager: {audioUnit}} = project
+        for (const event of [press({shiftKey: true}), press({ctrlKey: true, metaKey: true}), press({ctrlKey: true}), press({button: 2})]) {
+            project.editing.modify(() => {
+                audioUnit.edit(a.editing)
+                TrackGrouping.selectTracks(project, [a, b])
+            })
+            TrackGrouping.editContent(project, Option.wrap(c), region, false, event)
+            expectSelected(project, [a, b])
+            expect(audioUnit.isEditing(c.editing)).toBe(true)
+        }
+        TrackGrouping.editContent(project, Option.wrap(c), region, false, press())
+        expectSelected(project, [c])
         project.terminate()
     })
     it("editing content of the output clears the track selection", async () => {
@@ -108,7 +132,7 @@ describe("track selection", () => {
             return project.api.createNoteRegion({trackBox: track, position: 0, duration: 3840})
         }).unwrap()
         project.editing.modify(() => TrackGrouping.selectTracks(project, [a]))
-        TrackGrouping.editContent(project, Option.wrap(output), region, false)
+        TrackGrouping.editContent(project, Option.wrap(output), region, false, press())
         expectSelected(project, [])
         project.terminate()
     })

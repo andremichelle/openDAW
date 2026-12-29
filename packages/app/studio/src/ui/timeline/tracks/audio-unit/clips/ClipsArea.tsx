@@ -166,7 +166,7 @@ export const ClipsArea = ({lifecycle, service, manager, scrollModel, scrollConta
                 return
             }
             TrackGrouping.editContent(project, trackBoxAdapter.optAudioUnit, target.clip.box,
-                service.panelLayout.getByType(PanelType.ContentEditor).isVisible)
+                service.panelLayout.getByType(PanelType.ContentEditor).isVisible, event)
         }),
         Events.subscribeDblDwn(element, event => {
             const target = capturing.captureEvent(event)

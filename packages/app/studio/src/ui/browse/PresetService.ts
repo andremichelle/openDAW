@@ -198,6 +198,12 @@ export class PresetService {
         this.#cursors.set(cursorKeyFor(adapter), identityOf(entry))
     }
 
+    // a preset is about to be loaded into the device, which keeps its box: an undo leads back to what it is now
+    beforePreset({box}: DeviceBoxAdapter): void {
+        PresetOrigins.begin(box)
+        if (box instanceof DeviceSchemaBox) {PluginPresetChoice.begin(box)}
+    }
+
     // the device has a preset that is in no list here (one a plugin brings along)
     clearCursor(adapter: DeviceBoxAdapter): void {
         this.#cursors.delete(cursorKeyFor(adapter))
@@ -317,12 +323,14 @@ export class PresetService {
 
     // A plugin whose sound lies in its values alone keeps its device, as with the presets it brings along: its window stays
     // open and its automation stays. Not when the device or the preset has more (samples, modulators, boxes of its own)
-    #applyInPlace({box}: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): boolean {
+    #applyInPlace(adapter: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): boolean {
+        const {box} = adapter
         if (category !== "instrument" && category !== "audio-effect" && category !== "midi-effect") {return false}
         if (!(box instanceof DeviceSchemaBox) || PluginDeviceKey.ofBox(box).isEmpty()) {return false}
         const source = PresetDecoder.readDevice(bytes, category).unwrapOrUndefined()
         if (!(source instanceof DeviceSchemaBox) || source.name !== box.name) {return false}
         if ([source, box].some(device => TransferUtils.deviceDependencies(device).length > 0)) {return false}
+        this.beforePreset(adapter)
         this.project.editing.modify(() => PluginPresets.copy(source, box, PluginPresetFiles.of(box.name).unwrapOrUndefined()))
         return true
     }

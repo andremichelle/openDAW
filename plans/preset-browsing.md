@@ -39,6 +39,8 @@ Presets belong to their device. They are browsed in the device's header, and the
 - `ui.presetSteps()` of a plugin's editor shows buttons to the previous and the next one in the device's header, beside the
   menu. No preset controls inside a plugin (founder, 2026-12-29). The studio finds the current preset by its values and
   remembers the one chosen last (`PluginPresetChoice`).
+- The arrows go through what the menu shows: the user's presets, those shared on the Community, then the plugin's. After an undo
+  they go on from the preset the device has again, and Share on the Community starts with that one's texts (`DeviceStates`).
 - Presets of the user for an installed plugin are saved, overwritten and loaded like those of a stock device, under the key
   `plugin:<id>` (`PluginDeviceKey`). They are in the device's menu above the plugin's own and in the Device Browser. One is loaded in
   place, so the plugin's window stays open, unless it brings samples, modulators or other boxes.

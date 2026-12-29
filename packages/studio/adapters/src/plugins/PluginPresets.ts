@@ -111,12 +111,6 @@ export namespace PluginPresets {
             return [path, field instanceof PrimitiveField ? field.getValue() : initValue]
         }))
 
-    export const hasValues = (box: SchemaBox, values: ReadonlyMap<string, PrimitiveValues>): boolean =>
-        Array.from(values).every(([path, value]) => {
-            const field = PluginBoxes.fieldAt(box, path)
-            return field instanceof PrimitiveField && same(field.getValue(), value)
-        })
-
     // in the order of the preset menu
     export const ordered = (file: PluginPresetFile): ReadonlyArray<PluginPreset> =>
         [...groups(file).flatMap(({presets}) => presets), ...ungrouped(file)]

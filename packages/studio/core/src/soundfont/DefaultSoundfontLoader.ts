@@ -25,10 +25,12 @@ export class DefaultSoundfontLoader implements SoundfontLoader {
     }
 
     subscribe(observer: Observer<SoundfontLoaderState>): Subscription {
-        if (this.#state.type === "loaded" || this.#state.type === "error") {
+        if (this.#state.type === "loaded") {
             observer(this.#state)
             return Terminable.Empty
         }
+        // a failed one may load again (invalidate)
+        if (this.#state.type === "error") {observer(this.#state)}
         return this.#notifier.subscribe(observer)
     }
 

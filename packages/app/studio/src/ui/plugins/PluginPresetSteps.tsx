@@ -9,8 +9,8 @@ const className = Html.adoptStyleSheet(css, "PluginPresetSteps")
 
 type Construct = { lifecycle: Lifecycle } & PluginPresetChoice.Construct
 
-// The previous and the next preset of an installed plugin's device in its header, beside the preset menu: those the user saved,
-// then those the plugin brings along. Hidden without any. The one that leads nowhere at an end of the list is disabled
+// The previous and the next preset of an installed plugin's device in its header, beside the preset menu: those the user saved
+// and those shared with everybody, then those the plugin brings along. Hidden without any. The one that leads nowhere at an end of the list is disabled
 export const PluginPresetSteps = ({lifecycle, ...choice}: Construct): HTMLElement => {
     const install = (what: string, direction: -1 | 1) => (button: HTMLButtonElement): Terminable => Terminable.many(
         PluginPresetChoice.catchupAndSubscribe(choice, () => button.disabled = PluginPresetChoice.next(choice, direction).isEmpty()),

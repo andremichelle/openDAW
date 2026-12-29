@@ -136,10 +136,10 @@ export namespace TrackGrouping {
     }
 
     const trackSwitch = (project: Project, optUnit: Option<AudioUnitBox>,
-                         showsDevices: Predicate<AudioUnitBox>): Option<Exec> => optUnit.flatMap(unit => {
+                         showsDevices: Predicate<AudioUnitBox>, selects: boolean = true): Option<Exec> => optUnit.flatMap(unit => {
         const {audioUnitSelection, userEditingManager: {audioUnit}} = project
         const switchDeviceChain = !showsDevices(unit)
-        const switchSelection = !audioUnitSelection.isSelected(unit) && (isSelectable(unit) || audioUnitSelection.nonEmpty())
+        const switchSelection = selects && !audioUnitSelection.isSelected(unit) && (isSelectable(unit) || audioUnitSelection.nonEmpty())
         if (!switchDeviceChain && !switchSelection) {return Option.None}
         return Option.wrap(() => {
             if (switchDeviceChain) {audioUnit.edit(unit.editing)}
@@ -155,14 +155,18 @@ export namespace TrackGrouping {
         trackSwitch(project, optUnit, unit => isTrackEdited(project, unit))
             .ifSome(switchTrack => modifySwitch(project, switchTrack))
 
+    // Shift, Cmd and right-click (Ctrl-click on a Mac) leave the track selection alone
+    const isPlainPress = (event: PointerEvent): boolean =>
+        Events.isPrimaryButton(event) && !event.ctrlKey && trackPressOf(event) === "replace"
+
     export const pressLane = (project: Project, optUnit: Option<AudioUnitBox>, event: PointerEvent): void => {
-        if (Events.isPrimaryButton(event) && trackPressOf(event) === "replace") {editTrack(project, optUnit)}
+        if (isPlainPress(event)) {editTrack(project, optUnit)}
     }
 
     export const editContent = (project: Project, optUnit: Option<AudioUnitBox>, content: AnyRegionBox | AnyClipBox,
-                                openInEditor: boolean): void => {
+                                openInEditor: boolean, event: PointerEvent): void => {
         const {userEditingManager: {audioUnit, timeline}} = project
-        const optSwitch = trackSwitch(project, optUnit, unit => audioUnit.isEditing(unit.editing))
+        const optSwitch = trackSwitch(project, optUnit, unit => audioUnit.isEditing(unit.editing), isPlainPress(event))
         const switchContent = openInEditor && !timeline.isEditing(content)
         if (optSwitch.isEmpty() && !switchContent) {return}
         // unmarked, the switch would join the next edit and be undone with it
