@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/lib-jsx",
-  "version": "0.0.103",
+  "version": "0.0.104",
   "license": "AGPL-3.0-or-later",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -23,8 +23,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dom": "^0.0.101",
-    "@opendaw/lib-std": "^0.0.93"
+    "@opendaw/lib-dom": "^0.0.102",
+    "@opendaw/lib-std": "^0.0.94"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",
