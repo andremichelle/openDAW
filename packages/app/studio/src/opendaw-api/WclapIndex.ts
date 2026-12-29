@@ -81,6 +81,18 @@ export namespace WclapIndex {
         return entries
     }
 
+    // the same index with some bundles not offered any more
+    export const hide = (index: WclapIndex, uuids: ReadonlySet<string>): WclapIndex => {
+        const mark = (folder: WclapIndexFolder): WclapIndexFolder => ({
+            ...folder,
+            ...(folder.folders === undefined ? {} : {folders: folder.folders.map(mark)}),
+            ...(folder.wclaps === undefined ? {} : {
+                wclaps: folder.wclaps.map(entry => uuids.has(entry.uuid) ? {...entry, hidden: true} : entry)
+            })
+        })
+        return {...index, folders: index.folders.map(mark)}
+    }
+
     // what a browser offers: without the hidden bundles and the folders they leave empty
     export const listed = (index: WclapIndex): WclapIndex => {
         const strip = (folders: ReadonlyArray<WclapIndexFolder>): ReadonlyArray<WclapIndexFolder> => folders

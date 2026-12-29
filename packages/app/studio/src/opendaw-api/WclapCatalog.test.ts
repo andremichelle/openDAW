@@ -1,7 +1,7 @@
 import {afterAll, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {WclapCatalog} from "./WclapCatalog"
+import {ReplacedByOdplugs, WclapCatalog} from "./WclapCatalog"
 import {OpenWclapAPI} from "./OpenWclapAPI"
 import {CommunityAPI} from "./CommunityAPI"
 import {WclapIndex} from "./WclapIndex"
@@ -57,6 +57,14 @@ describe("WclapIndex.listed", () => {
         expect(WclapIndex.flatten(listed).map(({uuid}) => uuid)).toEqual([Cloud, Unknown])
         expect(listed.folders.map(({name}) => name)).toEqual(["Mixed", "Outer"])
         expect(listed.folders[1].folders?.map(({name}) => name)).toEqual(["Kept"])
+    })
+    it("hides the bundles odPlugs replaced, in inner folders too, and keeps them for the projects using them", () => {
+        const [replaced] = ReplacedByOdplugs
+        const hidden = WclapIndex.hide(WclapIndex.schema.parse({
+            version: 1, folders: [{name: "Outer", wclaps: [entry(Cloud, [])], folders: [{name: "Inner", wclaps: [entry(replaced, [])]}]}]
+        }), ReplacedByOdplugs)
+        expect(WclapIndex.flatten(WclapIndex.listed(hidden)).map(({uuid}) => uuid)).toEqual([Cloud])
+        expect(WclapIndex.flatten(hidden).map(({uuid}) => uuid)).toEqual([Cloud, replaced])
     })
     it("the full index still knows hidden bundles and what they supersede", () => {
         expect(WclapIndex.flatten(index).find(({supersedes}) => supersedes.includes(CommunityDropped))?.uuid).toBe(Community)
