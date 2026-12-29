@@ -4,8 +4,9 @@ Starts when the community has launched. The WebCLAPs move to the Community as th
 a later version of what is there, not a condition for it. Until then nothing is built, coopiano keeps its pause when it is created.
 
 ## Whose ports
-Only the WebCLAPs we ported ourselves become odPlugs. Those that others ported are skipped and stay WebCLAPs (founder,
-2026-12-29): Spectral Stretch (Kanaris), OXO Synth 2 (Björn Þór Jónsson). Polarity SC Dark came from Igor Polynets, open.
+Only the WebCLAPs we ported ourselves become odPlugs. For those that others ported we make no odPlug and upload none to the
+Community (founder, 2026-12-29): Spectral Stretch (Kanaris), Polarity SC Dark (Igor Polynets), OXO Synth 2 (Björn Þór
+Jónsson). They are not gone after the update: their WebCLAPs stay available in the studio.
 
 ## Goal
 1. Every plugin we ported to WebCLAP ourselves (open-webclap and the commons) exists as an odPlug and is shared on the community.
