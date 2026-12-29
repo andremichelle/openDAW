@@ -53,5 +53,5 @@ describe("DeviceCatalog", () => {
         expect(listed([], [shared])).toEqual([{kind: "device", facts: ["Author Ana", "Version 1.0.0", "License MIT"]}])
         // offline, or not on the Community
         expect(listed([], [])).toEqual([{kind: "device", facts: ["Version 1.0.0", "License MIT"]}])
-    })
+    }, 30_000) // it loads much of the studio
 })
