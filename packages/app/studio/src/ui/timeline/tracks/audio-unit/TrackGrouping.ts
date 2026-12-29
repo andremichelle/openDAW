@@ -1,6 +1,6 @@
 import {asDefined, Client, Exec, isDefined, Lifecycle, Notifier, Nullable, Option, Optional, Procedure, Subscription, UUID, Terminable} from "@opendaw/lib-std"
 import {AnimationFrame, Dragging, Events, Keyboard} from "@opendaw/lib-dom"
-import {AudioUnitGroups, Devices, UnionBoxTypes} from "@opendaw/studio-adapters"
+import {AnyClipBox, AnyRegionBox, AudioUnitGroups, Devices, UnionBoxTypes} from "@opendaw/studio-adapters"
 import {AudioUnitBox, TrackBox} from "@opendaw/studio-boxes"
 import {ContextMenu, MenuItem, Project} from "@opendaw/studio-core"
 import {AudioUnitType} from "@opendaw/studio-enums"
@@ -133,6 +133,24 @@ export namespace TrackGrouping {
 
     export const selectForMenu = (project: Project, unit: AudioUnitBox): void => {
         if (!project.audioUnitSelection.isSelected(unit)) {selectTracks(project, [unit])}
+    }
+
+    export const editContent = (project: Project, optUnit: Option<AudioUnitBox>, content: AnyRegionBox | AnyClipBox,
+                                openInEditor: boolean): void => {
+        const {audioUnitSelection, editing, userEditingManager: {audioUnit, timeline}} = project
+        const switchDeviceChain = optUnit.mapOr(unit => !audioUnit.isEditing(unit.editing), false)
+        const switchSelection = optUnit.mapOr(unit => !audioUnitSelection.isSelected(unit)
+            && (isSelectable(unit) || audioUnitSelection.nonEmpty()), false)
+        const switchContent = openInEditor && !timeline.isEditing(content)
+        if (!switchDeviceChain && !switchSelection && !switchContent) {return}
+        // unmarked, the switch would join the next edit and be undone with it
+        editing.modify(() => {
+            optUnit.ifSome(unit => {
+                if (switchDeviceChain) {audioUnit.edit(unit.editing)}
+                if (switchSelection) {selectTracks(project, [unit])}
+            })
+            if (switchContent) {timeline.edit(content)}
+        })
     }
 
     const visibleRange = (project: Project, from: AudioUnitBox, to: AudioUnitBox): ReadonlyArray<AudioUnitBox> => {
