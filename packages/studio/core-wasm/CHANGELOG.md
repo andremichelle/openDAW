@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.3.14](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.13...@opendaw/studio-core-wasm@0.3.14) (2026-12-29)
+
+**Note:** Version bump only for package @opendaw/studio-core-wasm
+
 ## [0.3.13](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-wasm@0.3.12...@opendaw/studio-core-wasm@0.3.13) (2026-12-29)
 
 **Note:** Version bump only for package @opendaw/studio-core-wasm

@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-p2p",
-  "version": "0.0.62",
+  "version": "0.0.63",
   "license": "AGPL-3.0-or-later",
   "publishConfig": {
     "access": "public"
@@ -25,7 +25,7 @@
     "@opendaw/lib-dsp": "^0.0.107",
     "@opendaw/lib-runtime": "^0.0.95",
     "@opendaw/lib-std": "^0.0.94",
-    "@opendaw/studio-adapters": "^0.7.8",
+    "@opendaw/studio-adapters": "^0.7.9",
     "jszip": "^3.10.1"
   },
   "devDependencies": {
