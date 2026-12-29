@@ -27,6 +27,9 @@ export type PluginPresetFile = {
     readonly presets: ReadonlyArray<PluginPreset>
 }
 
+/** some fields of the preset at `index`, in the order of the menu */
+export type PluginPresetPart = { readonly index: number, readonly paths: ReadonlyArray<string> }
+
 export type PluginPresetGroup = { readonly name: string, readonly presets: ReadonlyArray<PluginPreset> }
 
 // The presets a plugin brings along, all in one file that is read when the plugin loads
@@ -102,6 +105,21 @@ export namespace PluginPresets {
     // a device keeps its numbers as 32 bit floats, a file has infinity as text
     const same = (value: PrimitiveValues, other: PrimitiveValues): boolean =>
         typeof value === "number" ? Math.fround(value) === Math.fround(Number(other)) : value === other
+
+    // Sets only the fields at `paths` as the preset at `index` has them, part after part. Call it in a transaction.
+    export const mix = (box: SchemaBox, file: PluginPresetFile, parts: ReadonlyArray<PluginPresetPart>): void => {
+        const defaults = defaultsOf(box.name, file)
+        const list = ordered(file)
+        const values = parts.flatMap(({index, paths}) => {
+            const preset = list[index] ?? panic(`There is no preset ${index}`)
+            return paths.map((path): [string, PluginPresetValue] => {
+                const value = preset.values[path] ?? defaults.get(path)
+                return typeof value === "number" || typeof value === "boolean" || typeof value === "string"
+                    ? [path, value] : panic(`'${path}' is no value a preset sets`)
+            })
+        })
+        PluginDevices.applyCreate(box, Object.fromEntries(values), {})
+    }
 
     // The preset whose values the device has, `chosen` before others with the same values. A device no preset fits has
     // the changed `chosen`, none without one

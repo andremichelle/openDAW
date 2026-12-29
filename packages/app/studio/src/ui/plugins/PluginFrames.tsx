@@ -89,7 +89,7 @@ export namespace PluginFrames {
 
     // a frame asks for these only right after the user operated it
     const GESTURE_TYPES: ReadonlySet<string> = new Set([
-        "dialog", "window", "select", "text-input", "menu", "open-files", "save-file"
+        "dialog", "window", "select", "text-input", "menu", "open-files", "save-file", "undo"
     ])
     // at most one of these is open per frame
     const MODAL_TYPES: ReadonlySet<string> = new Set([

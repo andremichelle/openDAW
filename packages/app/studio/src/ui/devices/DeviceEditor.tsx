@@ -21,11 +21,12 @@ import {DebugMenus} from "@/ui/menu/debug.ts"
 import {DeviceDragging} from "@/ui/devices/DeviceDragging"
 import {Events, Html} from "@opendaw/lib-dom"
 import {TextScroller} from "@/ui/TextScroller"
-import {StringField} from "@opendaw/lib-box"
+import {DeviceSchemaBox, StringField} from "@opendaw/lib-box"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {Promises} from "@opendaw/lib-runtime"
 import {Surface} from "@/ui/surface/Surface"
 import {PluginPresetMenu} from "@/ui/devices/PluginPresetMenu"
+import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
 const className = Html.adoptStyleSheet(css, "DeviceEditor")
@@ -209,8 +210,10 @@ export const DeviceEditor =
                                         }).setTriggerProcedure(() =>
                                             service.presets.applyPresetTo(adapter, entry).catch(console.warn)))
                                     })
-                                    pluginPresets.ifSome(file => PluginPresetMenu.populate(parent, file, presets.length > 0,
-                                        preset => service.presets.applyPluginPreset(adapter, file, preset)))
+                                    if (box instanceof DeviceSchemaBox) {
+                                        pluginPresets.ifSome(file => PluginPresetMenu.populate(parent, file, presets.length > 0,
+                                            preset => PluginPresetChoice.apply(project, box, file, preset)))
+                                    }
                                 }
                             })}
                                         appearance={{tooltip: "Load preset"}}

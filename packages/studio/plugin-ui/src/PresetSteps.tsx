@@ -20,7 +20,7 @@ export const PresetSteps = ({lifecycle, presets}: { readonly lifecycle: Lifecycl
         const preset = current.unwrapOrUndefined()
         name.textContent = isDefined(preset) ? `${preset.name}${preset.changed ? " *" : ""}` : "Preset"
         name.classList.toggle("empty", !isDefined(preset))
-        element.classList.toggle("hidden", presets.count() === 0)
+        element.classList.toggle("hidden", presets.list().length === 0)
     }
     lifecycle.own(presets.catchupAndSubscribe(update))
     return element

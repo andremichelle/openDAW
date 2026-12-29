@@ -348,6 +348,7 @@ export namespace FrameContext {
             edit,
             mark,
             revert,
+            undo: () => send({type: "undo"}),
             development,
             wasmWorker: file => lifecycle.own(project.wasmWorker(file)),
             scope: () => {

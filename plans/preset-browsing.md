@@ -36,9 +36,11 @@ Presets belong to their device. They are browsed in the device's header, and the
 - The menu shows a submenu per group below the user, stock and community presets (`PluginPresetMenu`). A click sets the values of
   the device in one undo step. Name, automation, pointers and the plugin's other boxes stay.
 - They are in no list of `PresetService.presets()`, so the Device Browser and the Spotlight do not show them.
-- A plugin's editor can show buttons to the previous and the next one: `ui.presetSteps()`, or `context.presets` for its own look. The
-  studio finds the current preset by its values and remembers the one chosen last (`PluginPresetSteps`).
-- Not yet: the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
+- A plugin's editor can show buttons to the previous and the next one: `ui.presetSteps()`, or `context.presets` for its own look, which
+  also lists, chooses, resets and mixes them. The studio finds the current preset by its values and remembers the one chosen last
+  (`PluginPresetChoice`).
+- Not yet: openDAW cannot save presets of the user for an installed plugin (`InstrumentFactories.keyOfBox` knows its own devices
+  only), the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
 - Documented for authors and agents in open-odplugs, manual chapter 23 "Presets", and in its skill.
 
 Step 1 takes these presets into its list.

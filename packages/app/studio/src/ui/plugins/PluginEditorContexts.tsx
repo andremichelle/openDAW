@@ -68,7 +68,7 @@ import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
-import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
+import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {Fonts} from "@/ui/Fonts"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
@@ -161,12 +161,15 @@ export namespace PluginEditorContexts {
             return element
         }
         const presets: PluginEditorContext.Presets = {
-            count: () => PluginPresetSteps.count(box),
-            current: () => PluginPresetSteps.current(box),
-            step: direction => PluginPresetSteps.step(service, adapter, box, direction),
+            list: () => PluginPresetChoice.list(box),
+            current: () => PluginPresetChoice.current(box),
+            step: direction => PluginPresetChoice.step(project, box, direction),
+            choose: index => PluginPresetChoice.choose(project, box, index),
+            reset: () => PluginPresetChoice.reset(project, box),
+            mix: parts => PluginPresetChoice.mix(project, box, parts),
             catchupAndSubscribe: observer => {
-                observer(PluginPresetSteps.current(box))
-                return PluginPresetSteps.subscribe(service, box, () => observer(PluginPresetSteps.current(box)))
+                observer(PluginPresetChoice.current(box))
+                return PluginPresetChoice.subscribe(project, box, () => observer(PluginPresetChoice.current(box)))
             }
         }
         return {
@@ -442,6 +445,7 @@ export namespace PluginEditorContexts {
             edit: (procedure, mark) => {draft.modify(procedure, mark)},
             mark: () => draft.mark(),
             revert: () => draft.revertPending(),
+            undo: () => {editing.undo()},
             development: isDevelopment(),
             wasmWorker: file => lifecycle.own(EditorWorkers.start(box.name, file)),
             scope: () => {

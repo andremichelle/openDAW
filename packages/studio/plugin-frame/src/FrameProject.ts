@@ -29,7 +29,7 @@ export class FrameProject {
     readonly #updates: Notifier<void>
     readonly #keyNotifier: Notifier<void>
     readonly #chordNotifier: Notifier<void>
-    readonly #presets: { count: int, current: Option<PluginEditorContext.Preset>, readonly notifier: Notifier<Option<PluginEditorContext.Preset>> }
+    readonly #presets: { list: ReadonlyArray<PluginEditorContext.PresetEntry>, current: Option<PluginEditorContext.Preset>, readonly notifier: Notifier<Option<PluginEditorContext.Preset>> }
     readonly #tempoNotifier: Notifier<void>
     readonly #streams: Map<int, Stream>
     readonly #reads: Map<int, Procedure<Optional<string>>>
@@ -64,7 +64,7 @@ export class FrameProject {
         this.#updates = new Notifier()
         this.#keyNotifier = new Notifier()
         this.#chordNotifier = new Notifier()
-        this.#presets = {count: 0, current: Option.None, notifier: new Notifier()}
+        this.#presets = {list: [], current: Option.None, notifier: new Notifier()}
         this.#tempoNotifier = new Notifier()
         this.#streams = new Map()
         this.#reads = new Map()
@@ -127,9 +127,12 @@ export class FrameProject {
     get presets(): PluginEditorContext.Presets {
         const presets = this.#presets
         return {
-            count: () => presets.count,
+            list: () => presets.list,
             current: () => presets.current,
             step: direction => this.#send({type: "preset-step", direction}),
+            choose: index => this.#send({type: "preset-choose", index}),
+            reset: () => this.#send({type: "preset-reset"}),
+            mix: parts => this.#send({type: "preset-mix", parts}),
             catchupAndSubscribe: observer => {
                 observer(presets.current)
                 return presets.notifier.subscribe(observer)
@@ -552,8 +555,11 @@ export class FrameProject {
                 this.#tempoNotifier.notify()
                 return true
             }
+            case "presets":
+                this.#presets.list = message.list
+                this.#presets.notifier.notify(this.#presets.current)
+                return true
             case "preset":
-                this.#presets.count = message.count
                 this.#presets.current = Option.wrap(message.current)
                 this.#presets.notifier.notify(this.#presets.current)
                 return true
