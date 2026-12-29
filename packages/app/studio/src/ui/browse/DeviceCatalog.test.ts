@@ -2,6 +2,7 @@
 import {readFileSync} from "node:fs"
 import * as path from "node:path"
 import {describe, expect, it, vi} from "vitest"
+import type {PresetMeta} from "@opendaw/studio-core"
 import type {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 
 vi.hoisted(() => {
@@ -16,6 +17,11 @@ vi.mock("@opendaw/lib-dom", async original => {
 const shared: OdplugIndexEntry = {
     uuid: "0cb46aca-8392-4f79-80cb-3821bf32de4c", id: "acme.radar", name: "Radar", version: "1.1.0", kind: "instrument",
     vendor: "Ana", size: 100, url: "https://opendaw.community/@ana/plugins/radar", description: "", license: "MIT", supersedes: []
+}
+
+const rack: PresetMeta = {
+    uuid: "640a9318-9e11-4b34-b791-317fc5a30dab", name: "Radar Rack", description: "", created: 1, modified: 1,
+    category: "audio-unit", instrument: "Vaporisateur", download: {samples: [], soundfonts: [], plugins: ["acme.radar"], size: 0}
 }
 
 const install = async () => {
@@ -47,7 +53,13 @@ describe("DeviceCatalog", () => {
         expect(listed([shared], [shared])).toEqual([
             {kind: "community-plugin", facts: ["Author Ana", "Version 1.1.0", "License MIT", expect.stringMatching(/^Size/)]}
         ])
+        // a preset that plays it waits for Load while it is missing
+        const downloadOf = () => DeviceCatalog.entriesFor({type: "new-instrument"} as never,
+            {presets: [{...rack, source: "community"}], communityScripts: [], wclaps: [], soundfonts: [], odplugs: [], published: []})
+            .find(({name}) => name === "Radar Rack")?.download
+        expect(await downloadOf()?.unwrap().stored()).toBe(false)
         await install()
+        expect(downloadOf()?.isEmpty()).toBe(true)
         // just installed by a pick in the open browser
         expect(listed([shared], [shared]).map(({kind}) => kind)).toEqual(["community-plugin"])
         expect(listed([], [shared])).toEqual([{kind: "device", facts: ["Author Ana", "Version 1.0.0", "License MIT"]}])

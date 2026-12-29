@@ -239,17 +239,25 @@ export namespace DeviceCatalog {
         isDefined(download) ? [{label: "Size", value: download.size > 0 ? Bytes.toString(download.size) : "-"}] : []
 
     // stored once every file it plays is in the local storage
-    const presetDownload = ({download}: PresetEntry): Option<DeviceDownload> =>
-        Option.wrap(download).map(({samples, soundfonts, size}) => ({
+    const isInstalled = (pluginId: string): boolean => PluginCatalogue.added.some(({id}) => id === pluginId)
+
+    const presetDownload = ({download}: PresetEntry): Option<DeviceDownload> => {
+        if (!isDefined(download)) {return Option.None}
+        const {samples, soundfonts, plugins = [], size} = download
+        // an installed plugin leaves nothing to load, a missing one is asked for at Load and not by a mere selection
+        if (samples.length + soundfonts.length === 0 && plugins.every(isInstalled)) {return Option.None}
+        return Option.wrap({
             size,
             stored: async () => {
+                if (!plugins.every(isInstalled)) {return false}
                 const sampleStored = await Promise.all(samples.map(uuid => SampleStorage.get().exists(UUID.parse(uuid))))
                 if (sampleStored.includes(false)) {return false}
                 if (soundfonts.length === 0) {return true}
                 const stored = await SoundfontStorage.get().list()
                 return soundfonts.every(uuid => stored.some(soundfont => soundfont.uuid === uuid))
             }
-        }))
+        })
+    }
 
     const timelineFact = (entry: PresetEntry): DeviceFact =>
         ({label: "Timeline", value: entry.hasTimeline === true ? "Included" : "None"})

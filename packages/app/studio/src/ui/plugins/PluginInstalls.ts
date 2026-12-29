@@ -62,13 +62,7 @@ export namespace PluginInstalls {
     // version takes the place of the installed one
     export const installFromCommunity = async (entry: OdplugIndexEntry): Promise<void> => {
         const update = PluginCatalogue.added.some(({id}) => id === entry.id)
-        const progress = new DefaultObservableValue(0.0)
-        const abort = new AbortController()
-        const dialog = RuntimeNotifier.progress({
-            headline: "Downloading Plugin", message: entry.name, progress, cancel: () => abort.abort()
-        })
-        const installed = await Promises.tryCatch(fetchAndInstall(entry, value => progress.setValue(value), abort.signal))
-        dialog.terminate()
+        const installed = await Promises.tryCatch(downloadAndInstall(entry))
         if (installed.status === "rejected") {
             if (Errors.isAbort(installed.error)) {return}
             return Dialogs.info({headline: "Plugin Not Installed", message: `${entry.name}: ${reasonOf(installed.error)}`})
@@ -78,6 +72,16 @@ export namespace PluginInstalls {
             headline: update ? "Plugin Updated" : "Plugin Installed",
             message: `${entry.name} ${entry.version} is installed. You find it in the device browser.`
         })
+    }
+
+    // with a progress dialog, which can cancel it
+    export const downloadAndInstall = (entry: OdplugIndexEntry): Promise<PluginPackages.Installation> => {
+        const progress = new DefaultObservableValue(0.0)
+        const abort = new AbortController()
+        const dialog = RuntimeNotifier.progress({
+            headline: "Downloading Plugin", message: entry.name, progress, cancel: () => abort.abort()
+        })
+        return fetchAndInstall(entry, value => progress.setValue(value), abort.signal).finally(() => dialog.terminate())
     }
 
     // downloads and installs it, nothing asked (the device browser shows its own loading)

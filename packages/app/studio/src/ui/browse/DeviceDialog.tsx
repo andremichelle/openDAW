@@ -17,7 +17,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
 import {Colors, IconSymbol} from "@opendaw/studio-enums"
 import {ContextMenu, MenuItem, PresetEntry, StudioPreferences} from "@opendaw/studio-core"
-import {AudioUnitBoxAdapter, Devices, NoteLifeCycle, NoteStreamReceiver, PluginCatalogue, PluginDeviceKey} from "@opendaw/studio-adapters"
+import {AudioUnitBoxAdapter, Devices, NoteLifeCycle, NoteStreamReceiver, PluginCatalogue} from "@opendaw/studio-adapters"
 import type {StudioService} from "@/service/StudioService"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {Dialog, dialogButton} from "@/ui/components/Dialog"
@@ -34,7 +34,7 @@ import {DeviceAudition} from "@/ui/browse/DeviceAudition"
 import {DeviceRows} from "@/ui/browse/DeviceRows"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
-import {deviceKeyOf, PresetCategoryKey} from "@/ui/browse/PresetService"
+import {PresetCategoryKey} from "@/ui/browse/PresetService"
 import {DeviceMidiKeys} from "@/ui/browse/DeviceMidiKeys"
 import {DevicePiano} from "@/ui/browse/DevicePiano"
 import {DeviceDialogTutorial} from "@/ui/browse/DeviceDialogTutorial"
@@ -292,7 +292,7 @@ export namespace DeviceDialog {
                 {label: "Delete", run: () => presets.deletePreset(preset)},
                 {label: "Save to Disk…", run: () => presets.savePresetToDisk(preset)},
                 // only while this studio is connected, as in a device's Preset menu
-                ...(CommunityConnection.current.nonEmpty() && !PluginDeviceKey.is(deviceKeyOf(preset))
+                ...(CommunityConnection.current.nonEmpty()
                     ? [{label: "Share on the community…", run: () => presets.sharePresetOnCommunity(preset)}]
                     : [])
             ]

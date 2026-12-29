@@ -43,7 +43,10 @@ Presets belong to their device. They are browsed in the device's header, and the
   `plugin:<id>` (`PluginDeviceKey`). They are in the device's menu above the plugin's own and in the Device Browser. One is loaded in
   place, so the plugin's window stays open, unless it brings samples, modulators or other boxes.
 - The step buttons go through the user's presets, then the plugin's, in the order of the menu.
-- Not yet: no sharing of them on the Community, the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
+- They are shared on the Community like those of a stock device (founder, 2026-12-29). The plugin must be published there, the
+  Community refuses the preset otherwise. Presets of others are in the menu, the step buttons and the Device Browser once the plugin
+  is installed. A chain with a missing plugin shows Load in the browser, which asks and installs it from the Community.
+- Not yet: the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
 - Documented for authors and agents in open-odplugs, manual chapter 23 "Presets", and in its skill.
 
 Step 1 takes these presets into its list.

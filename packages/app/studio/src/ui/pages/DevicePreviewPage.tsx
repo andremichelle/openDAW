@@ -56,6 +56,8 @@ declare global {
     interface Window {
         openDAWDevicePreview?: (target: DevicePreviewTarget, source: string) => Promise<DevicePreviewResult>
         openDAWDevicePreviewPlugin?: (format: DevicePreviewPluginFormat, base64: string) => Promise<DevicePreviewResult>
+        // the .odplug files a preset plays, installed for this page before openDAWDevicePreviewPreset
+        openDAWDevicePreviewInstall?: (archives: ReadonlyArray<string>) => Promise<void>
         // a preset (.odp) applied to an empty project, for its picture on the openDAW Community (plans/21-presets.md)
         openDAWDevicePreviewPreset?: (base64: string) => Promise<DevicePreviewResult>
     }
@@ -271,6 +273,10 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
             })
         })
     }
+    // the odPlugs a preset plays, for this page alone (nothing is stored)
+    window.openDAWDevicePreviewInstall = async (archives: ReadonlyArray<string>): Promise<void> => {
+        for (const archive of archives) {await PluginPackages.install(decode(archive))}
+    }
     window.openDAWDevicePreviewPreset = async (base64: string): Promise<DevicePreviewResult> => {
         if (!await open()) {return {status: "error", message: "A preview page renders one device only"}}
         const result = await Promises.tryCatch(previewPreset(decode(base64)))
@@ -280,6 +286,7 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         terminate: () => {
             delete window.openDAWDevicePreview
             delete window.openDAWDevicePreviewPlugin
+            delete window.openDAWDevicePreviewInstall
             delete window.openDAWDevicePreviewPreset
         }
     })

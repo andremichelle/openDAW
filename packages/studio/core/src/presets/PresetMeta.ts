@@ -19,10 +19,11 @@ type PresetCommon = {
     download?: PresetDownload
 }
 
-// the cloud files a stock preset loads, size in bytes is 0 if unknown
+// the cloud files a stock preset loads and the odPlugs a community preset plays, by plugin id, size in bytes is 0 if unknown
 export type PresetDownload = {
     samples: ReadonlyArray<UUID.String>
     soundfonts: ReadonlyArray<UUID.String>
+    plugins?: ReadonlyArray<string>
     size: int
 }
 

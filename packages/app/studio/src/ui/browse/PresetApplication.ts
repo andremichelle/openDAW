@@ -1,31 +1,44 @@
 import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitGroups, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
 import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
 import type {StudioService} from "@/service/StudioService"
 
 export namespace PresetApplication {
-    // a preset carries no plugin file, a plugin it uses that is not installed is installed from its .odplug or nothing loads
-    const installMissing: PluginResolver.Load = async ({pluginId}) => {
-        if (pluginId === "" || PluginPackages.isStock(pluginId)) {return Option.None}
+    // from the openDAW Community where the plugin is shared there, else from its .odplug file
+    const installPlugin = async (pluginId: string): Promise<void> => {
+        const index = await Promises.tryCatch(CommunityAPI.get().odplugs())
+        const entry = index.status === "resolved" ? index.value.plugins.find(({id}) => id === pluginId) : undefined
         const approved = await RuntimeNotifier.approve({
             headline: "Plugin Not Installed",
-            message: `This preset uses the plugin ${pluginId}, which is not installed. Install it from its .odplug file?`,
+            message: isDefined(entry)
+                ? `This preset uses the plugin ${entry.name} by ${entry.vendor}, which is not installed. Install it from the openDAW Community?`
+                : `This preset uses the plugin ${pluginId}, which is not installed. Install it from its .odplug file?`,
             approveText: "Install", cancelText: "Cancel"
         })
         if (!approved) {throw Errors.AbortError}
-        await PluginInstalls.install()
+        if (!isDefined(entry)) {return PluginInstalls.install()}
+        const installation = await PluginInstalls.downloadAndInstall(entry)
+        if (installation.type === "next-start") {return Errors.warn(PluginInstalls.nextStartMessage(installation.manifest))}
+    }
+
+    // a preset carries no plugin file, a plugin it uses that is not installed is installed or nothing loads
+    const installMissing: PluginResolver.Load = async ({pluginId}) => {
+        if (pluginId === "" || PluginPackages.isStock(pluginId)) {return Option.None}
+        await installPlugin(pluginId)
         const {manifest: {schema, boxes}} = PluginPackages.byId(pluginId)
             .unwrapOrElse(() => Errors.warn(`The preset needs the plugin ${pluginId}.`))
         return Option.wrap([schema, ...(boxes ?? [])].filter(isDefined))
     }
 
     // a preset's plugins load before it is decoded, a preset is its 8-byte header and the box graph
-    const withPlugins = async (bytes: ArrayBuffer): Promise<ArrayBuffer> => {
-        await PluginResolver.resolve(bytes.slice(8), installMissing)
+    const withPlugins = async (bytes: ArrayBuffer, load: PluginResolver.Load = installMissing): Promise<ArrayBuffer> => {
+        await PluginResolver.resolve(bytes.slice(8), load)
         await PluginLoader.ensureForGraph(bytes.slice(8))
         return bytes
     }
@@ -34,12 +47,14 @@ export namespace PresetApplication {
     const loadCommunity = (uuid: UUID.String, signal?: AbortSignal): Promise<ArrayBuffer> =>
         CommunityPresetAPI.get().load(UUID.parse(uuid), CommunityConnection.current.unwrapOrNull(), signal)
 
-    // a preset's plugins loaded, ready for PresetDecoder (the community's headless picture, DevicePreviewPage)
-    export const prepareBytes = (bytes: ArrayBuffer): Promise<ArrayBuffer> => withPlugins(bytes)
+    // a preset's plugins loaded, ready for PresetDecoder (the community's headless picture, DevicePreviewPage): nobody is there
+    // to answer a dialog, a missing plugin fails
+    export const prepareBytes = (bytes: ArrayBuffer): Promise<ArrayBuffer> => withPlugins(bytes, async ({pluginId}) =>
+        pluginId === "" || PluginPackages.isStock(pluginId) ? Option.None : Errors.warn(`The plugin ${pluginId} is not installed`))
 
     export const loadBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> => {
-        if (source === "user") {return PresetStorage.load(UUID.parse(uuid)).then(withPlugins)}
-        if (source === "community") {return loadCommunity(uuid).then(withPlugins)}
+        if (source === "user") {return PresetStorage.load(UUID.parse(uuid)).then(bytes => withPlugins(bytes))}
+        if (source === "community") {return loadCommunity(uuid).then(bytes => withPlugins(bytes))}
         const progress = new DefaultObservableValue(0.0)
         const controller = new AbortController()
         const dialog = RuntimeNotifier.progress({
@@ -48,7 +63,7 @@ export namespace PresetApplication {
             cancel: () => controller.abort()
         })
         return OpenPresetAPI.get().load(UUID.parse(uuid), value => progress.setValue(value), controller.signal)
-            .then(withPlugins)
+            .then(bytes => withPlugins(bytes))
             .finally(() => dialog.terminate())
     }
 
@@ -56,7 +71,7 @@ export namespace PresetApplication {
     export const fetchBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> =>
         (source === "user" ? PresetStorage.load(UUID.parse(uuid))
             : source === "community" ? loadCommunity(uuid)
-                : OpenPresetAPI.get().load(UUID.parse(uuid))).then(withPlugins)
+                : OpenPresetAPI.get().load(UUID.parse(uuid))).then(bytes => withPlugins(bytes))
 
     export const createNewAudioUnitFromRack = async (service: StudioService,
                                                      uuid: UUID.String,

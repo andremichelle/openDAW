@@ -25,7 +25,8 @@ export namespace CommunityPresetIndex {
         modified: z.number(),
         hasTimeline: z.boolean(),
         samples: z.array(z.string()),
-        soundfonts: z.array(z.string())
+        soundfonts: z.array(z.string()),
+        odplugs: z.array(z.string()).default([])
     })
 
     export type Entry = z.infer<typeof entrySchema>
@@ -47,14 +48,15 @@ export namespace CommunityPresetIndex {
     }
 
     export const toPresetMeta = (entry: Entry, {isInstrument, isAudioEffect, isMidiEffect}: PresetDevices): Option<PresetMeta> => {
-        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts, page} = entry
+        const {uuid, name, description, created, modified, hasTimeline, tags, author, licence, samples, soundfonts, odplugs, page} = entry
         if (!UUID.validateString(uuid)) {return Option.None}
         if (!samples.every(UUID.validateString) || !soundfonts.every(UUID.validateString)) {return Option.None}
         const common = {
             uuid, name, description, created, modified, hasTimeline, tags,
             // the member's name, linking to their profile on the community (founder, 2026-12-09)
             author: author.displayName, authorUrl: profileOf(page, author.handle), license: Licences[licence],
-            download: samples.length + soundfonts.length > 0 ? {samples, soundfonts, size: 0} : undefined
+            download: samples.length + soundfonts.length + odplugs.length > 0
+                ? {samples, soundfonts, plugins: odplugs, size: 0} : undefined
         }
         const device = entry.device ?? ""
         switch (entry.category) {
