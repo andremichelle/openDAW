@@ -239,7 +239,7 @@ export const DevicePreviewPage: PageFactory<StudioService> = ({lifecycle, servic
         const {project} = service
         const attempt = project.editing.modify(() => {
             if (preset.category === "audio-unit") {
-                const factory: InstrumentFactory = InstrumentFactories.Named[preset.instrument]
+                const factory = PluginFactories.instrumentByKey(preset.instrument).unwrap(`${preset.instrument} is not installed`)
                 const {audioUnitBox} = project.api.createInstrument(factory)
                 project.userEditingManager.audioUnit.edit(audioUnitBox.editing)
                 return PresetDecoder.replaceAudioUnit(prepared, audioUnitBox)

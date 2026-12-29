@@ -39,8 +39,10 @@ Presets belong to their device. They are browsed in the device's header, and the
 - `ui.presetSteps()` of a plugin's editor shows buttons to the previous and the next one in the device's header, beside the
   menu. No preset controls inside a plugin (founder, 2026-12-29). The studio finds the current preset by its values and
   remembers the one chosen last (`PluginPresetChoice`).
-- Not yet: openDAW cannot save presets of the user for an installed plugin (`InstrumentFactories.keyOfBox` knows its own devices
-  only), the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
+- Presets of the user for an installed plugin are saved, overwritten and loaded like those of a stock device, under the key
+  `plugin:<id>` (`PluginDeviceKey`). They are in the device's menu above the plugin's own and in the Device Browser. One is loaded in
+  place, so the plugin's window stays open, unless it brings samples, modulators or other boxes.
+- Not yet: the step buttons skip the user's presets, no sharing of them on the Community, the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
 - Documented for authors and agents in open-odplugs, manual chapter 23 "Presets", and in its skill.
 
 Step 1 takes these presets into its list.
@@ -84,7 +86,7 @@ one as one undo step (`EditingCheckpoint`).
 ## Afterwards
 
 The factory patches of the ported odPlugs come back as presets. OB-Xf has 492 in 18 groups (one names no license and is left out),
-62 KB in the plugin. Helm (274), Odin2 (261) and Six Sines (216) follow. Before that:
+62 KB in the plugin. Helm (274), Odin 2 (260) and Six Sines (216) have theirs too. For any other:
 
 - The terms of the patches are checked and their authors credited.
 - Each needs a converter from the original's format. What a port leaves out is lost, so patches

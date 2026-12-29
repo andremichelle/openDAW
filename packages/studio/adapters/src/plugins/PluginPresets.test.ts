@@ -63,6 +63,14 @@ describe("PluginPresets", () => {
         PluginPresets.apply(box, file, high)
         expect(["depth", "gain", "steps.1.on"].map(path => valueOf(box, path))).toEqual([0.25, -6, true])
     })
+    it("copies the values of a device, not its name and state", () => {
+        const [from, to] = [deviceOf(new BoxGraph(Option.None)), deviceOf(new BoxGraph(Option.None))]
+        PluginPresets.apply(from, file, low)
+        PluginDevices.applyCreate(from, {wheel: 0.2, label: "Other", enabled: true}, {})
+        PluginPresets.copy(from, to)
+        expect(["depth", "gain", "steps.1.on"].map(path => valueOf(to, path))).toEqual([0.5, Number.NEGATIVE_INFINITY, false])
+        expect(["wheel", "label", "enabled"].map(path => valueOf(to, path))).toEqual([expect.closeTo(0.2), "Mine", false])
+    })
     it("refuses values it does not set before it changes anything", () => {
         const box = deviceOf(new BoxGraph(Option.None))
         for (const path of ["label", "wheel", "old", "groove", "nothing"]) {

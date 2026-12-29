@@ -1,4 +1,4 @@
-import {asInstanceOf, Attempt, Func, int, isAbsent, isInstanceOf, Option, Optional, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, Attempt, Func, int, isAbsent, isInstanceOf, Option, UUID} from "@opendaw/lib-std"
 import {Box, Field, IndexedBox} from "@opendaw/lib-box"
 import {
     AudioCompositeAdapter,
@@ -17,7 +17,7 @@ import {
     TrackType
 } from "@opendaw/studio-adapters"
 import {AudioEffectCompositeCellBox, AudioUnitBox, InstrumentCompositeBox, PlayfieldDeviceBox} from "@opendaw/studio-boxes"
-import {AudioUnitInsertion, CompositeLayerProduct, EffectFactories, Project} from "@opendaw/studio-core"
+import {AudioUnitInsertion, CompositeLayerProduct, EffectFactories, PluginFactories, Project} from "@opendaw/studio-core"
 import {PresetCategoryKey} from "@/ui/browse/PresetService"
 
 // where the device dialog creates or replaces a device
@@ -201,9 +201,8 @@ export namespace DeviceSlot {
     // a new cell from `create` holding the preset's instrument
     const presetIntoCell = (bytes: ArrayBuffer, device: string,
                             create: Func<InstrumentFactory, Attempt<CompositeLayerProduct<InstrumentBox>, string>>): boolean => {
-        const factory: Optional<InstrumentFactory> = InstrumentFactories.Named[device as InstrumentFactories.Keys]
-        if (isAbsent(factory)) {return false}
-        return create(factory).asOption().mapOr(({cellBox}) => PresetDecoder.replaceLayerInstrument(bytes, cellBox).isSuccess(), false)
+        return PluginFactories.instrumentByKey(device).flatMap(factory => create(factory).asOption())
+            .mapOr(({cellBox}) => PresetDecoder.replaceLayerInstrument(bytes, cellBox).isSuccess(), false)
     }
 
     // applies preset bytes at the slot, false when the preset does not fit
@@ -235,11 +234,11 @@ export namespace DeviceSlot {
                     {keepMIDIEffects: true, keepAudioEffects: true, keepTimeline}).isSuccess()
             }
             case "new-instrument": {
-                const factory = InstrumentFactories.Named[device as InstrumentFactories.Keys]
-                if (isAbsent(factory)) {return false}
-                const {audioUnitBox} = project.api.createInstrumentAt(factory, slot.insertion)
-                return PresetDecoder.replaceAudioUnit(bytes, asInstanceOf(audioUnitBox, AudioUnitBox),
-                    {keepMIDIEffects: true, keepAudioEffects: true}).isSuccess()
+                return PluginFactories.instrumentByKey(device).mapOr(factory => {
+                    const {audioUnitBox} = project.api.createInstrumentAt(factory, slot.insertion)
+                    return PresetDecoder.replaceAudioUnit(bytes, asInstanceOf(audioUnitBox, AudioUnitBox),
+                        {keepMIDIEffects: true, keepAudioEffects: true}).isSuccess()
+                }, false)
             }
             case "new-layer":
                 return presetIntoCell(bytes, device, factory => project.api.createCompositeLayer(slot.composite, factory))

@@ -433,8 +433,8 @@ export namespace DeviceCatalog {
                 }),
             ...presets.flatMap(entry => {
                 if (category === "instrument" && entry.category === "audio-unit") {
-                    const factory: Optional<InstrumentFactory> = InstrumentFactories.Named[entry.instrument]
-                    return isDefined(factory) && DeviceSlot.acceptsRack(slot, factory) ? [rackEntry(slot, entry, factory)] : []
+                    return PluginFactories.instrumentByKey(entry.instrument).mapOr(factory =>
+                        DeviceSlot.acceptsRack(slot, factory) ? [rackEntry(slot, entry, factory)] : [], [])
                 }
                 if (category === "audio-effect" && entry.category === "audio-effect-chain") {return [chainEntry(slot, entry, "audio effect")]}
                 if (category === "midi-effect" && entry.category === "midi-effect-chain") {return [chainEntry(slot, entry, "MIDI effect")]}

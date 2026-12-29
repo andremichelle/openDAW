@@ -95,6 +95,15 @@ export namespace PluginPresets {
         PluginDevices.applyCreate(box, values, {})
     }
 
+    // Every value of a device box taken over by another one of the same plugin, what `apply` leaves alone stays. Call it in a transaction.
+    export const copy = (from: SchemaBox, to: SchemaBox): void => {
+        if (from.name !== to.name) {return panic(`${from.name} has no values for ${to.name}`)}
+        defaultsOf(to.name, {presets: []}).forEach((_, path) => {
+            const [source, target] = [PluginBoxes.fieldAt(from, path), PluginBoxes.fieldAt(to, path)]
+            if (source instanceof PrimitiveField && target instanceof PrimitiveField) {target.setValue(source.getValue())}
+        })
+    }
+
     // in the order of the preset menu
     export const ordered = (file: PluginPresetFile): ReadonlyArray<PluginPreset> =>
         [...groups(file).flatMap(({presets}) => presets), ...ungrouped(file)]

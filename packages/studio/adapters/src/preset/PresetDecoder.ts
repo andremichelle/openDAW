@@ -39,6 +39,7 @@ import {TrackType} from "../timeline/TrackType"
 import {isModulatorBox} from "../modulation/ModulatorBoxAdapter"
 import {isGrooveBox} from "../grooves/GrooveBoxAdapter"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
+import {PluginDeviceKey} from "../plugins/PluginDeviceKey"
 
 export namespace PresetDecoder {
     export const decode = (bytes: ArrayBufferLike,
@@ -399,6 +400,16 @@ export namespace PresetDecoder {
         return Attempts.Ok
     }
 
+    // the preset's instrument, or its only effect of the requested kind
+    export const readDevice = (bytes: ArrayBufferLike, kind: "instrument" | "audio-effect" | "midi-effect"): Option<Box> => {
+        const source = readSourceUnit(bytes)
+        if (source.isFailure()) {return Option.None}
+        const {input, audioEffects, midiEffects} = source.result()
+        if (kind === "instrument") {return Option.wrap(input.pointerHub.incoming().at(0)?.box)}
+        const effects = IndexedBox.collectIndexedBoxes(kind === "audio-effect" ? audioEffects : midiEffects)
+        return effects.length === 1 ? Option.wrap(effects[0]) : Option.None
+    }
+
     // only the instrument travels: the layer keeps its strip and chains
     export const replaceLayerInstrument = (bytes: ArrayBufferLike, cellBox: InstrumentCompositeCellBox): Attempt<void, string> => {
         const source = readSourceUnit(bytes)
@@ -409,7 +420,11 @@ export namespace PresetDecoder {
             return Attempts.err("Preset contains no instrument")
         }
         const factoryKey = InstrumentFactories.keyOfBox(instrument)
-        if (!isDefined(factoryKey) || !InstrumentFactories.fitsCell(cellBox, InstrumentFactories.Named[factoryKey])) {
+        const fits = isDefined(factoryKey)
+            ? InstrumentFactories.fitsCell(cellBox, InstrumentFactories.Named[factoryKey])
+            // an added plugin that plays notes fits every cell
+            : PluginDeviceKey.ofBox(instrument).nonEmpty() && instrument.tags.content !== "audio"
+        if (!fits) {
             return Attempts.err(`${instrument.name} cannot be used here`)
         }
         const targetGraph = cellBox.graph

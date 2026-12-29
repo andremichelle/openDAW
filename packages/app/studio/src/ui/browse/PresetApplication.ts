@@ -1,6 +1,6 @@
 import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
-import {AudioUnitGroups, InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {AudioUnitGroups, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
+import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
 import {CommunityConnection} from "@/community/CommunityConnection"
@@ -76,12 +76,12 @@ export namespace PresetApplication {
 
     export const createNewAudioUnitFromInstrument = async (service: StudioService,
                                                            uuid: UUID.String,
-                                                           deviceKey: InstrumentFactories.Keys,
+                                                           deviceKey: InstrumentPresetKey,
                                                            source: PresetSource,
                                                            insertion: AudioUnitInsertion = service.project.api.insertionAfterEditing()): Promise<void> => {
         const bytes = await loadBytes(uuid, source)
         const {project} = service
-        const factory = InstrumentFactories.Named[deviceKey]
+        const factory = PluginFactories.instrumentByKey(deviceKey).unwrap(`${deviceKey} is not installed`)
         project.editing.modify(() => {
             const product = project.api.createInstrumentAt(factory, insertion)
             const attempt = PresetDecoder.replaceAudioUnit(

@@ -1,7 +1,7 @@
 import {Func, isDefined, Lifecycle, ObservableOption, Predicate} from "@opendaw/lib-std"
 import {DeviceEntry} from "@/ui/browse/DeviceCatalog"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
-import {PluginDeviceKey} from "@/ui/plugins/PluginDeviceKey"
+import {PluginDeviceKey} from "@opendaw/studio-adapters"
 import {DeviceBrowserItem, DeviceBrowserTarget, TutorialPlugin, TutorialTargets} from "@/tutorial/TutorialTargets"
 
 export namespace DeviceDialogTutorial {

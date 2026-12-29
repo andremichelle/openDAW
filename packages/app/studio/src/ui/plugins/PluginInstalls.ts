@@ -1,11 +1,10 @@
 import {DefaultObservableValue, Errors, isDefined, Notifier, Observer, Option, Progress, RuntimeNotifier, Subscription} from "@opendaw/lib-std"
 import {Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
-import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginDeviceKey, PluginManifest} from "@opendaw/studio-adapters"
 import {FilePickerAcceptTypes, PluginPackages, PluginStorage} from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {PluginDeviceKey} from "@/ui/plugins/PluginDeviceKey"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 
 // plugins from outside: installed from an .odplug after a warning, kept for the next start, removed by the user

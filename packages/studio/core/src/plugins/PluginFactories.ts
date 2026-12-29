@@ -1,8 +1,10 @@
-import {BoxGraph, Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
+import {Option} from "@opendaw/lib-std"
+import {Box, BoxGraph, Field, InstrumentDeviceSchemaBox} from "@opendaw/lib-box"
 import {IconSymbol, Pointers} from "@opendaw/studio-enums"
-import {DeviceFactory, InstrumentFactory, PluginDevices, PluginManifest, TrackType} from "@opendaw/studio-adapters"
+import {DeviceFactory, InstrumentFactories, InstrumentFactory, PluginDeviceKey, PluginDevices, PluginManifest, TrackType} from "@opendaw/studio-adapters"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {EffectFactory} from "../EffectFactory"
+import {InstrumentPresetKey} from "../presets/PresetMeta"
 
 // the device factories of a plugin installed from an .odplug, read from its manifest
 export namespace PluginFactories {
@@ -25,4 +27,15 @@ export namespace PluginFactories {
             PluginDevices.createStockInstrument(boxGraph, manifest.boxType, host, name, IconSymbol.toName(icon),
                 PluginDevices.projectTargets(boxGraph))
     })
+
+    // the key presets name an instrument by, stock or of an added plugin
+    export const instrumentKeyOf = (box: Box): Option<InstrumentPresetKey> =>
+        Option.wrap<InstrumentPresetKey>(InstrumentFactories.keyOfBox(box))
+            .match({none: () => box.tags.deviceType === "instrument" ? PluginDeviceKey.ofBox(box) : Option.None, some: key => Option.wrap(key)})
+
+    // none while the plugin is not installed
+    export const instrumentByKey = (key: string): Option<InstrumentFactory> => Object.hasOwn(InstrumentFactories.Named, key)
+        ? Option.wrap<InstrumentFactory>(InstrumentFactories.Named[key as InstrumentFactories.Keys])
+        : PluginDeviceKey.manifestOf(key).flatMap(manifest => manifest.kind === "instrument"
+            ? Option.wrap<InstrumentFactory>(instrument(manifest)) : Option.None)
 }

@@ -9,15 +9,16 @@ import {
     InstrumentCompositeBoxAdapter,
     InstrumentCompositeCellBoxAdapter,
     InstrumentFactories,
+    PluginDeviceKey,
     PlayfieldDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {
-    AudioUnitAsLayer, AudioUnitsClipboard, ClipboardManager, DevicesClipboard, EffectBox, EffectFactories, MenuItem, NestedHostExit, PadsClipboard,
+    AudioUnitAsLayer, AudioUnitsClipboard, ClipboardManager, DevicesClipboard, EffectBox, EffectFactories, InstrumentPresetKey, MenuItem, PluginFactories, NestedHostExit, PadsClipboard,
     PresetEntry
 } from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
-import {IndexedBox, PrimitiveField, PrimitiveValues, Vertex} from "@opendaw/lib-box"
-import {Editing, int, isDefined, isInstanceOf, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Box, IndexedBox, PrimitiveField, PrimitiveValues, Vertex} from "@opendaw/lib-box"
+import {Editing, int, isDefined, isInstanceOf, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
 import {InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
@@ -265,14 +266,18 @@ export namespace MenuItems {
         | { kind: "instrument-context" }
         | { kind: "effect-context", device: EffectDeviceBoxAdapter }
 
-    const resolveInstrumentTarget = (host: DeviceHost): { key: InstrumentFactories.Keys, uuid: UUID.String } | null => {
+    const resolveInstrumentTarget = (host: DeviceHost): { key: InstrumentPresetKey, uuid: UUID.String } | null => {
         const inputBox = host.hostsInstrument
             ? host.inputAdapter.map(adapter => adapter.box).unwrapOrUndefined()
             : host.audioUnitBoxAdapter().box.input.pointerHub.incoming().at(0)?.box
         if (!isDefined(inputBox)) {return null}
-        const key = InstrumentFactories.keyOfBox(inputBox)
+        const key = PluginFactories.instrumentKeyOf(inputBox).unwrapOrUndefined()
         return isDefined(key) ? {key, uuid: UUID.toString(inputBox.address.uuid)} : null
     }
+
+    // stock or of an installed plugin
+    const effectKeyOf = (box: Box): Optional<string> =>
+        EffectFactories.keyOfBox(box) ?? PluginDeviceKey.ofBox(box).unwrapOrUndefined()
 
     const sameKindEffectsInHost = (service: StudioService,
                                    host: DeviceHost,
@@ -295,8 +300,9 @@ export namespace MenuItems {
 
     // while the studio is connected to the openDAW Community: save as usual, then share what was saved (founder,
     // 2026-12-09: finding the new preset in the Device Browser first was cumbersome)
-    const shareItem = (service: StudioService, submenu: MenuItem, label: string, save: () => Promise<void>): void => {
-        if (CommunityConnection.current.isEmpty()) {return}
+    // not yet for the devices of installed plugins, the community knows the stock devices
+    const shareItem = (service: StudioService, submenu: MenuItem, key: string, label: string, save: () => Promise<void>): void => {
+        if (CommunityConnection.current.isEmpty() || PluginDeviceKey.is(key)) {return}
         submenu.addMenuItem(MenuItem.default({label})
             .setTriggerProcedure(() => service.presets.saveAndShareOnCommunity(save).catch(console.warn)))
     }
@@ -312,35 +318,35 @@ export namespace MenuItems {
                 .setRuntimeChildrenProcedure(submenu => {
                     if (context.kind === "instrument-context" && isDefined(instrumentTarget)) {
                         const labeled = host.inputAdapter.mapOr(input => input.labelField.getValue(), "")
-                        const deviceName = labeled.length > 0 ? labeled : instrumentTarget.key
+                        const deviceName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(instrumentTarget.key)
                         const save = () => presets.saveAsInstrumentPreset(
                             instrumentTarget.key, instrumentTarget.uuid, {excludeEffects: true})
                         submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
                             .setTriggerProcedure(() => save().catch(console.warn)))
-                        shareItem(service, submenu, `Share '${deviceName}' on the Community…`, save)
+                        shareItem(service, submenu, instrumentTarget.key, `Share '${deviceName}' on the Community…`, save)
                     } else if (context.kind === "effect-context") {
                         const effectKind: PresetEffectKind = context.device.type === "audio-effect"
                             ? "audio-effect" : "midi-effect"
                         const effectBox = context.device.box as IndexedBox
-                        const deviceKey = EffectFactories.keyOfBox(effectBox)
+                        const deviceKey = effectKeyOf(effectBox)
                         if (isDefined(deviceKey)) {
                             const labeled = context.device.labelField.getValue()
-                            const deviceName = labeled.length > 0 ? labeled : deviceKey
+                            const deviceName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(deviceKey)
                             const save = () => presets.saveAsSingleEffectPreset(effectKind, deviceKey, effectBox)
                             submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
                                 .setTriggerProcedure(() => save().catch(console.warn)))
-                            shareItem(service, submenu, `Share '${deviceName}' on the Community…`, save)
+                            shareItem(service, submenu, deviceKey, `Share '${deviceName}' on the Community…`, save)
                         }
                     }
                     if (isDefined(instrumentTarget) && !(host instanceof InstrumentCompositeCellBoxAdapter)) {
                         const save = () => presets.saveAsRackPreset(instrumentTarget.uuid, [])
                         submenu.addMenuItem(MenuItem.default({label: "Save Entire Audio-Unit Chain"})
                             .setTriggerProcedure(() => save().catch(console.warn)))
-                        shareItem(service, submenu, "Share Entire Audio-Unit Chain on the Community…", save)
+                        shareItem(service, submenu, instrumentTarget.key, "Share Entire Audio-Unit Chain on the Community…", save)
                     }
                     const overwrites = overwriteItems(service, host, context, instrumentTarget)
                     submenu.addMenuItem(MenuItem.default({
-                        label: "Overwrite Preset", selectable: overwrites.length > 0, separatorBefore: true
+                        label: "Overwrite Preset", hidden: overwrites.length === 0, separatorBefore: true
                     }).setRuntimeChildrenProcedure(items => items.addMenuItem(...overwrites)))
                 })
         )
@@ -361,7 +367,7 @@ export namespace MenuItems {
             addGroup(userPresets.filter(entry => entry.category === "instrument" && entry.device === instrumentTarget.key), "",
                 entry => presets.overwriteInstrumentPreset(entry, instrumentTarget.uuid))
         } else if (context.kind === "effect-context") {
-            const deviceKey = EffectFactories.keyOfBox(context.device.box)
+            const deviceKey = effectKeyOf(context.device.box)
             if (isDefined(deviceKey)) {
                 addGroup(userPresets.filter(entry => entry.category === context.device.type && entry.device === deviceKey), "",
                     entry => presets.overwriteEffectPreset(entry, [context.device.box as IndexedBox]))
