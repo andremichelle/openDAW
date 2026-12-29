@@ -147,6 +147,13 @@ export class ProjectProfileService {
         })
     }
 
+    // offers to browse for each file of the project that is not on this device
+    async replaceMissingFiles({boxGraph}: Project): Promise<void> {
+        await this.#sampleService.replaceMissingFiles(boxGraph, this.#sampleManager)
+        await this.#soundfontService.replaceMissingFiles(boxGraph, this.#soundfontManager)
+        await WclapMissing.resolve(boxGraph)
+    }
+
     async openTemplate(uuid: UUID.Bytes, meta: ProjectMeta) {
         if (!await this.approveLosingChanges()) {return}
         const {status, value: project, error} = await Promises.tryCatch(
@@ -157,9 +164,7 @@ export class ProjectProfileService {
             await reportOpenFailure("Could not open template", error)
             return
         }
-        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
-        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
-        await WclapMissing.resolve(project.boxGraph)
+        await this.replaceMissingFiles(project)
         const cover = await TemplateStorage.loadCover(uuid)
         this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
     }
@@ -178,9 +183,7 @@ export class ProjectProfileService {
             await reportOpenFailure("Could not open template", error)
             return
         }
-        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
-        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
-        await WclapMissing.resolve(project.boxGraph)
+        await this.replaceMissingFiles(project)
         const meta = ProjectMeta.init(entry.name)
         meta.description = entry.description
         meta.tags = [...entry.tags]
@@ -225,6 +228,7 @@ export class ProjectProfileService {
                 ProjectBundle.encode(profile, progress => progressValue.setValue(progress)))
             processDialog.terminate()
             if (status === "rejected") {
+                if (Errors.isAbort(error)) {return}
                 console.warn(error)
                 RuntimeNotifier.notify({message: "Export failed.", icon: "Warning"})
                 return
@@ -254,6 +258,7 @@ export class ProjectProfileService {
             const arrayBuffer = await file.arrayBuffer()
             const exclude = this.#profile.map(({uuid}) => uuid).unwrapOrUndefined()
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
+            await this.replaceMissingFiles(profile.project)
             this.#profile.wrap(profile)
         } catch (error) {
             if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}

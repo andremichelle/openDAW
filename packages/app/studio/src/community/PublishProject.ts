@@ -1,4 +1,4 @@
-import {DefaultObservableValue, isNull, RuntimeNotifier} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, isNull, RuntimeNotifier} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {ProjectProfile} from "@opendaw/studio-core"
 import {PublishCommunity} from "@/community/PublishCommunity"
@@ -16,6 +16,7 @@ export namespace PublishProject {
             connection, progress => progressValue.setValue(progress), message => dialog.message = message))
         dialog.terminate()
         if (status === "rejected") {
+            if (Errors.isAbort(error)) {return}
             if (PublishCommunity.isUnauthorized(error)) {
                 CommunityConnection.disconnect()
                 return RuntimeNotifier.info({

@@ -60,6 +60,15 @@ describe("DefaultSoundfontLoader when the cache write fails", () => {
         const manager = new GlobalSoundfontLoaderManager({fetch: async () => {throw error}})
         expect(await settled(manager, UUID.generate())).toEqual({type: "error", reason: "Failed to fetch", cause: error})
     })
+
+    it("tells a late subscriber that the soundfont failed", async () => {
+        const manager = new GlobalSoundfontLoaderManager({fetch: async () => {throw new Error("held back")}})
+        const uuid = UUID.generate()
+        await settled(manager, uuid)
+        const states: Array<SoundfontLoaderState["type"]> = []
+        manager.getOrCreate(uuid).subscribe(({type}) => states.push(type))
+        expect(states).toEqual(["error"])
+    })
 })
 
 // opendaw.community's Live Preview (2026-12-10): a soundfont of a published project is for that visit only

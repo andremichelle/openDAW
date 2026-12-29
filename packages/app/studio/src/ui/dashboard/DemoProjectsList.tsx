@@ -41,6 +41,7 @@ const loadDemoProject = async (service: StudioService, bundleUrl: string) => {
         if (Errors.isAbort(decodeError)) {return}
         return RuntimeNotifier.info({headline: "Could not decode bundle file", message: String(decodeError)})
     }
+    await service.projectProfileService.replaceMissingFiles(profile.project)
     const {status: saveStatus, error: saveError} = await Promises.tryCatch(profile.saveAs(profile.meta))
     if (saveStatus === "rejected") {
         await RuntimeNotifier.info({
