@@ -6,7 +6,8 @@ a later version of what is there, not a condition for it. Until then nothing is 
 ## Whose ports
 Only the WebCLAPs we ported ourselves become odPlugs. For those that others ported we make no odPlug and upload none to the
 Community (founder, 2026-12-29): Spectral Stretch (Kanaris), Polarity SC Dark (Igor Polynets), OXO Synth 2 (Björn Þór
-Jónsson). They are not gone after the update: their WebCLAPs stay available in the studio.
+Jónsson). They are not gone after the update: the first two stay listed in the studio as WebCLAPs. OXO Synth 2 was never in
+the studio's library, it stays on webclap.opendaw.studio.
 
 ## Goal
 1. Every plugin we ported to WebCLAP ourselves (open-webclap and the commons) exists as an odPlug and is shared on the community.
