@@ -17,6 +17,7 @@
   ],
   "scripts": {
     "build": "tsc && node scripts/copy-crates.mjs",
+    "test": "vitest run",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

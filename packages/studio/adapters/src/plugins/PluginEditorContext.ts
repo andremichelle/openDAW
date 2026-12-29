@@ -42,6 +42,8 @@ export interface PluginEditorContext {
     readonly project: PluginEditorContext.Project
     /** the plugin's own boxes in collection fields */
     readonly boxes: PluginEditorContext.Boxes
+    /** the presets the plugin brings along (plugin.json) */
+    readonly presets: PluginEditorContext.Presets
     /** the studio's clipboard */
     readonly clipboard: PluginEditorContext.Clipboard
     /** the plugin's keyboard shortcuts */
@@ -336,6 +338,8 @@ export namespace PluginEditorContext {
         soundfont(file: Pointer, presetIndex: Value<number>): HTMLElement
         /** the studio's Neural Amp Modeler model of a model pointer: browse TONE3000 or the hard drive, step through a pack */
         neuralAmpModel(pointer: Pointer): HTMLElement
+        /** the studio's buttons to the previous and the next of the plugin's presets, with the name of the current one */
+        presetSteps(): HTMLElement
         /** opens a menu of `entries` below `anchor` (a table cell choosing a value) */
         openMenu(anchor: HTMLElement, entries: ReadonlyArray<MenuEntry>): void
         /** the sources a sidechain pointer can listen to as menu entries, choosing one refers it and runs `select` in one edit */
@@ -526,6 +530,30 @@ export namespace PluginEditorContext {
         exportNotes(name: string, duration: ppqn, notes: ReadonlyArray<Note>, target?: "region" | "clip"): boolean
         /** the notes of the first selected note region or clip, none without one */
         selectedNotes(): Option<Notes>
+    }
+
+    /** a preset of the plugin's preset file, as the device has it */
+    export interface Preset {
+        /** its name */
+        readonly name: string
+        /** its group in the preset menu */
+        readonly group?: string
+        /** who made it */
+        readonly author?: string
+        /** whether a value was changed since it was chosen */
+        readonly changed: boolean
+    }
+
+    /** the presets the plugin brings along, for buttons of the plugin's own; `ui.presetSteps` is the finished control */
+    export interface Presets {
+        /** how many there are, 0 without a preset file */
+        count(): int
+        /** the preset the device has, none before one was chosen */
+        current(): Option<Preset>
+        /** takes the next (1) or the previous (-1) in the order of the preset menu as one undo step, round at the ends */
+        step(direction: -1 | 1): void
+        /** the current preset now and whenever it changes */
+        catchupAndSubscribe(observer: Procedure<Option<Preset>>): Subscription
     }
 
     /** the plugin's own boxes in a collection field, as the script context has them */

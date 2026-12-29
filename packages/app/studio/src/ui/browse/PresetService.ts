@@ -10,6 +10,7 @@ import {
     panic,
     RuntimeNotifier,
     Strings,
+    tryCatch,
     UUID
 } from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
@@ -17,8 +18,8 @@ import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
 import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 import {Files} from "@opendaw/lib-dom"
-import {Box, IndexedBox} from "@opendaw/lib-box"
-import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PresetDecoder, PresetEncoder, PresetHeader} from "@opendaw/studio-adapters"
+import {Box, DeviceSchemaBox, IndexedBox} from "@opendaw/lib-box"
+import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PluginPreset, PluginPresetFile, PluginPresets, PresetDecoder, PresetEncoder, PresetHeader} from "@opendaw/studio-adapters"
 import {
     AudioEffectChainPresetMeta,
     AudioEffectPresetMeta,
@@ -42,6 +43,7 @@ import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {PluginActions} from "@/ui/plugins/PluginActions"
+import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
 import type {StudioService} from "@/service/StudioService"
 
 export type PresetCategoryKey = "instrument" | "audio-effect" | "midi-effect"
@@ -278,6 +280,19 @@ export class PresetService {
             return
         }
         this.#cursors.set(cursorKey, identityOf(entry))
+    }
+
+    // The presets a plugin brings along are in no list of `presets()`, so neither the Device Browser nor the Spotlight shows them.
+    // Sets the values of the device in place, one undo step, its automation and connections stay
+    applyPluginPreset({box}: DeviceBoxAdapter, file: PluginPresetFile, preset: PluginPreset): void {
+        if (!(box instanceof DeviceSchemaBox)) {return}
+        const {status, error} = tryCatch(() => this.project.editing.modify(() => PluginPresets.apply(box, file, preset)))
+        if (status === "failure") {
+            console.warn(error)
+            RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
+            return
+        }
+        PluginPresetSteps.choose(box, preset)
     }
 
     #stepPreset(category: PresetCategory,

@@ -1,6 +1,6 @@
 # Preset browsing
 
-**Status (2026-12-29):** decided, not started.
+**Status (2026-12-29):** decided. Step 0, the presets a plugin brings along, is built. Steps 1 to 4 are not started.
 
 Presets belong to their device. They are browsed in the device's header, and the Device Browser lists devices.
 
@@ -9,14 +9,15 @@ Presets belong to their device. They are browsed in the device's header, and the
 1. Presets appear in the preset menu of the device header (the folder icon). They are no longer rows of their own in
    the Device Browser.
 2. In the Device Browser, the presets of a device can be opened while that device is previewed.
-3. The factory patches of the ported odPlugs come back after this is built (see "Afterwards").
+3. The factory patches of the ported odPlugs come back in the preset menu of the device first (step 0), grouped, in one file
+   inside the plugin. They are not in the Device Browser yet. OB-Xf starts, the others follow (see "Afterwards").
 
 ## Today
 
 - **Device header** (`ui/devices/DeviceEditor.tsx`): the folder icon opens a menu with every preset of the device, user
   presets first, then stock, then community (`PresetService.presetsFor`). It is one flat list by name, without search, tags,
-  author or description. The arrows beside it (`PresetPager`) step through the same list. With hundreds of presets
-  neither is usable.
+  author or description. The presets of a plugin follow in submenus (step 0). `PresetPager`, arrows to step through the list,
+  is still in the code, but no header shows it.
 - **Device Browser** (`ui/browse/DeviceDialog.tsx`, `DeviceCatalog.entriesFor`): lists devices, presets, racks, chains,
   scripts, soundfonts and plugins in one list. Devices come first, the rest is sorted by name, so the presets of all
   devices are mixed.
@@ -24,6 +25,23 @@ Presets belong to their device. They are browsed in the device's header, and the
   (`presetCommands`), and shows a preset's description, author, licence and download size.
 
 ## Plan
+
+### 0. The presets a plugin brings along (built 2026-12-29)
+
+- One file in the `.odplug`, named by `presets` in plugin.json: name, group, author and the values by field path. A field a preset
+  leaves out goes to its default, `keep` names those no preset touches. The kit checks the file (`PresetFile`), the studio
+  parses and applies it (`PluginPresets`).
+- It is read when the plugin loads (`PluginPresetFiles`, a step of the `PluginLoader`), which a new device and a project that opens
+  wait for. So the menu shows the presets at once.
+- The menu shows a submenu per group below the user, stock and community presets (`PluginPresetMenu`). A click sets the values of
+  the device in one undo step. Name, automation, pointers and the plugin's other boxes stay.
+- They are in no list of `PresetService.presets()`, so the Device Browser and the Spotlight do not show them.
+- A plugin's editor can show buttons to the previous and the next one: `ui.presetSteps()`, or `context.presets` for its own look. The
+  studio finds the current preset by its values and remembers the one chosen last (`PluginPresetSteps`).
+- Not yet: the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
+- Documented for authors and agents in open-odplugs, manual chapter 23 "Presets", and in its skill.
+
+Step 1 takes these presets into its list.
 
 ### 1. One preset list for a device
 
@@ -35,8 +53,8 @@ The list only builds the rows that are in view, so 500 presets open as fast as f
 
 ### 2. The device header opens it
 
-The folder icon opens this list in place of the menu. The arrows of the pager step through the list with its current
-search and tags. The audition works as in the Device Browser: Cancel brings back the sound from before, Ok keeps the new
+The folder icon opens this list in place of the menu. Arrows to step through the list with its current search and tags
+are a question of that step. The audition works as in the Device Browser: Cancel brings back the sound from before, Ok keeps the new
 one as one undo step (`EditingCheckpoint`).
 
 ### 3. The Device Browser lists devices
@@ -63,13 +81,12 @@ one as one undo step (`EditingCheckpoint`).
 
 ## Afterwards
 
-The factory patches of the ported odPlugs come back as presets: OB-Xf (493 patches in 18 categories), Helm, Odin2 and Six
-Sines. Before that:
+The factory patches of the ported odPlugs come back as presets. OB-Xf has 492 in 18 groups (one names no license and is left out),
+62 KB in the plugin. Helm (274), Odin2 (261) and Six Sines (216) follow. Before that:
 
 - The terms of the patches are checked and their authors credited.
-- Decide how they ship: with the plugin's package or as stock presets.
-- Each needs a converter from the original's format. What a port leaves out (in OB-Xf MPE and its modulation matrix) is
-  lost, so patches that rely on it are named.
+- Each needs a converter from the original's format. What a port leaves out is lost, so patches
+  that rely on it are named. None of OB-Xf's uses its modulation matrix.
 
 ## Related
 

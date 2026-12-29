@@ -146,7 +146,8 @@ export namespace PluginPackages {
             ...Option.wrap(manifest.editor).mapOr(editor => [editor], []),
             ...Option.wrap(manifest.script).mapOr(script => [script], []),
             ...Option.wrap(manifest.migrate).mapOr(migrate => [migrate], []),
-            ...Option.wrap(manifest.import).mapOr(importer => [importer], [])]
+            ...Option.wrap(manifest.import).mapOr(importer => [importer], []),
+            ...Option.wrap(manifest.presets).mapOr(presets => [presets], [])]
         needed.forEach(name => {if (!files.some(({path}) => path === name)) {panic(`${manifest.id}: ${name} is not in the plugin`)}})
         schemas.forEach(entry => SchemaValidation.check(entry))
         const differs = schemas.some(entry => SchemaRegistry.find(entry.class.name)

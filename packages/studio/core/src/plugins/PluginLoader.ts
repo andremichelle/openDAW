@@ -6,6 +6,7 @@ import {PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-a
 import {PluginSandbox} from "./PluginSandbox"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
+import {PluginPresetFiles} from "./PluginPresetFiles"
 
 export type PluginLoadStep = Func<PluginPackage, Promise<void>>
 
@@ -28,7 +29,7 @@ export namespace PluginLoader {
                 ? PluginMigrations.install(boxTypes, module)
                 : panic(`${url(migrate)} exports no migrations`))
     }
-    const steps: Array<PluginLoadStep> = [installMigrations]
+    const steps: Array<PluginLoadStep> = [installMigrations, plugin => PluginPresetFiles.read(plugin)]
     const loads: Map<string, Promise<PluginPackage>> = new Map()
     const done: Set<string> = new Set()
     const installs: Map<string, int> = new Map()

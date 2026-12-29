@@ -68,6 +68,8 @@ export type PluginManifest = {
     readonly script?: string
     /** the module upgrading its older boxes */
     readonly migrate?: string
+    /** the file with the presets it brings along, read when the plugin loads */
+    readonly presets?: string
     /** its editor's keys by id */
     readonly shortcuts?: Readonly<Record<string, PluginShortcut>>
     /** what a new device starts with, by field path */

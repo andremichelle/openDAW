@@ -53,7 +53,7 @@ import {StudioService} from "@/service/StudioService"
 import {PluginDialogs} from "@/ui/plugins/PluginDialogs"
 import {PluginClipboard} from "@/ui/plugins/PluginClipboard"
 import {PluginProjectQueries} from "@/ui/plugins/PluginProjectQueries"
-import {DefaultTheme, GrooveEditor as GrooveEditorView, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
+import {DefaultTheme, GrooveEditor as GrooveEditorView, PresetSteps, RelativeUnitValueDragging} from "@opendaw/plugin-ui"
 import {AutomationControl} from "@/ui/components/AutomationControl"
 import {MenuToggle} from "@/ui/components/MenuToggle"
 import {Menu} from "@/ui/components/Menu"
@@ -68,6 +68,7 @@ import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
+import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
 import {Fonts} from "@/ui/Fonts"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
@@ -159,6 +160,15 @@ export namespace PluginEditorContexts {
             lifecycle.own(Events.subscribe(element, "click", () => editing.modify(() => parameter.setValue(!parameter.getValue()))))
             return element
         }
+        const presets: PluginEditorContext.Presets = {
+            count: () => PluginPresetSteps.count(box),
+            current: () => PluginPresetSteps.current(box),
+            step: direction => PluginPresetSteps.step(service, adapter, box, direction),
+            catchupAndSubscribe: observer => {
+                observer(PluginPresetSteps.current(box))
+                return PluginPresetSteps.subscribe(service, box, () => observer(PluginPresetSteps.current(box)))
+            }
+        }
         return {
             lifecycle,
             box,
@@ -174,6 +184,7 @@ export namespace PluginEditorContexts {
                 pointer: (path, owner) => asInstanceOf(fieldOf(path, owner), PointerField)
             },
             ui: {
+                presetSteps: () => PresetSteps({lifecycle, presets}),
                 openMenu: (anchor, entries) => {
                     const rect = anchor.getBoundingClientRect()
                     const menu = Menu.create(PluginEditorMenus.rootOf(() => entries, shortcutOf))
@@ -418,6 +429,7 @@ export namespace PluginEditorContexts {
                     .flatMap(entry => entry.type === typeOf(type) ? Option.wrap(entry.data) : Option.None),
                 matches: PatternClipboard.sameShape
             },
+            presets,
             shortcuts: {
                 on: (element, id, action) => {
                     const definition = shortcuts()[id] ?? panic(`${box.name} declares no shortcut '${id}'`)

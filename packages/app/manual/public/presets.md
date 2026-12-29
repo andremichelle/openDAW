@@ -21,6 +21,10 @@ Every device header carries a folder icon next to its name. Clicking it opens a 
 every preset registered for that device, user presets at the top, and stock presets below the
 separator.
 
+A plugin can bring presets of its own along. They follow below another separator, in a submenu for each group. They set the
+values of the device you have, so its name, its automation and its connections stay. These presets are listed only here, not
+in the Device Browser.
+
 ![Preset dropdown on a device header](./presets-device.webp)
 
 Pick an entry to load it in place on the currently selected device.

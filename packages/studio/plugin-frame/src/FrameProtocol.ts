@@ -209,6 +209,8 @@ export namespace FrameProtocol {
         // the keys of the unit's notes that sound, while the frame watches them
         | { readonly type: "notes", readonly on: ReadonlyArray<int> }
         | { readonly type: "select-result", readonly id: int, readonly index: Optional<int> }
+        // the device's preset of the plugin's preset file and how many the file has
+        | { readonly type: "preset", readonly count: int, readonly current: Optional<PluginEditorContext.Preset> }
         | { readonly type: "preset-saved", readonly id: int, readonly error: Optional<string> }
         | { readonly type: "sidechains", readonly sidechains: ReadonlyArray<Sidechain> }
         | { readonly type: "audio-file" } & AudioFile
@@ -230,6 +232,7 @@ export namespace FrameProtocol {
         | { readonly type: "size", readonly width: number, readonly height: number }
         | Transaction
         | { readonly type: "mark" }
+        | { readonly type: "preset-step", readonly direction: -1 | 1 }
         | { readonly type: "revert" }
         | { readonly type: "error", readonly message: string }
         | { readonly type: "restart", readonly message: string }

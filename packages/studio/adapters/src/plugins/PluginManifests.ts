@@ -98,6 +98,7 @@ export namespace PluginManifests {
         const script = text(record, "script", true)
         const migrate = text(record, "migrate", true)
         const importer = text(record, "import", true)
+        const presets = text(record, "presets", true)
         const accepts = strings(field(record, "accepts"), "accepts")
             .map((entry): "soundfont" => entry === "soundfont" ? entry : panic(`plugin.json: '${entry}' is nothing a plugin accepts`))
         const editorWorkers = field(record, "editorWorkers")
@@ -112,7 +113,7 @@ export namespace PluginManifests {
             workers: strings(field(record, "workers"), "workers"),
             ...(isDefined(editorWorkers) ? {editorWorkers: strings(editorWorkers, "editorWorkers")} : {}),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
-            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
+            ...(migrate === "" ? {} : {migrate}), ...(presets === "" ? {} : {presets}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
             ...(isDefined(create) ? {create} : {}), ...(createBoxes.length > 0 ? {createBoxes} : {}),
             ...(accepts.length > 0 ? {accepts} : {}), ...(importer === "" ? {} : {import: importer}),
             ...(isDefined(schema) ? {schema} : {}), ...(boxes.length > 0 ? {boxes} : {})

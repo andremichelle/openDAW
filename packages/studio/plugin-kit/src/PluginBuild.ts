@@ -5,6 +5,7 @@ import * as path from "node:path"
 import {build, Plugin} from "esbuild"
 import {compile} from "sass"
 import {Archive} from "./Archive.js"
+import {PresetFile} from "./PresetFile.js"
 
 // builds a plugin folder (plugin.json, schema.json, Cargo.toml, src/lib.rs, editor/index.tsx) into dist/<id>-<version>.odplug
 export namespace PluginBuild {
@@ -17,6 +18,7 @@ export namespace PluginBuild {
         readonly migrate?: string
         readonly import?: string
         readonly script?: string
+        readonly presets?: string
         readonly workers: ReadonlyArray<string>
     }
 
@@ -46,7 +48,7 @@ export namespace PluginBuild {
     }
 
     // a file of the plugin: a plain name in dist/ and in the archive, never a path
-    const fileName = (key: string, value: string, extension: "wasm" | "js"): string => {
+    const fileName = (key: string, value: string, extension: "wasm" | "js" | "json"): string => {
         if (!new RegExp(`^[a-z][a-z0-9_]*\\.${extension}$`).test(value)) {
             throw new Error(`plugin.json: '${key}' must name a file like "my_file.${extension}"`)
         }
@@ -57,11 +59,11 @@ export namespace PluginBuild {
         const record: unknown = readJson(path.join(folder, "plugin.json"))
         if (typeof record !== "object" || record === null || Array.isArray(record)) {throw new Error("plugin.json must be an object")}
         const entries = Object.fromEntries(Object.entries(record))
-        const optional = (key: string): string | undefined => {
+        const optional = (key: string, extension: "js" | "json" = "js"): string | undefined => {
             const value = entries[key]
             if (value === undefined) {return undefined}
             if (typeof value !== "string") {throw new Error(`plugin.json: '${key}' must be a string`)}
-            return fileName(key, value, "js")
+            return fileName(key, value, extension)
         }
         const files = (key: string): ReadonlyArray<string> => {
             const value = entries[key]
@@ -74,12 +76,14 @@ export namespace PluginBuild {
         const id = text(entries, "id")
         if (!/^[a-z][a-z0-9._-]{0,127}$/.test(id)) {throw new Error(`plugin.json: '${id}' is no plugin id (a letter, then lower case, digits, '.', '_', '-')`)}
         const version = text(entries, "version")
+        const presets = optional("presets", "json")
+        if (presets === "plugin.json" || presets === "schema.json") {throw new Error(`plugin.json: 'presets' cannot be ${presets}`)}
         if (!/^\d{1,9}\.\d{1,9}\.\d{1,9}$/.test(version)) {throw new Error(`plugin.json: version '${version}' must be major.minor.patch`)}
         return {
             workers: [...files("workers"), ...files("editorWorkers")],
             id, version, boxType: text(entries, "boxType"),
             module: fileName("module", text(entries, "module"), "wasm"), editor: optional("editor"), migrate: optional("migrate"),
-            import: optional("import"), script: optional("script")
+            import: optional("import"), script: optional("script"), presets
         }
     }
 
@@ -168,6 +172,7 @@ export namespace PluginBuild {
             ...(manifest.migrate === undefined ? [] : [read(dist, manifest.migrate)]),
             ...(manifest.import === undefined ? [] : [read(dist, manifest.import)]),
             ...(manifest.script === undefined ? [] : [read(dist, manifest.script)]),
+            ...(manifest.presets === undefined ? [] : [read(dist, manifest.presets)]),
             ...manifest.workers.map(worker => read(dist, worker))
         ]
         const outfile = path.join(dist, `${manifest.id}-${manifest.version}.odplug`)
@@ -180,6 +185,11 @@ export namespace PluginBuild {
         const schema: unknown = readJson(path.join(folder, "schema.json"))
         if (!Array.isArray(schema)) {throw new Error("schema.json must be a list of box schemas")}
         const dist = path.join(folder, "dist")
+        if (manifest.presets !== undefined) {
+            const checked = PresetFile.check(readJson(path.join(folder, manifest.presets)), schema, manifest.boxType)
+            mkdirSync(dist, {recursive: true})
+            writeFileSync(path.join(dist, manifest.presets), JSON.stringify(checked))
+        }
         buildDsp(folder, path.join(dist, manifest.module))
         manifest.workers.forEach(worker => buildWorker(folder, worker, path.join(dist, worker)))
         if (manifest.editor !== undefined) {await buildEditor(folder, path.join(dist, manifest.editor))}
