@@ -206,7 +206,7 @@ export namespace DeviceDialog {
         const color = colorOf[category]
         const searchText = searchOf[category]
         const tagName = tagOf[category]
-        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], communityScripts: [], wclaps: [], odplugs: [], soundfonts: []})
+        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], communityScripts: [], wclaps: [], odplugs: [], published: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
         const visible: Array<DeviceEntry> = []
         const available: Array<DeviceEntry> = []
@@ -621,14 +621,15 @@ export namespace DeviceDialog {
             SpotlightCreate.wclaps(),
             category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
             // the community's odPlugs not installed yet (an installed one is listed as its device)
-            CommunityAPI.get().odplugs().then(({plugins}) => notInstalled(plugins), (reason: unknown) => {
+            CommunityAPI.get().odplugs().then(({plugins}) => ({odplugs: notInstalled(plugins), published: plugins}), (reason: unknown) => {
                 console.warn(reason)
-                return sources.getValue().odplugs
+                const {odplugs, published} = sources.getValue()
+                return {odplugs, published}
             })
-        ]).then(([_, wclaps, soundfonts, odplugs]) => {
+        ]).then(([_, wclaps, soundfonts, community]) => {
             if (!dialog.open) {return}
             refreshed.value = true
-            accept({...sources.getValue(), presets: service.presets.presets(), wclaps, odplugs, soundfonts})
+            accept({...sources.getValue(), presets: service.presets.presets(), wclaps, ...community, soundfonts})
         }, (reason: unknown) => {
             console.warn(reason)
             if (!dialog.open) {return}

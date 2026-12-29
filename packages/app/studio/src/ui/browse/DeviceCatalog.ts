@@ -73,6 +73,8 @@ export namespace DeviceCatalog {
         readonly wclaps: ReadonlyArray<SpotlightCreate.Wclap>
         // the odPlugs shared on the openDAW Community that are not installed when the browser opens
         readonly odplugs: ReadonlyArray<OdplugIndexEntry>
+        // every odPlug the Community shares, it knows the author of an installed one
+        readonly published: ReadonlyArray<OdplugIndexEntry>
         readonly soundfonts: ReadonlyArray<SoundfontSource>
     }
 
@@ -105,6 +107,7 @@ export namespace DeviceCatalog {
         readonly description: string
         readonly kindLabel: string
         readonly boxNames: ReadonlyArray<string> // the box types it creates, their plugins load first
+        readonly plugin: Option<PluginManifest> // installed from an .odplug
         readonly apply: (project: Project, slot: DeviceSlot) => Option<Box>
     }
 
@@ -123,7 +126,7 @@ export namespace DeviceCatalog {
     const effectStock = (key: string, factory: EffectFactory, kindLabel: string): Stock => ({
         key, name: factory.defaultName, icon: factory.defaultIcon,
         iconUrl: factory.external ? Option.wrap("/images/tone3000.svg") : Option.None,
-        brief: factory.briefDescription, description: factory.description, kindLabel, boxNames: [factory.boxName],
+        brief: factory.briefDescription, description: factory.description, kindLabel, boxNames: [factory.boxName], plugin: Option.None,
         apply: (project, slot) => DeviceSlot.placeEffect(slot, (field, index) => project.api.insertEffect(field, factory, index))
     })
 
@@ -131,12 +134,14 @@ export namespace DeviceCatalog {
     const addedStockOf = (slot: DeviceSlot, manifest: PluginManifest): Option<Stock> => {
         if (manifest.kind !== DeviceSlot.categoryOf(slot)) {return Option.None}
         const key = PluginInstalls.deviceKeyOf(manifest.id)
-        if (manifest.kind !== "instrument") {return Option.wrap(effectStock(key, PluginFactories.effect(manifest), "Plugin"))}
+        if (manifest.kind !== "instrument") {
+            return Option.wrap({...effectStock(key, PluginFactories.effect(manifest), "Plugin"), plugin: Option.wrap(manifest)})
+        }
         const factory = PluginFactories.instrument(manifest)
         return DeviceSlot.acceptsInstrument(slot, factory) ? Option.wrap({
             key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
             brief: factory.briefDescription, description: factory.description, kindLabel: "Plugin",
-            boxNames: [manifest.boxType], apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
+            boxNames: [manifest.boxType], plugin: Option.wrap(manifest), apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
         }) : Option.None
     }
 
@@ -157,7 +162,7 @@ export namespace DeviceCatalog {
                     .map(([key, factory]) => ({
                         key, name: factory.defaultName, icon: factory.defaultIcon, iconUrl: Option.None,
                         brief: factory.briefDescription, description: factory.description, kindLabel: "Stock instrument",
-                        boxNames: [],
+                        boxNames: [], plugin: Option.None,
                         apply: (project, slot) => DeviceSlot.placeInstrument(project, slot, factory)
                     }))
         }
@@ -169,10 +174,21 @@ export namespace DeviceCatalog {
         settle: () => Promise.resolve()
     })
 
-    const deviceEntry = (stock: Stock): DeviceEntry => ({
+    // version and license as installed, its author and page as the Community lists them
+    export const pluginFacts = ({id, version, license}: Pick<PluginManifest, "id" | "version" | "license">,
+                                published: ReadonlyArray<OdplugIndexEntry>): ReadonlyArray<DeviceFact> => [
+        ...Option.wrap(published.find(plugin => plugin.id === id)).mapOr(authorFacts, []),
+        ...(isDefined(version) ? [{label: "Version", value: version}] : []),
+        ...(isDefined(license) ? [{label: "License", value: license}] : [])
+    ]
+
+    const authorFacts = ({vendor, url}: OdplugIndexEntry): ReadonlyArray<DeviceFact> =>
+        [{label: "Author", value: vendor, href: url.length > 0 ? url : undefined}]
+
+    const deviceEntry = (stock: Stock, published: ReadonlyArray<OdplugIndexEntry>): DeviceEntry => ({
         key: `device:${stock.key}`, kind: "device", local: false, name: stock.name, brief: stock.brief,
         caption: stock.kindLabel, description: stock.description, icon: stock.icon, iconUrl: stock.iconUrl,
-        deviceKey: stock.key, facts: [], tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
+        deviceKey: stock.key, facts: stock.plugin.mapOr(plugin => pluginFacts(plugin, published), []), tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
         download: Option.None,
         prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
             .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
@@ -379,7 +395,7 @@ export namespace DeviceCatalog {
         caption: `Community ${CommunityPluginKinds[plugin.kind] ?? "plugin"} by ${plugin.vendor}`,
         description: plugin.description, icon: IconSymbol.CommunityFolder, iconUrl: Option.None, deviceKey: PluginInstalls.deviceKeyOf(plugin.id),
         facts: [
-            {label: "Author", value: plugin.vendor, href: plugin.url.length > 0 ? plugin.url : undefined},
+            ...authorFacts(plugin),
             {label: "Version", value: plugin.version},
             {label: "License", value: plugin.license.length > 0 ? plugin.license : "-"},
             {label: "Size", value: plugin.size > 0 ? Bytes.toString(plugin.size) : "-"}
@@ -397,7 +413,7 @@ export namespace DeviceCatalog {
         }
     })
 
-    export const entriesFor = (slot: DeviceSlot, {presets, communityScripts, wclaps, odplugs, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
+    export const entriesFor = (slot: DeviceSlot, {presets, communityScripts, wclaps, odplugs, published, soundfonts}: Sources): ReadonlyArray<DeviceEntry> => {
         const category = DeviceSlot.categoryOf(slot)
         const stocks = stocksFor(slot)
         const stockByKey = new Map(stocks.map(stock => [stock.key, stock]))
@@ -406,7 +422,9 @@ export namespace DeviceCatalog {
         const wclapKind: WclapDescriber.Kind = category === "instrument" ? "instrument" : category === "audio-effect" ? "audio-effect" : "note-effect"
         const wclapStock = wclapKind === "note-effect" ? "WclapMidi" : "Wclap"
         return [
-            ...stocks.map(deviceEntry),
+            // installed while the browser is open, it stays the Community's entry that was picked
+            ...stocks.filter(({plugin}) => !plugin.mapOr(({id}) => odplugs.some(odplug => odplug.id === id), false))
+                .map(stock => deviceEntry(stock, published)),
             ...presets
                 .filter(entry => entry.category === category)
                 .flatMap(entry => {
