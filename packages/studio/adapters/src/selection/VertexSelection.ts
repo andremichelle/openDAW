@@ -81,7 +81,10 @@ export class VertexSelection implements Selection<SelectableVertex> {
             const selection = this.#target.unwrap()
             for (const selectable of selectables) {
                 if (!selectable.isAttached()) {continue}
-                if (!this.#selectableMap.hasKey(selectable.address)) {
+                // the map follows at the end of the transaction, a box created earlier in it is only in the graph
+                const pending = selectable.pointerHub.incoming().some(({box}) =>
+                    box instanceof SelectionBox && box.selection.targetVertex.contains(selection))
+                if (!pending && !this.#selectableMap.hasKey(selectable.address)) {
                     SelectionBox.create(this.boxGraph, UUID.generate(), box => {
                         box.selectable.refer(selectable)
                         box.selection.refer(selection)

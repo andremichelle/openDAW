@@ -1,5 +1,5 @@
 import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
-import {InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
+import {AudioUnitGroups, InstrumentFactories, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
 import {AudioUnitInsertion, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
@@ -66,7 +66,7 @@ export namespace PresetApplication {
         const {project} = service
         project.editing.modify(() => {
             const imported = project.api.importAudioUnitsAt(bytes, insertion)
-            const first = imported.at(0)
+            const first = AudioUnitGroups.roots(imported).at(0)
             if (isDefined(first)) {
                 project.userEditingManager.audioUnit.edit(first.editing)
             }

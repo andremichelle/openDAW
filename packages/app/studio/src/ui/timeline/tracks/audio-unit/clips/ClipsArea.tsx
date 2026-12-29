@@ -154,9 +154,17 @@ export const ClipsArea = ({lifecycle, service, manager, scrollModel, scrollConta
         Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
             manager.groupClipSelection.clear()
             const target = capturing.captureEvent(event)
-            if (target === null || target.type !== "clip") {return}
+            if (target === null) {
+                project.trackFocus.clear()
+                TrackGrouping.pressLane(project, manager.unitLaneAt(event.clientY), event)
+                return
+            }
             const {trackBoxAdapter} = target.track
             project.trackFocus.focus(trackBoxAdapter)
+            if (target.type === "track") {
+                TrackGrouping.pressLane(project, trackBoxAdapter.optAudioUnit, event)
+                return
+            }
             TrackGrouping.editContent(project, trackBoxAdapter.optAudioUnit, target.clip.box,
                 service.panelLayout.getByType(PanelType.ContentEditor).isVisible)
         }),
