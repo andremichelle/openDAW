@@ -340,14 +340,14 @@ should only toggle.
 The parameter stays automatable, modulatable and MIDI learnable. `host.params.cutoff.sources` tells the view
 whether it is automated or modulated, `value` already includes both.
 
-Community scripts with views exist for Apparat (Envelope Synth, Harmonic Synth, Wave Draw) and Spielwerk (Step Arp), the
+Community scripts with views exist for Apparat (Harmonic Synth, Wave Draw) and Spielwerk (Pulsate), the
 API is the same here. The AI starter prompt describes all of it.
 
 ---
 
 ## 9. Community Scripts
 
-Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Hard Clipper, Ring Modulator, Simple Delay and Biquad Lowpass. Search by name, author or tag, preview the code and click **Open** to load one into the device. Paste a GitHub link to a script, a folder or a pull request into the field at the bottom to load a script straight from GitHub, so you can try it before it is published. **How to contribute?** explains how to share your own.
+Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Hard Clipper, Ring Modulator, Chaos Pad and Rotor. Search by name, author or description and click **Open** to load one into the device. [Community Scripts](/manuals/community-scripts) explains how to share your own.
 
 ---
 

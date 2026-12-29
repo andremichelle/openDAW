@@ -134,13 +134,8 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                         if (!await approveLosingChanges()) {return}
                         replaceContent(source, suggestedName)
                     }
-                    const openCommunity = async (): Promise<void> => {
-                        const {status, value} = await Promises.tryCatch(ScriptDialogs.showCommunityDialog({target: "project"}))
-                        if (status === "rejected") {return}
-                        await newScript(value.source, value.name)
-                    }
                     // the openDAW Community's project scripts, in every studio, connected or not (founder, 2026-12-17)
-                    const openConnected = async (): Promise<void> => {
+                    const openCommunity = async (): Promise<void> => {
                         const connection = CommunityConnection.current.unwrapOrNull()
                         const {status, value} = await Promises.tryCatch(CommunityScriptDialog.show({connection, kind: "project"}))
                         if (status === "rejected") {return}
@@ -148,7 +143,7 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                     }
                     const communityButton: HTMLElement = (
                         <Button lifecycle={lifecycle}
-                                onClick={() => openConnected().finally()}
+                                onClick={() => openCommunity().finally()}
                                 appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts published on the openDAW Community"}}>
                             <span>Community Scripts</span>
                         </Button>
@@ -293,11 +288,6 @@ export const CodeEditorPage: PageFactory<StudioService> = ({lifecycle, service}:
                                         onClick={() => open().finally()}
                                         appearance={{tooltip: "Browse your scripts"}}>
                                     <span>My Scripts</span> <Icon symbol={IconSymbol.Code}/>
-                                </Button>
-                                <Button lifecycle={lifecycle}
-                                        onClick={() => openCommunity().finally()}
-                                        appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts of the openDAW commons"}}>
-                                    <span>Commons Scripts</span>
                                 </Button>
                                 {communityButton}
                                 {shareButton}

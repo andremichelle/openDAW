@@ -16,8 +16,9 @@ import type {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
 import {Surface} from "@/ui/surface/Surface"
 import {openManual} from "@/ui/manuals"
-import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
-import {CommunityScript} from "@/opendaw-api/CommunityIndex"
+import {CommunityConnection} from "@/community/CommunityConnection"
+import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {SpotlightVerbDefinition, SpotlightVerbs} from "@/ui/spotlight/SpotlightVerbs"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreateEntries} from "@/ui/spotlight/SpotlightCreateEntries"
@@ -62,7 +63,7 @@ export class Spotlight {
         this.#position = Option.wrap(position)
         const lifecycle = new Terminator()
         this.#session = Option.wrap(lifecycle)
-        const scripts = lifecycle.own(new DefaultObservableValue<ReadonlyArray<CommunityScript>>([]))
+        const scripts = lifecycle.own(new DefaultObservableValue<ReadonlyArray<CommunityScriptIndex.Entry>>([]))
         const wclaps = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightCreate.Wclap>>([]))
         const samples = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightSample>>([]))
         const entries = lifecycle.own(new DefaultObservableValue<ReadonlyArray<SpotlightEntry>>([]))
@@ -310,8 +311,8 @@ export class Spotlight {
                 }
             }
         )
-        CommunityAPI.get().scripts().then(index => {
-            if (this.#session.contains(lifecycle)) {scripts.setValue(index.scripts)}
+        CommunityScriptAPI.get().list(CommunityConnection.current.unwrapOrNull()).then(list => {
+            if (this.#session.contains(lifecycle)) {scripts.setValue(list)}
         })
         SpotlightCreate.wclaps().then(list => {
             if (this.#session.contains(lifecycle)) {wclaps.setValue(list)}

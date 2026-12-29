@@ -13,7 +13,7 @@ agent asks whether you want a bigger window for it, opened with a Big View butto
 
 1. A coding agent, for example [Claude Code](https://claude.com/claude-code), Codex or Cursor.
 2. A Mac or Linux computer. On Windows, run the agent in [WSL](https://learn.microsoft.com/windows/wsl/install).
-3. A free [GitHub](https://github.com/signup) account, only to share your plugin.
+3. An account on the [openDAW Community](https://opendaw.community), only to share your plugin.
 
 The agent installs everything else.
 
@@ -79,20 +79,24 @@ new version and import it the same way.
 
 ## 5. Share It
 
-Ask your agent to share the plugin. It checks everything once more and tells you what it will do, then waits for your
-OK. It opens a pull request to the community repository
-[opendaw-commons](https://github.com/andremichelle/opendaw-commons) from your GitHub account. If you are not signed in
-to GitHub on this computer yet, the agent opens the browser for you to sign in.
+Plugins are shared on the [openDAW Community](https://opendaw.community). You need an account there.
 
-Every plugin is reviewed by a person before it goes live. Once accepted, it appears in every openDAW Studio under
-**Load Plugin > Community**. What happens after the pull request is explained in
-[Community WebCLAPs](/manuals/community-webclaps).
+1. On the Community, open **Settings > Publishing > Agent keys** and make a key for your agent. It is shown once.
+2. Ask your agent to share the plugin. The first time, it gives you a command for the key. Run it in your own terminal
+   and paste the key there. Never paste it into the chat.
+3. The agent builds and checks the plugin once more and uploads it. For a new plugin your browser opens its page, filled in
+   for you to look at. Choose **Publish plugin** within 30 minutes. Nothing is public before that.
+
+Your plugin is then listed in every openDAW Studio, in the Device Browser and under **Load Plugin > Community**.
+
+For a new version, ask the agent to publish it. It goes online at once, on the same page. See
+[Community Plugins](/manuals/community-webclaps) for sharing without an agent.
 
 ## Good to Know
 
 1. Your plugin's source code stays in the folder on your computer. Keep it to make changes later.
-2. A plugin you share is public, with its source code, under the license in its folder (MIT unless you ask for
-   another).
+2. A plugin you share is public, under the license you choose when you publish it (the agent suggests MIT unless you ask
+   for another). The source code is not uploaded. If it is public somewhere, tell the agent the address for the plugin's page.
 3. The agent follows openDAW's rules for plugins: controls that look and behave like openDAW's own, right-click and
    double-click on a control open openDAW's menu and value entry, every change is one undo step, and the sound starts
    and stops without clicks.

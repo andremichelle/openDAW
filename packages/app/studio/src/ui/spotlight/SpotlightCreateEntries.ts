@@ -3,7 +3,7 @@ import {IconSymbol} from "@opendaw/studio-enums"
 import {DeviceFactory, DeviceHost, Devices, InstrumentFactories, InstrumentFactory} from "@opendaw/studio-adapters"
 import {EffectFactories, EffectFactory, PresetEntry, Project} from "@opendaw/studio-core"
 import type {StudioService} from "@/service/StudioService"
-import {CommunityScript, CommunityScriptTarget} from "@/opendaw-api/CommunityIndex"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {SpotlightEntry} from "@/ui/spotlight/SpotlightEntry"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
@@ -20,14 +20,14 @@ const instrumentOf = (key: string): Option<InstrumentFactory> =>
 const effectOf = (key: string): Option<EffectFactory> =>
     Option.wrap((EffectFactories.MergedNamed as Record<string, EffectFactory>)[key])
 
-const scriptDevices: Record<Exclude<CommunityScriptTarget, "project">, [DeviceFactory, Option<Accepts>]> = {
+const scriptDevices: Record<SpotlightCreate.ScriptTarget, [DeviceFactory, Option<Accepts>]> = {
     apparat: [InstrumentFactories.Named.Apparat, Option.None],
     werkstatt: [EffectFactories.AudioNamed.Werkstatt, Option.wrap("audio")],
     spielwerk: [EffectFactories.MidiNamed.Spielwerk, Option.wrap("midi")]
 }
 
 export namespace SpotlightCreateEntries {
-    export const collect = (service: StudioService, scripts: ReadonlyArray<CommunityScript>,
+    export const collect = (service: StudioService, scripts: ReadonlyArray<CommunityScriptIndex.Entry>,
                             wclaps: ReadonlyArray<SpotlightCreate.Wclap>): ReadonlyArray<SpotlightEntry> => {
         const blocked = effectBlocker(service.hasProfile ? Option.wrap(service.project) : Option.None)
         const create = (label: string, names: ReadonlyArray<string>, qualifiers: ReadonlyArray<string>, icon: IconSymbol,
@@ -69,11 +69,11 @@ export namespace SpotlightCreateEntries {
             }
         })
         const scriptEntries = scripts.flatMap((script): ReadonlyArray<Owned> => {
-            if (script.target === "project") {return []}
-            const [factory, accepts] = scriptDevices[script.target]
+            if (script.kind === "project") {return []}
+            const [factory, accepts] = scriptDevices[script.kind]
             return [{owner: Option.wrap(factory), entry: create(`Create ${factory.defaultName} with ${script.name} script`,
-                [script.name], [factory.defaultName, ...script.tags], factory.defaultIcon,
-                `Script by ${script.author.name}`, Group.Script, accepts.flatMap(blocked),
+                [script.name], [factory.defaultName], factory.defaultIcon,
+                `Script by ${script.author.displayName}`, Group.Script, accepts.flatMap(blocked),
                 () => SpotlightCreate.script(service, script))}]
         })
         const wclapEntries = wclaps.flatMap((wclap): ReadonlyArray<SpotlightEntry> => {

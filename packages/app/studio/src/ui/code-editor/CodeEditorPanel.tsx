@@ -17,7 +17,6 @@ import {CodeEditorHandler} from "./CodeEditorHandler"
 import {ScriptEditorState} from "./ScriptEditorState"
 import {EditorHeader} from "./EditorHeader"
 import {EntryPointMarkers} from "./EntryPointMarkers"
-import {ScriptDialogs} from "@/script/ScriptDialogs"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityScriptDialog} from "@/community/CommunityScriptDialog"
 import {CommunityScriptShare} from "@/community/CommunityScriptShare"
@@ -164,20 +163,6 @@ export const CodeEditorPanel = ({lifecycle, service}: Construct) => {
                                                 cursor: "pointer"
                                             }}>
                                         <span>Get Prompt</span> <Icon symbol={IconSymbol.Copy}/>
-                                    </Button>
-                                )}
-                                {isDefined(communityTarget) && (
-                                    <Button lifecycle={lifecycle}
-                                            onClick={() => {
-                                                if (!isDefined(handler)) {return}
-                                                ScriptDialogs.showCommunityDialog({target: communityTarget})
-                                                    .then(({source}) => handler.loadExample(source), (reason: unknown) => {
-                                                        if (!Errors.isAbort(reason)) {throw reason}
-                                                    })
-                                                    .catch((reason: unknown) => setStatus(String(reason), "error"))
-                                            }}
-                                            appearance={{color: Colors.dark, cursor: "pointer", tooltip: "Browse the scripts of the openDAW commons"}}>
-                                        <span>Commons Scripts</span>
                                     </Button>
                                 )}
                                 {isDefined(communityTarget) && (

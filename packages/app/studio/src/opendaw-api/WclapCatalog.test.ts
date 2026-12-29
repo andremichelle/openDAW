@@ -63,6 +63,22 @@ describe("WclapIndex.listed", () => {
     })
 })
 
+describe("CommunityAPI.merge", () => {
+    const indexOf = (...wclaps: ReadonlyArray<object>) =>
+        WclapIndex.schema.parse({version: 1, folders: [{name: "Community", wclaps}]})
+    it("offers a build the Commons hides when the site lists it too, knowing the older builds of both", () => {
+        const merged = CommunityAPI.merge(indexOf({...entry(Community, [CommunityDropped]), hidden: true}),
+            indexOf(entry(Community, [SiteDropped])))
+        const listed = WclapIndex.flatten(WclapIndex.listed(merged))
+        expect(listed.map(({uuid}) => uuid)).toEqual([Community])
+        expect(listed[0].supersedes).toEqual([CommunityDropped, SiteDropped])
+    })
+    it("keeps a build hidden that only the Commons lists", () => {
+        const merged = CommunityAPI.merge(indexOf({...entry(Community, []), hidden: true}), indexOf(entry(Site, [])))
+        expect(WclapIndex.flatten(WclapIndex.listed(merged)).map(({uuid}) => uuid)).toEqual([Site])
+    })
+})
+
 describe("WclapCatalog.load", () => {
     beforeAll(() => {
         vi.stubGlobal("fetch", async (input: string, init?: RequestInit): Promise<Response> => {

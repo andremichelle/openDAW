@@ -21,7 +21,7 @@ import {EffectDrop} from "@/ui/devices/EffectDrop"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {StudioService} from "@/service/StudioService"
-import {CommunityScript} from "@/opendaw-api/CommunityIndex"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {SpotlightCreate} from "@/ui/spotlight/SpotlightCreate"
 import {SlotDragAndDrop} from "@/ui/devices/instruments/PlayfieldDeviceEditor/SlotDragAndDrop"
 
@@ -76,7 +76,7 @@ export namespace DevicePanelDragAndDrop {
                     return false
                 }
                 if (type === "script") {
-                    const {target} = dragData.script
+                    const {kind: target} = dragData.script
                     if (target === "werkstatt" || target === "spielwerk") {
                         const accepts = target === "werkstatt" ? "audio" : "midi"
                         if (!DeviceHost.takesEffect(deviceHost, accepts)) {return false}
@@ -187,9 +187,9 @@ export namespace DevicePanelDragAndDrop {
         })
     }
 
-    const handleScriptDrop = (service: StudioService, project: Project, script: CommunityScript, event: DragEvent,
+    const handleScriptDrop = (service: StudioService, project: Project, script: CommunityScriptIndex.Entry, event: DragEvent,
                               midiEffectsContainer: HTMLElement, audioEffectsContainer: HTMLElement): void => {
-        const {target} = script
+        const {kind: target} = script
         if (target === "project") {return}
         const editing = project.userEditingManager.audioUnit.get()
         if (editing.isEmpty()) {return}

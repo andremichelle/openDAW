@@ -6,6 +6,9 @@ one: its own panel in the device chain, presets, automation and modulation.
 
 ## Installing a plugin
 
+Plugins from the [openDAW Community](https://opendaw.community) are listed in the Device Browser. A click installs one, see
+[Community Plugins](/manuals/community-webclaps). For a file you got elsewhere:
+
 1. Open the **odPlug** tab on the dashboard.
 2. Click **Install openDAW Plugin...** below the list and choose the `.odplug` file.
 3. Confirm the dialog. It reminds you that the plugin's code runs sandboxed, with no access to the internet or your
