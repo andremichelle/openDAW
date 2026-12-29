@@ -3,8 +3,12 @@
 Starts when the community has launched. The WebCLAPs move to the Community as they are (@opendaw, 2026-12-29), so a port is
 a later version of what is there, not a condition for it. Until then nothing is built, coopiano keeps its pause when it is created.
 
+## Whose ports
+Only the WebCLAPs we ported ourselves become odPlugs. Those that others ported are skipped and stay WebCLAPs (founder,
+2026-12-29): Spectral Stretch (Kanaris), OXO Synth 2 (Björn Þór Jónsson). Polarity SC Dark came from Igor Polynets, open.
+
 ## Goal
-1. Every plugin we ported to WebCLAP (open-webclap and the commons) exists as an odPlug and is shared on the community.
+1. Every plugin we ported to WebCLAP ourselves (open-webclap and the commons) exists as an odPlug and is shared on the community.
 2. Adding one while music plays causes no dropout. Measured today: coopiano stops the audio for 407 ms, Odin2 for 208 ms.
 3. Old projects sound the same. WebCLAP hosting stays in the studio, a project keeps its WebCLAP until the user switches.
 
@@ -25,7 +29,7 @@ near the limit: the slowest block of 1500 took 0.3 ms, and no parameter change m
 | OB-Xf | 145 ms | 1 ms | AGPL, JUCE | nearly all is static initialisation, its cause is not looked into |
 | Surge XT | 41 ms | 9 ms, some factory patches 44 ms | AGPL, JUCE | read patches and wavetables |
 | Six Sines | 33 ms | 10 ms | AGPL, JUCE | not looked into |
-| Spectral Stretch | 25 ms | 1 ms | AGPL, JUCE | the tables of `activate` |
+| Spectral Stretch | 25 ms | 1 ms | AGPL, JUCE | skipped, ported by Kanaris |
 | ProTracker | 18 ms | 18 ms | MIT | not looked into |
 | Helm | 18 ms | under 1 ms | GPL, no JUCE | the wavetables |
 | OpenSpatialDelay, ZL Spectrum Equalizer | 11 ms | 2 to 4 ms | AGPL, JUCE | OpenSpatialDelay: reading HRTF sets, not measured |
@@ -36,7 +40,7 @@ missing in the WebCLAP. A worker brings it back. It is Rust, GPL and has no JUCE
 
 Order by gain for the work: SC Dark, then ProTracker, Xenon and Radar (own code; Xenon and Radar gain the studio's samples more than
 a worker), Helm. Odin2 gains most but needs a new editor: first try to spread the drawn wavetables over blocks in the WebCLAP.
-OB-Xf, Six Sines, Spectral Stretch and Surge XT stay WebCLAPs until that is tried.
+OB-Xf, Six Sines and Surge XT stay WebCLAPs until that is tried.
 
 ## Phase 0: the list
 1. One line per plugin: language, JUCE or not, licence, size, start-up time, samples, window, who made it.
