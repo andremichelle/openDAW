@@ -13,6 +13,7 @@ import {CommunityScriptAPI} from "@/community/CommunityScriptAPI"
 import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 import {WclapDescriber} from "@/service/WclapDescriber"
 import {deviceKeyOf} from "@/ui/browse/PresetService"
+import {PresetOrigins} from "@/ui/browse/PresetOrigins"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 import {DeviceTags} from "@/ui/browse/DeviceTags"
@@ -219,7 +220,8 @@ export namespace DeviceCatalog {
                 const bytes = await PresetApplication.fetchBytes(entry.uuid, entry.source)
                 return {
                     offersTimeline: DeviceSlot.hasTimeline(slot) && PresetDecoder.peekHasTimeline(bytes),
-                    apply: (project, slot, keepTimeline) => look.apply(project, slot, bytes, keepTimeline),
+                    apply: (project, slot, keepTimeline) => PresetOrigins.placing(project.boxGraph, entry,
+                        () => look.apply(project, slot, bytes, keepTimeline)),
                     settle: async service => service.project.loadScriptDevices()
                 }
             }

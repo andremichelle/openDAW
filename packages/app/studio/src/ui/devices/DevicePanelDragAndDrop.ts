@@ -18,6 +18,7 @@ import {
 import {InsertMarker} from "@/ui/components/InsertMarker"
 import {PresetSource, Project} from "@opendaw/studio-core"
 import {EffectDrop} from "@/ui/devices/EffectDrop"
+import {PresetOrigins} from "@/ui/browse/PresetOrigins"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import type {StudioService} from "@/service/StudioService"
@@ -252,37 +253,37 @@ export namespace DevicePanelDragAndDrop {
                 RuntimeNotifier.notify({message: "A rack preset cannot be loaded into a layer.", icon: "Warning"})
                 return
             }
-            project.editing.modify(() => {
+            PresetOrigins.placing(project.boxGraph, dragData, () => project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceLayerInstrument(load.value, host.box)
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             project.loadScriptDevices()
             return
         }
         if (dragData.category === "audio-unit") {
             const keepTimeline = await resolveKeepTimeline(load.value, targetAudioUnit)
             if (keepTimeline === "abort") {return}
-            project.editing.modify(() => {
+            PresetOrigins.placing(project.boxGraph, dragData, () => project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceAudioUnit(load.value, targetAudioUnit, {keepTimeline})
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             project.loadScriptDevices()
             return
         }
         if (dragData.category === "instrument") {
             const keepTimeline = await resolveKeepTimeline(load.value, targetAudioUnit)
             if (keepTimeline === "abort") {return}
-            project.editing.modify(() => {
+            PresetOrigins.placing(project.boxGraph, dragData, () => project.editing.modify(() => {
                 const attempt = PresetDecoder.replaceAudioUnit(load.value, targetAudioUnit,
                     {keepMIDIEffects: true, keepAudioEffects: true, keepTimeline})
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             project.loadScriptDevices()
             return
         }
@@ -297,12 +298,12 @@ export namespace DevicePanelDragAndDrop {
                 RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 return
             }
-            project.editing.modify(() => {
+            PresetOrigins.placing(project.boxGraph, dragData, () => project.editing.modify(() => {
                 const attempt = PresetDecoder.insertEffectChain(load.value, field.unwrap("effect chain"), dropIndex, chainKind)
                 if (attempt.isFailure()) {
                     RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
                 }
-            })
+            }))
             project.loadScriptDevices()
             return
         }

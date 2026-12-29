@@ -5,6 +5,7 @@ import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, 
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {PresetOrigins} from "@/ui/browse/PresetOrigins"
 import {CommunityConnection} from "@/community/CommunityConnection"
 import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
 import type {StudioService} from "@/service/StudioService"
@@ -79,13 +80,13 @@ export namespace PresetApplication {
                                                      insertion: AudioUnitInsertion = service.project.api.insertionAfterEditing()): Promise<void> => {
         const bytes = await loadBytes(uuid, source)
         const {project} = service
-        project.editing.modify(() => {
+        PresetOrigins.placing(project.boxGraph, {uuid, source}, () => project.editing.modify(() => {
             const imported = project.api.importAudioUnitsAt(bytes, insertion)
             const first = AudioUnitGroups.roots(imported).at(0)
             if (isDefined(first)) {
                 project.userEditingManager.audioUnit.edit(first.editing)
             }
-        })
+        }))
         project.loadScriptDevices()
     }
 
@@ -97,7 +98,7 @@ export namespace PresetApplication {
         const bytes = await loadBytes(uuid, source)
         const {project} = service
         const factory = PluginFactories.instrumentByKey(deviceKey).unwrap(`${deviceKey} is not installed`)
-        project.editing.modify(() => {
+        PresetOrigins.placing(project.boxGraph, {uuid, source}, () => project.editing.modify(() => {
             const product = project.api.createInstrumentAt(factory, insertion)
             const attempt = PresetDecoder.replaceAudioUnit(
                 bytes, product.audioUnitBox,
@@ -105,7 +106,7 @@ export namespace PresetApplication {
             if (attempt.isFailure()) {
                 RuntimeNotifier.notify({message: "Cannot apply preset.", icon: "Warning"})
             }
-        })
+        }))
         project.loadScriptDevices()
     }
 }
