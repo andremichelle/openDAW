@@ -308,7 +308,7 @@ export namespace PluginEditorContexts {
                 window: (spec, content) => PluginWindows.open(service, box, spec, session =>
                     content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}, undefined, draft))),
                 header: element => {header?.push(element)},
-                presetSteps: () => {header?.push(PluginPresetSteps({lifecycle, project, box}))},
+                presetSteps: () => {header?.push(PluginPresetSteps({lifecycle, project, presets: service.presets, adapter, box}))},
                 sampleSource: (element, pointer) => DragAndDrop.installSource(element, () => Option.wrap(pointer()).flatMap(field =>
                     pointerOf(field).targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
                     .mapOr((file): DragSample => PluginProjectQueries.dragSample(project, file), null)),

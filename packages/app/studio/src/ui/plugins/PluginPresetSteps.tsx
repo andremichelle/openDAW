@@ -2,26 +2,27 @@ import css from "./PluginPresetSteps.sass?inline"
 import {Lifecycle, Terminable} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
 import {Events, Html} from "@opendaw/lib-dom"
-import {DeviceSchemaBox} from "@opendaw/lib-box"
-import {PluginPresetFiles, Project} from "@opendaw/studio-core"
 import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 
 const className = Html.adoptStyleSheet(css, "PluginPresetSteps")
 
-// The previous and the next of the presets the plugin brings along, in the device's header beside the preset menu.
-// Nothing for a plugin without presets. The one that leads nowhere at an end of the list is disabled
-export const PluginPresetSteps = ({lifecycle, project, box}: { lifecycle: Lifecycle, project: Project, box: DeviceSchemaBox }): HTMLElement => {
+type Construct = { lifecycle: Lifecycle } & PluginPresetChoice.Construct
+
+// The previous and the next preset of an installed plugin's device in its header, beside the preset menu: those the user saved,
+// then those the plugin brings along. Hidden without any. The one that leads nowhere at an end of the list is disabled
+export const PluginPresetSteps = ({lifecycle, ...choice}: Construct): HTMLElement => {
     const install = (what: string, direction: -1 | 1) => (button: HTMLButtonElement): Terminable => Terminable.many(
-        PluginPresetChoice.catchupAndSubscribe(box, () => button.disabled = PluginPresetChoice.next(box, direction).isEmpty()),
-        Events.subscribe(button, "click", () => PluginPresetChoice.step(project, box, direction)),
+        PluginPresetChoice.catchupAndSubscribe(choice, () => button.disabled = PluginPresetChoice.next(choice, direction).isEmpty()),
+        Events.subscribe(button, "click", () => PluginPresetChoice.step(choice, direction)),
         TextTooltip.simple(button, () => {
             const {left, bottom} = button.getBoundingClientRect()
-            const text = PluginPresetChoice.nameOf(box).mapOr(name => `${what} preset (now ${name})`, `${what} preset`)
+            const text = PluginPresetChoice.nameOf(choice).mapOr(name => `${what} preset (now ${name})`, `${what} preset`)
             return {text, clientX: left, clientY: bottom + 8}
         }))
     return (
-        <div className={Html.buildClassList(className, PluginPresetFiles.of(box.name).isEmpty() && "hidden")}>
+        <div className={className} onInit={element => lifecycle.own(PluginPresetChoice.catchupAndSubscribe(choice,
+            () => element.classList.toggle("hidden", PluginPresetChoice.isEmpty(choice))))}>
             <button onInit={button => lifecycle.own(install("Previous", -1)(button))}>
                 <svg viewBox="0 0 7 8"><path d="M7 0V8L0 4Z"/></svg>
             </button>

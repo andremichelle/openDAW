@@ -213,7 +213,7 @@ export const DeviceEditor =
                                     })
                                     if (box instanceof DeviceSchemaBox) {
                                         pluginPresets.ifSome(file => PluginPresetMenu.populate(parent, file, presets.length > 0,
-                                            preset => PluginPresetChoice.apply(project, box, file, preset)))
+                                            preset => PluginPresetChoice.apply({project, presets: service.presets, adapter, box}, file, preset)))
                                     }
                                 }
                             })}

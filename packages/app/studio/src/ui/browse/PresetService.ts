@@ -29,6 +29,7 @@ import {
     MidiEffectChainPresetMeta,
     MidiEffectPresetMeta,
     PluginFactories,
+    PluginPresetFiles,
     PresetBundle,
     PresetCategory,
     PresetEntry,
@@ -43,6 +44,7 @@ import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {DefaultInstrumentFactory} from "@/ui/defaults/DefaultInstrumentFactory"
 import {PresetDialogs} from "@/ui/browse/PresetDialogs"
 import {PresetApplication} from "@/ui/browse/PresetApplication"
+import {PluginPresetChoice} from "@/ui/plugins/PluginPresetChoice"
 import {PluginActions} from "@/ui/plugins/PluginActions"
 import type {StudioService} from "@/service/StudioService"
 
@@ -195,6 +197,15 @@ export class PresetService {
         this.#cursors.set(cursorKeyFor(adapter), identityOf(entry))
     }
 
+    clearCursor(adapter: DeviceBoxAdapter): void {this.#cursors.delete(cursorKeyFor(adapter))}
+
+    // the device is the user preset it was just saved as, the step buttons of its header go on from there
+    #chooseSaved(box: Box, meta: PresetMeta): void {
+        if (box instanceof DeviceSchemaBox && PluginDeviceKey.ofBox(box).nonEmpty()) {
+            PluginPresetChoice.choose(box, {...meta, source: "user"} as PresetEntry)
+        }
+    }
+
     // Apply a preset to a specific device — replaces in place and updates the
     // cursor so subsequent next/prev clicks step from the newly-applied entry.
     // For "instrument" entries, keeps existing effects + timeline; for
@@ -219,6 +230,7 @@ export class PresetService {
             return
         }
         if (this.#applyInPlace(adapter, entry, bytes)) {
+            if (adapter.box instanceof DeviceSchemaBox) {PluginPresetChoice.choose(adapter.box, entry)}
             this.#cursors.set(cursorKey, identityOf(entry))
             return
         }
@@ -294,7 +306,7 @@ export class PresetService {
         const source = PresetDecoder.readDevice(bytes, category).unwrapOrUndefined()
         if (!(source instanceof DeviceSchemaBox) || source.name !== box.name) {return false}
         if ([source, box].some(device => TransferUtils.deviceDependencies(device).length > 0)) {return false}
-        this.project.editing.modify(() => PluginPresets.copy(source, box))
+        this.project.editing.modify(() => PluginPresets.copy(source, box, PluginPresetFiles.of(box.name).unwrapOrUndefined()))
         return true
     }
 
@@ -401,6 +413,7 @@ export class PresetService {
                 modified: now
             } satisfies MidiEffectPresetMeta
         await this.#saveNew(meta, bytes)
+        this.#chooseSaved(effect, meta)
     }
 
     async saveAsChainPreset(kind: PresetHeader.ChainKind, effects: ReadonlyArray<IndexedBox>): Promise<void> {
@@ -483,6 +496,7 @@ export class PresetService {
                 }
                 : {includeTimeline: dialog.value.includeTimeline}
         await this.#saveNew(meta, PresetEncoder.encode(audioUnitBox, encodeOptions))
+        this.#chooseSaved(inputBox, meta)
     }
 
     async saveAsRackPreset(instrumentUuid: UUID.String,
@@ -543,6 +557,7 @@ export class PresetService {
         if (!approved) {return}
         const kind = isAudio ? PresetHeader.ChainKind.Audio : PresetHeader.ChainKind.Midi
         await PresetStorage.save({...meta, modified: Date.now()}, PresetEncoder.encodeEffects(effects, kind))
+        if (entry.category === "audio-effect" || entry.category === "midi-effect") {this.#chooseSaved(effects[0], meta)}
     }
 
     async overwriteInstrumentPreset(entry: PresetEntry, instrumentUuid: UUID.String): Promise<void> {
@@ -559,6 +574,7 @@ export class PresetService {
             if (!approved) {return}
             await PresetStorage.save({...meta, hasTimeline: false, modified: Date.now()},
                 PresetEncoder.encodeLayerInstrument(layerInstrument.unwrap().box))
+            this.#chooseSaved(layerInstrument.unwrap().box, meta)
             return
         }
         const audioUnitBox = this.#audioUnitBoxForInstrumentUuid(instrumentUuid)
@@ -571,6 +587,8 @@ export class PresetService {
                 includeTimeline: timeline,
                 excludeEffect: (box: Box) => DeviceBoxUtils.isChainEffectOf(box, audioUnitBox)
             }))
+        const instrument = audioUnitBox.input.pointerHub.incoming().at(0)?.box
+        if (isDefined(instrument)) {this.#chooseSaved(instrument, meta)}
     }
 
     async overwriteRackPreset(entry: PresetEntry, instrumentUuid: UUID.String): Promise<void> {
@@ -808,6 +826,7 @@ export class PresetService {
             hasTimeline: false
         }
         await this.#saveNew(meta, PresetEncoder.encodeLayerInstrument(adapter.box))
+        this.#chooseSaved(adapter.box, meta)
     }
 
     #audioUnitBoxForInstrumentUuid(uuid: UUID.String): Nullable<AudioUnitBox> {

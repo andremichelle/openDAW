@@ -42,7 +42,8 @@ Presets belong to their device. They are browsed in the device's header, and the
 - Presets of the user for an installed plugin are saved, overwritten and loaded like those of a stock device, under the key
   `plugin:<id>` (`PluginDeviceKey`). They are in the device's menu above the plugin's own and in the Device Browser. One is loaded in
   place, so the plugin's window stays open, unless it brings samples, modulators or other boxes.
-- Not yet: the step buttons skip the user's presets, no sharing of them on the Community, the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
+- The step buttons go through the user's presets, then the plugin's, in the order of the menu.
+- Not yet: no sharing of them on the Community, the author is not shown, the preset in use is not marked in the menu, presets of plugins whose sound lies in samples or in other boxes.
 - Documented for authors and agents in open-odplugs, manual chapter 23 "Presets", and in its skill.
 
 Step 1 takes these presets into its list.

@@ -96,13 +96,26 @@ export namespace PluginPresets {
     }
 
     // Every value of a device box taken over by another one of the same plugin, what `apply` leaves alone stays. Call it in a transaction.
-    export const copy = (from: SchemaBox, to: SchemaBox): void => {
+    export const copy = (from: SchemaBox, to: SchemaBox, file: PluginPresetFile = {presets: []}): void => {
         if (from.name !== to.name) {return panic(`${from.name} has no values for ${to.name}`)}
-        defaultsOf(to.name, {presets: []}).forEach((_, path) => {
+        defaultsOf(to.name, file).forEach((_, path) => {
             const [source, target] = [PluginBoxes.fieldAt(from, path), PluginBoxes.fieldAt(to, path)]
             if (source instanceof PrimitiveField && target instanceof PrimitiveField) {target.setValue(source.getValue())}
         })
     }
+
+    // what a preset of the device would hold, by field path
+    export const valuesOf = (box: SchemaBox, file: PluginPresetFile = {presets: []}): ReadonlyMap<string, PrimitiveValues> =>
+        new Map(Array.from(defaultsOf(box.name, file), ([path, initValue]) => {
+            const field = PluginBoxes.fieldAt(box, path)
+            return [path, field instanceof PrimitiveField ? field.getValue() : initValue]
+        }))
+
+    export const hasValues = (box: SchemaBox, values: ReadonlyMap<string, PrimitiveValues>): boolean =>
+        Array.from(values).every(([path, value]) => {
+            const field = PluginBoxes.fieldAt(box, path)
+            return field instanceof PrimitiveField && same(field.getValue(), value)
+        })
 
     // in the order of the preset menu
     export const ordered = (file: PluginPresetFile): ReadonlyArray<PluginPreset> =>

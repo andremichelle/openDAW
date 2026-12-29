@@ -519,7 +519,9 @@ export namespace PluginFrames {
                     return
                 case "preset-steps":
                     if (isDefined(host) && presetSteps.hidden) {
-                        presetSteps.append(PluginPresetSteps({lifecycle, project: service.project, box}))
+                        presetSteps.append(PluginPresetSteps({
+                            lifecycle, project: service.project, presets: service.presets, adapter, box
+                        }))
                         presetSteps.hidden = false
                     }
                     return
