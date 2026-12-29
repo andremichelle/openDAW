@@ -1,6 +1,7 @@
 // @vitest-environment node
 // An update whose fields differ from the loaded version is kept for the next start, the session keeps the old one.
 import {beforeEach, describe, expect, it, vi} from "vitest"
+import {UUID} from "@opendaw/lib-std"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
 const failing = vi.hoisted(() => ({write: false, read: false}))
@@ -53,6 +54,17 @@ describe("PluginStorage.install", () => {
         expect(PluginPackages.byId("acme.other").unwrap("still")).toBe(loaded)
         expect(await keptVersionOf("acme.other")).toBe("1.0.2")
         expect((await PluginStorage.storedAt()).get("acme.other")).toBe(2)
+    })
+
+    it("names the kept file by its content", async () => {
+        const [first, second] = [effectPlugin("acme.content", "1.0.0"), effectPlugin("acme.content", "1.0.0", Width)]
+        const idOf = async (archive: ArrayBuffer) => UUID.toString(await UUID.sha256(archive))
+        await PluginStorage.install(first)
+        expect(await PluginStorage.contentIdOf("acme.content")).toBe(await idOf(first))
+        await PluginStorage.install(second)
+        expect(await PluginStorage.contentIdOf("acme.content")).toBe(await idOf(second))
+        await PluginStorage.remove("acme.content")
+        await expect(PluginStorage.contentIdOf("acme.content")).rejects.toThrow()
     })
 
     it("removes a loaded plugin whose file cannot be read", async () => {

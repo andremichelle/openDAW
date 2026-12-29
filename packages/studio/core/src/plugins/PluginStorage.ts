@@ -1,4 +1,4 @@
-import {isDefined, Notifier, Observer, Option, Optional, Subscription} from "@opendaw/lib-std"
+import {isDefined, Notifier, Observer, Option, Optional, Subscription, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Workers} from "../Workers"
 import {PluginPackages} from "./PluginPackages"
@@ -45,6 +45,7 @@ export namespace PluginStorage {
 
     const store = async (id: string, archive: ArrayBuffer, time: number): Promise<void> => {
         await Workers.Opfs.write(pathOf(id), new Uint8Array(archive))
+        contentIds.delete(id)
         await writeStoredAt(id, time)
         changes.notify()
     }
@@ -79,6 +80,18 @@ export namespace PluginStorage {
     // the kept .odplug, the version of the next start
     export const read = (id: string): Promise<ArrayBuffer> => Workers.Opfs.read(pathOf(id)).then(bytes => bytes.slice().buffer)
 
+    const contentIds: Map<string, Promise<UUID.String>> = new Map()
+
+    // the content address (UUID.sha256) of the kept .odplug, the id the openDAW Community lists the same file under
+    export const contentIdOf = (id: string): Promise<UUID.String> => {
+        const known = contentIds.get(id)
+        if (isDefined(known)) {return known}
+        const computed = read(id).then(UUID.sha256).then(UUID.toString)
+        contentIds.set(id, computed)
+        computed.catch(() => {if (contentIds.get(id) === computed) {contentIds.delete(id)}})
+        return computed
+    }
+
     // every plugin `readLoaded` has an .odplug of
     export const readableIds = async (): Promise<ReadonlyArray<string>> =>
         Array.from(new Set([...(await storedAt()).keys(), ...replaced.keys()]))
@@ -97,6 +110,7 @@ export namespace PluginStorage {
     export const discard = async (id: string): Promise<void> => {
         await rememberLoaded(id)
         await Workers.Opfs.delete(pathOf(id))
+        contentIds.delete(id)
         await writeStoredAt(id, undefined)
         changes.notify()
     }

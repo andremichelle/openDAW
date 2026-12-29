@@ -9,6 +9,7 @@ import {RadioGroup} from "@opendaw/plugin-ui"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {OdplugIndex, OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
+import {OdplugUpdates} from "@/service/OdplugUpdates"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 import {Icon} from "@/ui/components/Icon"
 import {SearchInput} from "@/ui/components/SearchInput"
@@ -36,6 +37,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     const rows = lifecycle.own(new Terminator())
     const filter = new DefaultObservableValue("")
     const community: { index: Option<OdplugIndex>, failed: boolean } = {index: Option.None, failed: false}
+    const updates: Map<string, OdplugUpdates.Outdated> = new Map()
     const third: HTMLElement = <span>Id</span>
     const renderKept = ({file, id, manifest}: PluginInstalls.Kept): HTMLElement => {
         const name = manifest.mapOr(({name}) => name, id)
@@ -59,9 +61,10 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
     // a click installs it, or updates an older version, nothing asked; the installed version is shown before the shared one
     const renderShared = (entry: OdplugIndexEntry): HTMLElement => {
         const installed = Option.wrap(PluginCatalogue.added.find(({id}) => id === entry.id))
-        const current = installed.mapOr(({version}) => version === entry.version, false)
+        const update = Option.wrap(updates.get(entry.id))
+        const current = installed.nonEmpty() && update.isEmpty()
         const icon = installed.mapOr(({icon}) => IconSymbol.fromName(icon), IconSymbol.Waveform)
-        const action = installed.isEmpty() ? "Install Plugin" : current ? "" : "Update Plugin"
+        const action = current ? "" : installed.isEmpty() ? "Install Plugin" : "Update Plugin"
         const element: HTMLElement = (
             <div className={Html.buildClassList("entry", !current && "installable")}
                  title={current ? `${entry.description}\n\nInstalled` : entry.description}
@@ -76,10 +79,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
                 <span>{entry.url.length > 0
                     ? <a href={entry.url} target="_blank" rel="noopener" title={entry.url}>{entry.vendor}</a>
                     : entry.vendor}</span>
-                <span className="right">{installed.match({
-                    none: () => entry.version,
-                    some: ({version}) => current ? entry.version : `${version ?? "-"} → ${entry.version}`
-                })}</span>
+                <span className="right">{update.mapOr(OdplugUpdates.labelOf, installed.mapOr(({version}) => version ?? "-", entry.version))}</span>
             </div>
         )
         rows.own(ContextMenu.subscribe(element, collector => collector.addItems(
@@ -139,6 +139,7 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
             if (generation !== loads.generation) {return}
             community.index = Option.wrap(index)
             render()
+            checkUpdates()
         }, reason => {
             if (generation !== loads.generation) {return}
             console.warn("Community odPlugs", reason)
@@ -146,7 +147,21 @@ export const PluginBrowser = ({lifecycle}: Construct) => {
             render()
         })
     }
-    lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(render), location.subscribe(refresh))
+    // the installed plugins whose file is not the one the community shares
+    const checkUpdates = (): void => {
+        const generation = ++checks.generation
+        OdplugUpdates.find().then(outdated => {
+            if (generation !== checks.generation) {return}
+            updates.clear()
+            outdated.forEach(update => updates.set(update.entry.id, update))
+            render()
+        }, reason => console.warn("odPlug updates", reason))
+    }
+    const checks = {generation: 0}
+    lifecycle.ownAll(filter.subscribe(render), PluginInstalls.subscribe(() => {
+        render()
+        if (community.index.nonEmpty()) {checkUpdates()}
+    }), location.subscribe(refresh))
     refresh()
     return (
         <div className={className}>

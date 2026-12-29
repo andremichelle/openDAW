@@ -15,7 +15,12 @@ import {RadioGroup} from "@opendaw/plugin-ui"
 import {Colors} from "@opendaw/studio-enums"
 import {DemoProjectsList} from "@/ui/dashboard/DemoProjectsList"
 import {TutorialsList} from "@/ui/dashboard/TutorialsList"
-import {WclapUpdateNotice} from "@/ui/dashboard/WclapUpdateNotice"
+import {UpdateBubble} from "@/ui/dashboard/UpdateBubble"
+import {WclapUpdates} from "@/service/WclapUpdates"
+import {WclapUpdateDialog} from "@/ui/WclapUpdateDialog"
+import {OdplugUpdates} from "@/service/OdplugUpdates"
+import {OdplugUpdateDialog} from "@/ui/OdplugUpdateDialog"
+import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 
 const className = Html.adoptStyleSheet(css, "Resources")
 
@@ -43,10 +48,20 @@ export const Resources = ({lifecycle, service}: Construct) => {
                             {value: Scope.Samples, element: (<h3>Samples</h3>)},
                             {value: Scope.Soundfonts, element: (<h3>Soundfonts</h3>)},
                             {value: Scope.WebClap, element: (
-                                <h3 className="webclap">WebCLAP<WclapUpdateNotice
-                                    lifecycle={lifecycle} service={service}/></h3>
+                                <h3 className="updatable">WebCLAP<UpdateBubble
+                                    lifecycle={lifecycle}
+                                    find={() => WclapUpdates.find().then(outdated =>
+                                        Array.from(new Set(outdated.map(({successor}) => successor.name))).toSorted())}
+                                    open={() => WclapUpdateDialog.open(service)}/></h3>
                                 )},
-                            {value: Scope.Plugins, element: (<h3>odPlug</h3>)}
+                            {value: Scope.Plugins, element: (
+                                <h3 className="updatable">odPlug<UpdateBubble
+                                    lifecycle={lifecycle}
+                                    find={() => OdplugUpdates.find().then(outdated =>
+                                        outdated.map(update => `${update.entry.name} ${OdplugUpdates.labelOf(update)}`).toSorted())}
+                                    open={() => OdplugUpdateDialog.open()}
+                                    subscribe={PluginInstalls.subscribe}/></h3>
+                                )}
                         ]}/>
             <div className="content" onInit={element => {
                 const scopeLifeCycle = lifecycle.own(new Terminator())

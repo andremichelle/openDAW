@@ -1,6 +1,6 @@
 @use "tokens" as *
 
-// a bubble above the WebCLAP tab, its tail pointing down at it
+// a bubble above a tab, its tail pointing down at it
 component
   position: absolute
   left: 50%
@@ -14,6 +14,8 @@ component
   color: #141414
   background: var(--color-orange)
   cursor: pointer
+  // the tab's label takes no pointer events on its children (a stronger rule), the bubble does
+  pointer-events: all !important
 
   &::after
     content: ""
