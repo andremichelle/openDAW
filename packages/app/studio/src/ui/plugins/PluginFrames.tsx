@@ -38,6 +38,7 @@ import {IconLibrary} from "@/ui/IconLibrary"
 import {PluginWindows} from "@/ui/plugins/PluginWindows"
 import {PluginFrameEdits} from "@/ui/plugins/PluginFrameEdits"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
+import {SoftwareMIDIShortcuts} from "@/ui/shortcuts/SoftwareMIDIShortcuts"
 
 const className = Html.adoptStyleSheet(css, "PluginFrames")
 const headerClassName = Html.adoptStyleSheet(headerCss, "PluginFrameHeader")
@@ -101,7 +102,9 @@ export namespace PluginFrames {
         "menu-action", "dialog-button", "header-click", "text-input", "notifier-answer", "select-result", "files-result"
     ])
     // studio shortcuts a frame may trigger besides the plugin's own
-    const FORWARDED_SHORTCUTS = ["toggle-playback", "stop-playback", "project-undo", "project-redo"] as const
+    const FORWARDED_SHORTCUTS = [
+        "toggle-playback", "stop-playback", "project-undo", "project-redo", "toggle-software-keyboard"
+    ] as const
 
     const text = (value: unknown, max: int): string => typeof value === "string" ? value.slice(0, max) : ""
     const finite = (value: unknown): number => typeof value === "number" && Number.isFinite(value) ? value : 0
@@ -434,11 +437,16 @@ export namespace PluginFrames {
             if (MODAL_TYPES.has(message.type) && modals() > 0) {return false}
             return message.type !== "text-input" || state.inputs === 0
         }
-        // a forwarded key only triggers the plugin's own shortcuts and the studio's transport and history
+        // a forwarded key only triggers the plugin's own shortcuts, the studio's transport and history, and the software
+        // keyboard while it is open
         const isForwarded = (event: KeyboardEvent): boolean =>
             PluginShortcuts.of(box.name).mapOr(definitions => Object.values(definitions)
                 .some(({shortcut}) => shortcut.matches(event)), false)
             || FORWARDED_SHORTCUTS.some(id => GlobalShortcuts[id].shortcut.matches(event))
+            || (service.isSoftwareKeyboardVisible()
+                && Object.values(SoftwareMIDIShortcuts).some(({shortcut}) => shortcut.matches(event)))
+        // the keys that went down through this frame: their release always arrives, or a note would hang
+        const heldKeys = new Set<string>()
         const receive = (send: Link, post: Link, message: unknown): void => {
             if (!isMessage(message)) {return}
             if (!admits(message)) {return refuse(post, message)}
@@ -531,14 +539,19 @@ export namespace PluginFrames {
                     return
                 }
                 case "key": {
-                    if (frame.ownerDocument.activeElement !== frame || !navigator.userActivation.isActive || !isRecord(message.init)) {return}
-                    if (message.kind !== "keydown" && message.kind !== "keyup") {return}
+                    if (!isRecord(message.init) || (message.kind !== "keydown" && message.kind !== "keyup")) {return}
                     const {key, code, metaKey, ctrlKey, shiftKey, altKey, repeat} = message.init
                     const event = new KeyboardEvent(message.kind, {
                         key: text(key, 32), code: text(code, 32), metaKey: metaKey === true, ctrlKey: ctrlKey === true,
                         shiftKey: shiftKey === true, altKey: altKey === true, repeat: repeat === true
                     })
-                    if (isForwarded(event)) {globalThis.dispatchEvent(event)}
+                    if (message.kind === "keyup" && heldKeys.delete(event.code)) {
+                        globalThis.dispatchEvent(event)
+                        return
+                    }
+                    if (frame.ownerDocument.activeElement !== frame || !navigator.userActivation.isActive || !isForwarded(event)) {return}
+                    if (message.kind === "keydown") {heldKeys.add(event.code)}
+                    globalThis.dispatchEvent(event)
                     return
                 }
                 case "wheel": {

@@ -235,11 +235,17 @@ export class FrameOverlays {
     }
 
     #forwardKeys(): Terminable {
+        // the keys whose press went to the studio, their release goes there too whatever the plugin does with it
+        const sent = new Set<string>()
         return Terminable.many(...(["keydown", "keyup"] as const).map(kind => Events.subscribe(globalThis, kind, (event: KeyboardEvent) => {
             const target = event.target
             const editable = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement
                 || (target instanceof HTMLElement && target.isContentEditable)
-            if (!event.isTrusted || event.defaultPrevented || editable) {return}
+            const isRelease = kind === "keyup" && sent.delete(event.code)
+            if (!event.isTrusted || (!isRelease && (event.defaultPrevented || editable))) {return}
+            // the plugin took the press, so it keeps the key while it is held
+            if (event.repeat && !sent.has(event.code)) {return}
+            if (kind === "keydown") {sent.add(event.code)}
             if (event.metaKey || event.ctrlKey) {event.preventDefault()}
             const {key, code, metaKey, ctrlKey, shiftKey, altKey, repeat} = event
             this.#send({type: "key", kind, init: {key, code, metaKey, ctrlKey, shiftKey, altKey, repeat}})
