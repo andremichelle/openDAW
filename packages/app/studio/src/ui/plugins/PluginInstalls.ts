@@ -5,6 +5,7 @@ import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
 import {FilePickerAcceptTypes, PluginPackages, PluginStorage} from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {PluginDeviceKey} from "@/ui/plugins/PluginDeviceKey"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 
 // plugins from outside: installed from an .odplug after a warning, kept for the next start, removed by the user
@@ -22,8 +23,7 @@ export namespace PluginInstalls {
 
     export const subscribe = (observer: Observer<void>): Subscription => changes.subscribe(observer)
 
-    // the device browser's key of an added plugin, apart from every stock key
-    export const deviceKeyOf = (id: string): string => `plugin:${id}`
+    export const deviceKeyOf = PluginDeviceKey.of
 
     const refresh = (): Promise<void> => PluginStorage.list().then(files => {
         stored.splice(0, stored.length, ...files)
