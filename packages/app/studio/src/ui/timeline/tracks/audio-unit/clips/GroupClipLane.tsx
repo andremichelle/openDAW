@@ -1,11 +1,12 @@
 import css from "./GroupClipLane.sass?inline"
-import {Lifecycle, Terminator} from "@opendaw/lib-std"
-import {deferNextFrame, Html, Keyboard} from "@opendaw/lib-dom"
+import {Lifecycle, Option, Terminator} from "@opendaw/lib-std"
+import {deferNextFrame, Events, Html, Keyboard} from "@opendaw/lib-dom"
 import {createElement} from "@opendaw/lib-jsx"
 import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {IconSymbol} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
 import {Icon} from "@/ui/components/Icon"
+import {TrackGrouping} from "../TrackGrouping"
 import {ClipLaneClassName} from "../TrackStyles"
 import {GroupClipAppearance} from "./GroupClipAppearance"
 import {installGroupClipContextMenu} from "./GroupClipContextMenu"
@@ -52,7 +53,13 @@ export const GroupClipLane = ({lifecycle, service, unit, selection}: Construct):
                 {label}
                 {play}
             </div>
-            runtime.own(installGroupClipContextMenu(cell, launcher, index))
+            runtime.ownAll(
+                installGroupClipContextMenu(cell, launcher, index),
+                Events.subscribe(cell, "pointerdown", (event: PointerEvent) => {
+                    if (event.target instanceof Node && play.contains(event.target) && launcher.clips(index).length > 0) {return}
+                    service.project.trackFocus.clear()
+                    TrackGrouping.pressLane(service.project, Option.wrap(unit), event)
+                }))
             cells.push({element: cell, play, preview, label})
             element.appendChild(cell)
         }

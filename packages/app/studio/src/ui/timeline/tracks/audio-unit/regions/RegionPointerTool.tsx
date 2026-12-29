@@ -160,13 +160,17 @@ export namespace RegionPointerTool {
             Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
                 const target = capturing.captureEvent(event)
                 trackFocus.clear()
-                if (target === null) {return}
+                if (target === null) {
+                    TrackGrouping.pressLane(project, manager.unitLaneAt(event.clientY), event)
+                    return
+                }
                 if (target.type === "region") {
                     target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
                     TrackGrouping.editContent(project, target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit),
                         target.region.box, service.panelLayout.getByType(PanelType.ContentEditor).isVisible)
                 } else if (target.type === "track") {
                     trackFocus.focus(target.track.trackBoxAdapter)
+                    TrackGrouping.pressLane(project, target.track.trackBoxAdapter.optAudioUnit, event)
                 }
             }),
             Events.subscribe(element, "pointermove", (event: PointerEvent) => {

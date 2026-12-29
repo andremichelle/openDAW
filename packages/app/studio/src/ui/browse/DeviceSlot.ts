@@ -3,6 +3,7 @@ import {Box, Field, IndexedBox} from "@opendaw/lib-box"
 import {
     AudioCompositeAdapter,
     AudioUnitBoxAdapter,
+    AudioUnitGroups,
     DeviceHost,
     Devices,
     EffectDeviceBoxAdapter,
@@ -128,7 +129,7 @@ export namespace DeviceSlot {
     export const placeRack = (project: Project, slot: DeviceSlot, bytes: ArrayBuffer, keepTimeline: boolean): boolean => {
         switch (slot.type) {
             case "new-instrument": {
-                const first = project.api.importAudioUnitsAt(bytes, slot.insertion).at(0)
+                const first = AudioUnitGroups.roots(project.api.importAudioUnitsAt(bytes, slot.insertion)).at(0)
                 if (isAbsent(first)) {return false}
                 project.userEditingManager.audioUnit.edit(first.editing)
                 return true

@@ -423,7 +423,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         const regionDuration = notes.reduce(
             (max, note) => Math.max(max, (note.position - firstPosition) + note.duration), 0)
         const targetUuid = target.audioUnitBox.address.uuid
-        const focusedMatch = focusedTrack
+        const focusedMatch = focusedTrack.mapOr(track => track.type === TrackType.Notes, false) && focusedTrack
             .flatMap(track => track.optAudioUnit)
             .mapOr(unit => UUID.equals(unit.address.uuid, targetUuid), false)
         if (focusedMatch) {

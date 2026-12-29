@@ -212,6 +212,13 @@ export class TracksManager implements Terminable {
     get scrollableContainer(): Element {return this.#scrollContainer}
     get scrollModel(): ScrollModel {return this.#scrollModel}
 
+    unitLaneAt(clientY: number): Option<AudioUnitBox> {
+        return Option.wrap(this.#audioUnits.values().find(({synthetic}) => synthetic.mapOr(lane => {
+            const {top, bottom} = lane.getBoundingClientRect()
+            return clientY >= top && clientY < bottom
+        }, false))).map(({adapter}) => adapter.box)
+    }
+
     unitTracks(uuid: UUID.Bytes): Option<HTMLElement> {return this.#audioUnits.opt(uuid).map(({unitTracks}) => unitTracks)}
 
     getByIndex(index: number): Option<TrackContext> {return Option.wrap(this.tracks()[index])}
