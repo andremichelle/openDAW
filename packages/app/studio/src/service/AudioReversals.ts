@@ -30,7 +30,7 @@ export namespace AudioReversals {
     const warpOf = (item: AudioItem): Option<EventCollection<WarpMarkerBoxAdapter>> =>
         item.optWarpMarkers.flatMap(markers => markers.length() >= 2 ? Option.wrap(markers) : Option.None)
 
-    const sourceRange = (item: AudioItem, tempoMap: TempoMap): SourceRange => {
+    export const sourceRange = (item: AudioItem, tempoMap: TempoMap): SourceRange => {
         const wraps = item.type === "audio-region" && item.loopOffset + item.duration > item.loopDuration
         const start = item.type === "audio-region" && !wraps ? item.loopOffset : 0
         const end = item.type === "audio-region" && wraps ? item.loopDuration : start + item.duration

@@ -75,6 +75,7 @@ import {EditorWorkers} from "@/ui/devices/EditorWorkers"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
+import {AudioRegionCut} from "@/ui/AudioRegionCut"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
@@ -287,7 +288,7 @@ export namespace PluginEditorContexts {
                 recordSample: () => service.hasProfile ? RecordSampleDialog.open(service) : Promise.resolve(Option.None),
                 sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
                     drag: (_event: DragEvent, data: AnyDragData): boolean =>
-                        data.type === "sample" || data.type === "file"
+                        data.type === "sample" || data.type === "file" || data.type === "audio-part"
                         || (data.type === "soundfont" && PluginPackages.byBoxType(box.name)
                             .mapOr(({manifest: {accepts}}) => (accepts ?? []).includes("soundfont"), false)),
                     drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
@@ -300,6 +301,8 @@ export namespace PluginEditorContexts {
                             place([data.sample])
                         } else if (data.type === "file") {
                             place(await services.importFiles(data.files))
+                        } else if (data.type === "audio-part") {
+                            await AudioRegionCut.withSample(service, data, sample => place([sample]))
                         }
                     },
                     enter: (allowDrop: boolean) => highlight.classList.toggle("accept", allowDrop),

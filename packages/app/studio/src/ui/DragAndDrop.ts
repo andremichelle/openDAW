@@ -4,6 +4,7 @@ import {
     InaccessibleProperty,
     int,
     isDefined,
+    MutableObservableOption,
     Nullable,
     Option,
     Provider,
@@ -122,6 +123,47 @@ export namespace DragAndDrop {
             Events.subscribe(document, "pointermove", () => {if (begun) {end()}}, {capture: true}),
             Events.subscribe(document, "pointerdown", end, {capture: true})
         )
+    }
+
+    export interface PointerDrag extends Terminable {
+        over(at: Client): boolean
+        away(): void
+        drop(): void
+    }
+
+    // a drag by pointer events, which the browser sends no drag events for
+    export const beginPointer = (owner: Document, data: AnyDragData): PointerDrag => {
+        const target = new MutableObservableOption<Element>()
+        const point: { at: Client } = {at: {clientX: 0, clientY: 0}}
+        const dispatch = (type: string, element: Element): boolean => !element.dispatchEvent(new DragEvent(type, {
+            clientX: point.at.clientX, clientY: point.at.clientY,
+            bubbles: true, cancelable: true, composed: true, dataTransfer: new DataTransfer()
+        }))
+        const enter = (next: Option<Element>): void => {
+            if (target.equals(next)) {return}
+            const previous = target.unwrapOrNull()
+            next.ifSome(element => {dispatch("dragenter", element)})
+            target.wrapOption(next)
+            if (isDefined(previous)) {dispatch("dragleave", previous)}
+        }
+        session.terminate()
+        dragging = Option.wrap(data)
+        return {
+            over: (at: Client): boolean => {
+                point.at = at
+                enter(Option.wrap(owner.elementFromPoint(at.clientX, at.clientY)))
+                return target.mapOr(element => dispatch("dragover", element), false)
+            },
+            away: () => enter(Option.None),
+            drop: () => {
+                target.ifSome(element => {dispatch("drop", element)})
+                target.clear()
+            },
+            terminate: () => {
+                enter(Option.None)
+                dragging = Option.None
+            }
+        }
     }
 
     export const isCopy = (event: DragEvent, data: AnyDragData): boolean => event.altKey || data.copy === true
