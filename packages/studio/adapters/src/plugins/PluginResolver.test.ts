@@ -7,6 +7,7 @@ import {asInstanceOf, ByteArrayInput, Option, UUID} from "@opendaw/lib-std"
 import {Address, BoxGraph, BoxSchema, Float32Field, Int32Field, PlaceholderBox, PointerField, PointerTypes, SchemaBox, SchemaRegistry} from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO} from "@opendaw/studio-boxes"
 import {ProjectSkeleton} from "../project/ProjectSkeleton"
+import {PluginBindings} from "./PluginBindings"
 import {PluginResolver} from "./PluginResolver"
 import {DeviceFactory} from "../../../forge-boxes/src/schema/std/DeviceFactory"
 import {ParameterPointerRules} from "../../../forge-boxes/src/schema/std/Defaults"
@@ -40,6 +41,21 @@ const decode = (bytes: ArrayBufferLike): BoxGraph<BoxIO.TypeMap> => {
     graph.fromArrayBuffer(bytes)
     return graph
 }
+
+describe("resolveOffline for a caller that decodes the bytes it passed", () => {
+    it("knows the names without a build, bound to a version or not", () => {
+        const [bound, unbound] = ["acme.sdk.bound:DeviceBox", "acme.sdk.unbound:DeviceBox"]
+        const build = UUID.toString(UUID.generate())
+        const graphs = [bound, unbound].map(name => projectWith(gainSchema(name)))
+        PluginBindings.bind("acme.sdk.bound", build)
+        SchemaRegistry.register(gainSchema(`${bound}:${build}`))
+        graphs.forEach(({boxGraph, gain}) => {
+            const bytes = boxGraph.toArrayBuffer()
+            PluginResolver.resolveOffline(bytes)
+            expect(decode(bytes).findBox(gain.address.uuid).unwrap("device").name).toBe(gain.name)
+        })
+    })
+})
 
 const LANE_POINTER = 9001
 

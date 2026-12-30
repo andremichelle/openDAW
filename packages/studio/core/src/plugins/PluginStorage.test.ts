@@ -4,7 +4,7 @@ import {beforeEach, describe, expect, it, vi} from "vitest"
 import {UUID} from "@opendaw/lib-std"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
-const failing = vi.hoisted(() => ({write: false, read: false}))
+const failing = vi.hoisted(() => ({write: false, partial: false, read: false}))
 
 vi.mock("../Workers", () => ({
     Workers: {
@@ -18,6 +18,11 @@ vi.mock("../Workers", () => ({
             },
             write: async (path: string, bytes: Uint8Array) => {
                 if (failing.write) {throw new Error("QuotaExceeded")}
+                if (failing.partial && path.endsWith(".odplug")) {
+                    failing.partial = false
+                    files.set(path, new Uint8Array(0))
+                    throw new Error("QuotaExceeded")
+                }
                 files.set(path, bytes.slice())
             },
             delete: async (path: string) => {files.delete(path)},
@@ -139,6 +144,100 @@ describe("PluginStorage.install", () => {
         await expect(PluginStorage.install(effectPlugin("acme.sound", "1.0.2", {10: {type: "nonsense", name: "width"}}))).rejects.toThrow()
         expect(await keptVersionOf("acme.sound")).toBe("1.0.0")
         expect(versionOf("acme.sound")).toBe("1.0.0")
+    })
+
+    it("keeps the version that is the newest again once, the backup's copy of it is not written beside it", async () => {
+        const [first, second] = [effectPlugin("acme.twice", "1.0.0"), effectPlugin("acme.twice", "2.0.0")]
+        await PluginStorage.install(second)
+        await PluginStorage.install(first)
+        await PluginStorage.receiveBuild(await buildOf(first), first, 1)
+        expect(Array.from((await PluginStorage.buildsStoredAt()).keys())).toEqual([await buildOf(second)])
+    })
+
+    it("stands names without a build for the version installed next once theirs is gone", async () => {
+        const [first, second] = [effectPlugin("acme.gone", "1.0.0"), effectPlugin("acme.gone", "2.0.0")]
+        await PluginStorage.install(first)
+        await PluginStorage.remove("acme.gone")
+        await PluginStorage.install(second)
+        const recorded = JSON.parse(new TextDecoder().decode(files.get(PluginStorage.BindingsPath)))
+        expect(recorded["acme.gone"]).toBe(await buildOf(second))
+        expect(PluginPackages.byBoxType("acme.gone:DeviceBox").unwrap("bound").manifest.version).toBe("2.0.0")
+    })
+
+    it("stands them for the newest version when the older one is deleted", async () => {
+        const [first, second] = [effectPlugin("acme.dropped", "1.0.0"), effectPlugin("acme.dropped", "2.0.0")]
+        await PluginStorage.install(first)
+        await PluginStorage.install(second)
+        await PluginStorage.removeBuild(await buildOf(first))
+        const recorded = JSON.parse(new TextDecoder().decode(files.get(PluginStorage.BindingsPath)))
+        expect(recorded["acme.dropped"]).toBe(await buildOf(second))
+    })
+
+    it("tries a version without making it the one of new devices or of names without a build", async () => {
+        const [tried, mine] = [effectPlugin("acme.trial", "2.0.0"), effectPlugin("acme.trial", "1.0.0")]
+        const {manifest} = await PluginPackages.installTrial(tried)
+        expect(PluginPackages.byId("acme.trial").isEmpty()).toBe(true)
+        expect(PluginPackages.byId(`acme.trial:${manifest.build}`).nonEmpty()).toBe(true)
+        await PluginStorage.install(mine)
+        await PluginPackages.installTrial(tried)
+        expect(versionOf("acme.trial")).toBe("1.0.0")
+        expect(PluginPackages.byBoxType("acme.trial:DeviceBox").unwrap("bound").manifest.version).toBe("1.0.0")
+        await PluginStorage.install(tried)
+        expect(versionOf("acme.trial")).toBe("2.0.0")
+        expect(await readVersion("acme.trial", await buildOf(tried))).toBe("2.0.0")
+    })
+
+    it("leaves a removed plugin removed when a project brings one of its versions", async () => {
+        const [older, newer] = [effectPlugin("acme.stays.removed", "1.0.0"), effectPlugin("acme.stays.removed", "2.0.0")]
+        await PluginStorage.install(newer)
+        await PluginStorage.remove("acme.stays.removed")
+        await PluginStorage.installBuild(older)
+        expect((await PluginStorage.storedAt()).has("acme.stays.removed")).toBe(false)
+        expect(Array.from((await PluginStorage.buildsStoredAt()).keys())).toEqual([await buildOf(older)])
+        expect("acme.stays.removed" in await PluginStorage.tombstones()).toBe(true)
+    })
+
+    it("leaves the old file and nothing half written when the storage is full", async () => {
+        const [first, second] = [effectPlugin("acme.no.room", "1.0.0"), effectPlugin("acme.no.room", "2.0.0")]
+        await PluginStorage.install(first)
+        const before = Array.from(files.keys()).filter(path => path.endsWith(".odplug"))
+        failing.partial = true
+        await expect(PluginStorage.install(second).finally(() => failing.partial = false)).rejects.toThrow("could not be kept")
+        expect(Array.from(files.keys()).filter(path => path.endsWith(".odplug"))).toEqual(before)
+        expect(await keptVersionOf("acme.no.room")).toBe("1.0.0")
+        expect(await PluginStorage.contentIdOf("acme.no.room")).toBe(await buildOf(first))
+    })
+
+    it("removes a damaged file by its build and refuses a build nobody has", async () => {
+        const build = UUID.toString(UUID.generate())
+        files.set(`${PluginStorage.BuildsFolder}/${build}${PluginStorage.Extension}`, new Uint8Array(0))
+        await PluginStorage.removeVersion(build)
+        expect((await PluginStorage.buildsStoredAt()).size).toBe(0)
+        await expect(PluginStorage.removeVersion(UUID.toString(UUID.generate()))).rejects.toThrow(/no plugin has the build/)
+    })
+
+    it("does not undo the record another tab wrote", async () => {
+        const [first, second] = [effectPlugin("acme.tabs", "1.0.0"), effectPlugin("acme.tabs", "2.0.0")]
+        await PluginStorage.install(first)
+        await PluginStorage.install(second)
+        const path = PluginStorage.BindingsPath
+        const theirs = {...JSON.parse(new TextDecoder().decode(files.get(path))), "acme.tabs": await buildOf(second)}
+        files.set(path, new TextEncoder().encode(JSON.stringify(theirs)))
+        await PluginStorage.install(effectPlugin("acme.tabs.other", "1.0.0"))
+        const recorded = JSON.parse(new TextDecoder().decode(files.get(path)))
+        expect(recorded["acme.tabs"]).toBe(await buildOf(second))
+        expect("acme.tabs.other" in recorded).toBe(true)
+    })
+
+    it("replaces a damaged file of a version", async () => {
+        const [older, newer] = [effectPlugin("acme.mended", "1.0.0"), effectPlugin("acme.mended", "2.0.0")]
+        const version = {id: "acme.mended", build: await buildOf(older)}
+        await PluginStorage.install(newer)
+        await PluginStorage.installBuild(older)
+        files.set(`${PluginStorage.BuildsFolder}/${version.build}${PluginStorage.Extension}`, new Uint8Array(3))
+        expect(await PluginStorage.isIntact(version)).toBe(false)
+        await PluginStorage.installBuild(older)
+        expect(await PluginStorage.isIntact(version)).toBe(true)
     })
 
     it("refuses a file from the backup under another build", async () => {

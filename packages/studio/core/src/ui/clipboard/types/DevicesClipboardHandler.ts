@@ -356,6 +356,7 @@ export namespace DevicesClipboard {
             canCopy: (): boolean => getEnabled() && copyableSelected().length > 0,
             canCut: (): boolean => getEnabled() && copyableSelected().length > 0,
             canPaste: (entry: ClipboardEntry): boolean => getEnabled() && entry.type === "devices",
+            prepare: (entry: ClipboardEntry) => BoxGraphCopy.prepare(entry.data),
             copy: copyDevices,
             cut: (): Option<ClipboardDevices> => {
                 const result = copyDevices()

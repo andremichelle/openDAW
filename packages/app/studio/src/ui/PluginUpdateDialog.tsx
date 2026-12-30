@@ -1,5 +1,5 @@
 import css from "./PluginUpdateDialog.sass?inline"
-import {DefaultObservableValue, Errors, Procedure, Progress, RuntimeNotifier} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Procedure, Progress, RuntimeNotifier, Terminator} from "@opendaw/lib-std"
 import {Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {createElement} from "@opendaw/lib-jsx"
@@ -7,6 +7,7 @@ import {OdplugUpdates} from "@/service/OdplugUpdates"
 import {WclapUpdates} from "@/service/WclapUpdates"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {Dialogs} from "@/ui/components/dialogs"
+import {ScrollFade} from "@/ui/components/ScrollFade"
 
 const className = Html.adoptStyleSheet(css, "PluginUpdateDialog")
 
@@ -36,17 +37,21 @@ export namespace PluginUpdateDialog {
     export const open = async (): Promise<void> => {
         const outdated = await updates()
         if (outdated.length === 0) {return}
+        const lifecycle = new Terminator()
+        const list: HTMLElement = <ul>{outdated.map(({name, label}) => <li><span>{name}</span><span>{label}</span></li>)}</ul>
+        ScrollFade.install(lifecycle, list)
         const shown = await Promises.tryCatch(Dialogs.show({
             headline: "Update Plugins",
             content: (
                 <div className={className}>
                     <p>There are newer versions of:</p>
-                    <ul>{outdated.map(({name, label}) => <li><span>{name}</span><span>{label}</span></li>)}</ul>
+                    {list}
                     <p>New devices use them. Your projects keep the versions they have, you update a device from its menu.</p>
                 </div>
             ),
             okText: "Update"
         }))
+        lifecycle.terminate()
         if (shown.status === "rejected") {
             if (Errors.isAbort(shown.error)) {return}
             throw shown.error

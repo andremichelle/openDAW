@@ -69,7 +69,7 @@ someone updates them.
 In the **Plugins** tab, select the plugins on this device, right-click one and choose **Remove Plugin…**. The studio
 names the projects that use it before it deletes anything. A plugin the open project uses cannot be removed.
 
-Older versions of an odPlug that nothing uses are deleted with it. A version that a project still uses stays, also one that
+Older versions of a plugin that nothing uses are deleted with it. A version that a project still uses stays, also one that
 only **Go Back** needs. You can delete a single older version on the Storage page.
 
 ## Missing plugins

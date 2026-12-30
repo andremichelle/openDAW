@@ -1,4 +1,4 @@
-import {isDefined, Nullable, Optional} from "@opendaw/lib-std"
+import {isDefined, isNull, Nullable, Optional} from "@opendaw/lib-std"
 import * as z from "zod"
 
 // What the openDAW Community says about a new version of a plugin beside the older ones: its author's word, and what it
@@ -42,7 +42,7 @@ export namespace UpdateNotes {
         const measured = !isDefined(outcome) ? "The openDAW Community has not measured its sound."
             : outcome.status === "same" ? "The openDAW Community measured the same sound."
                 : `The openDAW Community measured a different sound${outcome.reason.length > 0 ? ` (${outcome.reason})` : ""}.`
-        return notes.compatible === null ? [measured]
+        return isNull(notes.compatible) ? [measured]
             : [`Its author says it is ${notes.compatible ? "" : "not "}backwards compatible.`, measured]
     }
 }

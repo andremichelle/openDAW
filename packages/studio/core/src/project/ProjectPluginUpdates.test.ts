@@ -178,6 +178,35 @@ describe("an update inside a project", () => {
         expect(event.value.getValue()).toBe(0.75)
     })
 
+    it("finds its migration although the regions were connected in another order than they were created", async () => {
+        const {project, graph, first, track} = build()
+        const regionOf = (value: number, position: number) => {
+            const collection = ValueEventCollectionBox.create(graph, UUID.generate())
+            const event = ValueEventBox.create(graph, UUID.generate(), box => {
+                box.events.refer(collection.events)
+                box.value.setValue(value)
+            })
+            const region = ValueRegionBox.create(graph, UUID.generate(), box => {
+                box.regions.refer(track.regions)
+                box.events.refer(collection.owners)
+                box.position.setValue(position)
+                box.duration.setValue(960)
+                box.loopDuration.setValue(960)
+            })
+            return {region, event}
+        }
+        const other = project.editing.modify(() => TrackBox.create(graph, UUID.generate(), box => {
+            box.tracks.refer(project.primaryAudioUnitBox.tracks)
+            box.target.refer(project.primaryAudioUnitBox.volume)
+            box.type.setValue(TrackType.Value)
+        })).unwrap("track")
+        const [moved, stays] = project.editing.modify(() => [regionOf(0.25, 960), regionOf(0.5, 1920)]).unwrap("regions")
+        project.editing.modify(() => moved.region.regions.refer(other.regions))
+        project.editing.modify(() => moved.region.regions.refer(track.regions))
+        await PluginUpdates.run(project, [first], version("migrating"))
+        expect([moved, stays].map(({event}) => event.value.getValue())).toEqual([0.125, 0.25])
+    })
+
     it.each([["no lanes", /LaneBox/], ["no width", /no place for TrackBox/], ["broken", /went wrong/]])(
         "changes nothing when the version cannot take it: %s", async (name, reason) => {
             const {project, graph, first} = build()
@@ -224,6 +253,26 @@ describe("an update inside a project", () => {
         expect(graph.boxes().filter(({name}) => name === version("2").boxType)).toHaveLength(1)
         expect(sum(other)).toBe(sum(graph))
         expect(graph.unresolvablePointers()).toEqual([])
+    })
+
+    it("offers no version the device is ahead of, one with the same number stays an offer", () => {
+        const at = (version: string) => ({version})
+        expect(PluginUpdates.isAhead(at("1.10.0"), at("1.9.0"))).toBe(true)
+        expect(PluginUpdates.isAhead(at("1.9.0"), at("1.10.0"))).toBe(false)
+        expect(PluginUpdates.isAhead(at("1.0.0"), at("1.0.0"))).toBe(false)
+        expect([PluginUpdates.isAhead(at("1.0.0"), at("1.0.0-beta")), PluginUpdates.isAhead(at("1.0.0-beta"), at("1.0.0"))]).toEqual([true, false])
+    })
+
+    it("reads a device of its own graph as another version and leaves the graph", async () => {
+        const {graph, first} = build()
+        const source = asInstanceOf(first, SchemaBox)
+        const before = sum(graph)
+        const converted = await PluginUpdates.convert(source, version("2").boxType)
+        expect(converted.name).toBe(version("2").boxType)
+        expect(converted.graph).not.toBe(graph)
+        expect(sum(graph)).toBe(before)
+        expect(await PluginUpdates.convert(source, source.name)).toBe(source)
+        await expect(PluginUpdates.convert(converted, version("1").boxType)).rejects.toThrow(/ahead/)
     })
 
     it("updates a graph nobody has open, or leaves it", async () => {

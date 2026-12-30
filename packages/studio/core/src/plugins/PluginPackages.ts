@@ -138,7 +138,13 @@ export namespace PluginPackages {
 
     // a stock id is refused unless `replaceStock`, the stock catalogue's copies must equal the ones in schema.json
     // versions of an added plugin stand beside each other, one a project uses beside a newer one is not `asNewest`
-    export const install = async (archive: ArrayBuffer, replaceStock: boolean = false, asNewest: boolean = true): Promise<PluginPackage> => {
+    export const install = (archive: ArrayBuffer, replaceStock: boolean = false, asNewest: boolean = true): Promise<PluginPackage> =>
+        place(archive, replaceStock, asNewest ? "newest" : "beside")
+
+    // a version to try in this session: found by its key only, new devices and names without a build do not get it
+    export const installTrial = (archive: ArrayBuffer): Promise<PluginPackage> => place(archive, false, "trial")
+
+    const place = async (archive: ArrayBuffer, replaceStock: boolean, role: "newest" | "beside" | "trial"): Promise<PluginPackage> => {
         const files = await TarArchives.unpack(archive)
         const {manifest: written, source: record} = manifestFrom(files)
         const build = await buildOf(archive)
@@ -161,7 +167,8 @@ export namespace PluginPackages {
         const key = PluginManifests.keyOf(manifest)
         const present = installed.get(key)
         if (!stock && isDefined(present)) {
-            if (asNewest) {
+            if (role !== "trial") {PluginBindings.bind(manifest.id, build)}
+            if (role === "newest") {
                 newest.set(manifest.id, present)
                 PluginCatalogue.add(present.manifest, source)
             }
@@ -188,9 +195,9 @@ export namespace PluginPackages {
         released.get(key)?.()
         released.set(key, () => urls.forEach(url => URL.revokeObjectURL(url)))
         installed.set(key, plugin)
-        if (asNewest || !newest.has(manifest.id)) {newest.set(manifest.id, plugin)}
+        if (role === "newest") {newest.set(manifest.id, plugin)}
         if (!stock) {
-            PluginBindings.bind(manifest.id, build)
+            if (role !== "trial") {PluginBindings.bind(manifest.id, build)}
             PluginCatalogue.add(manifest, source, newest.get(manifest.id) === plugin)
         }
         PluginLoader.forget(key)

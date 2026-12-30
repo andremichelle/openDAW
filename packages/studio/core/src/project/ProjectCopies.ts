@@ -1,6 +1,7 @@
 import {tryCatch, UUID} from "@opendaw/lib-std"
 import * as z from "zod"
 import {Workers} from "../Workers"
+import {OpfsQuota} from "../OpfsQuota"
 
 // A project as it was before an update of a plugin in it, kept on this device until the user deletes it or the project
 export namespace ProjectCopies {
@@ -16,8 +17,10 @@ export namespace ProjectCopies {
 
     export const write = async (meta: Meta, project: ArrayBufferLike): Promise<Copy> => {
         const id = UUID.toString(UUID.generate())
-        await Workers.Opfs.write(`${folderOf(id)}/project.od`, new Uint8Array(project.slice(0)))
-        await Workers.Opfs.write(`${folderOf(id)}/meta.json`, new TextEncoder().encode(JSON.stringify(meta)))
+        await OpfsQuota.retry(folderOf(id), async () => {
+            await Workers.Opfs.write(`${folderOf(id)}/project.od`, new Uint8Array(project.slice(0)))
+            await Workers.Opfs.write(`${folderOf(id)}/meta.json`, new TextEncoder().encode(JSON.stringify(meta)))
+        }, () => remove(id))
         return {...meta, id}
     }
 

@@ -9,6 +9,9 @@ export namespace PluginBindings {
 
     export const bind = (pluginId: string, build: UUID.String): void => {if (!bindings.has(pluginId)) {bindings.set(pluginId, build)}}
 
+    // its build is gone: the name stands for another one
+    export const rebind = (pluginId: string, build: UUID.String): void => {bindings.set(pluginId, build)}
+
     export const all = (): Bindings => bindings
 
     export const buildOf = (pluginId: string): Option<UUID.String> => Option.wrap(bindings.get(pluginId))
