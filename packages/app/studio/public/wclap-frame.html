@@ -35,12 +35,12 @@
     const decoded = path => {
         try {return decodeURIComponent(path)} catch {return path}
     }
-    const resolve = path => {
+    const resolve = async path => {
         const clean = decoded(path.split("?")[0]).replace(/^\/+/, "")
         const file = files.get(clean) ?? files.get(`${state.pageDirectory}${clean}`)
         if (file === undefined) {return null}
         const extension = clean.split(".").pop()?.toLowerCase() ?? ""
-        return {bytes: file.slice(), type: MIME[extension] ?? "application/octet-stream"}
+        return {bytes: new Uint8Array(await file.arrayBuffer()), type: MIME[extension] ?? "application/octet-stream"}
     }
 
     const registerWorker = async () => {
@@ -55,11 +55,11 @@
                 if (worker.state === "redundant") {reject(new Error("service worker became redundant"))}
             })
         })
-        navigator.serviceWorker.addEventListener("message", event => {
+        navigator.serviceWorker.addEventListener("message", async event => {
             const data = event.data
             const port = event.ports[0]
             if (!port || data?.type !== "wclap-resource" || data.uuid !== state.uuid) {return}
-            const resource = resolve(data.path)
+            const resource = await resolve(data.path)
             if (resource === null) {port.postMessage(null)} else {port.postMessage(resource, [resource.bytes.buffer])}
         })
         worker.postMessage({type: "wclap-host"})
@@ -207,7 +207,7 @@
         const path = page.split("?")[0]
         state.pageDirectory = path.includes("/") ? path.substring(0, path.lastIndexOf("/") + 1) : ""
         files.clear()
-        for (const {path, bytes} of list) {files.set(path, bytes)}
+        for (const {path, file} of list) {files.set(path, file)}
         await registerWorker()
         const inner = document.createElement("iframe")
         inner.addEventListener("load", () => {
