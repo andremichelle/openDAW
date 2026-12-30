@@ -143,20 +143,7 @@ export class RegionMoveModifier implements RegionModifier {
         const deltaPosition: int = listed.reduce((delta, [adapter]) =>
             Math.max(delta, -adapter.position), this.#snapping
             .computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, unsnapped))
-        let change = false
-        if (this.#deltaPosition !== deltaPosition) {
-            this.#deltaPosition = deltaPosition
-            change = true
-        }
-        if (this.#deltaIndex !== deltaIndex) {
-            this.#dispatchShiftedTrackChange(this.#deltaIndex) // removes old preview
-            this.#deltaIndex = deltaIndex
-            change = true
-        }
-        if (this.#newTrack !== newTrack) {
-            this.#newTrack = newTrack
-            change = true
-        }
+        let change = this.#moveTo(deltaIndex, deltaPosition, newTrack)
         if (this.#copy !== ctrlKey) {
             this.#copy = ctrlKey
             change = true
@@ -166,6 +153,13 @@ export class RegionMoveModifier implements RegionModifier {
             change = true
         }
         if (change) {
+            this.#dispatchChange()
+            this.#notifier.notify(this)
+        }
+    }
+
+    rest(): void {
+        if (this.#moveTo(0, 0, false)) {
             this.#dispatchChange()
             this.#notifier.notify(this)
         }
@@ -231,6 +225,17 @@ export class RegionMoveModifier implements RegionModifier {
 
     toString(): string {
         return `RegionMoveModifier{deltaIndex: ${this.#deltaIndex}, deltaPosition: ${this.#deltaPosition}, copy: ${this.#copy}, mirroredCopy: ${this.#mirroredCopy}}`
+    }
+
+    #moveTo(deltaIndex: int, deltaPosition: ppqn, newTrack: boolean): boolean {
+        if (this.#deltaIndex === deltaIndex && this.#deltaPosition === deltaPosition && this.#newTrack === newTrack) {
+            return false
+        }
+        if (this.#deltaIndex !== deltaIndex) {this.#dispatchShiftedTrackChange(this.#deltaIndex)} // removes old preview
+        this.#deltaIndex = deltaIndex
+        this.#deltaPosition = deltaPosition
+        this.#newTrack = newTrack
+        return true
     }
 
     #canCreateTrack(listed: ReadonlyArray<[AnyRegionBoxAdapter, int]>): boolean {

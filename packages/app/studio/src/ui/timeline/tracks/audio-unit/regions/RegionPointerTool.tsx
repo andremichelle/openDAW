@@ -329,6 +329,7 @@ export namespace RegionPointerTool {
                                                     .map(data => DragAndDrop.beginPointer(element.ownerDocument, data))
                                                 : Option.None,
                                             click: () => editRegion(reference, event),
+                                            rest: () => modifier.rest(),
                                             begin: () => {
                                                 const overlay = NewTrackPreview(
                                                     {lifecycle: preview, manager, range, modifier})

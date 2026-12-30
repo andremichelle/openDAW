@@ -1,4 +1,4 @@
-import {describe, expect, it} from "vitest"
+import {describe, expect, it, vi} from "vitest"
 import {int, isDefined, Option, Selection, Terminable, UUID} from "@opendaw/lib-std"
 import {PPQN, ppqn} from "@opendaw/lib-dsp"
 import {
@@ -281,6 +281,20 @@ describe("dragging below the last track", () => {
             expect(copy).not.toBe(source)
             expect(copy.trackBoxAdapter.unwrap("copy track").audioUnit).not.toBe(track.audioUnit)
             expect(source.trackBoxAdapter.unwrap("source track")).toBe(track)
+        })
+        it("rests at the source while the pointer is over another panel", async () => {
+            const {project, track, source, startDrag} = await setup(kind, false, 1, true)
+            const count = units(project).length
+            const modifier = startDrag(false, false, below.delta, false, below.clientY)
+            const notified = vi.fn()
+            modifier.subscribe(notified)
+            modifier.rest()
+            modifier.rest()
+            expect(notified).toHaveBeenCalledOnce()
+            expect([modifier.newTrack, modifier.deltaIndex, modifier.deltaPosition]).toEqual([false, 0, 0])
+            modifier.approve()
+            expect(units(project).length).toBe(count)
+            expect(source.trackBoxAdapter.unwrap("track")).toBe(track)
         })
         it("creates nothing when cancelled or held on its track with Alt", async () => {
             const {project, track, source, startDrag} = await setup(kind, false, 1, true)
