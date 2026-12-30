@@ -1,4 +1,4 @@
-import {isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Box, BoxGraph, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -12,9 +12,14 @@ export namespace PluginUpdates {
     const versionOf = (box: Box): Option<PluginManifest> => box instanceof SchemaBox && isDefined(box.tags.deviceType)
         ? PluginCatalogue.byBoxType(box.name).flatMap(manifest => isDefined(manifest.build) ? Option.wrap(manifest) : Option.None) : Option.None
 
-    // the installed version of the device's plugin that new devices use, when the device has another one
-    export const newerOf = (box: Box): Option<PluginManifest> => versionOf(box).flatMap(({id, build}) =>
-        Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === id && isDefined(manifest.build) && manifest.build !== build)))
+    // whether a version is ahead of another one by its number, 1.0.0 is ahead of 1.0.0-beta
+    export const isAhead = ({version: a = ""}: Pick<PluginManifest, "version">, {version: b = ""}: Pick<PluginManifest, "version">): boolean =>
+        b.startsWith(`${a}-`) || (!a.startsWith(`${b}-`) && a.localeCompare(b, "en", {numeric: true}) > 0)
+
+    // the installed version of the device's plugin that new devices use, when the device has another one that is not ahead of it
+    export const newerOf = (box: Box): Option<PluginManifest> => versionOf(box).flatMap(current =>
+        Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === current.id && isDefined(manifest.build)
+            && manifest.build !== current.build && !isAhead(current, manifest))))
 
     // every device of the plugin that has another version than `target`
     export const devicesOf = (graph: BoxGraph, target: PluginManifest): ReadonlyArray<Box> => graph.boxes()
@@ -69,6 +74,18 @@ export namespace PluginUpdates {
         }))
         if (attempt.status === "failure") {throw attempt.error}
         return attempt.value.unwrap("replaced")
+    }
+
+    // a device in a graph of its own (a preset) read as the version `boxType` names, one that is ahead of it stays what it is
+    export const convert = async (source: SchemaBox, boxType: string): Promise<SchemaBox> => {
+        if (source.name === boxType) {return source}
+        const [current, target] = [source.name, boxType].map(name => PluginCatalogue.byBoxType(name).unwrap(`${name} is not installed`))
+        if (!isDefined(target.build)) {return panic(`${target.name} has no versions`)}
+        if (isAhead(current, target)) {return panic(`${current.name} ${current.version} is ahead of ${target.version}`)}
+        const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
+        graph.fromArrayBuffer(source.graph.toArrayBuffer(), false)
+        await runOffline(graph, [graph.findBox(source.address.uuid).unwrap("source")], target)
+        return asInstanceOf(graph.findBox(PluginReplacement.idOf(source.address.uuid, target.build)).unwrap("converted"), SchemaBox)
     }
 
     // a graph nobody has open yet: outside every history

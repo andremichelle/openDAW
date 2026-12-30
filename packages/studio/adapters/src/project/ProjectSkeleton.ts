@@ -1,6 +1,6 @@
 import {PluginBindings} from "../plugins/PluginBindings"
 import {PluginResolver} from "../plugins/PluginResolver"
-import {BoxGraph, DeviceFields, BooleanField} from "@opendaw/lib-box"
+import {BoxGraph, DeviceFields, BooleanField, GraphBytes} from "@opendaw/lib-box"
 import {
     AudioBusBox,
     AudioUnitBox,
@@ -128,6 +128,10 @@ export namespace ProjectSkeleton {
         input.readBytes(boxGraphChunk)
         return boxGraphChunk.buffer
     }
+
+    // the box names of a project file, plugin names with the builds they are bound to, nothing is decoded
+    export const boxNames = (arrayBuffer: ArrayBufferLike): ReadonlyArray<string> =>
+        Array.from(GraphBytes.names(graphChunk(arrayBuffer)), name => PluginBindings.versioned(name))
 
     export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
         const chunk = PluginResolver.resolveOffline(graphChunk(arrayBuffer))

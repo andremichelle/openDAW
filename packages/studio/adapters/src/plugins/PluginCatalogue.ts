@@ -81,6 +81,10 @@ export namespace PluginCatalogue {
             ?? Array.from(buildManifests.values()).find(manifest => manifest.boxType === PluginBindings.versioned(boxType))
             ?? addedManifests.find(manifest => PluginBoxNames.plainOf(manifest.boxType) === boxType))
 
+    // any installed version of an added plugin, the newest one first: a removed plugin has the ones its projects use
+    export const byId = (id: string): Option<PluginManifest> => Option.wrap(addedManifests.find(manifest => manifest.id === id)
+        ?? Array.from(buildManifests.values()).find(manifest => manifest.id === id))
+
     const manifestOf = (key: string): PluginManifest => byKey(key).unwrap(isInstalled()
         ? `no stock plugin '${key}'` : `no plugin catalogue is served, '${key}' is unknown`)
 

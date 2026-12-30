@@ -1,4 +1,5 @@
 import * as z from "zod"
+import {Func, isDefined} from "@opendaw/lib-std"
 import {UpdateNotes} from "@/service/UpdateNotes"
 
 // The folder tree published to assets.opendaw.studio/wclaps/index.json, same contract as SoundfontIndex
@@ -86,17 +87,18 @@ export namespace WclapIndex {
         return entries
     }
 
-    // the same index with some bundles not offered any more
-    export const hide = (index: WclapIndex, uuids: ReadonlySet<string>): WclapIndex => {
-        const mark = (folder: WclapIndexFolder): WclapIndexFolder => ({
+    export const map = (index: WclapIndex, change: Func<WclapIndexEntry, WclapIndexEntry>): WclapIndex => {
+        const inFolder = (folder: WclapIndexFolder): WclapIndexFolder => ({
             ...folder,
-            ...(folder.folders === undefined ? {} : {folders: folder.folders.map(mark)}),
-            ...(folder.wclaps === undefined ? {} : {
-                wclaps: folder.wclaps.map(entry => uuids.has(entry.uuid) ? {...entry, hidden: true} : entry)
-            })
+            ...(isDefined(folder.folders) ? {folders: folder.folders.map(inFolder)} : {}),
+            ...(isDefined(folder.wclaps) ? {wclaps: folder.wclaps.map(change)} : {})
         })
-        return {...index, folders: index.folders.map(mark)}
+        return {...index, folders: index.folders.map(inFolder)}
     }
+
+    // the same index with some bundles not offered any more
+    export const hide = (index: WclapIndex, uuids: ReadonlySet<string>): WclapIndex =>
+        map(index, entry => uuids.has(entry.uuid) ? {...entry, hidden: true} : entry)
 
     // what a browser offers: without the hidden bundles and the folders they leave empty
     export const listed = (index: WclapIndex): WclapIndex => {

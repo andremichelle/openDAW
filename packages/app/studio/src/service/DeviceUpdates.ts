@@ -47,14 +47,14 @@ export namespace DeviceUpdates {
 
     const rehearse = createWclapRehearser(WclapBundles.fetch)
 
-    const isNewer = (version: string, than: string): boolean => version.localeCompare(than, "en", {numeric: true}) > 0
-
     const odplugOffer = (box: SchemaBox): Option<Offer> => {
         const current = PluginCatalogue.byBoxType(box.name).unwrapOrUndefined()
         if (!isDefined(current?.build)) {return Option.None}
         const {id, name, build, version = ""} = current
         const shared = known.odplugs.find(entry => entry.id === id)
-        const installed = PluginUpdates.newerOf(box).unwrapOrUndefined()
+        const other = PluginUpdates.newerOf(box).unwrapOrUndefined()
+        // an installed version that the device's own replaced is no update
+        const installed = isDefined(other?.build) && shared?.uuid === build && shared.supersedes.includes(other.build) ? undefined : other
         const newest = installed?.version ?? version
         const offerOf = (target: string, version: string, entry: Optional<OdplugIndexEntry>, fetch: Offer["fetch"]): Offer => {
             const manifestOf = (): Optional<PluginManifest> => PluginPackages.byId(`${id}:${target}`).unwrapOrUndefined()?.manifest
@@ -62,7 +62,8 @@ export namespace DeviceUpdates {
                 name, version, changes: entry?.changes ?? "", notes: entry ?? UpdateNotes.None, fetch,
                 buildOf: box => PluginCatalogue.byBoxType(box.name).unwrapOrUndefined()?.build ?? "",
                 devices: project => project.boxGraph.boxes().filter(box => PluginCatalogue.byBoxType(box.name)
-                    .mapOr(manifest => manifest.boxType === box.name && manifest.id === id && manifest.build !== target, false)),
+                    .mapOr(manifest => manifest.boxType === box.name && manifest.id === id && manifest.build !== target
+                        && !PluginUpdates.isAhead(manifest, {version}), false)),
                 apply: async (project, devices) => {
                     const manifest = manifestOf()
                     if (!isDefined(manifest)) {return Errors.warn(`${name} ${version} is not installed.`)}
@@ -71,7 +72,7 @@ export namespace DeviceUpdates {
                 }
             }
         }
-        if (isDefined(shared) && shared.uuid !== build && shared.supersedes.includes(installed?.build ?? build) && !isNewer(newest, shared.version)) {
+        if (isDefined(shared) && shared.uuid !== build && shared.supersedes.includes(installed?.build ?? build) && !PluginUpdates.isAhead({version: newest}, shared)) {
             return Option.wrap(offerOf(shared.uuid, shared.version, shared, async progress => {
                 await PluginStorage.install(await CommunityAPI.get().loadOdplug(shared, progress))
             }))

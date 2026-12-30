@@ -91,11 +91,12 @@ export namespace WclapParameters {
 
     const isLinked = (paramBox: WclapParameterBox): boolean => paramBox.value.pointerHub.nonEmpty()
 
-    // the parameters with automation, modulation or MIDI that a build reporting `params` cannot serve, by their names
+    // the parameters with automation, modulation or MIDI that a build reporting `params` cannot serve, by their names,
+    // without the ones the loaded build does not serve either
     export const lostWith = (box: WclapBoxes.Any, params: ReadonlyArray<WclapParamInfo>): ReadonlyArray<string> => {
         const served = new Set(params.filter(isAutomatable).map(({id}) => id))
         return box.parameters.pointerHub.incoming().map(({box}) => asInstanceOf(box, WclapParameterBox))
-            .filter(paramBox => isLinked(paramBox) && !served.has(paramBox.clapId.getValue() >>> 0))
+            .filter(paramBox => isLinked(paramBox) && (paramBox.flags.getValue() & IS_HIDDEN) === 0 && !served.has(paramBox.clapId.getValue() >>> 0))
             .map(({label}) => label.getValue())
     }
 
@@ -112,6 +113,10 @@ export namespace WclapParameters {
         exec()
         graph.endTransaction()
     }
+
+    // the parameters with automation, modulation or MIDI by their ids
+    export const linkedOf = (box: WclapBoxes.Any): ReadonlyArray<number> => box.parameters.pointerHub.incoming()
+        .map(({box}) => asInstanceOf(box, WclapParameterBox)).filter(isLinked).map(({clapId}) => clapId.getValue()).toSorted((a, b) => a - b)
 
     export const apply = (project: Project, uuid: string, paramId: number, value: number, gesture: WclapParamGesture): void => {
         const key = `${uuid}:${paramId}`

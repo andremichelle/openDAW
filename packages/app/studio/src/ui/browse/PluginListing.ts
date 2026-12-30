@@ -7,6 +7,7 @@ import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {OdplugUpdates} from "@/service/OdplugUpdates"
 import {WclapDescriber} from "@/service/WclapDescriber"
+import {WclapLineage} from "@/service/WclapLineage"
 import {WclapNames} from "@/service/WclapNames"
 import {AssetLocation} from "@/ui/browse/AssetLocation"
 
@@ -56,10 +57,10 @@ export namespace PluginListing {
         }))
     }
 
-    const ofIndex = (index: WclapIndex, stored: ReadonlySet<string>): ReadonlyArray<Entry> => WclapIndex.flatten(WclapIndex.listed(index))
+    const ofIndex = (index: WclapIndex, stored: ReadonlyArray<string>, removed: WclapStorage.Tombstones): ReadonlyArray<Entry> => WclapIndex.flatten(WclapIndex.listed(index))
         .flatMap(entry => ofWclap(entry.plugins, entry.uuid, {
             link: entry.credits, license: entry.license, size: entry.size, description: entry.description, source: {type: "shared-wclap", entry},
-            state: stored.has(entry.uuid) ? "installed" : entry.supersedes.some(id => stored.has(id)) ? "outdated" : "available"
+            state: stored.includes(entry.uuid) ? "installed" : !WclapLineage.isRemoved(entry, stored, removed) && entry.supersedes.some(id => stored.includes(id)) ? "outdated" : "available"
         }))
 
     const ofOdplug = (entry: OdplugIndexEntry, updates: ReadonlyMap<string, OdplugUpdates.Outdated>): Entry => {
@@ -74,24 +75,24 @@ export namespace PluginListing {
     }
 
     const openDAW = async (): Promise<ReadonlyArray<Entry>> => {
-        const [{cloud}, stored] = await Promise.all([WclapCatalog.get().trees(), WclapStorage.list()])
-        return ofIndex(cloud, new Set(stored))
+        const [{cloud}, stored, removed] = await Promise.all([WclapCatalog.get().trees(), WclapStorage.list(), WclapStorage.tombstones()])
+        return ofIndex(cloud, stored, removed)
     }
 
     const community = async (): Promise<ReadonlyArray<Entry>> => {
-        const [{plugins}, {community}, stored, outdated] = await Promise.all([
-            CommunityAPI.get().odplugs(), WclapCatalog.get().trees(), WclapStorage.list(), OdplugUpdates.find()])
+        const [{plugins}, {community}, stored, removed, outdated] = await Promise.all([
+            CommunityAPI.get().odplugs(), WclapCatalog.get().trees(), WclapStorage.list(), WclapStorage.tombstones(), OdplugUpdates.find()])
         const updates = new Map(outdated.map(update => [update.entry.id, update]))
-        return [...plugins.map(entry => ofOdplug(entry, updates)), ...ofIndex(community, new Set(stored))]
+        return [...plugins.map(entry => ofOdplug(entry, updates)), ...ofIndex(community, stored, removed)]
     }
 
     const local = async (): Promise<ReadonlyArray<Entry>> => {
-        const [kept, stored, wclaps, odplugs] = await Promise.all([PluginStorage.storedAt(), WclapStorage.list(),
+        const [kept, stored, removed, wclaps, odplugs] = await Promise.all([PluginStorage.storedAt(), WclapStorage.list(), WclapStorage.tombstones(),
             WclapCatalog.get().all().catch(() => []), CommunityAPI.get().odplugs().then(({plugins}) => plugins, () => [])])
         const shared = new Map(odplugs.map(entry => [entry.id, entry]))
         const published = new Map(wclaps.map(entry => [entry.uuid, entry]))
         // an older build projects still use is on the Storage page, like the older versions of an odPlug
-        const replaced = new Set(wclaps.filter(({uuid}) => stored.includes(uuid)).flatMap(({supersedes}) => supersedes))
+        const replaced = new Set(wclaps.flatMap(entry => WclapLineage.keptForProjects(entry, stored, removed)))
         const plugins = await Promise.all(Array.from(kept.keys(), async (id): Promise<Entry> => {
             const manifest = Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === id))
             const entry = shared.get(id)

@@ -10,7 +10,8 @@ vi.mock("@opendaw/lib-dom", async importOriginal => {
     return {...original, Html: {...original.Html, adoptStyleSheet: (_css: string, prefix?: string) => prefix ?? "C"}}
 })
 
-import {PluginStorage, StorageScan} from "@opendaw/studio-core"
+import {PluginStorage, StorageScan, WclapStorage} from "@opendaw/studio-core"
+import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import type {StudioService} from "@/service/StudioService"
 import {StorageInspector} from "@/storage/StorageInspector"
 import {PluginRemoval} from "@/service/PluginRemoval"
@@ -66,6 +67,28 @@ describe("PluginRemoval", () => {
         await remove(reportOf([asset(newest, "A 1.2", [], true), asset(first, "A 1.0", [])], ["projects/v1/x/project.od"]))
         expect(removed).toEqual(["acme.a"])
         expect(messages[0]).toContain("Older versions stay, some files could not be checked for them: A 1.0")
+    })
+
+    it("deletes the older files of a WebCLAP that nothing uses, else they would take its place in the list", async () => {
+        const wclap = (id: string, usedBy: ReadonlyArray<StorageScan.ItemRef>): StorageScan.Asset => ({...asset(id, "a.chorus", usedBy), kind: "wclap"})
+        const entry = {uuid: newest, supersedes: [first, second]}
+        vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([entry] as unknown as Awaited<ReturnType<WclapCatalog["all"]>>)
+        vi.spyOn(WclapStorage, "remove").mockImplementation(async id => {removed.push(id)})
+        vi.spyOn(StorageInspector, "scan").mockResolvedValue(reportOf([wclap(newest, []), wclap(first, []), wclap(second, [song]), wclap(foreign, [])]))
+        expect(await PluginRemoval.run(service, {format: "WebCLAP", id: newest, name: "Chorus"})).toBe(true)
+        expect(removed).toEqual([first, newest])
+        expect(messages[0]).toContain("Older versions nothing uses are deleted too: 1 file (")
+        expect(messages[0]).toContain("Older versions in use stay: 1 file (used by Song)")
+    })
+
+    it("finds the older files when a newer build than the installed one is published", async () => {
+        const wclap = (id: string): StorageScan.Asset => ({...asset(id, "a.chorus", []), kind: "wclap"})
+        const entry = {uuid: foreign, supersedes: [first, second, newest]}
+        vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([entry] as unknown as Awaited<ReturnType<WclapCatalog["all"]>>)
+        vi.spyOn(WclapStorage, "remove").mockImplementation(async id => {removed.push(id)})
+        vi.spyOn(StorageInspector, "scan").mockResolvedValue(reportOf([wclap(first), wclap(second), wclap(newest)]))
+        expect(await PluginRemoval.run(service, {format: "WebCLAP", id: second, name: "Chorus"})).toBe(true)
+        expect(removed).toEqual([first, second])
     })
 
     it("deletes nothing when cancelled, and says nothing about versions there are none of", async () => {

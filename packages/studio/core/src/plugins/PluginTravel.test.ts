@@ -5,6 +5,7 @@ import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors, RuntimeNotification, RuntimeNotifier} from "@opendaw/lib-std"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
+const failing = vi.hoisted(() => ({write: false}))
 
 vi.mock("../Workers", () => ({
     Workers: {
@@ -15,7 +16,10 @@ vi.mock("../Workers", () => ({
                 if (bytes === undefined) {throw new Error(`NotFound ${path}`)}
                 return bytes
             },
-            write: async (path: string, bytes: Uint8Array) => {files.set(path, bytes.slice())},
+            write: async (path: string, bytes: Uint8Array) => {
+                if (failing.write) {throw new Error("QuotaExceeded")}
+                files.set(path, bytes.slice())
+            },
             delete: async (path: string) => {files.delete(path)},
             list: async (folder: string) => Array.from(files.keys())
                 .filter(path => path.startsWith(`${folder}/`))
@@ -119,5 +123,47 @@ describe("PluginTravel in a live room", () => {
         expect(requested).toEqual([build])
         expect(PluginPackages.byId("acme.community").unwrap("newest").manifest.version).toBe("2.0.0")
         PluginTravel.installCommunity(undefined)
+    })
+
+    it("refuses another plugin under the build a box names, it is neither installed nor kept", async () => {
+        const other = effectPlugin("acme.crafted.other")
+        await PluginStorage.install(effectPlugin("acme.crafted"))
+        PluginTravel.installCommunity(async () => other)
+        const ref = {...refOf("acme.crafted"), boxType: `acme.crafted:DeviceBox:${await PluginPackages.buildOf(other)}`}
+        expect((await PluginTravel.load(ref).finally(() => PluginTravel.installCommunity(undefined))).isEmpty()).toBe(true)
+        expect(PluginPackages.byId("acme.crafted.other").isEmpty()).toBe(true)
+        expect((await PluginStorage.buildsStoredAt()).size).toBe(0)
+    })
+
+    it("gives new devices the newest of the versions a project brings", async () => {
+        const [older, newer] = [effectPlugin("acme.brought.two", "1.9.0"), effectPlugin("acme.brought.two", "1.10.0")]
+        await PluginTravel.install([older, newer], false)
+        expect(PluginPackages.byId("acme.brought.two").unwrap("newest").manifest.version).toBe("1.10.0")
+        expect(await PluginStorage.contentIdOf("acme.brought.two")).toBe(await PluginPackages.buildOf(newer))
+        expect(new Uint8Array(await PluginStorage.readBuild(await PluginPackages.buildOf(older)))).toEqual(new Uint8Array(older))
+    })
+
+    it("installs what a project brings for this session when it cannot be kept, and again the next time", async () => {
+        const archive = effectPlugin("acme.brought.full", "1.0.0")
+        for (const _ of [0, 1]) {
+            failing.write = true
+            await PluginTravel.install([archive], false).finally(() => {failing.write = false})
+        }
+        expect(PluginPackages.byId("acme.brought.full").nonEmpty()).toBe(true)
+        expect(notified.at(-1)).toContain("could not be kept")
+    })
+
+    it("opens a project whose version cannot be kept or does not install", async () => {
+        const [older, damaged] = [effectPlugin("acme.unkept", "1.0.0"), effectPlugin("acme.unkept", "0.9.0", {10: {type: "nonsense", name: "width"}})]
+        await PluginStorage.install(effectPlugin("acme.unkept", "2.0.0"))
+        const load = async (archive: ArrayBuffer) => {
+            PluginTravel.installCommunity(async () => archive)
+            return PluginTravel.load({...refOf("acme.unkept"), boxType: `acme.unkept:DeviceBox:${await PluginPackages.buildOf(archive)}`})
+        }
+        failing.write = true
+        const unkept = await load(older).finally(() => {failing.write = false})
+        expect(unkept.nonEmpty()).toBe(true)
+        expect(notified[0]).toContain("could not be kept")
+        expect((await load(damaged).finally(() => PluginTravel.installCommunity(undefined))).isEmpty()).toBe(true)
     })
 })

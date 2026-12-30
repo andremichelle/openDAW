@@ -5,6 +5,7 @@ import {Workers} from "../Workers"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
 import {TimedCatalog} from "../cloud/TimedCatalog"
+import {OpfsQuota} from "../OpfsQuota"
 
 // plugins installed from an .odplug live in OPFS `plugins/<id>.odplug` and are installed again at the next start,
 // the older versions projects use in `plugins/builds/<build>.odplug`
@@ -65,38 +66,76 @@ export namespace PluginStorage {
     const keyOf = ({id, build}: Version): string => `${id}:${build}`
 
     // which build the names without one stand for, once recorded it stays when a newer version is installed
-    const writeBindings = async (): Promise<void> => {
-        const known = Object.fromEntries(PluginBindings.all())
+    // the file wins, another tab may have written it, except for the ids `rebound` here
+    const writeBindings = async (rebound: ReadonlyArray<string> = []): Promise<void> => {
+        const known = PluginBindings.all()
         const written = await readBindings()
-        if (Object.keys(known).every(id => isDefined(written[id]))) {return}
-        await Workers.Opfs.write(BindingsPath, new TextEncoder().encode(JSON.stringify({...known, ...written})))
+        const changed = Array.from(known).filter(([id, build]) => written[id] !== build && (rebound.includes(id) || !isDefined(written[id])))
+        if (changed.length === 0) {return}
+        await Workers.Opfs.write(BindingsPath, new TextEncoder().encode(JSON.stringify({...written, ...Object.fromEntries(changed)})))
+    }
+
+    // the names whose version is on this device no more stand for the newest one
+    const rebindLost = async (ids: Iterable<string>): Promise<void> => {
+        const rebound: Array<string> = []
+        for (const id of ids) {
+            const bound = PluginBindings.buildOf(id)
+            if (bound.isEmpty() || !await Workers.Opfs.exists(pathOf(id)) || await isKept({id, build: bound.unwrap("bound")})) {continue}
+            const newest = await Promises.tryCatch(contentIdOf(id))
+            if (newest.status === "rejected") {continue}
+            PluginBindings.rebind(id, newest.value)
+            rebound.push(id)
+        }
+        await writeBindings(rebound)
     }
 
     const readBindings = async (): Promise<Record<string, UUID.String>> => {
-        const text = await Promises.tryCatch(Workers.Opfs.read(BindingsPath))
-        if (text.status === "rejected") {return {}}
-        const parsed = tryCatch(() => JSON.parse(new TextDecoder().decode(text.value)))
+        const bytes = await Promises.tryCatch(Workers.Opfs.read(BindingsPath))
+        return bytes.status === "rejected" ? {} : parseBindings(new TextDecoder().decode(bytes.value))
+    }
+
+    const parseBindings = (text: string): Record<string, UUID.String> => {
+        const parsed = tryCatch(() => JSON.parse(text))
         return parsed.status === "failure" ? {} : Object.fromEntries(Object.entries(Object(parsed.value))
             .flatMap(([id, build]): ReadonlyArray<[string, UUID.String]> =>
                 typeof build === "string" && UUID.validateString(build) ? [[id, build]] : []))
     }
 
+    // takes over what another device recorded for ids unknown here, returns the record for the backup: what stands there stays
+    export const adoptBindings = async (text: string): Promise<Record<string, UUID.String>> => {
+        const received = parseBindings(text)
+        Object.entries(received).forEach(([id, build]) => PluginBindings.bind(id, build))
+        await writeBindings()
+        return {...received, ...await readBindings(), ...received}
+    }
+
     const store = async (id: string, archive: ArrayBuffer, time: number): Promise<void> => {
         const build = await PluginPackages.buildOf(archive)
-        if (await Workers.Opfs.exists(pathOf(id))) {
-            const current = await Promises.tryCatch(contentIdOf(id))
-            if (current.status === "resolved" && current.value !== build) {await writeBuild(current.value, await read(id), time)}
-        }
-        await Workers.Opfs.write(pathOf(id), new Uint8Array(archive))
+        const replaced = await Workers.Opfs.exists(pathOf(id)) ? await Promises.tryCatch(read(id)) : undefined
+        const previous = replaced?.status === "resolved" ? Option.wrap(replaced.value) : Option.None
+        const older = previous.nonEmpty() ? await PluginPackages.buildOf(previous.unwrap("previous")) : build
+        if (older !== build) {await writeBuild(older, previous.unwrap("previous"), Date.now())}
+        const written = await Promises.tryCatch(writeFile(pathOf(id), archive, previous))
         contentIds.delete(id)
+        if (written.status === "rejected") {
+            if (older !== build) {await deleteBuild(older)}
+            throw written.error
+        }
         await writeStoredAt(id, time)
         if (await Workers.Opfs.exists(buildPathOf(build))) {await deleteBuild(build)}
-        await writeBindings()
+        await rebindLost([id])
         changes.notify()
     }
 
+    // a write that does not fit leaves what was there before, not an empty file
+    const writeFile = (path: string, archive: ArrayBuffer, previous: Option<ArrayBuffer> = Option.None): Promise<void> =>
+        OpfsQuota.retry(path, () => Workers.Opfs.write(path, new Uint8Array(archive)), () => previous.match({
+            none: () => Workers.Opfs.delete(path),
+            some: bytes => Workers.Opfs.write(path, new Uint8Array(bytes))
+        }))
+
     const writeBuild = async (build: UUID.String, archive: ArrayBuffer, time: number): Promise<void> => {
-        await Workers.Opfs.write(buildPathOf(build), new Uint8Array(archive))
+        await writeFile(buildPathOf(build), archive)
         await TimedCatalog.write(BuildsStoredAtPath, {...Object.fromEntries(await buildsStoredAt()), [build]: time})
     }
 
@@ -112,13 +151,23 @@ export namespace PluginStorage {
         return {type: "installed", plugin}
     }
 
-    // installs and keeps a version a project uses, the newest version stays the one of new devices
+    // whether new devices can have the plugin after the next start
+    export const isInstalled = (id: string): Promise<boolean> => Workers.Opfs.exists(pathOf(id))
+
+    // installs and keeps a version a project uses, the newest version stays the one of new devices and a removed plugin removed
     export const installBuild = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackage> => {
         const {id} = await PluginPackages.manifestOf(archive)
-        if (PluginPackages.byId(id).isEmpty()) {return (await install(archive, time)).plugin}
-        const plugin = await PluginPackages.install(archive, false, false)
         const build = await PluginPackages.buildOf(archive)
-        if (await holds({id, build})) {return plugin}
+        const known = PluginPackages.byId(id).nonEmpty() || await isInstalled(id) || await Workers.Opfs.exists(buildPathOf(build))
+        return known ? installBeside(archive, time) : (await install(archive, time)).plugin
+    }
+
+    // never the version of new devices, for a project alone. A damaged file is replaced
+    export const installBeside = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackage> => {
+        const {id} = await PluginPackages.manifestOf(archive)
+        const build = await PluginPackages.buildOf(archive)
+        const plugin = await PluginPackages.install(archive, false, false)
+        if (await isIntact({id, build})) {return plugin}
         await keepOrRemember(plugin, archive, writeBuild(build, archive, time).then(() => changes.notify()))
         return plugin
     }
@@ -154,9 +203,28 @@ export namespace PluginStorage {
         return contentId.status === "resolved" && contentId.value === build
     }
 
+    // whether a file of the version is there at the next start
+    const isKept = async (version: Version): Promise<boolean> =>
+        await Workers.Opfs.exists(buildPathOf(version.build)) || await isNewest(version)
+
+    // whether the kept file is the version, not a damaged one
+    export const isIntact = async (version: Version): Promise<boolean> => {
+        if (await isNewest(version)) {return true}
+        if (!await Workers.Opfs.exists(buildPathOf(version.build))) {return false}
+        const build = await Promises.tryCatch(readBuild(version.build).then(PluginPackages.buildOf))
+        return build.status === "resolved" && build.value === version.build
+    }
+
     // whether this device has the .odplug of a version
-    export const holds = async (version: Version): Promise<boolean> => unkept.has(keyOf(version))
-        || await Workers.Opfs.exists(buildPathOf(version.build)) || await isNewest(version)
+    export const holds = async (version: Version): Promise<boolean> => unkept.has(keyOf(version)) || await isKept(version)
+
+    // the plugin whose newest version is this build
+    const newestOfBuild = async (build: UUID.String): Promise<Option<Version>> => {
+        for (const id of (await storedAt()).keys()) {if (await isNewest({id, build})) {return Option.wrap({id, build})}}
+        return Option.None
+    }
+
+    export const isNewestBuild = async (build: UUID.String): Promise<boolean> => (await newestOfBuild(build)).nonEmpty()
 
     export const readVersion = async (version: Version): Promise<ArrayBuffer> => {
         const remembered = unkept.get(keyOf(version))
@@ -169,7 +237,8 @@ export namespace PluginStorage {
     export const versionOfBuild = async (build: UUID.String): Promise<Option<Version>> => {
         const remembered = Array.from(unkept.keys()).find(key => key.endsWith(`:${build}`))
         if (isDefined(remembered)) {return Option.wrap({id: remembered.slice(0, -build.length - 1), build})}
-        for (const id of (await storedAt()).keys()) {if (await isNewest({id, build})) {return Option.wrap({id, build})}}
+        const newest = await newestOfBuild(build)
+        if (newest.nonEmpty()) {return newest}
         if (!await Workers.Opfs.exists(buildPathOf(build))) {return Option.None}
         const {id} = await PluginPackages.manifestOf((await Workers.Opfs.read(buildPathOf(build))).slice().buffer)
         return Option.wrap({id, build})
@@ -195,6 +264,13 @@ export namespace PluginStorage {
         changes.notify()
     }
 
+    // for a removal that happened on another device while projects here use the version: it stays for them alone
+    export const discardForNewDevices = async (id: string): Promise<void> => {
+        const archive = await read(id)
+        await writeBuild(await PluginPackages.buildOf(archive), archive, Date.now())
+        await discard(id)
+    }
+
     // an older version no project needs any more, the backup removes it everywhere
     export const removeBuild = async (build: UUID.String): Promise<void> => {
         await discardBuild(build)
@@ -204,12 +280,26 @@ export namespace PluginStorage {
     // a kept version by its build, whichever file holds it
     export const removeVersion = async (build: string): Promise<void> => {
         if (!UUID.validateString(build)) {return panic(`${build} is no build`)}
-        const {id} = (await versionOfBuild(build)).unwrap(`no plugin has the build ${build}`)
-        return await isNewest({id, build}) ? remove(id) : removeBuild(build)
+        const newest = await newestOfBuild(build)
+        if (newest.nonEmpty()) {return remove(newest.unwrap("newest").id)}
+        return await Workers.Opfs.exists(buildPathOf(build)) ? removeBuild(build) : panic(`no plugin has the build ${build}`)
+    }
+
+    // a version another device deleted stays for what uses it here, for the backup it was stored now
+    export const keepBuild = async (build: UUID.String): Promise<number> => {
+        const time = Date.now()
+        await TimedCatalog.write(BuildsStoredAtPath, {...Object.fromEntries(await buildsStoredAt()), [build]: time})
+        return time
     }
 
     export const discardBuild = async (build: UUID.String): Promise<void> => {
+        const archive = await Promises.tryCatch(readBuild(build))
+        const manifest = await Promises.tryCatch(archive.status === "resolved" ? PluginPackages.manifestOf(archive.value) : Promise.reject(archive.error))
+        if (archive.status === "resolved" && manifest.status === "resolved") {
+            unkept.set(keyOf({id: manifest.value.id, build}), archive.value)
+        }
         await deleteBuild(build)
+        await rebindLost(Array.from(PluginBindings.all()).flatMap(([id, bound]) => bound === build ? [id] : []))
         changes.notify()
     }
 
@@ -224,6 +314,7 @@ export namespace PluginStorage {
     // an older version from the backup, installed when a project needs it, a file that is another one is refused
     export const receiveBuild = async (build: UUID.String, archive: ArrayBuffer, time: number): Promise<void> => {
         if (await PluginPackages.buildOf(archive) !== build) {return panic("the file does not match its content address")}
+        if (await isNewestBuild(build)) {return}
         await writeBuild(build, archive, time)
         changes.notify()
     }

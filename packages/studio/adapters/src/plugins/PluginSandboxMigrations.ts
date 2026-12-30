@@ -44,17 +44,20 @@ export namespace PluginSandboxMigrations {
             return []
         })
 
+    // the order pointers were connected in differs in a copy of the project, the values are only looked up
+    const distinct = (values: ReadonlyArray<number>): ReadonlyArray<number> => Array.from(new Set(values)).toSorted((a, b) => a - b)
+
     /** @internal */
     export const of = (box: SchemaBox): Snapshot => {
         const fields = primitives(box.fields(), "")
         return {
             uuid: box.address.uuid.join(","), name: box.name,
             fields: Object.fromEntries(fields.map(([path, field]) => [path, valueOf(field.getValue())])),
-            automation: Object.fromEntries(fields.map(([path, field]) => [path, automationValues(field)])
+            automation: Object.fromEntries(fields.map(([path, field]) => [path, distinct(automationValues(field))])
                 .filter(([, values]) => values.length > 0)),
             modulations: Object.fromEntries(fields.map(([path, field]): [string, ReadonlyArray<number>] => [path,
-                modulationsOf(field).flatMap(modulation => [modulation.depth.getValue(),
-                    ...automationValues(modulation.depth).map(unit => unit * 2.0 - 1.0)])])
+                distinct(modulationsOf(field).flatMap(modulation => [modulation.depth.getValue(),
+                    ...automationValues(modulation.depth).map(unit => unit * 2.0 - 1.0)]))])
                 .filter(([, values]) => values.length > 0))
         }
     }

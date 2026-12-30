@@ -1,4 +1,4 @@
-import {isDefined, Option, Predicate} from "@opendaw/lib-std"
+import {Option, Predicate} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {PluginCatalogue} from "./PluginCatalogue"
 import {PluginManifest} from "./PluginManifest"
@@ -16,12 +16,12 @@ export namespace PluginDeviceKey {
 
     // an added plugin's device box of any version, none for a stock device
     export const ofBox = ({name}: Box): Option<Key> =>
-        Option.wrap(PluginCatalogue.added.find(({boxType}) => PluginBoxNames.plainOf(boxType) === PluginBoxNames.plainOf(name))).map(({id}) => of(id))
+        Option.wrap(PluginCatalogue.added.find(({boxType}) => PluginBoxNames.plainOf(boxType) === PluginBoxNames.plainOf(name))
+            ?? PluginCatalogue.byBoxType(name).unwrapOrUndefined()).flatMap(manifest =>
+            PluginCatalogue.stock.includes(manifest) ? Option.None : Option.wrap(of(manifest.id)))
 
-    export const manifestOf = (key: string): Option<PluginManifest> => {
-        const manifest = is(key) ? PluginCatalogue.added.find(({id}) => of(id) === key) : undefined
-        return isDefined(manifest) ? Option.wrap(manifest) : Option.None
-    }
+    export const manifestOf = (key: string): Option<PluginManifest> =>
+        is(key) ? PluginCatalogue.byId(key.slice(Prefix.length)) : Option.None
 
     // a device as the user knows it: the plugin's name, a stock key is one already
     export const nameOf = (key: string): string => manifestOf(key).mapOr(({name}) => name, key)

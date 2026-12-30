@@ -19,9 +19,13 @@ export class CommunityAPI {
     // the Commons' folders and the site's as one tree: a folder of the same name is one folder (both say "Community")
     static merge(...indexes: ReadonlyArray<WclapIndex>): WclapIndex {
         // one build on both: hidden in the Commons, it is still offered by the site, and either's older builds count
+        // the author's word and the measurement come from the one that has them
         const mergeEntries = (known: WclapIndexEntry, other: WclapIndexEntry): WclapIndexEntry => ({
             ...(known.hidden && !other.hidden ? other : known),
-            supersedes: Array.from(new Set([...known.supersedes, ...other.supersedes]))
+            supersedes: Array.from(new Set([...known.supersedes, ...other.supersedes])),
+            compatible: known.compatible ?? other.compatible,
+            changes: known.changes.length > 0 ? known.changes : other.changes,
+            measured: [...known.measured, ...other.measured.filter(({uuid}) => !known.measured.some(measured => measured.uuid === uuid))]
         })
         const mergeFolders = (folders: ReadonlyArray<WclapIndexFolder>): ReadonlyArray<WclapIndexFolder> => {
             const byName = new Map<string, Array<WclapIndexFolder>>()

@@ -166,8 +166,8 @@ export namespace UpdateComparison {
         ? list : Arrays.create(index => list[Math.floor(index * list.length / count)], count)
 
     export const odplug = async (env: ProjectEnv, older: ArrayBuffer, newer: ArrayBuffer): Promise<Subject> => {
-        const {manifest} = await PluginPackages.install(older)
-        const {manifest: target} = await PluginPackages.install(newer)
+        const {manifest} = await PluginPackages.installTrial(older)
+        const {manifest: target} = await PluginPackages.installTrial(newer)
         await PluginLoader.load(PluginManifests.keyOf(manifest))
         const {project, device: {address: {uuid}}} = projectWith(env, manifest.kind, PluginFactories.instrument(manifest), PluginFactories.effect(manifest))
         const base = project.toArrayBuffer()
@@ -242,8 +242,8 @@ export namespace UpdateComparison {
 
     // a new version that does not even load breaks every project of the older one, which does
     const compareOdplugs = async (env: ProjectEnv, older: ArrayBuffer, newer: ArrayBuffer, observer: Observer): Promise<Result> => {
-        const {manifest: {id}} = await PluginPackages.install(older)
-        const installed = await Promises.tryCatch(PluginPackages.install(newer))
+        const {manifest: {id}} = await PluginPackages.installTrial(older)
+        const installed = await Promises.tryCatch(PluginPackages.installTrial(newer))
         if (installed.status === "rejected") {return {status: "broken", reason: reasonOf(installed.error)}}
         if (installed.value.manifest.id !== id) {return panic(`The files hold two plugins, ${id} and ${installed.value.manifest.id}`)}
         return run(env, await odplug(env, older, newer), renderOffline, observer)

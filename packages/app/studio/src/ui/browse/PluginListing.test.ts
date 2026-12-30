@@ -33,6 +33,7 @@ describe("PluginListing", () => {
     beforeEach(() => {
         vi.restoreAllMocks()
         stored()
+        vi.spyOn(WclapStorage, "tombstones").mockResolvedValue({})
         vi.spyOn(OdplugUpdates, "find").mockResolvedValue([])
         vi.spyOn(PluginCatalogue, "added", "get").mockReturnValue([])
         vi.spyOn(PluginStorage, "storedAt").mockResolvedValue(new Map())
@@ -80,6 +81,15 @@ describe("PluginListing", () => {
         expect((await WclapUpdates.find()).map(({id, successor}) => [id, successor.uuid])).toEqual([[Older, Newer]])
         stored(Older, Newer)
         expect(await WclapUpdates.find()).toEqual([])
+    })
+
+    it("neither lists nor offers a removed WebCLAP whose older build stayed for a project", async () => {
+        stored(Older, Mine)
+        vi.spyOn(WclapStorage, "tombstones").mockResolvedValue({[Newer]: 1})
+        expect(await WclapUpdates.find()).toEqual([])
+        const local = await PluginListing.load(AssetLocation.Local)
+        expect(local.map(({source}) => source.type === "stored-wclap" ? source.id : "")).toEqual([Mine])
+        expect((await PluginListing.load(AssetLocation.Community)).find(({format}) => format === "WebCLAP")?.state).toBe("available")
     })
 
     it("offers no newer build of a plugin the catalogue hides", async () => {

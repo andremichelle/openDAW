@@ -64,6 +64,8 @@ export namespace MenuItems {
                         RuntimeNotifier.notify({message: "The clipboard holds no pad or audio unit", icon: "Warning"})
                         return
                     }
+                    await AudioUnitsClipboard.prepare(entry.unwrap().data)
+                    if (!playfield.box.isAttached()) {return}
                     editing.modify(() => api.pasteAudioUnitAsPad(playfield.box, key, entry.unwrap().data)
                         .match({ok: () => ClipboardManager.notifyPasted(entry.unwrap()), err: reason => RuntimeNotifier.notify({message: reason, icon: "Warning"})}))
                 })
@@ -146,6 +148,8 @@ export namespace MenuItems {
             const entry = system.nonEmpty() ? system : ClipboardManager.peek()
             if (entry.mapOr(entry => entry.type !== "audio-units", true) || !composite.isAttached()) {return}
             const {data} = entry.unwrap()
+            await AudioUnitsClipboard.prepare(data)
+            if (!composite.isAttached()) {return}
             const targetUnit = service.project.boxAdapters.adapterFor(composite, InstrumentCompositeBoxAdapter).audioUnitBoxAdapter().box
             const notes: Option<AudioUnitAsLayer.Notes> = AudioUnitAsLayer.clipboardHasNotes(data) && AudioUnitAsLayer.hasNotes(targetUnit)
                 ? await Dialogs.choose<AudioUnitAsLayer.Notes>({

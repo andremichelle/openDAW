@@ -1,6 +1,7 @@
 import {isDefined, Progress} from "@opendaw/lib-std"
 import {WclapStorage} from "@opendaw/studio-core"
 import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
+import {WclapLineage} from "@/service/WclapLineage"
 import {WclapIndexEntry} from "@/opendaw-api/WclapIndex"
 
 // Stored WebCLAP builds the catalogue has replaced by one this device does not have yet, without plugins it hides
@@ -9,8 +10,10 @@ export namespace WclapUpdates {
 
     // a replaced build leaves the index, the newer entry keeps its id (and every older one) in supersedes
     export const find = async (): Promise<ReadonlyArray<Outdated>> => {
-        const [stored, published] = await Promise.all([WclapStorage.list(), WclapCatalog.get().all()])
+        const [stored, published, removed] = await Promise.all([WclapStorage.list(), WclapCatalog.get().all(), WclapStorage.tombstones()])
+        // an older build that stayed for its projects does not bring a removed plugin back
         return published.filter(({uuid, hidden}) => !hidden && !stored.includes(uuid)).flatMap(successor => {
+            if (WclapLineage.isRemoved(successor, stored, removed)) {return []}
             const id = successor.supersedes.find(id => stored.includes(id))
             return isDefined(id) ? [{id, successor}] : []
         })

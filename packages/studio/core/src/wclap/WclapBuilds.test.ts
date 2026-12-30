@@ -88,6 +88,41 @@ describe("another build of a WebCLAP plugin", () => {
         expect(devices.map(box => box.url.getValue())).toEqual([New, "opfs:other"])
     })
 
+    it("tries a device again whose automation or settings changed meanwhile", async () => {
+        const {project, devices, track, parameterOf} = setup()
+        const edits = [() => project.editing.modify(() => track.target.refer(parameterOf(devices[0], "Drive").value))]
+        const only = (name: string, id: number): WclapBuilds.Rehearse => async ({state}) => {
+            asked.push(state)
+            if (asked.length === 2) {edits.splice(0).forEach(edit => edit())}
+            return {params: [param(id, name)], stateRefused: false, saved: new Uint8Array(0)}
+        }
+        await expect(WclapBuilds.run(project, devices, New, only("Cutoff", 1))).rejects.toThrow(/'Drive'/)
+        expect(devices.map(box => box.url.getValue())).toEqual([Old, Old])
+        asked.length = 0
+        edits.push(() => project.editing.modify(() => devices[1].pluginState.setValue(new Int8Array([7]))))
+        await WclapBuilds.run(project, [devices[1], devices[0]], New, only("Drive", 2))
+        expect(asked.map(state => Array.from(state))).toEqual([[1, 254, 1], [1, 254, 0], [7]])
+        expect(devices.map(box => box.url.getValue())).toEqual([New, New])
+    })
+
+    it("gives up on a device whose settings never come to rest", async () => {
+        const {project, devices: [device]} = setup()
+        const saving: WclapBuilds.Rehearse = async ({state}) => {
+            asked.push(state)
+            project.editing.modify(() => device.pluginState.setValue(new Int8Array([asked.length])))
+            return {params: [param(1, "Cutoff")], stateRefused: false, saved: new Uint8Array(0)}
+        }
+        await expect(WclapBuilds.run(project, [device], New, saving)).rejects.toThrow(/keeps changing its settings/)
+        expect(device.url.getValue()).toBe(Old)
+    })
+
+    it("does not count automation the loaded build has no parameter for as lost", async () => {
+        const {project, devices: [device]} = setup()
+        WclapParameters.reconcile(project, UUID.toString(device.address.uuid), [param(2, "Drive")])
+        await WclapBuilds.run(project, [device], New, answering([param(2, "Drive")]))
+        expect(device.url.getValue()).toBe(New)
+    })
+
     it("keeps the automation of a parameter the loaded build does not report, a later one has it again", () => {
         const {project, devices: [device], track, parameterOf} = setup()
         const uuid = UUID.toString(device.address.uuid)

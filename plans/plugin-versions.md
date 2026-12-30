@@ -57,7 +57,8 @@ Community (own checkout `opendaw-community-versions`), not committed. Open: the 
    updated, the user is told.
 6. Before the first update the studio writes a copy of the project as it is at that moment, with full names, also when it was
    never saved. "Go Back…" opens it as "… (before update)".
-7. A preset keeps its build. Its values are only copied into a device of the same build, else the device is replaced.
+7. A preset keeps its build. On a device of a newer build its values are read through the migration first and copied, the device and
+   its automation stay. When that is not possible (the preset is newer, the migration fails), the device is replaced and the user is told.
 8. The WebCLAP dialog that rewrites every project, template and preset is removed.
 
 ## 4. Updates that keep the sound

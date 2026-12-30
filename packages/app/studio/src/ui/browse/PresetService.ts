@@ -18,7 +18,7 @@ import {CommunityPresetAPI} from "@/community/CommunityPresetAPI"
 import {CommunityPresetShare} from "@/community/CommunityPresetShare"
 import {Files} from "@opendaw/lib-dom"
 import {Box, DeviceSchemaBox, IndexedBox} from "@opendaw/lib-box"
-import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PluginDeviceKey, PluginPresets, PresetDecoder, PresetEncoder, PresetHeader, TransferUtils} from "@opendaw/studio-adapters"
+import {DeviceBoxAdapter, DeviceBoxUtils, DeviceHost, Devices, EffectDeviceBoxAdapter, InstrumentCompositeCellBoxAdapter, InstrumentFactories, PluginBoxNames, PluginDeviceKey, PluginPresets, PresetDecoder, PresetEncoder, PresetHeader, TransferUtils} from "@opendaw/studio-adapters"
 import {
     AudioEffectChainPresetMeta,
     AudioEffectPresetMeta,
@@ -30,6 +30,7 @@ import {
     MidiEffectPresetMeta,
     PluginFactories,
     PluginPresetFiles,
+    PluginUpdates,
     PresetBundle,
     PresetCategory,
     PresetEntry,
@@ -251,7 +252,7 @@ export class PresetService {
             RuntimeNotifier.notify({message: "A rack preset cannot be loaded into a layer.", icon: "Warning"})
             return
         }
-        if (this.#applyInPlace(adapter, entry, bytes)) {
+        if (await this.#applyInPlace(adapter, entry, bytes)) {
             PresetOrigins.load(adapter.box, entry)
             if (adapter.box instanceof DeviceSchemaBox) {PluginPresetChoice.choose(adapter.box, entry)}
             this.#cursors.set(cursorKey, identityOf(entry))
@@ -323,15 +324,23 @@ export class PresetService {
 
     // A plugin whose sound lies in its values alone keeps its device, as with the presets it brings along: its window stays
     // open and its automation stays. Not when the device or the preset has more (samples, modulators, boxes of its own)
-    #applyInPlace(adapter: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): boolean {
+    async #applyInPlace(adapter: DeviceBoxAdapter, {category}: PresetEntry, bytes: ArrayBuffer): Promise<boolean> {
         const {box} = adapter
         if (category !== "instrument" && category !== "audio-effect" && category !== "midi-effect") {return false}
         if (!(box instanceof DeviceSchemaBox) || PluginDeviceKey.ofBox(box).isEmpty()) {return false}
         const source = PresetDecoder.readDevice(bytes, category).unwrapOrUndefined()
-        if (!(source instanceof DeviceSchemaBox) || source.name !== box.name) {return false}
+        if (PluginBoxNames.isUnversioned(box.name) && source?.name !== box.name) {return false}
+        if (!(source instanceof DeviceSchemaBox) || PluginBoxNames.plainOf(source.name) !== PluginBoxNames.plainOf(box.name)) {return false}
         if ([source, box].some(device => TransferUtils.deviceDependencies(device).length > 0)) {return false}
+        const converted = await Promises.tryCatch(PluginUpdates.convert(source, box.name))
+        if (!box.isAttached()) {return true}
+        if (converted.status === "rejected") {
+            console.warn(converted.error)
+            RuntimeNotifier.notify({message: "The preset was made with another version of the plugin, the device is replaced by it.", icon: "Info"})
+            return false
+        }
         this.beforePreset(adapter)
-        this.project.editing.modify(() => PluginPresets.copy(source, box, PluginPresetFiles.of(box.name).unwrapOrUndefined()))
+        this.project.editing.modify(() => PluginPresets.copy(converted.value, box, PluginPresetFiles.of(box.name).unwrapOrUndefined()))
         return true
     }
 

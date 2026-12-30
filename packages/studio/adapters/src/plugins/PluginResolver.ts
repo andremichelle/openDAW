@@ -164,10 +164,20 @@ export namespace PluginResolver {
         return missing
     }
 
+    // the names without a build stay readable for a caller that decodes the bytes it passed
+    const registerPlain = (names: Iterable<string>): void => Array.from(names)
+        .filter(name => PluginBindings.versioned(name) !== name && SchemaRegistry.find(name).isEmpty())
+        .forEach(name => SchemaRegistry.find(PluginBindings.versioned(name)).ifSome(schema =>
+            SchemaRegistry.register({...schema, class: {...schema.class, name}})))
+
     // for a decode that cannot wait: unknown box types become placeholders, nothing loads. Returns the bytes to decode
     export const resolveOffline = (arrayBuffer: ArrayBufferLike): ArrayBufferLike => {
         const graph = versioned(arrayBuffer)
         unknownRefs(graph).forEach(registerPlaceholder)
+        if (graph !== arrayBuffer) {
+            registerPlain(GraphBytes.names(arrayBuffer))
+            unknownRefs(arrayBuffer).forEach(registerPlaceholder)
+        }
         return graph
     }
 }

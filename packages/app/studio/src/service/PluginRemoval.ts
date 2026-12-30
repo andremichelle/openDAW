@@ -1,30 +1,45 @@
 import {Bytes, EmptyProcedure, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginStorage, StorageScan, WclapStorage} from "@opendaw/studio-core"
+import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {StorageDeletion} from "@/storage/StorageDeletion"
 import {StorageInspector} from "@/storage/StorageInspector"
 import {StorageReport} from "@/storage/StorageReport"
+import {WclapLineage} from "@/service/WclapLineage"
 import {StudioService} from "@/service/StudioService"
 
 // Takes a plugin off this device after telling what uses it, with the older versions nothing uses. The open project keeps its plugins
 export namespace PluginRemoval {
     export type Target = { readonly format: "odPlug" | "WebCLAP", readonly id: string, readonly name: string }
 
-    // the older versions of an odPlug: the ones to delete with it and what to tell about them
+    // the older versions of a plugin: the ones to delete with it and what to tell about them
     export type Older = { readonly unused: ReadonlyArray<StorageScan.Asset>, readonly notes: ReadonlyArray<string> }
 
     const nameOf = (report: StorageScan.Report, ref: StorageScan.ItemRef): string =>
         report.items.find(item => StorageReport.isSame(item, ref))?.name ?? ref.id
 
-    export const olderOf = async (report: StorageScan.Report, id: string): Promise<Older> => {
+    const olderOdplugs = async (report: StorageScan.Report, id: string): Promise<ReadonlyArray<StorageScan.Asset>> => {
         const owned = await Promise.all(report.assets.map(async asset => {
             if (asset.kind !== "odplug" || asset.installed || !UUID.validateString(asset.id)) {return false}
             const version = await Promises.tryCatch(PluginStorage.versionOfBuild(asset.id))
             return version.status === "resolved" && version.value.mapOr(version => version.id === id, false)
         }))
-        const versions = report.assets.filter((_, index) => owned[index])
+        return report.assets.filter((_, index) => owned[index])
+    }
+
+    const olderWclaps = async (report: StorageScan.Report, id: string): Promise<ReadonlyArray<StorageScan.Asset>> => {
+        const published = await Promises.tryCatch(WclapCatalog.get().all())
+        if (published.status === "rejected") {return []}
+        const replaced = WclapLineage.olderThan(published.value, id)
+        return report.assets.filter(asset => asset.kind === "wclap" && replaced.includes(asset.id))
+    }
+
+    export const olderOf = async (report: StorageScan.Report, {format, id}: Pick<Target, "format" | "id">): Promise<Older> => {
+        const versions = await (format === "odPlug" ? olderOdplugs(report, id) : olderWclaps(report, id))
         if (versions.length === 0) {return {unused: [], notes: []}}
-        const describe = (assets: ReadonlyArray<StorageScan.Asset>): string => StorageReport.summarize(assets.map(({name}) => name))
+        // a WebCLAP has no version number to tell its files apart
+        const describe = (assets: ReadonlyArray<StorageScan.Asset>): string => format === "odPlug"
+            ? StorageReport.summarize(assets.map(({name}) => name)) : assets.length === 1 ? "1 file" : `${assets.length} files`
         if (report.failures.length > 0) {
             return {unused: [], notes: [`Older versions stay, some files could not be checked for them: ${describe(versions)}`]}
         }
@@ -58,7 +73,7 @@ export namespace PluginRemoval {
             return false
         }
         const users = usedBy.map(ref => nameOf(report, ref))
-        const older: Older = format === "odPlug" ? await olderOf(report, id) : {unused: [], notes: []}
+        const older = await olderOf(report, {format, id})
         const approved = await RuntimeNotifier.approve({
             headline: "Remove Plugin",
             message: [

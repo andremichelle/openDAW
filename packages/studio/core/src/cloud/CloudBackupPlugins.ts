@@ -1,6 +1,7 @@
 import {Errors, Func, isDefined, panic, Procedure, Progress, Provider, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
 import {CloudHandler} from "./CloudHandler"
+import {PluginUses} from "../plugins/PluginUses"
 import {TimedCatalog} from "./TimedCatalog"
 import {PluginStorage} from "../plugins/PluginStorage"
 
@@ -10,7 +11,11 @@ type Shelf = {
     readonly tombstones: Provider<Promise<TimedCatalog.Tombstones>>
     readonly writeTombstones: Func<TimedCatalog.Tombstones, Promise<void>>
     readonly discard: Func<string, Promise<void>>
+    // of the ones another device deleted, which this one still uses, and their new storage time
+    readonly keep: Func<ReadonlyArray<string>, Promise<ReadonlyMap<string, number>>>
     readonly read: Func<string, Promise<ArrayBuffer>>
+    // kept in another place already, nothing to download
+    readonly holds: Func<string, Promise<boolean>>
     readonly receive: (id: string, archive: ArrayBuffer, storedAt: number) => Promise<unknown>
 }
 
@@ -21,13 +26,21 @@ export class CloudBackupPlugins {
     static readonly RemoteCatalogPath = `${this.RemotePath}/index.json`
     static readonly RemoteTombstonesPath = `${this.RemotePath}/tombstones.json`
 
+    static readonly RemoteBindingsPath = `${this.RemotePath}/unversioned.json`
+
     static readonly #Newest: Shelf = {
         path: this.RemotePath,
         storedAt: PluginStorage.storedAt,
         tombstones: PluginStorage.tombstones,
         writeTombstones: PluginStorage.writeTombstones,
-        discard: PluginStorage.discard,
+        discard: async id => {
+            const build = await Promises.tryCatch(PluginStorage.contentIdOf(id))
+            const isUsed = build.status === "resolved" && (await PluginUses.among([build.value])).length > 0
+            await (isUsed ? PluginStorage.discardForNewDevices(id) : PluginStorage.discard(id))
+        },
+        keep: () => Promise.resolve(new Map()),
         read: PluginStorage.read,
+        holds: () => Promise.resolve(false),
         receive: (_id, archive, storedAt) => PluginStorage.install(archive, storedAt)
     }
 
@@ -37,16 +50,32 @@ export class CloudBackupPlugins {
         tombstones: PluginStorage.buildTombstones,
         writeTombstones: PluginStorage.writeBuildTombstones,
         discard: build => PluginStorage.discardBuild(UUID.asString(build)),
+        keep: async builds => {
+            const kept = new Map<string, number>()
+            for (const build of await PluginUses.among(builds)) {kept.set(build, await PluginStorage.keepBuild(UUID.asString(build)))}
+            return kept
+        },
         read: build => PluginStorage.readBuild(UUID.asString(build)),
+        holds: build => PluginStorage.isNewestBuild(UUID.asString(build)),
         receive: (build, archive, storedAt) => PluginStorage.receiveBuild(UUID.asString(build), archive, storedAt)
     }
 
     static pathFor(id: string): string {return `${this.RemotePath}/${id}${PluginStorage.Extension}`}
 
     static async start(cloudHandler: CloudHandler, progress: Progress.Handler, log: Procedure<string>) {
-        const [newest, builds] = Progress.split(progress, 2)
-        await CloudBackupPlugins.#sync(CloudBackupPlugins.#Newest, cloudHandler, newest, log)
+        const [builds, newest] = Progress.split(progress, 2)
+        // before any plugin installs: names without a build stand for the same version on every device
+        await CloudBackupPlugins.#syncBindings(cloudHandler)
         await CloudBackupPlugins.#sync(CloudBackupPlugins.#Builds, cloudHandler, builds, log)
+        await CloudBackupPlugins.#sync(CloudBackupPlugins.#Newest, cloudHandler, newest, log)
+    }
+
+    static async #syncBindings(cloudHandler: CloudHandler) {
+        const remote = await CloudBackupPlugins.#downloadText(cloudHandler, this.RemoteBindingsPath)
+        const merged = new TextDecoder().decode(TimedCatalog.encodeJson(await PluginStorage.adoptBindings(remote)))
+        if (merged !== remote && merged !== "{}") {
+            await cloudHandler.upload(this.RemoteBindingsPath, new TextEncoder().encode(merged).buffer)
+        }
     }
 
     static async #sync(shelf: Shelf, cloudHandler: CloudHandler, progress: Progress.Handler, log: Procedure<string>) {
@@ -112,8 +141,11 @@ export class CloudBackupPlugins {
     }
 
     async #purge() {
-        for (const [id, storedAt] of Array.from(this.#local)) {
-            if (!this.#isRemoved(id, storedAt)) {continue}
+        const removed = Array.from(this.#local).filter(([id, storedAt]) => this.#isRemoved(id, storedAt)).map(([id]) => id)
+        const kept = removed.length === 0 ? new Map<string, number>() : await this.#shelf.keep(removed)
+        kept.forEach((storedAt, id) => this.#local.set(id, storedAt))
+        for (const id of removed) {
+            if (kept.has(id)) {continue}
             this.#log(`Removing plugin ${id}`)
             await this.#shelf.discard(id)
             this.#local.delete(id)
@@ -154,6 +186,7 @@ export class CloudBackupPlugins {
         }
         await Promises.sequentialAll(newer.map(([id, storedAt], index, {length}) => async () => {
             progress((index + 1) / length)
+            if (await this.#shelf.holds(id)) {return}
             this.#log(`Downloading plugin ${id}`)
             const archive = await Promises.guardedRetry(() => this.#cloudHandler.download(this.#pathFor(id)), network.defaultRetry)
             const installed = await Promises.tryCatch(this.#shelf.receive(id, archive, storedAt))
