@@ -13,8 +13,6 @@ import {
 } from "@opendaw/studio-adapters"
 import {Project} from "@opendaw/studio-core"
 
-type Entry = Readonly<{ host: UUID.Bytes, composite: UUID.Bytes }>
-
 export class LayerUnfolding {
     static cellsOf(device: DeviceBoxAdapter): Option<LayerUnfolding.Cells> {
         if (isInstanceOf(device, AudioCompositeAdapter)) {return Option.wrap(device.entries)}
@@ -23,13 +21,13 @@ export class LayerUnfolding {
         return Option.None
     }
 
-    readonly #entries: SortedSet<UUID.Bytes, Entry>
+    readonly #unfolded: SortedSet<UUID.Bytes, UUID.Bytes>
     readonly #changes: Notifier<void>
     readonly #reveals: Notifier<UUID.Bytes>
     readonly #placements: Notifier<LayerUnfolding.Placement>
 
     constructor() {
-        this.#entries = UUID.newSet<Entry>(({host}) => host)
+        this.#unfolded = UUID.newSet<UUID.Bytes>(uuid => uuid)
         this.#changes = new Notifier<void>()
         this.#reveals = new Notifier<UUID.Bytes>()
         this.#placements = new Notifier<LayerUnfolding.Placement>()
@@ -39,33 +37,22 @@ export class LayerUnfolding {
     subscribeReveal(observer: Observer<UUID.Bytes>): Subscription {return this.#reveals.subscribe(observer)}
     subscribePlacement(observer: Observer<LayerUnfolding.Placement>): Subscription {return this.#placements.subscribe(observer)}
 
-    isUnfolded(composite: DeviceBoxAdapter): boolean {
-        return composite.box.isAttached() && this.#entries.opt(composite.deviceHost().uuid)
-            .mapOr(entry => UUID.equals(entry.composite, composite.uuid), false)
-    }
+    isUnfolded(composite: DeviceBoxAdapter): boolean {return this.#unfolded.hasKey(composite.uuid)}
 
     toggle(composite: DeviceBoxAdapter): void {
         if (this.isUnfolded(composite)) {
-            this.#entries.removeByKey(composite.deviceHost().uuid)
-            this.#changes.notify()
+            this.#unfolded.removeByKey(composite.uuid)
         } else {
-            this.#unfold(composite)
+            this.#unfolded.add(composite.uuid)
         }
+        this.#changes.notify()
     }
 
-    follow(device: DeviceBoxAdapter): void {
-        if (!device.box.isAttached() || LayerUnfolding.cellsOf(device).isEmpty()) {return}
-        if (!this.#entries.hasKey(device.deviceHost().uuid) || this.isUnfolded(device)) {return}
-        this.#unfold(device)
-    }
-
-    unfoldedOf(host: DeviceHost): Option<DeviceBoxAdapter> {
-        return this.#entries.opt(host.uuid).flatMap(({composite}) => {
-            const effects: ReadonlyArray<DeviceBoxAdapter> = host.audioEffects.mapOr(chain => chain.adapters(), [])
-            const input = host.inputAdapter.unwrapOrNull()
-            const devices = isDefined(input) && Devices.isInstrument(input) ? [input, ...effects] : effects
-            return Option.wrap(devices.find(device => UUID.equals(device.uuid, composite)))
-        })
+    unfoldedOf(host: DeviceHost): ReadonlyArray<DeviceBoxAdapter> {
+        const effects: ReadonlyArray<DeviceBoxAdapter> = host.audioEffects.mapOr(chain => chain.adapters(), [])
+        const input = host.inputAdapter.unwrapOrNull()
+        const devices = isDefined(input) && Devices.isInstrument(input) ? [input, ...effects] : effects
+        return devices.filter(device => this.isUnfolded(device))
     }
 
     enter(project: Project, cell: CompositeCell): void {
@@ -77,15 +64,9 @@ export class LayerUnfolding {
     }
 
     notifyPlacement(placement: LayerUnfolding.Placement): void {this.#placements.notify(placement)}
-
-    #unfold(composite: DeviceBoxAdapter): void {
-        this.#entries.add({host: composite.deviceHost().uuid, composite: composite.uuid}, true)
-        this.#changes.notify()
-    }
 }
 
 export namespace LayerUnfolding {
     export type Cells = IndexedBoxAdapterCollection<IndexedBoxAdapter & CompositeCell, Pointers>
-    // left: where the device was on screen before its layers were placed
-    export type Placement = Readonly<{ device: Element, layers: Element, left: number }>
+    export type Placement = Readonly<{ device: Element, layers: Element }>
 }

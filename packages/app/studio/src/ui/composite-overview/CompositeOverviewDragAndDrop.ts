@@ -1,4 +1,4 @@
-import {isDefined, isInstanceOf, Option, Terminable} from "@opendaw/lib-std"
+import {isDefined, isInstanceOf, Option, Predicate, Terminable} from "@opendaw/lib-std"
 import {CompositeCell, DeviceHost} from "@opendaw/studio-adapters"
 import {Project} from "@opendaw/studio-core"
 import {DragAndDrop} from "@/ui/DragAndDrop"
@@ -13,14 +13,14 @@ export namespace CompositeOverviewDragAndDrop {
                             target: HTMLElement,
                             midiContainer: HTMLElement,
                             audioContainer: HTMLElement,
-                            nestedLayers: HTMLElement): Terminable => {
+                            isInNestedLayer: Predicate<Element>): Terminable => {
         const insertMarker: HTMLElement = InsertMarker()
         const removeMarker = (): void => {if (insertMarker.isConnected) {insertMarker.remove()}}
         const effectOf = (dragData: AnyDragData): Option<EffectDrop.Data> =>
             EffectDrop.asEffect(dragData, dragData.type === "midi-effect" ? "midi" : "audio")
         const isNestedTarget = (event: DragEvent): boolean => SlotDragAndDrop.claims(event)
             || (isInstanceOf(event.target, Element)
-                && (nestedLayers.contains(event.target) || isDefined(event.target.closest("[data-composite-drop]"))))
+                && (isInNestedLayer(event.target) || isDefined(event.target.closest("[data-composite-drop]"))))
         const containerOf = (accepts: "audio" | "midi"): HTMLElement => accepts === "audio" ? audioContainer : midiContainer
         return DragAndDrop.installTarget(target, {
             drag: (event: DragEvent, dragData: AnyDragData): boolean => {

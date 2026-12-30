@@ -15,7 +15,7 @@ import {DeviceMount} from "@/ui/devices/panel/DeviceMount"
 import {ChildReconciler} from "@/ui/devices/panel/ChildReconciler"
 import {CompositeCellControls} from "@/ui/devices/CompositeCellControls"
 import {StudioService} from "@/service/StudioService"
-import {LayerBranch} from "@/ui/devices/layers/LayerBranch"
+import {LayerBranches} from "@/ui/devices/layers/LayerBranches"
 import {MenuItems} from "@/ui/devices/menu-items"
 import {DevicePanelShortcuts} from "@/ui/shortcuts/DevicePanelShortcuts"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
@@ -61,7 +61,7 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         </div>
     )
     const mounts = UUID.newSet<DeviceMount>(({uuid}) => uuid)
-    const branch = lifecycle.own(new LayerBranch(service, cell, uuid => mounts.opt(uuid).map(mount => mount.editor())))
+    const branches = lifecycle.own(new LayerBranches(service, cell, uuid => mounts.opt(uuid).map(mount => mount.editor())))
     const element: HTMLElement = (
         <div className={className}>
             <div className="lead"/>
@@ -84,7 +84,7 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
             some: adapter => [editorOf(adapter.uuid)]
         }))
         const audioAdapters = cell.audioEffects.mapOr(chain => chain.adapters(), [])
-        branch.mount(audioContainer, cell.audioEffects.nonEmpty()
+        branches.mount(audioContainer, cell.audioEffects.nonEmpty()
             ? insertButtons.chain(cell, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid)))
     }))
@@ -99,7 +99,8 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         cell.subscribeSiblings(updateDom.request),
         service.layerUnfolding.subscribe(updateDom.request),
         project.audioUnitFreeze.subscribe(updateFrozen),
-        CompositeOverviewDragAndDrop.install(project, cell, rack, midiContainer, audioContainer, branch.element),
+        CompositeOverviewDragAndDrop.install(project, cell, rack, midiContainer, audioContainer,
+            element => branches.contains(element)),
         TextTooltip.default(label, () => "Open only this layer"),
         service.layerUnfolding.subscribeReveal(uuid => {
             if (UUID.equals(uuid, cell.uuid)) {rack.scrollIntoView({block: "nearest", inline: "nearest"})}
@@ -153,6 +154,6 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         },
         onReorder: () => updateDom.request()
     })))
-    updateDom.request()
+    updateDom.immediate()
     return element
 }

@@ -15,7 +15,7 @@ component
   &:empty
     display: none
 
-  &::before, &::after, &:not(:empty) + *::before, &:not(:empty) + *::after
+  &::before, &::after
     content: ""
     position: absolute
     top: var(--branch-y)
@@ -27,21 +27,6 @@ component
   &::after
     left: auto
     right: 0
-
-  & + *
-    --branch-line: 1px solid color-mix(in srgb, var(--color-blue) 60%, transparent)
-    --branch-y: calc(50% + 1rem)
-    position: relative
-
-  &:not(:empty) + *::before, &:not(:empty) + *::after
-    width: 3px
-
-  &:not(:empty) + *::after
-    left: auto
-    right: 0
-
-  &:not(:empty) + *:last-child::after
-    display: none
 
   > *
     padding: 0.375rem 0

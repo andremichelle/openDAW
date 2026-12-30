@@ -1,6 +1,7 @@
 import css from "./DevicePanel.sass?inline"
 import {
     asDefined,
+    DefaultObservableValue,
     isAbsent,
     isDefined,
     isInstanceOf,
@@ -50,7 +51,7 @@ import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {WheelScrolling} from "@/ui/timeline/WheelScrolling"
 import {InsertButtons} from "@/ui/devices/panel/InsertButton"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
-import {LayerBranch} from "@/ui/devices/layers/LayerBranch"
+import {LayerBranches} from "@/ui/devices/layers/LayerBranches"
 import {PanelType} from "@/ui/workspace/PanelType"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 
@@ -96,12 +97,16 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     }
     const panelGrowth = service.panelLayout.getByType(PanelType.DevicePanel).growth
     const updateGrowth = (): void => {
-        const unfolded = layerBranch.mapOr(branch => branch.isOpen, false)
+        const unfolded = layerBranches.mapOr(branches => branches.isOpen, false)
         element.classList.toggle("unfolded", unfolded)
         // the header is one pixel taller than the panel layout counts
         panelGrowth.setValue(unfolded ? Math.max(0, containers.clientHeight - RackHeight) + 1 : 0)
     }
-    const layerBranch = new MutableObservableOption<LayerBranch>()
+    const layerBranches = new MutableObservableOption<LayerBranches>()
+    // the root row sits in the middle of the content, `rowScroll` is how far the view is scrolled away from it
+    const rowScroll = new DefaultObservableValue(0)
+    const centeredScroll = (): number => (devices.scrollHeight - devices.clientHeight) / 2
+    const keepRowInPlace = (): void => {devices.scrollTop = rowScroll.getValue() + centeredScroll()}
 
     const getContext = (project: Project, box: Box): Context => {
         const deviceHost = project.boxAdapters.adapterFor(box, Devices.isHost)
@@ -213,9 +218,9 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         const audioDevices = deviceHost.audioEffects.nonEmpty()
             ? insertButtons.chain(deviceHost, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid))
-        layerBranch.match({
+        layerBranches.match({
             none: () => ChildReconciler.reconcile(audioEffectsContainer, audioDevices),
-            some: branch => branch.mount(audioEffectsContainer, audioDevices)
+            some: branches => branches.mount(audioEffectsContainer, audioDevices)
         })
         appendChildren(channelStripContainer, (
             <ChannelStrip lifecycle={chainLifecycle}
@@ -281,12 +286,13 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             },
             onReorder: (_adapter: AudioEffectDeviceAdapter) => updateDom.request()
         })))
-        const branch = new LayerBranch(service, host, uuid => mounts.opt(uuid).map(mount => mount.editor()))
-        layerBranch.wrap(branch)
+        const branches = new LayerBranches(service, host, uuid => mounts.opt(uuid).map(mount => mount.editor()))
+        layerBranches.wrap(branches)
+        rowScroll.setValue(0)
         terminator.own({
             terminate: () => {
-                layerBranch.clear()
-                branch.terminate()
+                layerBranches.clear()
+                branches.terminate()
                 mounts.forEach(mount => mount.terminate())
                 mounts.clear()
                 updateDom.request()
@@ -313,16 +319,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             chainLifeTime.terminate()
             freezeLifecycle.terminate()
             option.ifSome(({project}) => {
-                freezeLifecycle.ownAll(
-                    project.audioUnitFreeze.subscribe(() => updateFrozenState()),
-                    project.deviceSelection.subscribe({
-                        // an undo can select a device just to deselect it again
-                        onSelected: adapter => AnimationFrame.once(() => {
-                            if (project.deviceSelection.isSelected(adapter)) {service.layerUnfolding.follow(adapter)}
-                        }),
-                        onDeselected: () => {}
-                    })
-                )
+                freezeLifecycle.own(project.audioUnitFreeze.subscribe(() => updateFrozenState()))
                 project.userEditingManager.audioUnit.catchupAndSubscribe((target) => {
                     chainLifeTime.terminate()
                     if (target.isEmpty()) {return}
@@ -405,17 +402,18 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             AnimationFrame.once(revealPending)
         }, "reveal-device"),
         Html.watchResize(element, () => {
+            keepRowInPlace()
             updateScroller()
             revealPending()
         }),
         Html.watchResize(containers, () => {
             updateGrowth()
+            keepRowInPlace()
             updateScroller()
             revealPending()
         }),
         service.layerUnfolding.subscribe(updateDom.request),
-        service.layerUnfolding.subscribePlacement(({device, layers, left}) => {
-            devices.scrollLeft += device.getBoundingClientRect().left - left
+        service.layerUnfolding.subscribePlacement(({device, layers}) => {
             // editors load and the panel grows over the next frames, keep the layers in view until the user takes over
             const reveal = () => [layers, device].forEach(target => target.scrollIntoView({block: "center", inline: "nearest"}))
             revealLifecycle.terminate()
@@ -428,6 +426,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         }),
         {terminate: () => panelGrowth.setValue(0)},
         Events.subscribe(devices, "scroll", () => {
+            rowScroll.setValue(devices.scrollTop - centeredScroll())
             updateScroller()
             if (devices.scrollLeft !== scrollModel.position) {scrollModel.position = devices.scrollLeft}
         }, {passive: true}),
