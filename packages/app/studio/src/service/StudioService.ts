@@ -95,6 +95,7 @@ import {CompositeOverviewState} from "@/ui/composite-overview/CompositeOverviewS
 import {RoomAwareness} from "@/service/RoomAwareness"
 import {MidiAccessOnLoad} from "@/service/MidiAccessOnLoad"
 import {ArmedCaptures} from "@/service/ArmedCaptures"
+import {EngineStartReport} from "@/service/EngineStartReport"
 import {SelectedTrackArming} from "@/service/SelectedTrackArming"
 import type {ChatService} from "@/chat/ChatService"
 import {CallService} from "@/call/CallService"
@@ -594,8 +595,10 @@ export class StudioService implements ProjectEnv {
                                 return "unknown"
                             })
                             .then(verdict => {
-                                if (event instanceof Event) {this.engineErrors.notify(event)}
-                                const dialog = verdict === "options-lost" ? Dialogs.show({
+                                const optionsLost = verdict === "options-lost"
+                                const known = EngineStartReport.isKnown(optionsLost, navigator.userAgent)
+                                if (event instanceof Event && !known) {this.engineErrors.notify(event)}
+                                const dialog = optionsLost ? Dialogs.show({
                                     headline: "Please Update Chrome",
                                     content: "This Chrome cannot hand data to the audio engine, a bug in this browser version. Please update Chrome. If this Chromebook is managed by a school or company, ask its administrator to update it.",
                                     cancelable: false
