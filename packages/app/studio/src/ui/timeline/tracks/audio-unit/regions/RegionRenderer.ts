@@ -30,11 +30,11 @@ export namespace RegionRenderer {
     // noinspection JSUnusedGlobalSymbols
     export const setAudioRenderStrategy = (strategy: AudioRenderer.Strategy): void => {audioRenderStrategy = strategy}
 
-    export const render = (context: CanvasRenderingContext2D,
+    export const render = (laneContext: CanvasRenderingContext2D,
                            tracks: TracksManager,
                            range: TimelineRange,
                            index: int): void => {
-        const canvas = context.canvas
+        const canvas = laneContext.canvas
         const {width, height} = canvas
         const {fontFamily} = getComputedStyle(canvas)
 
@@ -51,20 +51,20 @@ export namespace RegionRenderer {
         // the modern label ends one pixel above the content, the tools above and below the edge stay apart
         const labelFill = style === "modern" ? labelHeight - dpr : labelHeight
 
-        context.clearRect(0, 0, width, height)
-        context.textBaseline = "middle"
-        context.font = `${fontSize}px ${fontFamily}`
+        laneContext.clearRect(0, 0, width, height)
+        laneContext.textBaseline = "middle"
+        laneContext.font = `${fontSize}px ${fontFamily}`
 
         const grid = true
         if (grid) {
             const {timelineBoxAdapter: {signatureTrack}} = tracks.service.project
-            context.fillStyle = "rgba(0, 0, 0, 0.3)"
+            laneContext.fillStyle = "rgba(0, 0, 0, 0.3)"
             TimeGrid.fragment(
                 signatureTrack,
                 range,
                 ({pulse}) => {
                     const x0 = Math.floor(range.unitToX(pulse)) * dpr
-                    context.fillRect(x0, 0, dpr, height)
+                    laneContext.fillRect(x0, 0, dpr, height)
                 },
                 {minLength: 32}
             )
@@ -186,22 +186,22 @@ export namespace RegionRenderer {
         const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
         const hideSelected = !strategy.showOrigin() && previewOpacity === 1.0
-        renderRegions(context, strategy.unselectedModifyStrategy(), true, hideSelected)
+        renderRegions(laneContext, strategy.unselectedModifyStrategy(), true, hideSelected)
         if (previewOpacity === 1.0) {
-            renderRegions(context, strategy.selectedModifyStrategy(), false, false)
+            renderRegions(laneContext, strategy.selectedModifyStrategy(), false, false)
         } else {
             // the content renderers set their own alpha, so the preview is composited from a scratch canvas
             if (scratch.isEmpty()) {scratch.wrap(document.createElement("canvas"))}
-            const canvas = scratch.unwrap("scratch")
-            canvas.width = width // clears
-            canvas.height = height
-            const scratchContext = asDefined(canvas.getContext("2d"), "scratch context")
+            const scratchCanvas = scratch.unwrap("scratch")
+            scratchCanvas.width = width
+            scratchCanvas.height = height
+            const scratchContext = asDefined(scratchCanvas.getContext("2d"), "scratch context")
             scratchContext.textBaseline = "middle"
-            scratchContext.font = context.font
+            scratchContext.font = laneContext.font
             renderRegions(scratchContext, strategy.selectedModifyStrategy(), false, false)
-            context.globalAlpha = previewOpacity
-            context.drawImage(canvas, 0, 0)
-            context.globalAlpha = 1.0
+            laneContext.globalAlpha = previewOpacity
+            laneContext.drawImage(scratchCanvas, 0, 0)
+            laneContext.globalAlpha = 1.0
         }
     }
 }
