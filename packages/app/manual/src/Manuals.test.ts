@@ -1,4 +1,4 @@
-import {existsSync} from "node:fs"
+import {existsSync, readdirSync, readFileSync} from "node:fs"
 import {dirname, resolve} from "node:path"
 import {fileURLToPath} from "node:url"
 import {describe, expect, it} from "vitest"
@@ -12,6 +12,14 @@ describe("Manuals nav", () => {
             .map(page => manualsMarkdownHref(page.path).replace(/^\/manuals\//, ""))
             .filter(relative => !existsSync(resolve(contentDir, relative)))
         expect(missing).toEqual([])
+    })
+    it("links only to manuals that exist", () => {
+        const broken = readdirSync(contentDir, {recursive: true, encoding: "utf8"})
+            .filter(file => file.endsWith(".md"))
+            .flatMap(file => Array.from(readFileSync(resolve(contentDir, file), "utf8")
+                .matchAll(/]\((\/manuals(?:\/[^)#\s]*)?)/g), ([_, path]) => ({file, path})))
+            .filter(({path}) => !existsSync(resolve(contentDir, manualsMarkdownHref(path).replace(/^\/manuals\//, ""))))
+        expect(broken).toEqual([])
     })
     it("resolves the manuals index to index.md", () => {
         expect(isManualsIndex("/manuals")).toBe(true)

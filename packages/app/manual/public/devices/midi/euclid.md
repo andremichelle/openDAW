@@ -18,7 +18,7 @@ The circle shows the selected lane. The outer ring holds its steps, the middle r
 bursts. While the transport runs, the step that plays is lit.
 
 1. The lane list shows each lane's note and, on a Playfield, the name of its pad. The dot lights while the lane's note
-   sounds. Drag a lane up or down to reorder the list, right click a lane to remove it. **M** mutes a lane, **S**
+   sounds. Drag a lane up or down to reorder the list, right click a lane to copy, paste or delete it. **M** mutes a lane, **S**
    plays only the soloed lanes, both in the shown pattern.
 2. **+ Lane** adds a lane on the next note without one, up to 127 lanes, and scrolls the list to it.
 3. **Roll Lane** and **Roll All** throw a new rhythm for the selected lane or for every lane of the pattern. The rate and
@@ -46,9 +46,11 @@ the same in every pattern. Automating the pattern also mutes and solos lanes.
    tile is recorded on the bar where it takes over.
 2. Click a tile and press Cmd+C or Cmd+V to copy or paste its pattern, the context menu has **Copy pattern**,
    **Paste pattern** and **Export to Note Region**, which writes the pattern into a region at the playhead.
-3. **Length**: restarts every lane after this many steps of 1/16. **Off** lets every lane cycle on its own.
+3. **Length**: restarts every lane after this many steps of 1/16, up to 128. **Rate** scales these steps too. **Off** lets every lane cycle on its own.
 4. **Rate**: plays every lane ÷4, ÷2, ×1, ×2 or ×4 as fast.
 5. **Groove**: the groove of the pattern, from the project's grooves.
+
+Length and Rate are the same for all patterns, every pattern has its own groove.
 
 ---
 
@@ -56,7 +58,7 @@ the same in every pattern. Automating the pattern also mutes and solos lanes.
 
 1. **Note**: the note the lane plays, with the pad names of a Playfield.
 2. **Gate**: **Step** plays a note for one step, **Next hit** holds it until the lane's next hit.
-3. **Chance**: the probability that a hit plays. The same hits play on every pass.
+3. **Chance**: the probability that a hit plays. The same place in the song always plays the same hits.
 
 ---
 

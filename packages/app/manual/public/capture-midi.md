@@ -10,7 +10,7 @@ realised after the fact that you should have been recording.
 
 ## The button
 
-The Capture MIDI button sits in the header next to the Manuals icon. It has two states:
+The Capture MIDI button sits in the header next to the MIDI button. It has two states:
 
 - **Dim** — there is nothing in the buffer. The button is inert; hovering still shows its tooltip but clicks do nothing.
 - **Bright** — at least one note has been captured on an armed MIDI track. Clicking commits the buffer into a new region

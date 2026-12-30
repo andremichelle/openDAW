@@ -29,7 +29,7 @@ Scripts are saved in your browser with a name and a description and are included
 ## Community scripts
 
 **Community Scripts** in the top bar opens scripts shared by the openDAW community. Search by name, author or description and click **Open** to load one as a new,
-unsaved script. [Community Scripts](/manuals/community-scripts) explains how to share your own. Many of these scripts are explained in the [cookbook](/docs/scripting/guide/09-cookbook/).
+unsaved script. [openDAW Community](/manuals/community) explains how to share your own. Many of these scripts are explained in the [cookbook](/docs/scripting/guide/09-cookbook/).
 
 Example scripts from earlier versions stay in your list until you delete them.
 

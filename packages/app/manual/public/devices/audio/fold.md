@@ -60,7 +60,7 @@ Compensates for level changes caused by the Drive setting. Use to match the outp
 
 ## 4. Visual Display
 
-Shows the wavefolding transfer function—how input amplitude (horizontal) maps to output amplitude (vertical). As Drive increases, the curve develops more folds, visualizing the harmonic complexity being added.
+Shows one cycle of a sine wave after folding. As Drive increases, the curve develops more folds, which shows how many harmonics are added.
 
 ---
 

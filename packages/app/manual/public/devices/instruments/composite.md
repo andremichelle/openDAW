@@ -73,11 +73,13 @@ Gain, pan, mute and solo can be automated. Their lanes appear with the track's o
 
 ---
 
-## 3. Add Layer
+## 3. Add Instrument
 
-The **Add Layer** button below the list opens a menu of instruments. Picking one creates a new layer that plays it.
+The **Add Instrument** button below the list opens the [Device Browser](/manuals/device-browser). Picking an instrument creates a new layer that plays it.
 
-Every instrument that plays notes can be a layer, including Playfield and another Composite. Audio Track and MIDI Output cannot, because they are wired to the track itself.
+Every instrument that plays notes can be a layer, including Playfield, MIDI Output and another Composite. Audio Track cannot, because it plays the track itself.
+
+**Show All Layers** in the device header opens an overview of all layers with their devices.
 
 ---
 
@@ -94,6 +96,10 @@ Deleting the instrument leaves an empty layer behind. Click the **+** in its ins
 ---
 
 ## 5. Drag & Drop
+
+**An instrument onto a layer**
+
+Replaces the instrument of that layer. Dropped between two layers, it becomes a new layer.
 
 **An effect onto a layer's line**
 

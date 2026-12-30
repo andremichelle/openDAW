@@ -41,7 +41,7 @@ Picks the groove this Zeitgeist plays through.
 ## 2. Type, Duration and Amount
 
 The rest of the editor edits the groove itself: its **Type** (Shuffle, Power, S-Curve, Random, Offset or
-Stack), its **Duration** and its **Amount**, plus the controls of the type. The same editor sits in the Grooves
+Stack) and the controls of the type, for most types a **Duration** and an **Amount**. The same editor sits in the Grooves
 list. See [Grooves](/manuals/grooves) for what each type and control does.
 
 **Amount** at **50%** keeps time straight. Above 50% the groove takes over, below it turns the other way.
@@ -51,6 +51,6 @@ list. See [Grooves](/manuals/grooves) for what each type and control does.
 ## 3. Technical Notes
 
 - Warps time itself: note-ons and note-offs both move, so a note's duration stretches or shrinks with its place in the groove cell
-- The automation clock of the devices after Zeitgeist is warped the same way
+- Only notes move. To groove automation, set the groove on its region or clip
 - Works with any MIDI source (clips, live input, other MIDI effects)
 - While the transport loops, every pass plays as if it started at the loop start, see [Grooves](/manuals/grooves)

@@ -23,6 +23,8 @@ Example uses:
 
 Unlike the FX Composite, the bands are **fixed**: they are the frequency ranges themselves, so you cannot reorder them, and you choose how many there are (2, 3 or 4) rather than adding and removing them freely.
 
+**Show All Layers** in the device header opens an overview of all bands with their devices.
+
 ---
 
 ## 1. The Spectrum

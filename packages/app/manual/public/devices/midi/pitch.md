@@ -14,9 +14,9 @@ _Pitch_ transposes incoming MIDI notes by a specified amount. Combine octave shi
 
 Example uses:
 
-- Octave doubling (layer with original)
+- Octave doubling, on one layer of an [Instrument Composite](/manuals/devices/instruments/composite)
 - Transposing to a different key
-- Creating harmonies at fixed intervals
+- Harmonies at fixed intervals, with one layer per interval
 - Micro-tuning adjustments
 
 ---
@@ -65,3 +65,4 @@ Fine pitch adjustment. Range: **-50.0 to +50.0 cents**.
 - All parameters are automatable
 - Parameter values are read at each note's start position
 - Original note velocity and duration are preserved
+- A note that ends up outside C-2 to G8 is not played

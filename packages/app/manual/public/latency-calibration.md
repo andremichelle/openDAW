@@ -39,10 +39,9 @@ The result belongs to this browser and to this pair of output and input device a
 - After you change the sample rate of your audio device
 - When recorded takes start to sound early or late
 
-Measuring again replaces the earlier result for the same devices.
+Measuring again replaces the earlier result for the same devices. **Forget Measured Latency** in the **Capture Audio** menu of the track removes it.
 
 ## What it does not change
 
-- **Your own input latency setting on a track** takes priority. Leave it on "inherit" to use the measurement.
 - **MIDI recording** is not affected. MIDI notes are placed by the browser's own clock for what you heard, which a round trip cannot correct.
 - **Monitoring** keeps its delay. To play along without any delay, use the direct monitoring of your audio interface.
