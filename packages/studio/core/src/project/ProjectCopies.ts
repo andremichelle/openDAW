@@ -1,4 +1,7 @@
-import {tryCatch, UUID} from "@opendaw/lib-std"
+import {Class, tryCatch, UUID} from "@opendaw/lib-std"
+import {Promises} from "@opendaw/lib-runtime"
+import {AudioFileBox, SoundfontFileBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton} from "@opendaw/studio-adapters"
 import * as z from "zod"
 import {Workers} from "../Workers"
 import {OpfsQuota} from "../OpfsQuota"
@@ -32,13 +35,36 @@ export namespace ProjectCopies {
         return parsed.status === "success" ? [{...parsed.value, id}] : []
     }
 
-    // of one project, the newest first
-    export const list = async (project: UUID.Bytes): Promise<ReadonlyArray<Copy>> => {
+    const all = async (): Promise<ReadonlyArray<Copy>> => {
         if (!await Workers.Opfs.exists(Folder)) {return []}
         const entries = await Workers.Opfs.list(Folder)
         const copies = await Promise.all(entries.filter(({kind}) => kind === "directory").map(({name}) => metaOf(name)))
+        return copies.flat()
+    }
+
+    // of one project, the newest first
+    export const list = async (project: UUID.Bytes): Promise<ReadonlyArray<Copy>> => {
         const uuid = UUID.toString(project)
-        return copies.flat().filter(copy => copy.project === uuid).toSorted((a, b) => b.created - a.created)
+        return (await all()).filter(copy => copy.project === uuid).toSorted((a, b) => b.created - a.created)
+    }
+
+    // the assets Go Back needs, with the names of the copies that use them
+    export const listUsedAssets = async (type: Class<AudioFileBox | SoundfontFileBox>): Promise<Map<UUID.String, Array<string>>> => {
+        const result = new Map<UUID.String, Array<string>>()
+        for (const {id, name} of await all()) {
+            const project = await Promises.tryCatch(read(id).then(bytes => ProjectSkeleton.decode(bytes).boxGraph))
+            if (project.status === "rejected") {
+                console.warn(`listUsedAssets: failed to decode '${name}' (before update)`, project.error)
+                continue
+            }
+            project.value.boxes().filter(box => box instanceof type).forEach(({address}) => {
+                const key = UUID.toString(address.uuid)
+                const label = `${name} (before update)`
+                const users = result.get(key) ?? []
+                if (!users.includes(label)) {result.set(key, [...users, label])}
+            })
+        }
+        return result
     }
 
     export const read = (id: string): Promise<ArrayBuffer> =>

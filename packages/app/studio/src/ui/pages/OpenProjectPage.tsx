@@ -34,7 +34,7 @@ export const OpenProjectPage: PageFactory<StudioService> = ({service}: PageConte
             if (status === "rejected") {
                 return RuntimeNotifier.info({headline: "Could not open project", message: String(error)})
             }
-            service.projectProfileService.setValue(Option.wrap(profile))
+            service.projectProfileService.open(profile)
         }}/>
     )
 }

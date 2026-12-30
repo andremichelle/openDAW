@@ -1,8 +1,8 @@
 import {asInstanceOf, int, isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {Box, BoxGraph, SchemaBox} from "@opendaw/lib-box"
+import {Box, BoxGraph, PlaceholderBox, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {PluginCatalogue, PluginManifest, PluginManifests, PluginMigrations, PluginReplacement} from "@opendaw/studio-adapters"
+import {PluginBoxNames, PluginCatalogue, PluginManifest, PluginManifests, PluginMigrations, PluginReplacement} from "@opendaw/studio-adapters"
 import {Project} from "../project/Project"
 import {PluginLoader} from "./PluginLoader"
 
@@ -20,6 +20,16 @@ export namespace PluginUpdates {
     export const newerOf = (box: Box): Option<PluginManifest> => versionOf(box).flatMap(current =>
         Option.wrap(PluginCatalogue.added.find(manifest => manifest.id === current.id && isDefined(manifest.build)
             && manifest.build !== current.build && !isAhead(current, manifest))))
+
+    // the installed version a device can switch to when its own is missing, whether that one was older or newer is not known
+    export const standInOf = (box: Box): Option<PluginManifest> => box instanceof PlaceholderBox && isDefined(box.tags.deviceType)
+        && PluginBoxNames.buildOf(box.name).nonEmpty() && PluginCatalogue.byBoxType(box.name).isEmpty()
+        ? Option.wrap(PluginCatalogue.added.find(({id, build, boxType}) => id === PluginBoxNames.pluginIdOf(box.name) && isDefined(build)
+            && PluginBoxNames.plainOf(boxType) === PluginBoxNames.plainOf(box.name))) : Option.None
+
+    // every device of the same missing version, they switch together
+    export const missingWith = (box: Box): ReadonlyArray<Box> =>
+        box.graph.boxes().filter(other => other.name === box.name && other instanceof PlaceholderBox)
 
     // every device of the plugin that has another version than `target`
     export const devicesOf = (graph: BoxGraph, target: PluginManifest): ReadonlyArray<Box> => graph.boxes()

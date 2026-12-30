@@ -1,5 +1,5 @@
 import {ByteArrayInput, isDefined, panic, UUID} from "@opendaw/lib-std"
-import {Box, BoxGraph, PointerField} from "@opendaw/lib-box"
+import {Box, BoxGraph, PlaceholderBox, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginBoxNames} from "./PluginBoxNames"
 import {PluginManifest} from "./PluginManifest"
@@ -16,8 +16,16 @@ export namespace PluginReplacement {
         return id
     }
 
+    // the other boxes of a version that is missing: nobody can read which device they belong to
+    const orphansOf = (device: PlaceholderBox): ReadonlyArray<Box> => {
+        const [pluginId, build] = [PluginBoxNames.pluginIdOf(device.name), PluginBoxNames.buildOf(device.name).unwrapOrUndefined()]
+        return device.graph.boxes().filter(box => box instanceof PlaceholderBox && !isDefined(box.tags.deviceType)
+            && PluginBoxNames.pluginIdOf(box.name) === pluginId && PluginBoxNames.buildOf(box.name).unwrapOrUndefined() === build)
+    }
+
     // the device and the boxes of its plugin that belong to it, directly or through another
     export const membersOf = (device: Box): ReadonlyArray<Box> => {
+        if (device instanceof PlaceholderBox) {return [device, ...orphansOf(device)]}
         const pluginId = PluginBoxNames.pluginIdOf(device.name)
         const found = new Set<Box>([device])
         const visit = (owner: Box): void => owner.incomingEdges().forEach(({box}) => {
@@ -27,6 +35,18 @@ export namespace PluginReplacement {
         })
         visit(device)
         return Array.from(found)
+    }
+
+    // boxes of a device that was deleted while its version was missing
+    const dropLeftovers = (graph: BoxGraph, boxes: ReadonlyArray<Box>): void => {
+        const lost = boxes.filter(box => box.isAttached() && box.outgoingEdges()
+            .some(([pointer, {uuid}]) => pointer.mandatory && graph.findBox(uuid).isEmpty()))
+        if (lost.length === 0) {
+            return boxes.filter(box => box.isAttached()).flatMap(box => box.outgoingEdges())
+                .filter(([, {uuid}]) => graph.findBox(uuid).isEmpty()).forEach(([pointer]) => pointer.defer())
+        }
+        lost.filter(box => box.isAttached()).forEach(box => box.delete())
+        dropLeftovers(graph, boxes)
     }
 
     // inside a transaction, throws when the other version has no place for something, the caller rolls back.
@@ -59,8 +79,9 @@ export namespace PluginReplacement {
             pointer.targetVertex = vertex
         })
         selections.forEach(box => box.delete())
+        dropLeftovers(graph, replaced.filter(({source}) => source.isPlaceholder()).map(({target}) => target))
         own.forEach(box => box.outgoingEdges().forEach(([pointer]) => pointer.defer()))
         own.forEach(box => box.unstage())
-        return replaced
+        return replaced.filter(({target}) => target.isAttached())
     }
 }

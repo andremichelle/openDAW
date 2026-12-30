@@ -57,6 +57,13 @@ describe("PluginRemoval", () => {
         expect(messages[0]).not.toContain("B 1.0")
     })
 
+    it("says that a project it could not read may need the plugin", async () => {
+        await remove(reportOf([asset(newest, "A 1.2", [], true)], ["projects/v1/song/project.od"]))
+        expect(messages[0]).toContain("Some projects or presets could not be read. They may need 'A' too.")
+        await remove(reportOf([asset(newest, "A 1.2", [], true)]))
+        expect(messages[1]).not.toContain("could not be read")
+    })
+
     it("keeps an older version a project or a kept copy uses, and says so", async () => {
         await remove(reportOf([asset(newest, "A 1.2", [], true), asset(first, "A 1.0", [song]), asset(second, "A 1.1", [copy])]))
         expect(removed).toEqual(["acme.a"])

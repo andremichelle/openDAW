@@ -99,13 +99,13 @@ export namespace StorageScan {
 
     type Plugin = { readonly name: string }
 
-    // a plugin file is listed by its content address, as the boxes of a project name it
+    // a plugin file is listed by its content address, as the boxes of a project name it. An older version has it as its file name
     const versionOf = async (read: Reader, entry: Entry, plugins: Map<string, Plugin>): Promise<Entry> => {
         const archive = await read(entry.path).then(bytes => Option.wrap(exactBuffer(bytes)), () => Option.None)
         if (archive.isEmpty()) {return entry}
         const manifest = await PluginPackages.manifestOf(archive.unwrap("archive")).then(Option.wrap, () => Option.None)
         manifest.ifSome(({name, version}) => plugins.set(entry.path, {name: isDefined(version) ? `${name} ${version}` : name}))
-        return {...entry, id: await PluginPackages.buildOf(archive.unwrap("archive"))}
+        return entry.path.startsWith(BuildsFolder) ? entry : {...entry, id: await PluginPackages.buildOf(archive.unwrap("archive"))}
     }
 
     const readJson = async (read: Reader, path: string): Promise<Option<Record<string, unknown>>> => {

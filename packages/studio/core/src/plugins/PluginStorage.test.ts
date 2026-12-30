@@ -197,6 +197,43 @@ describe("PluginStorage.install", () => {
         expect("acme.stays.removed" in await PluginStorage.tombstones()).toBe(true)
     })
 
+    it("leaves a removed plugin removed when a live room brings a version this device never had", async () => {
+        const id = "acme.removed.elsewhere"
+        await PluginStorage.writeTombstones({[id]: 5})
+        const archive = effectPlugin(id, "1.0.0")
+        await PluginStorage.installBuild(archive)
+        expect((await PluginStorage.storedAt()).has(id)).toBe(false)
+        expect(Array.from((await PluginStorage.buildsStoredAt()).keys())).toEqual([await buildOf(archive)])
+        expect((await PluginStorage.tombstones())[id]).toBe(5)
+    })
+
+    it("hands out the version asked for after another tab replaced the newest file", async () => {
+        const id = "acme.other.tab"
+        const [first, second] = [effectPlugin(id, "1.0.0"), effectPlugin(id, "2.0.0")]
+        await PluginStorage.install(first)
+        expect(await PluginStorage.contentIdOf(id)).toBe(await buildOf(first))
+        files.set(`plugins/builds/${await buildOf(first)}.odplug`, new Uint8Array(first))
+        files.set(`plugins/${id}.odplug`, new Uint8Array(second))
+        files.set(PluginStorage.StoredAtPath, new TextEncoder().encode(JSON.stringify({[id]: Date.now() + 1})))
+        expect(await PluginStorage.contentIdOf(id)).toBe(await buildOf(second))
+        expect(await readVersion(id, await buildOf(second))).toBe("2.0.0")
+        expect(await readVersion(id, await buildOf(first))).toBe("1.0.0")
+    })
+
+    it("deletes the older version, not the newest one another tab installed", async () => {
+        const id = "acme.other.tab.delete"
+        const [first, second] = [effectPlugin(id, "1.0.0"), effectPlugin(id, "2.0.0")]
+        await PluginStorage.install(first)
+        await PluginStorage.contentIdOf(id)
+        files.set(`plugins/builds/${await buildOf(first)}.odplug`, new Uint8Array(first))
+        files.set(`plugins/${id}.odplug`, new Uint8Array(second))
+        files.set(PluginStorage.StoredAtPath, new TextEncoder().encode(JSON.stringify({[id]: Date.now() + 1})))
+        await PluginStorage.removeVersion(await buildOf(first))
+        expect(await keptVersionOf(id)).toBe("2.0.0")
+        expect(await PluginStorage.tombstones()).toEqual({})
+        expect(files.has(`plugins/builds/${await buildOf(first)}.odplug`)).toBe(false)
+    })
+
     it("leaves the old file and nothing half written when the storage is full", async () => {
         const [first, second] = [effectPlugin("acme.no.room", "1.0.0"), effectPlugin("acme.no.room", "2.0.0")]
         await PluginStorage.install(first)

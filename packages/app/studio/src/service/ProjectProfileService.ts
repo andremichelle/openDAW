@@ -7,6 +7,7 @@ import {
     DefaultObservableValue,
     Errors,
     MutableObservableOption,
+    Notifier,
     Nullable,
     Observer,
     Option,
@@ -49,6 +50,7 @@ const reportOpenFailure = async (headline: string, error: unknown): Promise<void
 
 export class ProjectProfileService {
     readonly #profile: MutableObservableOption<ProjectProfile>
+    readonly #opened: Notifier<ProjectProfile>
 
     readonly #env: ProjectEnv
     readonly #sampleService: SampleService
@@ -69,6 +71,7 @@ export class ProjectProfileService {
         this.#soundfontService = soundfontService
         this.#soundfontManager = soundfontManager
         this.#profile = new MutableObservableOption<ProjectProfile>()
+        this.#opened = new Notifier<ProjectProfile>()
     }
 
     getValue(): Option<ProjectProfile> {return this.#profile}
@@ -80,6 +83,13 @@ export class ProjectProfileService {
         observer(this.#profile)
         return this.#profile.subscribe(observer)
     }
+
+    // a stored or received project, not a copy to go back to, a live room or a new one
+    open(profile: ProjectProfile): void {
+        this.#profile.wrap(profile)
+        this.#opened.notify(profile)
+    }
+    subscribeOpened(observer: Observer<ProjectProfile>): Terminable {return this.#opened.subscribe(observer)}
 
     async save(): Promise<void> {
         return this.#profile.ifSome(async profile => {
@@ -169,7 +179,7 @@ export class ProjectProfileService {
         await this.replaceMissingFiles(project)
         await SameSoundUpdates.apply(project)
         const cover = await TemplateStorage.loadCover(uuid)
-        this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
+        this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover))
     }
 
     // A template from the openDAW Community (its plans/23-project-templates.md): a bundle with its own sounds (founder,
@@ -192,7 +202,7 @@ export class ProjectProfileService {
         meta.description = entry.description
         meta.tags = [...entry.tags]
         // a template has no cover (the community's plans/23)
-        this.#setProfile(UUID.generate(), project, meta, Option.None)
+        this.open(new ProjectProfile(UUID.generate(), project, meta, Option.None))
     }
 
     async load(uuid: UUID.Bytes, meta: ProjectMeta) {
@@ -221,7 +231,7 @@ export class ProjectProfileService {
         trace("plugins checked")
         const cover = await ProjectStorage.loadCover(uuid)
         trace("cover loaded")
-        this.#setProfile(uuid, project, meta, cover, true)
+        this.open(new ProjectProfile(uuid, project, meta, cover, true))
         trace("profile installed")
     }
 
@@ -265,7 +275,7 @@ export class ProjectProfileService {
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
             await this.replaceMissingFiles(profile.project)
             await SameSoundUpdates.apply(profile.project)
-            this.#profile.wrap(profile)
+            this.open(profile)
         } catch (error) {
             if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}
         }
@@ -314,11 +324,11 @@ export class ProjectProfileService {
                 await ProjectMigration.migrate(this.#env, skeleton)
                 boxGraph.verifyPointers()
                 const project = Project.fromSkeleton(this.#env, skeleton, false)
-                this.setProject(project, file.name)
+                this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None))
             } else {
                 const project = await Project.loadAnyVersion(this.#env, await file.arrayBuffer())
                 await SameSoundUpdates.apply(project)
-                this.#setProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None)
+                this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None))
             }
         } catch (error) {
             if (!Errors.isAbort(error)) {
@@ -340,14 +350,6 @@ export class ProjectProfileService {
     }
 
     setProject(project: Project, name: string): void {
-        this.#setProfile(UUID.generate(), project, ProjectMeta.init(name), Option.None)
-    }
-
-    #setProfile(...args: ConstructorParameters<typeof ProjectProfile>): void {
-        this.#profile.wrap(this.#createProfile(...args))
-    }
-
-    #createProfile(...args: ConstructorParameters<typeof ProjectProfile>): ProjectProfile {
-        return new ProjectProfile(...args)
+        this.#profile.wrap(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(name), Option.None))
     }
 }

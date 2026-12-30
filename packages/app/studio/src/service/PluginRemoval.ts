@@ -76,6 +76,7 @@ export namespace PluginRemoval {
             message: [
                 ...(users.length > 0 ? [`'${name}' is used by ${StorageReport.summarize(users)}. It will be missing there.`] : []),
                 ...older.notes,
+                ...(report.failures.length > 0 ? [`Some projects or presets could not be read. They may need '${name}' too.`] : []),
                 `Delete '${name}' from this device and from your cloud backup?`
             ].join("\n\n"),
             approveText: "Remove", cancelText: "Cancel"

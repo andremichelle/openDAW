@@ -1,7 +1,7 @@
 import {isDefined, Option, Optional} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
-import {PluginStorage} from "@opendaw/studio-core"
+import {PluginStorage, PluginUpdates} from "@opendaw/studio-core"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
 
@@ -18,8 +18,9 @@ export namespace OdplugUpdates {
             const contentId = await Promises.tryCatch(PluginStorage.contentIdOf(entry.id))
             // a file that cannot be read is replaced by a sound one
             if (contentId.status === "resolved" && contentId.value === entry.uuid.toLowerCase()) {return []}
+            // a build of one's own that is ahead of the shared one is not outdated
             const installed: Optional<string> = PluginCatalogue.added.find(({id}) => id === entry.id)?.version
-            return isDefined(installed) && isNewer(installed, entry.version) ? [] : [{entry, installed: Option.wrap(installed)}]
+            return isDefined(installed) && PluginUpdates.isAhead({version: installed}, entry) ? [] : [{entry, installed: Option.wrap(installed)}]
         }))
         return checked.flat()
     }
@@ -28,8 +29,4 @@ export namespace OdplugUpdates {
         none: () => version,
         some: current => current === version ? `${version}, new file` : `${current} → ${version}`
     })
-
-    // a build of one's own that is ahead of the shared one is not outdated
-    const isNewer = (version: string, than: string): boolean =>
-        version.localeCompare(than, "en", {numeric: true}) > 0
 }

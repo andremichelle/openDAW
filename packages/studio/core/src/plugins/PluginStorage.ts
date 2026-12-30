@@ -164,6 +164,7 @@ export namespace PluginStorage {
         // kept as the newest version, an app that restores nothing at its start has it from here
         if (PluginPackages.byId(id).isEmpty() && await isNewest({id, build})) {return PluginPackages.install(archive)}
         const known = PluginPackages.byId(id).nonEmpty() || await isInstalled(id) || await Workers.Opfs.exists(buildPathOf(build))
+            || isDefined((await tombstones())[id])
         return known ? installBeside(archive, time) : (await install(archive, time)).plugin
     }
 
@@ -190,15 +191,17 @@ export namespace PluginStorage {
     // the kept .odplug of the newest version
     export const read = (id: string): Promise<ArrayBuffer> => Workers.Opfs.read(pathOf(id)).then(bytes => bytes.slice().buffer)
 
-    const contentIds: Map<string, Promise<UUID.String>> = new Map()
+    // read at the storage time of the file, another tab may replace it
+    const contentIds: Map<string, { readonly time: Optional<number>, readonly computed: Promise<UUID.String> }> = new Map()
 
     // the content address (UUID.sha256) of the kept .odplug, the id the openDAW Community lists the same file under
-    export const contentIdOf = (id: string): Promise<UUID.String> => {
+    export const contentIdOf = async (id: string): Promise<UUID.String> => {
+        const time: Optional<number> = (await TimedCatalog.read(StoredAtPath))[id]
         const known = contentIds.get(id)
-        if (isDefined(known)) {return known}
+        if (isDefined(known) && known.time === time) {return known.computed}
         const computed = read(id).then(PluginPackages.buildOf)
-        contentIds.set(id, computed)
-        computed.catch(() => {if (contentIds.get(id) === computed) {contentIds.delete(id)}})
+        contentIds.set(id, {time, computed})
+        computed.catch(() => {if (contentIds.get(id)?.computed === computed) {contentIds.delete(id)}})
         return computed
     }
 
@@ -234,8 +237,12 @@ export namespace PluginStorage {
     export const readVersion = async (version: Version): Promise<ArrayBuffer> => {
         const remembered = unkept.get(keyOf(version))
         if (isDefined(remembered)) {return remembered}
-        return await isNewest(version) ? read(version.id)
-            : Workers.Opfs.read(buildPathOf(version.build)).then(bytes => bytes.slice().buffer)
+        if (await isNewest(version)) {
+            const newest = await read(version.id)
+            // another tab may have replaced it since
+            if (await PluginPackages.buildOf(newest) === version.build) {return newest}
+        }
+        return readBuild(version.build)
     }
 
     // every plugin `readLoaded` has an .odplug of

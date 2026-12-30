@@ -35,7 +35,7 @@ Community (own checkout `opendaw-community-versions`), not committed. Open: the 
 2. Bundles, shared folders, live rooms and cloud backup carry every build a project uses. The hash is checked on arrival.
    Old bundles and backups stay readable.
 3. Removing a plugin and deleting an old build are two separate removals in the backup.
-4. A build that is missing here: bundle, Community, live room guest, else unavailable with its data kept.
+4. A build that is missing here: bundle, Community, live room guest, else unavailable with its data kept. When another version is installed, the device's menu and a question at opening offer to switch to it. The sound cannot be compared then (the project's version is missing), the question says so, and a copy of the project is kept for Go Back.
 5. `StorageScan` counts the builds that projects, templates, presets, before-update copies and the open project use. A plain name counts
    as a use of the recorded build.
 

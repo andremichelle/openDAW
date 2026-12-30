@@ -1,6 +1,6 @@
 import {Arrays, asDefined, isAbsent, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {InstrumentFactories, Soundfont} from "@opendaw/studio-adapters"
-import {PresetStorage, ProjectStorage, SoundfontStorage, TemplateStorage} from "@opendaw/studio-core"
+import {PresetStorage, ProjectCopies, ProjectStorage, SoundfontStorage, TemplateStorage} from "@opendaw/studio-core"
 import {OpenSoundfontAPI} from "@/opendaw-api"
 import {HTMLSelection} from "@/ui/HTMLSelection"
 import {StudioService} from "@/service/StudioService"
@@ -36,8 +36,9 @@ export class SoundfontSelection implements ResourceSelection<Soundfont> {
 
     async deleteItems(soundfonts: ReadonlyArray<Soundfont>): Promise<ReadonlyArray<Soundfont>> {
         const dialog = RuntimeNotifier.progress({headline: "Checking Soundfont Usages"})
-        const [usedByProjects, usedByTemplates, usedByPresets, onlineList] = await Promise.all([
+        const [usedByProjects, usedByCopies, usedByTemplates, usedByPresets, onlineList] = await Promise.all([
             ProjectStorage.listUsedAssets(SoundfontFileBox),
+            ProjectCopies.listUsedAssets(SoundfontFileBox),
             TemplateStorage.listUsedAssets(SoundfontFileBox),
             PresetStorage.listUsedAssets(SoundfontFileBox),
             OpenSoundfontAPI.get().all()
@@ -57,7 +58,7 @@ export class SoundfontSelection implements ResourceSelection<Soundfont> {
         const deletable: Array<Soundfont> = []
         for (const soundfont of soundfonts) {
             const isOnline = online.has(soundfont.uuid)
-            const projectRefs = usedByProjects.get(soundfont.uuid) ?? []
+            const projectRefs = [usedByProjects, usedByCopies].flatMap(used => used.get(soundfont.uuid) ?? [])
             const templateRefs = usedByTemplates.get(soundfont.uuid) ?? []
             const presetRefs = usedByPresets.get(soundfont.uuid) ?? []
             if (!isOnline && (projectRefs.length > 0 || templateRefs.length > 0 || presetRefs.length > 0)) {

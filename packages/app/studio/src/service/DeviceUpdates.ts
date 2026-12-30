@@ -1,9 +1,9 @@
 import {DefaultObservableValue, Errors, Func, isDefined, Option, Optional, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {Box, SchemaBox} from "@opendaw/lib-box"
-import {PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
+import {Box, PlaceholderBox, SchemaBox} from "@opendaw/lib-box"
+import {PluginBoxNames, PluginCatalogue, PluginManifest} from "@opendaw/studio-adapters"
 import {
-    MenuItem, PluginPackages, PluginStorage, PluginUpdates, Project, ProjectCopies, WclapBoxes, WclapBuilds, WclapBundles, WclapStorage
+    MenuItem, PluginPackages, PluginStorage, PluginUpdates, Project, ProjectCopies, ProjectProfile, WclapBoxes, WclapBuilds, WclapBundles, WclapStorage
 } from "@opendaw/studio-core"
 import {createWclapRehearser} from "@opendaw/studio-core-wasm"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -30,7 +30,8 @@ export namespace DeviceUpdates {
     // target: the version it brings, files: for its measurement, devices: every device in the project it is for, buildOf: the version one of them is on, fetch: gets the version onto this device, apply: one undo step
     export type Offer = {
         readonly name: string, readonly version: string, readonly target: string, readonly changes: string, readonly notes: UpdateNotes
-        readonly files: Files
+        // none when the version of the devices is missing, there is nothing to compare
+        readonly files: Option<Files>
         readonly devices: (project: Project) => ReadonlyArray<Box>
         readonly buildOf: Func<Box, string>
         readonly fetch: (progress: Progress.Handler) => Promise<void>
@@ -42,6 +43,7 @@ export namespace DeviceUpdates {
 
     // what the menus show, read while a project opens; an unreachable server offers nothing
     export const install = (service: StudioService): void => {
+        service.projectProfileService.subscribeOpened(profile => {askMissing(service, profile).catch(console.warn)})
         service.projectProfileService.catchupAndSubscribe(profile => {
             known.copies = []
             profile.ifSome(({uuid}) => {
@@ -70,7 +72,7 @@ export namespace DeviceUpdates {
             const manifestOf = (): Optional<PluginManifest> => PluginPackages.byId(`${id}:${target}`).unwrapOrUndefined()?.manifest
             return {
                 name, version, target, changes: entry?.changes ?? "", notes: entry ?? UpdateNotes.None, fetch,
-                files: {format: "odplug", older: build => PluginStorage.readVersion({id, build: UUID.asString(build)}), newer},
+                files: Option.wrap({format: "odplug", older: build => PluginStorage.readVersion({id, build: UUID.asString(build)}), newer}),
                 buildOf: box => PluginCatalogue.byBoxType(box.name).unwrapOrUndefined()?.build ?? "",
                 devices: project => project.boxGraph.boxes().filter(box => PluginCatalogue.byBoxType(box.name)
                     .mapOr(manifest => manifest.boxType === box.name && manifest.id === id && manifest.build !== target
@@ -105,10 +107,10 @@ export namespace DeviceUpdates {
         const target = WclapStorage.urlOf(uuid)
         return Option.wrap({
             name: plugins.find(plugin => plugin.clapId === clapId)?.name ?? name, version: "", target: uuid, changes, notes: successor,
-            files: {
+            files: Option.wrap({
                 format: "wclap", older: build => WclapStorage.load(WclapStorage.urlOf(build)),
                 newer: async progress => await WclapStorage.exists(uuid) ? WclapStorage.loadId(uuid) : WclapCatalog.get().load(uuid, progress)
-            },
+            }),
             buildOf: box => WclapBoxes.is(box) ? WclapStorage.idOf(box.url.getValue()) : "",
             devices: project => project.boxGraph.boxes().filter(WclapBoxes.is).filter(box => WclapStorage.isLocal(box.url.getValue())
                 && box.clapId.getValue() === clapId && supersedes.includes(WclapStorage.idOf(box.url.getValue()))),
@@ -118,13 +120,26 @@ export namespace DeviceUpdates {
         })
     }
 
-    // the newer version of the device's plugin, on this device or shared
+    // the installed version in place of a missing one, for every device that misses it
+    const switchOffer = (box: PlaceholderBox): Option<Offer> => PluginUpdates.standInOf(box).map((manifest): Offer => ({
+        name: manifest.name, version: manifest.version ?? "", target: manifest.build ?? "", changes: "", notes: UpdateNotes.None, files: Option.None,
+        devices: () => PluginUpdates.missingWith(box),
+        buildOf: ({name}) => PluginBoxNames.buildOf(name).mapOr(build => build, ""),
+        fetch: () => Promise.resolve(),
+        apply: async (project, devices) => {
+            const replaced = await PluginUpdates.run(project, devices, manifest)
+            replaced.forEach(({source, target}) => PresetOrigins.move(source, target))
+        }
+    }))
+
+    // the newer version of the device's plugin, on this device or shared, or the installed one when its own is missing
     export const offerOf = (box: Box): Option<Offer> => WclapBoxes.is(box) ? wclapOffer(box)
-        : box instanceof SchemaBox ? odplugOffer(box) : Option.None
+        : box instanceof SchemaBox ? odplugOffer(box) : box instanceof PlaceholderBox ? switchOffer(box) : Option.None
 
     const labelOf = ({name, version}: Offer): string => version.length > 0 ? `${name} ${version}` : name
 
-    const headlineOf = (offer: Offer): string => offer.version.length > 0 ? `Update to ${labelOf(offer)}` : `Update ${offer.name}`
+    const headlineOf = (offer: Offer): string => offer.files.isEmpty() ? `Switch to ${labelOf(offer)}`
+        : offer.version.length > 0 ? `Update to ${labelOf(offer)}` : `Update ${offer.name}`
 
     const keepCopy = async (service: StudioService, offer: Offer): Promise<ProjectCopies.Copy> => {
         const profile = service.projectProfileService.getValue().unwrap("profile")
@@ -162,7 +177,7 @@ export namespace DeviceUpdates {
     const measurements: Map<string, UpdateNotes.Measured> = new Map()
 
     // no update without a measurement: what the Community did not measure is measured here
-    const measure = async (service: StudioService, {name, target, notes, files, buildOf}: Offer, devices: ReadonlyArray<Box>): Promise<UpdateNotes> => {
+    const measure = async (service: StudioService, {name, target, notes, buildOf}: Offer, files: Files, devices: ReadonlyArray<Box>): Promise<UpdateNotes> => {
         const keyOf = (build: string): string => `${build}:${target}`
         const builds = Array.from(new Set(devices.map(buildOf))).filter(build => !UpdateNotes.isMeasured(notes, build))
         const open = builds.filter(build => !measurements.has(keyOf(build)))
@@ -196,9 +211,36 @@ export namespace DeviceUpdates {
         return {...notes, measured: [...notes.measured, ...added]}
     }
 
+    const askSwitch = async (service: StudioService, offer: Offer): Promise<void> => {
+        const devices = offer.devices(service.project)
+        const approved = await Dialogs.approve({
+            headline: headlineOf(offer),
+            message: [
+                `This project was made with another version of ${offer.name} that is not on this device. ${devices.length === 1
+                    ? "The device does" : `The ${devices.length} devices do`} not work without it.`,
+                `You can switch to ${labelOf(offer)}, which is installed. It may sound different: openDAW cannot compare the two, because the other version is missing.`,
+                "openDAW saves a copy of this project first. Go Back in the device menu opens that copy."
+            ].join("\n\n"),
+            approveText: "Switch", cancelText: "Cancel", maxWidth: "32em"
+        })
+        if (approved) {await update(service, offer, devices)}
+    }
+
+    // a project that just opened, each missing version once
+    const askMissing = async (service: StudioService, {project}: ProjectProfile): Promise<void> => {
+        const names = new Set(project.boxGraph.boxes().filter(box => PluginUpdates.standInOf(box).nonEmpty()).map(({name}) => name))
+        for (const name of names) {
+            const box = project.boxGraph.boxes().find(box => box.name === name)
+            if (!isDefined(box) || !service.optProject.contains(project)) {continue}
+            const offer = offerOf(box)
+            if (offer.nonEmpty()) {await askSwitch(service, offer.unwrap("offer"))}
+        }
+    }
+
     const ask = async (service: StudioService, offer: Offer, devices: ReadonlyArray<Box>): Promise<void> => {
-        const {buildOf, changes} = offer
-        const measured = await Promises.tryCatch(measure(service, offer, devices))
+        const {buildOf, changes, files} = offer
+        if (files.isEmpty()) {return askSwitch(service, offer)}
+        const measured = await Promises.tryCatch(measure(service, offer, files.unwrap("files"), devices))
         if (measured.status === "rejected") {
             if (Errors.isAbort(measured.error)) {return}
             console.warn(measured.error)
@@ -248,7 +290,7 @@ export namespace DeviceUpdates {
         parent.addMenuItem(
             MenuItem.default({label: offer.mapOr(offer => `${headlineOf(offer)}…`, ""), hidden: offer.isEmpty(), separatorBefore: true})
                 .setTriggerProcedure(run([box])),
-            MenuItem.default({label: `Update in the Whole Project (${all.length})…`, hidden: all.length < 2}).setTriggerProcedure(run(all)),
+            MenuItem.default({label: `Update in the Whole Project (${all.length})…`, hidden: all.length < 2 || offer.mapOr(({files}) => files.isEmpty(), false)}).setTriggerProcedure(run(all)),
             MenuItem.default({label: "Go Back", hidden: copies.length === 0, separatorBefore: offer.isEmpty()})
                 .setRuntimeChildrenProcedure(items => items.addMenuItem(...copies.map(copy => MenuItem
                     .default({label: `Before ${copy.label}, ${new Date(copy.created).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"})}`})

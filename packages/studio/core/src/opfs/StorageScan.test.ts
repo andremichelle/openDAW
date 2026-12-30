@@ -246,7 +246,11 @@ describe("StorageScan", () => {
         storage.set(`plugins/builds/${olderBuild}.odplug`, new Uint8Array(older))
         storage.set(`plugins/builds/${unusedBuild}.odplug`, new Uint8Array(unused))
         storage.set("plugins/unversioned.json", json({}))
+        const damaged = "00000000-0000-4000-8000-0000000000d1"
+        storage.set(`plugins/builds/${damaged}.odplug`, new Uint8Array(unused).slice(0, 40))
         const {asset, item, report} = await run(storage)
+        // listed by the build it is stored under, the one it is deleted by
+        expect(asset("odplug", damaged)).toMatchObject({installed: false, usedBy: []})
         expect(asset("odplug", newestBuild)).toMatchObject({
             name: "Plugin acme.stored 2.0.0", installed: true, path: "plugins/acme.stored.odplug", usedBy: [{kind: "project", id: ProjectB}]
         })

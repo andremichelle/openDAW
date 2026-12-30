@@ -1,14 +1,15 @@
 // @vitest-environment node
 // plans/plugin-versions.md section 3: a device moves to another version of its plugin with everything that points to it, or nothing changes
-import {beforeAll, describe, expect, it, vi} from "vitest"
+import {afterAll, beforeAll, describe, expect, it, vi} from "vitest"
 import * as Y from "yjs"
-import {asInstanceOf, isDefined, Option, panic, Terminable, UUID} from "@opendaw/lib-std"
-import {Box, BoxGraph, Float32Field, PointerField, SchemaBox} from "@opendaw/lib-box"
+import {asInstanceOf, EmptyProcedure, isDefined, Option, panic, Procedure, Terminable, UUID} from "@opendaw/lib-std"
+import {Box, BoxGraph, Float32Field, GraphBytes, PlaceholderBox, PointerField, SchemaBox} from "@opendaw/lib-box"
 import {
-    BoxIO, MetaDataBox, ModulationBox, SelectionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
+    AudioFileBox, BoxIO, MetaDataBox, ModulationBox, SelectionBox, TrackBox, ValueEventBox, ValueEventCollectionBox, ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {
-    PluginBoxes, PluginBoxNames, PluginDevices, PluginManifest, PluginMigrations, PluginReplacement, PluginSandboxMigrations, ProjectSkeleton, TrackType
+    PluginBoxes, PluginBoxNames, PluginCatalogue, PluginDevices, PluginManifest, PluginMigrations, PluginReplacement, PluginResolver, PluginSandboxMigrations,
+    ProjectSkeleton, TrackType
 } from "@opendaw/studio-adapters"
 
 vi.hoisted(() => Reflect.set(globalThis, "AudioWorkletNode", class {}))
@@ -31,7 +32,8 @@ import {Project} from "./Project"
 import {YSync} from "../ysync/YSync"
 import {PluginPackages} from "../plugins/PluginPackages"
 import {PluginUpdates} from "../plugins/PluginUpdates"
-import {effectPlugin} from "../plugins/PluginArchives.test-helper"
+import {PluginTravel} from "../plugins/PluginTravel"
+import {effectPlugin, withBuild} from "../plugins/PluginArchives.test-helper"
 
 const Id = "acme.updates"
 const Device = `${Id}:DeviceBox`
@@ -39,7 +41,8 @@ const Lane = `${Id}:LaneBox`
 const Fields = {
     10: {type: "float32", name: "width", value: 0.5, constraints: "unipolar", unit: "%", pointerRules: {accepts: ["Automation", "Modulation", "MIDIControl"], mandatory: false}},
     11: {type: "pointer", name: "side", pointerType: "SideChain", mandatory: false},
-    12: {type: "field", name: "lanes", pointerRules: {accepts: ["EuclidLane"], mandatory: false}}
+    12: {type: "field", name: "lanes", pointerRules: {accepts: ["EuclidLane"], mandatory: false}},
+    16: {type: "pointer", name: "sample", pointerType: "AudioFile", mandatory: false}
 }
 const LaneBox = {type: "box", class: {name: Lane, fields: {
     1: {type: "pointer", name: "device", pointerType: "EuclidLane", mandatory: true},
@@ -299,5 +302,88 @@ describe("an update inside a project", () => {
         expect(closed.boxes().filter(({name}) => name === version("2").boxType)).toHaveLength(1)
         expect(closed.boxes().filter(box => box instanceof ModulationBox)).toHaveLength(0)
         expect(isDefined(version("2").build)).toBe(true)
+    })
+
+    describe("whose version is missing", () => {
+        const open = async (missing: UUID.String, prepare: Procedure<ReturnType<typeof build>> = EmptyProcedure) => {
+            const built = build()
+            const {project: {editing}, graph, first, second, track} = built
+            editing.modify(() => {
+                const file = AudioFileBox.create(graph, UUID.generate(), box => {
+                    box.fileName.setValue("kick")
+                    box.endInSeconds.setValue(1.0)
+                })
+                asInstanceOf(asInstanceOf(second, SchemaBox).field("sample").unwrap("sample"), PointerField).refer(file)
+            })
+            prepare(built)
+            const bytes = withBuild(ProjectSkeleton.encode(graph), version("1").build ?? panic("build"), missing)
+            const project = await Project.loadAnyVersion(env, bytes)
+            const find = ({address: {uuid}}: Box): Box => project.boxGraph.findBox(uuid).unwrap("box")
+            return {project, first: find(first), second: find(second), track: asInstanceOf(find(track), TrackBox)}
+        }
+        beforeAll(() => PluginResolver.install(PluginTravel.load, true))
+        afterAll(() => PluginResolver.install(PluginTravel.load, false))
+
+        it("switches every device of it to the installed one with its settings, boxes and automation, as one undo step", async () => {
+            const {project, first, second, track} = await open(UUID.toString(UUID.generate()))
+            const graph = project.boxGraph
+            expect([first.isPlaceholder(), PluginUpdates.newerOf(first).isEmpty()]).toEqual([true, true])
+            expect(PluginUpdates.standInOf(first).unwrap("stand-in")).toBe(version("2"))
+            expect(PluginUpdates.missingWith(second)).toHaveLength(2)
+            expect(graph.boxes().filter(box => PluginBoxNames.plainOf(box.name) === Lane)).toHaveLength(2)
+            const before = new Uint8Array(ProjectSkeleton.encode(graph))
+            const replaced = await PluginUpdates.run(project, PluginUpdates.missingWith(first), version("2"))
+            const targetOf = (box: Box): Box => replaced.find(({source}) => source === box)?.target ?? panic("not replaced")
+            expect(width(targetOf(first)).getValue()).toBe(0.125)
+            expect(track.target.targetVertex.unwrap("target")).toBe(width(targetOf(first)))
+            expect(asInstanceOf(asInstanceOf(targetOf(second), SchemaBox).field("side").unwrap("side"), PointerField).targetVertex.unwrap("side").box)
+                .toBe(targetOf(first))
+            expect(asInstanceOf(asInstanceOf(targetOf(second), SchemaBox).field("sample").unwrap("sample"), PointerField).targetVertex.unwrap("sample").box)
+                .toBeInstanceOf(AudioFileBox)
+            expect(PluginReplacement.membersOf(targetOf(first)).map(({name}) => PluginBoxNames.plainOf(name))).toEqual([Device, Lane, Lane])
+            expect(graph.boxes().some(box => box instanceof PlaceholderBox)).toBe(false)
+            expect(graph.unresolvablePointers()).toEqual([])
+            const after = sum(graph)
+            project.editing.undo()
+            expect(GraphBytes.entries(ProjectSkeleton.graphChunk(ProjectSkeleton.encode(graph))).map(({name, fieldBytes}) => `${name} ${fieldBytes.join()}`).sort())
+                .toEqual(GraphBytes.entries(ProjectSkeleton.graphChunk(before.buffer)).map(({name, fieldBytes}) => `${name} ${fieldBytes.join()}`).sort())
+            project.editing.redo()
+            expect(sum(graph)).toBe(after)
+        })
+
+        it("keeps what the missing version refers to when the project is saved and opened again", async () => {
+            const {project} = await open(UUID.toString(UUID.generate()))
+            const again = await Project.loadAnyVersion(env, new Uint8Array(ProjectSkeleton.encode(project.boxGraph)).slice().buffer)
+            const countOf = (name: string) => again.boxGraph.boxes().filter(box => PluginBoxNames.plainOf(box.name) === name).length
+            expect([countOf(Device), countOf(Lane), countOf("AudioFileBox")]).toEqual([2, 2, 1])
+        })
+
+        it("drops the boxes of a device that was deleted while its version was missing", async () => {
+            const {project, first, second} = await open(UUID.toString(UUID.generate()))
+            project.editing.modify(() => first.delete())
+            await PluginUpdates.run(project, PluginUpdates.missingWith(second), version("2"))
+            const names = project.boxGraph.boxes().map(({name}) => name).filter(name => name.startsWith(Id))
+            expect(names).toEqual([version("2").boxType])
+            expect(project.boxGraph.unresolvablePointers()).toEqual([])
+        })
+
+        it("leaves the project as it was when the installed one has no place for something", async () => {
+            const {project, first} = await open(UUID.toString(UUID.generate()))
+            const before = sum(project.boxGraph)
+            for (const name of ["no lanes", "no width"]) {
+                await expect(PluginUpdates.run(project, PluginUpdates.missingWith(first), version(name))).rejects.toThrow(/no (LaneBox|place)|has no/)
+            }
+            expect(sum(project.boxGraph)).toBe(before)
+            expect(project.editing.canUndo()).toBe(false)
+        })
+
+        it("has nothing to switch to without an installed version", async () => {
+            const {project, first, track} = await open(UUID.toString(UUID.generate()))
+            expect(PluginUpdates.standInOf(track).isEmpty()).toBe(true)
+            const added = vi.spyOn(PluginCatalogue, "added", "get").mockReturnValue([])
+            expect(PluginUpdates.standInOf(first).isEmpty()).toBe(true)
+            added.mockRestore()
+            expect(project.boxGraph.boxes().length).toBeGreaterThan(0)
+        })
     })
 })

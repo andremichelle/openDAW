@@ -1,6 +1,6 @@
 // plans/plugin-versions.md section 4: a project about to open moves to the version measured to sound the same, everything else stays
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
-import {Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Option, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
 
 vi.hoisted(() => {
     if (Reflect.get(globalThis, "AudioWorkletNode") === undefined) {Reflect.set(globalThis, "AudioWorkletNode", class {})}
@@ -11,9 +11,9 @@ vi.mock("@opendaw/lib-dom", async importOriginal => {
     return {...original, Html: {...original.Html, adoptStyleSheet: (_css: string, prefix?: string) => prefix ?? "C"}}
 })
 
-import {PluginDevices, PluginManifest, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginDevices, PluginManifest, PluginResolver, ProjectSkeleton} from "@opendaw/studio-adapters"
 import {PluginPackages, PluginStorage, Project, ProjectCopies} from "@opendaw/studio-core"
-import {effectPlugin} from "../../../../studio/core/src/plugins/PluginArchives.test-helper"
+import {effectPlugin, withBuild} from "../../../../studio/core/src/plugins/PluginArchives.test-helper"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
 import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
 import {Dialogs} from "@/ui/components/dialogs"
@@ -52,6 +52,7 @@ describe("SameSoundUpdates", () => {
         vi.spyOn(console, "warn").mockImplementation(() => {})
         vi.spyOn(PluginStorage, "install").mockImplementation(async archive => ({type: "installed", plugin: await PluginPackages.install(archive)}))
         vi.spyOn(PluginStorage, "isInstalled").mockResolvedValue(true)
+        vi.spyOn(PluginStorage, "holds").mockResolvedValue(true)
         vi.spyOn(CommunityAPI.get(), "loadOdplug").mockResolvedValue(newer)
     })
 
@@ -109,6 +110,17 @@ describe("SameSoundUpdates", () => {
         expect(PluginStorage.install).not.toHaveBeenCalled()
         await PluginPackages.install(newer)
     })
+    it("keeps the version it moves to, also when a measurement already runs it", async () => {
+        await PluginPackages.install(older)
+        const project = projectOf()
+        await PluginPackages.installTrial(newer)
+        const {uuid} = await entry({})
+        vi.spyOn(PluginStorage, "holds").mockResolvedValue(false)
+        vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry({measured: await measured("same")})]})
+        await SameSoundUpdates.apply(project)
+        expect(buildsOf(project)).toEqual([`acme.quiet:DeviceBox:${uuid}`])
+        expect(PluginStorage.install).toHaveBeenCalledOnce()
+    })
     it("offers a device no version it is ahead of", async () => {
         const project = projectOf()
         const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
@@ -146,7 +158,7 @@ describe("SameSoundUpdates", () => {
         const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
         const {uuid} = await entry({})
         const before = buildsOf(project)
-        const profiles = {getValue: () => Option.None, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
+        const profiles = {getValue: () => Option.None, subscribeOpened: () => Terminable.Empty, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
             observer(Option.wrap({uuid: UUID.generate()}))
             return {terminate: () => {}}
         }}
@@ -174,7 +186,7 @@ describe("SameSoundUpdates", () => {
         const project = projectOf()
         const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
         const before = buildsOf(project)
-        const profiles = {getValue: () => Option.None, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
+        const profiles = {getValue: () => Option.None, subscribeOpened: () => Terminable.Empty, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
             observer(Option.wrap({uuid: UUID.generate()}))
             return {terminate: () => {}}
         }}
@@ -203,5 +215,56 @@ describe("SameSoundUpdates", () => {
         expect(approve.mock.calls.map(([{message}]) => String(message).includes("they sound different (differs by -20 dB)."))).toEqual([true, true])
         expect(terminate).toHaveBeenCalledTimes(2)
         expect(buildsOf(project)).toEqual(before)
+    })
+    describe("of a version that is missing", () => {
+        const openMissing = async () => {
+            const project = projectOf()
+            const {uuid} = await entry({})
+            const oldBuild = UUID.toString(await UUID.sha256(older))
+            const missing = UUID.toString(UUID.generate())
+            PluginResolver.install(() => Promise.resolve(Option.None), true)
+            const opened = await Project.loadAnyVersion(env, withBuild(ProjectSkeleton.encode(project.boxGraph), oldBuild, missing))
+            const profile = {uuid: UUID.generate(), meta: {name: "Song"}, project: opened}
+            const observers: Array<(profile: object) => void> = []
+            const profiles = {
+                getValue: () => Option.wrap(profile), catchupAndSubscribe: () => Terminable.Empty,
+                subscribeOpened: (observer: (profile: object) => void) => {
+                    observers.push(observer)
+                    return Terminable.Empty
+                }
+            }
+            const service = {project: opened, optProject: Option.wrap(opened), projectProfileService: profiles} as unknown as StudioService
+            vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([])
+            vi.spyOn(ProjectCopies, "list").mockResolvedValue([])
+            const write = vi.spyOn(ProjectCopies, "write").mockResolvedValue({id: "copy", name: "Song", project: "", label: "", created: 0})
+            vi.spyOn(RuntimeNotifier, "progress").mockImplementation(() => ({message: "", terminate: () => {}}))
+            vi.spyOn(RuntimeNotifier, "notify").mockImplementation(() => {})
+            DeviceUpdates.install(service)
+            return {opened, service, write, open: () => observers.forEach(observer => observer(profile)), missing, newest: `acme.quiet:DeviceBox:${uuid}`}
+        }
+
+        it("asks when the project opens, and leaves it as it is on Cancel", async () => {
+            const {opened, write, open, missing} = await openMissing()
+            const approve = vi.spyOn(Dialogs, "approve").mockResolvedValue(false)
+            open()
+            await vi.waitFor(() => expect(approve).toHaveBeenCalledOnce())
+            expect(approve.mock.calls[0][0].headline).toBe("Switch to Plugin acme.quiet 1.1.0")
+            expect(approve.mock.calls[0][0].message).toContain("cannot compare the two")
+            expect(buildsOf(opened)).toEqual([`acme.quiet:DeviceBox:${missing}`])
+            expect(write).not.toHaveBeenCalled()
+        })
+
+        it("switches from the device's menu after it kept a copy, without a comparison", async () => {
+            const {opened, service, write, newest} = await openMissing()
+            const [device] = opened.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
+            const compare = vi.spyOn(UpdateComparison, "compare")
+            vi.spyOn(Dialogs, "approve").mockResolvedValue(true)
+            const info = vi.spyOn(Dialogs, "info").mockResolvedValue(undefined)
+            await DeviceUpdates.start(service, device)
+            expect(info.mock.calls).toEqual([])
+            expect(buildsOf(opened)).toEqual([newest])
+            expect(write).toHaveBeenCalledOnce()
+            expect(compare).not.toHaveBeenCalled()
+        })
     })
 })

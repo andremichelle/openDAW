@@ -1,4 +1,4 @@
-import {isDefined, Provider, TimeSpan} from "@opendaw/lib-std"
+import {isDefined, Provider, TimeSpan, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {SchemaBox} from "@opendaw/lib-box"
 import {PluginCatalogue} from "@opendaw/studio-adapters"
@@ -37,7 +37,8 @@ export namespace SameSoundUpdates {
 
     const updateOdplug = async (entry: OdplugIndexEntry, boxGraph: Project["boxGraph"], devices: ReadonlyArray<SchemaBox>): Promise<void> => {
         const key = `${entry.id}:${entry.uuid}`
-        if (PluginPackages.byId(key).isEmpty()) {
+        // a version tried in this session for a measurement runs without being kept
+        if (PluginPackages.byId(key).isEmpty() || !await PluginStorage.holds({id: entry.id, build: UUID.asString(entry.uuid)})) {
             const archive = await Promises.timeout(CommunityAPI.get().loadOdplug(entry), DownloadTimeout, "The download takes too long")
             const newest = PluginPackages.byId(entry.id).unwrapOrUndefined()?.manifest.build
             // a version of one's own that the Community does not know stays the one of new devices, a removed plugin stays removed

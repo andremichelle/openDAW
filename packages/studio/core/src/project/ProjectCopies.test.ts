@@ -17,6 +17,10 @@ vi.mock("../Workers", () => ({
     }
 }))
 
+import {AudioFileBox} from "@opendaw/studio-boxes"
+import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {SampleGarbage} from "../samples/SampleGarbage"
+import {SampleStorage} from "../samples/SampleStorage"
 import {ProjectCopies} from "./ProjectCopies"
 import {ProjectStorage} from "./ProjectStorage"
 
@@ -40,6 +44,23 @@ describe("ProjectCopies", () => {
         const {id} = await write(mine, "Reverb 2", 1)
         files.set(`projects/before-update/${id}/meta.json`, new TextEncoder().encode("{"))
         expect(await ProjectCopies.list(mine)).toEqual([])
+    })
+    it("keeps the recording a copy needs when the studio cleans up, until the copy is gone", async () => {
+        const [take, unused] = [UUID.generate(), UUID.generate()]
+        const {boxGraph} = ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false})
+        boxGraph.beginTransaction()
+        AudioFileBox.create(boxGraph, take, box => box.fileName.setValue("Take 1"))
+        const {id} = await ProjectCopies.write({name: "Song", project: UUID.toString(mine), label: "Reverb 2", created: 1}, ProjectSkeleton.encode(boxGraph))
+        const store = async (uuid: UUID.Bytes) => {
+            files.set(`${SampleStorage.Folder}/${UUID.toString(uuid)}/audio.wav`, new Uint8Array([1]))
+            await SampleGarbage.mark(uuid)
+        }
+        await store(take)
+        await store(unused)
+        expect((await ProjectCopies.listUsedAssets(AudioFileBox)).get(UUID.toString(take))).toEqual(["Song (before update)"])
+        expect(await SampleGarbage.purge()).toEqual([UUID.toString(unused)])
+        await ProjectCopies.remove(id)
+        expect(await SampleGarbage.purge()).toEqual([UUID.toString(take)])
     })
     it("goes with its project", async () => {
         await write(mine, "Reverb 2", 1)

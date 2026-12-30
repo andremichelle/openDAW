@@ -20,7 +20,7 @@ import {
     WclapDeviceBox,
     WclapInstrumentBox
 } from "@opendaw/studio-boxes"
-import {panic, tryCatch, UUID} from "@opendaw/lib-std"
+import {Arrays, panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Box, SchemaBox} from "@opendaw/lib-box"
 import {DeviceMigration, isGrooveBox, PluginMigrations, ProjectSkeleton, SampleLoader} from "@opendaw/studio-adapters"
 import {AudioInfo} from "@opendaw/lib-dsp"
@@ -78,7 +78,8 @@ export class ProjectMigration {
             const loader = env.sampleManager.getOrCreate(uuid)
             return SampleLoader.loaded(loader).then(() => SampleLoader.infoOf(loader).unwrap("State mismatch"))
         }
-        const orphans = boxGraph.findOrphans(rootBox)
+        // what a missing plugin refers to cannot be seen, it waits for the plugin's return
+        const orphans = boxGraph.boxes().some(box => box.isPlaceholder()) ? Arrays.empty<Box>() : boxGraph.findOrphans(rootBox)
         if (orphans.length > 0) {
             console.debug("Migrate remove orphaned boxes: ", orphans.length)
             boxGraph.beginTransaction()

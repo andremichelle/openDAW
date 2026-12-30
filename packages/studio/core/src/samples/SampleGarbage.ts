@@ -2,6 +2,7 @@ import {UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioFileBox} from "@opendaw/studio-boxes"
 import {Workers} from "../Workers"
+import {ProjectCopies} from "../project/ProjectCopies"
 import {ProjectStorage} from "../project/ProjectStorage"
 import {TemplateStorage} from "../project/TemplateStorage"
 import {PresetStorage} from "../presets/PresetStorage"
@@ -51,16 +52,22 @@ export namespace SampleGarbage {
                 console.debug("SampleGarbage.purge: nothing to delete")
                 return []
             }
-            const [usedByProjects, usedByTemplates, usedByPresets] = await Promise.all([
+            const [usedByProjects, usedByCopies, usedByTemplates, usedByPresets] = await Promise.all([
                 ProjectStorage.listUsedAssets(AudioFileBox),
+                ProjectCopies.listUsedAssets(AudioFileBox),
                 TemplateStorage.listUsedAssets(AudioFileBox),
                 PresetStorage.listUsedAssets(AudioFileBox)
             ])
             const deleted: Array<UUID.String> = []
-            const failed: Array<UUID.String> = []
+            const remaining: Array<UUID.String> = []
             for (const id of ids) {
                 if (inUse.includes(id) || usedByProjects.has(id) || usedByTemplates.has(id) || usedByPresets.has(id)) {
                     console.debug(`SampleGarbage.purge: kept ${id} (still in use)`)
+                    continue
+                }
+                if (usedByCopies.has(id)) {
+                    console.debug(`SampleGarbage.purge: kept ${id} until the copy from before an update is gone`)
+                    remaining.push(id)
                     continue
                 }
                 if (!await SampleStorage.get().exists(UUID.parse(id))) {
@@ -73,10 +80,10 @@ export namespace SampleGarbage {
                     deleted.push(id)
                 } else {
                     console.warn(`SampleGarbage.purge: could not delete ${id}`, error)
-                    failed.push(id)
+                    remaining.push(id)
                 }
             }
-            await write(failed)
+            await write(remaining)
             return deleted
         })
 }

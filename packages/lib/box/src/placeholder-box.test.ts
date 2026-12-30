@@ -113,4 +113,27 @@ describe("PlaceholderBox", () => {
         expect(graph.findVertex(graph.findBox(PLUGIN).unwrap("plugin").address.append(11).append(1)).nonEmpty()).toBe(true)
         expect(graph.checksum()).toEqual(original().checksum())
     })
+
+    it("keeps a box alive that only an unreadable pointer names, and lets go of any other", () => {
+        const ResourceSchema: BoxSchema<Pointer> = {
+            type: "box", pointerRules: {accepts: [Pointer.Device], mandatory: true}, class: {name: "ResourceBox", fields: {}}
+        }
+        const UserSchema: BoxSchema<Pointer> = {
+            type: "box", class: {name: "UserBox", fields: {1: {type: "pointer", name: "resource", pointerType: Pointer.Device, mandatory: true}}}
+        }
+        const graph = new BoxGraph(Option.None)
+        graph.beginTransaction()
+        const [named, other] = [0, 1].map(() => SchemaBox.create(graph, UUID.generate(), ResourceSchema))
+        const users = [named, other].map(resource => SchemaBox.create(graph, UUID.generate(), UserSchema, box =>
+            asInstanceOf(asInstanceOf(box, SchemaBox).field("resource").unwrap("resource"), PointerField).refer(resource)))
+        const missing = PlaceholderBox.create(graph, UUID.generate(), {
+            schema: {type: "box", class: {name: "MissingBox", fields: {}}}, fieldRules: ParamRules
+        }, box => box.setRaw(7, new Int8Array([1, ...named.address.uuid, 0, 0])))
+        graph.endTransaction()
+        expect([missing.refersUnseen(named.address.uuid), missing.refersUnseen(other.address.uuid)]).toEqual([true, false])
+        graph.beginTransaction()
+        users.forEach(user => user.delete())
+        graph.endTransaction()
+        expect([named.isAttached(), other.isAttached()]).toEqual([true, false])
+    })
 })

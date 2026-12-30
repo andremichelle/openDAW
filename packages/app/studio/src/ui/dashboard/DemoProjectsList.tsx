@@ -1,6 +1,6 @@
 import css from "./DemoProjectsList.sass?inline"
 import {Html} from "@opendaw/lib-dom"
-import {Errors, isNull, Lifecycle, Option, RuntimeNotifier} from "@opendaw/lib-std"
+import {Errors, isNull, Lifecycle, RuntimeNotifier} from "@opendaw/lib-std"
 import {Await, createElement} from "@opendaw/lib-jsx"
 import {Colors} from "@opendaw/studio-enums"
 import {StudioService} from "@/service/StudioService"
@@ -49,7 +49,7 @@ const loadDemoProject = async (service: StudioService, bundleUrl: string) => {
             message: `The demo project could not be saved to local storage (${String(saveError)}). It will open, but your changes will be lost when you close the tab.`
         })
     }
-    service.projectProfileService.setValue(Option.wrap(profile))
+    service.projectProfileService.open(profile)
 }
 
 export const DemoProjectsList = ({lifecycle, service}: Construct) => (

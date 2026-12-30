@@ -691,9 +691,7 @@ export class StudioService implements ProjectEnv {
 
     #checkRecovery(): void {
         this.recovery.restoreProfile().then(optProfile => {
-            if (optProfile.nonEmpty()) {
-                this.#projectProfileService.setValue(optProfile)
-            }
+            optProfile.ifSome(profile => this.#projectProfileService.open(profile))
         }, EmptyExec)
     }
 
