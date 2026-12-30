@@ -98,6 +98,8 @@ describe("plugin versions in a project", () => {
         names.newer = PluginBoxNames.join(Plain, await PluginPackages.buildOf(newer))
         await PluginStorage.install(older)
         await PluginStorage.install(newer)
+        // as the studio does
+        PluginResolver.install(PluginTravel.load, true)
     })
 
     it("holds two versions with their own fields, saved and loaded", () => {
@@ -111,7 +113,7 @@ describe("plugin versions in a project", () => {
         expect(a.field("depth").isEmpty()).toBe(true)
         expect(b.field("depth").nonEmpty()).toBe(true)
         expect(width(a).getValue()).toBe(0.75)
-        expect(PluginTravel.usedBy(loaded.boxes().map(box => box.name))).toHaveLength(2)
+        expect(PluginTravel.versionsUsedBy(loaded.boxes().map(box => box.name))).toHaveLength(2)
     })
 
     it("creates a device of the version its name is bound to when the name has no build", () =>

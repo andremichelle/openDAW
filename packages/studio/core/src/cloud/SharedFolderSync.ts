@@ -191,14 +191,23 @@ export namespace SharedFolderSync {
             }
             unit++
         }
-        const pluginVersions = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
-        const pluginArchives = await PluginTravel.archivesOf(pluginVersions)
-        // a folder per version, an entry from before versions is the plugin's id alone
-        const pluginIds = pluginVersions.map(({id, build}) => `${id}-${build}`)
-        for (const [index, id] of pluginIds.entries()) {
+        const presentPlugins = new Set<string>()
+        for (const {version: {id, build}, archive} of await PluginTravel.carry(
+            PluginTravel.versionsUsedBy(project.boxGraph.boxes().map(box => box.name)))) {
             checkAbort()
-            onProgress({value: 1.0, label: `Uploading plugin ${id}`})
-            await cloudHandler.upload(pluginFile(id), pluginArchives[index])
+            // a folder per version, an entry from before versions is the plugin's id alone
+            const folder = `${id}-${build}`
+            if (archive.nonEmpty()) {
+                onProgress({value: 1.0, label: `Uploading plugin ${folder}`})
+                await cloudHandler.upload(pluginFile(folder), archive.unwrap())
+                presentPlugins.add(folder)
+            } else if (known.plugins.has(folder)) {
+                presentPlugins.add(folder)
+            } else if ((previous?.plugins ?? []).includes(id)) {
+                presentPlugins.add(id)
+            } else {
+                failed++
+            }
         }
         const presentWclaps = new Set<string>()
         const wclapIds = new Set(project.boxGraph.boxes().filter(WclapBoxes.is)
@@ -230,7 +239,7 @@ export namespace SharedFolderSync {
             },
             samples: [...presentSamples],
             soundfonts: [...presentSoundfonts],
-            plugins: pluginIds,
+            plugins: [...presentPlugins],
             wclaps: [...presentWclaps]
         }
         // Re-saving may drop an asset the project used to reference; GC it if no project keeps it alive.

@@ -275,7 +275,7 @@ export class Project implements BoxAdaptersContext, Terminable, TerminableOwner 
         this.#terminator.own(this.boxGraph.subscribeToAllUpdates({
             onUpdate: update => {
                 if (update.type !== "new") {return}
-                PluginLoader.idsOf([update.name]).filter(id => !PluginLoader.isLoaded(id)).forEach(id =>
+                PluginLoader.keysOf([update.name]).filter(id => !PluginLoader.isLoaded(id)).forEach(id =>
                     PluginLoader.load(id).catch((reason: unknown) => console.warn(`The plugin '${id}' did not load`, reason)))
             }
         }))

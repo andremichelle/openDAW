@@ -40,7 +40,7 @@ export namespace StudioScriptHost {
                 service.projectProfileService.setProject(project, name ?? "Scripted Project")
             },
             applyUpdates: async (updates: ReadonlyArray<UpdateTask<BoxIO.TypeMap>>, checksum: Int8Array): Promise<void> => {
-                await PluginLoader.ensure(PluginLoader.idsOf(updates.flatMap(task => task.type === "new" ? [String(task.name)] : [])))
+                await PluginLoader.ensure(PluginLoader.keysOf(updates.flatMap(task => task.type === "new" ? [String(task.name)] : [])))
                 return service.optProject.match({
                     none: () => RuntimeNotifier.notify({message: "No project to apply the script to.", icon: "Warning"}),
                     some: project => {
@@ -113,7 +113,7 @@ export namespace StudioScriptHost {
     // the script modules a script runs with: the plugins whose key its text names and those in the open project
     const pluginScripts = (service: StudioService, script: string): ReadonlyArray<PluginScriptRef> => {
         const inProject = service.optProject.mapOr(project =>
-            PluginLoader.idsOf(project.boxGraph.boxes().map(box => box.name)), [])
+            PluginLoader.keysOf(project.boxGraph.boxes().map(box => box.name)), [])
         const older = inProject.flatMap(key => PluginPackages.byId(key).mapOr(({manifest}) =>
             isDefined(manifest.build) && !PluginCatalogue.added.includes(manifest) ? [manifest] : [], []))
         return [...PluginCatalogue.stock, ...PluginCatalogue.added, ...older].flatMap((manifest): ReadonlyArray<PluginScriptRef> => {

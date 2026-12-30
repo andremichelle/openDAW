@@ -191,7 +191,7 @@ export namespace DeviceCatalog {
         caption: stock.kindLabel, description: stock.description, icon: stock.icon, iconUrl: stock.iconUrl,
         deviceKey: stock.key, facts: stock.plugin.mapOr(plugin => pluginFacts(plugin, published), []), tags: DeviceTags.of(stock.key), preset: Option.None, bundle: Option.None,
         download: Option.None,
-        prepare: () => PluginLoader.ensure(PluginLoader.idsOf(stock.boxNames))
+        prepare: () => PluginLoader.ensure(PluginLoader.keysOf(stock.boxNames))
             .then(() => plainCandidate((project, slot) => stock.apply(project, slot).nonEmpty()))
     })
 
@@ -417,7 +417,7 @@ export namespace DeviceCatalog {
             const stock = addedStockOf(slot, installation.plugin.manifest)
             if (stock.isEmpty()) {throw new Error(`${plugin.name} is installed, but this slot takes no ${CommunityPluginKinds[plugin.kind] ?? "such device"}.`)}
             const {boxNames, apply} = stock.unwrap()
-            await PluginLoader.ensure(PluginLoader.idsOf(boxNames))
+            await PluginLoader.ensure(PluginLoader.keysOf(boxNames))
             return plainCandidate((project, slot) => apply(project, slot).nonEmpty())
         }
     })

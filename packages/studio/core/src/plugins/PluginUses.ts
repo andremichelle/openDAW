@@ -1,4 +1,4 @@
-import {tryCatch} from "@opendaw/lib-std"
+import {Arrays, Provider, tryCatch} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {GraphBytes} from "@opendaw/lib-box"
 import {PluginBindings, PluginBoxNames, ProjectSkeleton} from "@opendaw/studio-adapters"
@@ -7,11 +7,16 @@ import {ProjectPaths} from "../project/ProjectPaths"
 import {TemplatePaths} from "../project/TemplatePaths"
 import {ProjectCopies} from "../project/ProjectCopies"
 
-// which plugin versions the projects, templates, copies and presets on this device name, read from their files without decoding them
+// which plugin versions the open project and the projects, templates, copies and presets on this device name, read from their files without decoding them
 export namespace PluginUses {
     const PresetFolder = "presets/user"
     const PresetExtension = ".odp"
     const PresetHeaderSize = 8
+
+    const open: { names: Provider<Iterable<string>> } = {names: () => Arrays.empty()}
+
+    // the box names of the open project, saved or not
+    export const installOpenNames = (names: Provider<Iterable<string>>): void => {open.names = names}
 
     const exact = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer
 
@@ -42,6 +47,8 @@ export namespace PluginUses {
             if (names.status === "failure") {return builds}
             names.value.forEach(name => PluginBoxNames.buildOf(name).ifSome(build => used.add(build)))
         }
+        // asked last, a device may have entered the project while the files were read
+        Array.from(open.names()).forEach(name => PluginBoxNames.buildOf(PluginBindings.versioned(name)).ifSome(build => used.add(build)))
         return builds.filter(build => used.has(build))
     }
 }

@@ -133,8 +133,8 @@ export namespace ProjectSkeleton {
     export const boxNames = (arrayBuffer: ArrayBufferLike): ReadonlyArray<string> =>
         Array.from(GraphBytes.names(graphChunk(arrayBuffer)), name => PluginBindings.versioned(name))
 
-    export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
-        const chunk = PluginResolver.resolveOffline(graphChunk(arrayBuffer))
+    export const decode = (arrayBuffer: ArrayBufferLike, exactVersions: boolean = PluginResolver.wantsExactVersions()): ProjectSkeleton => {
+        const chunk = PluginResolver.resolveOffline(graphChunk(arrayBuffer), exactVersions)
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         boxGraph.fromArrayBuffer(chunk, false)
         return {boxGraph, mandatoryBoxes: findMandatoryBoxes(boxGraph)}

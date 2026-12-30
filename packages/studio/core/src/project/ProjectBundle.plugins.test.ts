@@ -4,7 +4,7 @@
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import JSZip from "jszip"
 import {Errors, Option, RuntimeNotification, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginDevices, ProjectSkeleton} from "@opendaw/studio-adapters"
 
 const files = vi.hoisted(() => new Map<string, Uint8Array>())
 
@@ -81,11 +81,13 @@ describe("ProjectBundle with plugins", () => {
     it("names the installed plugins a project uses, never a stock one", async () => {
         await PluginStorage.install(effectPlugin("acme.used"))
         expect(PluginTravel.usedBy(["acme.used:DeviceBox", "FoldDeviceBox", "AudioUnitBox", "acme.used:DeviceBox"]))
+            .toEqual(["acme.used"])
+        expect(PluginTravel.versionsUsedBy(["acme.used:DeviceBox", "FoldDeviceBox", "AudioUnitBox", "acme.used:DeviceBox"]))
             .toEqual([{id: "acme.used", build: await PluginPackages.buildOf(effectPlugin("acme.used"))}])
     })
 
     it("fails when a used plugin's file is not on this device", async () => {
-        await expect(PluginTravel.archivesOf([{id: "acme.nowhere", build: UUID.toString(UUID.generate())}])).rejects.toThrow(/acme.nowhere is used but its file/)
+        await expect(PluginTravel.archivesOf(["acme.nowhere"])).rejects.toThrow(/acme.nowhere is used but its file/)
     })
 
     it("asks once, then installs and keeps every plugin it brings", async () => {
@@ -118,6 +120,27 @@ describe("ProjectBundle with plugins", () => {
         expect(PluginPackages.byId(`acme.kept:${build}`).unwrap("version").manifest.version).toBe("9.9.9")
         await ProjectBundle.decode(createEnv(), bundle)
         expect(asked).toHaveLength(1)
+    })
+
+    it("names a used version that is not on this device before it leaves it out", async () => {
+        const plugin = effectPlugin("acme.absent")
+        await PluginStorage.install(plugin)
+        const build = await PluginPackages.buildOf(plugin)
+        const {Project} = await import("./Project")
+        const skeleton = ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false})
+        const {boxGraph, mandatoryBoxes: {primaryAudioUnitBox}} = skeleton
+        boxGraph.beginTransaction()
+        PluginDevices.createStockEffect(boxGraph, `acme.absent:DeviceBox:${build}`, primaryAudioUnitBox.audioEffects, 0, "Absent", {})
+        boxGraph.endTransaction()
+        const profile = new ProjectProfile(UUID.generate(), Project.fromSkeleton(createEnv(), skeleton), ProjectMeta.init(), Option.None)
+        const carried = Object.keys((await JSZip.loadAsync(await ProjectBundle.encode(profile, () => {}))).files)
+        expect(carried).toContain(`${PluginStorage.Folder}/acme.absent${PluginStorage.Extension}`)
+        expect(asked).toEqual([])
+        files.delete(`${PluginStorage.Folder}/acme.absent${PluginStorage.Extension}`)
+        await ProjectBundle.encode(profile, () => {})
+        expect(asked[0]).toContain("not on this device: Plugin acme.absent.")
+        answer.approve = false
+        await expect(ProjectBundle.encode(profile, () => {})).rejects.toSatisfy(Errors.isAbort)
     })
 
     it("writes no plugins folder for a project of stock devices, the community accepts only known entries", async () => {

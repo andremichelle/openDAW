@@ -10,25 +10,69 @@ import {Promises} from "@opendaw/lib-runtime"
 export namespace PluginTravel {
     export type Arrival = { readonly archive: ArrayBuffer, readonly manifest: PluginManifest, readonly build: UUID.String }
 
-    // the versions of the installed plugins the box names belong to
-    export const usedBy = (names: Iterable<string>): ReadonlyArray<PluginStorage.Version> =>
-        PluginLoader.idsOf(names).flatMap(key => PluginPackages.byId(key).mapOr(({manifest: {id, build}}) =>
-            isDefined(build) ? [{id, build}] : [], []))
+    // a version and its .odplug, None when this device has no file of it
+    export type Carried = { readonly version: PluginStorage.Version, readonly archive: Option<ArrayBuffer> }
 
-    // the .odplug of every version, a missing one fails with its id
-    export const archivesOf = (versions: ReadonlyArray<PluginStorage.Version>): Promise<ReadonlyArray<ArrayBuffer>> =>
-        Promise.all(versions.map(version => PluginStorage.readVersion(version).catch((reason: unknown) =>
-            Promise.reject(new Error(`The plugin ${version.id} is used but its file is not on this device (${reason instanceof Error ? reason.message : String(reason)})`)))))
+    // the ids of the installed plugins the box names belong to
+    export const usedBy = (names: Iterable<string>): ReadonlyArray<string> =>
+        PluginLoader.idsOf(names).filter(id => !PluginPackages.isStock(id))
+
+    // the .odplug of every installed plugin with these ids, a missing one fails with its id
+    export const archivesOf = (ids: ReadonlyArray<string>): Promise<ReadonlyArray<ArrayBuffer>> =>
+        Promise.all(ids.map(id => PluginStorage.readLoaded(id).catch((reason: unknown) =>
+            Promise.reject(new Error(`The plugin ${id} is used but its file is not on this device (${Errors.toString(reason)})`)))))
+
+    // the plugin versions the box names say, installed or not
+    export const versionsUsedBy = (names: Iterable<string>): ReadonlyArray<PluginStorage.Version> =>
+        Array.from(new Map(Array.from(names).flatMap((boxName): ReadonlyArray<[string, PluginStorage.Version]> => {
+            const name = PluginBindings.versioned(boxName)
+            const id = PluginBoxNames.pluginIdOf(name)
+            if (id === "" || PluginPackages.isStock(id)) {return []}
+            return PluginBoxNames.buildOf(name).mapOr(build => [[`${id}:${build}`, {id, build}]], [])
+        })).values())
+
+    export const carry = (versions: ReadonlyArray<PluginStorage.Version>): Promise<ReadonlyArray<Carried>> =>
+        Promise.all(versions.map(async version => {
+            const archive = await Promises.tryCatch(PluginStorage.readVersion(version))
+            if (archive.status === "resolved") {return {version, archive: Option.wrap(archive.value)}}
+            console.warn(`The .odplug of ${version.id} ${version.build} is not on this device`, archive.error)
+            return {version, archive: Option.None}
+        }))
 
     const arrivalsOf = (archives: ReadonlyArray<ArrayBuffer>): Promise<ReadonlyArray<Arrival>> =>
         Promise.all(archives.map(async archive =>
             ({archive, manifest: await PluginPackages.manifestOf(archive), build: await PluginPackages.buildOf(archive)})))
 
+    const isRunning = ({manifest: {id}, build}: Arrival): boolean => PluginPackages.byId(`${id}:${build}`).nonEmpty()
+
+    // whether the app installed the plugin itself (PluginPackages.install), the storage knows nothing of it
+    const isOfHost = async (id: string): Promise<boolean> => {
+        const build = PluginPackages.byId(id).unwrapOrUndefined()?.manifest.build
+        return isDefined(build) && !await PluginStorage.isInstalled(id) && !await PluginStorage.holds({id, build})
+    }
+
     // the arriving versions this device does not have yet
     export const missing = async (archives: ReadonlyArray<ArrayBuffer>): Promise<ReadonlyArray<Arrival>> => {
         const arrivals = await arrivalsOf(archives)
-        const held = await Promise.all(arrivals.map(({manifest: {id}, build}) => PluginStorage.isIntact({id, build})))
-        return arrivals.filter((arrival, index) => !held[index] && !PluginPackages.isStock(arrival.manifest.id))
+        const present = await Promise.all(arrivals.map(async arrival => {
+            const {manifest: {id}, build} = arrival
+            return PluginPackages.isStock(id) || await PluginStorage.isIntact({id, build})
+                || ((isRunning(arrival) || !PluginResolver.wantsExactVersions()) && await isOfHost(id))
+        }))
+        return arrivals.filter((_, index) => !present[index])
+    }
+
+    // the versions this device kept in an earlier session run again, nobody is asked twice
+    const restoreKept = async (archives: ReadonlyArray<ArrayBuffer>): Promise<void> => {
+        for (const arrival of await arrivalsOf(archives)) {
+            const {archive, manifest: {id}, build} = arrival
+            if (PluginPackages.isStock(id) || isRunning(arrival) || !await PluginStorage.isIntact({id, build})) {continue}
+            const asNewest = PluginPackages.byId(id).isEmpty() && await PluginStorage.isNewestBuild(build)
+            const installing = await Promises.tryCatch(PluginPackages.install(archive, false, asNewest))
+            if (installing.status === "rejected") {
+                RuntimeNotifier.notify({message: `The plugin ${id}: ${Errors.toString(installing.error)}`, icon: "Warning"})
+            }
+        }
     }
 
     // the builds the names without one stand for in a project that travelled with these plugins
@@ -42,7 +86,7 @@ export namespace PluginTravel {
     // asks once before the missing plugins install, Cancel rejects with an abort and installs nothing
     export const install = async (archives: ReadonlyArray<ArrayBuffer>, ask: boolean): Promise<void> => {
         const arrivals = await missing(archives)
-        if (arrivals.length === 0) {return}
+        if (arrivals.length === 0) {return restoreKept(archives)}
         if (ask) {
             const approved = await RuntimeNotifier.approve({
                 headline: "Install Plugins",
@@ -53,12 +97,13 @@ export namespace PluginTravel {
             })
             if (!approved) {throw Errors.AbortError}
         }
+        await restoreKept(archives)
         for (const {archive, manifest, build} of arrivals) {
             const {id} = manifest
             // the newest one becomes the version of new devices when none is installed
             const isOlder = arrivals.some(other => other.manifest.id === id && PluginUpdates.isAhead(other.manifest, manifest))
-            const installing = await Promises.tryCatch(PluginStorage.isInstalled(id).then((known): Promise<unknown> =>
-                known || isOlder ? PluginStorage.installBeside(archive) : PluginStorage.install(archive)))
+            const isKnown = isOlder || await PluginStorage.isInstalled(id) || await isOfHost(id)
+            const installing = await Promises.tryCatch<unknown>(isKnown ? PluginStorage.installBeside(archive) : PluginStorage.install(archive))
             if (installing.status === "resolved") {continue}
             // it runs in this session but could not be kept, the project opens
             if (PluginPackages.byId(`${id}:${build}`).isEmpty()) {throw installing.error}
@@ -82,12 +127,26 @@ export namespace PluginTravel {
         return Option.None
     }
 
+    // the plugin a peer asks for by its asset id, when PluginStorage.readLoaded has what it asks for
+    export const idOfAsset = async (uuid: UUID.Bytes): Promise<Option<string>> => {
+        for (const id of await PluginStorage.readableIds()) {
+            if (UUID.equals(await assetIdOf(id), uuid)) {return Option.wrap(id)}
+            const build = await Promises.tryCatch(PluginStorage.readLoaded(id).then(PluginPackages.buildOf))
+            if (build.status === "resolved" && UUID.equals(UUID.parse(build.value), uuid)) {return Option.wrap(id)}
+        }
+        return Option.None
+    }
+
     export type Fetch = Func<string, Promise<ArrayBuffer>>
 
     const sources: { room: Optional<Fetch>, community: Optional<Fetch> } = {room: undefined, community: undefined}
 
-    // set while a live room is open: a peer in it serves the plugins this user does not hold, by key or by id
-    export const installRemote = (fetcher: Optional<Fetch>): void => {sources.room = fetcher}
+    // set while a live room is open: a peer in it serves the plugins this user does not hold, asked by id
+    export const installRemote = (fetcher: Optional<Fetch>): void =>
+        installRemoteVersions(isDefined(fetcher) ? key => fetcher(key.split(":")[0]) : undefined)
+
+    // the same, asked for one version by its key (PluginManifests.keyOf), by id for a room that names no version
+    export const installRemoteVersions = (fetcher: Optional<Fetch>): void => {sources.room = fetcher}
 
     // serves the shared versions by their build
     export const installCommunity = (fetcher: Optional<Fetch>): void => {sources.community = fetcher}
@@ -161,3 +220,9 @@ export namespace PluginTravel {
         return installFor({id, build: await PluginPackages.buildOf(fetched.value)}, fetched.value)
     }
 }
+
+// an app without a loader of its own reads the versions it kept, one that cannot be read leaves the installed one
+PluginResolver.installDefault(ref => PluginTravel.load(ref).catch((reason: unknown) => {
+    console.warn(`The plugin ${ref.pluginId} could not be read`, reason)
+    return Option.None
+}))

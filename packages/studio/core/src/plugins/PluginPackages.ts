@@ -56,6 +56,12 @@ export namespace PluginPackages {
     export const byId = (id: string): Option<PluginPackage> => Option.wrap(installed.get(id) ?? newest.get(id))
         .match({none: () => Option.wrap(withSchema().find(manifest => manifest.id === id)).flatMap(unpacked), some: Option.wrap})
 
+    // the newest version of a plugin, else any one a project runs
+    export const anyById = (id: string): Option<PluginPackage> => byId(id).match({
+        none: () => PluginCatalogue.byId(id).flatMap(manifest => byId(PluginManifests.keyOf(manifest))),
+        some: Option.wrap
+    })
+
     // a name without a build finds the build it is bound to, else the newest version
     export const byBoxType = (boxType: string): Option<PluginPackage> => {
         const name = PluginBindings.versioned(boxType)

@@ -101,9 +101,15 @@ describe("PluginTravel in a live room", () => {
         const wanted = effectPlugin("acme.room.exact", "1.0.0")
         const build = await PluginPackages.buildOf(wanted)
         const ref = {...refOf("acme.room.exact"), boxType: `acme.room.exact:DeviceBox:${build}`}
-        PluginTravel.installRemote(async () => effectPlugin("acme.room.exact", "2.0.0"))
+        const requested: Array<string> = []
+        PluginTravel.installRemoteVersions(async key => {
+            requested.push(key)
+            return effectPlugin("acme.room.exact", "2.0.0")
+        })
         expect((await PluginTravel.load(ref)).isEmpty()).toBe(true)
-        PluginTravel.installRemote(async () => wanted)
+        expect(requested).toEqual([`acme.room.exact:${build}`])
+        // a fetcher from before versions is asked by the id
+        PluginTravel.installRemote(async id => id === "acme.room.exact" ? wanted : Promise.reject(new Error(id)))
         expect((await PluginTravel.load(ref)).unwrap("schemas")[0].class.name).toBe(ref.boxType)
     })
 

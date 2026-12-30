@@ -2,7 +2,7 @@ import * as LibStd from "@opendaw/lib-std"
 import {Errors, Func, int, isDefined, Notifier, Observer, Option, panic, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
 import {BoxGraph, GraphBytes} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {PluginBindings, PluginManifests, PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
+import {PluginManifest, PluginManifests, PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
 import {PluginSandbox} from "./PluginSandbox"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
@@ -49,11 +49,11 @@ export namespace PluginLoader {
         throw reason
     }
 
-    const keyOf = (id: string): string => PluginPackages.byId(id).mapOr(({manifest}) => PluginManifests.keyOf(manifest), id)
+    const keyOf = (id: string): string => PluginPackages.anyById(id).mapOr(({manifest}) => PluginManifests.keyOf(manifest), id)
 
     export const isLoaded = (id: string): boolean => done.has(keyOf(id))
 
-    // notified with the key (PluginManifests.keyOf) of every plugin whose load ended
+    // notified with the id of every plugin whose load ended
     export const subscribe = (observer: Observer<string>): Subscription => notifier.subscribe(observer)
 
     // the newest version of the plugin with this id or the one with this key, loaded once; a failed load is tried again by the next call
@@ -68,7 +68,7 @@ export namespace PluginLoader {
                 for (const step of [...steps]) {await step(plugin).catch(reason => connectionLost(plugin, reason))}
                 if ((installs.get(id) ?? 0) !== install) {return plugin}
                 done.add(id)
-                notifier.notify(id)
+                notifier.notify(plugin.manifest.id)
                 return plugin
             }
         })
@@ -81,14 +81,19 @@ export namespace PluginLoader {
         await Promise.all(Array.from(new Set(ids), load))
     }
 
-    // the keys of the plugin versions realizing these box names: a device box or one of a plugin's other box types
-    export const idsOf = (names: Iterable<string>): ReadonlyArray<string> =>
-        Array.from(new Set(Array.from(names).flatMap(name => PluginPackages.byBoxName(name).mapOr(({manifest}) => [PluginManifests.keyOf(manifest)], []))))
+    const manifestsOf = (names: Iterable<string>): ReadonlyArray<PluginManifest> =>
+        Array.from(names).flatMap(name => PluginPackages.byBoxName(name).mapOr(({manifest}) => [manifest], []))
+
+    // the plugins realizing these box names: a device box or one of a plugin's other box types
+    export const idsOf = (names: Iterable<string>): ReadonlyArray<string> => Array.from(new Set(manifestsOf(names).map(({id}) => id)))
+
+    // the keys (PluginManifests.keyOf) of the versions realizing these box names
+    export const keysOf = (names: Iterable<string>): ReadonlyArray<string> => Array.from(new Set(manifestsOf(names).map(PluginManifests.keyOf)))
 
     // the plugins of a serialized box graph (a project's graph, a preset without its header, a script's result)
     export const ensureForGraph = async (graph: ArrayBufferLike): Promise<void> => {
-        const names = GraphBytes.entries(graph).map(({name}) => PluginBindings.versioned(name))
-        await ensure(idsOf(names))
+        const names = GraphBytes.entries(graph).map(({name}) => PluginResolver.nameHere(name))
+        await ensure(keysOf(names))
         if (names.some(name => PluginMigrations.isSandboxed(name))) {await prepareGraph(graph)}
     }
 

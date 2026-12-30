@@ -83,5 +83,6 @@ An app built on `@opendaw/studio-sdk` installs one with `await PluginPackages.in
 
 ## Updating a plugin
 
-Raise `version`. Add fields with new keys, never reuse or retype a key: projects saved with the older version load
-with the new one.
+Raise `version`. Add fields with new keys, never reuse or retype a key. In openDAW a project keeps the version it was
+saved with until its user updates the device, which reads the older version's fields with the new one. An app built on
+`@opendaw/studio-sdk` that installs only the new version opens projects of the older one with it.

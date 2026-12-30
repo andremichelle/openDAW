@@ -44,7 +44,8 @@ import {AudioData} from "@opendaw/lib-dsp"
 import {ChainedSampleProvider, ChainedSoundfontProvider, ChainedWclapProvider} from "@opendaw/studio-p2p"
 import {IconSymbol, initializeColors, setColorScheme} from "@opendaw/studio-enums"
 import {
-    NamWasm, PluginLoader, PluginPackages, PluginTravel, SampleGarbage, SampleStorage, StudioPreferences, WclapStorage
+    NamWasm, PluginLoader, PluginPackages, PluginTravel, PluginUses, SampleGarbage, SampleStorage, StudioPreferences,
+    WclapStorage
 } from "@opendaw/studio-core"
 import {StudioShortcutManager} from "@/service/StudioShortcutManager"
 import {ProjectTitle} from "@/service/ProjectTitle"
@@ -138,7 +139,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
         return
     }
     await PluginInstalls.restore()
-    PluginResolver.install(PluginTravel.load)
+    PluginResolver.install(PluginTravel.load, true)
     PluginTravel.installCommunity(build => CommunityAPI.get().loadOdplugBuild(build))
     // a preload only, the editor loads again when it opens and reports a failure there, a project opens without it
     PluginLoader.addStep(({manifest: {id, editor}, url}) => isDefined(editor)
@@ -199,6 +200,7 @@ export const boot = async ({workersUrl, workletsUrl, wasmProcessorUrl, wasmOffli
     StudioShortcutManager.install(service)
     ProjectTitle.install(service.projectProfileService, document)
     DeviceUpdates.install(service)
+    PluginUses.installOpenNames(() => service.optProject.mapOr(({boxGraph}) => boxGraph.boxes().map(({name}) => name), []))
     if (isDefined(context.playbackStats)) {
         new BufferUnderrunDetector(context.playbackStats, service.engine)
     }

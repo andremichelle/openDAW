@@ -122,7 +122,7 @@ export namespace StorageScan {
     const exactBuffer = (bytes: Uint8Array): ArrayBuffer =>
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 
-    const decodeProject = (bytes: Uint8Array): BoxGraph => ProjectSkeleton.decode(exactBuffer(bytes)).boxGraph
+    const decodeProject = (bytes: Uint8Array): BoxGraph => ProjectSkeleton.decode(exactBuffer(bytes), true).boxGraph
 
     const decodePreset = (bytes: Uint8Array): BoxGraph => {
         const buffer = exactBuffer(bytes)
@@ -130,7 +130,7 @@ export namespace StorageScan {
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {throw new Error("Not a preset")}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {throw new Error("Unknown preset version")}
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.fromArrayBuffer(PluginResolver.resolveOffline(buffer.slice(8)), false)
+        graph.fromArrayBuffer(PluginResolver.resolveOffline(buffer.slice(8), true), false)
         return graph
     }
 

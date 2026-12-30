@@ -310,7 +310,7 @@ export class ProjectProfileService {
                 boxGraph.debugBoxes()
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
-                await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
+                await PluginLoader.ensure(PluginLoader.keysOf(boxGraph.boxes().map(box => box.name)))
                 await ProjectMigration.migrate(this.#env, skeleton)
                 boxGraph.verifyPointers()
                 const project = Project.fromSkeleton(this.#env, skeleton, false)

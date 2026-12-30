@@ -224,6 +224,19 @@ describe("an update inside a project", () => {
         expect(width(target).getValue()).toBe(0.25)
     })
 
+    it("gives up with a reason when the project never rests, and leaves it as it was", async () => {
+        const {project, first} = build()
+        // a new value each time, a migration is not asked about the same state twice
+        const edit = () => {
+            meanwhile.push(edit)
+            project.editing.modify(() => width(first).setValue(width(first).getValue() * 0.9))
+        }
+        meanwhile.push(edit)
+        await expect(PluginUpdates.run(project, [first], version("migrating"))).rejects.toThrow(/keeps changing/)
+        meanwhile.length = 0
+        expect(first.isAttached()).toBe(true)
+    }, 5000)
+
     it("goes back to the older version", async () => {
         const {project, first} = build()
         const [{target}] = await PluginUpdates.run(project, [first], version("2"))

@@ -15,7 +15,7 @@ import {SamplePeaks} from "@opendaw/lib-fusion"
 import {WavFile} from "@opendaw/lib-dsp"
 import {ExternalLib} from "../ExternalLib"
 import {WclapBoxes, WclapStorage} from "../wclap"
-import {PluginStorage, PluginTravel} from "../plugins"
+import {PluginPackages, PluginStorage, PluginTravel} from "../plugins"
 
 export namespace ProjectBundle {
     export const encode = async ({uuid, project, meta, cover}: ProjectProfile,
@@ -50,14 +50,13 @@ export namespace ProjectBundle {
         const wclapPlugins = (id: string) => Array.from(new Map(localWclapBoxes
             .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
             .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
-        const pluginVersions = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
-        const pluginArchives = await PluginTravel.archivesOf(pluginVersions)
+        const pluginArchives = assets.plugins.flatMap(({version, archive}) => archive.mapOr(archive => [{version, archive}], []))
         // one version keeps the name older readers know, a second one of the same plugin adds its build
         const pluginFileOf = ({id, build}: PluginStorage.Version, index: number): string =>
-            pluginVersions.findIndex(version => version.id === id) === index ? id : `${id}-${build}`
+            pluginArchives.findIndex(({version}) => version.id === id) === index ? id : `${id}-${build}`
         // a bundle without plugins has no plugins folder, as before plugins travelled
-        pluginVersions.forEach((version, index) => zip.file(
-            `${PluginStorage.Folder}/${pluginFileOf(version, index)}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
+        pluginArchives.forEach(({version, archive}, index) => zip.file(
+            `${PluginStorage.Folder}/${pluginFileOf(version, index)}${PluginStorage.Extension}`, archive, {binary: true}))
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
                 const archive = asDefined(assets.archives.get(id), "No archive of wclap bundle")
@@ -159,6 +158,7 @@ export namespace ProjectBundle {
         readonly missing: ReadonlyArray<string>
         readonly missingFiles: SortedSet<UUID.Bytes, UUID.Bytes>
         readonly archives: ReadonlyMap<string, ArrayBuffer>
+        readonly plugins: ReadonlyArray<PluginTravel.Carried>
     }
 
     // what the project uses and this device cannot load, once every pending load is done
@@ -184,8 +184,11 @@ export namespace ProjectBundle {
             archives.set(id, archive.value)
             return []
         })
-        const names = (await Promise.all([...fileChecks, ...wclapChecks])).flat()
-        return {missing: Array.from(new Set(names)), missingFiles: files, archives}
+        const plugins = await PluginTravel.carry(PluginTravel.versionsUsedBy(boxes.map(({name}) => name)))
+        const pluginNames = plugins.filter(({archive}) => archive.isEmpty()).map(({version: {id, build}}) =>
+            PluginPackages.byId(`${id}:${build}`).mapOr(({manifest: {name}}) => name, id))
+        const names = [...(await Promise.all([...fileChecks, ...wclapChecks])).flat(), ...pluginNames]
+        return {missing: Array.from(new Set(names)), missingFiles: files, archives, plugins}
     }
 
     const approveMissing = (names: ReadonlyArray<string>): Promise<boolean> => RuntimeNotifier.approve({

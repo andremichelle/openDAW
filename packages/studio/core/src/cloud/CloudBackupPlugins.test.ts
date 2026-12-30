@@ -32,6 +32,7 @@ import {CloudHandler} from "./CloudHandler"
 import {CloudBackupPlugins} from "./CloudBackupPlugins"
 import {PluginStorage} from "../plugins/PluginStorage"
 import {PluginPackages} from "../plugins/PluginPackages"
+import {PluginUses} from "../plugins/PluginUses"
 import {archive, bufferOf, effectPlugin, encodeJson} from "../plugins/PluginArchives.test-helper"
 
 class FakeCloud implements CloudHandler {
@@ -254,6 +255,28 @@ describe("CloudBackupPlugins", () => {
         await sync(cloud)
         expect(files.has(keptFile("acme.backup.last"))).toBe(false)
         expect(new Uint8Array(await PluginStorage.readBuild(build))).toEqual(new Uint8Array(only))
+    })
+
+    it("keeps the version the open project uses, although no file names it yet", async () => {
+        const cloud = new FakeCloud()
+        const only = effectPlugin("acme.backup.open", "1.0.0")
+        const build = await PluginPackages.buildOf(only)
+        const buildFile = `${PluginStorage.BuildsFolder}/${build}${PluginStorage.Extension}`
+        await PluginStorage.install(effectPlugin("acme.backup.open", "2.0.0"), 1000)
+        await PluginStorage.installBeside(only, 1000)
+        await sync(cloud)
+        const mine = new Map(files)
+        await PluginStorage.removeBuild(build)
+        await sync(cloud)
+        files.clear()
+        mine.forEach((bytes, path) => files.set(path, bytes))
+        PluginUses.installOpenNames(() => ["AudioUnitBox", `acme.backup.open:DeviceBox:${build}`])
+        await sync(cloud).finally(() => PluginUses.installOpenNames(() => []))
+        expect(files.has(buildFile)).toBe(true)
+        // a room of an older openDAW, its names have no build
+        const bound = PluginBindings.buildOf("acme.backup.open").unwrap("bound")
+        PluginUses.installOpenNames(() => ["acme.backup.open:DeviceBox"])
+        expect(await PluginUses.among([bound]).finally(() => PluginUses.installOpenNames(() => []))).toEqual([bound])
     })
 
     it("brings which version the names without one stand for, what a device recorded itself stays", async () => {

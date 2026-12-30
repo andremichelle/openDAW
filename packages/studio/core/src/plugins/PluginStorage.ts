@@ -151,6 +151,9 @@ export namespace PluginStorage {
         return {type: "installed", plugin}
     }
 
+    // keeps the archive for the next start without installing it
+    export const keep = (id: string, archive: ArrayBuffer, time: number = Date.now()): Promise<void> => store(id, archive, time)
+
     // whether new devices can have the plugin after the next start
     export const isInstalled = (id: string): Promise<boolean> => Workers.Opfs.exists(pathOf(id))
 
@@ -158,6 +161,8 @@ export namespace PluginStorage {
     export const installBuild = async (archive: ArrayBuffer, time: number = Date.now()): Promise<PluginPackage> => {
         const {id} = await PluginPackages.manifestOf(archive)
         const build = await PluginPackages.buildOf(archive)
+        // kept as the newest version, an app that restores nothing at its start has it from here
+        if (PluginPackages.byId(id).isEmpty() && await isNewest({id, build})) {return PluginPackages.install(archive)}
         const known = PluginPackages.byId(id).nonEmpty() || await isInstalled(id) || await Workers.Opfs.exists(buildPathOf(build))
         return known ? installBeside(archive, time) : (await install(archive, time)).plugin
     }
@@ -231,6 +236,16 @@ export namespace PluginStorage {
         if (isDefined(remembered)) {return remembered}
         return await isNewest(version) ? read(version.id)
             : Workers.Opfs.read(buildPathOf(version.build)).then(bytes => bytes.slice().buffer)
+    }
+
+    // every plugin `readLoaded` has an .odplug of
+    export const readableIds = async (): Promise<ReadonlyArray<string>> =>
+        Array.from(new Set([...(await storedAt()).keys(), ...Array.from(unkept.keys(), key => key.split(":")[0])]))
+
+    // the .odplug of the version that runs in this session, else the kept one
+    export const readLoaded = (id: string): Promise<ArrayBuffer> => {
+        const build = PluginPackages.anyById(id).unwrapOrUndefined()?.manifest.build
+        return isDefined(build) ? readVersion({id, build}).catch(() => read(id)) : read(id)
     }
 
     // the version a peer asks for by its build

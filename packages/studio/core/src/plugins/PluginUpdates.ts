@@ -1,4 +1,4 @@
-import {asInstanceOf, isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
+import {asInstanceOf, int, isDefined, Option, panic, tryCatch, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {Box, BoxGraph, SchemaBox} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
@@ -54,8 +54,12 @@ export namespace PluginUpdates {
     }
 
     // one undo step, rejects with the reason and leaves the project as it was. An edit in between starts it over
-    export const run = async (project: Project, devices: ReadonlyArray<Box>, target: PluginManifest)
+    export const run = (project: Project, devices: ReadonlyArray<Box>, target: PluginManifest)
+        : Promise<ReadonlyArray<PluginReplacement.Replaced>> => attempt(project, devices, target, 5)
+
+    const attempt = async (project: Project, devices: ReadonlyArray<Box>, target: PluginManifest, rounds: int)
         : Promise<ReadonlyArray<PluginReplacement.Replaced>> => {
+        if (rounds === 0) {return panic(`The project keeps changing. Stop the recording or wait until nobody edits it, then update ${target.name} again.`)}
         const {boxGraph, editing, selection} = project
         await load(target)
         const uuids = devices.filter(box => box.isAttached()).map(({address: {uuid}}) => uuid)
@@ -63,17 +67,17 @@ export namespace PluginUpdates {
         const watching = boxGraph.subscribeToAllUpdates({onUpdate: () => {state.changed = true}})
         const rehearsed = await Promises.tryCatch(rehearse(boxGraph.toArrayBuffer(), uuids, target))
         watching.terminate()
-        if (state.changed) {return run(project, devices, target)}
+        if (state.changed) {return attempt(project, devices, target, rounds - 1)}
         if (rehearsed.status === "rejected") {throw rehearsed.error}
-        const attempt = tryCatch(() => editing.modify(() => {
+        const replacing = tryCatch(() => editing.modify(() => {
             const selected = selection.selected().filter(({box}) => devices.includes(box))
             selection.deselect(...selected)
             const replaced = replace(boxGraph, uuids, target)
             selection.select(...replaced.filter(({source}) => selected.some(({box}) => box === source)).map(({target}) => target))
             return replaced
         }))
-        if (attempt.status === "failure") {throw attempt.error}
-        return attempt.value.unwrap("replaced")
+        if (replacing.status === "failure") {throw replacing.error}
+        return replacing.value.unwrap("replaced")
     }
 
     // a device in a graph of its own (a preset) read as the version `boxType` names, one that is ahead of it stays what it is
