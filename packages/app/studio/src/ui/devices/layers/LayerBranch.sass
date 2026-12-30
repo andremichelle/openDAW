@@ -33,12 +33,15 @@ component
     --branch-y: calc(50% + 1rem)
     position: relative
 
-  & + *::before, & + *::after
+  &:not(:empty) + *::before, &:not(:empty) + *::after
     width: 3px
 
-  & + *::after
+  &:not(:empty) + *::after
     left: auto
     right: 0
+
+  &:not(:empty) + *:last-child::after
+    display: none
 
   > *
     padding: 0.375rem 0

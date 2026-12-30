@@ -50,5 +50,6 @@ component
           filter: none
 
     &:not(:has([data-drag]))
-      > .head, > .chain > .containers > div
-        height: 4.75rem
+      > .chain > .containers > div.source-container, > .chain > .containers > div:only-child
+        min-width: 10rem
+        justify-content: center
