@@ -113,9 +113,14 @@ Open, and it reached PROD: 1363/1364 (iPad, Chrome on iOS, 2026-11-29). A projec
 
 Since the stock devices are plugins, every device goes through these three. Any other `Vec` a device update builds (node buffers, voice pools) traps the same way.
 
+**Correction 2026-12-30:** the refused allocation was not a device state. Both crashed engine versions (1363/1364 and 1454) were
+rebuilt, no device has a `state_size` of 57600 or 104692 bytes, and 1454 trapped in an update that only deleted a track. Steps 2 to 5
+remain valid hardening but would not have prevented these reports. Step 1 is done, the next report decides what comes first.
+
 Steps:
 
-1. **Report the memory size.** `describeEngineTrap` (`core-wasm/src/boot.ts`) logs the engine memory size with `console.warn` inside the worklet, and that console never reaches the report. Put the size into the error message itself (`wasm panic: … (engine memory 412.0 MB)`), so the next report shows whether iOS stopped at a fixed ceiling.
+1. **Report the memory size.** DONE 2026-12-30, as a log line of the report together with the wasm stack, the error message stays
+   as it is so the reports keep grouping. Before: `describeEngineTrap` (`core-wasm/src/boot.ts`) logs the engine memory size with `console.warn` inside the worklet, and that console never reaches the report. Put the size into the error message itself (`wasm panic: … (engine memory 412.0 MB)`), so the next report shows whether iOS stopped at a fixed ceiling.
 2. **Fallible device state.** The three allocations above use `try_filled`. When the allocation is refused, the device is created as unavailable: it renders nothing, and an effect passes its input through. It stays in the graph, so the project saves intact. The engine reports the refused device through the existing notices channel with its box uuid.
 3. **Audit the update path.** List every allocation an update makes on the way to a device (graph nodes, buffers, voice pools) and make each one that grows with the project fallible the same way. Fixed small allocations stay as they are.
 4. **Test.** A core-wasm test boots the real engine with a capped memory (`maximum` a few pages above what the boot needs), applies an update that creates more devices than fit, and expects no trap, the first devices working and the rest unavailable. Before the fix it traps with `memory allocation of … failed`.

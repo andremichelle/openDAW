@@ -24,8 +24,10 @@ export type WasmEngineModules = {
 }
 
 // a trap is an anonymous RuntimeError, the engine's panic handler left the real message behind
-export const describeEngineTrap = (engine: EngineExports, memory: WebAssembly.Memory, error: unknown): unknown => {
-    console.warn(`[EngineTrap] memory ${(memory.buffer.byteLength / 0x100000).toFixed(1)} MB`)
+export const describeEngineTrap = (engine: EngineExports, memory: WebAssembly.Memory, error: unknown,
+                                   log: Procedure<string>): unknown => {
+    const stack = error instanceof Error ? error.stack ?? "no stack" : "no stack"
+    log(`engine trap: memory ${(memory.buffer.byteLength / 0x100000).toFixed(1)} MB, ${String(error)}\n${stack}`)
     const message = tryCatch(() => readPanicMessage(engine, memory))
     if (message.status === "failure" || message.value.length === 0) {
         return error instanceof Error ? error : new Error(`engine threw ${String(error)}`)
@@ -60,6 +62,7 @@ export const instantiateWasmEngine = (modules: WasmEngineModules, memory: WebAss
                                           message => engineToClient.log(message)),
                                       trackNamLoad: Procedure<Promise<unknown>> = EmptyProcedure)
     : { engine: EngineExports, scriptBridges: ScriptBridges, link: LinkDevice } => {
+    Error.stackTraceLimit = 50 // Chrome keeps 10 frames, the panic handler alone fills most of them
     const table = new WebAssembly.Table({initial: ENGINE_TABLE_RESERVE, element: "anyfunc"})
     const now: Provider<number> = isDefined(globalThis.performance)
         ? () => performance.now() * 1000.0 : () => Date.now() * 1000.0

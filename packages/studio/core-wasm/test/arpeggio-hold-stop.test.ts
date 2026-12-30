@@ -1,9 +1,10 @@
 // #677: with Hold on, a key played on a stopped transport keeps stepping after its release. Stop pressed while
 // the transport already stands must end it, as the worklet does it: `pause` followed by `stop_faded`.
 import {describe, expect, it} from "vitest"
+import {BooleanField, DeviceFields, Float32Field, Int32Field} from "@opendaw/lib-box"
 import {UUID} from "@opendaw/lib-std"
-import {ApparatDeviceBox, ArpeggioDeviceBox, AudioUnitBox} from "@opendaw/studio-boxes"
-import {ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
+import {ApparatDeviceBox, AudioUnitBox} from "@opendaw/studio-boxes"
+import {PluginDevices, ProjectSkeleton, ScriptCompiler} from "@opendaw/studio-adapters"
 import {loadFullEngine} from "./helpers/load-full-engine"
 import {connectSyncToEngine} from "./helpers/connect-sync"
 
@@ -34,11 +35,11 @@ const setup = async () => {
     new Function(ScriptCompiler.wrap(
         {headerTag: "apparat", registryName: "apparatProcessors", functionName: "apparat"},
         UUID.toString(apparat.address.uuid), 1, DC_WHILE_HELD))()
-    ArpeggioDeviceBox.create(source, UUID.generate(), box => {
+    PluginDevices.createEffect(source, "ArpeggioDeviceBox", UUID.generate(), box => {
         box.host.refer(unit.midiEffects)
-        box.rateIndex.setValue(9)
-        box.gate.setValue(0.5)
-        box.hold.setValue(true)
+        DeviceFields.typed(box, "rateIndex", Int32Field).setValue(9)
+        DeviceFields.typed(box, "gate", Float32Field).setValue(0.5)
+        DeviceFields.typed(box, "hold", BooleanField).setValue(true)
     })
     source.endTransaction()
     const {engine, memory} = await loadFullEngine()

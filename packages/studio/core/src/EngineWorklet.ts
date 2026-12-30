@@ -262,7 +262,7 @@ export class EngineWorklet extends AudioWorkletNode implements Engine {
             })
         }
         Communicator.executor<EngineToClient>(messenger.channel("engine-to-client"), {
-                log: (message: string): void => console.log("WORKLET", message),
+                log: (message: string): void => console.info("WORKLET", message),
                 error: (reason: unknown) => this.dispatchEvent(new ErrorEvent("error", {error: reason})),
                 notice: (notice: EngineNotice): void => RuntimeNotifier.notify({message: this.#describeNotice(notice)}),
                 deviceMessage: (uuid: string, message: string): void => {
