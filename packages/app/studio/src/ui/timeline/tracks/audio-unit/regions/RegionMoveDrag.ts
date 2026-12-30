@@ -9,6 +9,7 @@ export namespace RegionMoveDrag {
         isCopy: Provider<boolean>
         isOutside: Predicate<Client>
         showCursor: Procedure<CssUtils.Cursor>
+        rest: Exec
         begin: Exec
         finish: Exec
     }>
@@ -19,7 +20,7 @@ export namespace RegionMoveDrag {
         clientY > bottom || clientX < left || clientX > right || (belowTracks && clientX < lanesLeft)
 
     export const create = ({
-        process, origin, isCopy, isOutside, showCursor, begin, finish
+        process, origin, isCopy, isOutside, showCursor, rest, begin, finish
     }: Construct): Dragging.Process => {
         const state: {dragging: boolean, outside: boolean, cursor: CssUtils.Cursor} =
             {dragging: false, outside: false, cursor: "auto"}
@@ -40,9 +41,7 @@ export namespace RegionMoveDrag {
                     begin()
                 }
                 state.outside = isOutside(event)
-                process.update(state.outside
-                    ? {...event, clientX: origin.clientX, clientY: origin.clientY}
-                    : event)
+                if (state.outside) {rest()} else {process.update(event)}
                 changeCursor(state.outside ? "not-allowed" : isCopy() ? "copy" : "auto")
             },
             approve: () => {

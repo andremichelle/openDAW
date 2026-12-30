@@ -317,6 +317,7 @@ export namespace RegionPointerTool {
                                         return RegionMoveDrag.create({
                                             process, origin: event, isCopy: () => modifier.copy, isOutside,
                                             showCursor: SurfaceCursor.show,
+                                            rest: () => modifier.rest(),
                                             begin: () => {
                                                 const overlay = NewTrackPreview(
                                                     {lifecycle: preview, manager, range, modifier})
