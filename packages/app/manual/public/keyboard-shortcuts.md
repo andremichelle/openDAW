@@ -15,6 +15,9 @@ Press Shift+Enter or ⌘+F to open the [Spotlight](/manuals/spotlight), the quic
 
 * Hold ⌘ and drag to copy a region / clip
 * Hold ⌘+Shift and drag to copy a region / clip as mirrored
+* Hold Shift while moving or resizing a region to disable snapping
+* Press ⌥ while dragging a region to keep it on its track
+* Press Esc while dragging to cancel
 * Hold Shift and scroll wheel to zoom horizontally
 * Hold ⌥ and click to cut a region
 * Hold ⌥+Shift and click to cut a region without consolidating

@@ -21,6 +21,8 @@ import {CursorEvent, installCursor} from "@/ui/hooks/cursor.ts"
 import {RegionStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionStartModifier.ts"
 import {RegionDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionDurationModifier.ts"
 import {RegionMoveModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveModifier.ts"
+import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag.ts"
+import {SurfaceCursor} from "@/ui/surface/SurfaceCursor"
 import {RegionLoopDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionLoopDurationModifier.ts"
 import {RegionContentStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionContentStartModifier.ts"
 import {AudioFadeCurveDrag} from "@/ui/timeline/tracks/audio-unit/regions/AudioFadeCurveDrag.ts"
@@ -301,8 +303,13 @@ export namespace RegionPointerTool {
                                 {project, element, snapping, pointerPulse, bounds: [reference.position, reference.complete]}))
                         case "position":
                             const pointerIndex = manager.globalToIndex(event.clientY)
-                            return manager.startRegionModifier(RegionMoveModifier.create(manager, regionSelection,
-                                {element, snapping, pointerPulse, pointerIndex, reference}))
+                            return RegionMoveModifier.create(manager, regionSelection,
+                                {element, snapping, pointerPulse, pointerIndex, reference})
+                                .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier))
+                                    .map(process => RegionMoveDrag.create({
+                                        process, origin: event, isCopy: () => modifier.copy,
+                                        showCursor: SurfaceCursor.show
+                                    })))
                         case "content-start":
                             return manager.startRegionModifier(RegionContentStartModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, reference}))

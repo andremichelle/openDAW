@@ -1,4 +1,4 @@
-import {Arrays, asDefined, int, Option, RuntimeNotifier, Selection} from "@opendaw/lib-std"
+import {Arrays, asDefined, int, Option, RuntimeNotifier, Selection, unitValue} from "@opendaw/lib-std"
 import {Dragging} from "@opendaw/lib-dom"
 import {ppqn, RegionCollection} from "@opendaw/lib-dsp"
 import {AnyLoopableRegionBoxAdapter, AnyRegionBoxAdapter, TrackBoxAdapter} from "@opendaw/studio-adapters"
@@ -111,18 +111,21 @@ export class RegionMoveModifier implements RegionModifier {
     get deltaPosition(): ppqn {return this.#deltaPosition}
 
     showOrigin(): boolean {return this.#copy}
+    previewOpacity(): unitValue {return this.#deltaIndex === 0 && this.#deltaPosition === 0 ? 1.0 : 0.5}
     selectedModifyStrategy(): RegionModifyStrategy {return this.#selectedModifyStrategy}
     unselectedModifyStrategy(): RegionModifyStrategy {return this.#unselectedModifyStrategy}
 
-    update({clientX, clientY, ctrlKey, shiftKey}: Dragging.Event): void {
+    update({clientX, clientY, altKey, ctrlKey, shiftKey}: Dragging.Event): void {
         const listed = this.#listedRegions()
         if (listed.length === 0) {return}
         const clientRect = this.#element.getBoundingClientRect()
-        const deltaIndex: int = ListedTracks.clampDelta(this.#manager.globalToIndex(clientY) - this.#pointerIndex,
+        const deltaIndex: int = altKey ? 0 : ListedTracks.clampDelta(
+            this.#manager.globalToIndex(clientY) - this.#pointerIndex,
             listed.map(([, index]) => index), this.#manager.numTracks() - 1)
+        const unsnapped = shiftKey && !ctrlKey
         const deltaPosition: int = listed.reduce((delta, [adapter]) =>
             Math.max(delta, -adapter.position), this.#snapping
-            .computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position))
+            .computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, unsnapped))
         let change = false
         if (this.#deltaPosition !== deltaPosition) {
             this.#deltaPosition = deltaPosition
