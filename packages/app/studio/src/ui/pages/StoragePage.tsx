@@ -52,7 +52,7 @@ export const StoragePage: PageFactory<StudioService> = ({lifecycle, service}: Pa
         service.projectProfileService.getValue().map(profile => UUID.toString(profile.uuid))
     const isOpenProject = ({kind, id}: StorageScan.ItemRef): boolean => kind === "project" && openProjectId().contains(id)
     const nameOf = (report: StorageScan.Report, ref: StorageScan.ItemRef): string =>
-        report.items.find(item => StorageReport.isSame(item, ref))?.name ?? (isOpenProject(ref) ? "open project" : ref.id)
+        report.items.some(item => StorageReport.isSame(item, ref)) || !isOpenProject(ref) ? StorageReport.nameOf(report, ref) : "open project"
     const confirm = (headline: string, message: string, approveText: string = "Delete", cancelText: string = "Cancel") =>
         RuntimeNotifier.approve({headline, message, approveText, cancelText})
     const update = (report: StorageScan.Report): void => {
@@ -68,7 +68,7 @@ export const StoragePage: PageFactory<StudioService> = ({lifecycle, service}: Pa
         }
         const users = asset.usedBy.map(ref => nameOf(report, ref)).join(", ")
         if (asset.usedBy.length > 0 && !await confirm("Still In Use",
-            `'${asset.name}' is used by ${users}. They will miss it after the deletion.`, "Continue")) {return}
+            `'${asset.name}' is used by ${users}. It will be missing there after the deletion.`, "Continue")) {return}
         const reload = asset.origin === "openDAW" ? " It can be downloaded again from the openDAW library."
             : asset.origin === "community" ? " It can be downloaded again from the openDAW community." : ""
         if (!await confirm(`Delete ${KindLabels[asset.kind]}`,

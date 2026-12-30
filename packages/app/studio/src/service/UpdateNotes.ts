@@ -1,8 +1,8 @@
-import {isDefined, isNull, Nullable, Optional} from "@opendaw/lib-std"
+import {isDefined, isNull, Nullable, Optional, panic} from "@opendaw/lib-std"
 import * as z from "zod"
 
 // What the openDAW Community says about a new version of a plugin beside the older ones: its author's word, and what it
-// measured. An older build without a measurement is not measured (yet)
+// measured. An older build without a measurement is measured by the studio before it asks (DeviceUpdates)
 export type UpdateNotes = {
     // null where nobody was asked
     readonly compatible: Nullable<boolean>
@@ -30,19 +30,15 @@ export namespace UpdateNotes {
     // projects on this build do not open with the new version, whatever its author says
     export const isBroken = (notes: UpdateNotes, build: string): boolean => measuredOf(notes, build)?.status === "broken"
 
-    const outcomeOf = (notes: UpdateNotes, builds: ReadonlyArray<string>): Optional<Measured> => {
-        const outcomes = builds.map(build => measuredOf(notes, build))
-        return outcomes.find(outcome => outcome?.status === "different")
-            ?? (outcomes.every(isDefined) ? outcomes.at(0) : undefined)
-    }
+    export const isMeasured = (notes: UpdateNotes, build: string): boolean => isDefined(measuredOf(notes, build))
 
     // for the one who decides about devices on these builds: the author's word and the measurement, each for itself
     export const describe = (notes: UpdateNotes, builds: ReadonlyArray<string>): ReadonlyArray<string> => {
-        const outcome = outcomeOf(notes, builds)
-        const measured = !isDefined(outcome) ? "The openDAW Community has not measured its sound."
-            : outcome.status === "same" ? "The openDAW Community measured the same sound."
-                : `The openDAW Community measured a different sound${outcome.reason.length > 0 ? ` (${outcome.reason})` : ""}.`
+        const outcomes = builds.map(build => measuredOf(notes, build) ?? panic(`the sound beside ${build} is not measured`))
+        const different = outcomes.find(({status}) => status === "different")
+        const measured = !isDefined(different) ? "openDAW compared both versions: they sound the same."
+            : `openDAW compared both versions: they sound different${different.reason.length > 0 ? ` (${different.reason})` : ""}.`
         return isNull(notes.compatible) ? [measured]
-            : [`Its author says it is ${notes.compatible ? "" : "not "}backwards compatible.`, measured]
+            : [`The author says it is ${notes.compatible ? "" : "not "}backwards compatible.`, measured]
     }
 }

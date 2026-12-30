@@ -76,7 +76,7 @@ describe("UpdateComparison", () => {
     it("calls a rebuild of the same plugin the same sound", async () => {
         const [older, newer] = await Promise.all([packed("opendaw.fold-1.0.0.odplug", "1.0.0"), packed("opendaw.fold-1.0.0.odplug", "1.1.0")])
         const {cases} = await UpdateComparison.odplug(env, older, newer)
-        expect(cases.map(({label}) => label)).toEqual(["Default settings", "Settings 1", "Settings 2", "Settings 3", "Automation"])
+        expect(cases.map(({label}) => label)).toEqual(["Default settings", "Random settings 1", "Random settings 2", "Random settings 3", "Automation"])
         expect(await compare(older, newer)).toEqual({status: "same"})
     }, 120_000)
     it("hears another module under the same settings", async () => {

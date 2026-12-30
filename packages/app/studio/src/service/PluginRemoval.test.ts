@@ -53,14 +53,14 @@ describe("PluginRemoval", () => {
     it("deletes the older versions nothing uses with it, and never another plugin's", async () => {
         expect(await remove(reportOf([asset(newest, "A 1.2", [], true), asset(first, "A 1.0", []), asset(second, "A 1.1", []), asset(foreign, "B 1.0", [])]))).toBe(true)
         expect(removed).toEqual([first, second, "acme.a"])
-        expect(messages[0]).toContain("Older versions nothing uses are deleted too: A 1.0, A 1.1 (")
+        expect(messages[0]).toContain("Older versions that nothing uses are deleted too: A 1.0, A 1.1 (")
         expect(messages[0]).not.toContain("B 1.0")
     })
 
     it("keeps an older version a project or a kept copy uses, and says so", async () => {
         await remove(reportOf([asset(newest, "A 1.2", [], true), asset(first, "A 1.0", [song]), asset(second, "A 1.1", [copy])]))
         expect(removed).toEqual(["acme.a"])
-        expect(messages[0]).toContain("Older versions in use stay: A 1.0, A 1.1 (used by Song, Kept Song)")
+        expect(messages[0]).toContain("Older versions that are still used stay on this device: A 1.0, A 1.1, used by Song, Kept Song (before update).")
     })
 
     it("keeps every older version when a file could not be read", async () => {
@@ -77,8 +77,8 @@ describe("PluginRemoval", () => {
         vi.spyOn(StorageInspector, "scan").mockResolvedValue(reportOf([wclap(newest, []), wclap(first, []), wclap(second, [song]), wclap(foreign, [])]))
         expect(await PluginRemoval.run(service, {format: "WebCLAP", id: newest, name: "Chorus"})).toBe(true)
         expect(removed).toEqual([first, newest])
-        expect(messages[0]).toContain("Older versions nothing uses are deleted too: 1 file (")
-        expect(messages[0]).toContain("Older versions in use stay: 1 file (used by Song)")
+        expect(messages[0]).toContain("Older versions that nothing uses are deleted too: 1 file (")
+        expect(messages[0]).toContain("Older versions that are still used stay on this device: 1 file, used by Song.")
     })
 
     it("finds the older files when a newer build than the installed one is published", async () => {

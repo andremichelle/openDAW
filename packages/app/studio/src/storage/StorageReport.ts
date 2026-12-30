@@ -47,6 +47,12 @@ export namespace StorageReport {
     export const summarize = (names: ReadonlyArray<string>, max: number = 3): string =>
         names.length <= max ? names.join(", ") : `${names.slice(0, max - 1).join(", ")} and ${names.length - max + 1} others`
 
+    // a copy kept before a plugin update has the name of its project
+    export const nameOf = ({items}: StorageScan.Report, ref: StorageScan.ItemRef): string => {
+        const name = items.find(item => isSame(item, ref))?.name ?? ref.id
+        return ref.kind === "before-update" ? `${name} (before update)` : name
+    }
+
     export const isSame = (a: { kind: string, id: string }, b: { kind: string, id: string }): boolean =>
         a.kind === b.kind && a.id === b.id
 
