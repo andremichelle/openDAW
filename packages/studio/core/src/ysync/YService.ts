@@ -67,7 +67,7 @@ export namespace YService {
             }
             const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
             const sync = await YSync.joinRoom({boxGraph, boxes, types: PluginBoxTypes})
-            await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
+            await PluginLoader.ensure(PluginLoader.keysOf(boxGraph.boxes().map(box => box.name)))
             const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
             const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
             await ProjectMigration.migrate(env, skeleton)

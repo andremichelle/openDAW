@@ -1,3 +1,4 @@
+// @vitest-environment node
 import {describe, expect, it} from "vitest"
 import {ByteArrayOutput, UUID} from "@opendaw/lib-std"
 import {BoxGraph, DeviceFields, PointerField} from "@opendaw/lib-box"
@@ -14,6 +15,8 @@ import {
 import {AudioUnitType} from "@opendaw/studio-enums"
 import {PresetHeader, ProjectSkeleton, TrackType, PluginDevices} from "@opendaw/studio-adapters"
 import {StorageScan} from "./StorageScan"
+import {PluginPackages} from "../plugins/PluginPackages"
+import {effectPlugin} from "../plugins/PluginArchives.test-helper"
 
 const json = (value: unknown): Uint8Array => new TextEncoder().encode(JSON.stringify(value))
 const bytes = (length: number): Uint8Array => new Uint8Array(length)
@@ -220,5 +223,40 @@ describe("StorageScan", () => {
     it("returns an empty report for an empty storage", async () => {
         const report = await StorageScan.scan({files: [], failures: []}, () => Promise.reject(new Error()), () => {})
         expect(report).toEqual({total: 0, bookkeeping: 0, assets: [], items: [], other: [], failures: []})
+    })
+
+    it("counts the projects, presets and before-update copies using each version of an odPlug", async () => {
+        const [older, newest, unused] = ["1.0.0", "2.0.0", "3.0.0"].map(version => effectPlugin("acme.stored", version))
+        const [olderBuild, newestBuild, unusedBuild] = await Promise.all([older, newest, unused].map(PluginPackages.buildOf))
+        const using = async (archive: ArrayBuffer): Promise<Uint8Array> => {
+            const {manifest} = await PluginPackages.install(archive)
+            const {boxGraph, mandatoryBoxes: {primaryAudioUnitBox}} =
+                ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false})
+            boxGraph.beginTransaction()
+            PluginDevices.createStockEffect(boxGraph, manifest.boxType, primaryAudioUnitBox.audioEffects, 0, "Stored", {})
+            boxGraph.endTransaction()
+            return new Uint8Array(ProjectSkeleton.encode(boxGraph))
+        }
+        const storage = createStorage()
+        const Copy = "00000000-0000-4000-8000-0000000000f2"
+        storage.set(`projects/v1/${ProjectB}/project.od`, await using(newest))
+        storage.set(`projects/before-update/${Copy}/project.od`, await using(older))
+        storage.set(`projects/before-update/${Copy}/meta.json`, json({name: "Song B", project: ProjectB, label: "Stored 2.0.0", created: 1}))
+        storage.set("plugins/acme.stored.odplug", new Uint8Array(newest))
+        storage.set(`plugins/builds/${olderBuild}.odplug`, new Uint8Array(older))
+        storage.set(`plugins/builds/${unusedBuild}.odplug`, new Uint8Array(unused))
+        storage.set("plugins/unversioned.json", json({}))
+        const damaged = "00000000-0000-4000-8000-0000000000d1"
+        storage.set(`plugins/builds/${damaged}.odplug`, new Uint8Array(unused).slice(0, 40))
+        const {asset, item, report} = await run(storage)
+        // listed by the build it is stored under, the one it is deleted by
+        expect(asset("odplug", damaged)).toMatchObject({installed: false, usedBy: []})
+        expect(asset("odplug", newestBuild)).toMatchObject({
+            name: "Plugin acme.stored 2.0.0", installed: true, path: "plugins/acme.stored.odplug", usedBy: [{kind: "project", id: ProjectB}]
+        })
+        expect(asset("odplug", olderBuild)).toMatchObject({installed: false, usedBy: [{kind: "before-update", id: Copy}]})
+        expect(asset("odplug", unusedBuild)).toMatchObject({installed: false, usedBy: []})
+        expect(item("before-update", Copy)).toMatchObject({name: "Song B", uses: [{kind: "odplug", id: olderBuild}]})
+        expect(report.other.some(({path}) => path.startsWith("plugins/"))).toBe(false)
     })
 })

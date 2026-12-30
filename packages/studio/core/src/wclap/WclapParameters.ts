@@ -49,8 +49,9 @@ export namespace WclapParameters {
                 const id = paramBox.clapId.getValue() >>> 0
                 const info = wanted.get(id)
                 if (!isDefined(info)) {
-                    // a box from the history (a preset) must stay, else undoing its creation fails
-                    if (UUID.equals(paramBox.address.uuid, parameterUuid(hub.box.address.uuid, id))) {
+                    // a box from the history (a preset) must stay, else undoing its creation fails, and one with automation,
+                    // modulation or MIDI keeps them for a build that has the parameter
+                    if (!isLinked(paramBox) && UUID.equals(paramBox.address.uuid, parameterUuid(hub.box.address.uuid, id))) {
                         paramBox.delete()
                     } else {
                         paramBox.flags.setValue(paramBox.flags.getValue() | IS_HIDDEN)
@@ -88,6 +89,17 @@ export namespace WclapParameters {
         })
     }
 
+    const isLinked = (paramBox: WclapParameterBox): boolean => paramBox.value.pointerHub.nonEmpty()
+
+    // the parameters with automation, modulation or MIDI that a build reporting `params` cannot serve, by their names,
+    // without the ones the loaded build does not serve either
+    export const lostWith = (box: WclapBoxes.Any, params: ReadonlyArray<WclapParamInfo>): ReadonlyArray<string> => {
+        const served = new Set(params.filter(isAutomatable).map(({id}) => id))
+        return box.parameters.pointerHub.incoming().map(({box}) => asInstanceOf(box, WclapParameterBox))
+            .filter(paramBox => isLinked(paramBox) && (paramBox.flags.getValue() & IS_HIDDEN) === 0 && !served.has(paramBox.clapId.getValue() >>> 0))
+            .map(({label}) => label.getValue())
+    }
+
     // The parameter boxes mirror what the loaded plugin reports, so they stay out of the undo history: an undo
     // would delete them while the plugin stays loaded, and it reports them again only when it loads again.
     // They reach the engine and a live room like any other change of the graph.
@@ -101,6 +113,10 @@ export namespace WclapParameters {
         exec()
         graph.endTransaction()
     }
+
+    // the parameters with automation, modulation or MIDI by their ids
+    export const linkedOf = (box: WclapBoxes.Any): ReadonlyArray<number> => box.parameters.pointerHub.incoming()
+        .map(({box}) => asInstanceOf(box, WclapParameterBox)).filter(isLinked).map(({clapId}) => clapId.getValue()).toSorted((a, b) => a - b)
 
     export const apply = (project: Project, uuid: string, paramId: number, value: number, gesture: WclapParamGesture): void => {
         const key = `${uuid}:${paramId}`

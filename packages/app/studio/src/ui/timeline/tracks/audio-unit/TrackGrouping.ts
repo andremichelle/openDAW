@@ -1,6 +1,6 @@
-import {asDefined, Client, Exec, isDefined, Lifecycle, Notifier, Nullable, Option, Optional, Procedure, Subscription, UUID, Terminable} from "@opendaw/lib-std"
+import {asDefined, Client, Exec, isDefined, Lifecycle, Notifier, Nullable, Option, Optional, Predicate, Procedure, Subscription, UUID, Terminable} from "@opendaw/lib-std"
 import {AnimationFrame, Dragging, Events, Keyboard} from "@opendaw/lib-dom"
-import {AudioUnitGroups, Devices, UnionBoxTypes} from "@opendaw/studio-adapters"
+import {AnyClipBox, AnyRegionBox, AudioUnitGroups, Devices, UnionBoxTypes} from "@opendaw/studio-adapters"
 import {AudioUnitBox, TrackBox} from "@opendaw/studio-boxes"
 import {ContextMenu, MenuItem, Project} from "@opendaw/studio-core"
 import {AudioUnitType} from "@opendaw/studio-enums"
@@ -17,7 +17,7 @@ export namespace TrackGrouping {
         audioUnitSelection.select(...next)
     }
 
-    const editedTrack = (project: Project): Option<AudioUnitBox> => project.userEditingManager.audioUnit.get()
+    export const editedTrack = (project: Project): Option<AudioUnitBox> => project.userEditingManager.audioUnit.get()
         .map(vertex => project.boxAdapters.adapterFor(vertex.box, Devices.isHost).audioUnitBoxAdapter().box)
 
     export const deselectHiddenTracks = (project: Project): Terminable => {
@@ -133,6 +133,47 @@ export namespace TrackGrouping {
 
     export const selectForMenu = (project: Project, unit: AudioUnitBox): void => {
         if (!project.audioUnitSelection.isSelected(unit)) {selectTracks(project, [unit])}
+    }
+
+    const trackSwitch = (project: Project, optUnit: Option<AudioUnitBox>,
+                         showsDevices: Predicate<AudioUnitBox>, selects: boolean = true): Option<Exec> => optUnit.flatMap(unit => {
+        const {audioUnitSelection, userEditingManager: {audioUnit}} = project
+        const switchDeviceChain = !showsDevices(unit)
+        const switchSelection = selects && !audioUnitSelection.isSelected(unit) && (isSelectable(unit) || audioUnitSelection.nonEmpty())
+        if (!switchDeviceChain && !switchSelection) {return Option.None}
+        return Option.wrap(() => {
+            if (switchDeviceChain) {audioUnit.edit(unit.editing)}
+            if (switchSelection) {selectTracks(project, [unit])}
+        })
+    })
+
+    // a take is recorded unmarked, a marked switch would split it into two undo steps
+    const modifySwitch = (project: Project, exec: Exec): void => {project.editing.modify(() => exec(), !project.isRecording())}
+
+    // an open layer or pad of the track stays open
+    export const editTrack = (project: Project, optUnit: Option<AudioUnitBox>): void =>
+        trackSwitch(project, optUnit, unit => isTrackEdited(project, unit))
+            .ifSome(switchTrack => modifySwitch(project, switchTrack))
+
+    // Shift, Cmd and right-click (Ctrl-click on a Mac) leave the track selection alone
+    const isPlainPress = (event: PointerEvent): boolean =>
+        Events.isPrimaryButton(event) && !event.ctrlKey && trackPressOf(event) === "replace"
+
+    export const pressLane = (project: Project, optUnit: Option<AudioUnitBox>, event: PointerEvent): void => {
+        if (isPlainPress(event)) {editTrack(project, optUnit)}
+    }
+
+    export const editContent = (project: Project, optUnit: Option<AudioUnitBox>, content: AnyRegionBox | AnyClipBox,
+                                openInEditor: boolean, event: PointerEvent): void => {
+        const {userEditingManager: {audioUnit, timeline}} = project
+        const optSwitch = trackSwitch(project, optUnit, unit => audioUnit.isEditing(unit.editing), isPlainPress(event))
+        const switchContent = openInEditor && !timeline.isEditing(content)
+        if (optSwitch.isEmpty() && !switchContent) {return}
+        // unmarked, the switch would join the next edit and be undone with it
+        modifySwitch(project, () => {
+            optSwitch.ifSome(switchTrack => switchTrack())
+            if (switchContent) {timeline.edit(content)}
+        })
     }
 
     const visibleRange = (project: Project, from: AudioUnitBox, to: AudioUnitBox): ReadonlyArray<AudioUnitBox> => {

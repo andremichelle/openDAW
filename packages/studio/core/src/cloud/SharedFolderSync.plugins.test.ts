@@ -3,7 +3,7 @@
 // project uses, opening asks once before plugins install, Cancel opens nothing, deleting collects unused files.
 import {afterEach, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors, Option, Progress, RuntimeNotification, RuntimeNotifier, Terminable, UUID} from "@opendaw/lib-std"
-import {ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginDevices, PluginResolver, ProjectSkeleton} from "@opendaw/studio-adapters"
 
 // the project index reaches classes extending AudioWorkletNode, node has none
 vi.hoisted(() => Reflect.set(globalThis, "AudioWorkletNode", class {}))
@@ -33,7 +33,8 @@ import type {ProjectEnv} from "../project/ProjectEnv"
 import {PluginPackages} from "../plugins/PluginPackages"
 import {PluginStorage} from "../plugins/PluginStorage"
 import {WclapStorage} from "../wclap/WclapStorage"
-import {bufferOf, effectPlugin} from "../plugins/PluginArchives.test-helper"
+import {PluginTravel} from "../plugins/PluginTravel"
+import {bufferOf, effectPlugin, withBuild} from "../plugins/PluginArchives.test-helper"
 
 class FakeCloud implements CloudHandler {
     readonly store = new Map<string, ArrayBuffer>()
@@ -146,6 +147,44 @@ describe("SharedFolderSync with plugins and WebCLAPs", () => {
         cloud.store.set(`openDAW/assets/wclaps/${wclapId}/${WclapStorage.FileName}`, bufferOf(new Uint8Array([9])))
         const uuid = await sharedProject(cloud, {wclaps: [wclapId]})
         await expect(SharedFolderSync.openProject(createEnv(), cloud, uuid, Progress.Empty)).rejects.toThrow(/does not match its id/)
+    })
+
+    // a project whose device has a version that is on no device here, `running` is installed
+    const saveWithout = async (cloud: FakeCloud, uuid: UUID.Bytes, id: string, lost: string): Promise<number> => {
+        const {Project} = await import("../project/Project")
+        const {ProjectMeta} = await import("../project/ProjectMeta")
+        const {ProjectProfile} = await import("../project/ProjectProfile")
+        const running = effectPlugin(id, "2.0.0")
+        await PluginStorage.install(running)
+        const build = await PluginPackages.buildOf(running)
+        const {boxGraph, mandatoryBoxes: {primaryAudioUnitBox}} = ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false})
+        boxGraph.beginTransaction()
+        PluginDevices.createStockEffect(boxGraph, `${id}:DeviceBox:${build}`, primaryAudioUnitBox.audioEffects, 0, "Lost", {})
+        boxGraph.endTransaction()
+        PluginResolver.install(PluginTravel.load, true)
+        const project = await Project.loadAnyVersion(createEnv(), withBuild(ProjectSkeleton.encode(boxGraph), build, lost))
+        expect(project.boxGraph.boxes().some(({name}) => name === `${id}:DeviceBox:${lost}`)).toBe(true)
+        return SharedFolderSync.saveProject(cloud, new ProjectProfile(uuid, project, ProjectMeta.init(), Option.None), () => {})
+    }
+
+    it("keeps the folder's file of a version this device does not have when the project is saved", async () => {
+        const cloud = new FakeCloud()
+        const lost = UUID.toString(UUID.generate())
+        const file = `openDAW/assets/plugins/acme.lost.a-${lost}/plugin.odplug`
+        cloud.store.set(file, effectPlugin("acme.lost.a"))
+        const uuid = await sharedProject(cloud, {plugins: [`acme.lost.a-${lost}`]})
+        expect(await saveWithout(cloud, uuid, "acme.lost.a", lost)).toBe(0)
+        expect(cloud.store.has(file)).toBe(true)
+        expect((await SharedFolderSync.readCatalog(cloud)).projects[UUID.toString(uuid)].plugins).toEqual([`acme.lost.a-${lost}`])
+    })
+
+    it("keeps the file of an entry from before versions, and counts a version nobody has as not uploaded", async () => {
+        const cloud = new FakeCloud()
+        cloud.store.set("openDAW/assets/plugins/acme.lost.b/plugin.odplug", effectPlugin("acme.lost.b"))
+        const uuid = await sharedProject(cloud, {plugins: ["acme.lost.b"]})
+        expect(await saveWithout(cloud, uuid, "acme.lost.b", UUID.toString(UUID.generate()))).toBe(0)
+        expect(cloud.store.has("openDAW/assets/plugins/acme.lost.b/plugin.odplug")).toBe(true)
+        expect(await saveWithout(cloud, UUID.generate(), "acme.lost.c", UUID.toString(UUID.generate()))).toBe(1)
     })
 
     it("deletes plugin and WebCLAP files no other project uses", async () => {

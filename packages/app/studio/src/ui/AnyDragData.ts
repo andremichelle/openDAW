@@ -1,10 +1,12 @@
-import {byte, int, Nullable, UUID} from "@opendaw/lib-std"
+import {byte, int, Nullable, unitValue, UUID} from "@opendaw/lib-std"
+import {AudioFileBox} from "@opendaw/studio-boxes"
 import {InstrumentFactories, Sample, Soundfont} from "@opendaw/studio-adapters"
 import {EffectFactories, PresetCategory, PresetSource} from "@opendaw/studio-core"
-import {CommunityScript} from "@/opendaw-api/CommunityIndex"
+import {CommunityScriptIndex} from "@/community/CommunityScriptIndex"
 
 export type DragCopyHint = { copy?: boolean }
 export type DragSample = { type: "sample", sample: Sample } & DragCopyHint
+export type DragAudioPart = { type: "audio-part", file: AudioFileBox, start: unitValue, end: unitValue } & DragCopyHint
 export type DragSoundfont = { type: "soundfont", soundfont: Soundfont } & DragCopyHint
 export type DragFile = {
     type: "file"
@@ -60,7 +62,7 @@ export type DragPreset = {
     uuid: UUID.String
     device: Nullable<InstrumentFactories.Keys>
 } & DragCopyHint
-export type DragScript = { type: "script", script: CommunityScript } & DragCopyHint
+export type DragScript = { type: "script", script: CommunityScriptIndex.Entry } & DragCopyHint
 
 // The dragged modulators, reordering them in the modulation panel's list: the whole selection when the one
 // under the pointer belongs to it, else that one alone. `index` is the dragged one's own place, which tells
@@ -72,5 +74,5 @@ export type DragModulator = {
 } & DragCopyHint
 
 export type AnyDragData =
-    DragSample | DragFile | DragDevice | DragTrack | DragSoundfont | DragPreset
+    DragSample | DragAudioPart | DragFile | DragDevice | DragTrack | DragSoundfont | DragPreset
     | DragCompositeEntry | DragModulator | DragScript

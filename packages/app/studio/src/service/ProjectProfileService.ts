@@ -7,6 +7,7 @@ import {
     DefaultObservableValue,
     Errors,
     MutableObservableOption,
+    Notifier,
     Nullable,
     Observer,
     Option,
@@ -24,6 +25,7 @@ import {
     PluginLoader,
     Project,
     ProjectBundle,
+    ProjectCopies,
     ProjectEnv,
     ProjectMeta,
     ProjectMigration,
@@ -34,10 +36,11 @@ import {
     SoundfontService,
     TemplateStorage
 } from "@opendaw/studio-core"
-import {ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
+import {PluginBindings, PluginResolver, ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
 import {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {WclapMissing} from "@/service/WclapMissing"
+import {SameSoundUpdates} from "@/service/SameSoundUpdates"
 
 // a project that cannot open says why, the console keeps the stack
 const reportOpenFailure = async (headline: string, error: unknown): Promise<void> => {
@@ -47,6 +50,7 @@ const reportOpenFailure = async (headline: string, error: unknown): Promise<void
 
 export class ProjectProfileService {
     readonly #profile: MutableObservableOption<ProjectProfile>
+    readonly #opened: Notifier<ProjectProfile>
 
     readonly #env: ProjectEnv
     readonly #sampleService: SampleService
@@ -67,6 +71,7 @@ export class ProjectProfileService {
         this.#soundfontService = soundfontService
         this.#soundfontManager = soundfontManager
         this.#profile = new MutableObservableOption<ProjectProfile>()
+        this.#opened = new Notifier<ProjectProfile>()
     }
 
     getValue(): Option<ProjectProfile> {return this.#profile}
@@ -78,6 +83,13 @@ export class ProjectProfileService {
         observer(this.#profile)
         return this.#profile.subscribe(observer)
     }
+
+    // a stored or received project, not a copy to go back to, a live room or a new one
+    open(profile: ProjectProfile): void {
+        this.#profile.wrap(profile)
+        this.#opened.notify(profile)
+    }
+    subscribeOpened(observer: Observer<ProjectProfile>): Terminable {return this.#opened.subscribe(observer)}
 
     async save(): Promise<void> {
         return this.#profile.ifSome(async profile => {
@@ -147,6 +159,13 @@ export class ProjectProfileService {
         })
     }
 
+    // offers to browse for each file of the project that is not on this device
+    async replaceMissingFiles({boxGraph}: Project): Promise<void> {
+        await this.#sampleService.replaceMissingFiles(boxGraph, this.#sampleManager)
+        await this.#soundfontService.replaceMissingFiles(boxGraph, this.#soundfontManager)
+        await WclapMissing.resolve(boxGraph)
+    }
+
     async openTemplate(uuid: UUID.Bytes, meta: ProjectMeta) {
         if (!await this.approveLosingChanges()) {return}
         const {status, value: project, error} = await Promises.tryCatch(
@@ -157,11 +176,10 @@ export class ProjectProfileService {
             await reportOpenFailure("Could not open template", error)
             return
         }
-        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
-        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
-        await WclapMissing.resolve(project.boxGraph)
+        await this.replaceMissingFiles(project)
+        await SameSoundUpdates.apply(project)
         const cover = await TemplateStorage.loadCover(uuid)
-        this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
+        this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover))
     }
 
     // A template from the openDAW Community (its plans/23-project-templates.md): a bundle with its own sounds (founder,
@@ -178,14 +196,13 @@ export class ProjectProfileService {
             await reportOpenFailure("Could not open template", error)
             return
         }
-        await this.#sampleService.replaceMissingFiles(project.boxGraph, this.#sampleManager)
-        await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
-        await WclapMissing.resolve(project.boxGraph)
+        await this.replaceMissingFiles(project)
+        await SameSoundUpdates.apply(project)
         const meta = ProjectMeta.init(entry.name)
         meta.description = entry.description
         meta.tags = [...entry.tags]
         // a template has no cover (the community's plans/23)
-        this.#setProfile(UUID.generate(), project, meta, Option.None)
+        this.open(new ProjectProfile(UUID.generate(), project, meta, Option.None))
     }
 
     async load(uuid: UUID.Bytes, meta: ProjectMeta) {
@@ -210,10 +227,11 @@ export class ProjectProfileService {
         await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
         trace("soundfonts checked")
         await WclapMissing.resolve(project.boxGraph)
+        await SameSoundUpdates.apply(project)
         trace("plugins checked")
         const cover = await ProjectStorage.loadCover(uuid)
         trace("cover loaded")
-        this.#setProfile(uuid, project, meta, cover, true)
+        this.open(new ProjectProfile(uuid, project, meta, cover, true))
         trace("profile installed")
     }
 
@@ -225,6 +243,7 @@ export class ProjectProfileService {
                 ProjectBundle.encode(profile, progress => progressValue.setValue(progress)))
             processDialog.terminate()
             if (status === "rejected") {
+                if (Errors.isAbort(error)) {return}
                 console.warn(error)
                 RuntimeNotifier.notify({message: "Export failed.", icon: "Warning"})
                 return
@@ -254,7 +273,9 @@ export class ProjectProfileService {
             const arrayBuffer = await file.arrayBuffer()
             const exclude = this.#profile.map(({uuid}) => uuid).unwrapOrUndefined()
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
-            this.#profile.wrap(profile)
+            await this.replaceMissingFiles(profile.project)
+            await SameSoundUpdates.apply(profile.project)
+            this.open(profile)
         } catch (error) {
             if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}
         }
@@ -292,18 +313,22 @@ export class ProjectProfileService {
                 const json = JSON.parse(jsonString)
                 console.debug("parsed json", json)
                 const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-                boxGraph.fromJSON(json, false)
+                const names = Object.entries(Object(json)).map(([_, box]) => String(Reflect.get(Object(box), "name")))
+                await PluginResolver.resolveNamed(names.map(name => PluginBindings.versioned(name)), () => Option.None)
+                boxGraph.fromJSON(Object.fromEntries(Object.entries(Object(json)).map(([uuid, box]) =>
+                    [uuid, {...Object(box), name: PluginBindings.versioned(String(Reflect.get(Object(box), "name")))}])), false)
                 boxGraph.debugBoxes()
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
-                await PluginLoader.ensure(PluginLoader.idsOf(boxGraph.boxes().map(box => box.name)))
+                await PluginLoader.ensure(PluginLoader.keysOf(boxGraph.boxes().map(box => box.name)))
                 await ProjectMigration.migrate(this.#env, skeleton)
                 boxGraph.verifyPointers()
                 const project = Project.fromSkeleton(this.#env, skeleton, false)
-                this.setProject(project, file.name)
+                this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None))
             } else {
                 const project = await Project.loadAnyVersion(this.#env, await file.arrayBuffer())
-                this.#setProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None)
+                await SameSoundUpdates.apply(project)
+                this.open(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None))
             }
         } catch (error) {
             if (!Errors.isAbort(error)) {
@@ -313,15 +338,18 @@ export class ProjectProfileService {
         }
     }
 
+    // a project as it was before an update of a plugin, as one of its own
+    async openCopy({id, name}: ProjectCopies.Copy): Promise<void> {
+        if (!await this.approveLosingChanges()) {return}
+        const loaded = await Promises.tryCatch(ProjectCopies.read(id).then(bytes => Project.loadAnyVersion(this.#env, bytes)))
+        if (loaded.status === "rejected") {return reportOpenFailure("Could not go back", loaded.error)}
+        const title = `${name} (before update)`
+        this.setProject(loaded.value, title)
+        // the project brings its own name
+        this.#profile.ifSome(profile => profile.updateMetaData("name", title))
+    }
+
     setProject(project: Project, name: string): void {
-        this.#setProfile(UUID.generate(), project, ProjectMeta.init(name), Option.None)
-    }
-
-    #setProfile(...args: ConstructorParameters<typeof ProjectProfile>): void {
-        this.#profile.wrap(this.#createProfile(...args))
-    }
-
-    #createProfile(...args: ConstructorParameters<typeof ProjectProfile>): ProjectProfile {
-        return new ProjectProfile(...args)
+        this.#profile.wrap(new ProjectProfile(UUID.generate(), project, ProjectMeta.init(name), Option.None))
     }
 }

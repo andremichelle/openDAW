@@ -42,7 +42,7 @@ The legend under an empty Spotlight shows which verbs are available right now.
 * **Effects** are added to the end of the effect chain of the track you are editing.
 * **Presets** are found by their own name. `pad` lists every preset with Pad in its name. Add the device name to narrow
   it down: `vapo pad` lists only Vaporisateur presets.
-* **Scripts** from the [Community Scripts](/manuals/community-scripts) create their device with the script already
+* **Scripts** from the [openDAW Community](/manuals/community) create their device with the script already
   loaded: `wavetable` shows *Create Apparat with Wavetable script*.
 * **WebCLAP plugins** from the openDAW cloud, the community and your own imports create a WebCLAP device with the plugin
   loaded. `webclap` lists all of them. A plugin not stored yet is downloaded first.

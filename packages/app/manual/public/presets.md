@@ -1,7 +1,7 @@
 # Presets
 
 Presets let you store and reuse devices in openDAW. A preset can be a single instrument, a single
-effect, a chain of effects (a *Chain*), or a complete audio unit including its instrument, effects,
+effect, a chain of effects in an [FX Bundler](/manuals/devices/audio/fx-bundler), or a complete audio unit including its instrument, effects,
 mixer settings and, optionally, its automation timeline (a *Rack*).
 
 This manual covers how presets are saved, recalled and managed.
@@ -12,13 +12,18 @@ All presets are listed in the [Device Browser](/manuals/device-browser), next to
 community scripts and WebCLAP plugins: instrument presets and Racks when you add or replace an
 instrument, effect presets and Chains at the **+** buttons of the effect chains. A click tries the
 preset right away, **Enter** keeps it. The **Folder** toggle in its filter bar shows or hides
-presets, the **cloud folder** and **user folder** toggles choose between stock presets and your own.
+presets, the **cloud folder** and **user folder** toggles choose between stock presets and your own, the community folder toggle
+shows or hides what members share.
 
 ### Preset dropdown on the device header
 
 Every device header carries a folder icon next to its name. Clicking it opens a dropdown listing
-every preset registered for that device, user presets at the top, and stock presets below the
-separator.
+every preset for that device: yours at the top, then the stock presets and those shared on the
+[openDAW Community](/manuals/community).
+
+A plugin can bring presets of its own along. They follow below another separator, in a submenu for each group. They set the
+values of the device you have, so its name, its automation and its connections stay. These presets are listed only here, not
+in the Device Browser.
 
 ![Preset dropdown on a device header](./presets-device.webp)
 
@@ -30,7 +35,9 @@ Right-click a device header and open the **Preset** submenu. Entries vary by con
 
 - **Save '…' as Preset**, stores the instrument or the effect on its own.
 - **Save Entire Audio-Unit Chain**, stores the whole audio unit as a Rack.
-- **Save Audio / MIDI Effect Chain**, stores the effects of a chain as a Chain.
+- **Overwrite Preset**, replaces a preset you saved earlier.
+- **Share '…' on the Community…** and **Share Entire Audio-Unit Chain on the Community…**, shown while the studio is connected
+  to the [openDAW Community](/manuals/community).
 
 ![Save preset dialog](./presets-save-dialog.webp)
 
@@ -46,10 +53,10 @@ and clips together with the preset.
 
 The dialog appears without a timeline toggle, since effect presets never carry timeline data.
 
-### Save an effect chain (Chains)
+### Save an effect chain
 
-Chains can hold a mix of different effect types, as long as they all belong to the same category
-(audio or MIDI).
+Select the effects and choose **Wrap into FX Bundler** in the menu of one of them. Then save the bundler like a single effect. It
+keeps its chain, its levels and its macros. Chain presets saved earlier still load, each as a bundler that holds its chain.
 
 ### Save a Rack (audio unit)
 
@@ -86,16 +93,16 @@ Select one of your presets in the Device Browser. The info card on the right off
 - **Duplicate**, stores a copy.
 - **Delete**, removes the preset from local storage. A confirmation prompt is shown first.
 - **Save to Disk…**, writes the preset to a file you can share or import again.
-- **Save for Community…**, writes the `preset.odp` to share the preset with everyone, see
-  [Community Presets](/manuals/community-presets).
+- **Share on the community…**, sends the preset to the openDAW Community, where you publish it for everyone. It appears
+  once the Studio is connected, see [openDAW Community](/manuals/community).
 
 Stock presets are read-only and show no actions.
 
-## Stock and user sources
+## Stock, community and user sources
 
-- **Stock** presets come from [opendaw-commons](https://github.com/andremichelle/opendaw-commons), where anyone can
-  add one, see [Community Presets](/manuals/community-presets). They cannot be edited or deleted. They are marked with
+- **Stock** presets come with openDAW. They cannot be edited or deleted. They are marked with
   the cloud-folder icon, loaded once per session, and cached.
+- **Community** presets are shared by members of the openDAW Community, see [openDAW Community](/manuals/community).
 - **User** presets live in your private OPFS storage and are included in **Cloud Backup** runs the
   same way projects and samples are.
 - The first time you open the Device Browser in a session a small spinner is shown while the stock

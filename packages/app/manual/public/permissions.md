@@ -17,10 +17,14 @@ all connected audio devices properly.
 
 [Lookup 'enumerateDevices'](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/enumerateDevices)
 
+## Calls
+
+A call in a [Live Room](/manuals/live-rooms) asks for your microphone, and for your camera when you turn it on.
+
 ## MIDI
 
-openDAW asks for MIDI access when you learn a MIDI control, select a MIDI input or output, or open a project with learned
-MIDI controls. If you declined it once, the browser remembers that and blocks MIDI on this website.
+openDAW asks for MIDI access when you learn a MIDI control, select a MIDI input or output, click the MIDI button in the header, or
+open a project with learned MIDI controls or armed MIDI tracks. If you declined it once, the browser remembers that and blocks MIDI on this website.
 
 To allow it again:
 

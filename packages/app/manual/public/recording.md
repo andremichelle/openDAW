@@ -2,7 +2,7 @@
 
 Your choice of monitoring device is critical for recording. Latency — the delay between playing a note and hearing it —
 varies significantly between output devices. Wired headphones and studio monitors typically offer the lowest latency,
-while USB audio interfaces provide professional-grade timing. Check the **Latency** indicator in the footer to see your
+while USB audio interfaces provide professional-grade timing. Check **Output** in the footer to see your
 current delay in milliseconds. Lower values mean tighter response.
 
 > **Warning:** Bluetooth headphones and speakers introduce substantial latency (often 100ms or more) due to wireless
@@ -14,7 +14,11 @@ To record audio or MIDI, you must first arm the target instrument. Each audio-un
 the track header controls. Click it to arm the track for recording. To arm multiple tracks simultaneously, hold
 **Shift** while clicking additional arm buttons.
 
-The arm button displays a horizontal peak meter showing input levels when an audio source is connected.
+To play every instrument as soon as you select its track, turn on **Preferences > Editing > Arm the selected note track**.
+The note track armed before is disarmed. Audio tracks are not armed this way and keep their state.
+Nothing changes while you record.
+
+A horizontal peak meter below the track header controls shows the input level when an audio source is connected.
 
 ## Capture Device Selection
 
@@ -28,12 +32,12 @@ grant browser permission. When you select a device, the track is automatically a
 
 Additional audio options in the track menu:
 
-- **Input monitoring** — Hear the input signal through your speakers before and during recording
+- **Monitoring** — Opens a dialog to hear the input signal before and during recording, with its own volume, pan, mute and output device
     - **Off** — No monitoring, input is only recorded
     - **Direct** — Routes the raw input signal straight to your output with the lowest possible latency
-    - **Effects** — Routes the input through the track's full effect chain, so you hear yourself with all effects applied
+    - **With Effects** — Routes the input through the track's full effect chain, so you hear yourself with all effects applied
       while playing
-- **Force Mono** — Record in mono instead of stereo
+- **Channel Mapping** — Choose which inputs of the device to record: a stereo pair, two inputs mixed to mono, or a single input
 
 ### MIDI Input
 
@@ -42,7 +46,7 @@ MIDI capture offers several options:
 - **All devices** — Receive MIDI from all connected controllers
 - **Specific device** — Select a single MIDI controller
 - **Channel filter** — Choose **All channels** or a specific channel (1-16)
-- **Software MIDI** — Use the on-screen keyboard when no hardware is available
+- **Software Keyboard** — Use the on-screen keyboard when no hardware is available
 
 ## Recording
 
@@ -68,6 +72,14 @@ Configure take behaviour in **Preferences > Recording**:
 - **Older take scope** — Which takes are affected:
     - **Previous only** — Only the immediately previous take
     - **All takes** — All older takes on the audio-unit
+    - **None** — Older takes stay as they are
+
+## Recording a Sample
+
+The quick recorder records a sample without a track. Open it with the red microphone next to the sample search, the
+microphone on an empty [Playfield](/manuals/devices/instruments/playfield) pad or an empty
+[Nano](/manuals/devices/instruments/nano), or **Record Sample...** in the menu of a sample. Pick the input, record, drag the two
+edges to cut off silence, and choose **Use**. **Normalize** sets the peak to -1 dB, **Auto Fade** fades the sample in and out. The recording is kept in your local samples in the folder Recordings.
 
 ## Step Recording
 

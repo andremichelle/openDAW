@@ -1,7 +1,7 @@
 import {afterAll, beforeAll, describe, expect, it, vi} from "vitest"
 import {Errors} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
-import {WclapCatalog} from "./WclapCatalog"
+import {ReplacedByOdplugs, WclapCatalog} from "./WclapCatalog"
 import {OpenWclapAPI} from "./OpenWclapAPI"
 import {CommunityAPI} from "./CommunityAPI"
 import {WclapIndex} from "./WclapIndex"
@@ -12,6 +12,7 @@ const Community = "33333333-3333-4333-8333-333333333333"
 const CommunityDropped = "44444444-4444-4444-8444-444444444444"
 const Unknown = "55555555-5555-4555-8555-555555555555"
 const Site = "66666666-6666-4666-8666-666666666666"
+const CloudFirst = "88888888-8888-4888-8888-888888888888"
 const SiteDropped = "77777777-7777-4777-8777-777777777777"
 
 const entry = (uuid: string, supersedes: ReadonlyArray<string>) => ({
@@ -21,7 +22,7 @@ const entry = (uuid: string, supersedes: ReadonlyArray<string>) => ({
 
 // the index lists only the latest build of each plugin, the files of the builds it superseded stay on the server
 const routes: Record<string, string> = {
-    [OpenWclapAPI.IndexFile]: JSON.stringify({version: 1, folders: [{name: "Cloud", wclaps: [entry(Cloud, [CloudDropped])]}]}),
+    [OpenWclapAPI.IndexFile]: JSON.stringify({version: 1, folders: [{name: "Cloud", wclaps: [entry(Cloud, [CloudDropped, CloudFirst])]}]}),
     [CommunityAPI.WclapsIndexFile]: JSON.stringify({version: 1, folders: [{name: "Community", wclaps: [entry(Community, [CommunityDropped])]}]}),
     [`${OpenWclapAPI.FileRoot}/${Cloud}.wclap`]: "cloud",
     [`${OpenWclapAPI.FileRoot}/${CloudDropped}.wclap`]: "cloud-dropped",
@@ -58,8 +59,42 @@ describe("WclapIndex.listed", () => {
         expect(listed.folders.map(({name}) => name)).toEqual(["Mixed", "Outer"])
         expect(listed.folders[1].folders?.map(({name}) => name)).toEqual(["Kept"])
     })
+    it("hides the bundles odPlugs replaced, in inner folders too, and keeps them for the projects using them", () => {
+        const [replaced] = ReplacedByOdplugs
+        const hidden = WclapIndex.hide(WclapIndex.schema.parse({
+            version: 1, folders: [{name: "Outer", wclaps: [entry(Cloud, [])], folders: [{name: "Inner", wclaps: [entry(replaced, [])]}]}]
+        }), ReplacedByOdplugs)
+        expect(WclapIndex.flatten(WclapIndex.listed(hidden)).map(({uuid}) => uuid)).toEqual([Cloud])
+        expect(WclapIndex.flatten(hidden).map(({uuid}) => uuid)).toEqual([Cloud, replaced])
+    })
     it("the full index still knows hidden bundles and what they supersede", () => {
         expect(WclapIndex.flatten(index).find(({supersedes}) => supersedes.includes(CommunityDropped))?.uuid).toBe(Community)
+    })
+})
+
+describe("CommunityAPI.merge", () => {
+    it("keeps the author's word and the measurement of the one that has them", () => {
+        const measured = [{uuid: CommunityDropped, status: "same" as const, reason: ""}]
+        const bare = {...entry(Community, [CommunityDropped]), changes: "", compatible: null, measured: []}
+        const told = {...bare, changes: "Less noise", compatible: true, measured}
+        const folder = (each: typeof bare | typeof told) => ({version: 1 as const, folders: [{name: "Community", wclaps: [each]}]})
+        ;[[bare, told], [told, bare]].forEach(([first, second]) => {
+            const [{changes, compatible, measured: kept}] = WclapIndex.flatten(CommunityAPI.merge(folder(first), folder(second)))
+            expect([changes, compatible, kept]).toEqual(["Less noise", true, measured])
+        })
+    })
+    const indexOf = (...wclaps: ReadonlyArray<object>) =>
+        WclapIndex.schema.parse({version: 1, folders: [{name: "Community", wclaps}]})
+    it("offers a build the Commons hides when the site lists it too, knowing the older builds of both", () => {
+        const merged = CommunityAPI.merge(indexOf({...entry(Community, [CommunityDropped]), hidden: true}),
+            indexOf(entry(Community, [SiteDropped])))
+        const listed = WclapIndex.flatten(WclapIndex.listed(merged))
+        expect(listed.map(({uuid}) => uuid)).toEqual([Community])
+        expect(listed[0].supersedes).toEqual([CommunityDropped, SiteDropped])
+    })
+    it("keeps a build hidden that only the Commons lists", () => {
+        const merged = CommunityAPI.merge(indexOf({...entry(Community, []), hidden: true}), indexOf(entry(Site, [])))
+        expect(WclapIndex.flatten(WclapIndex.listed(merged)).map(({uuid}) => uuid)).toEqual([Site])
     })
 })
 
@@ -76,6 +111,10 @@ describe("WclapCatalog.load", () => {
         })
     })
     afterAll(() => vi.unstubAllGlobals())
+    it("lists what a build replaced from the oldest on, whichever way the server lists it", async () => {
+        const entries = await WclapCatalog.get().all()
+        expect(entries.find(({uuid}) => uuid === Cloud)?.supersedes).toEqual([CloudFirst, CloudDropped])
+    })
     it("loads listed builds from where they are published", async () => {
         expect(await text(WclapCatalog.get().load(Cloud))).toBe("cloud")
         expect(await text(WclapCatalog.get().load(Community))).toBe("community")

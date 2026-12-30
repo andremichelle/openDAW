@@ -1,4 +1,4 @@
-import {asDefined, int, isInstanceOf, Iterables, Nullable, Option, unitValue} from "@opendaw/lib-std"
+import {asDefined, int, isInstanceOf, Iterables, MutableObservableOption, Option, unitValue} from "@opendaw/lib-std"
 import {LoopableRegion, ValueEvent} from "@opendaw/lib-dsp"
 import {AudioRegionBoxAdapter, NoteRegionBoxAdapter, ValueRegionBoxAdapter} from "@opendaw/studio-adapters"
 import {
@@ -25,7 +25,7 @@ import {AudioFadeHandles} from "@/ui/timeline/tracks/audio-unit/regions/AudioFad
 export namespace RegionRenderer {
     let audioRenderStrategy: AudioRenderer.Strategy = AudioRenderer.DefaultStrategy
 
-    let scratch: Nullable<HTMLCanvasElement> = null
+    const scratch = new MutableObservableOption<HTMLCanvasElement>()
 
     // noinspection JSUnusedGlobalSymbols
     export const setAudioRenderStrategy = (strategy: AudioRenderer.Strategy): void => {audioRenderStrategy = strategy}
@@ -185,20 +185,22 @@ export namespace RegionRenderer {
         const strategy = modifier.mapOr<RegionModifyStrategies>(current => current, RegionModifyStrategies.Identity)
         const previewOpacity = modifier.mapOr(current => current.previewOpacity?.() ?? 1.0, 1.0)
 
-        renderRegions(context, strategy.unselectedModifyStrategy(), true, !strategy.showOrigin() && previewOpacity === 1.0)
+        const hideSelected = !strategy.showOrigin() && previewOpacity === 1.0
+        renderRegions(context, strategy.unselectedModifyStrategy(), true, hideSelected)
         if (previewOpacity === 1.0) {
             renderRegions(context, strategy.selectedModifyStrategy(), false, false)
         } else {
             // the content renderers set their own alpha, so the preview is composited from a scratch canvas
-            scratch ??= document.createElement("canvas")
-            scratch.width = width // clears
-            scratch.height = height
-            const scratchContext = asDefined(scratch.getContext("2d"), "scratch context")
+            if (scratch.isEmpty()) {scratch.wrap(document.createElement("canvas"))}
+            const canvas = scratch.unwrap("scratch")
+            canvas.width = width // clears
+            canvas.height = height
+            const scratchContext = asDefined(canvas.getContext("2d"), "scratch context")
             scratchContext.textBaseline = "middle"
             scratchContext.font = context.font
             renderRegions(scratchContext, strategy.selectedModifyStrategy(), false, false)
             context.globalAlpha = previewOpacity
-            context.drawImage(scratch, 0, 0)
+            context.drawImage(canvas, 0, 0)
             context.globalAlpha = 1.0
         }
     }

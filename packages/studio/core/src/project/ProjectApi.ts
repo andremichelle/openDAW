@@ -188,6 +188,7 @@ export class ProjectApi {
             box.target.refer(audioUnitBox)
         })
         userEditingManager.audioUnit.edit(audioUnitBox.editing)
+        this.#selectUnits([audioUnitBox])
         return {audioUnitBox, instrumentBox, trackBox}
     }
 
@@ -229,9 +230,6 @@ export class ProjectApi {
         const destination = parent.flatMap(AudioUnitGroups.bus).unwrapOrUndefined()
         const product = this.createInstrument(factory, {destination})
         this.placeAudioUnitsAt([product.audioUnitBox], insertion)
-        const {audioUnitSelection} = this.#project
-        audioUnitSelection.deselectAll()
-        audioUnitSelection.select(product.audioUnitBox)
         return product
     }
 
@@ -240,7 +238,9 @@ export class ProjectApi {
             .flatMap(unit => AudioUnitGroups.isGroup(unit) ? Option.wrap(unit) : Option.None)
         const destination = parent.flatMap(AudioUnitGroups.bus).unwrapOrUndefined()
         const imported = PresetDecoder.decode(bytes, this.#project.skeleton, undefined, destination)
-        this.placeAudioUnitsAt(AudioUnitGroups.roots(imported), insertion)
+        const roots = AudioUnitGroups.roots(imported)
+        this.placeAudioUnitsAt(roots, insertion)
+        this.#selectUnits(roots)
         return imported
     }
 
@@ -250,6 +250,12 @@ export class ProjectApi {
         const before = insertion.before.flatMap(uuid => this.#audioUnit(uuid))
             .flatMap(unit => AudioUnitGroups.parent(unit).equals(parent) ? Option.wrap(unit) : Option.None)
         this.#project.grouping.move(units, parent.unwrapOrUndefined(), before.unwrapOrUndefined())
+    }
+
+    #selectUnits(units: ReadonlyArray<AudioUnitBox>): void {
+        const {audioUnitSelection} = this.#project
+        audioUnitSelection.deselectAll()
+        audioUnitSelection.select(...units)
     }
 
     #audioUnit(uuid: UUID.Bytes): Option<AudioUnitBox> {
@@ -337,7 +343,9 @@ export class ProjectApi {
     // the pad's instrument, chains, mix, automation and notes on a new unit next to the Playfield
     movePadToUnit(cellBox: InstrumentCompositeCellBox,
                   insertion: Option<AudioUnitInsertion> = Option.None): Attempt<AudioUnitBox, string> {
-        return PlayfieldPadToUnit.extract(this.#project, cellBox, insertion)
+        const attempt = PlayfieldPadToUnit.extract(this.#project, cellBox, insertion)
+        if (attempt.isSuccess()) {this.#selectUnits([attempt.result()])}
+        return attempt
     }
 
     setLayerInstrument<A>(cellBox: InstrumentCompositeCellBox, factory: InstrumentFactory<A>, attachment?: A): Attempt<InstrumentBox, string> {

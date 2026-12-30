@@ -13,10 +13,11 @@ automation regions and clips at the same time.
 Every project keeps a list of grooves. It always starts with the **Global Shuffle**, the groove a new Zeitgeist
 uses. You find the list on the **Modulation** screen (⇧3) in the **Grooves** tab next to the modulators.
 
-A groove is used in three places:
+A groove is used in these places:
 
 - by a **Zeitgeist** on an instrument, which grooves every note that reaches it
 - by **Cubed** and **Surgeon**, which groove the steps of their own patterns
+- by [Euclid](/manuals/devices/midi/euclid), where every pattern has a groove of its own
 - by a **note or automation region or clip**, which grooves its own notes or curve
 
 Change a groove once and everything that uses it follows.

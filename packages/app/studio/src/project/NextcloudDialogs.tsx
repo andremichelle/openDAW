@@ -141,13 +141,13 @@ export namespace NextcloudDialogs {
                 // apply the new name afterwards via saveAs, which writes it to the box and to OPFS.
                 const copy = new ProjectProfile(UUID.generate(), profile.project.copy(), ProjectMeta.copy(profile.meta), profile.cover)
                 await persist(copy, meta.value)
-                service.projectProfileService.setValue(Option.wrap(copy))
+                service.projectProfileService.open(copy)
                 return
             }
         }
         // No conflict, or "override": write at the project's own UUID and mark it saved.
         await persist(profile, profile.meta)
-        service.projectProfileService.setValue(Option.wrap(profile))
+        service.projectProfileService.open(profile)
     }
 
     const persist = async (profile: ProjectProfile, meta: ProjectMeta): Promise<void> => {

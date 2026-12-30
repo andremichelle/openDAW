@@ -51,7 +51,8 @@ export const Slot = (
         }),
         trim: (start: unitValue, end: unitValue) => PlayfieldPads.padsOf(adapter.box)
             .filter(cell => cell.index.getValue() === octave.getValue() * 12 + semitone)
-            .forEach(cell => PlayfieldPads.nanoBoxOf(cell).ifSome(box => SampleSelectStrategy.trimNano(box, start, end)))
+            .forEach(cell => PlayfieldPads.nanoBoxOf(cell)
+                .ifSome(box => SampleSelectStrategy.trimNano(box, start, end)))
     })
     const sampleLifecycle = lifecycle.own(new Terminator())
     const group = <div style={{

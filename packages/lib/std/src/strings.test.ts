@@ -51,3 +51,11 @@ describe("Strings.getUniqueName", () => {
         expect(Strings.getUniqueName(["Foo", "Foo 3"], "Foo")).toBe("Foo 2")
     })
 })
+
+describe("Strings.enumerate", () => {
+    it("lists every value up to the limit and counts the rest", () => {
+        expect(Strings.enumerate(["Kick"])).toBe("Kick")
+        expect(Strings.enumerate(["Kick", "Snare"], 2)).toBe("Kick, Snare")
+        expect(Strings.enumerate(["Kick", "Snare", "Hat", "Clap"], 2)).toBe("Kick, Snare and 2 more")
+    })
+})

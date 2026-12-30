@@ -15,6 +15,7 @@ import {parameterContextItems} from "@/ui/menu/automation.ts"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {StudioService} from "@/service/StudioService"
+import {WclapPageFiles} from "@/service/WclapPageFiles"
 import type {WclapAdapter} from "@/service/WclapWindows"
 
 const SAVE_DELAY_MS = 250
@@ -161,7 +162,7 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
         if (vitals.isTerminated) {return release()}
         if (!link.port.contains(port)) {return}
         if (reopened.length === 0) {return lost()}
-        post({type: "wclap-open", uuid: uuidString, page: pagePath(reopened), files: bundle.files, transparent: transparent === true})
+        post({type: "wclap-open", uuid: uuidString, page: pagePath(reopened), files: WclapPageFiles.of(bundle), transparent: transparent === true})
         post({type: "wclap-hovered", hovered: WclapGuis.hoveredParam(uuidString) >= 0})
         return reloaded()
     }
@@ -178,7 +179,7 @@ export const WclapFrame = ({service, adapter, bundle, uri, reload, reloaded, rel
         )
         port.start()
         if (link.loads++ === 0) {
-            post({type: "wclap-open", uuid: uuidString, page, files: bundle.files, transparent: transparent === true})
+            post({type: "wclap-open", uuid: uuidString, page, files: WclapPageFiles.of(bundle), transparent: transparent === true})
         } else {
             reopen(port).catch(error => RuntimeNotifier.notify({message: `Could not reconnect the plugin window: ${error}`, icon: "Warning"}))
         }

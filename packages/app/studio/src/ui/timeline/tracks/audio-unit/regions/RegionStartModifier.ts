@@ -98,7 +98,8 @@ export class RegionStartModifier implements RegionModifier {
     update({clientX, ctrlKey, shiftKey}: Dragging.Event): void {
         const aligned = ctrlKey
         const deltaStart = this.#snapping.computeDelta(
-            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left, this.#reference.position, shiftKey)
+            this.#pointerPulse, clientX - this.#element.getBoundingClientRect().left,
+            this.#reference.position, shiftKey)
         let change = false
         if (this.#aligned !== aligned) {
             this.#aligned = aligned

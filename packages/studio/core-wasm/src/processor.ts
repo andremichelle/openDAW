@@ -450,7 +450,8 @@ class WasmEngineProcessor extends AudioWorkletProcessor {
     #fail(error: unknown): void {
         console.debug(error)
         this.#valid = false
-        this.#engineToClient.error(describeEngineTrap(this.#engine, this.#memory, error))
+        this.#engineToClient.error(describeEngineTrap(this.#engine, this.#memory, error,
+            message => this.#engineToClient.log(message)))
         this.#terminator.terminate()
     }
 

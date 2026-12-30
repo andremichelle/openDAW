@@ -63,7 +63,7 @@ export class TutorialStages {
             case "add-instrument":
                 return this.#addInstrument(action)
             case "add-plugin":
-                return this.#openInstruments({key: "Wclap", plugin: action.plugin}, action.name)
+                return this.#openInstruments({key: "Wclap", plugin: {id: action.plugin, name: action.name}}, action.name)
             case "add-effect":
             case "add-midi-effect":
             case "add-script":

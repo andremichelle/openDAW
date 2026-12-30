@@ -15,6 +15,7 @@ import {Dialogs} from "@/ui/components/dialogs"
 import {Surface} from "@/ui/surface/Surface"
 import {Colors} from "@opendaw/studio-enums"
 import {installScrollbars} from "@/ui/components/Scrollbars"
+import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 
 const className = Html.adoptStyleSheet(css, "ShortcutManagerView")
 
@@ -41,7 +42,7 @@ export const ShortcutManagerView = ({lifecycle, contexts, updateNotifier}: Const
                              }
                          }}>
                     <summary>
-                        <h3>{Strings.hyphenToCamelCase(key)}</h3>
+                        <h3>{PluginShortcuts.nameOf(key).unwrapOrElse(() => Strings.hyphenToCamelCase(key))}</h3>
                     </summary>
                     <div className="shortcuts">
                         {Objects.entries(shortcuts).map(([key, entry]) => (

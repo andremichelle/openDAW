@@ -1,5 +1,6 @@
 import {
     asInstanceOf,
+    EditingDraft,
     EmptyExec,
     Exec,
     Func,
@@ -67,6 +68,7 @@ import {SampleLibraryMenu} from "@/ui/devices/SampleLibraryMenu"
 import {resolveSidechainLabel, SidechainSource, sidechainSources} from "@/ui/devices/SidechainButton"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
+import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
 import {Fonts} from "@/ui/Fonts"
 import {TutorialTargets} from "@/tutorial/TutorialTargets"
 import {EditorWorkers} from "@/ui/devices/EditorWorkers"
@@ -74,7 +76,6 @@ import {FloatingTextInput} from "@/ui/components/FloatingTextInput"
 import {Surface} from "@/ui/surface/Surface"
 import {SampleSelector, SampleSelectStrategy} from "@/ui/devices/SampleSelector"
 import {AudioRegionCut} from "@/ui/AudioRegionCut"
-import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
 import {AudioFileBoxAdapter} from "@opendaw/studio-adapters"
 import {PeaksPainter} from "@opendaw/lib-fusion"
@@ -93,7 +94,8 @@ export namespace PluginEditorContexts {
     export const create = (lifecycle: Lifecycle, service: StudioService, adapter: PluginDeviceAdapter,
                            box: DeviceSchemaBox, deviceHost: DeviceHost,
                            menu: { readonly first: Array<Procedure<MenuItem>>, readonly last: Array<Procedure<MenuItem>> },
-                           header?: Array<HTMLElement>): PluginEditorContext => {
+                           header?: Array<HTMLElement>,
+                           draft: EditingDraft = service.project.editing.draft()): PluginEditorContext => {
         const {project} = service
         const {editing, midiLearning, engine, boxGraph, liveStreamReceiver} = project
         const unit = () => deviceHost.audioUnitBoxAdapter()
@@ -284,12 +286,9 @@ export namespace PluginEditorContexts {
                 },
                 notify: (message, icon, origin) => RuntimeNotifier.notify({message, icon, origin}),
                 recordSample: () => service.hasProfile ? RecordSampleDialog.open(service) : Promise.resolve(Option.None),
-                sampleDrop: (target, highlight, locate) => Terminable.many(AudioRegionDrop.install(target, (clip, at) => {
-                    const place = locate(AudioRegionDrop.eventAt(target, at))
-                    AudioRegionCut.withSample(service, clip, sample => place([sample]))
-                }, highlight), DragAndDrop.installTarget(target, {
+                sampleDrop: (target, highlight, locate) => DragAndDrop.installTarget(target, {
                     drag: (_event: DragEvent, data: AnyDragData): boolean =>
-                        data.type === "sample" || data.type === "file"
+                        data.type === "sample" || data.type === "file" || data.type === "audio-part"
                         || (data.type === "soundfont" && PluginPackages.byBoxType(box.name)
                             .mapOr(({manifest: {accepts}}) => (accepts ?? []).includes("soundfont"), false)),
                     drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
@@ -302,14 +301,17 @@ export namespace PluginEditorContexts {
                             place([data.sample])
                         } else if (data.type === "file") {
                             place(await services.importFiles(data.files))
+                        } else if (data.type === "audio-part") {
+                            await AudioRegionCut.withSample(service, data, sample => place([sample]))
                         }
                     },
                     enter: (allowDrop: boolean) => highlight.classList.toggle("accept", allowDrop),
                     leave: () => highlight.classList.remove("accept")
-                })),
+                }),
                 window: (spec, content) => PluginWindows.open(service, box, spec, session =>
-                    content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}))),
+                    content(PluginEditorContexts.create(session, service, adapter, box, deviceHost, {first: [], last: []}, undefined, draft))),
                 header: element => {header?.push(element)},
+                presetSteps: () => {header?.push(PluginPresetSteps({lifecycle, project, presets: service.presets, adapter, box}))},
                 sampleSource: (element, pointer) => DragAndDrop.installSource(element, () => Option.wrap(pointer()).flatMap(field =>
                     pointerOf(field).targetVertex.flatMap(({box: target}) => target instanceof AudioFileBox ? Option.wrap(target) : Option.None))
                     .mapOr((file): DragSample => PluginProjectQueries.dragSample(project, file), null)),
@@ -317,7 +319,7 @@ export namespace PluginEditorContexts {
                          content: Func<PluginEditorContext, HTMLElement> | PluginEditorContext.DialogView,
                          input?: JSONValue, receive?: Procedure<JSONValue>): void => {
                     const scope = lifecycle.spawn()
-                    const context = PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []})
+                    const context = PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}, undefined, draft)
                     const body = content(context, input ?? null, value => receive?.(value))
                     if (body instanceof HTMLElement) {
                         PluginDialogs.show(spec, body, PluginDialogs.isDialog(spec) ? spec.buttons : [], scope)
@@ -430,15 +432,15 @@ export namespace PluginEditorContexts {
                 }
             },
             theme: DefaultTheme.of(Fonts.Rubik["font-family"]),
-            edit: (procedure, mark) => {editing.modify(procedure, mark)},
-            mark: () => editing.mark(),
-            revert: () => editing.revertPending(),
+            edit: (procedure, mark) => {draft.modify(procedure, mark)},
+            mark: () => draft.mark(),
+            revert: () => draft.revertPending(),
             development: isDevelopment(),
             wasmWorker: file => lifecycle.own(EditorWorkers.start(box.name, file)),
             scope: () => {
                 const scope = lifecycle.spawn()
                 return {
-                    context: PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}),
+                    context: PluginEditorContexts.create(scope, service, adapter, box, deviceHost, {first: [], last: []}, undefined, draft),
                     terminate: () => scope.terminate()
                 }
             }

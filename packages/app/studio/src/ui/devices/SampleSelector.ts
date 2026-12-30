@@ -3,21 +3,19 @@ import {EmptyExec, isDefined, Option, Procedure, Terminable, unitValue, UUID} fr
 import {Events, Files} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {StudioService} from "@/service/StudioService"
-import {AnyDragData} from "@/ui/AnyDragData"
+import {AnyDragData, DragAudioPart} from "@/ui/AnyDragData"
 import {ContextMenu, FilePickerAcceptTypes, MenuItem} from "@opendaw/studio-core"
 import {Box, PointerField} from "@opendaw/lib-box"
 import {Pointers} from "@opendaw/studio-enums"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {NanoFields, Sample} from "@opendaw/studio-adapters"
 import {RecordSampleDialog} from "@/ui/recording/RecordSampleDialog"
-import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
 import {AudioRegionCut} from "@/ui/AudioRegionCut"
 
 export interface SampleSelectStrategy {
     isAttached(): boolean
     hasSample(): boolean
     replace(replacement: Option<AudioFileBox>): void
-    // a device without it gets a cut as a sample of its own
     trim?(start: unitValue, end: unitValue): void
 }
 
@@ -55,7 +53,6 @@ export namespace SampleSelectStrategy {
         })
     }
 
-    // a Nano plays only the part of its sample between start and end, backwards when start is past end
     export const trimNano = (box: Box, start: unitValue, end: unitValue): void => NanoFields.asNano(box).ifSome(nano => {
         const {sampleStart, sampleEnd} = NanoFields.of(nano)
         const reversed = sampleStart.getValue() > sampleEnd.getValue()
@@ -101,14 +98,11 @@ export class SampleSelector {
         const {project: {boxGraph, editing}} = this.#service
         const {uuid: uuidAsString, name} = sample
         const uuid = UUID.parse(uuidAsString)
-        editing.modify(() => {
-            this.#strategy.replace(Option.wrap(boxGraph.findBox<AudioFileBox>(uuid)
-                .unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {
-                    box.fileName.setValue(name)
-                    box.endInSeconds.setValue(sample.duration)
-                }))))
-            this.#strategy.trim?.(0.0, 1.0)
-        })
+        editing.modify(() => this.#strategy.replace(Option.wrap(boxGraph.findBox<AudioFileBox>(uuid)
+            .unwrapOrElse(() => AudioFileBox.create(boxGraph, uuid, box => {
+                box.fileName.setValue(name)
+                box.endInSeconds.setValue(sample.duration)
+            })))))
     }
 
     replaceSample(replacement: Option<AudioFileBox>) {
@@ -117,16 +111,16 @@ export class SampleSelector {
         editing.modify(() => this.#strategy.replace(replacement))
     }
 
-    dropClip(clip: AudioRegionDrop.Clip): void {
+    newPart(part: DragAudioPart): void {
         if (!this.#service.hasProfile) {return}
         if (!this.#strategy.isAttached()) {return}
         if (!isDefined(this.#strategy.trim)) {
-            AudioRegionCut.withSample(this.#service, clip, sample => this.newSample(sample))
+            AudioRegionCut.withSample(this.#service, part, sample => this.newSample(sample)).catch(console.warn)
             return
         }
         this.#service.project.editing.modify(() => {
-            this.#strategy.replace(Option.wrap(clip.file))
-            this.#strategy.trim?.(clip.start, clip.end)
+            this.#strategy.replace(Option.wrap(part.file))
+            this.#strategy.trim?.(part.start, part.end)
         })
     }
 
@@ -175,19 +169,20 @@ export class SampleSelector {
     }
 
     configureDrop(dropZone: HTMLElement, onShiftDrop?: Procedure<Sample>): Terminable {
-        return Terminable.many(AudioRegionDrop.install(dropZone, clip => this.dropClip(clip)),
-            DragAndDrop.installTarget(dropZone, {
-                drag: (_event: DragEvent, data: AnyDragData): boolean => data.type === "sample" || data.type === "file",
-                drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
-                    if (!(data.type === "sample" || data.type === "file")) {return}
-                    const shift = event.shiftKey
-                    const optSample = data.type === "sample"
-                        ? Option.wrap(data.sample)
-                        : await this.#importDropped(data.files)
-                    optSample.ifSome(sample => shift && isDefined(onShiftDrop) ? onShiftDrop(sample) : this.newSample(sample))
-                },
-                enter: (allowDrop: boolean) => dropZone.classList.toggle("accept", allowDrop),
-                leave: () => dropZone.classList.remove("accept")
-            }))
+        return DragAndDrop.installTarget(dropZone, {
+            drag: (_event: DragEvent, data: AnyDragData): boolean =>
+                data.type === "sample" || data.type === "file" || data.type === "audio-part",
+            drop: async (event: DragEvent, data: AnyDragData): Promise<void> => {
+                if (data.type === "audio-part") {return this.newPart(data)}
+                if (!(data.type === "sample" || data.type === "file")) {return}
+                const shift = event.shiftKey
+                const optSample = data.type === "sample"
+                    ? Option.wrap(data.sample)
+                    : await this.#importDropped(data.files)
+                optSample.ifSome(sample => shift && isDefined(onShiftDrop) ? onShiftDrop(sample) : this.newSample(sample))
+            },
+            enter: (allowDrop: boolean) => dropZone.classList.toggle("accept", allowDrop),
+            leave: () => dropZone.classList.remove("accept")
+        })
     }
 }

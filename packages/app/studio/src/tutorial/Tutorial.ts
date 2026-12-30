@@ -11,7 +11,8 @@ export type TutorialNote = { readonly pitch: byte, readonly position: ppqn, read
 // "as" names what a step makes, later steps refer to it by that name
 export type TutorialAction =
     | { readonly type: "add-instrument", readonly instrument: InstrumentFactories.Keys, readonly preset?: string, readonly as: string }
-    // a WebCLAP instrument, "plugin" is its CLAP id
+    // a plugin instrument, "plugin" is the CLAP id of a WebCLAP or the id of an odPlug. An odPlug called "name" does too,
+    // so a tutorial goes on when its WebCLAP was replaced by one.
     | { readonly type: "add-plugin", readonly plugin: string, readonly name: string, readonly as: string }
     | { readonly type: "add-effect", readonly instrument: string, readonly effect: EffectFactories.AudioEffectKeys, readonly preset?: string, readonly as: string }
     | { readonly type: "add-midi-effect", readonly instrument: string, readonly effect: EffectFactories.MidiEffectKeys, readonly preset?: string, readonly as: string }

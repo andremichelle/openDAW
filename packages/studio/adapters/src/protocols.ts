@@ -37,7 +37,11 @@ export type WclapAudioPort = { name: string, channels: number }
 // panel: once ready, whether the plugin offers a device panel page (opendaw:device-panel + opendaw.device-panel/1)
 export type WclapStatus = {
     state: "loading" | "ready" | "failed", message: string, inputs: ReadonlyArray<WclapAudioPort>, editor?: boolean,
-    panel?: boolean
+    panel?: boolean, stateRefused?: boolean // the plugin runs, but did not take the state the project holds
+}
+// a build tried without an engine: the parameters it has after reading a state, and the state it saves then
+export type WclapRehearsal = {
+    readonly params: ReadonlyArray<WclapParamInfo>, readonly stateRefused: boolean, readonly saved: Uint8Array
 }
 // a parameter change the plugin reports (its GUI, a preset): 0 = value, 1 = gesture begin, 2 = gesture end
 export type WclapParamGesture = 0 | 1 | 2
@@ -106,6 +110,7 @@ export type EngineNotice =
     | { readonly type: "sidechain-loop", readonly device: string, readonly source: string }
     | { readonly type: "non-finite", readonly device: string }
     | { readonly type: "plugin-non-finite", readonly device: string }
+    | { readonly type: "model-rejected", readonly device: string }
     | { readonly type: "device-unavailable", readonly boxType: string, readonly reason: string }
 
 export interface EngineToClient {

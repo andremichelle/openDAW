@@ -51,7 +51,7 @@ export class FrameProject {
     readonly #requests: Map<int, Procedure<Answer>>
     readonly #state: {
         nextBar: Optional<ppqn>, keys: Omit<FrameProtocol.Keys, "type">, chords: Omit<FrameProtocol.Chords, "type">,
-        unit: Omit<FrameProtocol.Unit, "type">, tempo: { bpm: number, events: Option<EventCollection<ValueEvent>> }, ids: int
+        unit: Omit<FrameProtocol.Unit, "type">, tempo: { bpm: number, events: Option<EventCollection<ValueEvent>> }, ids: int, handledKey: boolean
     }
 
     constructor(send: Procedure<FrameProtocol.FrameMessage>, shortcuts: FrameProtocol.Init["shortcuts"]) {
@@ -89,9 +89,15 @@ export class FrameProject {
             chords: {enabled: false, events: []},
             unit: {noteNames: [], hasNotesTrack: false, selectedNotes: undefined, automated: [], padKey: undefined},
             tempo: {bpm: 120, events: Option.None},
-            ids: 0
+            ids: 0,
+            handledKey: false
         }
-        this.#terminator.own(Events.subscribe(document, "keydown", (event: KeyboardEvent) => ShortcutManager.get().handleEvent(event)))
+        // a key the plugin did not use goes on to the studio (FrameOverlays), a used one is prevented and ends here
+        this.#terminator.own(Events.subscribe(document, "keydown", (event: KeyboardEvent) => {
+            this.#state.handledKey = false
+            ShortcutManager.get().handleEvent(event)
+            if (this.#state.handledKey) {event.preventDefault()}
+        }))
     }
 
     nextBar(): Option<ppqn> {return Option.wrap(this.#state.nextBar)}
@@ -498,7 +504,7 @@ export class FrameProject {
             on: (element, id, action) => {
                 const shortcut = this.#shortcuts.get(id) ?? panic(`The plugin declares no shortcut '${id}'`)
                 const context = ShortcutManager.get().createContext(element, "plugin", 1)
-                context.register(shortcut, action)
+                context.register(shortcut, () => this.#state.handledKey = action(), {preventDefault: false})
                 return context
             }
         }

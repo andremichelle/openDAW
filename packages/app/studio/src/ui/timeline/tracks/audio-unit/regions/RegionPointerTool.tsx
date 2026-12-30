@@ -1,8 +1,8 @@
 import {
     asDefined,
+    Client,
     clamp,
     EmptyExec,
-    Exec,
     isDefined,
     isInstanceOf,
     Nullable,
@@ -11,19 +11,23 @@ import {
     Terminator,
     Unhandled
 } from "@opendaw/lib-std"
-import {ppqn} from "@opendaw/lib-dsp"
 import {createElement} from "@opendaw/lib-jsx"
-import {AudioUnitBox} from "@opendaw/studio-boxes"
 import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, RegionEditing, TrackType} from "@opendaw/studio-adapters"
 import {installRegionContextMenu, loopRegionSelection} from "@/ui/timeline/tracks/audio-unit/regions/RegionContextMenu.ts"
 import {RegionCaptureTarget} from "@/ui/timeline/tracks/audio-unit/regions/RegionCapturing.ts"
 import {RegionDuplication} from "@/ui/timeline/tracks/audio-unit/regions/RegionDuplication.ts"
+import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 import {SelectionRectangle} from "@/ui/timeline/SelectionRectangle.tsx"
 import {Cursor} from "@/ui/Cursors.ts"
 import {CursorEvent, installCursor} from "@/ui/hooks/cursor.ts"
 import {RegionStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionStartModifier.ts"
 import {RegionDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionDurationModifier.ts"
 import {RegionMoveModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveModifier.ts"
+import {AudioRegionCut} from "@/ui/AudioRegionCut"
+import {DragAndDrop} from "@/ui/DragAndDrop"
+import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
+import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag.ts"
+import {Surface} from "@/ui/surface/Surface.tsx"
 import {RegionLoopDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionLoopDurationModifier.ts"
 import {RegionContentStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionContentStartModifier.ts"
 import {AudioFadeCurveDrag} from "@/ui/timeline/tracks/audio-unit/regions/AudioFadeCurveDrag.ts"
@@ -36,12 +40,6 @@ import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {ClipboardManager, RegionsClipboard, StudioPreferences} from "@opendaw/studio-core"
 import {RegionsShortcuts} from "@/ui/shortcuts/RegionsShortcuts"
 import {RegionsToolContext} from "@/ui/timeline/tracks/audio-unit/regions/RegionsToolContext"
-import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
-import {Surface} from "@/ui/surface/Surface.tsx"
-import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
-import {AudioRegionWindow} from "@/ui/timeline/tracks/audio-unit/regions/AudioRegionWindow"
-import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag"
-import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 
 const CursorMap = Object.freeze({
     "position": "auto",
@@ -137,81 +135,20 @@ export namespace RegionPointerTool {
                 }
             })
         }
-        const startMove = (event: PointerEvent, reference: AnyRegionBoxAdapter, click: Exec): Option<Dragging.Process> => {
-            const clientRect = element.getBoundingClientRect()
-            const pointerPulse = range.xToUnit(event.clientX - clientRect.left)
-            const pointerIndex = manager.globalToIndex(event.clientY)
-            return RegionMoveModifier.create(manager, regionSelection,
-                {element, snapping, pointerPulse, pointerIndex, reference})
-                .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier)).map(process => {
-                    const preview = new Terminator()
-                    return RegionMoveDrag.create({
-                        process, origin: event, click,
-                        isCopy: () => modifier.copy,
-                        isOutside: at => RegionMoveDrag.isOutside(at, asDefined(element.parentElement, "no timeline").getBoundingClientRect(),
-                            element.getBoundingClientRect().left, manager.globalToIndex(at.clientY) === manager.numTracks()),
-                        findDrop: at => isInstanceOf(reference, AudioRegionBoxAdapter) && reference.optFile.nonEmpty()
-                            ? AudioRegionDrop.find(element.ownerDocument, at) : Option.None,
-                        dropOnto: ({drop}, at) => {
-                            if (!isInstanceOf(reference, AudioRegionBoxAdapter)) {return}
-                            const {start, end} = AudioRegionWindow.of(reference, project.tempoMap)
-                            reference.optFile.ifSome(({box: file}) => drop({file, start, end}, at))
-                        },
-                        showCursor: cursor =>
-                            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document)),
-                        begin: () => {
-                            const overlay = NewTrackPreview({lifecycle: preview, manager, range, modifier})
-                            element.appendChild(overlay)
-                            preview.own({terminate: () => overlay.remove()})
-                        },
-                        finish: () => preview.terminate()
-                    })
-                }))
-        }
-        const cutPosition = ({clientX, shiftKey}: CursorEvent): ppqn => {
-            const x = clientX - element.getBoundingClientRect().left
-            return shiftKey ? Math.round(range.xToUnit(x)) : snapping.xToUnitRound(x)
-        }
+        const showCursor = (cursor: CssUtils.Cursor | Cursor): void =>
+            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
+        const isOutside = (at: Client): boolean => RegionMoveDrag.isOutside(at,
+            asDefined(element.parentElement, "no timeline").getBoundingClientRect(),
+            element.getBoundingClientRect().left, manager.globalToIndex(at.clientY) === manager.numTracks())
+        const editRegion = (region: AnyRegionBoxAdapter, event: PointerEvent): void =>
+            TrackGrouping.editContent(project, region.trackBoxAdapter.flatMap(track => track.optAudioUnit),
+                region.box, service.panelLayout.getByType(PanelType.ContentEditor).isVisible, event)
+        // edits its track on release, Devices would lose the slot the region is dragged to
+        const movesRegion = (target: RegionCaptureTarget, event: PointerEvent): boolean => target.type === "region"
+            && target.part === "position" && Events.isPrimaryButton(event) && !event.altKey
         const emptyLaneHint = () => ({
             clientX: pointer.clientX + 8, clientY: pointer.clientY + 16, text: "Double-click to create a note-region"
         })
-        const unitOf = (target: Nullable<RegionCaptureTarget>): Option<AudioUnitBox> => target?.type === "region"
-            ? target.region.trackBoxAdapter.flatMap(track => track.optAudioUnit)
-            : target?.type === "track" ? target.track.audioUnitBoxAdapter.map(adapter => adapter.box) : Option.None
-        const focusTarget = (target: Nullable<RegionCaptureTarget>, editUnit: boolean): void => {
-            trackFocus.clear()
-            if (!isDefined(target)) {return}
-            if (target.type === "region") {
-                target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
-            } else {
-                trackFocus.focus(target.track.trackBoxAdapter)
-            }
-            const optDeviceChain = unitOf(target).map(unit => unit.editing)
-            const switchDeviceChain = editUnit
-                && optDeviceChain.mapOr(vertex => !userEditingManager.audioUnit.isEditing(vertex), false)
-            // If the ContentEditor panel is open, clicking a region
-            // (whether already selected or not) brings it into
-            // edit-mode. No-op when that region is already the
-            // current edit target.
-            const switchRegion = target.type === "region"
-                && service.panelLayout.getByType(PanelType.ContentEditor).isVisible
-                && !userEditingManager.timeline.isEditing(target.region.box)
-            if (switchDeviceChain || switchRegion) {
-                // Sealed into its own history entry: the edit pointers write unmarked, and a leftover
-                // unmarked pending is folded into the NEXT marked modify, so an unsealed switch rides along
-                // with whatever the user edits next and undoing that edit jumps region and device chain back.
-                editing.modify(() => {
-                    if (switchDeviceChain) {userEditingManager.audioUnit.edit(optDeviceChain.unwrap("editing"))}
-                    if (switchRegion) {userEditingManager.timeline.edit(target.region.box)}
-                })
-            }
-        }
-        const clickTarget = (target: Nullable<RegionCaptureTarget>, event: PointerEvent): void => {
-            const unit = unitOf(target)
-            unit.ifSome(box => TrackGrouping.pressTrack(project, box, TrackGrouping.trackPressOf(event))?.())
-            focusTarget(target, unit.mapOr(box => TrackGrouping.editsOnPress(project, box, event), false))
-        }
-        const press: { down: Nullable<PointerEvent>, target: Nullable<RegionCaptureTarget> } = {down: null, target: null}
         const lifecycle = new Terminator()
         lifecycle.ownAll(
             ClipboardManager.install(element, clipboardHandler),
@@ -240,18 +177,17 @@ export namespace RegionPointerTool {
             installRegionContextMenu({timelineBox, element, service, capturing, selection: regionSelection, range}),
             Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
                 const target = capturing.captureEvent(event)
-                press.down = Events.isPrimaryButton(event) ? event : null
-                press.target = target
-                if (!isDefined(press.down)) {focusTarget(target, target?.type === "region")}
-            }),
-            Events.subscribe(element, "pointerup", (event: PointerEvent) => {
-                const {down, target} = press
-                press.down = null
-                if (!isDefined(down) || RegionMoveDrag.passed(down, event)) {return}
-                if (down.altKey || event.altKey) {
-                    focusTarget(target, target?.type === "region")
-                } else {
-                    clickTarget(target, down)
+                trackFocus.clear()
+                if (target === null) {
+                    TrackGrouping.pressLane(project, manager.unitLaneAt(event.clientY), event)
+                    return
+                }
+                if (target.type === "region") {
+                    target.region.trackBoxAdapter.ifSome(track => trackFocus.focus(track))
+                    if (!movesRegion(target, event)) {editRegion(target.region, event)}
+                } else if (target.type === "track") {
+                    trackFocus.focus(target.track.trackBoxAdapter)
+                    TrackGrouping.pressLane(project, target.track.trackBoxAdapter.optAudioUnit, event)
                 }
             }),
             Events.subscribe(element, "pointermove", (event: PointerEvent) => {
@@ -326,17 +262,11 @@ export namespace RegionPointerTool {
                         regionSelection.deselectAll()
                         regionSelection.select(target.region)
                     }
-                    const position = cutPosition(event)
-                    const cut = () => {
-                        // focus first, so the cut is the latest undo step
-                        focusTarget(target, true)
-                        editing.modify(() => regionSelection.selected()
-                            .slice()
-                            .forEach(region => RegionEditing.cut(region, position, !Keyboard.isControlKey(event))))
-                    }
-                    const move = startMove(event, target.region, cut)
-                    if (move.nonEmpty()) {return move}
-                    cut()
+                    const clientRect = element.getBoundingClientRect()
+                    const pointerPulse = snapping.xToUnitRound(event.clientX - clientRect.left)
+                    editing.modify(() => regionSelection.selected()
+                        .slice()
+                        .forEach(region => RegionEditing.cut(region, pointerPulse, !event.shiftKey)))
                     return Option.wrap({update: EmptyExec}) // prevent selection or tools
                 }
                 return Option.None
@@ -359,7 +289,7 @@ export namespace RegionPointerTool {
         lifecycle.ownAll(
             installCursor(element, capturing, {
                 get: (target: Nullable<RegionCaptureTarget>, event: CursorEvent) => {
-                    const units = cutPosition(event)
+                    const units = snapping.xToUnitRound(event.clientX - element.getBoundingClientRect().left)
                     markerPosition.setValue(
                         event.altKey && target !== null && target.type === "region"
                         && target.region.position < units && units < target.region.complete
@@ -387,7 +317,30 @@ export namespace RegionPointerTool {
                             return manager.startRegionModifier(RegionDurationModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, bounds: [reference.position, reference.complete]}))
                         case "position":
-                            return startMove(event, reference, EmptyExec)
+                            const pointerIndex = manager.globalToIndex(event.clientY)
+                            const process = RegionMoveModifier.create(manager, regionSelection,
+                                {element, snapping, pointerPulse, pointerIndex, reference})
+                                .flatMap(modifier => manager.startRegionModifier(Option.wrap(modifier))
+                                    .map(process => {
+                                        const preview = new Terminator()
+                                        return RegionMoveDrag.create({
+                                            process, origin: event, isCopy: () => modifier.copy, isOutside, showCursor,
+                                            carry: () => isInstanceOf(reference, AudioRegionBoxAdapter)
+                                                ? AudioRegionCut.dataOf(reference, project.tempoMap)
+                                                    .map(data => DragAndDrop.beginPointer(element.ownerDocument, data))
+                                                : Option.None,
+                                            click: () => editRegion(reference, event),
+                                            begin: () => {
+                                                const overlay = NewTrackPreview(
+                                                    {lifecycle: preview, manager, range, modifier})
+                                                element.appendChild(overlay)
+                                                preview.own({terminate: () => overlay.remove()})
+                                            },
+                                            finish: () => preview.terminate()
+                                        })
+                                    }))
+                            if (process.isEmpty()) {editRegion(reference, event)}
+                            return process
                         case "content-start":
                             return manager.startRegionModifier(RegionContentStartModifier.create(regionSelection.selected(),
                                 {project, element, snapping, pointerPulse, reference}))

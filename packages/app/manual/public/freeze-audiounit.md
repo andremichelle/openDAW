@@ -19,7 +19,7 @@ significantly.
 1. Right-click the track header of an instrument track to open the context menu
 2. Select **Freeze AudioUnit**
 3. A progress dialog shows the offline render advancing
-4. Once complete, the track content area becomes semi-transparent, indicating the frozen state
+4. Once complete, a lock on the track header and on the channel strip shows that it is frozen
 
 While frozen:
 
@@ -28,13 +28,15 @@ While frozen:
 - Regions on the frozen track cannot be edited
 - The capture device (recording arm) is automatically disarmed
 
+Frozen audio is not saved with the project. After opening it again, all tracks play live.
+
 ---
 
 ## Unfreezing a Track
 
 1. Right-click the track header (the header remains interactive while frozen)
 2. Select **Unfreeze AudioUnit**
-3. The track returns to normal appearance and live processing resumes
+3. The lock disappears and live processing resumes
 
 ---
 
@@ -58,6 +60,8 @@ drum), it cannot be frozen. Freezing would remove the live signal that the sidec
 
 Attempting to freeze such a track shows an info dialog explaining the restriction. You can still freeze the track that
 *receives* the sidechain — only the source is restricted.
+
+A track with a [Sink](/manuals/devices/audio/sink) device cannot be frozen either.
 
 ---
 

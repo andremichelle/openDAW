@@ -60,16 +60,16 @@ const setup = async () => {
 const other: Sample = {uuid: UUID.toString(UUID.generate()), name: "other", bpm: 0, duration: 5, sample_rate: 1000, origin: "import"}
 
 describe("dropping a region's cut", () => {
-    it("sets a Nano's start and end, and the next sample plays whole", async () => {
+    it("sets a Nano's start and end, and the next sample keeps them", async () => {
         const {file, imported, fileName, range, select, nanoStrategy} = await setup()
         const selector = select(nanoStrategy)
-        selector.dropClip({file, start: 0.25, end: 0.5})
+        selector.newPart({type: "audio-part", file, start: 0.25, end: 0.5})
         expect(fileName()).toBe("loop")
         expect(range()).toEqual([0.25, 0.5])
         expect(imported).toHaveLength(0)
         selector.newSample(other)
         expect(fileName()).toBe("other")
-        expect(range()).toEqual([0.0, 1.0])
+        expect(range()).toEqual([0.25, 0.5])
     })
     it("keeps a Nano playing backwards", async () => {
         const {project, nano, file, range, select, nanoStrategy} = await setup()
@@ -78,14 +78,12 @@ describe("dropping a region's cut", () => {
             nano.sampleEnd.setValue(0.0)
         })
         const selector = select(nanoStrategy)
-        selector.dropClip({file, start: 0.25, end: 0.5})
+        selector.newPart({type: "audio-part", file, start: 0.25, end: 0.5})
         expect(range()).toEqual([0.5, 0.25])
-        selector.newSample(other)
-        expect(range()).toEqual([1.0, 0.0])
     })
     it("gives a device without start and end the cut as a sample of its own", async () => {
         const {file, imported, fileName, select, untrimmed} = await setup()
-        select(untrimmed).dropClip({file, start: 0.25, end: 0.5})
+        select(untrimmed).newPart({type: "audio-part", file, start: 0.25, end: 0.5})
         await vi.waitFor(() => expect(fileName()).toBe("loop (cut)"))
         expect(imported).toHaveLength(1)
         expect(imported[0].bytes).toBeGreaterThanOrEqual(250 * 4)
@@ -93,7 +91,7 @@ describe("dropping a region's cut", () => {
     })
     it("uses the sample as it is when the region plays all of it", async () => {
         const {file, imported, fileName, select, untrimmed} = await setup()
-        select(untrimmed).dropClip({file, start: 0.0, end: 1.0})
+        select(untrimmed).newPart({type: "audio-part", file, start: 0.0, end: 1.0})
         await vi.waitFor(() => expect(fileName()).toBe("loop"))
         expect(imported).toHaveLength(0)
     })

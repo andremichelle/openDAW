@@ -1,0 +1,30 @@
+@use "tokens" as *
+
+component
+  position: relative
+  display: inline-block
+  vertical-align: middle
+  margin: -4px 0 -4px 8px
+  padding: 0.25em 0.625em
+  border-radius: 0.75em
+  font-size: $fs-s
+  font-weight: normal
+  white-space: nowrap
+  color: #141414
+  background: var(--color-orange)
+  cursor: pointer
+  // the tab's label takes no pointer events on its children (a stronger rule), the bubble does
+  pointer-events: all !important
+
+  &::after
+    content: ""
+    position: absolute
+    right: 100%
+    top: 50%
+    transform: translateY(-50%)
+    border: 4px solid transparent
+    border-right-color: var(--color-orange)
+
+  &.hidden
+    display: inline-block !important
+    visibility: hidden

@@ -24,14 +24,15 @@ Example uses:
 
 ## 1. Editor
 
-Click the **Editor** button on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
+Click the code button (**Toggle Code Editor**) on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
 
 The toolbar at the top provides:
 
-- **Compile** — Compile and load the code into the audio engine
+- **Run** — Compile the code and load it into the engine (⌥ + Enter)
 - **Community Scripts** — Browse and load processors shared by the community
-- **From Clipboard** — Paste code from the clipboard into the editor and compile it in one step
-- **Start AI-Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing processors
+- **Run Clipboard** — Replace the code in the editor with the clipboard and run it, after asking you
+- **Share on Community** — Send the script to the openDAW Community as a draft, shown while the studio is connected to it
+- **Get Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing processors
 - **Close Editor** — Return to the previous view
 
 The status bar at the bottom shows the current state:
@@ -110,7 +111,17 @@ The knob displays the mapped value with the unit. `paramChanged` receives the ma
 | `int` | Integer snapping between min and max | `number` (integer) |
 | `bool` | On/Off toggle | `number` (0 or 1) |
 
-Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and existing parameters keep their current value. Multiple spaces between tokens are allowed for alignment.
+Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and unchanged parameters keep their current value. A parameter whose mapping, range, unit or default changed starts at its new default. Multiple spaces between tokens are allowed for alignment.
+
+### Samples
+
+Each `// @sample <name>` comment creates a file picker on the device panel. Drop a sample onto it or click to browse.
+
+```javascript
+// @sample impulse
+```
+
+The processor reads it as `this.samples.impulse`. It is `null` until the sample is loaded, then it has `sampleRate`, `numberOfFrames`, `numberOfChannels` and `frames`, one Float32Array per channel. The sample rate may differ from the one of the project.
 
 ### Groups
 
@@ -256,7 +267,7 @@ class Processor {
     }
     paramChanged(label, value) {
         // label — string matching the @param name
-        // value — number between 0.0 and 1.0
+        // value — the mapped value, see the table of mapping types
     }
     reset() {
         // optional, called when the transport stops: clear buffers and tails
@@ -300,7 +311,7 @@ Everything stays in the one script: the directive header, `class Processor` and 
 | Directive | What it does |
 |-----------|--------------|
 | `@view [Class] <column> <row> <columns> <rows>` | Places a view into the 3-row panel grid, the knobs fill the free cells. Overlapping views are marked red. |
-| `@window [Class] <width> <height>` | A floating window, opened from the device header or `host.openWindow()`. |
+| `@window [Class] <width> <height>` | A floating window, opened from the device menu or `host.openWindow()`. |
 | `@collection` / `@field` / `@record` | Records the view edits and the processor reads (`this.data.<name>`). Saved with the project, undoable. |
 | `@buffer <name> <length>` | Floats the view writes and the processor reads (`this.data.<name>`, a Float32Array). |
 | `@stream <name> <length> [value\|ring\|fft]` | Live values from the processor to the view (`this.streams.<name>`). Never saved. |
@@ -340,20 +351,20 @@ should only toggle.
 The parameter stays automatable, modulatable and MIDI learnable. `host.params.cutoff.sources` tells the view
 whether it is automated or modulated, `value` already includes both.
 
-Community scripts with views exist for Apparat (Envelope Synth, Harmonic Synth, Wave Draw) and Spielwerk (Step Arp), the
+Community scripts with views exist for Apparat (Harmonic Synth, Wave Draw) and Spielwerk (Pulsate), the
 API is the same here. The AI starter prompt describes all of it.
 
 ---
 
 ## 9. Community Scripts
 
-Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Hard Clipper, Ring Modulator, Simple Delay and Biquad Lowpass. Search by name, author or tag, preview the code and click **Open** to load one into the device. Paste a GitHub link to a script, a folder or a pull request into the field at the bottom to load a script straight from GitHub, so you can try it before it is published. **How to contribute?** explains how to share your own.
+Select **Community Scripts** in the code editor toolbar to browse processors shared by the openDAW community, for example Hard Clipper, Ring Modulator, Chaos Pad and Rotor. Search by name, author or description and click **Open** to load one into the device. It takes the place of the current script with its own parameters and values. [openDAW Community](/manuals/community) explains how to share your own.
 
 ---
 
 ## 10. AI Assistance
 
-Click **Start AI-Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Werkstatt processors. Once the AI generates code, copy it and click **From Clipboard** to load and compile it directly.
+Click **Get Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Werkstatt processors. Once the AI generates code, copy it and click **Run Clipboard** to load and run it.
 
 The prompt also covers custom views and carries a design guide derived from the stock devices, so a view the AI writes
 looks like part of openDAW.

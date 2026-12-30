@@ -15,7 +15,7 @@ export namespace StorageReport {
     ]
 
     const ItemKinds: Record<Exclude<Tab, "assets" | "other">, ReadonlyArray<StorageScan.ItemKind>> = {
-        projects: ["project"],
+        projects: ["project", "before-update"],
         templates: ["template"],
         presets: ["preset"],
         scripts: ["script"],
@@ -47,6 +47,12 @@ export namespace StorageReport {
     export const summarize = (names: ReadonlyArray<string>, max: number = 3): string =>
         names.length <= max ? names.join(", ") : `${names.slice(0, max - 1).join(", ")} and ${names.length - max + 1} others`
 
+    // a copy kept before a plugin update has the name of its project
+    export const nameOf = ({items}: StorageScan.Report, ref: StorageScan.ItemRef): string => {
+        const name = items.find(item => isSame(item, ref))?.name ?? ref.id
+        return ref.kind === "before-update" ? `${name} (before update)` : name
+    }
+
     export const isSame = (a: { kind: string, id: string }, b: { kind: string, id: string }): boolean =>
         a.kind === b.kind && a.id === b.id
 
@@ -64,7 +70,7 @@ export namespace StorageReport {
         assets: report.assets.map(asset => ({...asset, usedBy: asset.usedBy.filter(user => !isSame(user, ref))}))
     })
 
-    export const AssetKinds: ReadonlyArray<StorageScan.AssetKind> = ["sample", "soundfont", "wclap"]
+    export const AssetKinds: ReadonlyArray<StorageScan.AssetKind> = ["sample", "soundfont", "wclap", "odplug"]
 
     export const assetsOf = (report: StorageScan.Report): ReadonlyArray<StorageScan.Asset> => report.assets
         .toSorted((a, b) => AssetKinds.indexOf(a.kind) - AssetKinds.indexOf(b.kind) || a.name.localeCompare(b.name))
@@ -73,12 +79,12 @@ export namespace StorageReport {
         entries.reduce((sum, {size}) => sum + size, 0)
 
     export const unusedOf = (report: StorageScan.Report): ReadonlyArray<StorageScan.Asset> =>
-        report.assets.filter(({usedBy}) => usedBy.length === 0)
+        report.assets.filter(({usedBy, installed}) => usedBy.length === 0 && !installed)
             .toSorted((a, b) => AssetKinds.indexOf(a.kind) - AssetKinds.indexOf(b.kind) || b.size - a.size)
 
     // assets nothing but this item uses, so deleting the item leaves them unused
     export const orphansOf = (report: StorageScan.Report, ref: StorageScan.ItemRef): ReadonlyArray<StorageScan.Asset> =>
-        report.assets.filter(({usedBy}) => usedBy.length > 0 && usedBy.every(user => isSame(user, ref)))
+        report.assets.filter(({usedBy, installed}) => !installed && usedBy.length > 0 && usedBy.every(user => isSame(user, ref)))
 
     // the open project's unsaved state counts as a user too, its saved file may not know its latest assets yet
     export const withOpenProject = (report: StorageScan.Report, projectId: string,

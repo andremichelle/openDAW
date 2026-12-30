@@ -1,0 +1,28 @@
+component
+  display: flex
+  align-items: center
+
+  &.hidden
+    display: none
+
+  > button
+    display: flex
+    align-items: center
+    justify-content: center
+    width: 16px
+    height: 20px
+    padding: 0
+    border: none
+    outline: none
+    background: none
+    color: inherit
+    cursor: pointer
+
+    &:disabled
+      cursor: default
+      opacity: 0.3
+
+    > svg
+      width: 7px
+      height: 8px
+      fill: currentColor

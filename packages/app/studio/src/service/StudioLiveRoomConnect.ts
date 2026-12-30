@@ -64,8 +64,8 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
             hasSoundfont: uuid => Workers.Opfs.exists(`${SoundfontStorage.Folder}/${UUID.toString(uuid)}`),
             hasWclap: uuid => WclapStorage.exists(UUID.toString(uuid)),
             readWclap: uuid => WclapStorage.loadId(UUID.toString(uuid)),
-            hasPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => id.nonEmpty()),
-            readPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => PluginStorage.readLoaded(id.unwrap("idOfAsset"))),
+            hasPlugin: uuid => PluginTravel.versionOfAsset(uuid).then(version => version.nonEmpty()),
+            readPlugin: uuid => PluginTravel.versionOfAsset(uuid).then(version => PluginStorage.readVersion(version.unwrap("versionOfAsset"))),
             hasCover: async uuid => service.projectProfileService.getValue()
                 .mapOr(profile => profile.coverId === UUID.toString(uuid) && profile.cover.nonEmpty(), false),
             readSample: async uuid => {
@@ -82,7 +82,7 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
                 .unwrapOrElse(() => panic(`No cover for ${UUID.toString(uuid)}`))
         }
     }, roomName, LiveServerUrl)
-    PluginTravel.installRemote(id => PluginTravel.assetIdOf(id).then(uuid => chainedPluginProvider.fetch(uuid, Progress.Empty)))
+    PluginTravel.installRemoteVersions(id => PluginTravel.assetIdOf(id).then(uuid => chainedPluginProvider.fetch(uuid, Progress.Empty)))
     const {status, value: roomResult, error} = await Promises.tryCatch(
         YService.getOrCreateRoom(sourceProfile.map(profile => profile.project), service, roomName))
     if (status === "resolved") {
@@ -96,7 +96,7 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
         }
         window.addEventListener("pagehide", pagehideHandler)
         project.own(p2pSession)
-        project.own({terminate: () => PluginTravel.installRemote(undefined)})
+        project.own({terminate: () => PluginTravel.installRemoteVersions(undefined)})
         const terminator = new Terminator()
         project.own(terminator)
         terminator.own({terminate: () => heartbeat.finalize()})
@@ -160,7 +160,7 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
         terminator.own({terminate: () => service.followService.clear()})
         await Wait.timeSpan(TimeSpan.seconds(1))
     } else {
-        PluginTravel.installRemote(undefined)
+        PluginTravel.installRemoteVersions(undefined)
         p2pSession.terminate()
         reportRoomResult(sessionId, classifyConnectError(error))
         console.warn(error)

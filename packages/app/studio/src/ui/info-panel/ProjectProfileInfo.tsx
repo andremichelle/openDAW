@@ -1,6 +1,7 @@
 import css from "./ProjectInfo.sass?inline"
 import {
     DefaultObservableValue,
+    Errors,
     isDefined,
     isUndefined,
     Lifecycle,
@@ -164,6 +165,7 @@ export const ProjectProfileInfo = ({lifecycle, service}: Construct) => {
                                             message => dialog.message = message))
                                     dialog.terminate()
                                     if (status === "rejected") {
+                                        if (Errors.isAbort(error)) {return}
                                         return await RuntimeNotifier.info({
                                             headline: "Could not publish",
                                             message: String(error)

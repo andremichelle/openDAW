@@ -75,7 +75,8 @@ export class RegionMoveInTrackModifier implements RegionModifier {
     update({clientX, shiftKey}: Dragging.Event): void {
         const clientRect = this.#element.getBoundingClientRect()
         const deltaPosition = this.#adapters.reduce((delta, adapter) => Math.max(delta, -adapter.position),
-            this.#snapping.computeDelta(this.#pointerPulse, clientX - clientRect.left, this.#reference.position, shiftKey))
+            this.#snapping.computeDelta(
+                this.#pointerPulse, clientX - clientRect.left, this.#reference.position, shiftKey))
         if (this.#deltaPosition !== deltaPosition) {
             this.#deltaPosition = deltaPosition
             this.#dispatchChange()

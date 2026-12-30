@@ -36,6 +36,8 @@ Example uses:
 
 ## 1. Global Section
 
+**Tune** shifts the pitch of the whole device by up to 1200 cents in either direction.
+
 ### 1.1 Lines
 
 Selects which lines sound:
@@ -147,6 +149,8 @@ or click a readout chip to type exact values. The chips show the resulting stage
 
 - **S** — the sustain step: the envelope holds there until note-off, then continues with the following stages
 - **E** — the end step: the last played stage
+
+Drag the markers in the lane under the graph. **S** dragged to the left of the first stage is off.
 
 Without a sustain marker the envelope is a **one-shot**: it runs its stages once and falls silent regardless
 of how long the key is held — the classic CZ percussion trick.

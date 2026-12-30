@@ -1,6 +1,7 @@
 import {asInstanceOf, clamp, int, isDefined, Option, Optional, panic, Procedure, UUID} from "@opendaw/lib-std"
 import {ArrayField, BoxGraph, Field, Int32Field, PointerField, PointerHub, SchemaBox, SchemaObjectField, SchemaRegistry} from "@opendaw/lib-box"
 import type {PluginEditorContext} from "./PluginEditorContext"
+import {PluginBoxNames} from "./PluginBoxNames"
 
 export namespace PluginBoxes {
     const indexOf = (box: SchemaBox): Int32Field => {
@@ -20,9 +21,11 @@ export namespace PluginBoxes {
 
     const renumber = (boxes: ReadonlyArray<SchemaBox>): void => boxes.forEach((each, index) => indexOf(each).setValue(index))
 
-    export const append = (graph: BoxGraph, ownTypes: ReadonlyArray<string>, name: string, field: Field,
+    // `typeName` may leave out the build, a plugin's code does not know it
+    export const append = (graph: BoxGraph, ownTypes: ReadonlyArray<string>, typeName: string, field: Field,
                            procedure?: Procedure<SchemaBox>): SchemaBox => {
-        if (!ownTypes.includes(name)) {return panic(`${name} is no box type of this plugin`)}
+        const name = ownTypes.find(type => type === typeName || PluginBoxNames.plainOf(type) === typeName)
+        if (!isDefined(name)) {return panic(`${typeName} is no box type of this plugin`)}
         const at = collect(field).length
         const created = asInstanceOf(SchemaRegistry.create(graph, name, UUID.generate(), box => {
             const pointer = box.fields().find((each): each is PointerField => each instanceof PointerField
@@ -58,8 +61,9 @@ export namespace PluginBoxes {
         }, box.field(first).unwrapOrElse(missing))
     }
 
+    // by address, an editor's frame does not hold boxes outside its device
     export const targetOf = (pointer: PointerField): Optional<string> =>
-        pointer.targetVertex.mapOr(vertex => UUID.toString(vertex.box.address.uuid), undefined)
+        pointer.targetAddress.mapOr(({uuid}) => UUID.toString(uuid), undefined)
 
     // refers `pointer` to the box with `uuid` when it may point there, defers it otherwise
     export const refer = (graph: BoxGraph, pointer: PointerField, uuid: Optional<string>): void =>

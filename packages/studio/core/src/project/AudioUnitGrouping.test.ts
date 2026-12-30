@@ -1,11 +1,12 @@
 import {describe, expect, it, vi} from "vitest"
 import {asDefined, asInstanceOf, isDefined, Option, Terminable, UUID} from "@opendaw/lib-std"
-import {AudioBusFactory, AudioUnitGroups, AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton, DeviceHost, TransferAudioUnits} from "@opendaw/studio-adapters"
+import {AudioBusFactory, AudioUnitGroups, AudioUnitBoxAdapter, InstrumentFactories, ProjectSkeleton, DeviceHost, PresetEncoder, TrackType, TransferAudioUnits} from "@opendaw/studio-adapters"
 import {AudioUnitBox, AuxSendBox, ViewStateBox, TrackBox} from "@opendaw/studio-boxes"
 import {AudioUnitType, Colors, IconSymbol} from "@opendaw/studio-enums"
 import {AudioUnitsClipboard} from "../ui/clipboard/types/AudioUnitsClipboardHandler"
 import {EffectFactories} from "../EffectFactories"
 import type {ProjectEnv} from "./ProjectEnv"
+import type {CaptureMidi} from "../capture/CaptureMidi"
 import type {Project} from "./Project"
 
 if (!isDefined(Reflect.get(globalThis, "AudioWorkletNode"))) {
@@ -45,6 +46,7 @@ const setup = async () => {
     const project = await createProject()
     const units = project.editing.modify(() => [0, 1, 2, 3].map(() =>
         project.api.createAnyInstrument(InstrumentFactories.Vaporisateur).audioUnitBox)).unwrap()
+    project.editing.modify(() => project.audioUnitSelection.deselectAll())
     return {project, units}
 }
 
@@ -63,6 +65,68 @@ const expectSelected = (project: Project, expected: ReadonlyArray<AudioUnitBox>)
 }
 
 describe("track folders", () => {
+    it("selects every newly created track in the same undo step, wherever it is created", async () => {
+        const {project, units: [first]} = await setup()
+        project.editing.modify(() => {
+            project.userEditingManager.audioUnit.edit(first.editing)
+            select(project, [first])
+        })
+        const created = project.editing.modify(() =>
+            project.api.createInstrument(InstrumentFactories.Tape).audioUnitBox).unwrap()
+        expectSelected(project, [created])
+        expect(project.userEditingManager.audioUnit.isEditing(created.editing)).toBe(true)
+        project.editing.undo()
+        expectSelected(project, [first])
+        expect(project.userEditingManager.audioUnit.isEditing(first.editing)).toBe(true)
+        // tracks created together end up selected together, the last one is edited
+        const [left, right] = project.editing.modify(() => [InstrumentFactories.Tape, InstrumentFactories.Tape]
+            .map(factory => project.api.createInstrument(factory).audioUnitBox)).unwrap()
+        expectSelected(project, [left, right])
+        expect(project.userEditingManager.audioUnit.isEditing(right.editing)).toBe(true)
+        // selecting the new track again in the same transaction is no second selection
+        const again = project.editing.modify(() => {
+            const {audioUnitBox} = project.api.createInstrument(InstrumentFactories.Tape)
+            project.audioUnitSelection.select(audioUnitBox)
+            return audioUnitBox
+        }).unwrap()
+        expectSelected(project, [again])
+        project.terminate()
+    })
+    it("selects the tracks of an imported rack instead of the old one", async () => {
+        const {project, units: [first, second]} = await setup()
+        const group = project.editing.modify(() => project.grouping.create([second]).unwrap()).unwrap()
+        const bytes = PresetEncoder.encode(group, {}) as ArrayBuffer
+        project.editing.modify(() => select(project, [first]))
+        const imported = project.editing.modify(() =>
+            project.api.importAudioUnitsAt(bytes, project.api.insertionAfterSelection())).unwrap()
+        expect(imported.length).toBeGreaterThan(0)
+        expectSelected(project, AudioUnitGroups.roots(imported))
+        project.terminate()
+    })
+    it("commits captured notes to the note track while an automation lane is focused", async () => {
+        const {project, units: [unit]} = await setup()
+        const trackAdapters = () => project.boxAdapters.adapterFor(unit, AudioUnitBoxAdapter).tracks.values()
+        project.editing.modify(() => {
+            TrackBox.create(project.boxGraph, UUID.generate(), box => {
+                box.type.setValue(TrackType.Value)
+                box.tracks.refer(unit.tracks)
+                box.target.refer(unit.volume)
+                box.index.setValue(1)
+            })
+        })
+        const automation = asDefined(trackAdapters().find(track => track.type === TrackType.Value))
+        const notes = asDefined(trackAdapters().find(track => track.type === TrackType.Notes))
+        const capture = project.captureDevices.get(unit.address.uuid).unwrap()
+        vi.spyOn(project.captureDevices, "filterArmed").mockReturnValue([capture])
+        vi.spyOn(capture as CaptureMidi, "resolveCapture").mockReturnValue(Option.wrap({
+            mode: "playing", origin: 0, notes: [{position: 0, duration: 240, pitch: 60, velocity: 1.0}]
+        } as never))
+        project.trackFocus.focus(automation)
+        project.commitMidiCapture()
+        expect(automation.regions.collection.length()).toBe(0)
+        expect(notes.regions.collection.length()).toBe(1)
+        project.terminate()
+    })
     it("resolves a newly created unit's rerouted output through undo, redo and reload", async () => {
         const {project, units: [first]} = await setup()
         const group = project.editing.modify(() => project.grouping.create([first]).unwrap()).unwrap()
@@ -653,6 +717,16 @@ describe("track folders", () => {
         project.editing.redo()
         const restored = asInstanceOf(project.boxGraph.findBox(copy.address.uuid).unwrap(), AudioUnitBox)
         expectOrder(AudioUnitGroups.children(project.rootBox), [a, b, restored, c, d, project.primaryAudioUnitBox])
+        project.boxGraph.verifyPointers()
+        project.terminate()
+    })
+    it("duplicates without tracks when the timeline is excluded", async () => {
+        const {project, units: [a]} = await setup()
+        project.editing.modify(() => project.api.createNoteTrack(a))
+        const [copy] = project.editing.modify(() => project.grouping.duplicate([a], {excludeTimeline: true})).unwrap()
+        expect(a.tracks.pointerHub.incoming().length).toBeGreaterThan(0)
+        expect(copy.tracks.pointerHub.incoming().length).toBe(0)
+        expect(copy.input.pointerHub.incoming().length).toBe(a.input.pointerHub.incoming().length)
         project.boxGraph.verifyPointers()
         project.terminate()
     })

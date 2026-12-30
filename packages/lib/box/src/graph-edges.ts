@@ -140,7 +140,7 @@ export class GraphEdges {
             }
             const targets = this.#collectSameBox(this.#requiresPointer, uuid, map)
             for (const target of targets) {
-                if (target.pointerHub.isEmpty()) {
+                if (target.pointerHub.isEmpty() && !target.graph.isReferredUnseen(target.box)) {
                     this.#affected.clear()
                     if (target.pointerRules.mandatory) {
                         return Option.wrap(new GraphValidationError(`Target ${target.toString()} requires an edge.`))
@@ -181,7 +181,7 @@ export class GraphEdges {
         })
         this.#requiresPointer.forEach(target => {
             // assert(target.isAttached(), `Target ${target.address.toString()} is not attached`)
-            if (target.pointerHub.isEmpty()) {
+            if (target.pointerHub.isEmpty() && !target.graph.isReferredUnseen(target.box)) {
                 if (target.pointerRules.mandatory) {
                     console.warn(target)
                     console.warn(`[GraphEdges] Validation failed: Target ${target.toString()} requires an edge.`)

@@ -98,6 +98,7 @@ describe("PlayfieldPadToUnit", () => {
         const before = units(project).length
         const unit = project.editing.modify(() => project.api.movePadToUnit(cellBox).result()).unwrap()
         expect(units(project)).toHaveLength(before + 1)
+        expect(project.audioUnitSelection.selected()).toEqual([unit])
         expect(units(project).indexOf(unit)).toBe(units(project).indexOf(audioUnitBox) + 1)
         expect(cellBox.isAttached()).toBe(false)
         expect(playfield.pads.pointerHub.incoming()).toHaveLength(0)

@@ -30,7 +30,7 @@ The main interface showing all sample pads in a 4x3 grid (one octave).
 Each pad displays:
 
 - **Header**: {icon:Play} icon and sample name (click to preview)
-- **Waveform**: Visual representation of the sample with playback position
+- **Waveform**: Visual representation of the sample with playback position. In the opened pad, Ctrl or Shift and the scroll wheel, or a pinch, zoom in at the pointer to set start and end precisely.
 - **Note**: MIDI note assignment (e.g., C3, D#4)
 - **M** (Mute): Silences the pad
 - **S** (Solo): Solos the pad, muting all others
@@ -43,7 +43,10 @@ Each pad displays:
 - **Move samples**: Drag a sample from one pad to another to swap positions
 - **Copy samples**: Hold ⌥ and drag a sample to copy it to another pad
 - **Move to another octave**: Drag a sample over the octave dots on the left, hold until the octave switches, then drop on any pad
-- **Copy, Cut, Paste**: Right-click a pad. A copied pad is an ordinary audio unit, so it pastes onto another pad, onto the timeline as a new track, or into a Composite as a layer. A pad also takes any audio unit copied from a track. Its notes stay behind, and a pad already on that key is replaced.
+- **Copy, Cut, Paste**: Right-click a pad. A copied pad is an ordinary audio unit, so it pastes onto another pad, onto the timeline as a new track, or into a Composite as a layer. A pad also takes any audio unit copied from a track. Its notes come along on the key of the pad, and a pad already on that key is replaced.
+- **From a track**: Drag a track by its instrument onto a pad to turn it into the pad, hold ⌥ to copy it
+- **Chop**: Drop a sample on the Playfield outside the pads, or hold Shift while dropping it on a pad, to cut it into slices for several pads
+- **Record**: Click the microphone on an empty pad to record a sample
 - **Delete**: Select a pad and press Delete to remove the sample
 
 > **Note**: Copying uses ⌥ (Option/Alt) instead of ⌘ (Command) due to a long-standing browser limitation on macOS where the drop event doesn't fire when Command is held during drag operations.
@@ -60,7 +63,7 @@ Use the octave selector to view different octave ranges. Each octave shows 12 pa
 
 ## 2. Pad
 
-Click the {icon:Focus} icon on any pad to open it. A pad holds its own MIDI effects, a [Nano](nano) that plays the sample, and its own audio effects, with gain, pan, mute and solo on top. The numbers above the chain jump between the pads.
+Click the {icon:Focus} icon on any pad to open it. A pad holds its own MIDI effects, a [Nano](nano) that plays the sample, and its own audio effects, with gain, pan, mute and solo on top. The arrows beside the name of its note go to the previous and the next pad, the play button plays it.
 
 ---
 
@@ -89,7 +92,7 @@ When enabled on several pads, triggering any of them stops the others. Classic u
 
 ### 2.4 Other instruments
 
-An empty pad has an instrument button next to the sample button. It opens the device browser, so a pad can play any instrument, presets, WebCLAPs and soundfonts included. A pad with an instrument offers **Replace Instrument** in its menu.
+An empty pad has an instrument button next to the sample button. It opens the device browser, so a pad can play any instrument, presets, WebCLAPs and soundfonts included. A pad with an instrument offers **Replace Instrument...** in its menu.
 
 A pad always sends C3 to its instrument. That is why a Playfield or a Composite cannot be put on a pad: it would only ever play its own C3. Tape is left out as well, since it plays its own timeline and ignores notes.
 

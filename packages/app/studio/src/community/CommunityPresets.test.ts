@@ -14,8 +14,8 @@ vi.mock("@/opendaw-api", () => ({OpenSampleAPI: {}, OpenSoundfontAPI: {}}))
 vi.mock("@/community/CommunitySampleAPI", () => ({CommunitySampleAPI: {}}))
 
 const Devices: PresetDevices = {
-    isInstrument: (key: string): key is never => ["Vaporisateur", "Nano"].includes(key),
-    isAudioEffect: (key: string): key is never => ["Delay"].includes(key),
+    isInstrument: (key: string): key is never => ["Vaporisateur", "Nano", "plugin:acme.synth"].includes(key),
+    isAudioEffect: (key: string): key is never => ["Delay", "plugin:acme.tremolo"].includes(key),
     isMidiEffect: (key: string): key is never => ["Arpeggio"].includes(key)
 }
 
@@ -63,6 +63,20 @@ describe("CommunityPresetIndex", () => {
         expect(CommunityPresetIndex.toPresetMeta(unknown, Devices).isEmpty()).true
         expect(CommunityPresetIndex.toPresetMeta(rack, Devices).unwrap()).toMatchObject({category: "audio-unit", instrument: "Nano"})
         expect(CommunityPresetIndex.toPresetMeta(chain, Devices).unwrap().download?.samples).toHaveLength(1)
+    })
+    it("reads the presets of odPlugs by the plugin's key", () => {
+        const metas = CommunityPresetIndex.parse({
+            version: 1, presets: [
+                entry({device: "plugin:acme.synth"}),
+                entry({category: "audio-effect", device: "plugin:acme.tremolo"}),
+                entry({category: "audio-unit", device: undefined, instrument: "plugin:acme.synth"}),
+                entry({category: "audio-effect-chain", device: undefined, odplugs: ["acme.tremolo"]})
+            ]
+        }).map(each => CommunityPresetIndex.toPresetMeta(each, Devices).unwrap())
+        expect(metas[0]).toMatchObject({category: "instrument", device: "plugin:acme.synth"})
+        expect(metas[1]).toMatchObject({category: "audio-effect", device: "plugin:acme.tremolo"})
+        expect(metas[2]).toMatchObject({category: "audio-unit", instrument: "plugin:acme.synth"})
+        expect(metas[3].download).toMatchObject({samples: [], plugins: ["acme.tremolo"]})
     })
     it("refuses an index of another version", () => {
         expect(() => CommunityPresetIndex.parse({version: 2, presets: []})).toThrow()

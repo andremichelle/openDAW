@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.168](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-processors@0.0.167...@opendaw/studio-core-processors@0.0.168) (2026-12-30)
+
+**Note:** Version bump only for package @opendaw/studio-core-processors
+
+## [0.0.167](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-processors@0.0.166...@opendaw/studio-core-processors@0.0.167) (2026-12-29)
+
+**Note:** Version bump only for package @opendaw/studio-core-processors
+
+## [0.0.166](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-processors@0.0.165...@opendaw/studio-core-processors@0.0.166) (2026-12-29)
+
+**Note:** Version bump only for package @opendaw/studio-core-processors
+
 ## [0.0.165](https://github.com/andremichelle/openDAW/compare/@opendaw/studio-core-processors@0.0.164...@opendaw/studio-core-processors@0.0.165) (2026-12-23)
 
 **Note:** Version bump only for package @opendaw/studio-core-processors

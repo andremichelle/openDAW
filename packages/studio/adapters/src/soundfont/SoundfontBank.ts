@@ -1,4 +1,4 @@
-import {int, isDefined, Optional} from "@opendaw/lib-std"
+import {Arrays, int, isDefined, Optional} from "@opendaw/lib-std"
 import type {BasicSample, BasicSoundBank, BasicZone} from "spessasynth_core"
 
 // The only view of a soundfont (SF2, SF3, DLS) openDAW reads, built from a spessasynth_core bank.
@@ -31,12 +31,18 @@ export namespace SoundfontBank {
 
     const KeyRange = 43
     const VelRange = 44
+    // delay, attack, hold, decay, release: offsets in a preset, the Soundfont device takes them as times
+    const EnvelopeTimes: ReadonlyArray<int> = [33, 34, 35, 36, 38]
 
-    const generatorsOf = (zone: BasicZone): Generators => {
+    // the zone's own settings win over the global zone's
+    const generatorsOf = (zone: BasicZone, globalZone: BasicZone, ignoredGlobals: ReadonlyArray<int> = Arrays.empty()): Generators => {
         const record: Record<number, { value?: number, range?: Range }> = {}
+        globalZone.generators.forEach(({type, value}) => {if (!ignoredGlobals.includes(type)) {record[type] = {value}}})
         zone.generators.forEach(({type, value}) => record[type] = {value})
-        if (zone.keyRange.min !== -1) {record[KeyRange] = {range: {lo: zone.keyRange.min, hi: zone.keyRange.max}}}
-        if (zone.velRange.min !== -1) {record[VelRange] = {range: {lo: zone.velRange.min, hi: zone.velRange.max}}}
+        const keys = zone.keyRange.min === -1 ? globalZone.keyRange : zone.keyRange
+        const velocities = zone.velRange.min === -1 ? globalZone.velRange : zone.velRange
+        if (keys.min !== -1) {record[KeyRange] = {range: {lo: keys.min, hi: keys.max}}}
+        if (velocities.min !== -1) {record[VelRange] = {range: {lo: velocities.min, hi: velocities.max}}}
         return record
     }
 
@@ -109,11 +115,11 @@ export namespace SoundfontBank {
                 bank: preset.bankMSB | (preset.isGMGSDrum ? 0x80 : 0) | (preset.bankLSB << 8)
             },
             zones: preset.zones.map(zone => ({
-                generators: generatorsOf(zone),
+                generators: generatorsOf(zone, preset.globalZone, EnvelopeTimes),
                 instrument: {
                     name: zone.instrument.name,
                     zones: zone.instrument.zones.map(instrumentZone => ({
-                        generators: generatorsOf(instrumentZone),
+                        generators: generatorsOf(instrumentZone, zone.instrument.globalZone),
                         sample: sampleOf(instrumentZone.sample)
                     }))
                 }

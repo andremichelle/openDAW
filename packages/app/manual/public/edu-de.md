@@ -30,7 +30,7 @@ problemlos auf andere Software wie Ableton Live, Logic Pro oder Cubase umsteigen
 * **DSGVO-konform**: Keine Erhebung personenbezogener Daten, keine Benutzerkonten, kein Tracking
 * Open Source [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html), Quellcode vollständig einsehbar und auditierbar
 * Keine Registrierung erforderlich
-* Keine Tracking- oder Analyse-Dienste
+* Keine Tracking- oder Analyse-Dienste von Dritten, nur eine anonyme Zählung der Besucher pro Tag
 * Betrieb unter eigener Infrastruktur möglich
 
 ### Projektbasiertes Arbeiten
@@ -79,8 +79,8 @@ openDAW unterstützt die Aufnahme von Audio und MIDI direkt im Browser:
 
 ### Keine Ablenkung durch soziale oder kommerzielle Mechaniken
 
-* Keine Social-Feeds
-* Keine Likes, Rankings oder Veröffentlichungszwang
+* Kein Veröffentlichungszwang, keine Likes für eigene Projekte im Studio
+* Die openDAW Community ist eine eigene Website, ein Konto dort ist freiwillig
 * Kein Gamification-Druck
 
 ---
@@ -129,8 +129,9 @@ empfohlen.
 
 ### Datenspeicherung
 
-Projekte und Samples werden lokal im Browser gespeichert (Origin Private File System). Es werden keine Daten auf externe
-Server übertragen. Die Daten verbleiben vollständig auf dem Gerät des Nutzers.
+Projekte und Samples werden lokal im Browser gespeichert (Origin Private File System). Sie verlassen das Gerät
+nur, wenn man sie selbst teilt, zum Beispiel in einem Live Room, mit einem Cloud-Backup oder in der openDAW Community.
+Tritt ein Fehler auf, wird ein technischer Bericht ohne Projektinhalte, Audio und Namen an openDAW gesendet.
 
 ## Einsatz im Unterricht
 

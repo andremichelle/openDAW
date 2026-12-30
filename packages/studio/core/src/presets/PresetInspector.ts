@@ -2,14 +2,15 @@ import {ByteArrayInput, isAbsent, isDefined, isInstanceOf, Option, tryCatch, UUI
 import {BoxGraph, IndexedBox} from "@opendaw/lib-box"
 import {AudioUnitBox, BoxIO, NoopInstrumentBox} from "@opendaw/studio-boxes"
 import {AudioUnitType} from "@opendaw/studio-enums"
-import {DeviceBoxUtils, InstrumentFactories, PluginResolver, PresetHeader} from "@opendaw/studio-adapters"
+import {DeviceBoxUtils, PluginDeviceKey, PluginResolver, PresetHeader} from "@opendaw/studio-adapters"
 import {EffectFactories} from "../EffectFactories"
-import {PresetMeta} from "./PresetMeta"
+import {PluginFactories} from "../plugins/PluginFactories"
+import {InstrumentPresetKey, PresetMeta} from "./PresetMeta"
 
 export type PresetInspection =
-    | {category: "audio-unit", name: string, instrument: InstrumentFactories.Keys}
-    | {category: "audio-effect", name: string, device: EffectFactories.AudioEffectKeys}
-    | {category: "midi-effect", name: string, device: EffectFactories.MidiEffectKeys}
+    | {category: "audio-unit", name: string, instrument: InstrumentPresetKey}
+    | {category: "audio-effect", name: string, device: EffectFactories.AudioEffectKeys | PluginDeviceKey.Key}
+    | {category: "midi-effect", name: string, device: EffectFactories.MidiEffectKeys | PluginDeviceKey.Key}
     | {category: "audio-effect-chain", name: string}
     | {category: "midi-effect-chain", name: string}
 
@@ -42,8 +43,7 @@ export namespace PresetInspector {
         const graphBytes = bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const decoded = tryCatch(() => {
-            PluginResolver.resolveOffline(graphBytes)
-            graph.fromArrayBuffer(graphBytes, false)
+            graph.fromArrayBuffer(PluginResolver.resolveOffline(graphBytes), false)
         })
         if (decoded.status === "failure") {return Option.None}
         const audioUnit = graph.boxes()
@@ -64,6 +64,11 @@ export namespace PresetInspector {
                             category: "audio-effect", name: EffectFactories.AudioNamed[device].defaultName, device
                         })
                     }
+                    const plugin = PluginDeviceKey.ofBox(audioEffects[0])
+                    if (plugin.nonEmpty()) {
+                        const device = plugin.unwrap()
+                        return Option.wrap({category: "audio-effect", name: PluginDeviceKey.nameOf(device), device})
+                    }
                 }
                 return Option.wrap({category: "audio-effect-chain", name: "Audio Effect Chain"})
             }
@@ -76,16 +81,21 @@ export namespace PresetInspector {
                             category: "midi-effect", name: EffectFactories.MidiNamed[device].defaultName, device
                         })
                     }
+                    const plugin = PluginDeviceKey.ofBox(midiEffects[0])
+                    if (plugin.nonEmpty()) {
+                        const device = plugin.unwrap()
+                        return Option.wrap({category: "midi-effect", name: PluginDeviceKey.nameOf(device), device})
+                    }
                 }
                 return Option.wrap({category: "midi-effect-chain", name: "MIDI Effect Chain"})
             }
             return Option.None
         }
-        const instrument = InstrumentFactories.keyOfBox(inputBox)
-        if (!isDefined(instrument)) {return Option.None}
         const labeled = DeviceBoxUtils.isInstrumentDeviceBox(inputBox) ? inputBox.label.getValue() : ""
-        const name = labeled.length > 0 ? labeled : InstrumentFactories.Named[instrument].defaultName
-        return Option.wrap({category: "audio-unit", name, instrument})
+        return PluginFactories.instrumentKeyOf(inputBox).map(instrument => ({
+            category: "audio-unit", instrument,
+            name: labeled.length > 0 ? labeled : PluginFactories.instrumentByKey(instrument).mapOr(({defaultName}) => defaultName, instrument)
+        }))
     }
 
     export const toMeta = (inspection: PresetInspection, common: PresetCommonMeta): PresetMeta => {

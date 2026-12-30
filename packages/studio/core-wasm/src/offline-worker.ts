@@ -79,6 +79,7 @@ import type {PeakBroadcaster} from "../../core-processors/src/PeakBroadcaster"
 type EngineState = {
     readonly engine: EngineExports
     readonly memory: WebAssembly.Memory
+    readonly log: Procedure<string>
     readonly stateSender: SyncStream.Writer
     readonly sampleRate: int
     readonly pending: Set<Promise<unknown>>
@@ -119,11 +120,11 @@ const trimStart = (engineState: EngineState): int => {
 let state: Option<EngineState> = Option.None
 
 const renderQuantum = (engineState: EngineState, out: Float32Array[]): void => {
-    const {engine, memory, stems, midi, analyser, peaks, broadcaster, jobs} = engineState
+    const {engine, memory, log, stems, midi, analyser, peaks, broadcaster, jobs} = engineState
     const rendered = tryCatch(() => engine.render())
     if (rendered.status === "failure") {
         // A wasm trap is an anonymous RuntimeError; the panic handler left the real message in its buffer.
-        throw describeEngineTrap(engine, memory, rendered.error)
+        throw describeEngineTrap(engine, memory, rendered.error, log)
     }
     jobs.releaseDead()
     takeReportMessage(engine, memory).ifSome(message => {throw new Error(`engine: ${message}`)})
@@ -333,14 +334,16 @@ Communicator.executor<OfflineEngineProtocol>(
                     waveform.set(analyser.waveform())
                 })
             ]
-            const onError = (reason: unknown): void => engineToClient.error(describeEngineTrap(engine, memory, reason))
+            const log: Procedure<string> = message => engineToClient.log(message)
+            const onError = (reason: unknown): void => engineToClient.error(describeEngineTrap(engine, memory, reason, log))
             const drainRequests = (): void => {
                 drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate, onError,
                     config.fetchSample === true)
                 drainDeviceRequests(engine, memory,
                     boxType => compileDeviceModule(fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices,
                         pluginModuleAt(plugin => variant.pluginModules?.[plugin] ?? null))),
-                    link, pending, onError, drainRequests, message => engineToClient.log(message))
+                    link, pending, onError, drainRequests, log,
+                    (boxType, reason) => engineToClient.error(new Error(`device '${boxType}' stays silent: ${reason}`)))
             }
             drainRequests()
             const stateSender = SyncStream.writer(EngineStateSchema(), config.syncStreamBuffer, engineState => {
@@ -413,7 +416,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // below stay in step with what `set_stem_export` allocated.
             const numberOfChannels = stemPairs > 0 ? stemPairs * 2 : 2
             state = Option.wrap({
-                engine, memory, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts, jobs,
+                engine, memory, log, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts, jobs,
                 sampleRate: config.sampleRate,
                 numberOfChannels,
                 stems: stemPairs,

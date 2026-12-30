@@ -244,6 +244,9 @@ export class BoxGraph<BoxMap = any> {
 
     boxes(): ReadonlyArray<Box> {return this.#boxes.values()}
 
+    // whether a missing plugin may refer to the box, its pointers are no edges
+    isReferredUnseen({address: {uuid}}: Box): boolean {return this.#boxes.values().some(box => box.refersUnseen(uuid))}
+
     // Edges naming a box the graph does not hold. Deserialization and a merged document are the only ways in,
     // since refer() demands a live vertex. Edges into a placeholder are kept for the plugin's return.
     unresolvablePointers(): ReadonlyArray<PointerField> {
@@ -504,6 +507,7 @@ export class BoxGraph<BoxMap = any> {
         const stopAtResources = isDefined(options.stopAtResources) ? options.stopAtResources : false
         const boxes = new Set<Box>()
         const pointers = new Set<PointerField>()
+        const placeholders = this.#boxes.values().filter(box => box.isPlaceholder())
         const trace = (box: Box, isStartingBox: boolean = false): void => {
             if (boxes.has(box) || (!isStartingBox && excludeBox(box))) {return}
             boxes.add(box)
@@ -538,7 +542,7 @@ export class BoxGraph<BoxMap = any> {
                             if (targetVertex.pointerRules.mandatory &&
                                 (alwaysFollowMandatory || targetVertex.pointerHub.incoming()
                                     .filter(p => p.targetAddress.mapOr(address => address.equals(targetAddress), false))
-                                    .every(pointer => pointers.has(pointer)))) {
+                                    .every(pointer => pointers.has(pointer)) && !placeholders.some(box => box.refersUnseen(targetVertex.address.uuid)))) {
                                 trace(targetVertex.box)
                             }
                         }

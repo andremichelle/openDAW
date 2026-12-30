@@ -10,8 +10,11 @@ import {PitchPositioner} from "@/ui/timeline/editors/notes/pitch/PitchPositioner
 import {NoteEventOwnerReader} from "@/ui/timeline/editors/EventOwnerReader"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
 
-// "plugin" is the CLAP id of a WebCLAP, "script" the id of a script on the community
-export type DeviceBrowserItem = { readonly key: string, readonly preset?: string, readonly plugin?: string, readonly script?: int }
+// "id" is the CLAP id of a WebCLAP or the id of an odPlug
+export type TutorialPlugin = { readonly id: string, readonly name: string }
+
+// "script" is the id of a script on the community
+export type DeviceBrowserItem = { readonly key: string, readonly preset?: string, readonly plugin?: TutorialPlugin, readonly script?: int }
 
 export type DeviceBrowserPlace =
     | { readonly type: "visible", readonly element: HTMLElement }

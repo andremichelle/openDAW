@@ -249,6 +249,7 @@ export namespace FrameContext {
                 window: ({title, icon, width, height}, content) =>
                     send({type: "window", name: exportOf(content), title, icon, width, height}),
                 header: element => {if (root) {overlays.header(element)}},
+                presetSteps: () => {if (root) {send({type: "preset-steps"})}},
                 sampleSource: (element, pointer) => {
                     element.draggable = true
                     return Events.subscribe(element, "dragstart", (event: DragEvent) => {

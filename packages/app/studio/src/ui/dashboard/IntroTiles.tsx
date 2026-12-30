@@ -34,10 +34,10 @@ const communityTiles: ReadonlyArray<Tile> = [
     },
     {
         icon: IconSymbol.Share,
-        title: "openDAW Commons",
-        text: "Scripts, plugins and presets shared by the community. Add your own with a pull request, everyone "
-            + "gets it in the studio.",
-        target: {type: "external", href: "https://github.com/andremichelle/opendaw-commons"}
+        title: "openDAW Community",
+        text: "Tracks, plugins, presets, scripts and samples shared by members. Publish your own, everyone "
+            + "gets them in the studio.",
+        target: {type: "external", href: "https://opendaw.community"}
     },
     {
         icon: IconSymbol.WebClap,
@@ -51,7 +51,7 @@ const communityTiles: ReadonlyArray<Tile> = [
         title: "Create Plugins with AI",
         text: "Describe an effect or instrument to an AI coding agent and play it in openDAW. No coding "
             + "skills needed.",
-        target: {type: "route", path: "/manuals/create-webclap-with-ai"}
+        target: {type: "route", path: "/manuals/custom-plugins"}
     }
 ]
 

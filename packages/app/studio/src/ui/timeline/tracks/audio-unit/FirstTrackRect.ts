@@ -1,11 +1,7 @@
 import {isDefined} from "@opendaw/lib-std"
+import {DefaultTrackHeight} from "./DefaultTrackHeight"
 import {TracksManager} from "./TracksManager"
 import {Rect} from "@/ui/tour/TourPlacement"
-
-export const defaultTrackHeight = (within: Element): number => {
-    const rootFontSize = parseFloat(getComputedStyle(within.ownerDocument.documentElement).fontSize)
-    return parseFloat(getComputedStyle(within).getPropertyValue("--track-min-height")) * rootFontSize
-}
 
 // The row of the first track inside an area, or one default lane height when there are no tracks.
 export const firstTrackRect = (area: HTMLElement, manager: TracksManager): Rect => {
@@ -15,5 +11,5 @@ export const firstTrackRect = (area: HTMLElement, manager: TracksManager): Rect 
         const {y: trackY, height} = first.element.getBoundingClientRect()
         return {x, y: trackY, width, height}
     }
-    return {x, y, width, height: defaultTrackHeight(area)}
+    return {x, y, width, height: DefaultTrackHeight.of(area)}
 }

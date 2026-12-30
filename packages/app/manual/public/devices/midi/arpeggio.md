@@ -63,7 +63,7 @@ Octave range extension. Range: **1 to 5**. The held notes repeat one octave high
 
 ### Hold
 
-When on, the arpeggiator keeps playing the last notes after you let go of the keys. Keys pressed while others are still down are added. A key pressed after all keys were released starts a new set. Starting or stopping playback, a jump and a loop wrap clear the held notes.
+When on, the arpeggiator keeps playing the last notes after you let go of the keys. Keys pressed while others are still down are added. A key pressed after all keys were released starts a new set. Starting or stopping playback, pressing Stop while stopped, a jump and a loop wrap clear the held notes.
 
 ---
 
@@ -99,7 +99,7 @@ Useful for creating stuttering or rhythmic emphasis patterns.
 When the pattern starts again from its first step and first note.
 
 - **Off**: Never. The pattern follows the song position, as in earlier versions.
-- **Note**: When notes are played after a pause.
+- **Note**: When a note is played while no other key is down. Notes added to held keys do not restart it.
 - **Bar**: At every bar, following the time signature.
 - **Beat**: At every beat of the time signature, for example every eighth in 6/8.
 
@@ -146,7 +146,7 @@ Click a step to cycle its type:
 - **Tie** (line): plays nothing new, the previous note lasts through this step.
 - **Chord** (stack): plays every held note at once.
 
-Every step moves the walk on by one note, rests and ties included, so a melody stays in place when you add rests. Rest and tie steps have no values, their lanes are dimmed.
+Every step counts for the walk, rests and ties included, so a melody stays in place when you add rests. Rest and tie steps have no values, their lanes are dimmed.
 
 ### Lanes
 

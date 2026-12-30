@@ -27,6 +27,7 @@ const Bundle = id(), Locked = id()
 
 const asset = (kind: StorageScan.AssetKind, assetId: string, size: number,
                usedBy: ReadonlyArray<StorageScan.ItemRef> = [], storedAt: number = 1000): StorageScan.Asset => ({
+    installed: false,
     kind, id: assetId, name: `name-${assetId}`, size, origin: "openDAW", clapIds: [], usedBy, storedAt,
     path: `${kind === "sample" ? "samples/v2" : kind === "soundfont" ? "soundfont" : "wclap"}/${assetId}`
 })

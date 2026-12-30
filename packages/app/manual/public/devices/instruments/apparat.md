@@ -24,14 +24,15 @@ Example uses:
 
 ## 1. Editor
 
-Click the **Editor** button on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
+Click the code button (**Toggle Code Editor**) on the device panel to open the full-screen code editor. The editor uses Monaco (the engine behind VS Code) with JavaScript syntax highlighting.
 
 The toolbar at the top provides:
 
-- **Compile** — Compile and load the code into the audio engine
+- **Run** — Compile the code and load it into the engine (⌥ + Enter)
 - **Community Scripts** — Browse and load instruments shared by the community
-- **From Clipboard** — Paste code from the clipboard into the editor and compile it in one step
-- **Start AI-Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing instruments
+- **Run Clipboard** — Replace the code in the editor with the clipboard and run it, after asking you
+- **Share on Community** — Send the script to the openDAW Community as a draft, shown while the studio is connected to it
+- **Get Prompt** — Copy a device-specific AI starter prompt to the clipboard, ready to paste into an AI assistant (e.g. ChatGPT, Claude) for help writing instruments
 - **Close Editor** — Return to the previous view
 
 The status bar at the bottom shows the current state:
@@ -106,7 +107,7 @@ The knob displays the mapped value with the unit. `paramChanged` receives the ma
 | `int` | Integer snapping between min and max | `number` (integer) |
 | `bool` | On/Off toggle | `number` (0 or 1) |
 
-Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and existing parameters keep their current value. Multiple spaces between tokens are allowed for alignment.
+Parameters are reconciled on each compile: new parameters are added, removed parameters are deleted, and unchanged parameters keep their current value. A parameter whose mapping, range, unit or default changed starts at its new default. Multiple spaces between tokens are allowed for alignment.
 
 ---
 
@@ -264,7 +265,7 @@ Always use `id` to identify notes — not pitch. Multiple notes on the same pitc
 
 ### reset()
 
-Called on transport stop and position jumps. Put all voices into a fast release (e.g., 5ms fade) to avoid clicks. Do NOT hard-kill voices with `this.voices = []`.
+Called when the transport stops. Put all voices into a fast release (e.g., 5ms fade) to avoid clicks. Do NOT hard-kill voices with `this.voices = []`.
 
 ### process(output, block)
 
@@ -362,13 +363,13 @@ whether it is automated or modulated, `value` already includes both.
 
 ## 9. Community Scripts
 
-Select **Community Scripts** in the code editor toolbar to browse instruments shared by the openDAW community. Search by name, author or tag, preview the code and click **Open** to load one into the device. Paste a GitHub link to a script, a folder or a pull request into the field at the bottom to load a script straight from GitHub, so you can try it before it is published. **How to contribute?** explains how to share your own.
+Select **Community Scripts** in the code editor toolbar to browse instruments shared by the openDAW community. Search by name, author or description and click **Open** to load one into the device. It takes the place of the current script with its own parameters and values. [openDAW Community](/manuals/community) explains how to share your own.
 
 ---
 
 ## 10. AI Assistance
 
-Click **Start AI-Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Apparat instruments. Once the AI generates code, copy it and click **From Clipboard** to load and compile it directly.
+Click **Get Prompt** in the editor toolbar to copy a detailed starter prompt to your clipboard. Paste it into any AI assistant to get help writing Apparat instruments. Once the AI generates code, copy it and click **Run Clipboard** to load and run it.
 
 The prompt also covers custom views and carries a design guide derived from the stock devices, so a view the AI writes
 looks like part of openDAW.

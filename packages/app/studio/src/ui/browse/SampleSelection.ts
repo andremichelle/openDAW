@@ -4,6 +4,7 @@ import {InstrumentFactories, Sample} from "@opendaw/studio-adapters"
 import {
     AudioContentFactory,
     PresetStorage,
+    ProjectCopies,
     ProjectStorage,
     SampleStorage,
     TemplateStorage
@@ -70,8 +71,9 @@ export class SampleSelection implements ResourceSelection<Sample> {
 
     async deleteItems(samples: ReadonlyArray<Sample>): Promise<ReadonlyArray<Sample>> {
         const dialog = RuntimeNotifier.progress({headline: "Checking Sample Usages"})
-        const [usedByProjects, usedByTemplates, usedByPresets, onlineList] = await Promise.all([
+        const [usedByProjects, usedByCopies, usedByTemplates, usedByPresets, onlineList] = await Promise.all([
             ProjectStorage.listUsedAssets(AudioFileBox),
+            ProjectCopies.listUsedAssets(AudioFileBox),
             TemplateStorage.listUsedAssets(AudioFileBox),
             PresetStorage.listUsedAssets(AudioFileBox),
             Promise.all([OpenSampleAPI.get().all(), CommunitySampleAPI.get().all()])
@@ -92,7 +94,7 @@ export class SampleSelection implements ResourceSelection<Sample> {
         const deletable: Array<Sample> = []
         for (const sample of samples) {
             const isOnline = online.has(sample.uuid)
-            const projectRefs = usedByProjects.get(sample.uuid) ?? []
+            const projectRefs = [usedByProjects, usedByCopies].flatMap(used => used.get(sample.uuid) ?? [])
             const templateRefs = usedByTemplates.get(sample.uuid) ?? []
             const presetRefs = usedByPresets.get(sample.uuid) ?? []
             if (!isOnline && (projectRefs.length > 0 || templateRefs.length > 0 || presetRefs.length > 0)) {

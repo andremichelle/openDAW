@@ -2,10 +2,11 @@ import * as LibStd from "@opendaw/lib-std"
 import {Errors, Func, int, isDefined, Notifier, Observer, Option, panic, Subscription, Terminable, tryCatch} from "@opendaw/lib-std"
 import {BoxGraph, GraphBytes} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
-import {PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
+import {PluginManifest, PluginManifests, PluginMigrations, PluginModules, PluginResolver} from "@opendaw/studio-adapters"
 import {PluginSandbox} from "./PluginSandbox"
 import {PluginPackage} from "./PluginPackage"
 import {PluginPackages} from "./PluginPackages"
+import {PluginPresetFiles} from "./PluginPresetFiles"
 
 export type PluginLoadStep = Func<PluginPackage, Promise<void>>
 
@@ -28,7 +29,7 @@ export namespace PluginLoader {
                 ? PluginMigrations.install(boxTypes, module)
                 : panic(`${url(migrate)} exports no migrations`))
     }
-    const steps: Array<PluginLoadStep> = [installMigrations]
+    const steps: Array<PluginLoadStep> = [installMigrations, plugin => PluginPresetFiles.read(plugin)]
     const loads: Map<string, Promise<PluginPackage>> = new Map()
     const done: Set<string> = new Set()
     const installs: Map<string, int> = new Map()
@@ -48,13 +49,16 @@ export namespace PluginLoader {
         throw reason
     }
 
-    export const isLoaded = (id: string): boolean => done.has(id)
+    const keyOf = (id: string): string => PluginPackages.anyById(id).mapOr(({manifest}) => PluginManifests.keyOf(manifest), id)
+
+    export const isLoaded = (id: string): boolean => done.has(keyOf(id))
 
     // notified with the id of every plugin whose load ended
     export const subscribe = (observer: Observer<string>): Subscription => notifier.subscribe(observer)
 
-    // the plugin with `id`, loaded once; a failed load is tried again by the next call
-    export const load = (id: string): Promise<PluginPackage> => {
+    // the newest version of the plugin with this id or the one with this key, loaded once; a failed load is tried again by the next call
+    export const load = (pluginId: string): Promise<PluginPackage> => {
+        const id = keyOf(pluginId)
         const existing = loads.get(id)
         if (isDefined(existing)) {return existing}
         const install = installs.get(id) ?? 0
@@ -64,7 +68,7 @@ export namespace PluginLoader {
                 for (const step of [...steps]) {await step(plugin).catch(reason => connectionLost(plugin, reason))}
                 if ((installs.get(id) ?? 0) !== install) {return plugin}
                 done.add(id)
-                notifier.notify(id)
+                notifier.notify(plugin.manifest.id)
                 return plugin
             }
         })
@@ -77,14 +81,19 @@ export namespace PluginLoader {
         await Promise.all(Array.from(new Set(ids), load))
     }
 
+    const manifestsOf = (names: Iterable<string>): ReadonlyArray<PluginManifest> =>
+        Array.from(names).flatMap(name => PluginPackages.byBoxName(name).mapOr(({manifest}) => [manifest], []))
+
     // the plugins realizing these box names: a device box or one of a plugin's other box types
-    export const idsOf = (names: Iterable<string>): ReadonlyArray<string> =>
-        Array.from(new Set(Array.from(names).flatMap(name => PluginPackages.byBoxName(name).mapOr(({manifest}) => [manifest.id], []))))
+    export const idsOf = (names: Iterable<string>): ReadonlyArray<string> => Array.from(new Set(manifestsOf(names).map(({id}) => id)))
+
+    // the keys (PluginManifests.keyOf) of the versions realizing these box names
+    export const keysOf = (names: Iterable<string>): ReadonlyArray<string> => Array.from(new Set(manifestsOf(names).map(PluginManifests.keyOf)))
 
     // the plugins of a serialized box graph (a project's graph, a preset without its header, a script's result)
     export const ensureForGraph = async (graph: ArrayBufferLike): Promise<void> => {
-        const names = GraphBytes.entries(graph).map(({name}) => name)
-        await ensure(idsOf(names))
+        const names = GraphBytes.entries(graph).map(({name}) => PluginResolver.nameHere(name))
+        await ensure(keysOf(names))
         if (names.some(name => PluginMigrations.isSandboxed(name))) {await prepareGraph(graph)}
     }
 
@@ -92,8 +101,7 @@ export namespace PluginLoader {
     const prepareGraph = async (bytes: ArrayBufferLike): Promise<void> => {
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const decoded = tryCatch(() => {
-            PluginResolver.resolveOffline(bytes)
-            graph.fromArrayBuffer(bytes, false)
+            graph.fromArrayBuffer(PluginResolver.resolveOffline(bytes), false)
         })
         if (decoded.status === "failure") {return}
         await PluginMigrations.prepare(graph)

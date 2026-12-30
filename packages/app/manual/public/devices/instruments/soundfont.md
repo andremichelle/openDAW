@@ -1,6 +1,6 @@
 # Soundfont
 
-A sample-based instrument that plays Soundfont (.sf2) files, the widely-used format for multi-sample instrument libraries.
+A sample-based instrument that plays Soundfont (.sf2, .sf3 and .dls) files, the widely-used format for multi-sample instrument libraries.
 
 ---
 
@@ -10,7 +10,7 @@ A sample-based instrument that plays Soundfont (.sf2) files, the widely-used for
 
 ## 0. Overview
 
-_Soundfont_ loads .sf2 files containing multiple sampled instruments (presets). Select a soundfont, choose a preset, and play it via MIDI. Ideal for realistic pianos, orchestral instruments, and classic GM sounds.
+_Soundfont_ loads files containing multiple sampled instruments (presets). Select a soundfont, choose a preset, and play it via MIDI. Ideal for realistic pianos, orchestral instruments, and classic GM sounds.
 
 Example uses:
 
@@ -27,7 +27,7 @@ Click to choose a soundfont from available sources:
 
 - **Stock**: Pre-installed soundfonts from the cloud library
 - **Local**: Soundfonts stored in your browser's local storage
-- **Import Soundfont...**: Load a .sf2 file from your computer
+- **Import Soundfont...**: Load a .sf2, .sf3 or .dls file from your computer
 
 Shows loading progress when fetching remote soundfonts.
 

@@ -78,7 +78,7 @@ slots with sixteen built in patterns.
 The menu next to the Slot number shows the slot's pattern and holds the built in patterns, grouped by style:
 Strumming, Rock, Funk and Soul, Reggae and Ska, Latin, Country, Fingerstyle, Metal, Afro and Caribbean, Ambient and
 Cinematic, Modern Pop and Blues. Choosing one, or walking with the arrows next to the menu, loads it into the current
-slot. The menu also copies, pastes and clears the slot's pattern. Editing any step turns the slot into Custom, your
+slot. The menu also copies, pastes and clears the slot's pattern, as do Cmd+C and Cmd+V and the **Clear** button. Editing any step turns the slot into Custom, your
 edits stay.
 
 ### Length
@@ -167,7 +167,7 @@ A chord that has no shape there moves to the nearest position that has one.
 Standard, Drop D, Open G, DADGAD, Bass or Custom. The chord shapes follow the tuning. Bass plays four strings
 (E A D G an octave below the guitar), the two high strings are off.
 
-The notes under the neck are the open strings. Drag a note up or down or turn the wheel over it to retune that
+The notes under the neck are the open strings. Click one to hear the string. Drag a note up or down or turn the wheel over it to retune that
 string, right-click it to switch the string off or on, or to copy a preset. Retuning a preset turns it into Custom,
 your own six notes, shown in orange. A string that is off never sounds: strums, picks and played notes skip it.
 

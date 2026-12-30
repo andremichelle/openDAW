@@ -1,72 +1,68 @@
-import {Client, Exec, Func, Option, Predicate, Procedure, Provider} from "@opendaw/lib-std"
+import {Client, Exec, MutableObservableOption, Option, Predicate, Procedure, Provider} from "@opendaw/lib-std"
 import {CssUtils, Dragging} from "@opendaw/lib-dom"
 import {Cursor} from "@/ui/Cursors.ts"
-import {AudioRegionDrop} from "@/ui/AudioRegionDrop"
+import {DragAndDrop} from "@/ui/DragAndDrop"
 
 export namespace RegionMoveDrag {
-    export const Threshold = 4 // pixels
+    const Threshold = 4 // pixels
 
     export type Construct = Readonly<{
         process: Dragging.Process
         origin: Client
         isCopy: Provider<boolean>
         isOutside: Predicate<Client>
-        findDrop: Func<Client, Option<AudioRegionDrop.Hover>>
-        dropOnto: (hover: AudioRegionDrop.Hover, at: Client) => void
         showCursor: Procedure<CssUtils.Cursor | Cursor>
+        carry: Provider<Option<DragAndDrop.PointerDrag>>
         begin: Exec
         click: Exec
         finish: Exec
     }>
 
-    export const passed = (from: Client, to: Client): boolean =>
+    const passed = (from: Client, to: Client): boolean =>
         Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) >= Threshold
 
-    // another panel, or the empty space beside the lanes. Above the tracks a drag stays on the first one
-    export const isOutside = ({clientX, clientY}: Client, {left, right, bottom}: Pick<DOMRect, "left" | "right" | "bottom">,
+    export const isOutside = ({clientX, clientY}: Client,
+                              {left, right, bottom}: Pick<DOMRect, "left" | "right" | "bottom">,
                               lanesLeft: number, belowTracks: boolean): boolean =>
         clientY > bottom || clientX < left || clientX > right || (belowTracks && clientX < lanesLeft)
 
     export const create = ({
-        process, origin, isCopy, isOutside, findDrop, dropOnto, showCursor, begin, click, finish
+        process, origin, isCopy, isOutside, showCursor, carry, begin, click, finish
     }: Construct): Dragging.Process => {
-        const state: { dragging: boolean, outside: boolean, at: Client, hover: Option<AudioRegionDrop.Hover> } =
-            {dragging: false, outside: false, at: origin, hover: Option.None}
-        const hover = (next: Option<AudioRegionDrop.Hover>): void => {
-            if (state.hover.unwrapOrNull() === next.unwrapOrNull()) {return}
-            state.hover.ifSome(({highlight}) => highlight.classList.remove("accept"))
-            next.ifSome(({highlight}) => highlight.classList.add("accept"))
-            state.hover = next
-        }
+        const state = {dragging: false, outside: false, accepted: false}
+        const carried = new MutableObservableOption<DragAndDrop.PointerDrag>()
         return {
             update: (event: Dragging.Event) => {
                 if (!state.dragging) {
                     if (!passed(origin, event)) {return}
                     state.dragging = true
+                    carried.wrapOption(carry())
                     begin()
                 }
-                state.at = {clientX: event.clientX, clientY: event.clientY}
-                hover(findDrop(event))
-                state.outside = state.hover.isEmpty() && isOutside(event)
-                const away = state.hover.nonEmpty() || state.outside
-                process.update(away ? {...event, clientX: origin.clientX, clientY: origin.clientY} : event)
-                showCursor(state.outside ? "not-allowed"
-                    : isCopy() || state.hover.nonEmpty() ? Cursor.CopyRegion : Cursor.MoveRegion)
+                state.outside = isOutside(event)
+                if (!state.outside) {carried.ifSome(drag => drag.away())}
+                state.accepted = state.outside && carried.mapOr(drag => drag.over(event), false)
+                process.update(state.outside
+                    ? {...event, clientX: origin.clientX, clientY: origin.clientY}
+                    : event)
+                showCursor(state.outside && !state.accepted ? "not-allowed"
+                    : state.accepted || isCopy() ? Cursor.CopyRegion : Cursor.MoveRegion)
             },
             approve: () => {
-                if (state.hover.nonEmpty()) {
-                    process.cancel?.()
-                    dropOnto(state.hover.unwrap(), state.at)
-                } else if (state.dragging && !state.outside) {
+                if (state.dragging && !state.outside) {
                     process.approve?.()
-                } else {
-                    process.cancel?.()
-                    if (!state.dragging) {click()}
+                    return
+                }
+                process.cancel?.()
+                if (!state.dragging) {
+                    click()
+                } else if (state.accepted) {
+                    carried.ifSome(drag => drag.drop())
                 }
             },
             cancel: () => process.cancel?.(),
             finally: () => {
-                hover(Option.None)
+                carried.ifSome(drag => drag.terminate())
                 finish()
                 process.finally?.()
             }

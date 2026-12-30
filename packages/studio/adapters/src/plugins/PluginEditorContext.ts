@@ -387,6 +387,9 @@ export namespace PluginEditorContext {
                content: Func<PluginEditorContext, HTMLElement>): void
         /** an element in the device's header, beside its name */
         header(element: HTMLElement): void
+        /** shows buttons to the previous and the next preset in the device's header, beside the preset menu: those of the
+            menu, the user's and shared ones, then the plugin's; nothing without presets or in a window */
+        presetSteps(): void
         /** dragging `element` drags the sample `pointer` refers to, as the sample browser does (onto a track, a sampler) */
         sampleSource(element: HTMLElement, pointer: Provider<Optional<Pointer>>): Subscription
         /** the studio's notification, `origin` places it at an element */
