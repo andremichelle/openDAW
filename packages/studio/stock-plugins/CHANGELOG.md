@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.0.13](https://github.com/andremichelle/openDAW/compare/@opendaw/stock-plugins@0.0.12...@opendaw/stock-plugins@0.0.13) (2026-12-30)
+
+**Note:** Version bump only for package @opendaw/stock-plugins
+
 ## [0.0.12](https://github.com/andremichelle/openDAW/compare/@opendaw/stock-plugins@0.0.11...@opendaw/stock-plugins@0.0.12) (2026-12-29)
 
 **Note:** Version bump only for package @opendaw/stock-plugins

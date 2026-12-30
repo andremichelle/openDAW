@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/studio-core-workers",
-  "version": "0.0.156",
+  "version": "0.0.157",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "exports": {
@@ -16,7 +16,7 @@
     "@opendaw/lib-dsp": "^0.0.107",
     "@opendaw/lib-runtime": "^0.0.95",
     "@opendaw/lib-std": "^0.0.94",
-    "@opendaw/studio-adapters": "^0.7.9",
+    "@opendaw/studio-adapters": "^0.7.10",
     "@opendaw/studio-boxes": "^0.0.133",
     "@opendaw/studio-enums": "^0.2.3"
   },
