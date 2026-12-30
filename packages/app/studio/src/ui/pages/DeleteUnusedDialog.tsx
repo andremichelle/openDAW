@@ -13,7 +13,8 @@ import {StorageReport} from "@/storage/StorageReport"
 const className = Html.adoptStyleSheet(css, "DeleteUnusedDialog")
 
 const KindLabels: Record<StorageScan.AssetKind, string> = {
-    "sample": "Samples", "soundfont": "Soundfonts", "wclap": "WebCLAP plugins"
+    "sample": "Samples", "soundfont": "Soundfonts", "wclap": "WebCLAP plugins",
+    "odplug": "Older odPlug versions"
 }
 
 const Toggle = ({lifecycle, model}: { lifecycle: Lifecycle, model: MutableObservableValue<boolean> }) => (

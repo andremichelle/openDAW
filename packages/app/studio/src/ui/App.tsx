@@ -32,9 +32,10 @@ import {JoinRoomPage} from "@/ui/pages/JoinRoomPage"
 import {PerformancePage} from "@/ui/pages/PerformancePage"
 import {SampleReadPage} from "@/ui/pages/SampleReadPage"
 import {DevicePreviewPage} from "@/ui/pages/DevicePreviewPage"
+import {PluginComparePage} from "@/ui/pages/PluginComparePage"
 import {DemoModePage} from "@/ui/pages/DemoModePage"
 import {TestingPage} from "@/ui/pages/TestingPage"
-import {DemoModeRoute, DevicePreviewRoute} from "@/service/StudioNavigation"
+import {DemoModeRoute, DevicePreviewRoute, PluginCompareRoute} from "@/service/StudioNavigation"
 import {SampleEditorPage} from "@/ui/pages/SampleEditorPage"
 import {SampleEditorRoute} from "@/service/SampleEditorService"
 import {ContestPage} from "@/ui/pages/contest/ContestPage"
@@ -110,6 +111,7 @@ export const App = (service: StudioService) => {
                     {path: "/contests/*", factory: ContestPage},
                     {path: `${TutorialRoute.Path}/*`, factory: TutorialPage},
                     {path: DevicePreviewRoute, factory: DevicePreviewPage},
+                    {path: PluginCompareRoute, factory: PluginComparePage},
                     {path: DemoModeRoute, factory: DemoModePage}
                 ]}
             />

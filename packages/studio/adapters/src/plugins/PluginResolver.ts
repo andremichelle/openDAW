@@ -1,8 +1,10 @@
-import {Func, isDefined, Option, panic, UUID} from "@opendaw/lib-std"
+import {ByteArrayInput, ByteArrayOutput, Func, isDefined, Option, panic, UUID} from "@opendaw/lib-std"
 import {Address, BoxGraph, BoxSchema, GraphBytes, PointerTypes, SchemaRegistry} from "@opendaw/lib-box"
 import {BoxIO, DeviceBaseSchemas, ParameterPointerRules} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
 import {PluginCatalogue} from "./PluginCatalogue"
+import {PluginBindings} from "./PluginBindings"
+import {PluginBoxNames} from "./PluginBoxNames"
 
 // a box type name says its plugin: a stock name through the catalogue, any other as `<plugin id>:<box name>`
 export namespace PluginResolver {
@@ -22,8 +24,29 @@ export namespace PluginResolver {
     export const install = (load: Load): void => {installed.load = load}
 
     // the plugin a box type belongs to: a stock plugin from the catalogue, any other from the id in the name
-    export const pluginIdOf = (boxType: string): string => PluginCatalogue.byBoxType(boxType).mapOr(({id}) => id,
-        boxType.includes(":") ? boxType.substring(0, boxType.indexOf(":")) : "")
+    export const pluginIdOf = (boxType: string): string =>
+        PluginCatalogue.byBoxType(boxType).mapOr(({id}) => id, PluginBoxNames.pluginIdOf(boxType))
+
+    // a serialized graph with the bound builds in its box names, the same bytes when there is nothing to bind
+    export const versioned = <B extends ArrayBufferLike>(arrayBuffer: B, builds: PluginBindings.Bindings = PluginBindings.all()): B | ArrayBufferLike => {
+        const names = Array.from(GraphBytes.names(arrayBuffer))
+        if (names.every(name => PluginBindings.versioned(name, builds) === name)) {return arrayBuffer}
+        const input = new ByteArrayInput(arrayBuffer)
+        const output = ByteArrayOutput.create()
+        const numBoxes = input.readInt()
+        output.writeInt(numBoxes)
+        GraphBytes.entries(arrayBuffer).forEach(({creationIndex, name, uuid, fieldBytes}) => {
+            const box = ByteArrayOutput.create()
+            box.writeInt(creationIndex)
+            box.writeString(PluginBindings.versioned(name, builds))
+            UUID.toDataOutput(box, uuid)
+            box.writeBytes(fieldBytes)
+            const bytes = new Int8Array(box.toArrayBuffer())
+            output.writeInt(bytes.byteLength)
+            output.writeBytes(bytes)
+        })
+        return output.toArrayBuffer()
+    }
 
     // the plugin of a resolved or stock box type
     export const refOf = (boxType: string): Option<Ref> => {
@@ -96,8 +119,13 @@ export namespace PluginResolver {
     }
 
     // resolves the unknown box types of a serialized graph, loading their plugins, returns the refs of those missing
-    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed.load): Promise<ReadonlyArray<Ref>> =>
-        loadRefs(unknownRefs(arrayBuffer), load)
+    // a name without a build that no version is bound to loads its plugin first, which binds it
+    export const resolve = async (arrayBuffer: ArrayBufferLike, load: Load = installed.load): Promise<ReadonlyArray<Ref>> => {
+        const graph = versioned(arrayBuffer)
+        const missing = await loadRefs(unknownRefs(graph), load)
+        const bound = versioned(graph)
+        return bound === graph ? missing : loadRefs(unknownRefs(bound), load)
+    }
 
     // resolves box types known by name, their kinds from where their boxes are hosted (a live room document)
     export const resolveNamed = async (names: Iterable<string>, kindOf: Func<string, Option<Kind>>,
@@ -108,11 +136,19 @@ export namespace PluginResolver {
 
     const loadRefs = async (needed: ReadonlyArray<Ref>, load: Load): Promise<ReadonlyArray<Ref>> => {
         const missing: Array<Ref> = []
-        for (const pluginId of new Set(needed.map(({pluginId}) => pluginId))) {
-            const pluginTypes = needed.filter(ref => ref.pluginId === pluginId)
+        const versionOf = ({pluginId, boxType}: Ref): string => `${pluginId}:${PluginBoxNames.buildOf(boxType).mapOr(build => build, "")}`
+        for (const version of new Set(needed.map(versionOf))) {
+            const pluginTypes = needed.filter(ref => versionOf(ref) === version)
+            const {pluginId} = pluginTypes[0]
             const schemas = pluginId === "" ? Option.None : await load(pluginTypes[0])
             if (schemas.nonEmpty()) {
-                schemas.unwrap().forEach(schema => SchemaRegistry.register(schema))
+                const loaded = schemas.unwrap()
+                loaded.forEach(schema => SchemaRegistry.register(schema))
+                // a live room of an older openDAW names no build, its boxes keep their names
+                loaded.filter(({class: {name}}) => pluginTypes.some(({boxType}) => boxType === PluginBoxNames.plainOf(name)))
+                    .map(schema => ({...schema, class: {...schema.class, name: PluginBoxNames.plainOf(schema.class.name)}}))
+                    .filter(({class: {name}}) => SchemaRegistry.find(name).isEmpty())
+                    .forEach(schema => SchemaRegistry.register(schema))
                 pluginTypes.forEach(ref => {
                     if (SchemaRegistry.find(ref.boxType).nonEmpty()) {return resolved.set(ref.boxType, ref)}
                     registerPlaceholder(ref)
@@ -128,6 +164,10 @@ export namespace PluginResolver {
         return missing
     }
 
-    // for a decode that cannot wait: unknown box types become placeholders, nothing loads
-    export const resolveOffline = (arrayBuffer: ArrayBufferLike): void => unknownRefs(arrayBuffer).forEach(registerPlaceholder)
+    // for a decode that cannot wait: unknown box types become placeholders, nothing loads. Returns the bytes to decode
+    export const resolveOffline = (arrayBuffer: ArrayBufferLike): ArrayBufferLike => {
+        const graph = versioned(arrayBuffer)
+        unknownRefs(graph).forEach(registerPlaceholder)
+        return graph
+    }
 }

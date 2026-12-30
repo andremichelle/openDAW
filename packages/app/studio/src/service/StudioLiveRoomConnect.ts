@@ -64,8 +64,8 @@ export const connectRoom = async (service: StudioService, prefillRoomName?: Opti
             hasSoundfont: uuid => Workers.Opfs.exists(`${SoundfontStorage.Folder}/${UUID.toString(uuid)}`),
             hasWclap: uuid => WclapStorage.exists(UUID.toString(uuid)),
             readWclap: uuid => WclapStorage.loadId(UUID.toString(uuid)),
-            hasPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => id.nonEmpty()),
-            readPlugin: uuid => PluginTravel.idOfAsset(uuid).then(id => PluginStorage.readLoaded(id.unwrap("idOfAsset"))),
+            hasPlugin: uuid => PluginTravel.versionOfAsset(uuid).then(version => version.nonEmpty()),
+            readPlugin: uuid => PluginTravel.versionOfAsset(uuid).then(version => PluginStorage.readVersion(version.unwrap("versionOfAsset"))),
             hasCover: async uuid => service.projectProfileService.getValue()
                 .mapOr(profile => profile.coverId === UUID.toString(uuid) && profile.cover.nonEmpty(), false),
             readSample: async uuid => {

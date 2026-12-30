@@ -1,0 +1,94 @@
+@use "@/colors"
+
+component
+  flex: 1
+  padding: 1.5em
+  display: flex
+  flex-direction: column
+  row-gap: 0.75em
+  overflow: hidden
+  color: var(--color-dark)
+  @include colors.panel-background
+
+  > h1
+    color: var(--color-blue)
+
+  > p
+    margin: 0
+    max-width: 48em
+    font-size: 0.75rem
+    line-height: 1.4em
+
+    &.verdict
+      min-height: 2.8em
+      color: var(--color-cream)
+
+      &.same
+        color: var(--color-green)
+
+      &.different
+        color: var(--color-orange)
+
+      &.broken
+        color: var(--color-red)
+
+  > div.files
+    display: grid
+    grid-template-columns: auto auto 1fr
+    column-gap: 1em
+    row-gap: 0.5em
+    align-items: center
+    font-size: 0.75rem
+
+    > span.file
+      overflow: hidden
+      text-overflow: ellipsis
+      white-space: nowrap
+      color: var(--color-cream)
+
+  > div.run
+    display: flex
+    align-items: center
+    column-gap: 1em
+    font-size: 0.75rem
+
+  > div.list-wrapper
+    flex: 1
+    min-height: 0
+    overflow: hidden auto
+    mask-image: linear-gradient(to bottom, transparent, black calc(1.5em * var(--fade-top, 0)), black calc(100% - 1.5em * var(--fade-bottom, 0)), transparent)
+
+    > div.list
+      display: grid
+      grid-template-columns: minmax(10em, 20em) minmax(12em, 32em) 3em 3em
+      column-gap: 1.5em
+      row-gap: 0.25em
+      align-content: start
+      align-items: center
+      font-size: 0.75rem
+
+      > h4
+        margin-bottom: 0.25em
+        color: var(--color-blue)
+
+      > div
+        overflow: hidden
+        text-overflow: ellipsis
+
+        &.label
+          white-space: nowrap
+
+        &.different
+          color: var(--color-orange)
+
+        &.broken
+          color: var(--color-red)
+
+      > span.listen
+        display: flex
+
+        &.absent
+          visibility: hidden
+
+        &.playing
+          color: var(--color-blue)

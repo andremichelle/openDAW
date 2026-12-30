@@ -24,6 +24,9 @@ export namespace PresetOrigins {
     export const save = (box: Box, {uuid}: PresetMeta): void =>
         origins.put(box, [...originsOf(box).filter(other => other !== uuid), uuid])
 
+    // the device got a new box with another version of its plugin
+    export const move = (from: Box, to: Box): void => origins.put(to, originsOf(from))
+
     export const clear = (box: Box): void => origins.put(box, [])
 
     // `place` puts the preset into the project: the boxes it brings are the preset's

@@ -1,13 +1,13 @@
 @use "./ResourceBrowser" as *
 
 component
-  @include resource-browser("1fr auto auto auto minmax(4px, auto)", false)
-  column-gap: 5px
+  @include resource-browser("minmax(8em, 1fr) auto auto fit-content(8em) fit-content(7em) auto auto minmax(0, auto)", false)
+  column-gap: 14px
 
   div.entry
     display: grid
     grid-template-columns: subgrid
-    grid-column: span 4
+    grid-column: span 7
     padding-left: 6px
     color: var(--color-dark)
     align-items: center
@@ -34,6 +34,10 @@ component
           height: 1em
           color: var(--color-shadow)
 
+        > span
+          overflow: hidden
+          text-overflow: ellipsis
+
       &.right
         text-align: right
 
@@ -47,17 +51,9 @@ component
 
   div.install
     grid-column: 1 / -1
-    padding-top: 6px
+    padding: 18px 0 4px 6px
     display: flex
-    column-gap: 12px
-
-    > span
-      margin-left: 6px
-
-    > a
-      margin-left: 0
-      color: inherit
-      text-decoration: none
+    column-gap: 8px
 
   div.empty
     grid-column: 1 / -1

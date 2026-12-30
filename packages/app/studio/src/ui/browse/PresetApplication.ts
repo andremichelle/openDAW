@@ -1,7 +1,7 @@
 import {DefaultObservableValue, Errors, isDefined, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {AudioUnitGroups, PluginResolver, PresetDecoder} from "@opendaw/studio-adapters"
-import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, PluginPackages, PresetSource, PresetStorage} from "@opendaw/studio-core"
+import {AudioUnitInsertion, InstrumentPresetKey, PluginFactories, PluginLoader, PluginPackages, PluginTravel, PresetSource, PresetStorage} from "@opendaw/studio-core"
 import {PluginInstalls} from "@/ui/plugins/PluginInstalls"
 import {OpenPresetAPI} from "@/opendaw-api"
 import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
@@ -24,17 +24,19 @@ export namespace PresetApplication {
         })
         if (!approved) {throw Errors.AbortError}
         if (!isDefined(entry)) {return PluginInstalls.install()}
-        const installation = await PluginInstalls.downloadAndInstall(entry)
-        if (installation.type === "next-start") {return Errors.warn(PluginInstalls.nextStartMessage(installation.manifest))}
+        await PluginInstalls.downloadAndInstall(entry)
     }
 
     // a preset carries no plugin file, a plugin it uses that is not installed is installed or nothing loads
-    const installMissing: PluginResolver.Load = async ({pluginId}) => {
+    const installMissing: PluginResolver.Load = async ref => {
+        const {pluginId} = ref
         if (pluginId === "" || PluginPackages.isStock(pluginId)) {return Option.None}
-        await installPlugin(pluginId)
-        const {manifest: {schema, boxes}} = PluginPackages.byId(pluginId)
-            .unwrapOrElse(() => Errors.warn(`The preset needs the plugin ${pluginId}.`))
-        return Option.wrap([schema, ...(boxes ?? [])].filter(isDefined))
+        const present = await PluginTravel.load(ref)
+        if (present.nonEmpty()) {return present}
+        if (PluginPackages.byId(pluginId).isEmpty()) {await installPlugin(pluginId)}
+        const loaded = await PluginTravel.load(ref)
+        return loaded.nonEmpty() ? loaded
+            : Errors.warn(`The preset needs another version of the plugin ${pluginId}, which could not be loaded.`)
     }
 
     // a preset's plugins load before it is decoded, a preset is its 8-byte header and the box graph
@@ -50,8 +52,11 @@ export namespace PresetApplication {
 
     // a preset's plugins loaded, ready for PresetDecoder (the community's headless picture, DevicePreviewPage): nobody is there
     // to answer a dialog, a missing plugin fails
-    export const prepareBytes = (bytes: ArrayBuffer): Promise<ArrayBuffer> => withPlugins(bytes, async ({pluginId}) =>
-        pluginId === "" || PluginPackages.isStock(pluginId) ? Option.None : Errors.warn(`The plugin ${pluginId} is not installed`))
+    export const prepareBytes = (bytes: ArrayBuffer): Promise<ArrayBuffer> => withPlugins(bytes, async ref => {
+        if (ref.pluginId === "" || PluginPackages.isStock(ref.pluginId)) {return Option.None}
+        const loaded = await PluginTravel.load(ref)
+        return loaded.nonEmpty() ? loaded : Errors.warn(`The plugin ${ref.pluginId} is not installed`)
+    })
 
     export const loadBytes = (uuid: UUID.String, source: PresetSource): Promise<ArrayBuffer> => {
         if (source === "user") {return PresetStorage.load(UUID.parse(uuid)).then(bytes => withPlugins(bytes))}

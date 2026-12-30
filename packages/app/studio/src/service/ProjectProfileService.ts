@@ -24,6 +24,7 @@ import {
     PluginLoader,
     Project,
     ProjectBundle,
+    ProjectCopies,
     ProjectEnv,
     ProjectMeta,
     ProjectMigration,
@@ -34,10 +35,11 @@ import {
     SoundfontService,
     TemplateStorage
 } from "@opendaw/studio-core"
-import {ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
+import {PluginBindings, PluginResolver, ProjectSkeleton, SampleLoaderManager, SoundfontLoaderManager} from "@opendaw/studio-adapters"
 import {BoxGraph} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import {WclapMissing} from "@/service/WclapMissing"
+import {SameSoundUpdates} from "@/service/SameSoundUpdates"
 
 // a project that cannot open says why, the console keeps the stack
 const reportOpenFailure = async (headline: string, error: unknown): Promise<void> => {
@@ -165,6 +167,7 @@ export class ProjectProfileService {
             return
         }
         await this.replaceMissingFiles(project)
+        await SameSoundUpdates.apply(project)
         const cover = await TemplateStorage.loadCover(uuid)
         this.#setProfile(UUID.generate(), project, ProjectMeta.copy(meta), cover)
     }
@@ -184,6 +187,7 @@ export class ProjectProfileService {
             return
         }
         await this.replaceMissingFiles(project)
+        await SameSoundUpdates.apply(project)
         const meta = ProjectMeta.init(entry.name)
         meta.description = entry.description
         meta.tags = [...entry.tags]
@@ -213,6 +217,7 @@ export class ProjectProfileService {
         await this.#soundfontService.replaceMissingFiles(project.boxGraph, this.#soundfontManager)
         trace("soundfonts checked")
         await WclapMissing.resolve(project.boxGraph)
+        await SameSoundUpdates.apply(project)
         trace("plugins checked")
         const cover = await ProjectStorage.loadCover(uuid)
         trace("cover loaded")
@@ -259,6 +264,7 @@ export class ProjectProfileService {
             const exclude = this.#profile.map(({uuid}) => uuid).unwrapOrUndefined()
             const profile = await ProjectBundle.decode(this.#env, arrayBuffer, exclude)
             await this.replaceMissingFiles(profile.project)
+            await SameSoundUpdates.apply(profile.project)
             this.#profile.wrap(profile)
         } catch (error) {
             if (!Errors.isAbort(error)) {await reportOpenFailure("Could not load project", error)}
@@ -297,7 +303,10 @@ export class ProjectProfileService {
                 const json = JSON.parse(jsonString)
                 console.debug("parsed json", json)
                 const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-                boxGraph.fromJSON(json, false)
+                const names = Object.entries(Object(json)).map(([_, box]) => String(Reflect.get(Object(box), "name")))
+                await PluginResolver.resolveNamed(names.map(name => PluginBindings.versioned(name)), () => Option.None)
+                boxGraph.fromJSON(Object.fromEntries(Object.entries(Object(json)).map(([uuid, box]) =>
+                    [uuid, {...Object(box), name: PluginBindings.versioned(String(Reflect.get(Object(box), "name")))}])), false)
                 boxGraph.debugBoxes()
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const skeleton: ProjectSkeleton = {boxGraph, mandatoryBoxes}
@@ -308,6 +317,7 @@ export class ProjectProfileService {
                 this.setProject(project, file.name)
             } else {
                 const project = await Project.loadAnyVersion(this.#env, await file.arrayBuffer())
+                await SameSoundUpdates.apply(project)
                 this.#setProfile(UUID.generate(), project, ProjectMeta.init(file.name), Option.None)
             }
         } catch (error) {
@@ -316,6 +326,17 @@ export class ProjectProfileService {
                 RuntimeNotifier.notify({message: "Could not load JSON.", icon: "Warning"})
             }
         }
+    }
+
+    // a project as it was before an update of a plugin, as one of its own
+    async openCopy({id, name}: ProjectCopies.Copy): Promise<void> {
+        if (!await this.approveLosingChanges()) {return}
+        const loaded = await Promises.tryCatch(ProjectCopies.read(id).then(bytes => Project.loadAnyVersion(this.#env, bytes)))
+        if (loaded.status === "rejected") {return reportOpenFailure("Could not go back", loaded.error)}
+        const title = `${name} (before update)`
+        this.setProject(loaded.value, title)
+        // the project brings its own name
+        this.#profile.ifSome(profile => profile.updateMetaData("name", title))
     }
 
     setProject(project: Project, name: string): void {

@@ -89,11 +89,16 @@ export class CommunityAPI {
 
     // the .odplug of a listed version, its bytes checked against its id
     async loadOdplug(entry: OdplugIndexEntry, progress: Progress.Handler = Progress.Empty, signal?: AbortSignal): Promise<ArrayBuffer> {
-        const archive = await this.#download(`${CommunityAPI.SiteRoot}/odplugs/${entry.uuid}.odplug`, CommunityAPI.SiteRequest, progress, signal)
+        const archive = await this.loadOdplugBuild(entry.uuid, progress, signal)
         if (UUID.toString(await UUID.sha256(archive)) !== entry.uuid.toLowerCase()) {
             throw new Error(`The file of ${entry.name} arrived damaged. Try again.`)
         }
         return archive
+    }
+
+    // any shared version by its content address, also one a newer version replaced
+    loadOdplugBuild(build: string, progress: Progress.Handler = Progress.Empty, signal?: AbortSignal): Promise<ArrayBuffer> {
+        return this.#download(`${CommunityAPI.SiteRoot}/odplugs/${build}.odplug`, CommunityAPI.SiteRequest, progress, signal)
     }
 
     #download(url: string, init: RequestInit, progress: Progress.Handler, signal?: AbortSignal): Promise<ArrayBuffer> {

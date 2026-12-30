@@ -50,10 +50,14 @@ export namespace ProjectBundle {
         const wclapPlugins = (id: string) => Array.from(new Map(localWclapBoxes
             .filter(box => WclapStorage.idOf(box.url.getValue()) === id)
             .map(box => [box.clapId.getValue(), {clapId: box.clapId.getValue(), name: box.label.getValue()}])).values())
-        const pluginIds = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
-        const pluginArchives = await PluginTravel.archivesOf(pluginIds)
+        const pluginVersions = PluginTravel.usedBy(project.boxGraph.boxes().map(box => box.name))
+        const pluginArchives = await PluginTravel.archivesOf(pluginVersions)
+        // one version keeps the name older readers know, a second one of the same plugin adds its build
+        const pluginFileOf = ({id, build}: PluginStorage.Version, index: number): string =>
+            pluginVersions.findIndex(version => version.id === id) === index ? id : `${id}-${build}`
         // a bundle without plugins has no plugins folder, as before plugins travelled
-        pluginIds.forEach((id, index) => zip.file(`${PluginStorage.Folder}/${id}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
+        pluginVersions.forEach((version, index) => zip.file(
+            `${PluginStorage.Folder}/${pluginFileOf(version, index)}${PluginStorage.Extension}`, pluginArchives[index], {binary: true}))
         const blob = await Promise.all([
             ...wclapIds.map(async id => {
                 const archive = asDefined(assets.archives.get(id), "No archive of wclap bundle")
@@ -109,11 +113,12 @@ export namespace ProjectBundle {
                 if (present) {return}
                 await Workers.Opfs.write(`${root}/${path}`, new Uint8Array(await file.async("arraybuffer")))
             })
-        const pluginArchives: Array<Promise<ArrayBuffer>> = []
+        const pendingArchives: Array<Promise<ArrayBuffer>> = []
         zip.folder(PluginStorage.Folder)?.forEach((path, file) => {
-            if (!file.dir && path.endsWith(PluginStorage.Extension)) {pluginArchives.push(file.async("arraybuffer"))}
+            if (!file.dir && path.endsWith(PluginStorage.Extension)) {pendingArchives.push(file.async("arraybuffer"))}
         })
-        await PluginTravel.install(await Promise.all(pluginArchives), true)
+        const pluginArchives = await Promise.all(pendingArchives)
+        await PluginTravel.install(pluginArchives, true)
         const samples = zip.folder("samples")
         if (isDefined(samples)) {
             samples.forEach((path, file) => {
@@ -140,7 +145,7 @@ export namespace ProjectBundle {
         }
         await Promise.all(promises)
         const projectData = await asDefined(zip.file(ProjectPaths.ProjectFile)).async("arraybuffer")
-        const project = await Project.loadAnyVersion(env, projectData)
+        const project = await Project.loadAnyVersion(env, projectData, await PluginTravel.bindingsOf(pluginArchives))
         const meta = ProjectMeta.fromJSON(JSON.parse(await asDefined(zip.file(ProjectPaths.ProjectMetaFile)).async("text")))
         const coverFile = zip.file(ProjectPaths.ProjectCoverFile)
         const cover: Option<ArrayBuffer> = Option.wrap(await coverFile?.async("arraybuffer"))

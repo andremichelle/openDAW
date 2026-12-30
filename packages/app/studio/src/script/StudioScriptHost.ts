@@ -5,7 +5,7 @@ import {Promises} from "@opendaw/lib-runtime"
 import {MixdownOptions, PluginScriptRef, ScriptHost, ScriptHostProtocol} from "@opendaw/studio-scripting"
 import {AudioContexts, OfflineEngineRenderer, PluginLoader, PluginPackages, PluginSandbox, Project} from "@opendaw/studio-core"
 import {AudioData, WavFile} from "@opendaw/lib-dsp"
-import {PluginCatalogue, PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
+import {PluginCatalogue, PluginManifests, PluginResolver, ProjectSkeleton, Sample} from "@opendaw/studio-adapters"
 import {applyUpdateTasks, BoxGraph, UpdateTask} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
 import scriptWorkerUrl from "@opendaw/studio-scripting/ScriptWorker.js?worker&url"
@@ -32,7 +32,7 @@ export namespace StudioScriptHost {
                 await PluginResolver.resolve(buffer)
                 await PluginLoader.ensureForGraph(buffer)
                 const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-                boxGraph.fromArrayBuffer(buffer, false)
+                boxGraph.fromArrayBuffer(PluginResolver.resolveOffline(buffer), false)
                 const mandatoryBoxes = ProjectSkeleton.findMandatoryBoxes(boxGraph)
                 const project = Project.fromSkeleton(service, {boxGraph, mandatoryBoxes})
                 pendingSamples.forEach(uuid => project.trackUserCreatedSample(uuid))
@@ -114,7 +114,11 @@ export namespace StudioScriptHost {
     const pluginScripts = (service: StudioService, script: string): ReadonlyArray<PluginScriptRef> => {
         const inProject = service.optProject.mapOr(project =>
             PluginLoader.idsOf(project.boxGraph.boxes().map(box => box.name)), [])
-        return [...PluginCatalogue.stock, ...PluginCatalogue.added].flatMap(({id, key, boxType, script: module}): ReadonlyArray<PluginScriptRef> => {
+        const older = inProject.flatMap(key => PluginPackages.byId(key).mapOr(({manifest}) =>
+            isDefined(manifest.build) && !PluginCatalogue.added.includes(manifest) ? [manifest] : [], []))
+        return [...PluginCatalogue.stock, ...PluginCatalogue.added, ...older].flatMap((manifest): ReadonlyArray<PluginScriptRef> => {
+            const {key, boxType, script: module} = manifest
+            const id = PluginManifests.keyOf(manifest)
             if (!isDefined(module)) {return []}
             const named = new RegExp(`["'\`]${key}["'\`]`).test(script)
             if (!named && !inProject.includes(id)) {return []}

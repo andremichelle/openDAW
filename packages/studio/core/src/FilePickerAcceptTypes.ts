@@ -17,6 +17,12 @@ export namespace FilePickerAcceptTypes {
             accept: {"application/gzip": [".gz", ".tgz"], "application/wasm": [".wasm"]}
         }]
     }
+    export const AnyPluginFiles: FilePickerOptions = {
+        types: [{
+            description: "Plugin",
+            accept: {"application/octet-stream": [".odplug"], "application/gzip": [".gz", ".tgz"], "application/wasm": [".wasm", ".wclap"]}
+        }]
+    }
     export const PluginFiles: FilePickerOptions = {
         types: [{
             description: "openDAW plugin",

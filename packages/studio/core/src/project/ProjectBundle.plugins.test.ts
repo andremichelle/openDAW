@@ -81,11 +81,11 @@ describe("ProjectBundle with plugins", () => {
     it("names the installed plugins a project uses, never a stock one", async () => {
         await PluginStorage.install(effectPlugin("acme.used"))
         expect(PluginTravel.usedBy(["acme.used:DeviceBox", "FoldDeviceBox", "AudioUnitBox", "acme.used:DeviceBox"]))
-            .toEqual(["acme.used"])
+            .toEqual([{id: "acme.used", build: await PluginPackages.buildOf(effectPlugin("acme.used"))}])
     })
 
     it("fails when a used plugin's file is not on this device", async () => {
-        await expect(PluginTravel.archivesOf(["acme.nowhere"])).rejects.toThrow(/acme.nowhere is used but its file/)
+        await expect(PluginTravel.archivesOf([{id: "acme.nowhere", build: UUID.toString(UUID.generate())}])).rejects.toThrow(/acme.nowhere is used but its file/)
     })
 
     it("asks once, then installs and keeps every plugin it brings", async () => {
@@ -107,13 +107,17 @@ describe("ProjectBundle with plugins", () => {
         expect(files.has(`${PluginStorage.Folder}/acme.declined${PluginStorage.Extension}`)).toBe(false)
     })
 
-    it("keeps a plugin installed under the same id and does not ask", async () => {
+    it("installs the project's own version beside a newer one", async () => {
         await PluginStorage.install(effectPlugin("acme.kept", "1.0.0"))
         const installed = PluginPackages.byId("acme.kept").unwrap("acme.kept")
         const bundle = await bundleWith({"acme.kept": effectPlugin("acme.kept", "9.9.9")})
         await ProjectBundle.decode(createEnv(), bundle)
-        expect(asked).toHaveLength(0)
+        expect(asked).toHaveLength(1)
         expect(PluginPackages.byId("acme.kept").unwrap("acme.kept")).toBe(installed)
+        const build = await PluginPackages.buildOf(effectPlugin("acme.kept", "9.9.9"))
+        expect(PluginPackages.byId(`acme.kept:${build}`).unwrap("version").manifest.version).toBe("9.9.9")
+        await ProjectBundle.decode(createEnv(), bundle)
+        expect(asked).toHaveLength(1)
     })
 
     it("writes no plugins folder for a project of stock devices, the community accepts only known entries", async () => {

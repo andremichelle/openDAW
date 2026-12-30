@@ -1,3 +1,4 @@
+import {PluginBindings} from "../plugins/PluginBindings"
 import {PluginResolver} from "../plugins/PluginResolver"
 import {BoxGraph, DeviceFields, BooleanField} from "@opendaw/lib-box"
 import {
@@ -97,14 +98,22 @@ export namespace ProjectSkeleton {
         }
     }
 
-    export const encode = (boxGraph: BoxGraph) => {
+    export const encode = (boxGraph: BoxGraph) => wrap(boxGraph.toArrayBuffer())
+
+    const wrap = (boxGraphChunk: ArrayBufferLike): ArrayBufferLike => {
         const output = ByteArrayOutput.create()
         output.writeInt(MAGIC_HEADER_OPEN)
         output.writeInt(FORMAT_VERSION)
-        const boxGraphChunk = boxGraph.toArrayBuffer()
         output.writeInt(boxGraphChunk.byteLength)
         output.writeBytes(new Int8Array(boxGraphChunk))
         return output.toArrayBuffer()
+    }
+
+    // a project file whose plugin names without a build get the ones of `builds`
+    export const versioned = (arrayBuffer: ArrayBufferLike, builds: PluginBindings.Bindings): ArrayBufferLike => {
+        const chunk = graphChunk(arrayBuffer)
+        const graph = PluginResolver.versioned(chunk, builds)
+        return graph === chunk ? arrayBuffer : wrap(graph)
     }
 
     // the serialized box graph inside a project file
@@ -121,8 +130,7 @@ export namespace ProjectSkeleton {
     }
 
     export const decode = (arrayBuffer: ArrayBufferLike): ProjectSkeleton => {
-        const chunk = graphChunk(arrayBuffer)
-        PluginResolver.resolveOffline(chunk)
+        const chunk = PluginResolver.resolveOffline(graphChunk(arrayBuffer))
         const boxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         boxGraph.fromArrayBuffer(chunk, false)
         return {boxGraph, mandatoryBoxes: findMandatoryBoxes(boxGraph)}

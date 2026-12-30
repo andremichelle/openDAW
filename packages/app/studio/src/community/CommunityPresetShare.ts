@@ -19,9 +19,8 @@ export namespace CommunityPresetShare {
 
     // the samples and soundfonts a box graph uses (a preset's, a template's: CommunityTemplateShare)
     export const assetsOfGraph = (graphBytes: ArrayBuffer): ReadonlyArray<Asset> => {
-        PluginResolver.resolveOffline(graphBytes)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.fromArrayBuffer(graphBytes, false)
+        graph.fromArrayBuffer(PluginResolver.resolveOffline(graphBytes), false)
         return graph.boxes().flatMap((box): ReadonlyArray<Asset> => {
             const uuid = UUID.toString(box.address.uuid)
             if (isInstanceOf(box, AudioFileBox)) {return [{kind: "sample", uuid, name: box.fileName.getValue() || uuid}]}

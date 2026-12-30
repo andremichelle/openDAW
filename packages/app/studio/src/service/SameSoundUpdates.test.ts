@@ -1,0 +1,123 @@
+// plans/plugin-versions.md section 4: a project about to open moves to the version measured to sound the same, everything else stays
+import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
+import {Option, UUID} from "@opendaw/lib-std"
+
+vi.hoisted(() => {
+    if (Reflect.get(globalThis, "AudioWorkletNode") === undefined) {Reflect.set(globalThis, "AudioWorkletNode", class {})}
+})
+
+vi.mock("@opendaw/lib-dom", async importOriginal => {
+    const original = await importOriginal<typeof import("@opendaw/lib-dom")>()
+    return {...original, Html: {...original.Html, adoptStyleSheet: (_css: string, prefix?: string) => prefix ?? "C"}}
+})
+
+import {PluginDevices, PluginManifest, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginPackages, PluginStorage, Project, ProjectCopies} from "@opendaw/studio-core"
+import {effectPlugin} from "../../../../studio/core/src/plugins/PluginArchives.test-helper"
+import {CommunityAPI} from "@/opendaw-api/CommunityAPI"
+import {WclapCatalog} from "@/opendaw-api/WclapCatalog"
+import {Dialogs} from "@/ui/components/dialogs"
+import type {StudioService} from "@/service/StudioService"
+import {OdplugIndexEntry} from "@/opendaw-api/OdplugIndex"
+import {SameSoundUpdates} from "@/service/SameSoundUpdates"
+import {UpdateNotes} from "@/service/UpdateNotes"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
+
+const env = {
+    audioContext: undefined, audioWorklets: undefined, soundfontManager: undefined, soundfontService: undefined, sampleService: undefined,
+    sampleManager: {record: () => {}, invalidate: () => {}, remove: () => {}}
+} as unknown as Parameters<typeof Project.fromSkeleton>[0]
+
+describe("SameSoundUpdates", () => {
+    const [older, newer] = ["1.0.0", "1.1.0"].map(version => new Uint8Array(effectPlugin("acme.quiet", version)).slice().buffer)
+    const versions: { older: Option<PluginManifest> } = {older: Option.None}
+    const entry = async (rest: Partial<OdplugIndexEntry>): Promise<OdplugIndexEntry> => ({
+        uuid: UUID.toString(await UUID.sha256(newer)), id: "acme.quiet", name: "Quiet", version: "1.1.0", kind: "audio-effect", vendor: "",
+        size: 1, url: "", description: "", license: "", supersedes: [UUID.toString(await UUID.sha256(older))], changes: "", compatible: true, measured: [], ...rest
+    })
+    const measured = async (status: UpdateNotes.Measured["status"]): Promise<UpdateNotes["measured"]> =>
+        [{uuid: UUID.toString(await UUID.sha256(older)), status, reason: ""}]
+    const projectOf = (): Project => {
+        const {boxType} = versions.older.unwrap("older")
+        const project = Project.fromSkeleton(env, ProjectSkeleton.empty({createDefaultUser: true, createOutputMaximizer: false}))
+        project.editing.modify(() => PluginDevices.createStockEffect(project.boxGraph, boxType, project.primaryAudioUnitBox.audioEffects, 0, "Quiet", {}))
+        project.editing.clear()
+        return project
+    }
+    const buildsOf = (project: Project): ReadonlyArray<string> => project.boxGraph.boxes().map(({name}) => name).filter(name => name.startsWith("acme.quiet:"))
+    beforeAll(async () => {versions.older = Option.wrap((await PluginPackages.install(older)).manifest)})
+    beforeEach(() => {
+        vi.restoreAllMocks()
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        vi.spyOn(PluginStorage, "install").mockImplementation(async archive => ({type: "installed", plugin: await PluginPackages.install(archive)}))
+        vi.spyOn(CommunityAPI.get(), "loadOdplug").mockResolvedValue(newer)
+    })
+
+    it("leaves a device unless the author's word and the measurement agree, or without a connection", async () => {
+        const project = projectOf()
+        const before = buildsOf(project)
+        const same = await measured("same")
+        for (const rest of [{}, {measured: await measured("different")}, {measured: await measured("broken")},
+            {compatible: false, measured: same}, {compatible: null, measured: same}]) {
+            vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry(rest)]})
+            await SameSoundUpdates.apply(project)
+            expect(buildsOf(project)).toEqual(before)
+        }
+        vi.spyOn(CommunityAPI.get(), "odplugs").mockRejectedValue(new Error("offline"))
+        await SameSoundUpdates.apply(project)
+        expect(buildsOf(project)).toEqual(before)
+    })
+    it("leaves it when the download fails", async () => {
+        const project = projectOf()
+        const before = buildsOf(project)
+        vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry({measured: await measured("same")})]})
+        vi.spyOn(CommunityAPI.get(), "loadOdplug").mockRejectedValue(new Error("404"))
+        await SameSoundUpdates.apply(project)
+        expect(buildsOf(project)).toEqual(before)
+    })
+    it("moves it when both agree, with nothing to undo", async () => {
+        const project = projectOf()
+        const {uuid} = await entry({})
+        vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry({measured: await measured("same")})]})
+        await SameSoundUpdates.apply(project)
+        expect(buildsOf(project)).toEqual([`acme.quiet:DeviceBox:${uuid}`])
+        expect(project.editing.canUndo()).toBe(false)
+    })
+    it("offers the installed newer version in the device's menu, for every device on the older one", () => {
+        const project = projectOf()
+        const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
+        const offer = DeviceUpdates.offerOf(device).unwrap("offer")
+        expect([offer.name, offer.version]).toEqual(["Plugin acme.quiet", "1.1.0"])
+        expect(offer.devices(project)).toEqual([device])
+        expect(DeviceUpdates.offerOf(project.primaryAudioUnitBox).isEmpty()).toBe(true)
+    })
+    it("asks with the author's message and a warning where the measurement differs, and offers nothing that does not open", async () => {
+        const project = projectOf()
+        const [device] = project.boxGraph.boxes().filter(({name}) => name.startsWith("acme.quiet:"))
+        const {uuid} = await entry({})
+        const before = buildsOf(project)
+        const profiles = {getValue: () => Option.None, catchupAndSubscribe: (observer: (profile: Option<object>) => void) => {
+            observer(Option.wrap({uuid: UUID.generate()}))
+            return {terminate: () => {}}
+        }}
+        const service = {project, projectProfileService: profiles} as unknown as StudioService
+        const approve = vi.spyOn(Dialogs, "approve").mockResolvedValue(false)
+        const info = vi.spyOn(Dialogs, "info").mockResolvedValue(undefined)
+        const offering = async (status: UpdateNotes.Measured["status"]) => {
+            vi.spyOn(CommunityAPI.get(), "odplugs").mockResolvedValue({version: 1, plugins: [await entry({changes: "A deeper wobble.", measured: await measured(status)})]})
+            DeviceUpdates.install(service)
+            await vi.waitFor(() => expect(DeviceUpdates.offerOf(device).unwrap("offer").notes.measured[0]?.status).toBe(status))
+            await DeviceUpdates.start(service, device)
+        }
+        vi.spyOn(WclapCatalog.get(), "all").mockResolvedValue([])
+        vi.spyOn(ProjectCopies, "list").mockResolvedValue([])
+        await offering("different")
+        const {message = ""} = approve.mock.calls[0][0]
+        expect(message).toContain("What changed:\nA deeper wobble.")
+        expect(message).toContain("Its author says it is backwards compatible.\n\nThe openDAW Community measured a different sound.")
+        await offering("broken")
+        expect(approve).toHaveBeenCalledTimes(1)
+        expect(info.mock.calls[0][0].headline).toBe("Update Not Possible")
+        expect([buildsOf(project), uuid.length]).toEqual([before, 36])
+    })
+})

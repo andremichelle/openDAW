@@ -342,7 +342,8 @@ Communicator.executor<OfflineEngineProtocol>(
                 drainDeviceRequests(engine, memory,
                     boxType => compileDeviceModule(fetchDeviceModule(variant.wasmUrl, boxType, variant.extraDevices,
                         pluginModuleAt(plugin => variant.pluginModules?.[plugin] ?? null))),
-                    link, pending, onError, drainRequests, log)
+                    link, pending, onError, drainRequests, log,
+                    (boxType, reason) => engineToClient.error(new Error(`device '${boxType}' stays silent: ${reason}`)))
             }
             drainRequests()
             const stateSender = SyncStream.writer(EngineStateSchema(), config.syncStreamBuffer, engineState => {

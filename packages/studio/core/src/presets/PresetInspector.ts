@@ -43,8 +43,7 @@ export namespace PresetInspector {
         const graphBytes = bytes.buffer.slice(bytes.byteOffset + HEADER_SIZE, bytes.byteOffset + bytes.byteLength)
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const decoded = tryCatch(() => {
-            PluginResolver.resolveOffline(graphBytes)
-            graph.fromArrayBuffer(graphBytes, false)
+            graph.fromArrayBuffer(PluginResolver.resolveOffline(graphBytes), false)
         })
         if (decoded.status === "failure") {return Option.None}
         const audioUnit = graph.boxes()

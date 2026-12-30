@@ -2,6 +2,7 @@ import {isDefined, Option, Predicate} from "@opendaw/lib-std"
 import {Box} from "@opendaw/lib-box"
 import {PluginCatalogue} from "./PluginCatalogue"
 import {PluginManifest} from "./PluginManifest"
+import {PluginBoxNames} from "./PluginBoxNames"
 
 // the key of an added plugin in the device browser and in presets, apart from every stock key
 export namespace PluginDeviceKey {
@@ -13,9 +14,9 @@ export namespace PluginDeviceKey {
 
     export const is: Predicate<string> = key => key.startsWith(Prefix)
 
-    // an added plugin's device box, none for a stock device
+    // an added plugin's device box of any version, none for a stock device
     export const ofBox = ({name}: Box): Option<Key> =>
-        Option.wrap(PluginCatalogue.added.find(({boxType}) => boxType === name)).map(({id}) => of(id))
+        Option.wrap(PluginCatalogue.added.find(({boxType}) => PluginBoxNames.plainOf(boxType) === PluginBoxNames.plainOf(name))).map(({id}) => of(id))
 
     export const manifestOf = (key: string): Option<PluginManifest> => {
         const manifest = is(key) ? PluginCatalogue.added.find(({id}) => of(id) === key) : undefined

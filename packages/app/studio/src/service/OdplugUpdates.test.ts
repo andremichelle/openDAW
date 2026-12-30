@@ -15,7 +15,7 @@ const Shared = "11111111-1111-4111-8111-111111111111"
 const Other = "22222222-2222-4222-8222-222222222222"
 
 const entry = (id: string, version: string): OdplugIndexEntry => ({
-    uuid: Shared, id, name: id, version, kind: "instrument", vendor: "", size: 1, url: "", description: "", license: "", supersedes: []
+    uuid: Shared, id, name: id, version, kind: "instrument", vendor: "", size: 1, url: "", description: "", license: "", supersedes: [], changes: "", compatible: null, measured: []
 })
 
 describe("OdplugUpdates.find", () => {

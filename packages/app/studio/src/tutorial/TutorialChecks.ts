@@ -239,7 +239,7 @@ export namespace TutorialChecks {
 
     // an instrument installed from an .odplug
     const odplugOf = (box: Box): Option<PluginManifest> =>
-        Option.wrap(PluginCatalogue.added.find(({kind, boxType}) => kind === "instrument" && boxType === box.name))
+        Option.wrap(PluginCatalogue.byBoxType(box.name).unwrapOrUndefined())
 
     const isPlugin = (box: Box, {plugin, name}: TutorialActionOf<"add-plugin">): boolean => isInstanceOf(box, WclapInstrumentBox)
         ? box.clapId.getValue() === plugin

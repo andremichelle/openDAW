@@ -12,7 +12,7 @@ import {
     Address, applyUpdateTasks, Box, DeviceSchemaBox, PointerField, PrimitiveField, PrimitiveType, SchemaRegistry, UpdateTasks
 } from "@opendaw/lib-box"
 import {
-    AutomatableParameterFieldAdapter, PluginBoxes, PluginDeviceAdapter, PluginEditorContext, Sample
+    AutomatableParameterFieldAdapter, PluginBoxes, PluginBoxNames, PluginDeviceAdapter, PluginEditorContext, Sample
 } from "@opendaw/studio-adapters"
 import {ContextMenu, MenuItem, StudioPreferences} from "@opendaw/studio-core"
 import {Colors} from "@opendaw/studio-enums"
@@ -27,6 +27,7 @@ import {Surface} from "@/ui/surface/Surface"
 import {TextTooltip} from "@/ui/surface/TextTooltip"
 import {parameterContextItems} from "@/ui/menu/automation"
 import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
+import {PluginFrameNames} from "@/ui/plugins/PluginFrameNames"
 import {PluginEditorMenus} from "@/ui/plugins/PluginEditorMenus"
 import {PluginFrameProject} from "@/ui/plugins/PluginFrameProject"
 import {PluginPresetSteps} from "@/ui/plugins/PluginPresetSteps"
@@ -339,7 +340,8 @@ export namespace PluginFrames {
             state.touched.clear()
             if (tasks.length > 0) {send({type: "updates", tasks})}
         }
-        const applyTransaction = (send: Link, {tasks, mark, positions, samples, releases}: FrameProtocol.Transaction): void => {
+        const applyTransaction = (send: Link, {tasks: sent, mark, positions, samples, releases}: FrameProtocol.Transaction): void => {
+            const tasks = PluginFrameNames.arriving(sent, ownTypes)
             const marked = mark === true
             const used = Array.isArray(samples) ? samples.slice(0, PluginFrameEdits.MAX_TASKS).flatMap(sample => {
                 const parsed = Sample.safeParse(sample)
@@ -635,7 +637,7 @@ export namespace PluginFrames {
                             Arrays.clear(updates)
                             if (forward.length === 0) {return}
                             overlay.project.ifSome(project => project.sendAudioFiles())
-                            send({type: "updates", tasks: forward})
+                            send({type: "updates", tasks: PluginFrameNames.departing(forward)})
                         }
                     }),
                     ...parameters.map(parameter => {
@@ -657,13 +659,14 @@ export namespace PluginFrames {
                 )
                 const ordered = [box, ...Array.from(state.members).filter(member => member !== box)]
                 const schemas = [box.schema, ...ownTypes.map(name => SchemaRegistry.find(name).unwrap(`${name} is not registered`))]
+                    .map(PluginFrameNames.schema)
                 target.postMessage("connect", "*", [channel.port2])
                 link.open = true
                 state.send = send
                 send({
-                    type: "init", editor, schemas, ownTypes, device: box.address.uuid,
+                    type: "init", editor, schemas, ownTypes: ownTypes.map(PluginBoxNames.plainOf), device: box.address.uuid,
                     tasks: ordered.map(member => ({
-                        type: "new", name: member.name, uuid: member.address.uuid, buffer: member.toArrayBuffer()
+                        type: "new", name: PluginBoxNames.plainOf(member.name), uuid: member.address.uuid, buffer: member.toArrayBuffer()
                     })),
                     controlled: parameters.map(parameter => ({key: keyOf(parameter), value: parameter.getControlledUnitValue()})),
                     sources: parameters.map(parameter => ({key: keyOf(parameter), sources: sourceList(keyOf(parameter))})),

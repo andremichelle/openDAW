@@ -58,8 +58,7 @@ export namespace PresetDecoder {
         }
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         try {
-            PluginResolver.resolveOffline(bytes.slice(8))
-            sourceBoxGraph.fromArrayBuffer(bytes.slice(8), false)
+            sourceBoxGraph.fromArrayBuffer(PluginResolver.resolveOffline(bytes.slice(8)), false)
         } catch (reason) {
             console.warn(reason)
             RuntimeNotifier.notify({message: "Could not import preset.", icon: "Warning"})
@@ -128,8 +127,7 @@ export namespace PresetDecoder {
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {return false}
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const decoded = tryCatch(() => {
-            PluginResolver.resolveOffline(arrayBuffer.slice(8))
-            sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false)
+            sourceBoxGraph.fromArrayBuffer(PluginResolver.resolveOffline(arrayBuffer.slice(8)), false)
         })
         if (decoded.status === "failure") {return false}
         for (const box of sourceBoxGraph.boxes()) {
@@ -268,8 +266,7 @@ export namespace PresetDecoder {
         }
         const sourceGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const loaded = tryCatch(() => {
-            PluginResolver.resolveOffline(bytes.slice(8))
-            sourceGraph.fromArrayBuffer(bytes.slice(8), false)
+            sourceGraph.fromArrayBuffer(PluginResolver.resolveOffline(bytes.slice(8)), false)
         })
         if (loaded.status === "failure") {
             return Attempts.err(`Failed to decode preset: ${String(loaded.error)}`)
