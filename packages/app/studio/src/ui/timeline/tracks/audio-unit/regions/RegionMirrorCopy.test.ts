@@ -1,9 +1,11 @@
 import {describe, expect, it} from "vitest"
 import {int, isDefined, Option, Selection, Terminable, UUID} from "@opendaw/lib-std"
 import {PPQN, ppqn} from "@opendaw/lib-dsp"
-import {AnyRegionBoxAdapter, ProjectSkeleton, TrackBoxAdapter, TrackType} from "@opendaw/studio-adapters"
 import {
-    AudioFileBox, AudioRegionBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventCollectionBox,
+    AnyRegionBoxAdapter, AudioUnitGroups, InstrumentFactories, ProjectSkeleton, TrackBoxAdapter, TrackType
+} from "@opendaw/studio-adapters"
+import {
+    AudioFileBox, AudioRegionBox, AudioUnitBox, NoteEventCollectionBox, NoteRegionBox, TrackBox, ValueEventCollectionBox,
     ValueRegionBox
 } from "@opendaw/studio-boxes"
 import {BoxGraph} from "@opendaw/lib-box"
@@ -101,7 +103,7 @@ const createSelection = (): Selection<AnyRegionBoxAdapter> => {
     return selection
 }
 
-const setup = async (kind: Kind, mirroredSource: boolean, numTracks: int = 1) => {
+const setup = async (kind: Kind, mirroredSource: boolean, numTracks: int = 1, instrument: boolean = false) => {
     const {Project, TimelineRange} = await import("@opendaw/studio-core")
     const {Snapping} = await import("@/ui/timeline/Snapping.ts")
     const {RegionMoveModifier} = await import("./RegionMoveModifier.ts")
@@ -119,6 +121,15 @@ const setup = async (kind: Kind, mirroredSource: boolean, numTracks: int = 1) =>
         audioContext: undefined, audioWorklets: undefined, sampleManager: sampleManager(),
         soundfontManager: undefined, sampleService: undefined, soundfontService: undefined
     } as unknown as Parameters<typeof Project.fromSkeleton>[0], skeleton)
+    // the skeleton's unit is the output, which cannot be duplicated
+    if (instrument) {
+        project.editing.modify(() => {
+            const unit = project.api.createAnyInstrument(InstrumentFactories.Neon).audioUnitBox
+            trackBox.index.setValue(1)
+            trackBox.tracks.refer(unit.tracks)
+            trackBox.target.refer(unit)
+        })
+    }
     const track = project.boxAdapters.adapterFor(trackBox, TrackBoxAdapter)
     track.listIndex = 0
     const manager = {
@@ -145,7 +156,7 @@ const setup = async (kind: Kind, mirroredSource: boolean, numTracks: int = 1) =>
         modifier.update({clientX: range.unitToX(SourcePosition + delta), clientY, altKey, ctrlKey, shiftKey})
         return modifier
     }
-    return {source, selection, startDrag}
+    return {project, track, source, selection, startDrag}
 }
 
 describe("Ctrl copies and Ctrl+Shift mirrors, whatever the source's state (514)", () => {
@@ -227,4 +238,59 @@ describe("snapping and track lock", () => {
         expect(startDrag(false, false, 0).previewOpacity()).toBe(1.0)
         expect(startDrag(false, false).previewOpacity()).toBe(0.5)
     })
+})
+
+describe("dragging below the last track", () => {
+    const below = {delta: Delta, clientY: 1}
+    Kinds.filter(kind => kind.trackType !== TrackType.Value).forEach(kind => describe(kind.name, () => {
+        const units = (project: Awaited<ReturnType<typeof setup>>["project"]) =>
+            AudioUnitGroups.children(project.rootBox)
+        it("moves the region onto a copy of its instrument at the end of the list", async () => {
+            const {project, track, source, startDrag} = await setup(kind, true, 1, true)
+            project.editing.modify(() => project.api.createAnyInstrument(InstrumentFactories.Neon))
+            const count = units(project).length
+            const modifier = startDrag(false, false, below.delta, false, below.clientY)
+            expect(modifier.newTrack).toBe(true)
+            expect(units(project).length).toBe(count)
+            modifier.approve()
+            expect(units(project).length).toBe(count + 1)
+            const target = source.trackBoxAdapter.unwrap("track")
+            expect(target.audioUnit).not.toBe(track.audioUnit)
+            expect(target.regions.collection.asArray()).toEqual([source])
+            expect(target.audioUnit.tracks.pointerHub.incoming().length).toBe(1)
+            expect(units(project).at(-2)).toBe(target.audioUnit)
+            expect(track.regions.collection.length()).toBe(1)
+            expect(source.position).toBe(SourcePosition + Delta)
+            expect(project.audioUnitSelection.selected()).toEqual([target.audioUnit])
+            project.editing.undo()
+            expect(units(project).length).toBe(count)
+        })
+        it("keeps the copy in the group of its source", async () => {
+            const {project, track, source, startDrag} = await setup(kind, false, 1, true)
+            const group = project.editing.modify(() => project.grouping.create([track.audioUnit]).unwrap()).unwrap()
+            startDrag(false, false, below.delta, false, below.clientY).approve()
+            const target = source.trackBoxAdapter.unwrap("track").audioUnit
+            expect(target).not.toBe(track.audioUnit)
+            expect(AudioUnitGroups.parent(target).unwrap()).toBe(group)
+            expect(AudioUnitGroups.children(project.rootBox, group)).toEqual([track.audioUnit, target])
+        })
+        it("copies with Ctrl and leaves the source", async () => {
+            const {track, source, selection, startDrag} = await setup(kind, false, 1, true)
+            startDrag(true, false, below.delta, false, below.clientY).approve()
+            const [copy] = selection.selected()
+            expect(copy).not.toBe(source)
+            expect(copy.trackBoxAdapter.unwrap("copy track").audioUnit).not.toBe(track.audioUnit)
+            expect(source.trackBoxAdapter.unwrap("source track")).toBe(track)
+        })
+        it("creates nothing when cancelled or held on its track with Alt", async () => {
+            const {project, track, source, startDrag} = await setup(kind, false, 1, true)
+            const count = units(project).length
+            startDrag(false, false, below.delta, false, below.clientY).cancel()
+            const held = startDrag(false, false, below.delta, true, below.clientY)
+            expect(held.newTrack).toBe(false)
+            held.approve()
+            expect(units(project).length).toBe(count)
+            expect(source.trackBoxAdapter.unwrap("track")).toBe(track)
+        })
+    }))
 })

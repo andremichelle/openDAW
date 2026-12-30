@@ -720,6 +720,16 @@ describe("track folders", () => {
         project.boxGraph.verifyPointers()
         project.terminate()
     })
+    it("duplicates without tracks when the timeline is excluded", async () => {
+        const {project, units: [a]} = await setup()
+        project.editing.modify(() => project.api.createNoteTrack(a))
+        const [copy] = project.editing.modify(() => project.grouping.duplicate([a], {excludeTimeline: true})).unwrap()
+        expect(a.tracks.pointerHub.incoming().length).toBeGreaterThan(0)
+        expect(copy.tracks.pointerHub.incoming().length).toBe(0)
+        expect(copy.input.pointerHub.incoming().length).toBe(a.input.pointerHub.incoming().length)
+        project.boxGraph.verifyPointers()
+        project.terminate()
+    })
     it("duplicates a child immediately after its source inside the same nested group", async () => {
         const {project, units: [a, b, c]} = await setup()
         const outer = project.editing.modify(() => project.grouping.create([a, b, c]).unwrap()).unwrap()

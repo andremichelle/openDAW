@@ -1,4 +1,5 @@
 import {isDefined} from "@opendaw/lib-std"
+import {DefaultTrackHeight} from "./DefaultTrackHeight"
 import {TracksManager} from "./TracksManager"
 import {Rect} from "@/ui/tour/TourPlacement"
 
@@ -10,7 +11,5 @@ export const firstTrackRect = (area: HTMLElement, manager: TracksManager): Rect 
         const {y: trackY, height} = first.element.getBoundingClientRect()
         return {x, y: trackY, width, height}
     }
-    const style = getComputedStyle(area)
-    const rootFontSize = parseFloat(getComputedStyle(area.ownerDocument.documentElement).fontSize)
-    return {x, y, width, height: parseFloat(style.getPropertyValue("--track-min-height")) * rootFontSize}
+    return {x, y, width, height: DefaultTrackHeight.of(area)}
 }
