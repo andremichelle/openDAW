@@ -49,8 +49,8 @@ export const loadFullEngine = async (sampleRate = 48000,
                                      broadcaster: () => LiveStreamBroadcaster | null = () => null,
                                      wclap: Partial<WclapHostCallbacks> = {},
                                      extraDevices: ReadonlyArray<{file: string, boxType: string}> = [],
-                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES): Promise<FullEngine> => {
-    const memory = new WebAssembly.Memory({initial: 256})
+                                     composites: ReadonlyArray<CompositeSpec> = COMPOSITES,
+                                     memory: WebAssembly.Memory = new WebAssembly.Memory({initial: 256})): Promise<FullEngine> => {
     const table = new WebAssembly.Table({initial: 512, element: "anyfunc"})
     const engineModule = await WebAssembly.compile(readFileSync(engineWasmPath))
     const engine: any = withUnsignedPointers(new WebAssembly.Instance(engineModule, {env: {

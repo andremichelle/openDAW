@@ -12,6 +12,7 @@ import {
     Option,
     Optional,
     SyncStream,
+    Procedure,
     Terminable,
     TimeSpan,
     tryCatch,
@@ -65,6 +66,7 @@ import type {PeakBroadcaster} from "../../core-processors/src/PeakBroadcaster"
 type EngineState = {
     readonly engine: EngineExports
     readonly memory: WebAssembly.Memory
+    readonly log: Procedure<string>
     readonly stateSender: SyncStream.Writer
     readonly sampleRate: int
     readonly pending: Set<Promise<unknown>>
@@ -104,11 +106,11 @@ const trimStart = (engineState: EngineState): int => {
 let state: Option<EngineState> = Option.None
 
 const renderQuantum = (engineState: EngineState, out: Float32Array[]): void => {
-    const {engine, memory, stems, midi, analyser, peaks, broadcaster} = engineState
+    const {engine, memory, log, stems, midi, analyser, peaks, broadcaster} = engineState
     const rendered = tryCatch(() => engine.render())
     if (rendered.status === "failure") {
         // A wasm trap is an anonymous RuntimeError; the panic handler left the real message in its buffer.
-        throw describeEngineTrap(engine, memory, rendered.error)
+        throw describeEngineTrap(engine, memory, rendered.error, log)
     }
     takeReportMessage(engine, memory).ifSome(message => {throw new Error(`engine: ${message}`)})
     takeNotices(engine, memory).forEach(notice => console.warn("engine notice", notice))
@@ -299,8 +301,9 @@ Communicator.executor<OfflineEngineProtocol>(
                     waveform.set(analyser.waveform())
                 })
             ]
+            const log: Procedure<string> = message => engineToClient.log(message)
             drainResourceRequests(engine, memory, engineToClient, pending, config.sampleRate,
-                reason => engineToClient.error(describeEngineTrap(engine, memory, reason)), config.fetchSample === true)
+                reason => engineToClient.error(describeEngineTrap(engine, memory, reason, log)), config.fetchSample === true)
             const stateSender = SyncStream.writer(EngineStateSchema(), config.syncStreamBuffer, engineState => {
                 const statePtr = engine.engine_state_ptr()
                 const view = new DataView(memory.buffer, statePtr, engine.engine_state_len())
@@ -371,7 +374,7 @@ Communicator.executor<OfflineEngineProtocol>(
             // below stay in step with what `set_stem_export` allocated.
             const numberOfChannels = stemPairs > 0 ? stemPairs * 2 : 2
             state = Option.wrap({
-                engine, memory, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts,
+                engine, memory, log, stateSender, pending, midi, broadcaster, analyser, peaks, broadcasts,
                 sampleRate: config.sampleRate,
                 numberOfChannels,
                 stems: stemPairs,
