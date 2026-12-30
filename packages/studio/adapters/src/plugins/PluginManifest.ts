@@ -1,3 +1,4 @@
+import {UUID} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes} from "@opendaw/lib-box"
 
 /** a key code (as KeyboardEvent.code or "DeleteAction") with its modifiers, listed so it can be rebound */
@@ -38,6 +39,8 @@ export type PluginManifest = {
     readonly key: string
     /** major.minor.patch, every plugin with a schema has one */
     readonly version?: string
+    /** the content address of the .odplug it came from, set by openDAW and part of its box names, absent for a stock plugin */
+    readonly build?: UUID.String
     /** what kind of device it is */
     readonly kind: "instrument" | "audio-effect" | "midi-effect"
     /** shown in the device browser and on the device */
@@ -68,6 +71,8 @@ export type PluginManifest = {
     readonly script?: string
     /** the module upgrading its older boxes */
     readonly migrate?: string
+    /** the file with the presets it brings along, read when the plugin loads */
+    readonly presets?: string
     /** its editor's keys by id */
     readonly shortcuts?: Readonly<Record<string, PluginShortcut>>
     /** what a new device starts with, by field path */

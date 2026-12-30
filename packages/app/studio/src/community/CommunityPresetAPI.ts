@@ -1,15 +1,20 @@
 import {Lazy, Nullable, panic, TimeSpan, UUID} from "@opendaw/lib-std"
 import {network, Promises} from "@opendaw/lib-runtime"
-import {InstrumentFactories} from "@opendaw/studio-adapters"
-import {EffectFactories, PresetMeta} from "@opendaw/studio-core"
+import {InstrumentFactories, PluginDeviceKey} from "@opendaw/studio-adapters"
+import {EffectFactories, InstrumentPresetKey, PresetMeta} from "@opendaw/studio-core"
 import {PresetDevices} from "@/opendaw-api/CommunityIndex"
 import {CommunityLink} from "@/community/CommunityLink"
 import {CommunityPresetIndex} from "@/community/CommunityPresetIndex"
 
+// an odPlug's presets stay in the list while it is not installed: they show once it is
+const isPlugin = (key: string): key is PluginDeviceKey.Key => PluginDeviceKey.is(key)
+
 const Devices: PresetDevices = {
-    isInstrument: (key: string): key is InstrumentFactories.Keys => Object.hasOwn(InstrumentFactories.Named, key),
-    isAudioEffect: (key: string): key is EffectFactories.AudioEffectKeys => Object.hasOwn(EffectFactories.AudioNamed, key),
-    isMidiEffect: (key: string): key is EffectFactories.MidiEffectKeys => Object.hasOwn(EffectFactories.MidiNamed, key)
+    isInstrument: (key: string): key is InstrumentPresetKey => Object.hasOwn(InstrumentFactories.Named, key) || isPlugin(key),
+    isAudioEffect: (key: string): key is EffectFactories.AudioEffectKeys | PluginDeviceKey.Key =>
+        Object.hasOwn(EffectFactories.AudioNamed, key) || isPlugin(key),
+    isMidiEffect: (key: string): key is EffectFactories.MidiEffectKeys | PluginDeviceKey.Key =>
+        Object.hasOwn(EffectFactories.MidiNamed, key) || isPlugin(key)
 }
 
 // The presets members shared on the openDAW Community, for every studio (founder, 2026-12-17): a connected one asks

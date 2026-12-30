@@ -14,6 +14,7 @@ import {
     ValueAxis
 } from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
+import {TrackGrouping} from "@/ui/timeline/tracks/audio-unit/TrackGrouping"
 import {TracksManager} from "@/ui/timeline/tracks/audio-unit/TracksManager.ts"
 import {AnyClipBoxAdapter, ClipAdapters, isVertexOfBox, TrackType, UnionBoxTypes} from "@opendaw/studio-adapters"
 import {StudioService} from "@/service/StudioService.ts"
@@ -153,26 +154,19 @@ export const ClipsArea = ({lifecycle, service, manager, scrollModel, scrollConta
         Events.subscribe(element, "pointerdown", (event: PointerEvent) => {
             manager.groupClipSelection.clear()
             const target = capturing.captureEvent(event)
-            if (target === null || target.type !== "clip") {return}
+            if (target === null) {
+                project.trackFocus.clear()
+                TrackGrouping.pressLane(project, manager.unitLaneAt(event.clientY), event)
+                return
+            }
             const {trackBoxAdapter} = target.track
             project.trackFocus.focus(trackBoxAdapter)
-            const deviceChain = trackBoxAdapter.optAudioUnit.map(unit => unit.editing)
-            const switchDeviceChain = deviceChain.mapOr(chain =>
-                !userEditingManager.audioUnit.isEditing(chain), false)
-            // If the ContentEditor panel is open, clicking a clip (whether
-            // already selected or not) brings it into edit-mode. No-op
-            // when that clip is already the current edit target.
-            const switchClip = service.panelLayout.getByType(PanelType.ContentEditor).isVisible
-                && !userEditingManager.timeline.isEditing(target.clip.box)
-            if (switchDeviceChain || switchClip) {
-                // Sealed into its own history entry: the edit pointers write unmarked, and a leftover unmarked
-                // pending is folded into the NEXT marked modify, so an unsealed switch rides along with whatever
-                // the user edits next and undoing that edit jumps clip and device chain back.
-                editing.modify(() => {
-                    if (switchDeviceChain) {userEditingManager.audioUnit.edit(deviceChain.unwrap("chain"))}
-                    if (switchClip) {userEditingManager.timeline.edit(target.clip.box)}
-                })
+            if (target.type === "track") {
+                TrackGrouping.pressLane(project, trackBoxAdapter.optAudioUnit, event)
+                return
             }
+            TrackGrouping.editContent(project, trackBoxAdapter.optAudioUnit, target.clip.box,
+                service.panelLayout.getByType(PanelType.ContentEditor).isVisible, event)
         }),
         Events.subscribeDblDwn(element, event => {
             const target = capturing.captureEvent(event)

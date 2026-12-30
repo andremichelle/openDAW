@@ -159,7 +159,7 @@ export const FxBundlerMacroList = ({lifecycle, service, adapter}: Construct) => 
                 return undefined
             }
         })
-        const offsetLabel = (name: string, field: Float32Field) => ValueLabel.create(rowLifecycle, editing, observe, {
+        const offsetLabel = (name: string, field: Float32Field) => ValueLabel.create(rowLifecycle, editing.draft(), observe, {
             name, min: -1.0, max: 1.0, step: 0.01, print, parse,
             get: () => field.getValue(),
             set: value => field.setValue(value)

@@ -2,16 +2,19 @@ import {ByteArrayInput, int, isDefined, Nullable, Option, Procedure, tryCatch, u
 import {Box, BoxGraph} from "@opendaw/lib-box"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {AudioFileBox, BoxIO, SoundfontFileBox, WclapDeviceBox, WclapInstrumentBox, WclapMidiEffectBox} from "@opendaw/studio-boxes"
-import {PluginResolver, PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginBindings, PluginBoxNames, PluginResolver, PresetHeader, ProjectSkeleton} from "@opendaw/studio-adapters"
+import {PluginPackages} from "../plugins/PluginPackages"
 
 export namespace StorageScan {
-    export type AssetKind = "sample" | "soundfont" | "wclap"
-    export type ItemKind = "project" | "template" | "preset" | "script" | "model" | "nam-pack"
+    export type AssetKind = "sample" | "soundfont" | "wclap" | "odplug"
+    export type ItemKind = "project" | "before-update" | "template" | "preset" | "script" | "model" | "nam-pack"
     export type AssetRef = { kind: AssetKind, id: string }
     export type ItemRef = { kind: ItemKind, id: string }
     export type Asset = AssetRef & {
         name: string, size: int, path: string, origin: Nullable<string>, clapIds: ReadonlyArray<string>,
-        usedBy: ReadonlyArray<ItemRef>, storedAt: number
+        usedBy: ReadonlyArray<ItemRef>, storedAt: number,
+        // the version of a plugin new devices use, it stays without a project using it
+        installed: boolean
     }
     export type Item = ItemRef & {
         name: string, size: int, path: string, uses: ReadonlyArray<AssetRef>, notStored: ReadonlyArray<AssetRef>
@@ -25,12 +28,15 @@ export namespace StorageScan {
     const WclapScheme = "opfs:"
     const Bookkeeping = new Set([
         "projects/v1/trash.json", "templates/v1/trash.json", "samples/v2/trash.json", "soundfont/trash.json",
-        "scripts/v1/trash.json", "wclap/tombstones.json", "presets/user/index.json", "presets/user/trash.json"
+        "scripts/v1/trash.json", "wclap/tombstones.json", "presets/user/index.json", "presets/user/trash.json",
+        "plugins/stored-at.json", "plugins/tombstones.json", "plugins/unversioned.json",
+        "plugins/builds/stored-at.json", "plugins/builds/tombstones.json"
     ])
 
     type Rule = { prefix: string, depth: int, kind: AssetKind | ItemKind }
     const Rules: ReadonlyArray<Rule> = [
         {prefix: "projects/v1/", depth: 1, kind: "project"},
+        {prefix: "projects/before-update/", depth: 1, kind: "before-update"},
         {prefix: "templates/v1/", depth: 1, kind: "template"},
         {prefix: "samples/v2/", depth: 1, kind: "sample"},
         {prefix: "soundfont/", depth: 1, kind: "soundfont"},
@@ -40,12 +46,14 @@ export namespace StorageScan {
         {prefix: "tone3000/", depth: 1, kind: "nam-pack"}
     ]
     const PresetFolder = "presets/user/"
+    const PluginFolder = "plugins/"
+    const BuildsFolder = "plugins/builds/"
 
     type Entry = { kind: AssetKind | ItemKind, id: string, path: string, size: int, storedAt: number }
     const SideFiles: ReadonlySet<string> = new Set(["meta.json", "peaks.bin"])
 
     const isAssetKind = (kind: AssetKind | ItemKind): kind is AssetKind =>
-        kind === "sample" || kind === "soundfont" || kind === "wclap"
+        kind === "sample" || kind === "soundfont" || kind === "wclap" || kind === "odplug"
 
     const classify = (files: ReadonlyArray<StorageWalk.File>) => {
         const entries = new Map<string, Entry>()
@@ -76,6 +84,9 @@ export namespace StorageScan {
         if (path.startsWith(PresetFolder) && path.endsWith(".odp") && path.indexOf("/", PresetFolder.length) === -1) {
             return Option.wrap({kind: "preset", id: path.substring(PresetFolder.length, path.length - 4), path})
         }
+        if (path.startsWith(PluginFolder) && path.endsWith(".odplug")) {
+            return Option.wrap({kind: "odplug", id: path.slice(path.lastIndexOf("/") + 1, -".odplug".length), path})
+        }
         for (const {prefix, depth, kind} of Rules) {
             if (!path.startsWith(prefix)) {continue}
             const segments = path.substring(prefix.length).split("/")
@@ -84,6 +95,17 @@ export namespace StorageScan {
             return Option.wrap({kind, id, path: `${prefix}${id}`})
         }
         return Option.None
+    }
+
+    type Plugin = { readonly name: string }
+
+    // a plugin file is listed by its content address, as the boxes of a project name it. An older version has it as its file name
+    const versionOf = async (read: Reader, entry: Entry, plugins: Map<string, Plugin>): Promise<Entry> => {
+        const archive = await read(entry.path).then(bytes => Option.wrap(exactBuffer(bytes)), () => Option.None)
+        if (archive.isEmpty()) {return entry}
+        const manifest = await PluginPackages.manifestOf(archive.unwrap("archive")).then(Option.wrap, () => Option.None)
+        manifest.ifSome(({name, version}) => plugins.set(entry.path, {name: isDefined(version) ? `${name} ${version}` : name}))
+        return entry.path.startsWith(BuildsFolder) ? entry : {...entry, id: await PluginPackages.buildOf(archive.unwrap("archive"))}
     }
 
     const readJson = async (read: Reader, path: string): Promise<Option<Record<string, unknown>>> => {
@@ -100,16 +122,15 @@ export namespace StorageScan {
     const exactBuffer = (bytes: Uint8Array): ArrayBuffer =>
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
 
-    const decodeProject = (bytes: Uint8Array): BoxGraph => ProjectSkeleton.decode(exactBuffer(bytes)).boxGraph
+    const decodeProject = (bytes: Uint8Array): BoxGraph => ProjectSkeleton.decode(exactBuffer(bytes), true).boxGraph
 
     const decodePreset = (bytes: Uint8Array): BoxGraph => {
         const buffer = exactBuffer(bytes)
         const header = new ByteArrayInput(buffer)
         if (header.readInt() !== PresetHeader.MAGIC_HEADER_OPEN) {throw new Error("Not a preset")}
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {throw new Error("Unknown preset version")}
-        PluginResolver.resolveOffline(buffer.slice(8))
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.fromArrayBuffer(buffer.slice(8), false)
+        graph.fromArrayBuffer(PluginResolver.resolveOffline(buffer.slice(8), true), false)
         return graph
     }
 
@@ -134,6 +155,9 @@ export namespace StorageScan {
                 const list = clapIds.get(id) ?? []
                 if (clapId.length > 0 && !list.includes(clapId)) {list.push(clapId)}
                 clapIds.set(id, list)
+            } else {
+                PluginBoxNames.buildOf(PluginBindings.versioned(box.name))
+                    .ifSome(id => refs.set(`odplug:${id}`, {kind: "odplug", id}))
             }
         }
         return {refs: Array.from(refs.values()), clapIds}
@@ -141,7 +165,9 @@ export namespace StorageScan {
 
     export const scan = async (walk: StorageWalk.Result, read: Reader,
                                progress: Procedure<unitValue>): Promise<Report> => {
-        const {entries, other, bookkeeping} = classify(walk.files)
+        const {entries: files, other, bookkeeping} = classify(walk.files)
+        const plugins = new Map<string, Plugin>()
+        const entries = await Promise.all(files.map(entry => entry.kind === "odplug" ? versionOf(read, entry, plugins) : entry))
         const failures: Array<string> = [...walk.failures]
         const presetIndex = await read(`${PresetFolder}index.json`)
             .then(bytes => tryCatch(() => JSON.parse(new TextDecoder().decode(bytes)) as unknown), () => null)
@@ -151,7 +177,7 @@ export namespace StorageScan {
                 if (typeof entry.uuid === "string" && typeof entry.name === "string") {presetName.set(entry.uuid, entry.name)}
             }
         }
-        const decodable = entries.filter(({kind}) => kind === "project" || kind === "template" || kind === "preset")
+        const decodable = entries.filter(({kind}) => kind === "project" || kind === "before-update" || kind === "template" || kind === "preset")
         const usedBy = new Map<string, Array<ItemRef>>()
         const clapIds = new Map<string, Array<string>>()
         const references = new Map<string, ReadonlyArray<AssetRef>>()
@@ -185,13 +211,14 @@ export namespace StorageScan {
         for (const entry of entries) {
             const key = `${entry.kind}:${entry.id}`
             if (isAssetKind(entry.kind)) {
-                const meta = entry.kind === "wclap" ? Option.None : await readJson(read, `${entry.path}/meta.json`)
+                const plugin = Option.wrap(plugins.get(entry.path))
+                const meta = entry.kind === "wclap" || entry.kind === "odplug" ? Option.None : await readJson(read, `${entry.path}/meta.json`)
                 const ids = clapIds.get(entry.id) ?? []
                 assets.push({
                     kind: entry.kind, id: entry.id, path: entry.path, size: entry.size,
-                    name: stringOf(meta, "name").unwrapOrElse(ids.at(0) ?? entry.id),
+                    name: plugin.match({some: ({name}) => name, none: () => stringOf(meta, "name").unwrapOrElse(ids.at(0) ?? entry.id)}),
                     origin: stringOf(meta, "origin").unwrapOrNull(), clapIds: ids, usedBy: usedBy.get(key) ?? [],
-                    storedAt: entry.storedAt
+                    storedAt: entry.storedAt, installed: entry.kind === "odplug" && !entry.path.startsWith(BuildsFolder)
                 })
             } else {
                 const uses = references.get(key) ?? []

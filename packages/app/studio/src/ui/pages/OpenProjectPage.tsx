@@ -1,6 +1,7 @@
 import css from "./OpenBundlePage.sass?inline"
 import {createElement, PageContext, PageFactory} from "@opendaw/lib-jsx"
 import {StudioService} from "@/service/StudioService.ts"
+import {SameSoundUpdates} from "@/service/SameSoundUpdates"
 import {Html} from "@opendaw/lib-dom"
 import {Promises} from "@opendaw/lib-runtime"
 import {Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
@@ -24,12 +25,16 @@ export const OpenProjectPage: PageFactory<StudioService> = ({service}: PageConte
             const dialog = RuntimeNotifier.progress({headline: "Opening project..."})
             const {status, value: profile, error} = await Promises.tryCatch(inflate(payload)
                 .then(buffer => Project.loadAnyVersion(service, buffer))
+                .then(async project => {
+                    await SameSoundUpdates.apply(project)
+                    return project
+                })
                 .then(project => new ProjectProfile(UUID.generate(), project, ProjectMeta.init(name), Option.None)))
             dialog.terminate()
             if (status === "rejected") {
                 return RuntimeNotifier.info({headline: "Could not open project", message: String(error)})
             }
-            service.projectProfileService.setValue(Option.wrap(profile))
+            service.projectProfileService.open(profile)
         }}/>
     )
 }

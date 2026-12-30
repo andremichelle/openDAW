@@ -117,7 +117,7 @@ const bundleOf: Record<DeviceBundle, { icon: IconSymbol, text: string }> = {
 
 const badgeOf: Record<DeviceEntryKind, Nullable<IconSymbol>> = {
     "device": IconSymbol.OpenDAW, "user-preset": IconSymbol.UserFolder, "stock-preset": IconSymbol.CloudFolder,
-    "community-preset": IconSymbol.CommunityFolder, "script": IconSymbol.Code, "community-script": IconSymbol.CommunityFolder, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont,
+    "community-preset": IconSymbol.CommunityFolder, "community-script": IconSymbol.CommunityFolder, "wclap": IconSymbol.WebClap, "soundfont": IconSymbol.SoundFont,
     "community-plugin": IconSymbol.CommunityFolder
 }
 
@@ -131,8 +131,6 @@ const isVisible = (entry: DeviceEntry): boolean => {
             return filter.showPresets.getValue() && filter.showStock.getValue()
         case "community-preset":
             return filter.showPresets.getValue() && filter.showCommunity.getValue()
-        case "script":
-            return filter.showScripts.getValue() && filter.showStock.getValue()
         case "community-script":
             return filter.showScripts.getValue() && filter.showCommunity.getValue()
         case "wclap":
@@ -208,7 +206,7 @@ export namespace DeviceDialog {
         const color = colorOf[category]
         const searchText = searchOf[category]
         const tagName = tagOf[category]
-        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], scripts: [], communityScripts: [], wclaps: [], odplugs: [], soundfonts: []})
+        const sources = new DefaultObservableValue<DeviceCatalog.Sources>({presets: [], communityScripts: [], wclaps: [], odplugs: [], published: [], soundfonts: []})
         const selected = new MutableObservableOption<DeviceEntry>()
         const visible: Array<DeviceEntry> = []
         const available: Array<DeviceEntry> = []
@@ -293,10 +291,10 @@ export namespace DeviceDialog {
                 {label: "Duplicate", run: () => presets.duplicatePreset(preset)},
                 {label: "Delete", run: () => presets.deletePreset(preset)},
                 {label: "Save to Disk…", run: () => presets.savePresetToDisk(preset)},
-                // connected: the community takes presets straight from the studio; else the commons route via GitHub
+                // only while this studio is connected, as in a device's Preset menu
                 ...(CommunityConnection.current.nonEmpty()
                     ? [{label: "Share on the community…", run: () => presets.sharePresetOnCommunity(preset)}]
-                    : [{label: "Save for Community…", run: () => presets.savePresetForCommunity(preset)}])
+                    : [])
             ]
         }
         const presetActions = (preset: PresetEntry): HTMLElement => {
@@ -620,21 +618,18 @@ export namespace DeviceDialog {
         service.presets.refreshCommunity()
         Promise.all([
             service.presets.cloudReady,
-            CommunityAPI.get().scripts().then(index => index.scripts, (reason: unknown) => {
-                console.warn(reason)
-                return []
-            }),
             SpotlightCreate.wclaps(),
             category === "instrument" ? DeviceCatalog.loadSoundfonts() : Promise.resolve([]),
             // the community's odPlugs not installed yet (an installed one is listed as its device)
-            CommunityAPI.get().odplugs().then(({plugins}) => notInstalled(plugins), (reason: unknown) => {
+            CommunityAPI.get().odplugs().then(({plugins}) => ({odplugs: notInstalled(plugins), published: plugins}), (reason: unknown) => {
                 console.warn(reason)
-                return sources.getValue().odplugs
+                const {odplugs, published} = sources.getValue()
+                return {odplugs, published}
             })
-        ]).then(([_, scripts, wclaps, soundfonts, odplugs]) => {
+        ]).then(([_, wclaps, soundfonts, community]) => {
             if (!dialog.open) {return}
             refreshed.value = true
-            accept({...sources.getValue(), presets: service.presets.presets(), scripts, wclaps, odplugs, soundfonts})
+            accept({...sources.getValue(), presets: service.presets.presets(), wclaps, ...community, soundfonts})
         }, (reason: unknown) => {
             console.warn(reason)
             if (!dialog.open) {return}

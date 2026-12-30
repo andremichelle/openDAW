@@ -16,6 +16,7 @@ import {AnyRegionBoxAdapter, AudioRegionBoxAdapter, Grooves} from "@opendaw/stud
 import {RegionCaptureTarget} from "@/ui/timeline/tracks/audio-unit/regions/RegionCapturing.ts"
 import {TimelineBox} from "@opendaw/studio-boxes"
 import {Surface} from "@/ui/surface/Surface.tsx"
+import {RegionPlayback} from "@/ui/timeline/tracks/audio-unit/regions/RegionPlayback"
 import {RegionTransformer} from "@/ui/timeline/tracks/audio-unit/regions/RegionTransformer.ts"
 import {RegionDuplication} from "@/ui/timeline/tracks/audio-unit/regions/RegionDuplication.ts"
 import {NameValidator} from "@/ui/validator/name.ts"
@@ -105,6 +106,10 @@ export const installRegionContextMenu =
                     label: "Loop Selection",
                     shortcut: RegionsShortcuts["loop-selection"].shortcut.format()
                 }).setTriggerProcedure(() => loopRegionSelection(editing, timelineBox, selection)),
+                MenuItem.default({
+                    label: "Play Selection",
+                    shortcut: RegionsShortcuts["play-selection"].shortcut.format()
+                }).setTriggerProcedure(() => RegionPlayback.playFrom(project.engine, selection.selected())),
                 MenuItem.default({label: "Zoom Selection"})
                     .setTriggerProcedure(() => {
                         const [min, max] = computeSelectionRange(selection)

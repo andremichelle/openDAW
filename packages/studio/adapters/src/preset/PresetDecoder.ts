@@ -39,6 +39,7 @@ import {TrackType} from "../timeline/TrackType"
 import {isModulatorBox} from "../modulation/ModulatorBoxAdapter"
 import {isGrooveBox} from "../grooves/GrooveBoxAdapter"
 import {InstrumentFactories} from "../factories/InstrumentFactories"
+import {PluginDeviceKey} from "../plugins/PluginDeviceKey"
 
 export namespace PresetDecoder {
     export const decode = (bytes: ArrayBufferLike,
@@ -57,8 +58,7 @@ export namespace PresetDecoder {
         }
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         try {
-            PluginResolver.resolveOffline(bytes.slice(8))
-            sourceBoxGraph.fromArrayBuffer(bytes.slice(8), false)
+            sourceBoxGraph.fromArrayBuffer(PluginResolver.resolveOffline(bytes.slice(8)), false)
         } catch (reason) {
             console.warn(reason)
             RuntimeNotifier.notify({message: "Could not import preset.", icon: "Warning"})
@@ -127,8 +127,7 @@ export namespace PresetDecoder {
         if (header.readInt() !== PresetHeader.FORMAT_VERSION) {return false}
         const sourceBoxGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const decoded = tryCatch(() => {
-            PluginResolver.resolveOffline(arrayBuffer.slice(8))
-            sourceBoxGraph.fromArrayBuffer(arrayBuffer.slice(8), false)
+            sourceBoxGraph.fromArrayBuffer(PluginResolver.resolveOffline(arrayBuffer.slice(8)), false)
         })
         if (decoded.status === "failure") {return false}
         for (const box of sourceBoxGraph.boxes()) {
@@ -267,8 +266,7 @@ export namespace PresetDecoder {
         }
         const sourceGraph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
         const loaded = tryCatch(() => {
-            PluginResolver.resolveOffline(bytes.slice(8))
-            sourceGraph.fromArrayBuffer(bytes.slice(8), false)
+            sourceGraph.fromArrayBuffer(PluginResolver.resolveOffline(bytes.slice(8)), false)
         })
         if (loaded.status === "failure") {
             return Attempts.err(`Failed to decode preset: ${String(loaded.error)}`)
@@ -399,6 +397,16 @@ export namespace PresetDecoder {
         return Attempts.Ok
     }
 
+    // the preset's instrument, or its only effect of the requested kind
+    export const readDevice = (bytes: ArrayBufferLike, kind: "instrument" | "audio-effect" | "midi-effect"): Option<Box> => {
+        const source = readSourceUnit(bytes)
+        if (source.isFailure()) {return Option.None}
+        const {input, audioEffects, midiEffects} = source.result()
+        if (kind === "instrument") {return Option.wrap(input.pointerHub.incoming().at(0)?.box)}
+        const effects = IndexedBox.collectIndexedBoxes(kind === "audio-effect" ? audioEffects : midiEffects)
+        return effects.length === 1 ? Option.wrap(effects[0]) : Option.None
+    }
+
     // only the instrument travels: the layer keeps its strip and chains
     export const replaceLayerInstrument = (bytes: ArrayBufferLike, cellBox: InstrumentCompositeCellBox): Attempt<void, string> => {
         const source = readSourceUnit(bytes)
@@ -409,7 +417,11 @@ export namespace PresetDecoder {
             return Attempts.err("Preset contains no instrument")
         }
         const factoryKey = InstrumentFactories.keyOfBox(instrument)
-        if (!isDefined(factoryKey) || !InstrumentFactories.fitsCell(cellBox, InstrumentFactories.Named[factoryKey])) {
+        const fits = isDefined(factoryKey)
+            ? InstrumentFactories.fitsCell(cellBox, InstrumentFactories.Named[factoryKey])
+            // an added plugin that plays notes fits every cell
+            : PluginDeviceKey.ofBox(instrument).nonEmpty() && instrument.tags.content !== "audio"
+        if (!fits) {
             return Attempts.err(`${instrument.name} cannot be used here`)
         }
         const targetGraph = cellBox.graph

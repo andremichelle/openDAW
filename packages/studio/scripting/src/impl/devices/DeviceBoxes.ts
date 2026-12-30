@@ -186,8 +186,8 @@ export namespace DeviceBoxes {
     export const trackTypeOfBox = (box: Box): TrackType => {
         const key = InstrumentFactories.keyOfBox(box)
         if (isDefined(key)) {return InstrumentFactories.Named[key].trackType}
-        const added = PluginCatalogue.added.find(manifest => manifest.kind === "instrument" && manifest.boxType === box.name)
-        return added?.schema?.tags?.content === "audio" ? TrackType.Audio : TrackType.Notes
+        const added = PluginCatalogue.byBoxType(box.name).unwrapOrUndefined()
+        return added?.kind === "instrument" && added.schema?.tags?.content === "audio" ? TrackType.Audio : TrackType.Notes
     }
 
     export const createInstrument = (boxGraph: BoxGraph,

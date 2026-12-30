@@ -1,7 +1,10 @@
 # Cloud Backup
 
-openDAW supports privately synchronizing your projects in Google Drive and Dropbox.  
-Both services require a one-time **OAuth login**. OAuth is the official login method provided by many cloud services.
+openDAW can back up your work to Google Drive, Dropbox, [your own server](/manuals/custom-server) or, while the studio is
+connected to it, your space on the [openDAW Community](/manuals/community). For single projects there is also
+[Nextcloud](/manuals/nextcloud).
+
+Google Drive and Dropbox require a one-time **OAuth login**. OAuth is the official login method provided by many cloud services.
 
 ## Flow
 
@@ -15,13 +18,15 @@ Both services require a one-time **OAuth login**. OAuth is the official login me
 
 ## How to run a backup
 
-Every time you click openDAW menu > Cloud Backup > (Select service), openDAW synchronizes all projects and samples with
-your connected cloud service, uploading new and changed files and removing those that were deleted locally.
+Choose the service in the openDAW menu under **Backup**, or on the dashboard under **Backup & Sync**, and confirm with
+**Sync**. openDAW synchronizes your projects, templates, samples, soundfonts, presets, scripts and plugins. It uploads new and changed
+files and downloads what is missing in this browser. When you deleted something here, it asks whether to delete it from the
+cloud as well.
 
 ## How it works
 
-During backup, openDAW uploads new and modified files and updates its index.json catalog for each domain (projects and
-samples). If a backup is aborted, some files may remain in the cloud without being referenced in the catalog. It is also
+During backup, openDAW uploads new and modified files and updates one index.json catalog for each kind of
+file. If a backup is aborted, some files may remain in the cloud without being referenced in the catalog. It is also
 not recommended to modify or move the files directly in the cloud, as remote changes can confuse the backup system and
 cause it to stop working as expected.
 

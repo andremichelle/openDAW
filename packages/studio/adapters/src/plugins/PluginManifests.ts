@@ -1,7 +1,9 @@
-import {isDefined, Optional, panic} from "@opendaw/lib-std"
+import {Func, isDefined, Optional, panic, UUID} from "@opendaw/lib-std"
 import {BoxSchema, PointerTypes, SchemaValidation} from "@opendaw/lib-box"
 import {PluginCreateBox, PluginCreateValue, PluginManifest, PluginShortcut} from "./PluginManifest"
 import {PluginSchemas} from "./PluginSchemas"
+import {PluginBoxNames} from "./PluginBoxNames"
+import {PluginCompatibility} from "./PluginCompatibility"
 
 // plugin.json with the copies of its schemas, pointer types by name
 export namespace PluginManifests {
@@ -76,6 +78,31 @@ export namespace PluginManifests {
         return converted
     }
 
+    // the manifest record of an added plugin with its build in every box name
+    export const withBuild = (record: object, build: UUID.String): object => {
+        const versioned = (value: unknown): unknown => typeof value === "string" ? PluginBoxNames.join(PluginBoxNames.plainOf(value), build) : value
+        const schemaWith = (schema: unknown): unknown => {
+            const {class: declared, ...rest}: Record<string, unknown> = Object(schema)
+            return {...rest, class: {...Object(declared), name: versioned(field(declared, "name"))}}
+        }
+        const listWith = (list: unknown, map: Func<unknown, unknown>): unknown => Array.isArray(list) ? list.map(map) : list
+        const {boxType, schema, boxes, createBoxes}: Record<string, unknown> = Object(record)
+        return {
+            ...record, build, boxType: versioned(boxType), schema: schemaWith(schema), boxes: listWith(boxes, schemaWith),
+            ...(isDefined(createBoxes) ? {createBoxes: listWith(createBoxes, entry => ({...Object(entry), box: versioned(field(entry, "box"))}))} : {})
+        }
+    }
+
+    // one version of a plugin: its id, with the build for an added plugin
+    export const keyOf = ({id, build}: PluginManifest): string => isDefined(build) ? `${id}:${build}` : id
+
+    // what a newer version has to keep, by the names its author wrote
+    export const settingsOf = ({kind, boxType, migrate, schema, boxes}: PluginManifest): PluginCompatibility.Odplug => ({
+        kind, boxType: PluginBoxNames.plainOf(boxType), migrates: isDefined(migrate),
+        schemas: [schema, ...(boxes ?? [])].filter(isDefined)
+            .map(entry => PluginSchemas.pointerNames({...entry, class: {...entry.class, name: PluginBoxNames.plainOf(entry.class.name)}}))
+    })
+
     export const parse = (record: unknown): PluginManifest => {
         const kind = KINDS.find(entry => entry === field(record, "kind"))
         if (!isDefined(kind)) {return panic("plugin.json: 'kind' must be instrument, audio-effect or midi-effect")}
@@ -93,11 +120,13 @@ export namespace PluginManifests {
         const names = [boxType, ...boxes.map(({class: {name}}) => name)]
         names.forEach((name, index) => {if (names.indexOf(name) !== index) {panic(`plugin.json: '${name}' is declared twice`)}})
         const version = text(record, "version", !isDefined(schema))
+        const build = text(record, "build", true)
         const license = text(record, "license", true)
         const editor = text(record, "editor", true)
         const script = text(record, "script", true)
         const migrate = text(record, "migrate", true)
         const importer = text(record, "import", true)
+        const presets = text(record, "presets", true)
         const accepts = strings(field(record, "accepts"), "accepts")
             .map((entry): "soundfont" => entry === "soundfont" ? entry : panic(`plugin.json: '${entry}' is nothing a plugin accepts`))
         const editorWorkers = field(record, "editorWorkers")
@@ -105,14 +134,15 @@ export namespace PluginManifests {
         const shortcuts = shortcutsOf(field(record, "shortcuts"))
         const create = createOf(field(record, "create"))
         return {
-            id: text(record, "id"), key: text(record, "key"), ...(version === "" ? {} : {version}), kind,
+            id: text(record, "id"), key: text(record, "key"), ...(version === "" ? {} : {version}),
+            ...(build === "" ? {} : {build: UUID.asString(build)}), kind,
             name: text(record, "name"), icon: text(record, "icon"), brief: text(record, "brief"),
             description: text(record, "description"), manual: text(record, "manual"), tags: strings(field(record, "tags"), "tags"),
             ...(license === "" ? {} : {license}), boxType, module: text(record, "module"),
             workers: strings(field(record, "workers"), "workers"),
             ...(isDefined(editorWorkers) ? {editorWorkers: strings(editorWorkers, "editorWorkers")} : {}),
             ...(editor === "" ? {} : {editor}), ...(script === "" ? {} : {script}),
-            ...(migrate === "" ? {} : {migrate}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
+            ...(migrate === "" ? {} : {migrate}), ...(presets === "" ? {} : {presets}), ...(isDefined(shortcuts) ? {shortcuts} : {}),
             ...(isDefined(create) ? {create} : {}), ...(createBoxes.length > 0 ? {createBoxes} : {}),
             ...(accepts.length > 0 ? {accepts} : {}), ...(importer === "" ? {} : {import: importer}),
             ...(isDefined(schema) ? {schema} : {}), ...(boxes.length > 0 ? {boxes} : {})

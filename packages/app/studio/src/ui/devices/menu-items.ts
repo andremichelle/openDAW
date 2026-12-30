@@ -9,15 +9,16 @@ import {
     InstrumentCompositeBoxAdapter,
     InstrumentCompositeCellBoxAdapter,
     InstrumentFactories,
+    PluginDeviceKey,
     PlayfieldDeviceBoxAdapter
 } from "@opendaw/studio-adapters"
 import {
-    AudioUnitAsLayer, AudioUnitsClipboard, ClipboardManager, DevicesClipboard, EffectBox, EffectFactories, MenuItem, NestedHostExit, PadsClipboard,
+    AudioUnitAsLayer, AudioUnitsClipboard, ClipboardManager, DevicesClipboard, EffectBox, EffectFactories, InstrumentPresetKey, MenuItem, PluginFactories, NestedHostExit, PadsClipboard,
     PresetEntry
 } from "@opendaw/studio-core"
 import {Dialogs} from "@/ui/components/dialogs"
-import {IndexedBox, PrimitiveField, PrimitiveValues, Vertex} from "@opendaw/lib-box"
-import {Editing, int, isDefined, isInstanceOf, Option, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {Box, IndexedBox, PrimitiveField, PrimitiveValues, Vertex} from "@opendaw/lib-box"
+import {Editing, int, isDefined, isInstanceOf, Option, Optional, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Clipboard} from "@opendaw/lib-dom"
 import {InstrumentCompositeBox, InstrumentCompositeCellBox} from "@opendaw/studio-boxes"
 import {Pointers} from "@opendaw/studio-enums"
@@ -27,6 +28,7 @@ import {PresetEffectKind} from "@/ui/browse/PresetService"
 import {GlobalShortcuts} from "@/ui/shortcuts/GlobalShortcuts"
 import {DeviceDialog} from "@/ui/browse/DeviceDialog"
 import {DeviceSlot} from "@/ui/browse/DeviceSlot"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
 import {CommunityConnection} from "@/community/CommunityConnection"
 
 export namespace MenuItems {
@@ -62,6 +64,8 @@ export namespace MenuItems {
                         RuntimeNotifier.notify({message: "The clipboard holds no pad or audio unit", icon: "Warning"})
                         return
                     }
+                    await AudioUnitsClipboard.prepare(entry.unwrap().data)
+                    if (!playfield.box.isAttached()) {return}
                     editing.modify(() => api.pasteAudioUnitAsPad(playfield.box, key, entry.unwrap().data)
                         .match({ok: () => ClipboardManager.notifyPasted(entry.unwrap()), err: reason => RuntimeNotifier.notify({message: reason, icon: "Warning"})}))
                 })
@@ -90,6 +94,7 @@ export namespace MenuItems {
             MenuItem.default({label: "Replace…", hidden: !DeviceSlot.canReplaceInstrument(deviceHost)})
                 .setTriggerProcedure(() => DeviceDialog.open(service, {type: "replace-instrument", host: deviceHost}))
         )
+        deviceHost.inputAdapter.ifSome(({box}) => DeviceUpdates.populateMenu(parent, service, box))
         if (deviceHost instanceof InstrumentCompositeCellBoxAdapter) {
             populatePresetSubmenu(parent, service, deviceHost, {kind: "instrument-context"})
             parent.addMenuItem(copyAudioUnit(audioUnit, {separatorBefore: true}))
@@ -143,6 +148,8 @@ export namespace MenuItems {
             const entry = system.nonEmpty() ? system : ClipboardManager.peek()
             if (entry.mapOr(entry => entry.type !== "audio-units", true) || !composite.isAttached()) {return}
             const {data} = entry.unwrap()
+            await AudioUnitsClipboard.prepare(data)
+            if (!composite.isAttached()) {return}
             const targetUnit = service.project.boxAdapters.adapterFor(composite, InstrumentCompositeBoxAdapter).audioUnitBoxAdapter().box
             const notes: Option<AudioUnitAsLayer.Notes> = AudioUnitAsLayer.clipboardHasNotes(data) && AudioUnitAsLayer.hasNotes(targetUnit)
                 ? await Dialogs.choose<AudioUnitAsLayer.Notes>({
@@ -207,6 +214,7 @@ export namespace MenuItems {
                     })
                 })
         )
+        DeviceUpdates.populateMenu(parent, service, device.box)
         populatePresetSubmenu(parent, service, host, {kind: "effect-context", device})
         parent.addMenuItem(
             copyAudioUnit(host.audioUnitBoxAdapter(), {separatorBefore: true}),
@@ -265,14 +273,18 @@ export namespace MenuItems {
         | { kind: "instrument-context" }
         | { kind: "effect-context", device: EffectDeviceBoxAdapter }
 
-    const resolveInstrumentTarget = (host: DeviceHost): { key: InstrumentFactories.Keys, uuid: UUID.String } | null => {
+    const resolveInstrumentTarget = (host: DeviceHost): { key: InstrumentPresetKey, uuid: UUID.String } | null => {
         const inputBox = host.hostsInstrument
             ? host.inputAdapter.map(adapter => adapter.box).unwrapOrUndefined()
             : host.audioUnitBoxAdapter().box.input.pointerHub.incoming().at(0)?.box
         if (!isDefined(inputBox)) {return null}
-        const key = InstrumentFactories.keyOfBox(inputBox)
+        const key = PluginFactories.instrumentKeyOf(inputBox).unwrapOrUndefined()
         return isDefined(key) ? {key, uuid: UUID.toString(inputBox.address.uuid)} : null
     }
+
+    // stock or of an installed plugin
+    const effectKeyOf = (box: Box): Optional<string> =>
+        EffectFactories.keyOfBox(box) ?? PluginDeviceKey.ofBox(box).unwrapOrUndefined()
 
     const sameKindEffectsInHost = (service: StudioService,
                                    host: DeviceHost,
@@ -312,7 +324,7 @@ export namespace MenuItems {
                 .setRuntimeChildrenProcedure(submenu => {
                     if (context.kind === "instrument-context" && isDefined(instrumentTarget)) {
                         const labeled = host.inputAdapter.mapOr(input => input.labelField.getValue(), "")
-                        const deviceName = labeled.length > 0 ? labeled : instrumentTarget.key
+                        const deviceName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(instrumentTarget.key)
                         const save = () => presets.saveAsInstrumentPreset(
                             instrumentTarget.key, instrumentTarget.uuid, {excludeEffects: true})
                         submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
@@ -322,10 +334,10 @@ export namespace MenuItems {
                         const effectKind: PresetEffectKind = context.device.type === "audio-effect"
                             ? "audio-effect" : "midi-effect"
                         const effectBox = context.device.box as IndexedBox
-                        const deviceKey = EffectFactories.keyOfBox(effectBox)
+                        const deviceKey = effectKeyOf(effectBox)
                         if (isDefined(deviceKey)) {
                             const labeled = context.device.labelField.getValue()
-                            const deviceName = labeled.length > 0 ? labeled : deviceKey
+                            const deviceName = labeled.length > 0 ? labeled : PluginDeviceKey.nameOf(deviceKey)
                             const save = () => presets.saveAsSingleEffectPreset(effectKind, deviceKey, effectBox)
                             submenu.addMenuItem(MenuItem.default({label: `Save '${deviceName}' as Preset`})
                                 .setTriggerProcedure(() => save().catch(console.warn)))
@@ -340,7 +352,7 @@ export namespace MenuItems {
                     }
                     const overwrites = overwriteItems(service, host, context, instrumentTarget)
                     submenu.addMenuItem(MenuItem.default({
-                        label: "Overwrite Preset", selectable: overwrites.length > 0, separatorBefore: true
+                        label: "Overwrite Preset", hidden: overwrites.length === 0, separatorBefore: true
                     }).setRuntimeChildrenProcedure(items => items.addMenuItem(...overwrites)))
                 })
         )
@@ -361,7 +373,7 @@ export namespace MenuItems {
             addGroup(userPresets.filter(entry => entry.category === "instrument" && entry.device === instrumentTarget.key), "",
                 entry => presets.overwriteInstrumentPreset(entry, instrumentTarget.uuid))
         } else if (context.kind === "effect-context") {
-            const deviceKey = EffectFactories.keyOfBox(context.device.box)
+            const deviceKey = effectKeyOf(context.device.box)
             if (isDefined(deviceKey)) {
                 addGroup(userPresets.filter(entry => entry.category === context.device.type && entry.device === deviceKey), "",
                     entry => presets.overwriteEffectPreset(entry, [context.device.box as IndexedBox]))

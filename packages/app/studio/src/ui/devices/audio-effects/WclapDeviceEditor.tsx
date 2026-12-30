@@ -40,6 +40,7 @@ import {Layers} from "@/ui/surface/Layers.tsx"
 import {MenuButton} from "@/ui/components/MenuButton.tsx"
 import {Dialogs} from "@/ui/components/dialogs.tsx"
 import {StudioService} from "@/service/StudioService"
+import {DeviceUpdates} from "@/service/DeviceUpdates"
 import {WclapAdapter, WclapWindows} from "@/service/WclapWindows"
 import {WclapFrame} from "@/service/WclapFrame"
 import {StoredWclapPlugin, WclapDescriber} from "@/service/WclapDescriber"
@@ -126,29 +127,25 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
         nameLabel.classList.toggle("empty", clapId.length === 0)
         nameLabel.textContent = clapId.length === 0 ? "No plugin loaded" : state.info?.name ?? clapId
     }
-    const successor: { plugin: Option<CloudPlugin> } = {plugin: Option.None}
     const updateGroup: HTMLElement = (
         <div className="group hidden">
             <Button lifecycle={lifecycle}
-                    onClick={() => successor.plugin.ifSome(({uuid, info}) => useCloud(uuid, info))}
+                    onClick={() => DeviceUpdates.start(service, adapter.box).catch(console.warn)}
                     appearance={{
                         framed: true,
                         cursor: "pointer",
                         color: Colors.green,
-                        tooltip: "Load the newer build of this plugin from the openDAW cloud"
+                        tooltip: "Update this device to the newer version of its plugin"
                     }}>
                 <span className="button-label">Update</span>
             </Button>
         </div>
     )
     const showUpdate = (url: string, clapId: string): void => {
-        successor.plugin = Option.None
         updateGroup.classList.add("hidden")
         if (!WclapStorage.isLocal(url) || clapId.length === 0) {return}
-        WclapCatalog.get().successorOf(WclapStorage.idOf(url)).then(entry => entry.ifSome(({uuid, name, plugins}) => {
-            const info = plugins.find(plugin => plugin.clapId === clapId)
-            if (adapter.urlField.getValue() !== url || !isDefined(info)) {return}
-            successor.plugin = Option.wrap({uuid, label: name, info})
+        WclapCatalog.get().successorOf(WclapStorage.idOf(url)).then(entry => entry.ifSome(({plugins}) => {
+            if (adapter.urlField.getValue() !== url || !plugins.some(plugin => plugin.clapId === clapId)) {return}
             updateGroup.classList.remove("hidden")
         }))
     }
@@ -585,8 +582,6 @@ export const WclapDeviceEditor = ({lifecycle, service, adapter, deviceHost}: Con
                 selectable: state.ready && state.editor, separatorBefore: true
             }).setTriggerProcedure(() => WclapWindows.toggle(service, adapter, title(), state.panel)),
             MenuItem.default({label: "Load Plugin"}).setRuntimeChildrenProcedure(populatePlugins),
-            MenuItem.default({label: "Update", selectable: successor.plugin.nonEmpty()})
-                .setTriggerProcedure(() => successor.plugin.ifSome(({uuid, info}) => useCloud(uuid, info))),
             MenuItem.default({label: "Parameters", selectable: state.ready}).setRuntimeChildrenProcedure(populateParameters)
         )
         if (adapter.type === "instrument" && state.ready && state.inputs.length > 0) {

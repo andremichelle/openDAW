@@ -47,7 +47,7 @@ Introduces 5ms latency. Automatically compensated in the mix.
 
 ### 1.5 Sidechain
 
-Routes an external signal to control the compressor. Click to select any track's output as the detection source. When active, compression responds to the sidechain signal rather than the input.
+Routes an external signal to control the compressor. Click to select the output of any track or device as the detection source, **Remove Sidechain** in the same menu takes it off. When active, compression responds to the sidechain signal rather than the input.
 
 Classic use: Route a kick drum to duck a bass line.
 

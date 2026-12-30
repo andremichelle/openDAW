@@ -96,7 +96,7 @@ Offsets the right channel's phase relative to the left:
 
 ## 7. Visual Display
 
-Shows the computed modulation waveform based on current Slope, Symmetry, and Depth settings. The vertical line indicates the current playback position within the cycle.
+Shows the computed modulation waveform for the current settings, the fainter curve is the right channel. The dots show the current position on each curve, the dashed vertical lines mark the start and the end of the cycle.
 
 ---
 

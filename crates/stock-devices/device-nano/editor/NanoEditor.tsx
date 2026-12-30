@@ -1,11 +1,12 @@
 import css from "./NanoEditor.sass?inline"
-import {asDefined} from "@opendaw/lib-std"
+import {asDefined, Range} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Html} from "@opendaw/lib-dom"
+import {Events, Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
 import {Waveform} from "./Waveform"
 import {MarkerDragging} from "./MarkerDragging"
+import {WaveformZoom} from "./WaveformZoom"
 
 const className = Html.adoptStyleSheet(css, "NanoEditor")
 
@@ -38,7 +39,8 @@ export default (context: PluginEditorContext): HTMLElement => {
             <span>drop audio here</span>
         </div>
     )
-    const waveform = factory.canvas(canvas => Waveform.paint(context, canvas))
+    const range = lifecycle.own(new Range())
+    const waveform = factory.canvas(canvas => Waveform.paint(context, range, canvas))
     const playbackCanvas: HTMLCanvasElement = <canvas className="playheads"/>
     const display: HTMLElement = (
         <div className="display">
@@ -56,14 +58,18 @@ export default (context: PluginEditorContext): HTMLElement => {
         project.subscribeAudioFile(file, state => {
             switch (state.type) {
                 case "none":
+                    range.showAll()
                     dropHint.classList.remove("hidden")
                     fileNameLabel.textContent = ""
                     break
                 case "file":
+                    range.showAll()
                     dropHint.classList.add("hidden")
                     fileNameLabel.textContent = state.name
                     break
                 case "loaded":
+                    project.audioFile(file).flatMap(audio => audio.info).ifSome(({numFrames}) =>
+                        range.minimum = Math.min(1.0, WaveformZoom.MinimumFrames / numFrames))
                     fileNameLabel.textContent = state.name
                     break
                 case "progress":
@@ -77,7 +83,10 @@ export default (context: PluginEditorContext): HTMLElement => {
         }),
         ...["sampleStart", "sampleEnd", "loopStart", "loopEnd", "loopFade"].map(path => number(path).subscribe(waveform.update)),
         parameters.boolean("loop").subscribe(waveform.update),
-        MarkerDragging.attach(waveform.element, context),
+        MarkerDragging.attach(waveform.element, context, range),
+        WaveformZoom.attach(waveform.element, range),
+        range.subscribe(waveform.update),
+        Events.subscribeDblDwn(waveform.element, () => range.showAll()),
         project.floats(1001, positions => {
             playbackCanvas.width = playbackCanvas.clientWidth
             playbackCanvas.height = playbackCanvas.clientHeight
@@ -85,7 +94,8 @@ export default (context: PluginEditorContext): HTMLElement => {
                 playbackContext.fillStyle = context.theme.color("blue")
                 for (const position of positions) {
                     if (position === -1) {break}
-                    playbackContext.fillRect(Math.round(position / numFrames * playbackCanvas.width), 0, 1, playbackCanvas.height)
+                    const x = WaveformZoom.toUnit(range, position / numFrames) * playbackCanvas.width
+                    playbackContext.fillRect(Math.round(x), 0, 1, playbackCanvas.height)
                 }
             })
         })

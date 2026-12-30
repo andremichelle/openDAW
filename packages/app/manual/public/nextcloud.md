@@ -128,7 +128,7 @@ comes up.
 - **Browse projects...** lists everything in your space, shows how many projects and assets you
   have, lets you **open** a project (only the assets you do not already have are downloaded) and
   **delete** a project. Deleting also removes assets that no other project of yours still uses.
-- **Upload project...** saves the current project and its samples and soundfonts. Assets already in
+- **Upload project...** saves the current project with its samples, soundfonts and plugins. Assets already in
   your space are skipped, so re saving is fast.
 - When you open a project that already exists on this computer, openDAW asks whether to **Override**
   it or save a **Copy** under a new name.

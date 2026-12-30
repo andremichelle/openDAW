@@ -11,7 +11,8 @@ describe("CommunityAPI odPlugs", () => {
     const entry = {
         uuid: "", id: "acme.tremolo", name: "Tremolo", version: "1.1.0", kind: "audio-effect", vendor: "Polinom",
         size: archive.byteLength, url: "https://opendaw.community/@polinom/plugins/tremolo",
-        description: "Modulates the level of the signal with a sine", license: "MIT", supersedes: []
+        description: "Modulates the level of the signal with a sine", license: "MIT", supersedes: [],
+        changes: "", compatible: null, measured: []
     }
     beforeAll(async () => {
         entry.uuid = UUID.toString(await UUID.sha256(archive))

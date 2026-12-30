@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/lib-midi",
-  "version": "0.0.88",
+  "version": "0.0.89",
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -23,8 +23,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@opendaw/lib-dsp": "^0.0.106",
-    "@opendaw/lib-std": "^0.0.93"
+    "@opendaw/lib-dsp": "^0.0.107",
+    "@opendaw/lib-std": "^0.0.94"
   },
   "devDependencies": {
     "@opendaw/eslint-config": "^0.0.28",

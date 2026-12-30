@@ -53,7 +53,7 @@ Stacks multiple detuned voices for a thicker sound.
 
 ### 2.1 Unisono
 
-Number of unison voices per note (1-8). Higher values create a fuller, chorus-like effect at the cost of CPU.
+Number of unison voices per note (1, 3 or 5). Higher values create a fuller, chorus-like effect at the cost of CPU.
 
 ### 2.2 Detune
 
@@ -91,7 +91,7 @@ Pitch offset in octaves (-3 to +3). Use to layer oscillators at different octave
 
 #### 3.1.3 Tune
 
-Fine pitch adjustment in cents (-100 to +100). Useful for slight detuning between oscillators.
+Pitch adjustment in cents (-1200 to +1200). Useful for slight detuning between oscillators.
 
 #### 3.1.4 Volume
 
@@ -128,7 +128,7 @@ How much the filter cutoff follows the played note pitch.
 
 ### 4.5 Flt. Order
 
-Filter slope/steepness in dB per octave (6, 12, 18, or 24 dB). Higher values create a sharper cutoff.
+Filter slope/steepness in dB per octave (12, 24, 36 or 48 dB). Higher values create a sharper cutoff.
 
 ---
 

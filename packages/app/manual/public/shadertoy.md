@@ -20,7 +20,7 @@ spectrum and waveform data arrive via `iChannel0`, and MIDI data is available th
 
 ## 1. MIDI Setup
 
-To send MIDI to the visualizer, add a **MIDI Output** device to any track and select **Shadertoy** as the destination.
+To send MIDI to the visualizer, create a **MIDI Output** instrument and select **Shadertoy** as the destination.
 This routes note and controller data to the shader. You can use clips, live input, or automation to drive your visuals.
 
 ---
@@ -45,7 +45,7 @@ This routes note and controller data to the shader. You can use clips, live inpu
 Audio data is stored in `iChannel0` as a 512×2 texture:
 
 ```glsl
-// Spectrum (row 0) - logarithmic 20Hz to 18kHz
+// Spectrum (row 0) - logarithmic 20Hz to 20kHz
 float spectrum = texture(iChannel0, vec2(uv.x, 0.25)).r;
 
 // Waveform (row 1) - signed audio, map to -1..1
@@ -58,7 +58,7 @@ float wave = texture(iChannel0, vec2(uv.x, 0.75)).r * 2.0 - 1.0;
 
 ```glsl
 // Returns velocity (0.0-1.0) if note is on, 0.0 if off
-// Pitch: 60 = C4 (Middle C)
+// Pitch: 60 = C3 (Middle C)
 float midiNote(int pitch);
 
 // Returns CC value (0.0-1.0)
@@ -95,12 +95,13 @@ Export your shader visualization as an MP4 video file via **openDAW Menu** > Exp
 
 | Setting          | Description                                              |
 |------------------|----------------------------------------------------------|
-| **Dimensions**   | HD (1280×720), Full HD (1920×1080), 4K (3840×2160), or custom |
+| **Dimensions**   | HD (1280×720), Full HD (1920×1080), 4K (3840×2160), Vertical (1080×1920), or custom |
+| **Quality**      | Medium, High or Very High                                |
 | **Frame Rate**   | 30, 60, or 120 fps                                       |
 | **Duration**     | Seconds to render (0 = full project length)              |
 | **Render Overlay** | Include the visual overlay on top of the shader        |
 
-The export uses WebCodecs for hardware-accelerated encoding with H.264 video and Opus audio.
+The export uses WebCodecs for hardware-accelerated encoding with H.264 video and AAC audio, or Opus audio where the browser cannot encode AAC.
 
 ---
 
@@ -160,13 +161,13 @@ Available uniforms:
   uniform vec3      iChannelResolution[1]; // (512.0, 2.0, 1.0)
 
 Audio data in iChannel0:
-  Row 0 — spectrum (logarithmic 20 Hz–18 kHz):
+  Row 0 — spectrum (logarithmic 20 Hz–20 kHz):
     float spectrum = texture(iChannel0, vec2(uv.x, 0.25)).r;
   Row 1 — waveform (signed audio, map to −1..1):
     float wave = texture(iChannel0, vec2(uv.x, 0.75)).r * 2.0 - 1.0;
 
 MIDI helper functions (pre-defined, just call them):
-  float midiNote(int pitch);  // velocity 0.0–1.0 if on, 0.0 if off (60 = C4)
+  float midiNote(int pitch);  // velocity 0.0–1.0 if on, 0.0 if off (60 = C3)
   float midiCC(int cc);       // CC value 0.0–1.0
 
 NOT available: iMouse, iDate, iSampleRate, iChannelTime, iChannel1–3, multi-pass buffers.

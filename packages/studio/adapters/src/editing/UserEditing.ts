@@ -19,6 +19,8 @@ export class UserEditing implements Terminable {
         return this.#notifier.subscribe(observer)
     }
 
+    subscribe(observer: Observer<Option<Vertex>>): Subscription {return this.#notifier.subscribe(observer)}
+
     follow(pointer: PointerField<Pointers.Editing>): void {
         this.#pointer = Option.wrap(pointer)
         this.#subscription.ifSome(subscription => subscription.terminate())

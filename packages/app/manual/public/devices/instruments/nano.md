@@ -26,23 +26,33 @@ Example uses:
 The display shows the loaded sample. The bright part is the region that plays, the dimmed parts are skipped.
 
 - **Drag & drop**: Drop an audio file or a sample from the browser onto the display
-- **Click**: Browse for a sample while the display is empty
+- **Browse**: While the display is empty, click the file icon to choose a sample from the browser
+- **Record**: Click the microphone to record a sample, or choose **Record Sample...** in the context menu
 - **Drag a marker**: Move the region start or end, or a loop point, directly on the waveform. Region markers take precedence when both are close.
+- **Zoom**: Ctrl or Shift and the scroll wheel, or a pinch, zoom in at the pointer. While zoomed, scroll sideways or hold ⌥ and scroll to move along the sample, a bar at the bottom shows the visible part. Double-click shows the whole sample again.
 - **Right-click**: Context menu for sample options
 - Blue lines show the read position of every playing voice
 - With the loop on, green lines mark the loop points and the shaded areas show where the crossfade happens
 
 ---
 
-## 2. Main
+## 2. Play
 
 ### 2.1 Root
 
 The note that plays the sample at its original pitch. Every other note transposes relative to it.
 
-### 2.2 Gain
+### 2.2 Mono / Poly
 
-Output level in dB.
+**Poly** plays every note on its own. With **Mono**, a new note quickly fades out the one before.
+
+### 2.3 Fixed
+
+Every note plays the sample at its original pitch.
+
+### 2.4 Shot
+
+The sample plays to the end of its region, however short the note is. With the loop on, the note still ends when you release it.
 
 ---
 
@@ -95,6 +105,18 @@ The crossfade length at the loop point. Longer fades hide the seam on sustained 
 ### 6.3 On
 
 While on, a held note cycles the loop range instead of stopping at the end of the region. The release still ends the note.
+
+---
+
+## 7. Mix
+
+### 7.1 Gain
+
+Output level in dB.
+
+### 7.2 Pan
+
+Position in the stereo field.
 
 ---
 

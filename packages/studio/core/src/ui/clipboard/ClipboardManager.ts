@@ -21,6 +21,8 @@ export interface ClipboardHandler<E extends ClipboardEntry> {
     copy(): Option<E>
     cut(): Option<E>
     paste(entry: ClipboardEntry): void
+    // what has to load before the entry can be pasted
+    prepare?(entry: ClipboardEntry): Option<Promise<void>>
 }
 
 export namespace ClipboardManager {
@@ -113,10 +115,17 @@ export namespace ClipboardManager {
             fallbackEntry = Option.wrap(entry)
             Clipboard.writeText(encode(entry))
         }
-        const pasteEntry = (entry: AnyEntry): void => {
+        const applyEntry = (entry: AnyEntry): void => {
             handler.paste(entry)
             notifyPasted(entry)
         }
+        const pasteEntry = (entry: AnyEntry): void => Option.wrap(handler.prepare?.(entry)).flatMap(preparing => preparing).match({
+            none: () => applyEntry(entry),
+            some: preparing => {
+                preparing.catch(reason => console.warn("[Clipboard] a plugin could not be loaded", reason))
+                    .then(() => {if (handler.canPaste(entry, noClient)) {applyEntry(entry)}})
+            }
+        })
         const performCopy = (): boolean => {
             if (!handler.canCopy(noClient)) {return false}
             const entry = handler.copy()

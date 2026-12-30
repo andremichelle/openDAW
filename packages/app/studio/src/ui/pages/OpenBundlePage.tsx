@@ -59,7 +59,8 @@ export const OpenBundlePage: PageFactory<StudioService> = ({service, path}: Page
                     if (Errors.isAbort(error)) {return}
                     return RuntimeNotifier.info({headline: "Could not decode bundle file", message: String(error)})
                 }
-                service.projectProfileService.setValue(Option.wrap(profile))
+                await service.projectProfileService.replaceMissingFiles(profile.project)
+                service.projectProfileService.open(profile)
             }
         }}/>
     )

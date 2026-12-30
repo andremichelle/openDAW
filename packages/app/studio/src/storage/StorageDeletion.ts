@@ -1,6 +1,7 @@
 import {UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {
+    PluginStorage,
     PresetStorage,
     ProjectMeta,
     ProjectStorage,
@@ -23,6 +24,8 @@ export namespace StorageDeletion {
                 return SoundfontStorage.get().deleteItem(UUID.parse(id))
             case "wclap":
                 return WclapStorage.remove(id)
+            case "odplug":
+                return PluginStorage.removeVersion(id)
         }
     }
 
@@ -41,6 +44,7 @@ export namespace StorageDeletion {
                 return PresetStorage.remove(UUID.parse(id))
             case "script":
                 return ScriptStorage.get().delete(UUID.parse(id))
+            case "before-update":
             case "model":
             case "nam-pack":
                 return Workers.Opfs.delete(path)

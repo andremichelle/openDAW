@@ -2,7 +2,7 @@
 import {isDefined, isNotNull, isNull, Nullable, Optional, Procedure, tryCatch, UUID} from "@opendaw/lib-std"
 import {
     WclapAudioPort, WclapBundle, WclapGuiInfo, WclapGuiSize, WclapPanelInfo, WclapParamGesture, WclapParamInfo, WclapPluginInfo,
-    WclapSaveCause, WclapStatus
+    WclapRehearsal, WclapSaveCause, WclapStatus
 } from "@opendaw/studio-adapters"
 import {decodeUtf8, encodeUtf8} from "../utf8"
 import {resolveFloats, SAMPLE_REF_BYTES} from "../engine-exports"
@@ -141,6 +141,7 @@ class Plugin {
     generation: number = 0
     pendingState: Nullable<Uint8Array> = null
     knownState: Nullable<Uint8Array> = null
+    stateRefused: boolean = false
     dirtyCountdown: number = -1
     // since the last save: the plugin marked its state dirty (clap.state), the plugin reported a parameter value. A
     // save after the first without the second is a change of the plugin's own (a pattern drawn, a sample loaded):
@@ -444,6 +445,7 @@ export class WclapBridges {
         const generation = ++plugin.generation
         plugin.loading = true
         plugin.loadingState = false
+        plugin.stateRefused = false
         this.#host.sendStatus(plugin.uuid, {state: "loading", message: "", inputs: []})
         const load = this.#module(url)
             .then(({module}) => this.#instantiate(plugin, module, generation))
@@ -453,7 +455,8 @@ export class WclapBridges {
                 plugin.loading = false
                 this.#publishParams(plugin, loaded)
                 this.#host.sendStatus(plugin.uuid,
-                    {state: "ready", message: "", inputs: loaded.inputPortInfos, editor: this.#hasWindow(loaded), panel: this.#hasPanel(loaded)})
+                    {state: "ready", message: "", inputs: loaded.inputPortInfos, editor: this.#hasWindow(loaded), panel: this.#hasPanel(loaded),
+                        ...(plugin.stateRefused && {stateRefused: true})})
             }, error => {
                 if (plugin.generation !== generation) {return}
                 plugin.loading = false
@@ -506,25 +509,33 @@ export class WclapBridges {
         plugin.loadingState = false
         loaded.readSource = null
         plugin.knownState = bytes
+        plugin.stateRefused = ok === 0
         if (ok === 0) {
-            this.#host.sendStatus(plugin.uuid, {state: "loading", message: `${plugin.clapId} rejected its saved state`, inputs: []})
+            this.#host.sendStatus(plugin.uuid, {state: "loading", message: `${plugin.clapId} rejected its saved state`, inputs: [], stateRefused: true})
             return
         }
         this.#saveState(plugin, loaded, true)
     }
 
-    #saveState(plugin: Plugin, loaded: Loaded, silent: boolean): void {
-        if (loaded.state === 0) {return}
+    // empty when the plugin keeps none or fails to write it
+    #readState(loaded: Loaded): Uint8Array<ArrayBuffer> {
+        if (loaded.state === 0) {return new Uint8Array(0)}
         loaded.writeChunks = []
         const ok = this.#call(loaded, loaded.state + ClapAbi.State.SAVE, loaded.plugin, loaded.ostream)
         const length = loaded.writeChunks.reduce((sum, chunk) => sum + chunk.length, 0)
-        if (ok === 0 || length === 0) {return}
+        if (ok === 0 || length === 0) {return new Uint8Array(0)}
         const bytes = new Uint8Array(length)
         loaded.writeChunks.reduce((offset, chunk) => {
             bytes.set(chunk, offset)
             return offset + chunk.length
         }, 0)
         loaded.writeChunks = []
+        return bytes
+    }
+
+    #saveState(plugin: Plugin, loaded: Loaded, silent: boolean): void {
+        const bytes = this.#readState(loaded)
+        if (bytes.length === 0) {return}
         const cause: WclapSaveCause = plugin.paramsEdited ? "params" : plugin.stateEdited ? "own" : "other"
         plugin.stateEdited = plugin.paramsEdited = false
         // an own change a save in between already caught still tells the host, which ends its undo step there
@@ -555,6 +566,20 @@ export class WclapBridges {
         promise.catch(() => this.#described.delete(url))
         this.#described.set(url, promise)
         return promise
+    }
+
+    // Another build of a plugin on trial: started with the state, asked for its parameters and closed again
+    async rehearse(url: string, clapId: string, state: Uint8Array): Promise<WclapRehearsal> {
+        const plugin = new Plugin("")
+        plugin.url = url
+        plugin.clapId = clapId
+        plugin.pendingState = state.length === 0 ? null : state
+        const {module} = await this.#module(url)
+        plugin.loaded = await this.#instantiate(plugin, module, plugin.generation)
+        const params = this.#readParams(plugin.loaded)
+        const saved = this.#readState(plugin.loaded)
+        this.#destroy(plugin)
+        return {params, stateRefused: plugin.stateRefused, saved}
     }
 
     async #describe(url: string): Promise<ReadonlyArray<WclapPluginInfo>> {

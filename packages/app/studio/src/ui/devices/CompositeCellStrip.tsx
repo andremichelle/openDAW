@@ -50,11 +50,11 @@ export const CompositeCellStrip = ({lifecycle, project, cell, noun, send}: Const
                     </AutomationControl>
                 ) : null}
                 <Checkbox lifecycle={lifecycle} model={EditWrapper.forAutomatableParameter(editing, mute)}
-                          appearance={{activeColor: Colors.orange, framed: true, tooltip: `Mute ${noun}`}}>
+                          appearance={{color: Colors.shadow, activeColor: Colors.orange, framed: true, tooltip: `Mute ${noun}`}}>
                     <Icon symbol={IconSymbol.Mute}/>
                 </Checkbox>
                 <Checkbox lifecycle={lifecycle} model={exclusiveSolo.model} onInit={exclusiveSolo.onInit}
-                          appearance={{activeColor: Colors.yellow, framed: true, tooltip: `Solo ${noun}`}}>
+                          appearance={{color: Colors.shadow, activeColor: Colors.yellow, framed: true, tooltip: `Solo ${noun}`}}>
                     <Icon symbol={IconSymbol.Solo}/>
                 </Checkbox>
             </div>

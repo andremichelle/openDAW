@@ -42,13 +42,19 @@ hear what the effect does.
 
 The toggles above the list choose what is shown:
 
-* **Cloud folder** shows what comes from openDAW: stock presets, community scripts, cloud WebCLAP plugins and the
-  soundfont library
+* **Community folder** shows what members share on the [openDAW Community](https://opendaw.community): presets, scripts
+  and plugins
+* **Cloud folder** shows what comes from openDAW: stock presets, cloud WebCLAP plugins and the soundfont library
 * **User folder** shows what is stored on this device: your presets, imported WebCLAP plugins and imported soundfonts
 * **Folder**, **Code**, **WebCLAP** and **SF** show or hide presets, community scripts, WebCLAP plugins and
-  soundfonts. Stock devices are always listed.
+  soundfonts. Stock devices and installed odPlugs are always listed.
 
 A soundfont is listed with the instruments and creates a Soundfont player with the soundfont loaded.
+
+The tags beside the list narrow it down, each with the number of its entries.
+
+Presets and plugins that are not on this device yet are downloaded when you select them. **Auto load up to … MB** in the footer sets the
+limit for this. A larger one shows a **Load** button instead.
 
 The search matches names, descriptions and tags. A click on a tag in the info card puts it into the search.
 
@@ -56,14 +62,15 @@ The search matches names, descriptions and tags. A click on a tag in the info ca
 
 The card on the right describes the selected entry: what it is, the device it runs on, author, license and tags. For
 your own presets it also offers **Edit…** (name, description and tags), **Duplicate**, **Delete** and **Save to
-Disk…**.
+Disk…**. While the studio is connected to the [openDAW Community](/manuals/community), **Share on the community…** is
+there too.
 
 ## Racks and Chains
 
 * **Racks** are complete audio units. Picked for a new track, the rack creates it with its instrument, effects and
   mixer settings. Picked through **Replace…** on an instrument, the rack takes over the instrument and all effects of
   the track, the notes and regions stay. Racks are not offered inside a composite layer.
-* **Chains** are listed at the **+** buttons of their kind, audio or MIDI. All effects of the chain go in at that
-  place. Through **Replace…** on an effect, the chain takes the place of that one effect.
+* **Chains** are listed at the **+** buttons of their kind, audio or MIDI. The chain goes in at that
+  place as one [FX Bundler](/manuals/devices/audio/fx-bundler). Through **Replace…** on an effect, the chain takes the place of that one effect.
 
 Both are presets, so the **Folder** toggle shows or hides them and the search finds them by `rack` and `chain`.

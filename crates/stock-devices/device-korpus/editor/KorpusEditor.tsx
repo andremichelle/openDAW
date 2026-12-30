@@ -4,6 +4,7 @@ import {createElement} from "@opendaw/lib-jsx"
 import {Html} from "@opendaw/lib-dom"
 import type {PluginEditorContext} from "@opendaw/studio-adapters"
 import {DefaultFactory} from "@opendaw/plugin-ui"
+import {KorpusLabels} from "./KorpusLabels"
 
 const className = Html.adoptStyleSheet(css, "KorpusEditor")
 
@@ -17,10 +18,16 @@ export default (context: PluginEditorContext): HTMLElement => {
     const optionLabels = (owner: PluginEditorContext.Parameter<number>, count: int) =>
         Arrays.create(index => owner.stringMapping.x(index).value, count)
     const sizerLabels = [...optionLabels(exciter, 5), ...optionLabels(objectA, 6), ...optionLabels(objectB, 7),
-        ...optionLabels(routing, 2)]
+        ...optionLabels(routing, 2), ...KorpusLabels.Strings, ...KorpusLabels.Pipes]
+    const labelOf = (owner: PluginEditorContext.Parameter<number>, index: int): string => {
+        const material = owner.stringMapping.x(index).value
+        return owner === objectA ? KorpusLabels.objectA(exciter.getValue(), index, material) : material
+    }
     const dropdown = (owner: PluginEditorContext.Parameter<number>, count: int) => {
         const label: HTMLElement = <span/>
-        lifecycle.own(owner.catchupAndSubscribe(observed => label.textContent = observed.getPrintValue().value))
+        const update = () => label.textContent = labelOf(owner, owner.getValue())
+        lifecycle.own(owner.catchupAndSubscribe(update))
+        if (owner === objectA) {lifecycle.own(exciter.subscribe(update))}
         const value: HTMLElement = (
             <div className="value">
                 {sizerLabels.map(text => <span className="sizer">{text}</span>)}
@@ -28,7 +35,7 @@ export default (context: PluginEditorContext): HTMLElement => {
             </div>
         )
         return ui.parameter(factory.menuButton(value, () => Arrays.create(index => ({
-            label: owner.stringMapping.x(index).value, checked: index === owner.getValue(),
+            label: labelOf(owner, index), checked: index === owner.getValue(),
             action: () => edit(() => owner.setValue(index))
         }), count), {colored: false, pointer: true}), owner, {change: false})
     }

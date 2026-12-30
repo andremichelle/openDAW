@@ -18,7 +18,7 @@ export class SamplePlayer implements Terminable {
         this.#playing = Option.None
     }
 
-    play(audio: AudioData, range: SampleRange, loop: boolean): void {
+    play(audio: AudioData, range: SampleRange, loop: boolean, position: int = range.from): void {
         this.stop()
         if (range.to <= range.from) {return}
         const {sampleRate} = audio
@@ -28,11 +28,12 @@ export class SamplePlayer implements Terminable {
         node.loopStart = range.from / sampleRate
         node.loopEnd = range.to / sampleRate
         node.connect(this.#context.destination)
-        const startTime = this.#context.currentTime
+        const now = this.#context.currentTime
+        const startTime = now - (position - range.from) / sampleRate
         if (loop) {
-            node.start(startTime, range.from / sampleRate)
+            node.start(now, position / sampleRate)
         } else {
-            node.start(startTime, range.from / sampleRate, (range.to - range.from) / sampleRate)
+            node.start(now, position / sampleRate, (range.to - position) / sampleRate)
         }
         node.onended = () => {
             if (this.#playing.unwrapOrNull()?.node !== node) {return}

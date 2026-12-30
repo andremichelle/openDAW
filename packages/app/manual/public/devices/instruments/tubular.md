@@ -14,6 +14,8 @@ and rate scaling, velocity sensitivity and frequency (a ratio of the note or a f
 modulates pitch and amplitude, a pitch envelope bends every operator, and a low-pass filter with resonance
 sits on the output.
 
+**Load DX7 .syx…** in the device menu loads sounds from DX7 files.
+
 The editor is split into tabs: Output, Algorithm, LFO, Pitch Envelope and one tab per operator. The
 miniature under the tab buttons always shows the current algorithm and jumps to the Algorithm tab.
 

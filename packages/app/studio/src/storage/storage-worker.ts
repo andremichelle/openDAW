@@ -1,9 +1,9 @@
-import {EmptyProcedure, int, Procedure, unitValue} from "@opendaw/lib-std"
+import {EmptyProcedure, int, Procedure, unitValue, UUID} from "@opendaw/lib-std"
 import {Communicator, Messenger} from "@opendaw/lib-runtime"
 import {StorageWalk} from "@opendaw/lib-fusion"
 import {StorageInspectorProtocol} from "./StorageInspectorProtocol"
 import {StorageScan} from "@opendaw/studio-core/StorageScan"
-import {PluginCatalogue} from "@opendaw/studio-adapters"
+import {PluginBindings, PluginCatalogue} from "@opendaw/studio-adapters"
 import {SampleFormats} from "./SampleFormats"
 
 const fileOf = async (root: FileSystemDirectoryHandle, path: string): Promise<File> => {
@@ -20,9 +20,10 @@ const head = (root: FileSystemDirectoryHandle) => async (path: string, bytes: in
     new Uint8Array(await (await fileOf(root, path)).slice(0, bytes).arrayBuffer())
 
 Communicator.executor(Messenger.for(self as unknown as Parameters<typeof Messenger.for>[0], "storage worker (worker side)").channel("storage"), new class implements StorageInspectorProtocol {
-    async scan(catalogue: string, added: string, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
+    async scan(catalogue: string, added: string, builds: ReadonlyArray<[string, UUID.String]>, walkProgress: Procedure<int>, scanProgress: Procedure<unitValue>): Promise<StorageScan.Report> {
         PluginCatalogue.install(JSON.parse(catalogue))
         PluginCatalogue.installAdded(added)
+        builds.forEach(([id, build]) => PluginBindings.bind(id, build))
         const root = await navigator.storage.getDirectory()
         return StorageScan.scan(await StorageWalk.walk(root, walkProgress), read(root), scanProgress)
     }

@@ -10,4 +10,4 @@ Start from an empty project or take apart one of the demo tracks to see how a fi
 
 ## For educators
 
-There is nothing to install or license, and no student data leaves the device. Read more about the education program at [opendaw.org/education](https://opendaw.org/education).
+There is nothing to install or license, and projects stay on the device unless a student shares them. Read more about the education program at [opendaw.org/education](https://opendaw.org/education).

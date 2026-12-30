@@ -68,8 +68,8 @@ export const loadFullEngine = async (sampleRate = 48000,
                                      extraDevices: ReadonlyArray<{file: string, boxType: string}> = [],
                                      composites: ReadonlyArray<CompositeSpec> = COMPOSITES,
                                      onDemand: ReadonlySet<string> = new Set(),
-                                     jobs = false): Promise<FullEngine> => {
-    const memory = new WebAssembly.Memory({initial: 256})
+                                     jobs = false,
+                                     memory: WebAssembly.Memory = new WebAssembly.Memory({initial: 256})): Promise<FullEngine> => {
     const table = new WebAssembly.Table({initial: 512, element: "anyfunc"})
     const engineModule = await WebAssembly.compile(readFileSync(engineWasmPath))
     const engine: any = withUnsignedPointers(new WebAssembly.Instance(engineModule, {env: {

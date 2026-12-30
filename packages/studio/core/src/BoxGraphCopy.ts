@@ -1,7 +1,8 @@
-import {PluginResolver} from "@opendaw/studio-adapters"
+import {PluginBindings, PluginResolver} from "@opendaw/studio-adapters"
 import {ByteArrayInput, ByteArrayOutput, Option, Predicate, Procedure, UUID} from "@opendaw/lib-std"
-import {Box, BoxGraph, PointerField, SpecialDecoder} from "@opendaw/lib-box"
+import {Box, BoxGraph, GraphBytes, PointerField, SpecialDecoder} from "@opendaw/lib-box"
 import {BoxIO} from "@opendaw/studio-boxes"
+import {PluginLoader} from "./plugins/PluginLoader"
 
 type UUIDMapper = { source: UUID.Bytes, target: UUID.Bytes }
 
@@ -41,15 +42,32 @@ export namespace BoxGraphCopy {
         keepUuid?: Predicate<Box>
     }
 
-    export const readGraph = (data: ArrayBufferLike): BoxGraph<BoxIO.TypeMap> => {
+    const graphBytesOf = (data: ArrayBufferLike): ArrayBufferLike => {
         const input = new ByteArrayInput(data)
         input.skip(input.readInt())
         const graphDataLength = input.readInt()
         const graphData = new Int8Array(graphDataLength)
         input.readBytes(graphData)
-        PluginResolver.resolveOffline(graphData.buffer)
+        return graphData.buffer
+    }
+
+    // loads the plugin versions this session does not run yet (copied in another tab), none when all of them are here
+    export const prepare = (data: ArrayBufferLike): Option<Promise<void>> => {
+        const bytes = graphBytesOf(data)
+        const names = Array.from(GraphBytes.names(bytes), name => PluginBindings.versioned(name))
+        return PluginResolver.unknownTypes(names).length === 0 ? Option.None
+            : Option.wrap(PluginResolver.resolve(bytes).then(() => PluginLoader.ensureForGraph(bytes)))
+    }
+
+    // for a paste that can wait, what does not load is pasted as unavailable
+    export const whenPrepared = (data: ArrayBufferLike): Promise<void> => prepare(data).match({
+        none: () => Promise.resolve(),
+        some: loading => loading.catch(reason => console.warn("[Clipboard] a plugin could not be loaded", reason))
+    })
+
+    export const readGraph = (data: ArrayBufferLike): BoxGraph<BoxIO.TypeMap> => {
         const graph = new BoxGraph<BoxIO.TypeMap>(Option.wrap(BoxIO.create))
-        graph.fromArrayBuffer(graphData.buffer, false)
+        graph.fromArrayBuffer(PluginResolver.resolveOffline(graphBytesOf(data)), false)
         return graph
     }
 

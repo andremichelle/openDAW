@@ -10,7 +10,8 @@ Changes that take many clicks by hand, or the same edit over and over:
 - **Repeat an edit everywhere.** Put the same compressor on every drum track, set all reverb sends to the same level, change a parameter on every instance of a device.
 - **Edit notes in bulk.** Transpose, shift, shorten or change the velocity of the selected notes, apply the same edit to every region on a track.
 - **Clean up.** Remove muted or empty tracks, unused effects or regions outside the song.
-- **Answer questions about the project.** Which tracks use which device, where a parameter is automated, what the loop covers.
+- **Answer questions about the project.** Which tracks use which device, where a parameter is automated, what the loop covers, what you did last.
+- **Write a tutorial.** The agent turns the steps you did into an interactive tutorial, starts it in your studio so you can try it, and sends it to the [openDAW Community](/manuals/community) as a draft.
 
 The agent sees what you work on: the device you edit, the region open in the editor, the selection, the playhead and the loop. So you can say "these notes" or "this device" and it knows what you mean. It asks you before it adds samples to your library.
 
@@ -21,7 +22,7 @@ An agent can write notes, build sounds and arrange a song. What it cannot bring 
 ## Building Your Own Plugins
 
 An agent can also build new devices for openDAW from your description, without a connection to the studio. See
-[Create a WebCLAP with AI](/manuals/create-webclap-with-ai).
+[Custom Plugins](/manuals/custom-plugins).
 
 ## Connecting
 
@@ -29,6 +30,8 @@ Open the openDAW menu and choose **Connect Agent...**. Pick how the agent reache
 
 - **openDAW Server** works without installing anything. Click **Copy Command**, paste it into your terminal and run it once. The command holds your personal token, keep it private. Your project data passes through the openDAW server while the agent works, nothing is stored there.
 - **Local Relay** keeps everything on your computer. Copy the command and run it once. It needs Node.js 18 or newer.
+
+The copied command is for Claude Code. For another agent, set up an MCP server with the address and the `Authorization` header from the command, or with `npx -y @opendaw/mcp-relay` for the relay.
 
 Then click **Connect**. While an agent is connected, the footer shows **Agent** next to Online. Start a new session in your agent and describe the change you want, for example "colour all drum tracks red and route them into a group bus".
 

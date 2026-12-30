@@ -137,8 +137,8 @@ export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBox
                 if (isDeviceDrag(data)) {hoverSwitch.hover()}
                 return (((data.type === "midi-effect" && !AudioUnitGroups.isGroup(audioUnitBoxAdapter.box))
                     || data.type === "audio-effect") && data.uuids === null)
-                    || (data.type === "script" && (data.script.target === "werkstatt"
-                        || data.script.target === "spielwerk" && !AudioUnitGroups.isGroup(audioUnitBoxAdapter.box)))
+                    || (data.type === "script" && (data.script.kind === "werkstatt"
+                        || data.script.kind === "spielwerk" && !AudioUnitGroups.isGroup(audioUnitBoxAdapter.box)))
             },
             drop: (_event: DragEvent, data: AnyDragData) => {
                 hoverSwitch.cancel()
@@ -157,8 +157,8 @@ export const AudioUnitTrackHeader = ({lifecycle, service, trackManager, trackBox
                     const effectField = audioUnitBoxAdapter.box.audioEffects
                     PluginActions.after([factory.boxName], () => project.editing.modify(() =>
                         factory.create(project, effectField, effectField.pointerHub.incoming().length)))
-                } else if (data.type === "script" && (data.script.target === "werkstatt" || data.script.target === "spielwerk")) {
-                    const factory = SpotlightCreate.ScriptHosts[data.script.target]
+                } else if (data.type === "script" && (data.script.kind === "werkstatt" || data.script.kind === "spielwerk")) {
+                    const factory = SpotlightCreate.ScriptHosts[data.script.kind]
                     if (factory.type === "midi" && factory.type !== audioUnitBoxAdapter.input.adapter().unwrapOrNull()?.accepts) {
                         return
                     }

@@ -16,6 +16,8 @@ export type TutorialCardContent = {
     hint: string
     status: string
     closeLabel: string
+    // less visible than the steps while the tutorial runs
+    isCloseFaint: boolean
     hasNext: boolean
     // shows a spinner in place of the close button
     isBusy: boolean
@@ -45,9 +47,12 @@ export class TutorialCard {
         this.#status = <span/>
         this.#closeLabel = <span/>
         this.#next = <button className="next hidden" tabIndex={-1} onclick={onNext}>Next</button>
-        this.#close = <button className="next plain" tabIndex={-1} onclick={onClose}>{this.#closeLabel}<Spinner/></button>
+        this.#close = (
+            <button className="next plain" tabIndex={-1} onclick={onClose} title="Close the tutorial, the project stays open">
+                {this.#closeLabel}<Spinner/>
+            </button>
+        )
         this.#guide = new GuideCard({
-            closeTitle: "Close the tutorial, the project stays open", onClose,
             body: [this.#text, this.#hint, this.#like],
             footer: [this.#status, this.#next, this.#close]
         })
@@ -65,13 +70,14 @@ export class TutorialCard {
         })
     }
 
-    update({headline, text, hint, status, closeLabel, hasNext, isBusy, likePage}: TutorialCardContent): void {
+    update({headline, text, hint, status, closeLabel, isCloseFaint, hasNext, isBusy, likePage}: TutorialCardContent): void {
         this.#guide.headline.textContent = headline
         this.#text.textContent = text
         this.#hint.replaceChildren(...withNumbers(hint))
         this.#status.textContent = status
         this.#closeLabel.textContent = closeLabel
         this.#next.classList.toggle("hidden", !hasNext)
+        this.#close.classList.toggle("faint", isCloseFaint)
         this.#close.classList.toggle("busy", isBusy)
         this.#close.disabled = isBusy
         this.#likeLink.href = likePage

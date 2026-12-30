@@ -1,6 +1,6 @@
 {
   "name": "@opendaw/plugin-kit",
-  "version": "0.0.10",
+  "version": "0.0.13",
   "type": "module",
   "license": "LGPL-3.0-or-later",
   "publishConfig": {
@@ -17,14 +17,15 @@
   ],
   "scripts": {
     "build": "tsc && node scripts/copy-crates.mjs",
+    "test": "vitest run",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
-    "@opendaw/lib-dom": "^0.0.101",
-    "@opendaw/lib-jsx": "^0.0.103",
-    "@opendaw/lib-std": "^0.0.93",
-    "@opendaw/plugin-ui": "^0.0.10",
-    "@opendaw/studio-adapters": "^0.7.7",
+    "@opendaw/lib-dom": "^0.0.102",
+    "@opendaw/lib-jsx": "^0.0.104",
+    "@opendaw/lib-std": "^0.0.94",
+    "@opendaw/plugin-ui": "^0.0.13",
+    "@opendaw/studio-adapters": "^0.7.10",
     "esbuild": "^0.28.2",
     "sass": "^1.108.2"
   },

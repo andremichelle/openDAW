@@ -10,6 +10,9 @@ import {Subscription} from "./terminable"
  */
 export type SyncProvider<T> = true extends (T extends Promise<unknown> ? true : false) ? never : () => T
 
+// `revertPending` takes back only what this draft edited
+export type EditingDraft = Pick<Editing, "modify" | "mark" | "revertPending">
+
 export interface Editing {
     modify<R>(modifier: SyncProvider<Maybe<R>>, mark?: boolean): Option<R>
     append<R>(modifier: SyncProvider<Maybe<R>>): Option<R>
@@ -22,6 +25,7 @@ export interface Editing {
     hasUnsavedChanges(): boolean
     hasNoChanges(): boolean
     revertPending(): void
+    draft(): EditingDraft
     subscribe(observer: Observer<void>): Subscription
 }
 
@@ -38,6 +42,7 @@ export namespace Editing {
         hasUnsavedChanges: () => false,
         hasNoChanges: () => true,
         revertPending: () => {},
+        draft: () => Transient,
         subscribe: () => ({terminate: () => {}})
     })
 }

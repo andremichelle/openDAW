@@ -43,6 +43,12 @@ export class RawField extends Field<PointerTypes> {
 
     get payload(): Readonly<Int8Array> {return this.#payload}
 
+    // a pointer is written with the bytes of its target's id
+    mentions(uuid: UUID.Bytes): boolean {
+        const id = new Int8Array(uuid)
+        return this.#payload.some((byte, at) => byte === id[0] && id.every((value, index) => this.#payload[at + index] === value))
+    }
+
     write(output: DataOutput): void {output.writeBytes(this.#payload)}
 }
 
@@ -82,6 +88,10 @@ export class PlaceholderBox extends Box<PointerTypes, Fields> {
     field(name: string): Option<Field> {return SchemaFields.byName(this.fields(), name)}
 
     isPlaceholder(): boolean {return true}
+
+    refersUnseen(uuid: UUID.Bytes): boolean {
+        return this.fields().some(field => field instanceof RawField && field.mentions(uuid))
+    }
 
     accept<R>(visitor: VertexVisitor<R>): Maybe<R> {return safeExecute(visitor.visitPlaceholderBox, this)}
 

@@ -9,6 +9,7 @@ import {ProjectProfileService} from "@/service/ProjectProfileService"
 const ConsumedRoutes: ReadonlyArray<string> = ["/open-bundle", "/open-stage", "/open-project", "/open-template", "/join", "/tutorials"]
 
 export const DevicePreviewRoute = "/device-preview"
+export const PluginCompareRoute = "/plugin-compare"
 export const DemoModeRoute = "/demo-mode"
 
 // The project profile is the single source of truth: project open ⇔ "/create" + a studio screen,

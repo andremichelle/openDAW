@@ -14,6 +14,8 @@ _Mid/Side Split_ separates the incoming stereo signal into its **mid** (what bot
 
 The layers are **fixed**: there are always exactly two, Mid and Side, and they cannot be added, removed or reordered. Each layer is otherwise a full effect chain you build and edit yourself.
 
+**Show All Layers** in the device header opens an overview of all layers with their devices.
+
 Example uses:
 
 1. Mid/side EQ: put a Revamp in each layer to shape the centre and the width separately

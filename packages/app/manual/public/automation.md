@@ -35,7 +35,8 @@ parameter over time.
 ### 2.1 Creating Events
 
 - **Double-click** on empty space to create a new event at that position and value
-- **⇧ + click + drag** to create a new event and immediately drag it to position
+- **⌘ + double-click** creates an event that holds its value instead of ramping to the next one
+- **⌥ + drag** on empty space paints values, **⌥⌘ + drag** paints steps
 - Events snap to the current grid when snapping is enabled
 - Values snap to the current anchor value (shown as dashed horizontal line) when close
 
@@ -96,7 +97,11 @@ lets you adjust the curve shape.
 
 ### 3.4 Cutting Curves
 
-- Hold **⌥** and **click** on a midpoint to cut the curve, creating a new event at that position
+- Hold **⇧** and **click** on a curve or midpoint to cut it, creating a new event at that position. Keep the button pressed to drag the event
+
+### 3.5 Steps
+
+**Steps** beside the editor limits the automation track to a number of equal values: **0** is continuous, **2** is on and off.
 
 ---
 
@@ -117,7 +122,7 @@ Automation clips and regions can loop. You can adjust the content duration:
 | **⇧⌘A**            | Deselect all events    |
 | **⌫** / **Delete** | Delete selected events |
 | **Enter**          | Edit value numerically |
-| **\\**             | Zoom to content        |
+| **\\**             | Zoom to loop duration  |
 | **←** / **→**      | Move playback position |
 
 ---
@@ -128,12 +133,13 @@ Automation clips and regions can loop. You can adjust the content duration:
 |--------------------------|-------------------------------|
 | Double-click empty space | Create event                  |
 | Double-click event       | Delete event                  |
-| ⇧ + click + drag         | Create event and drag         |
 | Click + drag event       | Move selected events          |
 | Click + drag empty space | Selection rectangle           |
 | Click + drag midpoint    | Adjust curve slope            |
-| ⌥ + click curve/midpoint | Cut curve at position         |
-| ⌘ + click + drag         | Paint mode (draw values)      |
+| ⇧ + click curve/midpoint | Cut curve at position         |
+| ⌘ + drag event           | Copy selected events          |
+| ⌥ + drag empty space     | Paint values                  |
+| ⌥⌘ + drag empty space    | Paint steps                   |
 
 ---
 
@@ -141,9 +147,9 @@ Automation clips and regions can loop. You can adjust the content duration:
 
 | Modifier             | Effect                                                               |
 |----------------------|----------------------------------------------------------------------|
-| **⌥** (Option/Alt)   | Freeze value when dragging, fine control for slopes, cut on curve    |
-| **⇧** (Shift)        | Create new event (click+drag), disable grid/value/linear snapping    |
-| **⌘** (Command/Ctrl) | Copy events when dragging, paint mode                                |
+| **⌥** (Option/Alt)   | Freeze value when dragging, fine control for slopes, paint values    |
+| **⇧** (Shift)        | Cut a curve (click), disable grid/value/linear snapping              |
+| **⌘** (Command/Ctrl) | Copy events when dragging, paint steps together with ⌥               |
 
 ---
 

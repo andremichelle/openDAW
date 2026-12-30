@@ -1,3 +1,5 @@
+import {readFileSync} from "node:fs"
+import * as path from "node:path"
 import {beforeAll, beforeEach, describe, expect, it, vi} from "vitest"
 import {asInstanceOf, Option, StringMapping, Terminable, UUID, ValueMapping} from "@opendaw/lib-std"
 import {PPQN, TimeBase} from "@opendaw/lib-dsp"
@@ -489,6 +491,35 @@ describe("TutorialSteps", () => {
         })
         expect(open()?.type).toBe("add-plugin")
         expect(state.strayInstrument().nonEmpty()).toBe(true)
+    })
+
+    it("takes the odPlug that replaced the plugin, and no other one", async () => {
+        const {PluginCatalogue, PluginManifests} = await import("@opendaw/studio-adapters")
+        const {SchemaRegistry} = await import("@opendaw/lib-box")
+        const {PluginFactories} = await import("@opendaw/studio-core")
+        const template = readFileSync(path.resolve(__dirname, "../../../../studio/plugin-kit/template/schema.json"), "utf8")
+        const add = (id: string, name: string) => {
+            const [schema] = JSON.parse(template.replaceAll("__ID__", id).replaceAll("__KEY__", "Piano"))
+            const {"2": _index, ...fields} = schema.class.fields
+            schema.class.fields = {...fields, "1": {...fields["1"], pointerType: "InstrumentHost"}, "2": {type: "string", name: "label"},
+                "3": {type: "string", name: "icon"}}
+            schema.tags = {type: "device", "device-type": "instrument", content: "notes"}
+            const source = {
+                id, key: "Piano", version: "1.0.0", kind: "instrument", name, icon: "Piano", brief: "", description: "", manual: "",
+                tags: [], boxType: schema.class.name, module: "piano.wasm", schema
+            }
+            const manifest = PluginManifests.parse(source)
+            SchemaRegistry.register(manifest.schema ?? schema)
+            PluginCatalogue.add(manifest, source)
+            return PluginFactories.instrument(manifest)
+        }
+        const {project: {editing, api}, state, open, performUntil} = context.current
+        performUntil("add-plugin")
+        editing.modify(() => api.createAnyInstrument(add("acme.other", "Other")))
+        expect(open()?.type).toBe("add-plugin")
+        expect(state.strayInstrument().nonEmpty()).toBe(true)
+        editing.modify(() => api.createAnyInstrument(add("opendaw.coopiano", "Coopiano")))
+        expect(open()?.type).not.toBe("add-plugin")
     })
 
     it("follows a sample dropped on the wrong bar, and does not call its track a stray", () => {

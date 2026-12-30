@@ -7,6 +7,7 @@ import {
     Nullable,
     Option,
     panic,
+    Procedure,
     SyncStream,
     Terminable,
     Terminator,
@@ -30,7 +31,7 @@ import {
     OfflineEngineProtocol,
     OfflineEngineRenderConfig,
     SampleLoader
-, ScriptCompiler, SignalGraph, SoundfontBank, WclapBundle, WclapGuiInfo, WclapGuiSize, WclapPanelInfo, WclapPluginInfo} from "@opendaw/studio-adapters"
+, ScriptCompiler, SignalGraph, SoundfontBank, WclapBundle, WclapGuiInfo, WclapGuiSize, WclapPanelInfo, WclapPluginInfo, WclapStatus} from "@opendaw/studio-adapters"
 import {Project} from "./project"
 import {WclapBundles} from "./wclap"
 import {AudioWorklets} from "./AudioWorklets"
@@ -57,7 +58,8 @@ export class OfflineEngineRenderer {
     static async create(source: Project,
                         optExportConfiguration: Option<ExportConfiguration>,
                         sampleRate: int = 48_000,
-                        abortSignal?: AbortSignal
+                        abortSignal?: AbortSignal,
+                        onFailure?: Procedure<string>
     ): Promise<OfflineEngineRenderer> {
         const numStems = ExportConfiguration.countStems(optExportConfiguration)
         if (numStems === 0) {return panic("Nothing to export")}
@@ -92,8 +94,11 @@ export class OfflineEngineRenderer {
         const terminator = new Terminator()
         const engineMessenger = Messenger.for(channel.port2, "offline engine (main side)")
         Communicator.executor<EngineToClient>(engineMessenger.channel("engine-to-client"), {
-            log: (message: string): void => console.log("OFFLINE-ENGINE", message),
-            error: (reason: unknown) => console.error("OFFLINE-ENGINE", reason),
+            log: (message: string): void => console.info("OFFLINE-ENGINE", message),
+            error: (reason: unknown) => {
+                console.error("OFFLINE-ENGINE", reason)
+                onFailure?.(reason instanceof Error ? reason.message : String(reason))
+            },
             notice: (notice: EngineNotice): void => console.warn("OFFLINE-ENGINE", notice),
             ready: (): void => {},
             fetchAudio: (uuid: UUID.Bytes): Promise<AudioData> => SampleLoader.frames(source.sampleManager.getOrCreate(uuid)),
@@ -120,7 +125,10 @@ export class OfflineEngineRenderer {
             wclapResizeGui: (): void => {},
             wclapShowGui: (): void => {},
             wclapHideGui: (): void => {},
-            wclapStatus: (): void => {},
+            wclapStatus: (_uuid: string, status: WclapStatus): void => {
+                if (status.state === "failed") {onFailure?.(status.message)}
+                if (status.state === "ready" && status.stateRefused === true) {onFailure?.("refused its saved settings")}
+            },
             wclapRequestSave: (): void => {},
             notifyClipSequenceChanges: (): void => {},
             switchMarkerState: (): void => {},
@@ -128,6 +136,7 @@ export class OfflineEngineRenderer {
             transportAnchors: (): void => {},
             deviceMessage: (uuid: string, message: string): void => {
                 console.warn(`OFFLINE-ENGINE device(${uuid}): ${message}`)
+                onFailure?.(message)
             }
         })
 
@@ -290,7 +299,8 @@ export class OfflineEngineRenderer {
                                section: MixdownSection,
                                progress: DefaultObservableValue<number>,
                                abortSignal?: AbortSignal,
-                               sampleRate: int = 48_000
+                               sampleRate: int = 48_000,
+                               onFailure?: Procedure<string>
     ): Promise<AudioData> {
         const {timelineBox: {loopArea, markerTrack}, boxGraph} = source
         const {start, end, passes, tail} = section
@@ -309,7 +319,7 @@ export class OfflineEngineRenderer {
         const seconds = source.tempoMap.intervalToSeconds(start, end)
         const numFrames = Math.round(seconds * sampleRate)
         const result = await Promises.tryCatch(
-            this.create(source, optExportConfiguration, sampleRate, abortSignal).then(renderer => tail
+            this.create(source, optExportConfiguration, sampleRate, abortSignal, onFailure).then(renderer => tail
                 ? renderer.render({minDurationSeconds: seconds, maxDurationSeconds: seconds + 30}, start, end, progress, abortSignal)
                 : renderer.#renderFrames(start, numFrames, passes, progress, abortSignal)))
         boxGraph.beginTransaction()

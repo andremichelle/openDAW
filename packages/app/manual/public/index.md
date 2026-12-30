@@ -15,6 +15,7 @@ openDAW is a full music studio that runs entirely in your browser. There is noth
 | STEM In / Out | Cloud Backup | Soundfonts | Live Rooms |
 | Shortcut Manager | DAWproject In / Out | Piano Tutorial Mode | Video Export |
 | Tempo Automation | Signature Automation | Marker Track | Preset Management |
+| Modulators | Plugins | AI Agent | Tutorials |
 
 ## Getting started
 

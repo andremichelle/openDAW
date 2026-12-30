@@ -105,11 +105,11 @@ The excursion adds subtle pitch variation to the reverb tail, preventing static 
 
 ### 6.1 Dry
 
-Level of the original signal. Range: -72 dB to 0 dB.
+Level of the original signal. Range: -∞ to 0 dB.
 
 ### 6.2 Wet
 
-Level of the reverb signal. Range: -72 dB to 0 dB.
+Level of the reverb signal. Range: -∞ to 0 dB.
 
 ---
 

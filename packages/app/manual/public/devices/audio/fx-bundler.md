@@ -11,7 +11,8 @@ Holds a chain of effects as one device, with dry and wet levels and macros that 
 ## 0. Overview
 
 _FX Bundler_ wraps a serial chain of effects into a single device. There is one for audio effects and one for MIDI
-effects, both called FX Bundler and found in their section of the device list.
+effects, both called FX Bundler and found in their section of the device list. **Wrap into FX Bundler** in an effect's menu puts
+the selected effects of a chain into a new one.
 
 A bundler is saved and shared like any device: **Save Preset** in its menu stores the bundler with its whole chain and
 its macros. This replaces effect chain presets. A chain preset saved before still loads, it arrives as a bundler

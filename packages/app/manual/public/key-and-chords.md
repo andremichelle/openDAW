@@ -67,14 +67,14 @@ Each chord block shows its step and the chord it plays in the key at its start, 
 
 - **Double click** an empty spot to add a chord filling the bar.
 - **Click** a chord to select it, **Shift click** adds or removes chords, **drag** over an empty spot selects all
-  chords in the frame. **Ctrl A** selects all chords. The selection is saved with the project.
+  chords in the frame. **Ctrl A** (⌘A on a Mac) selects all chords. The selection is saved with the project.
 - **Click and hold** a chord to hear it on the instrument in edit mode. It sounds until you release it.
   While recording, it plays into the armed tracks instead, like keys on the MIDI keyboard, so the chord is recorded
   as notes, voiced and inverted as shown.
 - **Keys 1 to 7** set the step of the selected chords, **Delete** removes them.
-- **Drag** the selected chords to move them, drag a **right edge** to resize them. Hold **Ctrl** while
+- **Drag** the selected chords to move them, drag a **right edge** to resize them. Hold **Ctrl** (⌘ on a Mac) while
   dragging to copy them instead, for example to vary only the inversion of a copy.
-- **Ctrl D** duplicates the selected chords after the last one. **Copy**, **Cut** and **Paste** work like for
+- **Ctrl D** (⌘D on a Mac) duplicates the selected chords after the last one. **Copy**, **Cut** and **Paste** work like for
   regions, pasting at the play position.
 - Chords never overlap: a chord you move, copy, paste or resize shortens or deletes the chords it covers.
 
@@ -154,6 +154,6 @@ in the key at the play position and plays it on the armed instruments, in the oc
 
 ## 6. Note Editor
 
-- The magnet button next to the scale selector makes the scale highlight follow the key at the play position.
+- **Follow Key** in the **Scale** tab makes the scale highlight follow the key at the play position.
 - **Fit to Key** in the note menu moves the selected notes, or all notes, onto the nearest key of the key at their
   position. A note between two keys moves down.

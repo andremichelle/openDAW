@@ -161,6 +161,22 @@ describe("DeviceSlot", () => {
         expect(editedHost.inputField.pointerHub.incoming().at(0)?.box.name).toBe("NanoDeviceBox")
     })
 
+    it("edits and selects the group of a rack with a group bus, not one of its children", async () => {
+        const {project, host} = await setup()
+        const members = project.editing.modify(() => [0, 1, 2].map(() =>
+            project.api.createInstrument(InstrumentFactories.Nano).audioUnitBox)).unwrap()
+        const group = project.editing.modify(() => project.grouping.create(members).unwrap()).unwrap()
+        const rack = PresetEncoder.encode(group, {}) as ArrayBuffer
+        project.userEditingManager.audioUnit.edit(host.audioUnitBoxAdapter().box.editing)
+        project.editing.modify(() => DeviceSlot.placeRack(project,
+            {type: "new-instrument", insertion: {before: Option.None, parent: Option.None}}, rack, true))
+        const edited = project.userEditingManager.audioUnit.get().unwrap().box as AudioUnitBox
+        expect(AudioUnitGroups.isGroup(edited)).toBe(true)
+        expect(edited).not.toBe(group)
+        expect(project.audioUnitSelection.selected()).toEqual([edited])
+        project.terminate()
+    })
+
     it.each(["rack", "instrument"])("puts a %s preset below the last child and preserves its group route", async kind => {
         const {project, host, rack} = await rackSetup()
         const first = host.audioUnitBoxAdapter().box

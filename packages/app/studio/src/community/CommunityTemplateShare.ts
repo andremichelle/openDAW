@@ -1,4 +1,4 @@
-import {DefaultObservableValue, Option, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
+import {DefaultObservableValue, Errors, Option, Progress, RuntimeNotifier, UUID} from "@opendaw/lib-std"
 import {Promises} from "@opendaw/lib-runtime"
 import {ProjectBundle, ProjectMeta, ProjectProfile} from "@opendaw/studio-core"
 import {CommunityLink} from "@/community/CommunityLink"
@@ -31,6 +31,7 @@ export namespace CommunityTemplateShare {
         })())
         progress.terminate()
         if (result.status === "rejected") {
+            if (Errors.isAbort(result.error)) {return}
             const message = result.error instanceof Error ? result.error.message : String(result.error)
             return RuntimeNotifier.info({
                 headline: Headline,

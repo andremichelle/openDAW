@@ -29,6 +29,7 @@ export const AudioUnitTracks = ({lifecycle, project, adapter}: Construct) => {
         element.classList.toggle("line-active", TrackGrouping.isTrackLineActive(project, adapter.box))
     }
     lifecycle.ownAll(
+        project.mixer.registerChannelStrip(adapter, {silent: value => {element.classList.toggle("silent", value)}}),
         project.audioUnitSelection.catchupAndSubscribe({onSelected: refreshSelection, onDeselected: refreshSelection}),
         audioUnitEditing.catchupAndSubscribe(refreshSelection),
         project.audioUnitLayout.value.subscribe(refreshSelection)

@@ -69,6 +69,7 @@ export class ProjectProfile {
             ? ProjectProfile.#writeFiles(this).then(() => {
                 this.#hasChanges = false
                 this.#project.editing.markSaved()
+                this.#metaUpdated.notify(this.meta)
             })
             : Promise.reject("Project has not been saved")
     }
@@ -120,6 +121,7 @@ export class ProjectProfile {
         this.#hasChanges = true
         const coverId = isNull(next) ? "" : UUID.toString(UUID.generate())
         this.#runLocal(() => this.#metaBox.coverId.setValue(coverId))
+        this.#metaUpdated.notify(this.meta)
     }
 
     /** Stores cover bytes fetched over P2P for the current cover-id (does not change the shared id). */

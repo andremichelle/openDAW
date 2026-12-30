@@ -161,7 +161,24 @@ export class NoteEventBoxAdapter implements NoteEvent, BoxAdapter, Selectable {
         }, playCount)
     }
     canConsolidate(): boolean {return this.playCount > 1}
-    consolidate(): ReadonlyArray<NoteEventBoxAdapter> {
+    consolidate(): ReadonlyArray<NoteEventBoxAdapter> {return this.#replaceWith(this.parts())}
+    // two halves cannot compete as one note in a Play One group
+    canCut(position: ppqn): boolean {
+        const competes = this.group.mapOr(({mode, pointerHub}) =>
+            mode.getValue() === NoteEventFeatures.GroupMode.PlayOne && pointerHub.incoming().length > 1, false)
+        return !competes && this.position < position && position < this.complete
+    }
+    cut(position: ppqn): ReadonlyArray<NoteEventBoxAdapter> {
+        if (!this.canCut(position)) {return Arrays.empty()}
+        return this.#replaceWith(this.parts().flatMap(part => {
+            const complete = part.position + part.duration
+            return part.position < position && position < complete
+                ? [{...part, duration: position - part.position}, {...part, position, duration: complete - position}]
+                : [part]
+        }))
+    }
+
+    #replaceWith(parts: ReadonlyArray<NoteEvent>): ReadonlyArray<NoteEventBoxAdapter> {
         const {chance, group: sourceGroup} = this
         const playOne = sourceGroup.mapOr(group => group.mode.getValue() === NoteEventFeatures.GroupMode.PlayOne, false)
         const groups = NoteEventFeatures.createGroupMapping()
@@ -171,7 +188,7 @@ export class NoteEventBoxAdapter implements NoteEvent, BoxAdapter, Selectable {
             }
         })
         const events = this.collection.unwrap("collection").box.events
-        const adapters = this.parts().map(({position, duration, velocity}) =>
+        const adapters = parts.map(({position, duration, velocity}) =>
             this.copyTo({position, duration, velocity, split: false, groups, events}))
         this.#box.delete()
         if (playOne) {

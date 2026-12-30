@@ -1,13 +1,14 @@
 import {Objects} from "@opendaw/lib-std"
 import {ShortcutDefinitions} from "@opendaw/lib-dom"
+import {PluginShortcuts} from "@/ui/plugins/PluginShortcuts"
 
 // a printable page of the given shortcut mapping, opened in a new tab
 export namespace ShortcutSheet {
     const escape = (text: string): string => text
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
-    const titleOf = (context: string): string => context.split("-")
-        .map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")
+    const titleOf = (context: string): string => PluginShortcuts.nameOf(context).unwrapOrElse(() => context.split("-")
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" "))
 
     export const render = (contexts: Readonly<Record<string, ShortcutDefinitions>>): string => {
         const sections = Objects.entries(contexts).map(([context, definitions]) => `

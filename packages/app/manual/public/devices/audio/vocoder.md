@@ -54,10 +54,14 @@ Choose the modulator signal:
 - **Noise — White / Pink / Brown**: built-in deterministic noise generators.
   Pink is the default and gives an immediately recognisable vocoder sound the
   moment the device is added to a track.
-- **Self**: the carrier modulates itself. The device becomes a true multi-band
+- **Self Modulation**: the carrier modulates itself. The device becomes a true multi-band
   gate — each band's gain follows its own carrier energy.
 - **Tracks → …**: any audio output in the project. Route a vocal or drum track
   here for classic vocoder work.
+
+### Display (T / M / C)
+Chooses what the display shows: the transform from modulator to carrier bands, the spectrum of the modulator
+or the spectrum of the carrier.
 
 ## Tips
 
