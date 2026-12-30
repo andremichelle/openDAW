@@ -61,8 +61,14 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
         </div>
     )
     const mounts = UUID.newSet<DeviceMount>(({uuid}) => uuid)
-    const branch = lifecycle.own(new LayerBranch(service, cell, rack, uuid => mounts.opt(uuid).map(mount => mount.editor())))
-    const element: HTMLElement = <div className={className}>{rack}{branch.element}</div>
+    const branch = lifecycle.own(new LayerBranch(service, cell, uuid => mounts.opt(uuid).map(mount => mount.editor())))
+    const element: HTMLElement = (
+        <div className={className}>
+            <div className="lead"/>
+            {rack}
+            <div className="lead out"/>
+        </div>
+    )
     const insertButtons = new InsertButtons(service)
     const editorOf = (uuid: UUID.Bytes) => mounts.get(uuid).editor()
     const updateDom = lifecycle.own(deferNextFrame(() => {
@@ -78,10 +84,9 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
             some: adapter => [editorOf(adapter.uuid)]
         }))
         const audioAdapters = cell.audioEffects.mapOr(chain => chain.adapters(), [])
-        ChildReconciler.reconcile(audioContainer, cell.audioEffects.nonEmpty()
+        branch.mount(audioContainer, cell.audioEffects.nonEmpty()
             ? insertButtons.chain(cell, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid)))
-        branch.update()
     }))
     const instrumentLifecycle = lifecycle.own(new Terminator())
     const updateFrozen = (): void => {
@@ -92,8 +97,9 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
     lifecycle.ownAll(
         cell.indexField.subscribe(updateDom.request),
         cell.subscribeSiblings(updateDom.request),
+        service.layerUnfolding.subscribe(updateDom.request),
         project.audioUnitFreeze.subscribe(updateFrozen),
-        CompositeOverviewDragAndDrop.install(project, cell, rack, midiContainer, audioContainer),
+        CompositeOverviewDragAndDrop.install(project, cell, rack, midiContainer, audioContainer, branch.element),
         TextTooltip.default(label, () => "Open only this layer"),
         service.layerUnfolding.subscribeReveal(uuid => {
             if (UUID.equals(uuid, cell.uuid)) {rack.scrollIntoView({block: "nearest", inline: "nearest"})}

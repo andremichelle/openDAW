@@ -2,20 +2,19 @@
 
 component
   flex: 0 0 auto
-  width: max-content
   display: flex
-  flex-direction: column-reverse
+  align-items: center
 
   > .rack
     flex: 0 0 auto
-    align-self: flex-start
-    height: 232px
     display: flex
+    align-items: center
     column-gap: 0.125em
 
     > .head
       flex: 0 0 auto
       width: 7rem
+      height: 224px
       display: flex
       flex-direction: column
       align-items: center
@@ -45,6 +44,11 @@ component
 
       > .containers
         @include mixins.device-chain-containers
+        @include mixins.unfolding-chain
 
-        > div.audio-container
-          min-width: 4rem
+        &.frozen
+          filter: none
+
+    &:not(:has([data-drag]))
+      > .head, > .chain > .containers > div
+        height: 4.75rem

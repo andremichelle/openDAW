@@ -12,13 +12,15 @@ export namespace CompositeOverviewDragAndDrop {
                             cell: CompositeCell,
                             target: HTMLElement,
                             midiContainer: HTMLElement,
-                            audioContainer: HTMLElement): Terminable => {
+                            audioContainer: HTMLElement,
+                            nestedLayers: HTMLElement): Terminable => {
         const insertMarker: HTMLElement = InsertMarker()
         const removeMarker = (): void => {if (insertMarker.isConnected) {insertMarker.remove()}}
         const effectOf = (dragData: AnyDragData): Option<EffectDrop.Data> =>
             EffectDrop.asEffect(dragData, dragData.type === "midi-effect" ? "midi" : "audio")
         const isNestedTarget = (event: DragEvent): boolean => SlotDragAndDrop.claims(event)
-            || (isInstanceOf(event.target, Element) && isDefined(event.target.closest("[data-composite-drop]")))
+            || (isInstanceOf(event.target, Element)
+                && (nestedLayers.contains(event.target) || isDefined(event.target.closest("[data-composite-drop]"))))
         const containerOf = (accepts: "audio" | "midi"): HTMLElement => accepts === "audio" ? audioContainer : midiContainer
         return DragAndDrop.installTarget(target, {
             drag: (event: DragEvent, dragData: AnyDragData): boolean => {

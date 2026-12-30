@@ -14,25 +14,25 @@ component
     min-height: 0
 
     > div.devices > div.editors
-      flex-direction: column-reverse
       overflow: hidden auto
       scrollbar-width: thin
       scroll-padding: 0 1rem
 
       > div.containers
-        flex: 0 0 224px
-        min-height: 0
+        align-self: flex-start
+        flex: 0 0 auto
+        @include mixins.unfolding-chain
 
     > div.channel-strip-container
       display: flex
       flex-direction: column
-      justify-content: flex-end
+      justify-content: center
 
       > *
         flex: 0 0 240px
 
     > :last-child
-      align-self: flex-end
+      align-self: center
       box-sizing: border-box
       height: 248px
 
@@ -50,10 +50,6 @@ component
       display: flex
       overflow: hidden
       mask-image: linear-gradient(to right, transparent, black 4px, black calc(100% - 4px), transparent)
-
-      > div.layers
-        align-self: flex-start
-        flex: 0 0 auto
 
       > div.containers
         @include mixins.device-chain-containers

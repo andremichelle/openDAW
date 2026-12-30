@@ -63,6 +63,8 @@ type Construct = {
 
 type Context = { deviceHost: DeviceHost, instrument: ObservableOption<AudioUnitInputAdapter> }
 
+const RackHeight = 224
+
 export const DevicePanel = ({lifecycle, service}: Construct) => {
     const cellContainer: HTMLElement = <div className="cell-container"/>
     const midiEffectsContainer: HTMLElement = <div className="midi-container"/>
@@ -81,24 +83,23 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             {audioEffectsContainer}
         </div>
     )
-    const layers: HTMLElement = <div className="layers"/>
     const devices: HTMLElement = (
         <div className="editors">
             {containers}
-            {layers}
             {noAudioUnitSelectedPlaceholder}
         </div>
     )
     const scrollModel = new ScrollModel()
     const updateScroller = (): void => {
         scrollModel.visibleSize = devices.clientWidth
-        scrollModel.contentSize = Math.max(containers.clientWidth, layers.clientWidth)
+        scrollModel.contentSize = containers.clientWidth
     }
     const panelGrowth = service.panelLayout.getByType(PanelType.DevicePanel).growth
     const updateGrowth = (): void => {
-        const height = layers.clientHeight
-        panelGrowth.setValue(height > 0 ? height + 1 : 0) // the header is one pixel taller than the panel layout counts
-        element.classList.toggle("unfolded", height > 0)
+        const unfolded = layerBranch.mapOr(branch => branch.isOpen, false)
+        element.classList.toggle("unfolded", unfolded)
+        // the header is one pixel taller than the panel layout counts
+        panelGrowth.setValue(unfolded ? Math.max(0, containers.clientHeight - RackHeight) + 1 : 0)
     }
     const layerBranch = new MutableObservableOption<LayerBranch>()
 
@@ -154,7 +155,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         Html.empty(cellContainer)
         Html.empty(channelStripContainer)
         chainLifecycle.terminate()
-        const clearChains = (): void => [midiEffectsContainer, instrumentContainer, audioEffectsContainer].forEach(Html.empty)
+        const clearChains = (): void => {
+            [midiEffectsContainer, instrumentContainer, audioEffectsContainer].forEach(Html.empty)
+            updateGrowth()
+        }
         const profile = service.projectProfileService.getValue()
         if (profile.isEmpty()) {
             clearChains()
@@ -206,16 +210,20 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             some: (type: AudioUnitInputAdapter) => mounts.get(type.uuid).editor()
         }))
         const audioAdapters = deviceHost.audioEffects.mapOr(chain => chain.adapters(), [])
-        ChildReconciler.reconcile(audioEffectsContainer, deviceHost.audioEffects.nonEmpty()
+        const audioDevices = deviceHost.audioEffects.nonEmpty()
             ? insertButtons.chain(deviceHost, "audio", audioAdapters, editorOf)
-            : audioAdapters.map(adapter => editorOf(adapter.uuid)))
+            : audioAdapters.map(adapter => editorOf(adapter.uuid))
+        layerBranch.match({
+            none: () => ChildReconciler.reconcile(audioEffectsContainer, audioDevices),
+            some: branch => branch.mount(audioEffectsContainer, audioDevices)
+        })
         appendChildren(channelStripContainer, (
             <ChannelStrip lifecycle={chainLifecycle}
                           service={service}
                           adapter={deviceHost.audioUnitBoxAdapter()}
                           compact={true}/>
         ))
-        layerBranch.ifSome(branch => branch.update())
+        updateGrowth()
         updateScroller()
         revealPending()
         if (isNotNull(previouslyFocused)) {
@@ -273,9 +281,8 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             },
             onReorder: (_adapter: AudioEffectDeviceAdapter) => updateDom.request()
         })))
-        const branch = new LayerBranch(service, host, containers, uuid => mounts.opt(uuid).map(mount => mount.editor()))
+        const branch = new LayerBranch(service, host, uuid => mounts.opt(uuid).map(mount => mount.editor()))
         layerBranch.wrap(branch)
-        layers.appendChild(branch.element)
         terminator.own({
             terminate: () => {
                 layerBranch.clear()
@@ -301,6 +308,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
     }
     const freezeLifecycle = lifecycle.own(new Terminator())
     const chainLifeTime = lifecycle.own(new Terminator())
+    const revealLifecycle = lifecycle.own(new Terminator())
     lifecycle.own(service.projectProfileService.catchupAndSubscribe((option: Option<ProjectProfile>) => {
             chainLifeTime.terminate()
             freezeLifecycle.terminate()
@@ -308,7 +316,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
                 freezeLifecycle.ownAll(
                     project.audioUnitFreeze.subscribe(() => updateFrozenState()),
                     project.deviceSelection.subscribe({
-                        onSelected: adapter => service.layerUnfolding.follow(adapter),
+                        // an undo can select a device just to deselect it again
+                        onSelected: adapter => AnimationFrame.once(() => {
+                            if (project.deviceSelection.isSelected(adapter)) {service.layerUnfolding.follow(adapter)}
+                        }),
                         onDeselected: () => {}
                     })
                 )
@@ -398,15 +409,26 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             revealPending()
         }),
         Html.watchResize(containers, () => {
+            updateGrowth()
             updateScroller()
             revealPending()
         }),
-        Html.watchResize(layers, () => {
-            updateGrowth()
-            updateScroller()
+        service.layerUnfolding.subscribe(updateDom.request),
+        service.layerUnfolding.subscribePlacement(({device, layers, left}) => {
+            devices.scrollLeft += device.getBoundingClientRect().left - left
+            // editors load and the panel grows over the next frames, keep the layers in view until the user takes over
+            const reveal = () => [layers, device].forEach(target => target.scrollIntoView({block: "center", inline: "nearest"}))
+            revealLifecycle.terminate()
+            revealLifecycle.ownAll(
+                Html.watchResize(layers, reveal),
+                Html.watchResize(devices, reveal),
+                Events.subscribe(element, "pointerdown", () => revealLifecycle.terminate(), {capture: true}),
+                Events.subscribe(element, "wheel", () => revealLifecycle.terminate(), {capture: true, passive: true})
+            )
         }),
         {terminate: () => panelGrowth.setValue(0)},
         Events.subscribe(devices, "scroll", () => {
+            updateScroller()
             if (devices.scrollLeft !== scrollModel.position) {scrollModel.position = devices.scrollLeft}
         }, {passive: true}),
         scrollModel.subscribe(() => devices.scrollLeft = scrollModel.position),
