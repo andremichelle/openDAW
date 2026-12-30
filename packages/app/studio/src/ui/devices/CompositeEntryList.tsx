@@ -49,9 +49,13 @@ export const CompositeEntryList = ({lifecycle, rows, watch, footer, gaps}: Const
     }, {passive: true}))
     // `--fade-bottom` (0..1) scales the bottom fade by how much remains scrollable, so it vanishes at the end.
     let fadeZone = 24
+    let fade = 0
     const updateFade = () => {
         const below = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop
-        scroll.style.setProperty("--fade-bottom", `${fadeZone <= 0 ? 0 : Math.max(0, Math.min(1, below / fadeZone))}`)
+        const next = fadeZone <= 0 ? 0 : clamp(below / fadeZone, 0, 1)
+        if (next === fade) {return}
+        fade = next
+        scroll.style.setProperty("--fade-bottom", `${fade}`)
     }
     lifecycle.ownAll(
         Events.subscribe(scroll, "scroll", updateFade, {passive: true}),

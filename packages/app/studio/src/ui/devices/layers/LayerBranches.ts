@@ -48,6 +48,7 @@ export class LayerBranches implements Terminable {
             const index = this.#editorOf(uuid).mapOr(editor => children.indexOf(editor), -1)
             return children.toSpliced(index + 1, 0, this.#branches.get(uuid).element)
         }, devices))
+        container.classList.toggle("branched", this.isOpen)
         const placement = placements.at(-1)
         if (isDefined(placement)) {
             placement.layers.animate([{opacity: 0}, {opacity: 1}], {duration: FadeInMillis, easing: "ease-out"})

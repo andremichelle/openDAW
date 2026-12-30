@@ -352,6 +352,11 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         element: devices,
         insertSlot: key => insertButtons.element(key)
     })
+    const followScroll = (): void => {
+        rowScroll.setValue(devices.scrollTop - centeredScroll())
+        updateScroller()
+        if (devices.scrollLeft !== scrollModel.position) {scrollModel.position = devices.scrollLeft}
+    }
     const getCurrentDeviceHost = (): Option<DeviceHost> => {
         const profile = service.projectProfileService.getValue()
         if (profile.isEmpty()) {return Option.None}
@@ -415,7 +420,10 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
         service.layerUnfolding.subscribe(updateDom.request),
         service.layerUnfolding.subscribePlacement(({device, layers}) => {
             // editors load and the panel grows over the next frames, keep the layers in view until the user takes over
-            const reveal = () => [layers, device].forEach(target => target.scrollIntoView({block: "center", inline: "nearest"}))
+            const reveal = () => {
+                [layers, device].forEach(target => target.scrollIntoView({block: "center", inline: "nearest"}))
+                followScroll()
+            }
             revealLifecycle.terminate()
             revealLifecycle.ownAll(
                 Html.watchResize(layers, reveal),
@@ -425,11 +433,7 @@ export const DevicePanel = ({lifecycle, service}: Construct) => {
             )
         }),
         {terminate: () => panelGrowth.setValue(0)},
-        Events.subscribe(devices, "scroll", () => {
-            rowScroll.setValue(devices.scrollTop - centeredScroll())
-            updateScroller()
-            if (devices.scrollLeft !== scrollModel.position) {scrollModel.position = devices.scrollLeft}
-        }, {passive: true}),
+        Events.subscribe(devices, "scroll", followScroll, {passive: true}),
         scrollModel.subscribe(() => devices.scrollLeft = scrollModel.position),
         Events.subscribe(element, "wheel", (event: WheelEvent) => {
             if (event.altKey) {

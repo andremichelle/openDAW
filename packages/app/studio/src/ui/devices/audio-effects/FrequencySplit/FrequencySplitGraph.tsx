@@ -1,7 +1,7 @@
 import css from "./FrequencySplitGraph.sass?inline"
 import {asDefined, clamp, Editing, EmptyExec, Lifecycle, Terminable, Terminator} from "@opendaw/lib-std"
 import {createElement} from "@opendaw/lib-jsx"
-import {Events, Html} from "@opendaw/lib-dom"
+import {deferNextFrame, Events, Html} from "@opendaw/lib-dom"
 import {FrequencySplitBoxAdapter} from "@opendaw/studio-adapters"
 import {LinearScale, LogScale, Project} from "@opendaw/studio-core"
 import {FloatingTextInput} from "@/ui/components/FloatingTextInput.tsx"
@@ -78,11 +78,11 @@ export const FrequencySplitGraph = ({lifecycle, editing, project, adapter}: Cons
     return element
 }
 
-const renderAxisLabels = (svg: SVGSVGElement): Terminable =>
-    Html.watchResize(svg, () => {
+const renderAxisLabels = (svg: SVGSVGElement): Terminable => {
+    const size = {width: 0, height: 0}
+    const render = deferNextFrame(() => {
         if (!svg.isConnected) {return}
-        const width = svg.clientWidth
-        const height = svg.clientHeight
+        const {width, height} = size
         Html.empty(svg)
         svg.appendChild(
             <g fill="rgba(255, 255, 255, 0.3)" font-size="7px">
@@ -95,6 +95,12 @@ const renderAxisLabels = (svg: SVGSVGElement): Terminable =>
             </g>
         )
     })
+    return Terminable.many(render, Html.watchResize(svg, ({contentRect: {width, height}}) => {
+        size.width = Math.round(width)
+        size.height = Math.round(height)
+        render.request()
+    }))
+}
 
 const installDrag = (line: HTMLElement, track: HTMLElement,
                      parameter: FrequencySplitBoxAdapter["crossover"][number],

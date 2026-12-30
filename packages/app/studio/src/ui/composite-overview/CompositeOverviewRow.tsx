@@ -84,6 +84,7 @@ export const CompositeOverviewRow = ({lifecycle, service, cell}: Construct) => {
             some: adapter => [editorOf(adapter.uuid)]
         }))
         const audioAdapters = cell.audioEffects.mapOr(chain => chain.adapters(), [])
+        rack.classList.toggle("vacant", mounts.isEmpty())
         branches.mount(audioContainer, cell.audioEffects.nonEmpty()
             ? insertButtons.chain(cell, "audio", audioAdapters, editorOf)
             : audioAdapters.map(adapter => editorOf(adapter.uuid)))
