@@ -1,7 +1,6 @@
 import {describe, expect, it, vi} from "vitest"
 import {Client, Option} from "@opendaw/lib-std"
 import {Dragging} from "@opendaw/lib-dom"
-import {Cursor} from "@/ui/Cursors.ts"
 import {RegionMoveDrag} from "./RegionMoveDrag"
 
 const at = (clientX: number, clientY: number): Dragging.Event =>
@@ -27,7 +26,7 @@ const setup = (copy = false) => {
 describe("RegionMoveDrag", () => {
     it("moves nothing while the pointer stays within the threshold", () => {
         const {drag, process, showCursor, click, release} = setup()
-        drag.update(at(102, 102))
+        drag.update(at(103, 104))
         release()
         expect(click).toHaveBeenCalledOnce()
         expect(process.update).not.toHaveBeenCalled()
@@ -37,18 +36,27 @@ describe("RegionMoveDrag", () => {
     })
     it("moves once past the threshold, also back near the start", () => {
         const {drag, process, showCursor, click, release} = setup()
-        drag.update(at(104, 100))
+        drag.update(at(106, 100))
         drag.update(at(101, 100))
         release()
         expect(click).not.toHaveBeenCalled()
         expect(process.update).toHaveBeenCalledTimes(2)
-        expect(showCursor).toHaveBeenLastCalledWith(Cursor.MoveRegion)
+        expect(showCursor).not.toHaveBeenCalled()
         expect(process.approve).toHaveBeenCalledOnce()
     })
-    it("shows the copy cursor for a copy", () => {
+    it("shows the copy cursor once for a copy", () => {
         const {drag, showCursor} = setup(true)
         drag.update(at(200, 100))
-        expect(showCursor).toHaveBeenLastCalledWith(Cursor.CopyRegion)
+        drag.update(at(200, 100))
+        expect(showCursor).toHaveBeenCalledOnce()
+        expect(showCursor).toHaveBeenLastCalledWith("copy")
+    })
+    it("takes the copy cursor back when cancelled", () => {
+        const {drag, process, showCursor} = setup(true)
+        drag.update(at(200, 100))
+        drag.cancel?.()
+        expect(process.cancel).toHaveBeenCalledOnce()
+        expect(showCursor).toHaveBeenLastCalledWith("auto")
     })
     it("changes nothing when released outside the timeline", () => {
         const {drag, process, showCursor, begin, finish, release} = setup()
@@ -91,7 +99,7 @@ describe("RegionMoveDrag", () => {
     it("drops onto an accepting target and leaves the region where it was", () => {
         const {drag, process, showCursor, carried, release} = setup()
         drag.update(at(20, 600))
-        expect(showCursor).toHaveBeenLastCalledWith(Cursor.CopyRegion)
+        expect(showCursor).toHaveBeenLastCalledWith("copy")
         release()
         expect(process.approve).not.toHaveBeenCalled()
         expect(process.cancel).toHaveBeenCalledOnce()

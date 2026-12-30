@@ -27,7 +27,7 @@ import {AudioRegionCut} from "@/ui/AudioRegionCut"
 import {DragAndDrop} from "@/ui/DragAndDrop"
 import {NewTrackPreview} from "@/ui/timeline/tracks/audio-unit/regions/NewTrackPreview.tsx"
 import {RegionMoveDrag} from "@/ui/timeline/tracks/audio-unit/regions/RegionMoveDrag.ts"
-import {Surface} from "@/ui/surface/Surface.tsx"
+import {SurfaceCursor} from "@/ui/surface/SurfaceCursor"
 import {RegionLoopDurationModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionLoopDurationModifier.ts"
 import {RegionContentStartModifier} from "@/ui/timeline/tracks/audio-unit/regions/RegionContentStartModifier.ts"
 import {AudioFadeCurveDrag} from "@/ui/timeline/tracks/audio-unit/regions/AudioFadeCurveDrag.ts"
@@ -135,8 +135,6 @@ export namespace RegionPointerTool {
                 }
             })
         }
-        const showCursor = (cursor: CssUtils.Cursor | Cursor): void =>
-            Surface.forEach(surface => CssUtils.setCursor(cursor, surface.owner.document))
         const isOutside = (at: Client): boolean => RegionMoveDrag.isOutside(at,
             asDefined(element.parentElement, "no timeline").getBoundingClientRect(),
             element.getBoundingClientRect().left, manager.globalToIndex(at.clientY) === manager.numTracks())
@@ -324,7 +322,8 @@ export namespace RegionPointerTool {
                                     .map(process => {
                                         const preview = new Terminator()
                                         return RegionMoveDrag.create({
-                                            process, origin: event, isCopy: () => modifier.copy, isOutside, showCursor,
+                                            process, origin: event, isCopy: () => modifier.copy, isOutside,
+                                            showCursor: SurfaceCursor.show,
                                             carry: () => isInstanceOf(reference, AudioRegionBoxAdapter)
                                                 ? AudioRegionCut.dataOf(reference, project.tempoMap)
                                                     .map(data => DragAndDrop.beginPointer(element.ownerDocument, data))
